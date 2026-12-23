@@ -18,6 +18,7 @@ import { ArrowUpRightIcon, RadarIcon } from 'lucide-react';
 import type { EchoGroup, EchoIndex } from '@/lib/echoes';
 import { echoGroupsForLanguage } from '@/lib/echoes/language';
 import { echoesForText, loadEchoIndex, loadedEchoIndex } from '@/content/echoes';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { useProgrammingLanguage } from '@/store/user-prefs';
 import { PROGRAMMING_LANGUAGE_LABELS } from '@/lib/programmingLanguage';
@@ -57,27 +58,16 @@ const EMPTY_ECHO_INDEX: EchoIndex = {
   stats: { problems: 0, blocks: 0, groups: 0, concepts: 0 },
 };
 
+const echoIndexQuery = accountQuery<EchoIndex>(['learning', 'echo-index'], () => loadEchoIndex(), {
+  staleTime: Infinity,
+});
+
 /** Lazy-load the echo index; null until the (chunky) artifact resolves. */
 function useEchoIndex(): { index: EchoIndex | null; failed: boolean } {
-  const [index, setIndex] = useState<EchoIndex | null>(loadedEchoIndex());
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (index || failed) return;
-    let live = true;
-    void loadEchoIndex()
-      .then((i) => {
-        if (!live) return;
-        setFailed(false);
-        setIndex(i);
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [failed, index]);
-  return { index, failed };
+  const initial = loadedEchoIndex();
+  const result = useAccountQuery(echoIndexQuery, { enabled: !initial });
+  const index = initial ?? result.data ?? null;
+  return { index, failed: !index && result.isError };
 }
 
 const DIFF_CLASS: Record<string, string> = {

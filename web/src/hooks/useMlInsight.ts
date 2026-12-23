@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
 import { effectivePlanId } from '@/platform/api/billingApi';
 import {
@@ -82,35 +82,27 @@ function useMlRequest<K extends MlRouteKind, M extends string>(
   // the same content must not re-ask, and a changed one must.
   const requestKey =
     gate === 'open' && owner && body !== null ? `${owner}\0${kind}\0${module}\0${body}` : null;
-  const [state, setState] = useState<{ key: string | null; value: MlState<MlResult<K, M>> }>({
-    key: null,
-    value: IDLE,
-  });
-
-  useEffect(() => {
-    if (!requestKey || body === null) return;
-    let cancelled = false;
-    setState({ key: requestKey, value: LOADING });
-    const parsed: unknown = JSON.parse(body);
-    const request = (
-      kind === 'insights'
-        ? fetchMlInsight(module as MlInsightModule, parsed as never)
-        : fetchMlTool(module as MlToolModule, parsed as never)
-    ) as Promise<MlOutcome<MlResult<K, M>>>;
-    void request.then((outcome) => {
-      if (!cancelled) setState({ key: requestKey, value: toState(outcome) });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [body, kind, module, requestKey]);
+  const query = useAccountQuery(
+    requestKey && body !== null
+      ? accountQuery<MlOutcome<MlResult<K, M>>>(
+          ['ml', kind, module, owner, body],
+          () => {
+            const parsed: unknown = JSON.parse(body);
+            return (
+              kind === 'insights'
+                ? fetchMlInsight(module as MlInsightModule, parsed as never)
+                : fetchMlTool(module as MlToolModule, parsed as never)
+            ) as Promise<MlOutcome<MlResult<K, M>>>;
+          },
+          { staleTime: Infinity },
+        )
+      : null,
+  );
 
   if (gate === 'plan' && body !== null) return PLAN_LOCKED;
   if (!requestKey) return IDLE;
-  // The render between a key change and its effect must not show the previous
-  // payload's answer (another problem's solve time, another query's fix).
-  if (state.key !== requestKey) return LOADING;
-  return state.value;
+  if (query.isPending || !query.data) return LOADING;
+  return toState(query.data);
 }
 
 /** A personal insight; `payload: null` keeps it idle (nothing to ask yet). */

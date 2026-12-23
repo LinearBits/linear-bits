@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 import {
   captureExperimentExposure,
@@ -102,34 +104,40 @@ export function useExperimentAssignment<K extends ExperimentKey>(
     return { assigned: false, scope, settled: true, variant: resolution.variant };
   }, [canEvaluate, control, resolution, scope]);
 
+  const runtime = useAppRuntime();
+  const variantQuery = useQuery(
+    {
+      queryKey: ['experiment-variant', key, scope],
+      queryFn: async ({ signal }) => {
+        const nextResolution = await resolveExperimentVariant(key);
+        if (!signal.aborted && nextResolution.assigned) {
+          rememberExperimentVariant(key, nextResolution.variant);
+        }
+        return nextResolution;
+      },
+      enabled: canEvaluate,
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+
   useEffect(() => {
-    let active = true;
     if (!canEvaluate) {
       setResolution({ assigned: false, scope, settled: true, variant: control });
-      return () => {
-        active = false;
-      };
+      return;
     }
 
     setResolution((previous) => {
       if (previous.assigned) return { ...previous, scope, settled: true };
       return paintReadyResolution(key, scope, true, control);
     });
-
-    void resolveExperimentVariant(key)
-      .then((nextResolution) => {
-        if (!active) return;
-        if (nextResolution.assigned) {
-          rememberExperimentVariant(key, nextResolution.variant);
-        }
-        setResolution((previous) => adoptResolution(previous, nextResolution, scope));
-      })
-      // The painted placeholder is already settled; a failed lookup keeps it.
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
   }, [canEvaluate, control, key, scope]);
+
+  useEffect(() => {
+    const nextResolution = variantQuery.data;
+    if (!canEvaluate || !nextResolution) return;
+    setResolution((previous) => adoptResolution(previous, nextResolution, scope));
+  }, [canEvaluate, key, scope, variantQuery.data]);
 
   useEffect(() => {
     if (!canEvaluate || !currentResolution.assigned) return;

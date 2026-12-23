@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
   BrainCircuitIcon,
@@ -22,6 +22,7 @@ import {
   type SkillMastery,
 } from '@/platform/api/learningApi';
 import { listLearningAiHistory, type LearnerAiMode } from '@/platform/api/learningAi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { LearningAIHistoryEntry } from '@linearbits/shared/api/learningContracts';
 import { actionLabel, readableAuditTime } from '@/surfaces/learning/learn/ai/aiCoachPresentation';
 import { useCoachScratchSave } from '@/surfaces/learning/learn/ai/useCoachScratchSave';
@@ -66,14 +67,45 @@ function MlAndCoachIntelligenceBody({
   onOpenProblem,
   canUsePersonalization = true,
 }: MlAndCoachIntelligenceSectionProps) {
-  const [ml, setMl] = useState<{
-    mastery: SkillMastery[] | null;
-    fsrs: FsrsParamsResponse | null;
-    recommendations: LearningRecommendation[] | null;
-  } | null>(null);
-  const [telemetryAttempt, setTelemetryAttempt] = useState(0);
   // A lapsed entitlement withholds what was read while it held.
   const mlVisible = Boolean(ownerId) && canUsePersonalization;
+  const telemetryQuery = useMemo(
+    () =>
+      mlVisible
+        ? accountQuery<{
+            mastery: SkillMastery[] | null;
+            fsrs: FsrsParamsResponse | null;
+            recommendations: LearningRecommendation[] | null;
+          }>(
+            ['learning', 'ml-coach-telemetry', ownerId],
+            async () => {
+              const [masteryRes, fsrsRes, recsRes] = await Promise.allSettled([
+                pullSkillMastery(ownerId),
+                pullFsrsParamsDetail(),
+                pullRecommendations(),
+              ]);
+              return {
+                mastery:
+                  masteryRes.status === 'fulfilled' && masteryRes.value.ok && masteryRes.value.data
+                    ? masteryRes.value.data
+                    : null,
+                fsrs:
+                  fsrsRes.status === 'fulfilled' && fsrsRes.value.ok && fsrsRes.value.data
+                    ? fsrsRes.value.data
+                    : null,
+                recommendations:
+                  recsRes.status === 'fulfilled' && recsRes.value.ok && recsRes.value.data
+                    ? recsRes.value.data
+                    : null,
+              };
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [mlVisible, ownerId],
+  );
+  const telemetryResult = useAccountQuery(telemetryQuery);
+  const ml = mlVisible ? (telemetryResult.data ?? null) : null;
   const masteryRows = (mlVisible && ml?.mastery) || NO_MASTERY;
   const fsrsDetail = mlVisible ? (ml?.fsrs ?? null) : null;
   const recommendations = (mlVisible && ml?.recommendations) || NO_RECOMMENDATIONS;
@@ -96,37 +128,6 @@ function MlAndCoachIntelligenceBody({
   );
   const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
   const scratchSave = useCoachScratchSave();
-
-  useEffect(() => {
-    if (!ownerId || !canUsePersonalization) return;
-    let active = true;
-
-    void Promise.allSettled([
-      pullSkillMastery(ownerId),
-      pullFsrsParamsDetail(),
-      pullRecommendations(),
-    ]).then(([masteryRes, fsrsRes, recsRes]) => {
-      if (!active) return;
-      setMl({
-        mastery:
-          masteryRes.status === 'fulfilled' && masteryRes.value.ok && masteryRes.value.data
-            ? masteryRes.value.data
-            : null,
-        fsrs:
-          fsrsRes.status === 'fulfilled' && fsrsRes.value.ok && fsrsRes.value.data
-            ? fsrsRes.value.data
-            : null,
-        recommendations:
-          recsRes.status === 'fulfilled' && recsRes.value.ok && recsRes.value.data
-            ? recsRes.value.data
-            : null,
-      });
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [ownerId, canUsePersonalization, telemetryAttempt]);
 
   useEffect(() => {
     const unsubscribe = subscribeAiCoachHistoryDeletion((event) => {
@@ -209,8 +210,7 @@ function MlAndCoachIntelligenceBody({
             type="button"
             className="shrink-0 self-start rounded border border-edge px-2 py-1 text-xs text-ink2 hover:text-ink"
             onClick={() => {
-              setMl(null);
-              setTelemetryAttempt((attempt) => attempt + 1);
+              void telemetryResult.refetch();
             }}
           >
             Retry telemetry

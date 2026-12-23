@@ -5,8 +5,9 @@
  * reference implementation, not an authorization boundary, and must never be
  * used as a fallback for a paid comparison surface.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { problemContentIdForItem } from '@/content/catalog';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { Item } from '@/content/types';
 import {
   isPrimaryChainVariant,
@@ -213,8 +214,6 @@ export function sharedLanguages(
 export function useMemoryRoomSolution(
   subject: Readonly<{ itemId: string; pluginId?: string | undefined }> | null,
 ): { solution: MemoryRoomSolution | null; retry: () => void } {
-  const [solution, setSolution] = useState<MemoryRoomSolution | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const itemId = subject?.itemId;
   const pluginId = subject?.pluginId;
   const { allowed: scenesAllowed } = usePremiumFeature(PROBLEM_SCENES);
@@ -238,37 +237,41 @@ export function useMemoryRoomSolution(
     ? peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone })
     : undefined;
 
-  useEffect(() => {
-    if (!itemId) {
-      setSolution(null);
-      return;
-    }
-    const cached = peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone });
-    if (cached && attempt === 0) {
-      setSolution(cached);
-      return;
-    }
-    let cancelled = false;
-    setSolution(null);
-    loadMemoryRoomSolution(itemId, contentId, { allowLocalStandalone }).then(
-      (loaded) => {
-        if (!cancelled) setSolution(loaded);
-      },
-      () => {
-        // A throw is an outage, not an absence: settle as unreachable so the
-        // pane offers its retry instead of loading forever.
-        if (!cancelled) {
-          setSolution({ itemId, variants: [], unavailable: true, unreachable: true });
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [allowLocalStandalone, attempt, cacheEpoch, contentId, itemId]);
+  const query = useMemo(
+    () =>
+      itemId
+        ? accountQuery<MemoryRoomSolution>(
+            [
+              'learning',
+              'memory-room-solution',
+              itemId,
+              contentId,
+              allowLocalStandalone,
+              cacheEpoch,
+            ],
+            async () => {
+              const cached = peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone });
+              if (cached) return cached;
+              try {
+                return await loadMemoryRoomSolution(itemId, contentId, { allowLocalStandalone });
+              } catch {
+                // A throw is an outage, not an absence: settle as unreachable so the
+                // pane offers its retry instead of loading forever.
+                return { itemId, variants: [], unavailable: true, unreachable: true };
+              }
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [allowLocalStandalone, cacheEpoch, contentId, itemId],
+  );
+  const result = useAccountQuery(query, { enabled: Boolean(itemId && !cachedSolution) });
+  const refetch = result.refetch;
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-
-  const currentSolution = solution?.itemId === itemId ? solution : (cachedSolution ?? null);
+  const currentSolution =
+    itemId && result.data?.itemId === itemId ? result.data : (cachedSolution ?? null);
   return { solution: currentSolution, retry };
 }

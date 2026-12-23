@@ -104,7 +104,9 @@ describe('CancelPlanDialog', () => {
     render(<CancelPlanDialog open planName="Pro" onClose={vi.fn()} onContinueToPortal={vi.fn()} />);
     await waitFor(() => expect(api.fetchCancelOffers).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Keep Pro at a discount' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Review yearly option in portal' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Review yearly option in portal' }),
+    ).toBeTruthy();
   });
 
   it('waits for a fresh offer response before showing a yearly switch', async () => {

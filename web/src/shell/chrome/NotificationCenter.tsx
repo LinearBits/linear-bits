@@ -1,14 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { BellIcon } from 'lucide-react';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { NotificationInboxHeader } from './NotificationInboxHeader';
 import { NotificationInboxPanel } from './NotificationInboxPanel';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -40,6 +34,50 @@ const PANEL_WIDTH_REM = 25;
 const PAGE_SIZE = 25;
 const BADGE_REFRESH_GAP_MS = 30_000; // between refreshes on window focus
 const EMPTY_INBOX: readonly UnifiedNotification[] = [];
+
+function startBadgePolling({
+  productMode,
+  readVersion,
+  onUnreadCount,
+}: {
+  productMode: ReturnType<typeof productModeForPathname>;
+  readVersion: { current: number };
+  onUnreadCount: (count: number) => void;
+}): () => void {
+  const controller = new AbortController();
+  let latestRequest = 0;
+  let refreshedAt = 0;
+  const refreshBadge = () => {
+    refreshedAt = Date.now();
+    const request = ++latestRequest;
+    const requestVersion = readVersion.current;
+    void fetchNotifications(
+      { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
+      controller.signal,
+    )
+      .then((res) => {
+        if (
+          !controller.signal.aborted &&
+          request === latestRequest &&
+          requestVersion === readVersion.current &&
+          res.ok &&
+          res.data
+        ) {
+          onUnreadCount(res.data.unreadCount);
+        }
+      })
+      .catch(() => undefined);
+  };
+  refreshBadge();
+  const onFocus = () => {
+    if (Date.now() - refreshedAt >= BADGE_REFRESH_GAP_MS) refreshBadge();
+  };
+  window.addEventListener('focus', onFocus);
+  return () => {
+    controller.abort();
+    window.removeEventListener('focus', onFocus);
+  };
+}
 
 export function NotificationCenter({
   onNavigate,
@@ -90,7 +128,6 @@ export function NotificationCenter({
   const pageCount = Math.ceil((group?.total ?? 0) / PAGE_SIZE);
   const inboxFailed = failedScope === scope;
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [busyAll, setBusyAll] = useState(false);
   const [markingId, setMarkingId] = useState<string>();
   const [readError, setReadError] = useState<{ scope: string; message: string }>();
@@ -165,111 +202,100 @@ export function NotificationCenter({
     };
   }, [open]);
 
-  const loadInbox = useCallback(
-    async (
-      filter: NotificationSourceModule,
-      onlyUnread: boolean,
-      index: number,
-      signal: AbortSignal,
-    ) => {
-      const requestedScope = `${filter}:${onlyUnread}:${index}`;
-      const requestVersion = readVersion.current;
-      setLoading(true);
-      setFailedScope(undefined);
-      try {
+  const inboxEnabled = open && tab === 'inbox';
+  const inboxQuery = useQuery(
+    {
+      queryKey: [
+        'notifications',
+        'inbox',
+        productMode,
+        moduleFilter,
+        unreadOnly,
+        page,
+        inboxReload,
+      ],
+      queryFn: async ({ signal }) => {
+        const requestVersion = readVersion.current;
         const res = await fetchNotifications(
           {
-            sourceModule: filter,
+            sourceModule: moduleFilter,
             ...(productMode !== 'learn' ? { scope: productMode } : {}),
-            unreadOnly: onlyUnread,
+            unreadOnly,
             limit: PAGE_SIZE,
-            ...(index > 0 ? { offset: index * PAGE_SIZE } : {}),
+            ...(page > 0 ? { offset: page * PAGE_SIZE } : {}),
           },
           signal,
         );
-        if (signal.aborted) return;
-        if (requestVersion !== readVersion.current) {
-          setInboxReload((value) => value + 1);
-          return;
-        }
-        if (res.ok && res.data) {
-          const modeItems = res.data.notifications.filter((n) =>
-            isNotificationSourceAllowedInMode(n.sourceModule, productMode),
-          );
-          const lastPage = Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1);
-          if (index > lastPage) {
-            focusPage.current = activityRef.current === document.activeElement;
-            setPage(lastPage);
-            return;
-          }
-          setInbox({
-            scope: requestedScope,
-            source: filter,
-            total: res.data.total,
-            unread: res.data.unreadCount,
-            unreadOnly: onlyUnread,
-            items: modeItems,
-          });
-          if (filter === 'all') {
-            setUnreadCount(res.data.unreadCount);
-          }
-        } else {
-          setFailedScope(requestedScope);
-        }
-      } catch {
-        if (!signal.aborted) setFailedScope(requestedScope);
-      } finally {
-        if (!signal.aborted) setLoading(false);
-      }
+        return {
+          requestedScope: scope,
+          filter: moduleFilter,
+          onlyUnread: unreadOnly,
+          index: page,
+          requestVersion,
+          res,
+        };
+      },
+      enabled: inboxEnabled,
+      staleTime: 0,
+      gcTime: 0,
     },
-    [productMode],
+    queryClient,
   );
+  const loading = inboxEnabled && inboxQuery.isFetching;
+
+  useEffect(() => {
+    if (!inboxEnabled) return;
+    setReadError(undefined);
+    setFailedScope(undefined);
+  }, [inboxEnabled, scope, inboxReload]);
+
+  useEffect(() => {
+    if (!inboxEnabled) return;
+    if (inboxQuery.isError) {
+      setFailedScope(scope);
+      return;
+    }
+    const payload = inboxQuery.data;
+    if (!payload || payload.requestedScope !== scope) return;
+    if (payload.requestVersion !== readVersion.current) {
+      setInboxReload((value) => value + 1);
+      return;
+    }
+    const { res, filter, onlyUnread, index, requestedScope } = payload;
+    if (res.ok && res.data) {
+      const modeItems = res.data.notifications.filter((n) =>
+        isNotificationSourceAllowedInMode(n.sourceModule, productMode),
+      );
+      const lastPage = Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1);
+      if (index > lastPage) {
+        focusPage.current = activityRef.current === document.activeElement;
+        setPage(lastPage);
+        return;
+      }
+      setInbox({
+        scope: requestedScope,
+        source: filter,
+        total: res.data.total,
+        unread: res.data.unreadCount,
+        unreadOnly: onlyUnread,
+        items: modeItems,
+      });
+      if (filter === 'all') {
+        setUnreadCount(res.data.unreadCount);
+      }
+    } else {
+      setFailedScope(requestedScope);
+    }
+  }, [inboxEnabled, inboxQuery.data, inboxQuery.isError, productMode, scope]);
 
   useEffect(() => {
     if (!pollBadge) return;
-    const controller = new AbortController();
-    let latestRequest = 0,
-      refreshedAt = 0;
-    const refreshBadge = () => {
-      refreshedAt = Date.now();
-      const request = ++latestRequest;
-      const requestVersion = readVersion.current;
-      void fetchNotifications(
-        { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
-        controller.signal,
-      )
-        .then((res) => {
-          if (
-            !controller.signal.aborted &&
-            request === latestRequest &&
-            requestVersion === readVersion.current &&
-            res.ok &&
-            res.data
-          ) {
-            setUnreadCount(res.data.unreadCount);
-          }
-        })
-        .catch(() => undefined);
-    };
-    refreshBadge();
-    const onFocus = () => {
-      if (Date.now() - refreshedAt >= BADGE_REFRESH_GAP_MS) refreshBadge();
-    };
-    window.addEventListener('focus', onFocus);
-    return () => {
-      controller.abort();
-      window.removeEventListener('focus', onFocus);
-    };
+    return startBadgePolling({
+      productMode,
+      readVersion,
+      onUnreadCount: setUnreadCount,
+    });
   }, [pollBadge, productMode]);
-
-  // Load full list whenever opened or filter changes.
-  useEffect(() => {
-    if (!open || tab !== 'inbox') return;
-    const controller = new AbortController();
-    setReadError(undefined);
-    void loadInbox(moduleFilter, unreadOnly, page, controller.signal);
-    return () => controller.abort();
-  }, [open, tab, moduleFilter, unreadOnly, page, inboxReload, loadInbox]);
 
   // Dismiss on Escape or outside click.
   useEffect(() => {

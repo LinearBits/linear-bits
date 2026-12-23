@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBoard } from '@/surfaces/collaboration/board';
 import {
   AlertTriangleIcon,
@@ -52,11 +54,20 @@ function savedWhiteboard(canvas: unknown): WhiteboardPayload | null {
 const LOAD_MORE_OVERLAP = 10;
 
 function SessionsListBody() {
+  const runtime = useAppRuntime();
   const { resumeInterviewSession, setSessionIdentity, isCollaborating } = useCanvasCollab();
   const { enterCanvas } = useWorkspaceNavigation();
   const { setNodes } = useBoard();
   const { ensureSignedInAccount, userId, isAnonymous } = useAuth();
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const configuredQuery = useQuery(
+    {
+      queryKey: ['platform-configured'],
+      staleTime: Infinity,
+      queryFn: () => Promise.resolve(isPlatformConfigured()),
+    },
+    runtime.queryClient,
+  );
+  const configured = configuredQuery.data ?? null;
   const [items, setItems] = useState<InterviewSummary[]>([]);
   const [listStatus, setListStatus] = useState<'loading' | 'ready' | 'error' | 'signed-out'>(
     'loading',
@@ -66,16 +77,6 @@ function SessionsListBody() {
   const [total, setTotal] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadMoreRef = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    void Promise.resolve(isPlatformConfigured()).then((ok) => {
-      if (alive) setConfigured(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // Only the newest read may land (MyInterviewsPage's contract): an account
   // switch re-runs refresh, and the previous account's slower list must not

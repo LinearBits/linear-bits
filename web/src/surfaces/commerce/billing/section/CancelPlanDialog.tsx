@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Loader2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { RadioGroupStacked, RadioGroupStackedItem } from '@linearbits/design/ui/FormCard';
 import { DialogFooter, DialogHeader, DialogSection } from '@linearbits/design/ui/SectionedDialog';
 import { RADIUS_SHELL } from '@linearbits/design/ui/typography';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   fetchCancelOffers,
   postCancelIntent,
@@ -45,11 +47,11 @@ export function CancelPlanDialog({
   /** The retention discount landed: the host's plan and price are now stale. */
   onKept?: () => void;
 }) {
+  const runtime = useAppRuntime();
   const titleId = useId();
   const noteId = useId();
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [note, setNote] = useState('');
-  const [offers, setOffers] = useState<readonly CancelOffer[]>([]);
   const [busy, setBusy] = useState<'discount' | 'switch_yearly' | 'cancel' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [kept, setKept] = useState(false);
@@ -66,22 +68,29 @@ export function CancelPlanDialog({
     },
   });
 
+  const offersQuery = useQuery<readonly CancelOffer[]>(
+    {
+      queryKey: ['account', 'cancel-offers'],
+      enabled: open,
+      staleTime: 0,
+      queryFn: async () => {
+        const res = await fetchCancelOffers();
+        if (!res.ok || !res.data) return [];
+        return res.data.offers;
+      },
+    },
+    runtime.queryClient,
+  );
+  const offers: readonly CancelOffer[] =
+    open && !offersQuery.isFetching ? (offersQuery.data ?? []) : [];
+
   useEffect(() => {
     if (!open) return;
     setReason(null);
     setNote('');
     setError(null);
     setKept(false);
-    setOffers([]);
-    let cancelled = false;
-    void fetchCancelOffers().then((res) => {
-      if (cancelled || !res.ok || !res.data) return;
-      setOffers(res.data.offers);
-    });
     panelRef.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
-    return () => {
-      cancelled = true;
-    };
   }, [open]);
 
   useEffect(() => {

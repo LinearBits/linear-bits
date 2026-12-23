@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { SearchCategoryFilter, matchesSearchScope, type SearchScope } from './SearchCategoryFilter';
 import './commandPalette.css';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -192,17 +194,30 @@ export function GlobalSearchDialog({
   const serverAudience = audienceKey;
   const canSearchAccount = serverAudience !== 'guest' && !authLoading;
   const query = q.trim();
-  const [serverResult, setServerResult] = useState<{
-    audience: string;
-    query: string;
-    hits: SearchHit[];
-  } | null>(null);
-  const [serverLoading, setServerLoading] = useState(false);
+  const serverQuery = debouncedQ.trim();
+  const canQueryServer = open && canSearchAccount && query.length >= 2 && serverQuery.length >= 2;
+  const serverSearchQuery = useQuery<SearchHit[]>(
+    {
+      queryKey: ['search', 'server', serverAudience, productMode, serverQuery],
+      queryFn: ({ signal }) =>
+        searchServer(serverQuery, 20, signal, { scope: productMode }).then((result) => {
+          if (!result.ok) return EMPTY_SERVER_HITS;
+          const hits = (result.data ?? []).filter(isUnifiedServerHit).map(serverHitToSearchHit);
+          return hits.length > 0 ? hits : EMPTY_SERVER_HITS;
+        }),
+      enabled: canQueryServer,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const serverLoading =
+    open &&
+    canSearchAccount &&
+    query.length >= 2 &&
+    (query !== serverQuery || serverSearchQuery.isFetching);
   const listboxId = useId();
   const titleId = useId();
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestGen = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -218,7 +233,6 @@ export function GlobalSearchDialog({
       setQ('');
       setScopeFilter('all');
       setSel(0);
-      setServerResult(null);
       setRecentIds(readCommandPaletteRecentIds());
     }
   }, [open]);
@@ -324,49 +338,6 @@ export function GlobalSearchDialog({
     return map;
   }, [allCommands]);
 
-  useEffect(() => {
-    if (!open || !canSearchAccount || query.length < 2) {
-      requestGen.current += 1;
-      setServerResult(null);
-      setServerLoading(false);
-      return;
-    }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    abortRef.current?.abort();
-    setServerLoading(true);
-    const gen = ++requestGen.current;
-    debounceRef.current = setTimeout(() => {
-      const controller = new AbortController();
-      abortRef.current = controller;
-      void searchServer(query, 20, controller.signal, { scope: productMode })
-        .then((result) => {
-          if (gen !== requestGen.current) return;
-          if (!result.ok) {
-            if (controller.signal.aborted) return;
-            setServerResult(null);
-            setServerLoading(false);
-            return;
-          }
-          setServerResult({
-            audience: serverAudience,
-            query,
-            hits: (result.data ?? []).filter(isUnifiedServerHit).map(serverHitToSearchHit),
-          });
-          setServerLoading(false);
-        })
-        .catch((err: unknown) => {
-          if (gen !== requestGen.current) return;
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          setServerResult(null);
-          setServerLoading(false);
-        });
-    }, SERVER_DEBOUNCE_MS);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      abortRef.current?.abort();
-    };
-  }, [open, query, canSearchAccount, serverAudience, productMode]);
-
   // Live snapshot, not the store proxy: the sections memo below reads catalog
   // items (recents, lock hints) and must recompute when the API catalog lands.
   const catalog = useLiveCatalog();
@@ -374,14 +345,10 @@ export function GlobalSearchDialog({
   // Recents / default actions stay instant. A non-empty box uses the debounced
   // string, and the memo below keys on this value alone so mid-word keystrokes
   // reuse the last scored list instead of rescoring the same stale query.
-  const effectiveQuery = query === '' ? '' : debouncedQ.trim();
+  const effectiveQuery = query === '' ? '' : serverQuery;
   const querySettling = query !== effectiveQuery;
   const visibleServerHits =
-    canSearchAccount &&
-    serverResult?.audience === serverAudience &&
-    serverResult.query === effectiveQuery
-      ? serverResult.hits
-      : EMPTY_SERVER_HITS;
+    canQueryServer && serverSearchQuery.data ? serverSearchQuery.data : EMPTY_SERVER_HITS;
   const scoredSections: SearchSection[] = useMemo(() => {
     if (!open) return EMPTY_SECTIONS;
     return scoreGlobalSearchSections({

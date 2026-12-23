@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { focusRing } from '@linearbits/sdk/ui';
 import { LoadFailed } from '@linearbits/sdk/ui';
 import { PageStack } from '@linearbits/sdk/ui';
@@ -46,41 +48,28 @@ async function loadLeaderboard(
 }
 
 export function LeaderboardTab() {
+  const runtime = useAppRuntime();
   const t = useArcadeStrings();
   const { locale } = useGamesLocale();
   const { configured, loading: authLoading } = useAuth();
   const [period, setPeriod] = useState<Period>('all');
   const [gameId, setGameId] = useState<string | null>(null);
-  const [rows, setRows] = useState<LeaderboardEntry[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const scope = `${configured}:${period}:${gameId ?? ''}`;
-  const [loaded, setLoaded] = useState<{ scope: string; at: number } | null>(null);
-  const updatedAt = loaded?.scope === scope ? loaded.at : null;
-
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setLoadError(null);
-    loadLeaderboard(configured, period, gameId).then(
-      (data) => {
-        if (!alive) return;
-        setRows(data);
-        setLoaded({ scope, at: Date.now() });
-        setLoading(false);
-      },
-      (error: unknown) => {
-        if (!alive) return;
-        setRows([]);
-        setLoadError(error instanceof Error ? error.message : String(error));
-        setLoading(false);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [scope, configured, period, gameId, attempt]);
+  const leaderboardQuery = useQuery<LeaderboardEntry[]>(
+    {
+      queryKey: ['games-leaderboard', configured, period, gameId],
+      staleTime: 0,
+      queryFn: () => loadLeaderboard(configured, period, gameId),
+    },
+    runtime.queryClient,
+  );
+  const loading = leaderboardQuery.isFetching;
+  const loadError = leaderboardQuery.isError
+    ? leaderboardQuery.error instanceof Error
+      ? leaderboardQuery.error.message
+      : String(leaderboardQuery.error)
+    : null;
+  const rows = loading || loadError ? [] : (leaderboardQuery.data ?? []);
+  const updatedAt = leaderboardQuery.dataUpdatedAt > 0 ? leaderboardQuery.dataUpdatedAt : null;
 
   if (authLoading) return <LoadingRows />;
 
@@ -133,7 +122,7 @@ export function LeaderboardTab() {
       <div className="flex justify-end">
         <RefreshButton
           loading={loading}
-          onClick={() => setAttempt((n) => n + 1)}
+          onClick={() => void leaderboardQuery.refetch()}
           updatedAt={updatedAt}
           label={t.leaderboard.refresh}
           updatedLabel={t.leaderboard.updated}
@@ -148,7 +137,7 @@ export function LeaderboardTab() {
           title={t.leaderboard.loadError}
           error={loadError}
           retryLabel={t.status.retry}
-          onRetry={() => setAttempt((n) => n + 1)}
+          onRetry={() => void leaderboardQuery.refetch()}
         />
       ) : rows.length === 0 ? (
         <EmptyState>{!configured ? t.leaderboard.needsDatabase : t.leaderboard.empty}</EmptyState>

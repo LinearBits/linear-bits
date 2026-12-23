@@ -8,6 +8,8 @@
  * explainer and its stylesheet load the first time the card is seen up close.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -55,36 +57,31 @@ function useDoodles(
   itemId: string,
   enabled: boolean,
 ): { loaded: Loaded | null; retry: () => void } {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!enabled || !itemId) return;
-    let live = true;
-    loadDoodleModules()
-      .then(async ({ registry, layout }) => {
-        if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId } as const;
-        const explainer = await registry.loadScribbleExplainer(itemId);
-        return { status: 'ready', itemId, explainer, registry, layout } as const;
-      })
-      .then(
-        (next) => live && setLoaded(next),
-        (error: unknown) =>
-          live &&
-          setLoaded({
-            // The API serves doodles only with the solution; a readable lock is still locked.
-            status: isLocked(error) ? 'locked' : 'error',
-            itemId,
-          }),
-      );
-    return () => {
-      live = false;
-    };
-  }, [itemId, enabled, attempt]);
+  const runtime = useAppRuntime();
+  const query = useQuery<Loaded>(
+    {
+      queryKey: ['idea-doodle', itemId],
+      enabled: Boolean(enabled && itemId),
+      staleTime: Infinity,
+      retry: false,
+      queryFn: async (): Promise<Loaded> => {
+        try {
+          const { registry, layout } = await loadDoodleModules();
+          if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId };
+          const explainer = await registry.loadScribbleExplainer(itemId);
+          return { status: 'ready', itemId, explainer, registry, layout };
+        } catch (error) {
+          // The API serves doodles only with the solution; a readable lock is still locked.
+          return { status: isLocked(error) ? 'locked' : 'error', itemId };
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   return {
-    loaded: loaded && loaded.itemId === itemId ? loaded : null,
+    loaded: enabled && query.data && query.data.itemId === itemId ? query.data : null,
     retry: () => {
-      setLoaded(null);
-      setAttempt((count) => count + 1);
+      void query.refetch();
     },
   };
 }
@@ -99,31 +96,33 @@ function useMethodDoodles(
   itemId: string,
   method: string,
 ): { load: MethodLoad; retry: () => void } {
-  const key = `${itemId}/${method}`;
-  const [state, setState] = useState<{ key: string; load: MethodLoad } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!method) return;
-    let live = true;
-    registry.loadScribbleExplainer(itemId, method).then(
-      (explainer) => live && setState({ key, load: { status: 'ready', explainer } }),
-      (error: unknown) =>
-        live && setState({ key, load: { status: isLocked(error) ? 'locked' : 'error' } }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [registry, itemId, method, key, attempt]);
+  const runtime = useAppRuntime();
+  const query = useQuery<MethodLoad>(
+    {
+      queryKey: ['idea-doodle-method', itemId, method],
+      enabled: Boolean(method),
+      staleTime: Infinity,
+      retry: false,
+      queryFn: async (): Promise<MethodLoad> => {
+        try {
+          const explainer = await registry.loadScribbleExplainer(itemId, method);
+          return { status: 'ready', explainer };
+        } catch (error) {
+          return { status: isLocked(error) ? 'locked' : 'error' };
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   const load: MethodLoad = !method
     ? { status: 'none' }
-    : state && state.key === key
-      ? state.load
-      : { status: 'loading' };
+    : query.isFetching || !query.data
+      ? { status: 'loading' }
+      : query.data;
   return {
     load,
     retry: () => {
-      setState(null);
-      setAttempt((count) => count + 1);
+      void query.refetch();
     },
   };
 }

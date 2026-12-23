@@ -1,4 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useOnPageHidden } from '@/lib/utils/onPageHidden';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -37,20 +39,26 @@ export function useDojoProgressSync(): boolean {
     dojoProgressClearedEpoch,
     dojoProgressClearedEpoch,
   );
+  const mountId = useId();
   const syncUserId = !isAnonymous && savesToAccount ? userId : null;
   const scope = JSON.stringify([userId, auth?.identityEpoch ?? null, clearedEpoch]);
-  const [restoredScope, setRestoredScope] = useState<string | null>(null);
-  useEffect(() => {
-    if (authLoading || pending) return;
-    let active = true;
-    const settle = () => {
-      if (active) setRestoredScope(syncUserId ? scope : null);
-    };
-    void enableDojoProgressSync(syncUserId).then(settle, settle);
-    return () => {
-      active = false;
-    };
-  }, [syncUserId, scope, authLoading, pending]);
+  const restoreQuery = useQuery(
+    {
+      queryKey: ['dojo', 'progress-sync', syncUserId, scope, mountId],
+      queryFn: () => {
+        const settled = syncUserId ? scope : null;
+        return enableDojoProgressSync(syncUserId).then(
+          () => settled,
+          () => settled,
+        );
+      },
+      enabled: !authLoading && !pending,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const restoredScope = restoreQuery.data ?? null;
 
   useEffect(() => {
     // Flush first (it captures pending ids synchronously), then suspend: pushes

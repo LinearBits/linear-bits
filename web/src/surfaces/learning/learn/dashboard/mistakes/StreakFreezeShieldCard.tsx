@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlameIcon, ShieldCheckIcon, SparklesIcon } from 'lucide-react';
+import { activateStreakFreeze, type StreakFreezeSummary } from '@/platform/api/learningMistakeApi';
 import {
-  activateStreakFreeze,
-  getStreakFreezes,
-  type StreakFreezeSummary,
-} from '@/platform/api/learningMistakeApi';
-import { refreshStreakFreezeSummary } from '@/platform/api/queries/streakFreezeQueries';
+  refreshStreakFreezeSummary,
+  useStreakFreezeSummary,
+} from '@/platform/api/queries/streakFreezeQueries';
 import { cn } from '@/lib/utils/cn';
 import { dayKey } from '@/store/persistence/activity';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -51,20 +50,13 @@ export function StreakFreezeShieldCard({
   const [selectedDate, setSelectedDate] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
+  const queriedSummary = useStreakFreezeSummary(
+    Boolean(accountKey) && initialSummary === undefined,
+  );
+
   useEffect(() => {
     setSelectedDate('');
     setStatusMsg(null);
-    if (!accountKey || initialSummary !== undefined) return;
-    let active = true;
-    void getStreakFreezes()
-      .then((res) => {
-        if (!active || !res.ok || !res.data) return;
-        setSummaryState({ key: accountKey, data: res.data });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
   }, [accountKey, initialSummary]);
 
   const handleActivate = useCallback(async () => {
@@ -95,7 +87,7 @@ export function StreakFreezeShieldCard({
       ? summaryState.data
       : initialSummary !== undefined
         ? initialSummary
-        : null;
+        : queriedSummary;
 
   if (!signedIn || !summary) return null;
 

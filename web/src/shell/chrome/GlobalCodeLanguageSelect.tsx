@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { subscribeAccountSession } from '@/lib/session/accountSession';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -70,40 +71,40 @@ export function GlobalCodeLanguageSelect({
   const auth = useAuthOptional();
   const selectedByUser = useRef(false);
 
-  useEffect(() => {
-    if (!auth?.profile?.id || auth.loading || auth.isAnonymous) return;
-    let active = true;
+  const hasStoredLanguage = (() => {
     try {
-      if (!localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE)) {
-        void lookupEnrichmentSummary(JSON.stringify([auth.profile.id, auth.identityEpoch]))
-          .then((summary) => {
-            if (
-              active &&
-              !selectedByUser.current &&
-              !localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE) &&
-              summary?.primaryCodingLanguage
-            ) {
-              const normalized = normalizeProgrammingLanguage(summary.primaryCodingLanguage);
-              if (normalized) {
-                setProgrammingLanguage(normalized);
-              }
-            }
-          })
-          .catch(() => {});
-      }
+      return Boolean(localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE));
+    } catch {
+      // In private browsing or non-storage environments, skip
+      return true;
+    }
+  })();
+  const accountId = auth?.profile?.id;
+  const identityEpoch = auth?.identityEpoch;
+  const shouldLookup = Boolean(
+    accountId && !auth?.loading && !auth?.isAnonymous && !hasStoredLanguage,
+  );
+  const enrichmentQuery = useAccountQuery(
+    shouldLookup
+      ? accountQuery<JobsEnrichmentSummary | null>(
+          ['jobs', 'enrichment-summary', accountId, identityEpoch],
+          () => lookupEnrichmentSummary(JSON.stringify([accountId, identityEpoch])),
+          { staleTime: Infinity },
+        )
+      : null,
+  );
+
+  useEffect(() => {
+    const primary = enrichmentQuery.data?.primaryCodingLanguage;
+    if (!shouldLookup || !primary || selectedByUser.current) return;
+    try {
+      if (localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE)) return;
+      const normalized = normalizeProgrammingLanguage(primary);
+      if (normalized) setProgrammingLanguage(normalized);
     } catch {
       // In private browsing or non-storage environments, skip
     }
-    return () => {
-      active = false;
-    };
-  }, [
-    auth?.profile?.id,
-    auth?.identityEpoch,
-    auth?.loading,
-    auth?.isAnonymous,
-    setProgrammingLanguage,
-  ]);
+  }, [enrichmentQuery.data, setProgrammingLanguage, shouldLookup]);
 
   return (
     <select

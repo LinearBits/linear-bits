@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { SparklesIcon, XIcon, Code2Icon, PlayIcon, UploadIcon, Trash2Icon } from 'lucide-react';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { countLabel } from '@/lib/utils/plural';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import { detectLanguage } from '@/store/learn/detectLanguage';
@@ -54,6 +55,19 @@ const MAX_IMPORT_FILE_BYTES = 200 * 1024;
 /** Detection reads at most this much of the editor, however much is pasted. */
 const MAX_ANALYSED_CHARS = 50_000;
 
+const publishedStatementsMetadataQuery = accountQuery<boolean>(
+  ['learning', 'published-statement-metadata'],
+  async () => {
+    try {
+      await preloadPublishedStatementMetadata();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { staleTime: Infinity },
+);
+
 export function ImportCodeModal({
   isOpen,
   onClose,
@@ -92,19 +106,8 @@ export function ImportCodeModal({
 
   // Auto-detect problem; published statements load lazily, so detection runs
   // again once they are in.
-  const [statementsReady, setStatementsReady] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void preloadPublishedStatementMetadata().then(
-      () => {
-        if (active) setStatementsReady(true);
-      },
-      () => undefined,
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
+  const statementsQuery = useAccountQuery(publishedStatementsMetadataQuery);
+  const statementsReady = statementsQuery.data === true;
   const detection = useMemo(() => {
     void statementsReady;
     return detectProblem(analysedCode);

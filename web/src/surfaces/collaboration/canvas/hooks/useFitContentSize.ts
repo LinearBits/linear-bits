@@ -46,17 +46,13 @@ export function useFitContentSize(
         return mapped;
       });
     };
-    // The disposed guard matters for snap/tile: disconnect() doesn't cancel an
-    // already-scheduled rAF, and a stale sync would overwrite the explicit
-    // height the tiler just set.
-    let disposed = false;
     let frame = 0;
     const schedule = (measured?: number) => {
       if (measured != null) latestMeasuredH = measured;
       if (frame !== 0) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (!disposed) sync();
+        sync();
       });
     };
     const ro = new ResizeObserver((entries) => {
@@ -73,9 +69,10 @@ export function useFitContentSize(
     ro.observe(el);
     schedule();
     return () => {
-      disposed = true;
       ro.disconnect();
-      cancelAnimationFrame(frame);
+      if (frame > 0) cancelAnimationFrame(frame);
+      // Non-zero sentinel blocks any late ResizeObserver delivery after cleanup.
+      frame = -1;
       // The cache is module-level and keyed by node id; without this, every
       // removed or re-created panel left a stale height behind for align/tidy.
       clearMeasuredHeight(id);

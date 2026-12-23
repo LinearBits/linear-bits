@@ -481,7 +481,7 @@ describe('MemorySceneRecallButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Memory scene for Move Zeroes' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(
-      within(dialog).getByRole('button', {
+      await within(dialog).findByRole('button', {
         name: `${entry.samples[1]!.title} — token balance could not be read`,
       }),
     );

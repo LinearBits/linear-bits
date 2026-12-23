@@ -8,7 +8,8 @@
  * crosses floors and wings rather than stopping at the end of a topic: the door
  * you just left is the strongest cue for the next one.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useCatalog } from '@/content/catalogLive';
 import { canonicalItemId, legacyItemIdsFor } from '@/lib/content/itemAliases';
 import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
@@ -255,6 +256,12 @@ export interface MemoryRoomWalkOptions {
   readonly loadPreviews?: boolean;
 }
 
+const depthRoomCardsQuery = accountQuery<readonly LocalAuthorBeastRoomSummary[]>(
+  ['learning', 'depth-room-cards'],
+  () => loadDepthRoomCards().catch(() => NO_LOCAL_PREVIEWS),
+  { staleTime: Infinity },
+);
+
 export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryRoomWalk {
   const wantsPreviews = options?.loadPreviews ?? true;
   const { catalog } = useCatalog();
@@ -264,32 +271,17 @@ export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryR
     usePremiumFeature(DEPTH_ROOMS);
   const loadsPreviews =
     wantsPreviews && loadsLocalDepthPreviews(scenesAllowed && depthRoomsAllowed);
-  const [loadedPreviews, setLoadedPreviews] = useState<readonly LocalAuthorBeastRoomSummary[]>([]);
-  const [previewsPending, setPreviewsPending] = useState(true);
-  const localPreviews = loadsPreviews ? loadedPreviews : NO_LOCAL_PREVIEWS;
+  const previewsResult = useAccountQuery(depthRoomCardsQuery, { enabled: loadsPreviews });
+  const localPreviews = loadsPreviews
+    ? (previewsResult.data ?? NO_LOCAL_PREVIEWS)
+    : NO_LOCAL_PREVIEWS;
   // Until access resolves the viewer may yet walk every room, so a link to one
   // of those rooms waits rather than falls back to door one.
   const settling = !wantsPreviews
     ? false
     : loadsPreviews
-      ? previewsPending
+      ? previewsResult.isPending
       : loadsLocalDepthPreviews(true) && !(scenesResolved && depthRoomsResolved);
-
-  useEffect(() => {
-    if (!loadsPreviews) return;
-    let active = true;
-    void loadDepthRoomCards()
-      .then((previews) => {
-        if (active) setLoadedPreviews(previews);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setPreviewsPending(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [loadsPreviews]);
 
   const previewById = useMemo(() => {
     const byId = new Map<

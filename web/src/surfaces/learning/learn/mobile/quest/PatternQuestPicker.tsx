@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   CheckCircle2Icon,
   ChevronRightIcon,
@@ -11,6 +10,7 @@ import {
   type PatternQuestSummary,
 } from '@/content/patternQuests/fromApi';
 import { pullContentPatternQuests } from '@/platform/api/contentApi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { countLabel } from '@/lib/utils/plural';
 import { assessmentFor, useAssessments } from '@/store/persistence/assessments';
 import { cn } from '@/lib/utils/cn';
@@ -18,6 +18,16 @@ import { cn } from '@/lib/utils/cn';
 // Titles come from the authored quest, not from title-casing its id: the id
 // derivation rendered 'streams-io' as "Streams Io" and 'stacks-queues' as
 // "Stacks Queues", contradicting the session header on the very next screen.
+
+const patternQuestsQuery = accountQuery<PatternQuestSummary[]>(
+  ['learning', 'pattern-quests'],
+  async () => {
+    const rows = await pullContentPatternQuests();
+    if (!rows) throw new Error('Pattern quests could not be loaded.');
+    return rows.map(patternQuestSummaryFromApi);
+  },
+  { staleTime: 0 },
+);
 
 export function PatternQuestPicker({
   onPick,
@@ -27,34 +37,9 @@ export function PatternQuestPicker({
   onBack: () => void;
 }) {
   const assessments = useAssessments();
-  const [quests, setQuests] = useState<PatternQuestSummary[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    setQuests(null);
-    setLoadError(false);
-    void pullContentPatternQuests()
-      .then((rows) => {
-        if (cancelled) return;
-        if (!rows) {
-          setLoadError(true);
-          setQuests([]);
-          return;
-        }
-        setQuests(rows.map(patternQuestSummaryFromApi));
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadError(true);
-          setQuests([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadAttempt]);
+  const questsQuery = useAccountQuery(patternQuestsQuery);
+  const quests = questsQuery.isPending ? null : (questsQuery.data ?? []);
+  const loadError = questsQuery.isError;
 
   return (
     <div className="ws-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-3">
@@ -118,7 +103,7 @@ export function PatternQuestPicker({
           <button
             tabIndex={0}
             type="button"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            onClick={() => void questsQuery.refetch()}
             className="mt-3 inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1.5 font-medium text-ink2"
           >
             <RefreshCwIcon className="h-4 w-4" aria-hidden="true" /> Retry

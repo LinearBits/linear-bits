@@ -5,6 +5,7 @@ import {
   type Credential,
 } from '@linearbits/shared/api/credentialsApi';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { accountStandingKey } from '@/platform/session/accountStanding';
 import { useAuthOptional } from '@/shell/auth';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -71,28 +72,41 @@ export function useLearnerCertificates(options?: {
   const standingKey = authUserKey
     ? JSON.stringify([authUserKey, auth?.identityEpoch, accountStandingKey(auth?.profile ?? null)])
     : null;
-  const [standing, setStanding] = useState<{
-    key: string;
-    evidence: CertificationEvidence | null;
-  } | null>(null);
+  const standingRequestKey = standingKey ? JSON.stringify([standingKey, signals]) : null;
+  const [debouncedStandingKey, setDebouncedStandingKey] = useState<string | null>(null);
   const [standingAttempt, setStandingAttempt] = useState(0);
   const reloadStanding = useCallback(() => setStandingAttempt((attempt) => attempt + 1), []);
   useEffect(() => {
-    if (!standingKey) return;
-    let live = true;
+    if (!standingRequestKey) {
+      setDebouncedStandingKey(null);
+      return;
+    }
     const timer = window.setTimeout(() => {
-      void fetchCertificationStanding().then((result) => {
-        if (live) setStanding({ key: standingKey, evidence: result.ok ? result.data : null });
-      });
+      setDebouncedStandingKey(standingRequestKey);
     }, 150);
     return () => {
-      live = false;
       window.clearTimeout(timer);
     };
-  }, [standingKey, signals, standingAttempt]);
-  const currentStanding = standingKey && standing?.key === standingKey ? standing : null;
-  const standingFailed = currentStanding?.evidence === null;
-  const evidence = currentStanding?.evidence ?? undefined;
+  }, [standingRequestKey]);
+  const standingQuery = useMemo(
+    () =>
+      standingKey && debouncedStandingKey === standingRequestKey
+        ? accountQuery<CertificationEvidence | null>(
+            ['learning', 'certification-standing', standingKey, standingAttempt, signals],
+            async () => {
+              const result = await fetchCertificationStanding();
+              return result.ok ? result.data : null;
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [debouncedStandingKey, signals, standingAttempt, standingKey, standingRequestKey],
+  );
+  const standingResult = useAccountQuery(standingQuery);
+  const standingFailed = Boolean(
+    standingQuery && standingResult.isSuccess && standingResult.data === null,
+  );
+  const evidence = standingQuery ? (standingResult.data ?? undefined) : undefined;
   const access = usePersonalizationAccess();
   const entitlements = useOptionalEntitlements();
   const claimMeter = entitlements?.meter(CERTIFICATE_CLAIMS);

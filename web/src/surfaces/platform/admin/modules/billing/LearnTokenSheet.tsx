@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { GaugeIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
 import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { formatDateTime } from '@admin/lib/format';
 import { createOperatorIntentKey } from './operatorIntentKey';
-import { adjustLearnTokens, fetchLearnTokenWallet, type LearnTokenWallet } from './tokenEconomyApi';
+import { adjustLearnTokens, fetchLearnTokenWallet } from './tokenEconomyApi';
 import { countLabel } from '@/lib/utils/plural';
 
 /** The server's `maxTokenAdjustment`: one correction moves at most this many tokens. */
@@ -36,15 +37,12 @@ export function LearnTokenSheet({
   /** Billing view access reads the wallet; a correction needs manage. */
   canAdjust?: boolean;
 }) {
-  const [wallet, setWallet] = useState<LearnTokenWallet | null>(null);
-  const [loading, setLoading] = useState(false);
   const [amount, setAmount] = useState('10');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [note, setNote] = useState('');
   const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
-  const [revision, setRevision] = useState(0);
   // One key per submitted adjustment: a double-click or a retried request
   // reuses it, so the server's ledger ref lands the correction once. It is
   // bound to the movement — account, direction and amount — so a Deduct after a
@@ -54,35 +52,30 @@ export function LearnTokenSheet({
   const intentKey = useRef(createOperatorIntentKey());
   const sessionRef = useRef(0);
 
-  useEffect(() => {
-    if (!open) return;
-    let alive = true;
-    setError('');
-    setLoading(true);
-    void fetchLearnTokenWallet(userId)
-      .then((res) => {
-        if (!alive) return;
-        if (!res.ok) setError(res.error || 'Could not load the token wallet');
-        else setWallet(res.data);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Could not load the token wallet');
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [open, userId, revision]);
+  const walletQuery = useAccountQuery(
+    open
+      ? accountQuery(
+          ['admin', 'billing', 'learn-tokens', userId],
+          async () => {
+            const res = await fetchLearnTokenWallet(userId);
+            if (!res.ok) throw new Error(res.error || 'Could not load the token wallet');
+            return res.data;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const wallet = walletQuery.data ?? null;
+  const loading = open && walletQuery.isFetching;
+  const error =
+    actionError ||
+    (walletQuery.error ? walletQuery.error.message || 'Could not load the token wallet' : '');
 
   useEffect(() => {
     sessionRef.current += 1;
     setBusy(false);
     if (!open) return;
-    setWallet(null);
-    setError('');
+    setActionError('');
     setNote('');
     setReason('');
     setPendingDeduct(null);
@@ -94,17 +87,19 @@ export function LearnTokenSheet({
   const validatedAmount = (sign: 1 | -1): number | null => {
     const n = Number(amount);
     if (!Number.isInteger(n) || n <= 0 || n > MAX_TOKEN_ADJUSTMENT) {
-      setError(`Enter a whole amount from 1 to ${MAX_TOKEN_ADJUSTMENT.toLocaleString('en-US')}`);
+      setActionError(
+        `Enter a whole amount from 1 to ${MAX_TOKEN_ADJUSTMENT.toLocaleString('en-US')}`,
+      );
       return null;
     }
     if (!reason.trim()) {
-      setError('Reason is required for the token ledger');
+      setActionError('Reason is required for the token ledger');
       return null;
     }
     // The server refuses a debit past zero rather than clamping it, so the
     // confirm must never promise "goes to 0" for a request that will 409.
     if (sign < 0 && wallet && n > wallet.balance) {
-      setError(
+      setActionError(
         `Only ${countLabel(wallet.balance, 'token')} left — a deduction cannot go below zero.`,
       );
       return null;
@@ -116,7 +111,7 @@ export function LearnTokenSheet({
     const session = sessionRef.current;
     const auditReason = reason.trim();
     setBusy(true);
-    setError('');
+    setActionError('');
     setNote('');
     try {
       const res = await adjustLearnTokens(
@@ -126,7 +121,7 @@ export function LearnTokenSheet({
       );
       if (!res.ok) {
         const msg = res.error || 'Could not adjust tokens';
-        if (session === sessionRef.current) setError(msg);
+        if (session === sessionRef.current) setActionError(msg);
         if (sign < 0) throw new Error(msg);
         return;
       }
@@ -137,10 +132,10 @@ export function LearnTokenSheet({
       );
       setReason('');
       if (sign < 0) setPendingDeduct(null);
-      setRevision((r) => r + 1);
+      void walletQuery.refetch();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not adjust tokens';
-      if (session === sessionRef.current) setError(msg);
+      if (session === sessionRef.current) setActionError(msg);
       if (sign < 0) throw err instanceof Error ? err : new Error(msg);
     } finally {
       if (session === sessionRef.current) setBusy(false);

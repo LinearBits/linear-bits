@@ -125,6 +125,74 @@ function fellOn(timestamps: Array<number | undefined>, date: string): boolean {
   );
 }
 
+interface RefreshRun {
+  audienceKey: string;
+  failures: number;
+  promise: Promise<boolean> | null;
+}
+
+function startDailyChallengeRefreshLoop({
+  accountId,
+  authAudienceKey,
+  refreshKey,
+  currentAudience,
+  refreshRun,
+  onConfirmed,
+}: {
+  accountId: string;
+  authAudienceKey: string;
+  refreshKey: string;
+  currentAudience: { current: string };
+  refreshRun: { current: RefreshRun | null };
+  onConfirmed: (audienceKey: string) => void;
+}): () => void {
+  let live = true;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const start = (): void => {
+    if (!live || currentAudience.current !== refreshKey) return;
+    activateDailyChallengeAudience(accountId, authAudienceKey);
+    let run = refreshRun.current;
+    if (!run || run.audienceKey !== refreshKey) {
+      run = { audienceKey: refreshKey, failures: 0, promise: null };
+      refreshRun.current = run;
+    }
+    const promise =
+      run.promise ??
+      refreshDailyChallenge(() => currentAudience.current === refreshKey, authAudienceKey);
+    run.promise = promise;
+    void promise.then(
+      (applied) => {
+        if (refreshRun.current === run && run.promise === promise) run.promise = null;
+        if (!live || currentAudience.current !== refreshKey) return;
+        if (applied) {
+          run.failures = 0;
+          onConfirmed(authAudienceKey);
+          return;
+        }
+        const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+        if (delay === undefined) return;
+        run.failures += 1;
+        retryTimer = setTimeout(start, delay);
+      },
+      () => {
+        if (refreshRun.current === run && run.promise === promise) run.promise = null;
+        if (!live || currentAudience.current !== refreshKey) return;
+        const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+        if (delay === undefined) return;
+        run.failures += 1;
+        retryTimer = setTimeout(start, delay);
+      },
+    );
+  };
+
+  start();
+  return () => {
+    live = false;
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
+  };
+}
+
 /**
  * Today's daily challenge, its streak and a short history.
  *
@@ -185,52 +253,14 @@ export function useDailyChallengeView(
     if (transition.migratedLocalData && dailyProgressBoundary?.audienceKey === 'local') {
       dailyProgressBoundary = { ...dailyProgressBoundary, audienceKey: accountId };
     }
-    const refreshKey = audienceKey;
-    let live = true;
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const start = (): void => {
-      if (!live || currentAudience.current !== refreshKey) return;
-      activateDailyChallengeAudience(accountId, authAudienceKey);
-      let run = refreshRun.current;
-      if (!run || run.audienceKey !== refreshKey) {
-        run = { audienceKey: refreshKey, failures: 0, promise: null };
-        refreshRun.current = run;
-      }
-      const promise =
-        run.promise ??
-        refreshDailyChallenge(() => currentAudience.current === refreshKey, authAudienceKey);
-      run.promise = promise;
-      void promise.then(
-        (applied) => {
-          if (refreshRun.current === run && run.promise === promise) run.promise = null;
-          if (!live || currentAudience.current !== refreshKey) return;
-          if (applied) {
-            run.failures = 0;
-            setConfirmedAccountAudience(authAudienceKey);
-            return;
-          }
-          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
-          if (delay === undefined) return;
-          run.failures += 1;
-          retryTimer = setTimeout(start, delay);
-        },
-        () => {
-          if (refreshRun.current === run && run.promise === promise) run.promise = null;
-          if (!live || currentAudience.current !== refreshKey) return;
-          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
-          if (delay === undefined) return;
-          run.failures += 1;
-          retryTimer = setTimeout(start, delay);
-        },
-      );
-    };
-
-    start();
-    return () => {
-      live = false;
-      if (retryTimer !== undefined) clearTimeout(retryTimer);
-    };
+    return startDailyChallengeRefreshLoop({
+      accountId,
+      authAudienceKey,
+      refreshKey: audienceKey,
+      currentAudience,
+      refreshRun,
+      onConfirmed: setConfirmedAccountAudience,
+    });
   }, [
     accountId,
     audienceKey,

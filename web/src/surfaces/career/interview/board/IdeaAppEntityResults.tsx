@@ -5,6 +5,8 @@
  * under the components palette's own search.
  */
 import { useEffect, useState, type DragEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BookOpenTextIcon,
   DoorOpenIcon,
@@ -39,30 +41,40 @@ function useAppEntitySearch(
   limit = 16,
   includeArticles = false,
 ): { hits: AppSearchHit[]; searching: boolean } {
-  const [state, setState] = useState<{ query: string; hits: AppSearchHit[] }>({
-    query: '',
-    hits: [],
-  });
+  const runtime = useAppRuntime();
   const trimmed = query.trim();
+  const [debounced, setDebounced] = useState('');
   useEffect(() => {
-    if (!trimmed) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void searchAppEntities(trimmed, limit, { includeArticles })
-        // A failed search answers empty instead of leaving "Searching…" up for good.
-        .catch(() => [] as AppSearchHit[])
-        .then((hits) => {
-          if (!cancelled) setState({ query: trimmed, hits });
-        });
-    }, SEARCH_DELAY_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [trimmed, limit, includeArticles]);
+    if (!trimmed) {
+      setDebounced('');
+      return;
+    }
+    const timer = window.setTimeout(() => setDebounced(trimmed), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [trimmed]);
+  const searchQuery = useQuery<AppSearchHit[]>(
+    {
+      queryKey: ['idea-app-entity-search', debounced, limit, includeArticles],
+      enabled: Boolean(trimmed && debounced),
+      staleTime: 0,
+      placeholderData: (previous) => previous,
+      queryFn: async () => {
+        try {
+          return await searchAppEntities(debounced, limit, { includeArticles });
+        } catch {
+          // A failed search answers empty instead of leaving "Searching…" up for good.
+          return [];
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   if (!trimmed) return { hits: [], searching: false };
   // The last answer stays up while the next one is on its way (no flicker per keystroke).
-  return { hits: state.hits, searching: state.query !== trimmed };
+  return {
+    hits: searchQuery.data ?? [],
+    searching: debounced !== trimmed || searchQuery.isFetching,
+  };
 }
 
 /** The drop payload the board's stage already accepts (`type: 'note'`). */

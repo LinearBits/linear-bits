@@ -161,6 +161,8 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
   const prevUserIdRef = useRef<string | null>(null);
   const marksHydratedForRef = useRef<string | null>(null);
   const marksInFlightRef = useRef<string | null>(null);
+  const marksRunGenRef = useRef(0);
+  const hydrateRunGenRef = useRef(0);
   /** True after a resolved guest session, until the next account records its merge decision. */
   const sawGuestRef = useRef(false);
   const { hydrateRetryTick, scheduleHydrateRetry, resetHydrateRetryAttempts } = useHydrateRetry();
@@ -297,14 +299,15 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       }
       // What this account's last sign-out here set aside comes back.
       restoreAccountLearningState(userId);
-      let marksCancelled = false;
+      const marksGen = ++marksRunGenRef.current;
+      const isMarksCurrent = () => marksRunGenRef.current === marksGen;
       const retryMarks = () =>
         scheduleHydrateRetry({
           notify: () => push('Bookmarks and tags didn’t sync. Retrying…', 'warn'),
         });
       void (async () => {
         const configured = await isArcadeConfigured();
-        if (marksCancelled) {
+        if (!isMarksCurrent()) {
           marksInFlightRef.current = null;
           return;
         }
@@ -315,10 +318,10 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           return;
         }
         await replayOversizedUnloadFlushes('marks');
-        if (marksCancelled) return;
+        if (!isMarksCurrent()) return;
         setMarksSyncActive(true);
         const results = await hydrateSyncEngines(marksSyncs(), migrateMarks ? 'merge' : 'replace');
-        if (marksCancelled) {
+        if (!isMarksCurrent()) {
           marksInFlightRef.current = null;
           return;
         }
@@ -333,10 +336,10 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       })().catch((err: unknown) => {
         reportCrash(err, { where: 'marks-sync-hydrate' });
         if (marksInFlightRef.current === userId) marksInFlightRef.current = null;
-        if (!marksCancelled) retryMarks();
+        if (isMarksCurrent()) retryMarks();
       });
       return () => {
-        marksCancelled = true;
+        marksRunGenRef.current += 1;
         if (marksInFlightRef.current === userId) marksInFlightRef.current = null;
       };
     }
@@ -373,7 +376,8 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     }
     if (restoreAccountLearningState(userId) || localOwner === userId) clearLocalLearningOwner();
 
-    let cancelled = false;
+    const hydrateGen = ++hydrateRunGenRef.current;
+    const isHydrateStale = () => hydrateRunGenRef.current !== hydrateGen;
     let cancelBackgroundHydrate: (() => void) | null = null;
     const retryLearning = (immediate = false) =>
       scheduleHydrateRetry({
@@ -393,12 +397,12 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         armGuestMigrationGate(userId);
         await waitForGuestMigrationGate(userId);
       }
-      if (cancelled) {
+      if (isHydrateStale()) {
         inFlightRef.current = null;
         return;
       }
       const configured = await isArcadeConfigured();
-      if (cancelled) {
+      if (isHydrateStale()) {
         inFlightRef.current = null;
         return;
       }
@@ -409,7 +413,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         return;
       }
       await import('@/store/persistence/memoryLanguageQuizProgress');
-      if (cancelled) {
+      if (isHydrateStale()) {
         inFlightRef.current = null;
         return;
       }
@@ -418,13 +422,13 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       let importRejected = false;
       let importFailure: { status?: number; code?: string } | null = null;
       if (migrate) {
-        const importOutcome = await runGuestImportBeforeMerge(push, () => cancelled);
+        const importOutcome = await runGuestImportBeforeMerge(push, isHydrateStale);
         if (importOutcome.cancelled) return;
         migrationFailed = importOutcome.migrationFailed;
         importRejected = importOutcome.importRejected;
         importFailure = importOutcome.importFailure;
       }
-      if (cancelled) {
+      if (isHydrateStale()) {
         inFlightRef.current = null;
         return;
       }
@@ -433,7 +437,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           hydrateSyncEngines(critical, 'merge'),
           hydrateSyncEngines(background, 'merge'),
         ]);
-        if (cancelled) {
+        if (isHydrateStale()) {
           inFlightRef.current = null;
           return;
         }
@@ -452,7 +456,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         }
       } else {
         const criticalResults = await hydrateSyncEngines(critical, 'replace');
-        if (cancelled) {
+        if (isHydrateStale()) {
           inFlightRef.current = null;
           return;
         }
@@ -465,7 +469,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           cancelBackgroundHydrate = startBackgroundHydrate(background);
         }
       }
-      if (cancelled) {
+      if (isHydrateStale()) {
         inFlightRef.current = null;
         return;
       }
@@ -479,10 +483,10 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     })().catch((err: unknown) => {
       reportCrash(err, { where: 'learning-sync-hydrate' });
       if (inFlightRef.current === userId) inFlightRef.current = null;
-      if (!cancelled) retryLearning();
+      if (!isHydrateStale()) retryLearning();
     });
     return () => {
-      cancelled = true;
+      hydrateRunGenRef.current += 1;
       cancelBackgroundHydrate?.();
       if (inFlightRef.current === userId) inFlightRef.current = null;
     };

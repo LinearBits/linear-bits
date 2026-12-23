@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useId, useMemo, useState } from 'react';
 import {
   BarChart3Icon,
   AwardIcon,
@@ -24,7 +24,11 @@ import { schedulableSrsCards } from '@/store/study/reviewCatalog';
 import { useMinuteTick } from '@/store/study';
 import { continueReviewSession, startReviewSession } from '@/store/study/reviewSession';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { getStreakFreezes, type StreakFreezeSummary } from '@/platform/api/learningMistakeApi';
+import { type StreakFreezeSummary } from '@/platform/api/learningMistakeApi';
+import {
+  refreshStreakFreezeSummary,
+  useStreakFreezeSummary,
+} from '@/platform/api/queries/streakFreezeQueries';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useMemorizationEntitlement } from '@/surfaces/learning/learn/premium/useMemorizationEntitlement';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
@@ -67,30 +71,14 @@ export function AnalyticsPage() {
   const auth = useAuthOptional();
   const ownerId = auth?.userId ?? '';
   const streakOwner = ownerId ? `${ownerId}:${auth?.identityEpoch ?? 0}` : '';
-  const [streakFreezes, setStreakFreezes] = useState<{
+  const [activatedFreeze, setActivatedFreeze] = useState<{
     owner: string;
-    dates: string[];
-    summary: StreakFreezeSummary | null;
+    summary: StreakFreezeSummary;
   } | null>(null);
-  useEffect(() => {
-    if (!streakOwner) return;
-    let active = true;
-    void getStreakFreezes()
-      .then((result) => {
-        if (!active) return;
-        setStreakFreezes({
-          owner: streakOwner,
-          dates: result.ok ? (result.data?.freezes ?? []) : [],
-          summary: result.ok ? (result.data ?? null) : null,
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [streakOwner]);
-  const freezeDates = streakFreezes?.owner === streakOwner ? streakFreezes.dates : undefined;
-  const freezeSummary = streakFreezes?.owner === streakOwner ? streakFreezes.summary : null;
+  const queriedFreezeSummary = useStreakFreezeSummary(Boolean(streakOwner));
+  const freezeSummary =
+    activatedFreeze?.owner === streakOwner ? activatedFreeze.summary : queriedFreezeSummary;
+  const freezeDates = freezeSummary?.freezes;
   const memorization = useMemorizationEntitlement();
   const personalization = usePersonalizationAccess();
   // Same gate as useDashboardAggregates: no review number exists until the
@@ -274,11 +262,8 @@ export function AnalyticsPage() {
               <StreakFreezeShieldCard
                 initialSummary={freezeSummary}
                 onFreezeActivated={(summary) => {
-                  setStreakFreezes({
-                    owner: streakOwner,
-                    dates: summary.freezes ?? [],
-                    summary,
-                  });
+                  setActivatedFreeze({ owner: streakOwner, summary });
+                  refreshStreakFreezeSummary();
                   void refreshLearningStreak().catch(() => undefined);
                 }}
               />

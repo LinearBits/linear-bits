@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { apiUrl, parseJsonText, requestAbortScope } from '@linearbits/shared/api/request';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export type ErpRuntimeOfflineReason = 'disabled' | 'not-mounted';
 
@@ -58,11 +59,14 @@ export async function fetchErpRuntimeState(signal?: AbortSignal): Promise<ErpRun
 }
 
 export function useErpRuntimeState(): ErpRuntimeState {
-  const [state, setState] = useState<ErpRuntimeState>({ state: 'checking' });
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchErpRuntimeState(controller.signal).then(setState, () => undefined);
-    return () => controller.abort();
-  }, []);
-  return state;
+  const runtime = useAppRuntime();
+  const query = useQuery(
+    {
+      queryKey: ['erp-runtime-state'],
+      queryFn: ({ signal }) => fetchErpRuntimeState(signal),
+      staleTime: 0,
+    },
+    runtime.queryClient,
+  );
+  return query.data ?? { state: 'checking' };
 }

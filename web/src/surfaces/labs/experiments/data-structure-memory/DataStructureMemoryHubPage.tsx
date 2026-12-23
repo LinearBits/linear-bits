@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { countLabel } from '@/lib/utils/plural';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
@@ -73,43 +75,55 @@ export function DataStructureMemoryHubPage({
   onBack,
   onOpenProblem,
 }: DataStructureMemoryHubPageProps) {
+  const runtime = useAppRuntime();
   const { catalog } = useCatalog();
   const spec = dataStructureMemoryHubSpec(hubId);
   const structureName = spec.title.replace(/ Memory Hub$/, '');
   const isDesignHub = spec.courseId === 'design';
-  const [hub, setHub] = useState<BuiltDataStructureMemoryHub>(() => ({
-    spec,
-    families: spec.families,
-    cards: [],
-  }));
-  const [hubReady, setHubReady] = useState(false);
+  const hubDepsQuery = useQuery(
+    {
+      queryKey: ['data-structure-memory-hub-deps'],
+      staleTime: Infinity,
+      queryFn: async () => {
+        try {
+          const [mod, { problemMemoryCardFor }] = await Promise.all([
+            import('@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub'),
+            import('@/content/problemMemoryCards'),
+            // Every card reads its brief; briefFor sees only shards already in memory.
+            preloadAllPublicProblemBriefs().catch(() => {}),
+          ]);
+          return {
+            buildDataStructureMemoryHub: mod.buildDataStructureMemoryHub,
+            problemMemoryCardFor,
+          };
+        } catch (err) {
+          // A chunk that never loads (offline, stale deploy) leaves the empty deck;
+          // without this the only trace was an unhandled rejection.
+          reportCrash(err, { where: 'data-structure-memory-hub-load' });
+          throw err;
+        }
+      },
+    },
+    runtime.queryClient,
+  );
+  const hubReady = Boolean(hubDepsQuery.data);
+  const hub = useMemo<BuiltDataStructureMemoryHub>(
+    () =>
+      hubDepsQuery.data
+        ? hubDepsQuery.data.buildDataStructureMemoryHub(
+            spec,
+            catalog,
+            hubDepsQuery.data.problemMemoryCardFor,
+          )
+        : { spec, families: spec.families, cards: [] },
+    [catalog, hubDepsQuery.data, spec],
+  );
   // State, not a ref: the commit that lands the hub still renders the pre-restore
   // index, and the "last card" / "seen" effects below must wait for the
   // restored one, or they record (permanently, for seen) a card never shown.
   const [restored, setRestored] = useState(false);
   useEffect(() => {
-    let cancelled = false;
     setRestored(false);
-    setHubReady(false);
-    void Promise.all([
-      import('@/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub'),
-      import('@/content/problemMemoryCards'),
-      // Every card reads its brief; briefFor sees only shards already in memory.
-      preloadAllPublicProblemBriefs().catch(() => {}),
-    ])
-      .then(([mod, { problemMemoryCardFor }]) => {
-        if (cancelled) return;
-        setHub(mod.buildDataStructureMemoryHub(spec, catalog, problemMemoryCardFor));
-        setHubReady(true);
-      })
-      // A chunk that never loads (offline, stale deploy) leaves the empty deck;
-      // without this the only trace was an unhandled rejection.
-      .catch((err: unknown) => {
-        if (!cancelled) reportCrash(err, { where: 'data-structure-memory-hub-load' });
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [catalog, spec]);
   const state = useDataStructureMemoryHubState(hubId);
   const mastery = useMasteryPort();

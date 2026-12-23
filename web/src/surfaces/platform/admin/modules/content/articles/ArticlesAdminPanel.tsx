@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
@@ -47,7 +48,6 @@ export function ArticlesAdminPanel() {
   const [version, setVersion] = useState(0);
   // The studio database is the catalog: until it loads, this browser's copy can
   // miss articles and hold stale archive flags, so nothing is listed or changed.
-  const [catalog, setCatalog] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<{ slug: string; title: string } | null>(null);
 
@@ -57,33 +57,32 @@ export function ArticlesAdminPanel() {
     return () => window.removeEventListener(CUSTOM_ARTICLES_EVENT, onCustomChange);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    // A save the server takes while this list is on its way is missing from it but not deleted.
-    const requestedAt = Date.now();
-    window
-      .fetch(apiUrl('/api/admin/youtube/articles'), {
-        credentials: 'include',
-        signal: controller.signal,
-      })
-      .then(async (response) => {
+  const articlesQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'youtube', 'articles', 'panel', loadAttempt],
+      async (signal) => {
+        // A save the server takes while this list is on its way is missing from it but not deleted.
+        const requestedAt = Date.now();
+        const response = await window.fetch(apiUrl('/api/admin/youtube/articles'), {
+          credentials: 'include',
+          signal,
+        });
         if (!response.ok) throw new Error('Could not load the article database.');
-        return response.json() as Promise<{ articles?: ServerHydratedArticleInput[] }>;
-      })
-      .then((data) => {
-        if (controller.signal.aborted) return;
+        const data = (await response.json()) as { articles?: ServerHydratedArticleInput[] };
         if (Array.isArray(data.articles)) {
           applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
         }
-        setCatalog('ready');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setCatalog('error');
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [loadAttempt]);
+        return true;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const catalog: 'loading' | 'ready' | 'error' =
+    articlesQuery.isFetching || (articlesQuery.isPending && !articlesQuery.isError)
+      ? 'loading'
+      : articlesQuery.isError
+        ? 'error'
+        : 'ready';
 
   const customSlugs = useMemo(() => {
     void version;
@@ -129,7 +128,6 @@ export function ArticlesAdminPanel() {
           type="button"
           className={btnCls}
           onClick={() => {
-            setCatalog('loading');
             setLoadAttempt((n) => n + 1);
           }}
         >

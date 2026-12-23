@@ -136,7 +136,7 @@ describe('SavedGuidance', () => {
     fireEvent.click(screen.getAllByText(/Plain-language explanation/)[0]!);
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete this answer' })[0]!);
     await waitFor(() => expect(screen.queryByText(saved.text)).toBeNull());
-    expect(api.listLearningAiHistory).toHaveBeenCalledTimes(2);
+    expect(api.listLearningAiHistory).toHaveBeenCalledTimes(1);
   });
 
   it('clears all mounted answers and ignores an in-flight stale list after external deletion', async () => {

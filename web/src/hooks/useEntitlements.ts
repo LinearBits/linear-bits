@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements, resolveAdminRole } from '@linearbits/shared/permissions';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -31,6 +33,7 @@ export interface EntitlementsApi {
   ensureCatalog: () => void;
 }
 
+const EMPTY_PLANS: BillingPlan[] = [];
 let plansCache: { plans: BillingPlan[]; enabled: boolean } | null = null;
 let plansInflight: Promise<{ plans: BillingPlan[]; enabled: boolean } | null> | null = null;
 let plansCacheGeneration = 0;
@@ -70,33 +73,25 @@ function useProviderlessEntitlements(enabled: boolean): EntitlementsApi {
   const auth = useAuthOptional();
   const profile = auth?.profile ?? null;
   const isAnonymous = auth?.isAnonymous ?? true;
-  const [catalog, setCatalog] = useState<BillingPlan[]>(() => plansCache?.plans ?? []);
-  const [billingEnabled, setBillingEnabled] = useState(() => plansCache?.enabled ?? false);
   const [wantCatalog, setWantCatalog] = useState(false);
-  const [loading, setLoading] = useState(false);
   const ensureCatalog = useCallback(() => setWantCatalog(true), []);
-
-  useEffect(() => {
-    // Shared EntitlementsProvider already owns catalog loading — skip the
-    // provider-less catalog path so every useEntitlements() caller does
-    // not open a second request storm.
-    if (!enabled) return;
-    if (isAnonymous && !wantCatalog) return;
-    let alive = true;
-    setLoading(true);
-    void loadBillingPlans()
-      .then((res) => {
-        if (!alive || !res) return;
-        setCatalog(res.plans);
-        setBillingEnabled(res.enabled);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [enabled, isAnonymous, wantCatalog, profile?.id]);
+  // Shared EntitlementsProvider already owns catalog loading — skip the
+  // provider-less catalog path so every useEntitlements() caller does
+  // not open a second request storm.
+  const shouldLoadCatalog = enabled && (!isAnonymous || wantCatalog);
+  const catalogQuery = useQuery(
+    {
+      queryKey: ['billing', 'plans-providerless', profile?.id ?? null, plansCacheGeneration],
+      queryFn: () => loadBillingPlans(),
+      enabled: shouldLoadCatalog,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const catalog = catalogQuery.data?.plans ?? plansCache?.plans ?? EMPTY_PLANS;
+  const billingEnabled = catalogQuery.data?.enabled ?? plansCache?.enabled ?? false;
+  const loading = shouldLoadCatalog && catalogQuery.isFetching;
 
   return useMemo(() => {
     const hasAdminAccess = resolveAdminRole(profile) !== null;

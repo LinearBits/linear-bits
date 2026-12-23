@@ -99,6 +99,67 @@ function fetchRecommendations(userId: string, retried = false): Promise<void> {
   return mine.promise;
 }
 
+function startRecommendationsSync({
+  cacheUserId,
+  speculate,
+  onUpdate,
+}: {
+  cacheUserId: string;
+  speculate: boolean;
+  onUpdate: (
+    recommendations: LearningRecommendation[],
+    status: Extract<ServerRecommendationStatus, 'ready' | 'unavailable'>,
+  ) => void;
+}): () => void {
+  let cancelled = false;
+  let generation = 0;
+  const showCached = (): boolean => {
+    if (cached?.userId !== cacheUserId) return false;
+    if (!cancelled) onUpdate(cached.recommendations, cached.status);
+    return true;
+  };
+  const load = (opts?: { force?: boolean }) => {
+    if (
+      !opts?.force &&
+      cached?.userId === cacheUserId &&
+      Date.now() - cached.fetchedAt < RECOMMENDATIONS_FOCUS_MIN_INTERVAL_MS
+    ) {
+      showCached();
+      return;
+    }
+    const mine = ++generation;
+    void fetchRecommendations(cacheUserId).then(() => {
+      if (cancelled || mine !== generation) return;
+      showCached();
+    });
+  };
+  let idleHandle = 0;
+  // Speculative cold-open reads overlap `/api/auth/me`. Remounts of a
+  // settled session still reuse the module cache on idle so tab flips
+  // do not hammer Pad ML.
+  // Joining a GET already in flight for this audience costs nothing.
+  if (speculate || flight?.userId === cacheUserId) {
+    load();
+  } else if (typeof window.requestIdleCallback === 'function') {
+    idleHandle = window.requestIdleCallback(() => load(), { timeout: 2500 });
+  } else {
+    idleHandle = window.setTimeout(() => load(), 500) as unknown as number;
+  }
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') load();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    cancelled = true;
+    document.removeEventListener('visibilitychange', onVisible);
+    if (typeof window.cancelIdleCallback === 'function') {
+      window.cancelIdleCallback(idleHandle);
+    } else {
+      window.clearTimeout(idleHandle);
+    }
+  };
+}
+
 /**
  * Soft-fail personalization: fetch Pad ML / server recommendations when the
  * account endpoint is up. Guests skip; failures mark `unavailable` with an
@@ -131,7 +192,6 @@ export function useServerRecommendations(): ServerRecommendationsResult {
   });
 
   useEffect(() => {
-    let cancelled = false;
     setStateAudience(cacheUserId);
     if (!cacheUserId) {
       if (!loading) discardHintAudience();
@@ -140,64 +200,18 @@ export function useServerRecommendations(): ServerRecommendationsResult {
       return;
     }
     if (signedIn && userId) adoptHintCache(userId);
-    let generation = 0;
-    const showCached = (): boolean => {
-      if (cached?.userId !== cacheUserId) return false;
-      if (!cancelled) {
-        setRecommendations(cached.recommendations);
-        setStatus(cached.status);
-      }
-      return true;
-    };
-    const load = (opts?: { force?: boolean }) => {
-      if (
-        !opts?.force &&
-        cached?.userId === cacheUserId &&
-        Date.now() - cached.fetchedAt < RECOMMENDATIONS_FOCUS_MIN_INTERVAL_MS
-      ) {
-        showCached();
-        return;
-      }
-      const mine = ++generation;
-      void fetchRecommendations(cacheUserId).then(() => {
-        if (cancelled || mine !== generation) return;
-        showCached();
-      });
-    };
     if (!(cached?.userId === cacheUserId)) {
       setRecommendations(undefined);
       setStatus('loading');
     }
-    let idleHandle = 0;
-    const scheduleFirst = () => {
-      // Speculative cold-open reads overlap `/api/auth/me`. Remounts of a
-      // settled session still reuse the module cache on idle so tab flips
-      // do not hammer Pad ML.
-      // Joining a GET already in flight for this audience costs nothing.
-      if (speculate || flight?.userId === cacheUserId) {
-        load();
-        return;
-      }
-      if (typeof window.requestIdleCallback === 'function') {
-        idleHandle = window.requestIdleCallback(() => load(), { timeout: 2500 });
-      } else {
-        idleHandle = window.setTimeout(() => load(), 500) as unknown as number;
-      }
-    };
-    scheduleFirst();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', onVisible);
-      if (typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleHandle);
-      } else {
-        window.clearTimeout(idleHandle);
-      }
-    };
+    return startRecommendationsSync({
+      cacheUserId,
+      speculate,
+      onUpdate: (nextRecommendations, nextStatus) => {
+        setRecommendations(nextRecommendations);
+        setStatus(nextStatus);
+      },
+    });
   }, [cacheUserId, loading, signedIn, speculate, userId]);
 
   if (stateAudience !== cacheUserId) {

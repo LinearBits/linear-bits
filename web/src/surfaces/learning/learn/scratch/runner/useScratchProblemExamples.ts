@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { SampleInput } from '@/core/types';
 import { loadPlugin } from '@/core/registry';
 import { problemContentIdForItem } from '@/content/catalog';
@@ -7,6 +7,7 @@ import { briefFor } from '@/content/runtimeProblemBriefs';
 import { usePublicProblemBriefReady } from '@/content/usePublicProblemBriefReady';
 import { formatRunnableInput, parseRunnableInput } from '@/lib/run/runnerHarness';
 import { withheldSampleIds } from '@/lib/run/judgeCases';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   displayOutput,
   runnerCaseDisplayExpected,
@@ -31,36 +32,36 @@ export function useScratchProblemExamples(
   problemId: string | undefined,
 ): readonly ScratchProblemExample[] {
   const item = useCatalogItem(problemId ?? '');
-  const [inputs, setInputs] = useState<{ for: string; inputs: readonly SampleInput[] } | null>(
-    null,
-  );
   const briefReady = usePublicProblemBriefReady(item ?? null);
-
-  useEffect(() => {
-    if (!item) return;
-    let active = true;
-    const pluginId = problemContentIdForItem(item);
-    loadPlugin(pluginId).then(
-      (plugin) => {
-        if (active) setInputs({ for: item.id, inputs: plugin?.inputs ?? [] });
-      },
-      () => {
-        if (active) setInputs({ for: item.id, inputs: [] });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [item]);
+  const pluginQuery = useMemo(
+    () =>
+      item
+        ? accountQuery<readonly SampleInput[]>(
+            ['learning', 'scratch-problem-inputs', item.id, problemContentIdForItem(item)],
+            async () => {
+              try {
+                const plugin = await loadPlugin(problemContentIdForItem(item));
+                return plugin?.inputs ?? [];
+              } catch {
+                return [];
+              }
+            },
+            { staleTime: Infinity },
+          )
+        : null,
+    [item],
+  );
+  const pluginResult = useAccountQuery(pluginQuery);
+  const inputs = item && pluginResult.data !== undefined ? pluginResult.data : null;
 
   return useMemo(() => {
-    if (!item || inputs?.for !== item.id) return NO_EXAMPLES;
+    if (!item || inputs === null) return NO_EXAMPLES;
     void briefReady;
-    const brief = briefFor(item, inputs.inputs);
-    if (inputs.inputs.length > 0) {
+    const brief = briefFor(item, inputs);
+    if (inputs.length > 0) {
       const withheld = withheldSampleIds(item.id);
       const runnerCases = new Map(brief.runnerCases.map((entry) => [entry.inputId, entry]));
-      return inputs.inputs.map((sample, index) => {
+      return inputs.map((sample, index) => {
         const briefCase = brief.cases[index];
         // A withheld sample's expectation is graded as a held-out case on the
         // Run page; Scratch shows its input and nothing it should produce.

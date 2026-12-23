@@ -6,6 +6,7 @@ import {
   Loader2Icon,
   RefreshCwIcon,
 } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { stampedTime } from '@admin/lib/format';
@@ -19,7 +20,6 @@ import {
   fetchClientErrors,
   triageClientError,
   type ClientErrorGroup,
-  type ClientErrorReport,
   type ClientErrorStatus,
   type ClientErrorStatusFilter,
   type ClientErrorWindow,
@@ -387,6 +387,27 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
   );
 }
 
+function useClientErrorDetailQuery(
+  fingerprint: string,
+  window: ClientErrorWindow,
+  enabled: boolean,
+  attempt: number,
+) {
+  return useAccountQuery(
+    enabled
+      ? accountQuery(
+          ['admin', 'dashboard', 'client-error-detail', fingerprint, window, attempt],
+          async () => {
+            const res = await fetchClientErrorDetail(fingerprint, window);
+            if (!res.ok) throw new Error(res.error);
+            return res.rows;
+          },
+          { staleTime: Infinity },
+        )
+      : null,
+  );
+}
+
 function ErrorGroupRow({
   group,
   window,
@@ -403,39 +424,12 @@ function ErrorGroupRow({
 }) {
   const status = statusOf(group);
   const [open, setOpen] = useState(false);
-  const [reports, setReports] = useState<ClientErrorReport[] | null>(null);
-  const [detailError, setDetailError] = useState('');
   const [detailAttempt, setDetailAttempt] = useState(0);
-
-  useEffect(() => {
-    setReports(null);
-    setDetailError('');
-  }, [group.fingerprint, window]);
-
-  useEffect(() => {
-    if (!open || reports) return;
-    let cancelled = false;
-    setDetailError('');
-    void fetchClientErrorDetail(group.fingerprint, window)
-      .then((res) => {
-        if (cancelled) return;
-        if (res.ok) {
-          setReports(res.rows);
-          setDetailError('');
-        } else {
-          setDetailError(res.error);
-        }
-      })
-      .catch((loadError: unknown) => {
-        if (cancelled) return;
-        setDetailError(
-          loadError instanceof Error ? loadError.message : 'Could not load error reports.',
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [detailAttempt, open, reports, group.fingerprint, window]);
+  const detailQuery = useClientErrorDetailQuery(group.fingerprint, window, open, detailAttempt);
+  const reports = detailQuery.data ?? null;
+  const detailError = detailQuery.error
+    ? detailQuery.error.message || 'Could not load error reports.'
+    : '';
 
   const Chevron = onOpenDetail ? ChevronRightIcon : open ? ChevronDownIcon : ChevronRightIcon;
   return (
@@ -543,29 +537,12 @@ function ClientErrorDetail({
   group: ClientErrorGroup;
   window: ClientErrorWindow;
 }) {
-  const [reports, setReports] = useState<ClientErrorReport[] | null>(null);
-  const [detailError, setDetailError] = useState('');
   const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    setDetailError('');
-    void fetchClientErrorDetail(group.fingerprint, window)
-      .then((res) => {
-        if (cancelled) return;
-        if (res.ok) setReports(res.rows);
-        else setDetailError(res.error);
-      })
-      .catch((loadError: unknown) => {
-        if (cancelled) return;
-        setDetailError(
-          loadError instanceof Error ? loadError.message : 'Could not load error reports.',
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt, group.fingerprint, window]);
+  const detailQuery = useClientErrorDetailQuery(group.fingerprint, window, true, attempt);
+  const reports = detailQuery.data ?? null;
+  const detailError = detailQuery.error
+    ? detailQuery.error.message || 'Could not load error reports.'
+    : '';
 
   return (
     <ClientErrorDetailSections

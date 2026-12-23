@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRightLeftIcon,
   BellRingIcon,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Button } from '@/components/shared/formControls';
 import { Skeleton } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -126,6 +128,7 @@ export function JobsNotificationPreferencesSection({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const ids = useId();
+  const runtime = useAppRuntime();
   const auth = useAuth();
   const accountId = !auth.isAnonymous && !auth.loading ? (auth.profile?.id ?? null) : null;
   const [saved, setSaved] = useState<Draft | null>(null);
@@ -133,10 +136,27 @@ export function JobsNotificationPreferencesSection({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const audience = `${accountId ?? ''}:${auth.identityEpoch}`;
   const audienceRef = useRef(audience);
   audienceRef.current = audience;
+  const prefsQuery = useQuery(
+    {
+      queryKey: ['account', 'jobs-notification-preferences', audience],
+      enabled: Boolean(accountId),
+      staleTime: 0,
+      queryFn: async ({ signal }) => {
+        const result = await platformFetchStatus<{ preferences?: JobsNotificationPreference[] }>(
+          PATH,
+          { signal },
+        );
+        if (!result.ok) {
+          throw new Error(humanizeRequestError(result, 'Could not load job-search notifications.'));
+        }
+        return draftFrom(result.data.preferences ?? []);
+      },
+    },
+    runtime.queryClient,
+  );
 
   useEffect(() => {
     setSaved(null);
@@ -144,22 +164,23 @@ export function JobsNotificationPreferencesSection({
     setError('');
     setMessage('');
     setSaving(false);
+  }, [audience]);
+
+  useEffect(() => {
     if (!accountId) return;
-    const controller = new AbortController();
-    void platformFetchStatus<{ preferences?: JobsNotificationPreference[] }>(PATH, {
-      signal: controller.signal,
-    }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (!result.ok) {
-        setError(humanizeRequestError(result, 'Could not load job-search notifications.'));
-        return;
-      }
-      const next = draftFrom(result.data.preferences ?? []);
-      setSaved(next);
-      setDraft(next);
-    });
-    return () => controller.abort();
-  }, [accountId, auth.identityEpoch, reloadKey]);
+    if (prefsQuery.isError) {
+      setError(
+        prefsQuery.error instanceof Error
+          ? prefsQuery.error.message
+          : 'Could not load job-search notifications.',
+      );
+      return;
+    }
+    if (!prefsQuery.data) return;
+    setError('');
+    setSaved(prefsQuery.data);
+    setDraft(prefsQuery.data);
+  }, [accountId, prefsQuery.data, prefsQuery.dataUpdatedAt, prefsQuery.error, prefsQuery.isError]);
 
   const dirty = useMemo(
     () => Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved)),
@@ -449,7 +470,7 @@ export function JobsNotificationPreferencesSection({
               tabIndex={0}
               type="button"
               className="font-semibold underline"
-              onClick={() => setReloadKey((key) => key + 1)}
+              onClick={() => void prefsQuery.refetch()}
             >
               Try again
             </button>

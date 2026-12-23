@@ -6,7 +6,9 @@
  * edit see the plain type icon.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CheckIcon, ChevronDownIcon, type LucideIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { menuKeyDown } from './IdeaNodeActionMenu';
 import { IdeaNodeSizePicker } from './IdeaNodeSizePicker';
 import { allNodeActions } from './ideaNodeCommonActions';
@@ -71,24 +73,29 @@ function focusOpenedMenu(menu: HTMLDivElement | null): void {
 /** Runs a family's probe while its picker is open, re-rendering once it knows. */
 function useFamilyProbe(
   open: boolean,
+  familyId: string,
   probe: NodeFamily['probe'],
   referenceId: string,
   env: IdeaNodeBodyProps['env'],
 ): void {
-  const [, setLearnt] = useState(0);
-  useEffect(() => {
-    if (!open || !probe) return;
-    let live = true;
-    probe({ referenceId }, env).then(
-      () => {
-        if (live) setLearnt((count) => count + 1);
+  const runtime = useAppRuntime();
+  useQuery(
+    {
+      queryKey: ['idea-family-probe', familyId, referenceId],
+      enabled: Boolean(open && probe),
+      staleTime: 0,
+      queryFn: async () => {
+        if (!probe) return null;
+        try {
+          await probe({ referenceId }, env);
+        } catch {
+          // Best-effort probe.
+        }
+        return Date.now();
       },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [open, probe, referenceId, env]);
+    },
+    runtime.queryClient,
+  );
 }
 
 /** "type, paper or size", "type or size", "size". */
@@ -112,7 +119,7 @@ export function IdeaNodeTypeSwitch({
   const label = type?.label ?? fallback.label;
   const Icon = type?.icon ?? fallback.icon;
   const { open, setOpen, close, rootRef, chipRef } = useTypePopover();
-  useFamilyProbe(open, family?.probe, note.referenceId, env);
+  useFamilyProbe(open, family?.id ?? '', family?.probe, note.referenceId, env);
 
   if (!board.canEdit)
     return (

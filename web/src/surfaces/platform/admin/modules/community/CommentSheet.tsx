@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MessagesSquareIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -186,28 +187,28 @@ export function CommentSheet({
 }) {
   const { toast } = useToast();
   const [attempt, setAttempt] = useState(0);
-  const requestKey = `${id ?? ''}#${attempt}`;
-  const [loaded, setLoaded] = useState<{ key: string; state: DetailState } | null>(null);
   const [dialog, setDialog] = useState<'delete' | 'restore' | null>(null);
+  const commentQuery = useAccountQuery(
+    id
+      ? accountQuery(
+          ['admin', 'community', 'comment', id, attempt],
+          async () => {
+            const res = await fetchComment(id);
+            if (!res.ok) throw new Error(res.error);
+            return res.data;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
   const state: DetailState =
-    loaded && loaded.key === requestKey ? loaded.state : { status: 'loading' };
-
-  useEffect(() => {
-    if (!id) return;
-    let live = true;
-    void fetchComment(id).then((res) => {
-      if (!live) return;
-      setLoaded({
-        key: requestKey,
-        state: res.ok
-          ? { status: 'ready', comment: res.data }
-          : { status: 'error', error: res.error },
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, [id, requestKey]);
+    commentQuery.isFetching || (commentQuery.isPending && !commentQuery.error)
+      ? { status: 'loading' }
+      : commentQuery.error
+        ? { status: 'error', error: commentQuery.error.message }
+        : commentQuery.data
+          ? { status: 'ready', comment: commentQuery.data }
+          : { status: 'loading' };
 
   if (!id) return null;
   const detail = state.status === 'ready' ? state.comment : null;

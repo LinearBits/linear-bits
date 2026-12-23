@@ -22,6 +22,7 @@ import {
   loadContentItemResult,
   subscribeContentBodyCacheEpoch,
 } from '@/platform/api/contentBodyCache';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useNeighborPrefetch } from '@/surfaces/learning/learn/studio/prefetchStudioNeighbors';
 import { markLearnLessonBodyReady } from '@/lib/performance/learnLoadTiming';
 import { useBookAppearancePrefs } from '@/store/user-prefs/bookAppearancePrefs';
@@ -115,164 +116,156 @@ export function LessonSurface({ item }: { item: Item }) {
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
-  const [bodyState, setBodyState] = useState<{
-    itemId: string;
-    contentVersion: string;
-    epoch: number;
-    body: unknown;
-  }>(() => ({
-    itemId: item.id,
-    contentVersion: item.contentVersion,
-    epoch: cacheEpoch,
-    body: trustEmbeddedBody ? item.lessonBody : null,
-  }));
-  const bodyCurrent =
-    bodyState.itemId === item.id &&
-    bodyState.contentVersion === item.contentVersion &&
-    bodyState.epoch === cacheEpoch;
-  // Paging to a lesson whose trusted body already rides on the catalog item:
-  // the body effect has not run for it yet, but nothing it does changes what
-  // renders. Waiting for it unmounted the whole book for a skeleton commit and
-  // mounted it again. Same cache epoch only — a dropped cache must refetch.
-  const embeddedBodyCurrent =
-    !bodyCurrent && bodyState.epoch === cacheEpoch && trustEmbeddedBody && item.lessonBody != null;
-  const lazyBody = bodyCurrent ? bodyState.body : embeddedBodyCurrent ? item.lessonBody : null;
-  const [loadingBody, setLoadingBody] = useState(!trustEmbeddedBody || item.lessonBody == null);
-  const [fallbackLesson, setFallbackLesson] = useState<LessonDef | null>(null);
-  const [loadingFallback, setLoadingFallback] = useState(false);
-  const [bodyLoadError, setBodyLoadError] = useState(false);
-  const [locked, setLocked] = useState(item.locked === true);
-  const [unlockHint, setUnlockHint] = useState(item.unlock);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const seenCacheEpoch = useRef(cacheEpoch);
+  const seenCacheEpoch = useRef({ itemId: item.id, epoch: cacheEpoch });
+  if (seenCacheEpoch.current.itemId !== item.id) {
+    seenCacheEpoch.current = { itemId: item.id, epoch: cacheEpoch };
+  }
+  const cacheDropped = seenCacheEpoch.current.epoch !== cacheEpoch;
+  const useEmbeddedBody = !cacheDropped && trustEmbeddedBody && item.lessonBody != null;
+
+  type LessonLoadResult = {
+    body: unknown;
+    fallbackLesson: LessonDef | null;
+    bodyLoadError: boolean;
+    locked: boolean;
+    unlockHint: Item['unlock'];
+  };
+
+  const lessonQuery = useMemo(
+    () =>
+      authReady && !useEmbeddedBody
+        ? accountQuery<LessonLoadResult>(
+            [
+              'learning',
+              'lesson-body',
+              item.id,
+              item.contentVersion,
+              lessonId,
+              cacheEpoch,
+              loadAttempt,
+            ],
+            async (signal) => {
+              const loadFallback = async (): Promise<LessonLoadResult> => {
+                if (!trustEmbeddedBody || !isPublicOfflineLessonItem(item.id)) {
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: true,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+                try {
+                  const offlineLesson = await loadOfflineLesson(item.id, lessonId);
+                  if (offlineLesson) {
+                    markLearnLessonBodyReady(item.id);
+                    neighborPrefetch.curriculum(item.id);
+                  }
+                  return {
+                    body: null,
+                    fallbackLesson: offlineLesson,
+                    bodyLoadError: offlineLesson == null,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                } catch {
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: true,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+              };
+
+              try {
+                const result = await loadContentItemResult(item.id, { signal });
+                if (!result.ok) {
+                  if (result.status === 0 || result.status >= 500) return loadFallback();
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: result.status === 408 || result.status === 429,
+                    locked: item.locked === true,
+                    unlockHint: item.unlock,
+                  };
+                }
+                const row = result.data;
+                if (row?.locked) {
+                  const hint = row.unlock;
+                  return {
+                    body: null,
+                    fallbackLesson: null,
+                    bodyLoadError: false,
+                    locked: true,
+                    unlockHint: hint
+                      ? {
+                          ...(hint.min_plan
+                            ? { required_plan: hint.min_plan, min_plan: hint.min_plan }
+                            : {}),
+                          ...(hint.required_offer_id
+                            ? { required_offer_id: hint.required_offer_id }
+                            : {}),
+                          ...(hint.required_entitlement
+                            ? { required_entitlement: hint.required_entitlement }
+                            : {}),
+                          ...(hint.requires_auth ? { requires_auth: true } : {}),
+                        }
+                      : item.unlock,
+                  };
+                }
+                const nextBody = row?.lessonBody ?? null;
+                if (nextBody != null) {
+                  markLearnLessonBodyReady(item.id);
+                  neighborPrefetch.curriculum(item.id);
+                }
+                return {
+                  body: nextBody,
+                  fallbackLesson: null,
+                  bodyLoadError: false,
+                  locked: false,
+                  unlockHint: item.unlock,
+                };
+              } catch {
+                return loadFallback();
+              }
+            },
+            { staleTime: Infinity },
+          )
+        : null,
+    [
+      authReady,
+      cacheEpoch,
+      item.contentVersion,
+      item.id,
+      item.locked,
+      item.unlock,
+      lessonId,
+      loadAttempt,
+      neighborPrefetch,
+      trustEmbeddedBody,
+      useEmbeddedBody,
+    ],
+  );
+  const lessonResult = useAccountQuery(lessonQuery);
 
   useEffect(() => {
-    if (!authReady) return;
-    let cancelled = false;
-    const setLazyBody = (body: unknown) =>
-      setBodyState({
-        itemId: item.id,
-        contentVersion: item.contentVersion,
-        epoch: cacheEpoch,
-        body,
-      });
-    const cacheDropped = seenCacheEpoch.current !== cacheEpoch;
-    seenCacheEpoch.current = cacheEpoch;
-    setFallbackLesson(null);
-    setLoadingFallback(false);
-    setBodyLoadError(false);
-    setLocked(item.locked === true);
-    setUnlockHint(item.unlock);
-    // A dropped body cache means the embedded lesson was painted for the
-    // previous viewer. Refetch it instead of putting that body back on screen.
-    if (!cacheDropped && trustEmbeddedBody && item.lessonBody != null) {
-      setLazyBody(item.lessonBody);
-      setLoadingBody(false);
+    if (authReady && useEmbeddedBody) {
       markLearnLessonBodyReady(item.id);
       neighborPrefetch.curriculum(item.id);
-      return;
     }
+  }, [authReady, item.id, neighborPrefetch, useEmbeddedBody]);
 
-    // Catalog omits lesson_body, or the body isn't trustworthy yet (static
-    // catalog / unconfirmed entitlement) — always confirm via the per-item
-    // endpoint, which applies server-side paywall gating on every request.
-    setLazyBody(null);
-    setLoadingBody(true);
-    const loadFallback = async () => {
-      setLazyBody(null);
-      setLoadingBody(false);
-      if (!trustEmbeddedBody || !isPublicOfflineLessonItem(item.id)) {
-        setBodyLoadError(true);
-        setLoadingFallback(false);
-        return;
-      }
-      setLoadingFallback(true);
-      let offlineLesson: Awaited<ReturnType<typeof loadOfflineLesson>> = null;
-      try {
-        offlineLesson = await loadOfflineLesson(item.id, lessonId);
-      } catch {
-        if (cancelled) return;
-        setFallbackLesson(null);
-        setBodyLoadError(true);
-        setLoadingFallback(false);
-        return;
-      }
-      if (cancelled) return;
-      setFallbackLesson(offlineLesson);
-      setBodyLoadError(offlineLesson == null);
-      setLoadingFallback(false);
-      if (offlineLesson) {
-        markLearnLessonBodyReady(item.id);
-        neighborPrefetch.curriculum(item.id);
-      }
-    };
-    const bodyRequest = new AbortController();
-    void loadContentItemResult(item.id, { signal: bodyRequest.signal })
-      .then(async (result) => {
-        if (cancelled) return;
-        if (!result.ok) {
-          if (result.status === 0 || result.status >= 500) await loadFallback();
-          else {
-            setLazyBody(null);
-            // 401/402/404 are authoritative answers. A rate limit or a request
-            // timeout is a failed load and gets the Retry affordance.
-            setBodyLoadError(result.status === 408 || result.status === 429);
-            setLoadingFallback(false);
-            setLoadingBody(false);
-          }
-          return;
-        }
-        const row = result.data;
-        if (row?.locked) {
-          setLocked(true);
-          if (row.unlock) {
-            const hint = row.unlock;
-            setUnlockHint({
-              ...(hint.min_plan ? { required_plan: hint.min_plan, min_plan: hint.min_plan } : {}),
-              ...(hint.required_offer_id ? { required_offer_id: hint.required_offer_id } : {}),
-              ...(hint.required_entitlement
-                ? { required_entitlement: hint.required_entitlement }
-                : {}),
-              ...(hint.requires_auth ? { requires_auth: true } : {}),
-            });
-          }
-          setLazyBody(null);
-          setLoadingFallback(false);
-          setLoadingBody(false);
-          return;
-        }
-        const nextBody = row?.lessonBody ?? null;
-        setLazyBody(nextBody);
-        setLoadingFallback(false);
-        setLoadingBody(false);
-        if (nextBody != null) {
-          markLearnLessonBodyReady(item.id);
-          neighborPrefetch.curriculum(item.id);
-        }
-      })
-      .catch(async () => {
-        if (cancelled) return;
-        await loadFallback();
-      });
-    return () => {
-      cancelled = true;
-      // Paging past a lesson withdraws its body request; the cache cancels the GET
-      // once no other reader still waits for it (prefetch hints do not count).
-      bodyRequest.abort();
-    };
-  }, [
-    item.id,
-    item.contentVersion,
-    item.lessonBody,
-    item.locked,
-    item.unlock,
-    lessonId,
-    trustEmbeddedBody,
-    loadAttempt,
-    authReady,
-    cacheEpoch,
-    neighborPrefetch,
-  ]);
+  const bodyCurrent = useEmbeddedBody || (Boolean(lessonQuery) && !lessonResult.isPending);
+  const loaded = !useEmbeddedBody && lessonResult.data ? lessonResult.data : null;
+  const lazyBody = useEmbeddedBody ? item.lessonBody : (loaded?.body ?? null);
+  const fallbackLesson = loaded?.fallbackLesson ?? null;
+  const bodyLoadError = loaded?.bodyLoadError ?? false;
+  const locked = loaded ? loaded.locked : item.locked === true;
+  const unlockHint = loaded?.unlockHint ?? item.unlock;
+  const loadingBody = !bodyCurrent;
 
   // Coercing the body walks every block; memoized so readings writes, appearance
   // prefs and catalog flips re-render without rebuilding the lesson and its pages.
@@ -280,15 +273,10 @@ export function LessonSurface({ item }: { item: Item }) {
     () => lessonFromBody(lessonId, item.title, item.summary, item.estimatedMinutes, lazyBody),
     [lessonId, item.title, item.summary, item.estimatedMinutes, lazyBody],
   );
-  // Until the body effect has run for this item, `locked` and the load flags
+  // Until the body resolves for this item, `locked` and the load flags
   // still describe the lesson paged away from: read that window as loading.
   const paywalled = ((bodyCurrent && locked) || item.locked === true) && !staff;
-  // The offline fallback still belongs to the lesson paged away from until the
-  // effect clears it.
-  const lesson =
-    paywalled || !(bodyCurrent || embeddedBodyCurrent)
-      ? null
-      : (fromDb ?? (bodyCurrent ? fallbackLesson : null));
+  const lesson = paywalled || !bodyCurrent ? null : (fromDb ?? fallbackLesson);
   const breadcrumb = catalog.breadcrumb(item.id);
   const course = breadcrumb.course;
   const topicTitle = breadcrumb.topic?.title;
@@ -363,7 +351,7 @@ export function LessonSurface({ item }: { item: Item }) {
   if (!lesson) {
     const state = (
       <LessonState
-        loading={!paywalled && (!bodyCurrent || loadingBody || loadingFallback)}
+        loading={!paywalled && (!bodyCurrent || loadingBody)}
         notebook={notebookSkin}
         failed={bodyCurrent && bodyLoadError}
         locked={paywalled}

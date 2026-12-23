@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { HistoryIcon, NotebookPenIcon, PinIcon, Trash2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
@@ -8,6 +8,13 @@ import {
   listLearningAiHistory,
   type LearnerAiMode,
 } from '@/platform/api/learningAi';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { currentAccountSession } from '@/lib/session/accountSession';
 import {
   clearCoachHighlightsForAccount,
   registerCoachHighlights,
@@ -30,19 +37,28 @@ export function SavedGuidance({
   refreshKey: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [entries, setEntries] = useState<LearningAIHistoryEntry[]>([]);
-  const [loadedScope, setLoadedScope] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const loadController = useRef<AbortController | null>(null);
   const scratchSave = useCoachScratchSave();
   const scope = `${accountId}\u0000${item.id}\u0000${item.contentVersion}`;
   const currentScope = useRef(scope);
   currentScope.current = scope;
-  const visibleEntries = loadedScope === scope && !loading ? entries : [];
+  const historyQuery = useMemo(
+    () =>
+      accountQuery<LearningAIHistoryEntry[]>(
+        ['learning', 'ai-history', accountId, item.id, item.contentVersion, refreshKey],
+        (signal) => listLearningAiHistory(item.id, { signal }),
+        { staleTime: 0 },
+      ),
+    [accountId, item.contentVersion, item.id, refreshKey],
+  );
+  const historyResult = useAccountQuery(historyQuery, { enabled: open });
+  const loading = open && historyResult.isPending;
+  const visibleEntries = open && !historyResult.isError ? (historyResult.data ?? []) : [];
+  const loadError =
+    open && historyResult.isError ? 'Saved guidance could not load. Try again.' : '';
+  const shownError = error || loadError;
 
   useEffect(() => {
     setBusyId(null);
@@ -50,53 +66,38 @@ export function SavedGuidance({
     setError('');
   }, [scope]);
 
+  useEffect(() => {
+    if (!open || !historyResult.data) return;
+    for (const entry of historyResult.data) {
+      registerCoachHighlights({ accountId, item, historyId: entry.id, text: entry.text });
+    }
+  }, [accountId, historyResult.data, item, open]);
+
   useEffect(
     () =>
       subscribeAiCoachHistoryDeletion((event) => {
         if (event.accountId !== accountId) return;
-        const shouldReload = Boolean(event.historyId && open && loadController.current);
-        loadController.current?.abort();
-        loadController.current = null;
-        setLoading(shouldReload);
         setError('');
-        setEntries((current) =>
-          event.historyId ? current.filter((entry) => entry.id !== event.historyId) : [],
-        );
-        setLoadedScope(scope);
-        if (!event.historyId) setConfirmClear(false);
-        if (shouldReload) setReloadKey((current) => current + 1);
-      }),
-    [accountId, open, scope],
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    loadController.current = controller;
-    setLoading(true);
-    setEntries([]);
-    setError('');
-    void listLearningAiHistory(item.id, { signal: controller.signal })
-      .then((saved) => {
-        if (controller.signal.aborted) return;
-        setEntries(saved);
-        setLoadedScope(scope);
-        for (const entry of saved) {
-          registerCoachHighlights({ accountId, item, historyId: entry.id, text: entry.text });
+        const { identity } = currentAccountSession();
+        if (event.historyId) {
+          const shouldReload =
+            open && queryClient.isFetching({ queryKey: [identity, ...historyQuery.key] }) > 0;
+          setAccountQueryData(identity, historyQuery, (current) =>
+            (current ?? []).filter((entry) => entry.id !== event.historyId),
+          );
+          if (shouldReload) {
+            void queryClient.refetchQueries(
+              { queryKey: [identity, ...historyQuery.key] },
+              { cancelRefetch: true },
+            );
+          }
+        } else {
+          setConfirmClear(false);
+          setAccountQueryData(identity, historyQuery, []);
         }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('Saved guidance could not load. Try again.');
-      })
-      .finally(() => {
-        if (loadController.current === controller) loadController.current = null;
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => {
-      controller.abort();
-      if (loadController.current === controller) loadController.current = null;
-    };
-  }, [accountId, item, open, refreshKey, reloadKey, scope]);
+      }),
+    [accountId, historyQuery, item.contentVersion, item.id, open],
+  );
 
   const deleteOne = async (entry: LearningAIHistoryEntry) => {
     setBusyId(entry.id);
@@ -106,7 +107,9 @@ export function SavedGuidance({
       removeCoachHighlightsForAnswer({ accountId, itemId: item.id, historyId: entry.id });
       publishAiCoachHistoryDeletion({ accountId, historyId: entry.id });
       if (currentScope.current === scope) {
-        setEntries((current) => current.filter((saved) => saved.id !== entry.id));
+        setAccountQueryData(currentAccountSession().identity, historyQuery, (current) =>
+          (current ?? []).filter((saved) => saved.id !== entry.id),
+        );
       }
     } catch {
       if (currentScope.current === scope) {
@@ -125,7 +128,7 @@ export function SavedGuidance({
       clearCoachHighlightsForAccount(accountId);
       publishAiCoachHistoryDeletion({ accountId });
       if (currentScope.current === scope) {
-        setEntries([]);
+        setAccountQueryData(currentAccountSession().identity, historyQuery, []);
         setConfirmClear(false);
       }
     } catch {
@@ -156,8 +159,8 @@ export function SavedGuidance({
         <div className="ai-coach__history-body">
           <p>This saved list is private to your account. Reading it makes no AI request.</p>
           {loading ? <p role="status">Loading saved guidance…</p> : null}
-          {error ? <p role="alert">{error}</p> : null}
-          {!loading && !error && visibleEntries.length === 0 ? (
+          {shownError ? <p role="alert">{shownError}</p> : null}
+          {!loading && !shownError && visibleEntries.length === 0 ? (
             <p>
               No current saved answers for this item. You can still clear saved answers from every
               problem below.

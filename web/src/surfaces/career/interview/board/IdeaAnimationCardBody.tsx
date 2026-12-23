@@ -139,15 +139,13 @@ const ReplayStage = memo(function ReplayStage({
   useEffect(() => {
     setRecorded(null);
     if (!plugin) return;
-    let cancelled = false;
     // Off the render path: recording a walk can take a few frames' worth of work.
+    // Clearing the timeout guarantees cleanup cancels the queued work.
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
       const result = recordWorkspaceFrames(plugin, sampleValue);
-      if (!cancelled) setRecorded({ plugin, input: sampleValue, ...result });
+      setRecorded({ plugin, input: sampleValue, ...result });
     }, 0);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
     };
   }, [plugin, sampleValue]);

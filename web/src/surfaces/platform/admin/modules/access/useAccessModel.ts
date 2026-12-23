@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { listAdminUsers } from '@linearbits/shared/api/adminUsersApi';
 import {
   adminEmailAllowed,
@@ -65,11 +71,11 @@ function sameGrants(a: AdminModuleGrants, b: AdminModuleGrants): boolean {
   return true;
 }
 
+const EMPTY_ADMINS: AdminAccessRow[] = [];
+const EMPTY_DOMAINS: string[] = [];
+
 export function useAccessModel(): AccessModel {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [admins, setAdmins] = useState<AdminAccessRow[]>([]);
-  const [allowedDomains, setAllowedDomains] = useState<string[]>([]);
+  const identity = useAccountIdentity();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<AccessDraft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -78,36 +84,28 @@ export function useAccessModel(): AccessModel {
   const [candidates, setCandidates] = useState<AdminCandidate[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  // Guards against a slow first load resolving after a fast reload and
-  // overwriting the newer rows with stale ones.
-  const requestSeq = useRef(0);
 
-  useEffect(() => {
-    const seq = ++requestSeq.current;
-    let cancelled = false;
-    setLoading(true);
-    void fetchAccessPolicy()
-      .then((res) => {
-        if (cancelled || seq !== requestSeq.current) return;
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        setError(null);
-        setAdmins(res.data.admins);
-        setAllowedDomains(normalizeAdminEmailDomains(res.data.allowed_domains));
-      })
-      .catch((err: unknown) => {
-        if (cancelled || seq !== requestSeq.current) return;
-        setError(err instanceof Error ? err.message : 'Could not load admin access');
-      })
-      .finally(() => {
-        if (!cancelled && seq === requestSeq.current) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
+  const policyQuery = useMemo(
+    () =>
+      accountQuery(
+        ['admin', 'access-policy', reloadKey],
+        async () => {
+          const res = await fetchAccessPolicy();
+          if (!res.ok) throw new Error(res.error);
+          return {
+            admins: res.data.admins,
+            allowedDomains: normalizeAdminEmailDomains(res.data.allowed_domains),
+          };
+        },
+        { staleTime: 0 },
+      ),
+    [reloadKey],
+  );
+  const policy = useAccountQuery(policyQuery);
+  const admins = policy.data?.admins ?? EMPTY_ADMINS;
+  const allowedDomains = policy.data?.allowedDomains ?? EMPTY_DOMAINS;
+  const loading = policy.isFetching;
+  const error = policy.error ? policy.error.message || 'Could not load admin access' : null;
 
   const selected = useMemo(
     () => admins.find((row) => row.id === selectedId) ?? null,
@@ -175,25 +173,36 @@ export function useAccessModel(): AccessModel {
       // replaced from the response rather than merged from the draft.
       const saved = res.data;
       if (!saved.admin_role) {
-        setAdmins((previous) => previous.filter((row) => row.id !== selected.id));
+        setAccountQueryData(identity, policyQuery, (previous) =>
+          previous
+            ? {
+                ...previous,
+                admins: previous.admins.filter((row) => row.id !== selected.id),
+              }
+            : { admins: [], allowedDomains: [] },
+        );
         setSelectedId((current) => (current === selected.id ? null : current));
         if (seededFor.current === selected.id) seededFor.current = null;
         return { ok: true };
       }
-      setAdmins((previous) =>
-        previous.map((row) =>
-          row.id === selected.id
-            ? {
-                ...row,
-                admin_role: saved.admin_role ?? '',
-                admin_modules: normalizeAdminModuleGrants(saved.admin_modules) as Record<
-                  string,
-                  string
-                >,
-              }
-            : row,
-        ),
-      );
+      setAccountQueryData(identity, policyQuery, (previous) => {
+        if (!previous) return { admins: [], allowedDomains: [] };
+        return {
+          ...previous,
+          admins: previous.admins.map((row) =>
+            row.id === selected.id
+              ? {
+                  ...row,
+                  admin_role: saved.admin_role ?? '',
+                  admin_modules: normalizeAdminModuleGrants(saved.admin_modules) as Record<
+                    string,
+                    string
+                  >,
+                }
+              : row,
+          ),
+        };
+      });
       if (seededFor.current === selected.id && latestDraftRef.current === savedDraft) {
         seededFor.current = null;
       }
@@ -203,7 +212,7 @@ export function useAccessModel(): AccessModel {
     } finally {
       setSaving(false);
     }
-  }, [selected, draft]);
+  }, [selected, draft, identity, policyQuery]);
 
   const emailEligible = useCallback(
     (email: string | null | undefined) => adminEmailAllowed(email, allowedDomains),

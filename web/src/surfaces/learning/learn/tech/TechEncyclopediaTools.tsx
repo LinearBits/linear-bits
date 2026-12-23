@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { CheckIcon, CopyIcon, GraduationCapIcon } from 'lucide-react';
 import { TECH_COMPARISONS, type TechComparison } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS, type ReferenceStack } from '@linearbits/encyclopedia/stacks';
@@ -8,6 +8,7 @@ import type { lessonIdsForEntry } from '@/content/encyclopediaLessonLinks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import type { Item } from '@/content/types';
 import { buildAppUrl, pushAppUrl } from '@/lib/navigation/appRoute';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { prefetchCatalogProvider } from '@/shell/prefetchRoomChunks';
 import { TechSkillIcon } from './TechSkillIcon';
 export {
@@ -27,6 +28,17 @@ const LessonCatalogProvider = lazy(() =>
  * The lessons the encyclopedia links to an entry, titled as the live catalog has
  * them. The link table loads after the entry paints, like the lesson chips.
  */
+const encyclopediaLessonLinksQuery = accountQuery<{
+  readonly lessonIds: typeof lessonIdsForEntry;
+} | null>(
+  ['learning', 'encyclopedia-lesson-links'],
+  () =>
+    import('@/content/encyclopediaLessonLinks')
+      .then(({ lessonIdsForEntry: lessonIds }) => ({ lessonIds }))
+      .catch(() => null),
+  { staleTime: Infinity },
+);
+
 export function TechSkillCourseLessons({
   skillId,
   onNavigate,
@@ -35,19 +47,8 @@ export function TechSkillCourseLessons({
   onNavigate?: ((href: string) => void) | undefined;
 }) {
   const catalog = useLiveCatalog();
-  const [links, setLinks] = useState<{ readonly lessonIds: typeof lessonIdsForEntry } | null>(null);
-  useEffect(() => {
-    let live = true;
-    import('@/content/encyclopediaLessonLinks').then(
-      ({ lessonIdsForEntry: lessonIds }) => {
-        if (live) setLinks({ lessonIds });
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
+  const linksResult = useAccountQuery(encyclopediaLessonLinksQuery);
+  const links = linksResult.data ?? null;
 
   const lessonIds = links?.lessonIds(skillId) ?? [];
   const loadCatalog = lessonIds.length > 0 && getLiveCatalogSource() !== 'api';

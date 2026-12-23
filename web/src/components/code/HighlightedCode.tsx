@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   highlightSnippetPlain,
   highlightSnippetShiki,
   peekSnippetShiki,
 } from '@/lib/editor/shikiSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 
 export interface HighlightedCodeProps {
@@ -23,36 +24,24 @@ export function HighlightedCode({
   gutter = false,
   className,
 }: HighlightedCodeProps) {
-  const [content, setContent] = useState<ReactNode>(
-    () => peekSnippetShiki(code, lang, { gutter }) ?? highlightSnippetPlain(code, lang, { gutter }),
+  const runtime = useAppRuntime();
+  // A remount (or a switch back) to an already-highlighted snippet paints it
+  // at once instead of flashing plain text while the async call resolves.
+  const cached = peekSnippetShiki(code, lang, { gutter });
+  const { data } = useQuery(
+    {
+      queryKey: ['shiki-snippet', lang, gutter, code],
+      queryFn: () =>
+        highlightSnippetShiki(code, lang, { gutter }).catch(() =>
+          highlightSnippetPlain(code, lang, { gutter }),
+        ),
+      initialData: cached,
+      enabled: cached === undefined,
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
   );
-  // Inputs `content` currently renders, so the mount pass skips a redundant plain reset.
-  const shownFor = useRef({ code, lang, gutter });
-
-  useEffect(() => {
-    const shown = shownFor.current;
-    const fresh = shown.code !== code || shown.lang !== lang || shown.gutter !== gutter;
-    shownFor.current = { code, lang, gutter };
-    // A remount (or a switch back) to an already-highlighted snippet paints it
-    // at once instead of flashing plain text while the async call resolves.
-    const cached = peekSnippetShiki(code, lang, { gutter });
-    if (cached !== undefined) {
-      setContent(cached);
-      return;
-    }
-    let cancelled = false;
-    if (fresh) setContent(highlightSnippetPlain(code, lang, { gutter }));
-    void highlightSnippetShiki(code, lang, { gutter })
-      .then((node) => {
-        if (!cancelled) setContent(node);
-      })
-      .catch(() => {
-        if (!cancelled) setContent(highlightSnippetPlain(code, lang, { gutter }));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [code, lang, gutter]);
+  const content = data ?? cached ?? highlightSnippetPlain(code, lang, { gutter });
 
   return (
     <div

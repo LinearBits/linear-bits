@@ -1,15 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Item } from '@/content/types';
 import type { CheckpointDef } from '@/content/checkpoints/types';
 import { useLiveCatalog } from '@/content/catalogStore';
-import { checkpointFromApi } from '@/content/checkpoints/fromApi';
-import {
-  getContentBodyCacheEpoch,
-  invalidateContentCheckpointResult,
-  loadContentCheckpointResult,
-  subscribeContentBodyCacheEpoch,
-} from '@/platform/api/contentBodyCache';
-import { useNeighborPrefetch } from '@/surfaces/learning/learn/studio/prefetchStudioNeighbors';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import { recordLearningEvent } from '@/store/persistence/learningEventQueue';
 import { isSyncActive } from '@/store/persistence/sync/syncSession';
@@ -46,104 +38,19 @@ import {
   CheckpointStageStatus,
   useCheckpointKeyNav,
 } from './CheckpointViews';
+import { useCheckpointLoader } from './useCheckpointLoader';
 import './checkpoint-surface.css';
-import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 
 /** Renders a graded `kind:'quiz'` checkpoint — every answer counts, pass → certificate. */
 export function CheckpointSurface({ item }: { item: Item }) {
   const { backToBrowse } = useWorkspaceNavigation();
-  const scope = JSON.stringify([item.id, item.contentVersion]);
-  const [loaded, setLoaded] = useState<{
-    scope: string;
-    checkpoint: CheckpointDef | null;
-    attemptVersion: number;
-  }>();
-  const checkpoint = loaded?.scope === scope ? loaded.checkpoint : undefined;
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const cacheEpoch = useSyncExternalStore(
-    subscribeContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
-  );
-  const authReady = useAuthOptional()?.loading !== true;
-  const neighborPrefetch = useNeighborPrefetch();
-  const lastRequestedContentRef = useRef({ id: item.id, contentVersion: item.contentVersion });
-  const checkpointRef = useRef(checkpoint);
-  checkpointRef.current = checkpoint;
-
-  useEffect(() => {
-    if (!authReady) return;
-    let current = true;
-    const previousRequest = lastRequestedContentRef.current;
-    const sameContent =
-      previousRequest.id === item.id && previousRequest.contentVersion === item.contentVersion;
-    if (previousRequest.id === item.id && !sameContent) {
-      invalidateContentCheckpointResult(item.id);
-    }
-    lastRequestedContentRef.current = { id: item.id, contentVersion: item.contentVersion };
-    // A cache-epoch refetch (plan or audience change) of the checkpoint already on
-    // screen keeps the open attempt: unmounting it threw every selected answer away.
-    const keepOpenAttempt = sameContent && checkpointRef.current != null;
-    if (!keepOpenAttempt) {
-      setLoaded(undefined);
-      setLoadError(null);
-    }
-
-    const finishLoad = (next: CheckpointDef | null) => {
-      setLoaded((previous) => {
-        // The converter supplies a consistent field order. IDs alone do not capture revised choices.
-        if (
-          keepOpenAttempt &&
-          previous?.scope === scope &&
-          JSON.stringify(previous.checkpoint) === JSON.stringify(next)
-        ) {
-          return previous;
-        }
-        return { scope, checkpoint: next, attemptVersion: (previous?.attemptVersion ?? 0) + 1 };
-      });
-    };
-
-    void loadContentCheckpointResult(item.id, item.contentVersion)
-      .then((result) => {
-        if (!current) return;
-        if (result.ok && result.data) {
-          finishLoad(checkpointFromApi(result.data));
-          neighborPrefetch.curriculum(item.id);
-        } else if (keepOpenAttempt) {
-          // The open attempt still grades on the server, which has the final say.
-          return;
-        } else if (result.ok) {
-          // HTTP 204 and a success with no document used to render as
-          // "Checkpoint unavailable" and stay cached. That is a dropped read,
-          // so the learner gets the same retry as any other failed load.
-          setLoadError('Response was empty — please try again');
-          finishLoad(null);
-        } else {
-          setLoadError(humanizeRequestError(result, 'Could not load this checkpoint.'));
-          finishLoad(null);
-        }
-      })
-      .catch(() => {
-        if (!current || keepOpenAttempt) return;
-        setLoadError('Checkpoint could not be loaded.');
-        finishLoad(null);
-      });
-    return () => {
-      current = false;
-    };
-  }, [authReady, cacheEpoch, item.id, item.contentVersion, loadAttempt, neighborPrefetch, scope]);
+  const { scope, currentLoaded, checkpoint, loadError, reloadCheckpoint, resetForContentChange } =
+    useCheckpointLoader(item);
 
   const questions = useMemo(
     () => (checkpoint ? drawQuestions(checkpoint.questions, checkpoint.drawCount) : []),
     [checkpoint],
   );
-
-  // A fresh read of the published questions: drop the cached body and fetch again.
-  const reloadCheckpoint = () => {
-    invalidateContentCheckpointResult(item.id);
-    setLoadAttempt((current) => current + 1);
-  };
 
   if (
     checkpoint === undefined ||
@@ -167,17 +74,12 @@ export function CheckpointSurface({ item }: { item: Item }) {
 
   return (
     <CheckpointQuiz
-      key={`${scope}:${loaded?.attemptVersion ?? 0}`}
+      key={`${scope}:${currentLoaded?.attemptVersion ?? 0}`}
       item={item}
       checkpoint={checkpoint}
       questions={questions}
       onDone={backToBrowse}
-      onContentChanged={() => {
-        // Straight to the loading state: the stale quiz must not sit on screen
-        // while the new questions are fetched.
-        setLoaded(undefined);
-        reloadCheckpoint();
-      }}
+      onContentChanged={resetForContentChange}
     />
   );
 }

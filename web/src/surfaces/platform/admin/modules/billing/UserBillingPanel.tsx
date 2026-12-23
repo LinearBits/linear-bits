@@ -6,6 +6,7 @@ import {
   RefreshCwIcon,
   SaveIcon,
 } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { type Profile } from '@linearbits/shared/api/types';
 import {
   clearAdminUserBilling,
@@ -102,9 +103,6 @@ export function UserBillingPanel({
   const [cancelNote, setCancelNote] = useState('');
   const [loadedCancelPending, setLoadedCancelPending] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [billingError, setBillingError] = useState('');
   const [loadedBillingKey, setLoadedBillingKey] = useState('');
   // Bumped by re-sync, Clear comp, and Retry. A reload re-reads this panel's own
   // Stripe state instead of leaning on the parent to tear the panel down.
@@ -135,6 +133,7 @@ export function UserBillingPanel({
     setTokensOpen(false);
     setClearOpen(false);
     setSaveOpen(false);
+    setLoadedBillingKey('');
   }, [user.id]);
 
   const resync = async () => {
@@ -163,53 +162,46 @@ export function UserBillingPanel({
     }
   };
 
-  useEffect(() => {
-    let alive = true;
-    const initial = reloadNonce === 0;
-    // A reload keeps the form (and the payments panel below it) on screen; only
-    // the first read is allowed to replace them with a spinner.
-    if (initial) setLoading(true);
-    else setRefreshing(true);
-    setBillingError('');
-    void getAdminUserBillingResult(user.id)
-      .then((res) => {
-        if (!alive) return;
+  const billingQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'billing', 'user', user.id, reloadNonce],
+      async () => {
+        const res = await getAdminUserBillingResult(user.id);
         if (!res.ok) {
           // Never fall back to the profiles list row: those values look like a
           // loaded record, and saving them would clear the real renewal date.
-          setBillingError(res.error || 'Could not load billing');
-          return;
+          throw new Error(res.error || 'Could not load billing');
         }
-        const billing = res.data;
-        const nextPlan = billing?.plan_id ?? 'free';
-        const nextStatus = billing?.subscription_status ?? 'none';
-        const nextPeriod = billing?.current_period_end?.slice(0, 10) ?? '';
-        setPlanId(nextPlan);
-        setSubStatus(nextStatus);
-        setStripeCustomer(billing?.stripe_customer_id ?? '');
-        setStripeSub(billing?.stripe_subscription_id ?? '');
-        setCancelNote(scheduledCancellation(billing));
-        setLoadedCancelPending(
-          typeof billing?.cancel_at_period_end === 'boolean' || billing?.cancel_at
-            ? Boolean(billing?.cancel_at_period_end || billing?.cancel_at)
-            : null,
-        );
-        setPeriodEnd(nextPeriod);
-        setLoadedBillingKey(`${nextPlan}|${nextStatus}|${nextPeriod}`);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setBillingError(err instanceof Error ? err.message : 'Could not load billing');
-      })
-      .finally(() => {
-        if (!alive) return;
-        setLoading(false);
-        setRefreshing(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [reloadNonce, user.id]);
+        return res.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const loading = reloadNonce === 0 && billingQuery.isFetching;
+  const refreshing = reloadNonce > 0 && billingQuery.isFetching;
+  const billingError = billingQuery.error
+    ? billingQuery.error.message || 'Could not load billing'
+    : '';
+
+  useEffect(() => {
+    if (!billingQuery.data) return;
+    const billing = billingQuery.data;
+    const nextPlan = billing.plan_id ?? 'free';
+    const nextStatus = billing.subscription_status ?? 'none';
+    const nextPeriod = billing.current_period_end?.slice(0, 10) ?? '';
+    setPlanId(nextPlan);
+    setSubStatus(nextStatus);
+    setStripeCustomer(billing.stripe_customer_id ?? '');
+    setStripeSub(billing.stripe_subscription_id ?? '');
+    setCancelNote(scheduledCancellation(billing));
+    setLoadedCancelPending(
+      typeof billing.cancel_at_period_end === 'boolean' || billing.cancel_at
+        ? Boolean(billing.cancel_at_period_end || billing.cancel_at)
+        : null,
+    );
+    setPeriodEnd(nextPeriod);
+    setLoadedBillingKey(`${nextPlan}|${nextStatus}|${nextPeriod}`);
+  }, [billingQuery.data]);
 
   const currentBillingKey = `${planId}|${subStatus}|${periodEnd}`;
   // Read-only roles have no Save button, so a dirty marker (and the browser's

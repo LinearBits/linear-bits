@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArchiveIcon, AlertTriangleIcon, Loader2Icon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useWorkspaceCanvasProject } from '@/store/workspace';
 import { chromeText } from '@/shell/chromeUi';
@@ -38,6 +40,7 @@ function canvasErrorMessage(result: { status: number; error?: string }, fallback
 type OpenCanvas = SavedCanvasOpenTarget;
 
 function SavedCanvasesBody() {
+  const runtime = useAppRuntime();
   const canvasProject = useWorkspaceCanvasProject();
   const { ensureSignedInAccount, userId, loading: authLoading } = useAuth();
   const access = usePersonalizationAccess({
@@ -50,7 +53,15 @@ function SavedCanvasesBody() {
   const canList = hasSession && access.canMark && !access.pending;
   const gateMessage = access.needsSignIn ? SIGN_IN_MESSAGE : PRO_MESSAGE;
   const { requireAccount } = access;
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const configuredQuery = useQuery(
+    {
+      queryKey: ['platform-configured'],
+      staleTime: Infinity,
+      queryFn: () => Promise.resolve(isPlatformConfigured()),
+    },
+    runtime.queryClient,
+  );
+  const configured = configuredQuery.data ?? null;
   const [title, setTitle] = useState('');
   const [items, setItems] = useState<SavedCanvasSummary[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -121,16 +132,6 @@ function SavedCanvasesBody() {
     );
     setConflict((current) => (current?.boardKey && current.boardKey !== boardKey ? null : current));
   }, [boardKey]);
-
-  useEffect(() => {
-    let alive = true;
-    void Promise.resolve(isPlatformConfigured()).then((ok) => {
-      if (alive) setConfigured(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const refresh = useCallback(async () => {
     const gen = ++listGenRef.current;

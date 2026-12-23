@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { pullAdminContentCatalogSummary } from '@linearbits/shared/api/contentApi';
 import {
   getAdminSiteConfig,
@@ -51,10 +54,6 @@ const LOADING: DashboardStat = { label: 'Loading…', loading: true };
 
 /** A teaser that could not be fetched; the message is operator-facing copy. */
 class StatUnavailableError extends Error {}
-
-function emptyStats(): DashboardStatsMap {
-  return Object.fromEntries(Object.keys(FETCHERS).map((id) => [id, { ...LOADING }]));
-}
 
 /**
  * Callers that overlap share one request; the first call after it settles starts
@@ -426,19 +425,6 @@ function storeTeaser(key: string, label: string): void {
   }
 }
 
-function seedStats(
-  viewerId: string,
-  allowGlobalMetrics: boolean,
-  ids: readonly string[],
-): DashboardStatsMap {
-  const stats = emptyStats();
-  for (const id of ids) {
-    const hit = cachedTeaser(teaserKey(viewerId, allowGlobalMetrics, id));
-    if (hit) stats[id] = hit.stat;
-  }
-  return stats;
-}
-
 function readTeaser(key: string, fetchStat: () => Promise<string>): Promise<string> {
   let pending = teaserInFlight.get(key);
   if (!pending) {
@@ -477,54 +463,56 @@ export function useDashboardStats(
   allowGlobalMetrics = false,
   viewerId = '',
 ): DashboardStatsMap {
+  const identity = useAccountIdentity();
   const requestKey = Array.from(new Set(moduleIds)).sort().join('|');
-  const seedKey = `${viewerId}#${allowGlobalMetrics}#${requestKey}`;
-  const [stats, setStats] = useState<DashboardStatsMap>(() =>
-    seedStats(viewerId, allowGlobalMetrics, requestKey.split('|').filter(Boolean)),
-  );
-  const seededFor = useRef(seedKey);
-
-  useEffect(() => {
-    let cancelled = false;
+  const entries = useMemo(() => {
     const ids = requestKey.split('|').filter(Boolean);
-    const entries = ids
+    return ids
       .map((id) => {
         const fallback = id.startsWith('ext-') ? extensionModuleStat : undefined;
         if (allowGlobalMetrics) return [id, FETCHERS[id] ?? fallback] as const;
         return [id, SCOPED_FETCHERS[id] ?? FETCHERS[id] ?? fallback] as const;
       })
       .filter((entry): entry is readonly [string, () => Promise<string>] => Boolean(entry[1]));
+  }, [allowGlobalMetrics, requestKey]);
 
-    if (seededFor.current !== seedKey) {
-      seededFor.current = seedKey;
-      setStats(seedStats(viewerId, allowGlobalMetrics, ids));
-    }
-    const now = Date.now();
-    // Started in one tick so `loadMetrics()`'s single-flight dedupe still
-    // collapses the four metrics-backed teasers into one request — but each
-    // result lands on its own, so one slow roster no longer holds the other
-    // cards on "Loading…".
-    for (const [id, fetchStat] of entries) {
-      const key = teaserKey(viewerId, allowGlobalMetrics, id);
-      const hit = cachedTeaser(key);
-      if (hit && now - hit.at < TEASER_TTL_MS) continue;
-      void readTeaser(key, fetchStat).then(
-        (label) => {
-          if (!cancelled) setStats((prev) => ({ ...prev, [id]: { label, loading: false } }));
-        },
-        (reason: unknown) => {
-          if (cancelled) return;
-          const label =
-            reason instanceof StatUnavailableError ? reason.message : 'Stats unavailable';
-          setStats((prev) => ({ ...prev, [id]: { label, loading: false, error: true } }));
-        },
-      );
-    }
+  const results = useQueries(
+    {
+      queries: entries.map(([id, fetchStat]) => {
+        const key = teaserKey(viewerId, allowGlobalMetrics, id);
+        const hit = cachedTeaser(key);
+        return {
+          queryKey: [identity, 'admin', 'dashboard-stat', viewerId, allowGlobalMetrics, id],
+          queryFn: () => {
+            const currentHit = cachedTeaser(key);
+            if (currentHit && Date.now() - currentHit.at < TEASER_TTL_MS) {
+              return Promise.resolve(currentHit.stat.label);
+            }
+            return readTeaser(key, fetchStat);
+          },
+          staleTime: hit ? TEASER_TTL_MS : 0,
+          gcTime: 0,
+          ...(hit ? { initialData: hit.stat.label, initialDataUpdatedAt: hit.at } : {}),
+        };
+      }),
+    },
+    queryClient,
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [allowGlobalMetrics, requestKey, seedKey, viewerId]);
-
-  return stats;
+  return useMemo(() => {
+    const out: DashboardStatsMap = {};
+    entries.forEach(([id], index) => {
+      const res = results[index];
+      if (!res || res.isPending) {
+        out[id] = { ...LOADING };
+      } else if (res.isError) {
+        const label =
+          res.error instanceof StatUnavailableError ? res.error.message : 'Stats unavailable';
+        out[id] = { label, loading: false, error: true };
+      } else {
+        out[id] = { label: res.data, loading: false };
+      }
+    });
+    return out;
+  }, [entries, results]);
 }

@@ -138,6 +138,57 @@ const AUDIENCE_CHANGE_REISSUES = 3;
 /** What the last settled attempt resolved to; drives the ladder. */
 type ConfigAttemptOutcome = 'ok' | 'retryable' | 'final';
 
+function scheduleConfigRetry({
+  failureStreak,
+  refresh,
+  lastOutcomeRef,
+  lastAttemptAtRef,
+  onStep,
+}: {
+  failureStreak: number;
+  refresh: () => Promise<void>;
+  lastOutcomeRef: { current: ConfigAttemptOutcome };
+  lastAttemptAtRef: { current: number };
+  onStep: () => void;
+}): () => void {
+  let cancelled = false;
+  // The scheduled rung, and the ONLY thing that steps the ladder: whatever
+  // this attempt resolves to is what the streak becomes. A success has
+  // already zeroed it by the time this runs, and a final answer has already
+  // cleared it, so only a still-retryable failure moves it on.
+  const timer = window.setTimeout(
+    () => {
+      void refresh().then(() => {
+        if (cancelled || lastOutcomeRef.current !== 'retryable') return;
+        onStep();
+      });
+    },
+    Math.min(1_000 * 2 ** Math.min(failureStreak - 1, 5), 30_000),
+  );
+
+  // An immediate attempt for the case the wait was about — the network came
+  // back, or someone returned to the tab. It leaves the pending rung armed
+  // rather than consuming it: a tab switch spends no wall clock, and burning
+  // the budget on one used to retire the ladder before it had waited a
+  // second. `refresh` de-dupes, so an overlapping rung joins this request and
+  // steps the ladder on its outcome.
+  const retryNow = () => {
+    if (Date.now() - lastAttemptAtRef.current < CONFIG_MIN_ATTEMPT_GAP_MS) return;
+    void refresh();
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') retryNow();
+  };
+  window.addEventListener('online', retryNow);
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('online', retryNow);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}
+
 export function SiteConfigProvider({ children }: { children: ReactNode }) {
   const [bootConfig] = useState(adoptBootSiteConfig);
   const [config, setConfig] = useState<SiteConfig>(bootConfig ?? DEFAULT_SITE_CONFIG);
@@ -328,43 +379,14 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
     // ladder has given up". Both mean no timer and no listeners — the
     // revalidation effect above remains the way back in the second case.
     if (failureStreak === 0 || failureStreak > MAX_CONFIG_RETRY_ATTEMPTS) return;
-
-    let cancelled = false;
-    // The scheduled rung, and the ONLY thing that steps the ladder: whatever
-    // this attempt resolves to is what the streak becomes. A success has
-    // already zeroed it by the time this runs, and a final answer has already
-    // cleared it, so only a still-retryable failure moves it on.
-    const timer = window.setTimeout(
-      () => {
-        void refresh().then(() => {
-          if (cancelled || lastOutcomeRef.current !== 'retryable') return;
-          setFailureStreak((streak) => Math.min(streak + 1, MAX_CONFIG_RETRY_ATTEMPTS + 1));
-        });
-      },
-      Math.min(1_000 * 2 ** Math.min(failureStreak - 1, 5), 30_000),
-    );
-
-    // An immediate attempt for the case the wait was about — the network came
-    // back, or someone returned to the tab. It leaves the pending rung armed
-    // rather than consuming it: a tab switch spends no wall clock, and burning
-    // the budget on one used to retire the ladder before it had waited a
-    // second. `refresh` de-dupes, so an overlapping rung joins this request and
-    // steps the ladder on its outcome.
-    const retryNow = () => {
-      if (Date.now() - lastAttemptAtRef.current < CONFIG_MIN_ATTEMPT_GAP_MS) return;
-      void refresh();
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') retryNow();
-    };
-    window.addEventListener('online', retryNow);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.removeEventListener('online', retryNow);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    return scheduleConfigRetry({
+      failureStreak,
+      refresh,
+      lastOutcomeRef,
+      lastAttemptAtRef,
+      onStep: () =>
+        setFailureStreak((streak) => Math.min(streak + 1, MAX_CONFIG_RETRY_ATTEMPTS + 1)),
+    });
   }, [refresh, failureStreak]);
 
   useEffect(() => {

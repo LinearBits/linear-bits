@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useCatalog } from '@/content/catalogLive';
 import { publicAppUrl } from '@linearbits/shared/api/config';
@@ -106,28 +107,29 @@ let loadedDevLabs: readonly AtlasLabDef[] | null = null;
  * in the production map; `import.meta.env.DEV` folds to false there and drops
  * this `import()` with them. Keep the guard and the import together.
  */
-function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
-  const [labs, setLabs] = useState(() => loadedDevLabs ?? NO_LABS);
-  useEffect(() => {
-    if (!import.meta.env.DEV || !enabled) return;
-    if (loadedDevLabs) {
-      setLabs(loadedDevLabs);
-      return;
-    }
-    let cancelled = false;
-    void import('./labsCourse')
-      .then((module) => {
-        loadedDevLabs = module.LABS;
-        if (!cancelled) setLabs(module.LABS);
-      })
+const devAtlasLabsQuery = accountQuery<readonly AtlasLabDef[]>(
+  ['learning', 'dev-atlas-labs'],
+  async () => {
+    if (!import.meta.env.DEV) return NO_LABS;
+    if (loadedDevLabs) return loadedDevLabs;
+    try {
+      const module = await import('./labsCourse');
+      loadedDevLabs = module.LABS;
+      return module.LABS;
+    } catch {
       // A dev-only chunk that fails to load leaves the atlas without Labs, not
       // an unhandled rejection.
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-  return enabled ? labs : NO_LABS;
+      return NO_LABS;
+    }
+  },
+  { staleTime: Infinity },
+);
+
+function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
+  const result = useAccountQuery(devAtlasLabsQuery, {
+    enabled: import.meta.env.DEV && enabled && !loadedDevLabs,
+  });
+  return enabled ? (loadedDevLabs ?? result.data ?? NO_LABS) : NO_LABS;
 }
 
 /**

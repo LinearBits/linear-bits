@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -7,6 +7,7 @@ import {
   SearchIcon,
   XIcon,
 } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/adminUsersApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
@@ -71,8 +72,8 @@ export function LibraryOrderPanel() {
   const { toast } = useToast();
   const { config: publicConfig, refresh: refreshSiteConfig } = useSiteConfig();
   const publicPins = publicConfig.libraryPins;
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const publicPinsRef = useRef(publicPins);
+  publicPinsRef.current = publicPins;
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState('');
   const [saved, setSaved] = useState<string[]>([]);
@@ -81,40 +82,47 @@ export function LibraryOrderPanel() {
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const dataQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'content', 'library-order', canViewConfig, attempt],
+      async () => {
+        const [config, catalog] = await Promise.allSettled([
+          canViewConfig ? getAdminSiteConfig() : Promise.resolve(null),
+          pullAdminCatalogShared({ reuseSettled: true }),
+        ]);
+        const nextProblems =
+          catalog.status === 'fulfilled' && catalog.value ? catalogProblems(catalog.value) : [];
+        if (!canViewConfig) {
+          // publicPins is read once per load: a config refresh must not reset a draft.
+          return {
+            pins: normalizeLibraryPins(publicPinsRef.current),
+            version: '',
+            problems: nextProblems,
+          };
+        }
+        if (config.status === 'fulfilled' && config.value) {
+          const doc = config.value as { libraryPins?: unknown; configVersion?: string };
+          return {
+            pins: normalizeLibraryPins(doc.libraryPins),
+            version: typeof doc.configVersion === 'string' ? doc.configVersion : '',
+            problems: nextProblems,
+          };
+        }
+        throw new Error('Site config unavailable');
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const loading = dataQuery.isFetching || (dataQuery.isPending && !dataQuery.isError);
+  const loadError = dataQuery.error ? dataQuery.error.message || 'Site config unavailable' : '';
+
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void Promise.allSettled([
-      canViewConfig ? getAdminSiteConfig() : Promise.resolve(null),
-      pullAdminCatalogShared({ reuseSettled: true }),
-    ]).then(([config, catalog]) => {
-      if (cancelled) return;
-      if (!canViewConfig) {
-        const pins = normalizeLibraryPins(publicPins);
-        setSaved(pins);
-        setDraft(pins);
-        setLoadError('');
-      } else if (config.status === 'fulfilled' && config.value) {
-        const doc = config.value as { libraryPins?: unknown; configVersion?: string };
-        const pins = normalizeLibraryPins(doc.libraryPins);
-        setSaved(pins);
-        setDraft(pins);
-        setVersion(typeof doc.configVersion === 'string' ? doc.configVersion : '');
-        setLoadError('');
-      } else {
-        setLoadError('Site config unavailable');
-      }
-      setProblems(
-        catalog.status === 'fulfilled' && catalog.value ? catalogProblems(catalog.value) : [],
-      );
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // publicPins is read once per load: a config refresh must not reset a draft.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, canViewConfig]);
+    if (!dataQuery.data) return;
+    setSaved(dataQuery.data.pins);
+    setDraft(dataQuery.data.pins);
+    setVersion(dataQuery.data.version);
+    setProblems(dataQuery.data.problems);
+  }, [dataQuery.data]);
 
   const titleById = useMemo(() => new Map(problems.map((p) => [p.id, p.title])), [problems]);
   const pinnedSet = useMemo(() => new Set(draft), [draft]);

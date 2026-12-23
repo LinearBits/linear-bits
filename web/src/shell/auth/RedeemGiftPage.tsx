@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlertCircleIcon, CheckCircle2Icon, GiftIcon, Loader2Icon, LogInIcon } from 'lucide-react';
 import { platformAuthRequest, platformFetchStatus, requireDocument } from '@linearbits/shared';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -45,9 +47,6 @@ export function RedeemGiftPage() {
   const { profile, refreshProfile, identityEpoch } = useAuth();
   const refreshEntitlements = useOptionalEntitlements()?.refresh;
   const { goHome } = useWorkspaceNavigation();
-  const [offer, setOffer] = useState<Offer | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimed, setClaimed] = useState<Claimed | null>(null);
@@ -60,41 +59,42 @@ export function RedeemGiftPage() {
   const claimAudienceRef = useRef(claimAudience);
   claimAudienceRef.current = claimAudience;
 
+  const previewQuery = useQuery<{ ok: true; offer: Offer } | { ok: false; error: string }>(
+    {
+      queryKey: ['comps', 'preview', accountId, token],
+      queryFn: async () => {
+        try {
+          // The token goes in the body: a query string lands in proxy and access logs.
+          const res = await platformFetchStatus<Offer>('/api/comps/preview', {
+            method: 'POST',
+            body: JSON.stringify({ token }),
+          });
+          if (res.ok) return { ok: true, offer: res.data };
+          return { ok: false, error: humanizeRequestError(res, 'Could not read this invitation.') };
+        } catch (err: unknown) {
+          return { ok: false, error: humanizeThrownError(err, 'Could not read this invitation.') };
+        }
+      },
+      enabled: Boolean(token),
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  const offer = token && previewQuery.data?.ok ? previewQuery.data.offer : null;
+  const loading = Boolean(token) && previewQuery.isPending;
+  const loadError = !token
+    ? 'This link is missing its invitation code.'
+    : previewQuery.data && !previewQuery.data.ok
+      ? previewQuery.data.error
+      : null;
+
   useEffect(() => {
     claimRequestRef.current += 1;
-    setOffer(null);
-    setLoadError(null);
     setClaiming(false);
     setClaimError(null);
     setClaimed(null);
     setAccessSync('idle');
-    if (!token) {
-      setLoading(false);
-      setLoadError('This link is missing its invitation code.');
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    // The token goes in the body: a query string lands in proxy and access logs.
-    void platformFetchStatus<Offer>('/api/comps/preview', {
-      method: 'POST',
-      body: JSON.stringify({ token }),
-    })
-      .then((res) => {
-        if (cancelled) return;
-        if (res.ok) setOffer(res.data);
-        else setLoadError(humanizeRequestError(res, 'Could not read this invitation.'));
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setLoadError(humanizeThrownError(err, 'Could not read this invitation.'));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [accountId, token]);
 
   useEffect(() => {

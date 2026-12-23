@@ -1,5 +1,7 @@
-import { useEffect, useState, useRef } from 'react';
+import { useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { peekSkillMasteryCache, pullSkillMastery } from '@/platform/api/learningApi';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuth } from '@/platform/session/authContext';
 import { canSpeculateSignedInSession, SIGNED_IN_HINT_AUDIENCE } from '@/store/auth/signedInHint';
 
@@ -14,12 +16,6 @@ export type SkillMasteryState = {
 
 const EMPTY: SkillMasteryState = { mastery: {}, loading: true, failed: false };
 const SIGNED_OUT: SkillMasteryState = { mastery: {}, loading: false, failed: false };
-
-type AudienceState = {
-  audienceKey: string;
-  ownerKey: string | null;
-  value: SkillMasteryState;
-};
 
 function masteryMap(skills: { skillId: string; masteryPct: number }[]): Record<string, number> {
   const map: Record<string, number> = {};
@@ -64,108 +60,91 @@ export function useSkillMastery(): SkillMasteryState {
   const audienceKey = [userId, isAnonymous, identityEpoch, loading, authUnavailable, ownerKey].join(
     '\u0001',
   );
-  const initialValue = (previous?: AudienceState): SkillMasteryState => {
-    const warm = ownerKey ? peekSkillMasteryCache(ownerKey) : undefined;
-    if (authUnavailable) {
-      const retained =
-        previous?.ownerKey === ownerKey && !previous.value.loading
-          ? previous.value.mastery
-          : undefined;
-      return {
-        mastery: retained ?? (warm ? masteryMap(warm) : {}),
-        loading: false,
-        failed: true,
-      };
-    }
-    if (!ownerKey) return loading ? EMPTY : SIGNED_OUT;
-    if (warm) return { mastery: masteryMap(warm), loading: false, failed: false };
-    return EMPTY;
-  };
-  const [state, setState] = useState<AudienceState>(() => ({
-    audienceKey,
-    ownerKey,
-    value: initialValue(),
-  }));
-  useEffect(() => {
-    let cancelled = false;
-    // Server mastery is account-scoped; guests/signed-out have nothing to pull
-    // and a bare fetch only paints 401 noise in the console.
-    if (authUnavailable) {
-      const cached = ownerKey ? peekSkillMasteryCache(ownerKey) : undefined;
-      setState((current) => ({
-        audienceKey,
-        ownerKey,
-        value: {
-          mastery:
-            current.ownerKey === ownerKey && !current.value.loading
-              ? current.value.mastery
-              : cached
-                ? masteryMap(cached)
-                : {},
-          loading: false,
-          failed: true,
-        },
-      }));
-      return;
-    }
-    if (!ownerKey) {
-      setState({ audienceKey, ownerKey, value: loading ? EMPTY : SIGNED_OUT });
-      return;
-    }
-    const cached = peekSkillMasteryCache(ownerKey);
-    setState({
-      audienceKey,
-      ownerKey,
-      value: cached ? { mastery: masteryMap(cached), loading: false, failed: false } : EMPTY,
-    });
-    const promise = pullSkillMastery(ownerKey).then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        setState((current) =>
-          current.audienceKey === audienceKey
-            ? {
-                ...current,
-                value: { mastery: current.value.mastery, loading: false, failed: true },
-              }
-            : current,
-        );
-        return;
-      }
-      setState({
-        audienceKey,
-        ownerKey,
-        value: { mastery: masteryMap(result.data ?? []), loading: false, failed: false },
-      });
-    });
-    // `pullSkillMastery` reports transport failures in `result.ok`, but a thrown
-    // error (abort on unmount, JSON parse) would otherwise strand `loading: true`
-    // forever and surface as an unhandled rejection.
-    promise.catch(() => {
-      if (!cancelled) {
-        setState((current) =>
-          current.audienceKey === audienceKey
-            ? {
-                ...current,
-                value: { mastery: current.value.mastery, loading: false, failed: true },
-              }
-            : current,
-        );
-      }
-    });
-    return () => {
-      cancelled = true;
+  const lastSettledRef = useRef<{ ownerKey: string; mastery: Record<string, number> } | null>(null);
+
+  const query = useQuery<Record<string, number>>(
+    {
+      queryKey: ['skill-mastery', ownerKey, audienceKey],
+      queryFn: () =>
+        pullSkillMastery(ownerKey!).then((result) => {
+          if (!result.ok) throw new Error('skill-mastery-failed');
+          return masteryMap(result.data ?? []);
+        }),
+      // Server mastery is account-scoped; guests/signed-out have nothing to pull
+      // and a bare fetch only paints 401 noise in the console.
+      enabled: !authUnavailable && ownerKey !== null,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+
+  // Hand out ONE value object per (audienceKey, status) so callers memoizing on
+  // `useSkillMasteryMap()` keep referential stability across unrelated renders.
+  const warm = ownerKey ? peekSkillMasteryCache(ownerKey) : undefined;
+  const retained =
+    ownerKey && lastSettledRef.current?.ownerKey === ownerKey
+      ? lastSettledRef.current.mastery
+      : undefined;
+
+  let next: SkillMasteryState;
+  if (authUnavailable) {
+    next = {
+      mastery: retained ?? (warm ? masteryMap(warm) : {}),
+      loading: false,
+      failed: true,
     };
-  }, [audienceKey, authUnavailable, loading, ownerKey]);
-  // While the effect has not yet committed the new audience, hand out ONE
-  // fallback object per audience key: a fresh `initialValue(state)` on every
-  // render gave useSkillMasteryMap callers a new identity each time and busted
-  // every memo keyed on it.
-  const fallbackRef = useRef<{ audienceKey: string; value: SkillMasteryState } | null>(null);
-  if (state.audienceKey === audienceKey) return state.value;
-  if (fallbackRef.current?.audienceKey !== audienceKey) {
-    fallbackRef.current = { audienceKey, value: initialValue(state) };
+  } else if (!ownerKey) {
+    next = loading ? EMPTY : SIGNED_OUT;
+  } else if (query.isSuccess && query.data) {
+    lastSettledRef.current = { ownerKey, mastery: query.data };
+    next = { mastery: query.data, loading: false, failed: false };
+  } else if (query.isError) {
+    next = {
+      mastery: retained ?? (warm ? masteryMap(warm) : {}),
+      loading: false,
+      failed: true,
+    };
+  } else {
+    next = warm ? { mastery: masteryMap(warm), loading: false, failed: false } : EMPTY;
   }
-  return fallbackRef.current.value;
+
+  const cachedRef = useRef<{
+    audienceKey: string;
+    loading: boolean;
+    failed: boolean;
+    masteryRef: Record<string, number> | undefined;
+    value: SkillMasteryState;
+  } | null>(null);
+  const signatureMastery = query.isSuccess ? query.data : undefined;
+  if (
+    cachedRef.current &&
+    cachedRef.current.audienceKey === audienceKey &&
+    cachedRef.current.loading === next.loading &&
+    cachedRef.current.failed === next.failed &&
+    cachedRef.current.masteryRef === signatureMastery &&
+    cachedRef.current.value.mastery === next.mastery
+  ) {
+    return cachedRef.current.value;
+  }
+  if (
+    cachedRef.current &&
+    cachedRef.current.audienceKey === audienceKey &&
+    cachedRef.current.loading === next.loading &&
+    cachedRef.current.failed === next.failed &&
+    next.loading &&
+    !warm
+  ) {
+    return cachedRef.current.value;
+  }
+  cachedRef.current = {
+    audienceKey,
+    loading: next.loading,
+    failed: next.failed,
+    masteryRef: signatureMastery,
+    value: next,
+  };
+  return next;
 }
 
 /** Back-compat map for callers that only need `{ skillId: pct } | undefined`. */

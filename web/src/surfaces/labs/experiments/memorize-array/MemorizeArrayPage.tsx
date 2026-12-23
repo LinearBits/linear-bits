@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BrainCircuitIcon,
   CombineIcon,
@@ -99,6 +101,7 @@ export type MemorizeArrayPageProps = {
 };
 
 export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
+  const runtime = useAppRuntime();
   const { catalog } = useCatalog();
   const memoryState = useMemorizeArrayState();
   const srs = { cards: useSrsCards() };
@@ -114,8 +117,6 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
       : ARRAY_MEMORY_PROBLEM_IDS[0]!,
   );
   const [sessionIds, setSessionIds] = useState<ArrayMemoryProblemId[] | null>(null);
-  const [solution, setSolution] = useState<MemorizeArraySolution | null>(null);
-  const [solutionLoading, setSolutionLoading] = useState(false);
   const [solutionAttempt, setSolutionAttempt] = useState(0);
 
   const baseProblems = useMemo(
@@ -166,58 +167,46 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
-  useEffect(() => {
-    if (!needsSolution || !solutionTarget) {
-      setSolution(null);
-      setSolutionLoading(false);
-      return;
-    }
-    let cancelled = false;
-    const runnerProblemId = solutionTarget.item?.id ?? solutionTarget.memory.id;
-    const pluginId = solutionTarget.item
-      ? problemContentIdForItem(solutionTarget.item)
-      : solutionTarget.memory.id;
-    setSolutionLoading(true);
-    setSolution(null);
-    void import('./memorizeArraySolution')
-      .then(
-        ({
+  const runnerProblemId = solutionTarget?.item?.id ?? solutionTarget?.memory.id ?? '';
+  const pluginId = solutionTarget?.item
+    ? problemContentIdForItem(solutionTarget.item)
+    : (solutionTarget?.memory.id ?? '');
+  const solutionQuery = useQuery<MemorizeArraySolution | null>(
+    {
+      queryKey: [
+        'memorize-array-solution',
+        runnerProblemId,
+        pluginId,
+        language,
+        cacheEpoch,
+        solutionAttempt,
+      ],
+      enabled: Boolean(needsSolution && solutionTarget),
+      staleTime: 0,
+      queryFn: async () => {
+        const {
           loadMemorizeArraySolution,
           prefetchMemorizeArraySolution,
           retryMemorizeArraySolution,
-        }) => {
-          const loader =
-            solutionAttempt > 0
-              ? retryMemorizeArraySolution(runnerProblemId, pluginId, language)
-              : loadMemorizeArraySolution(runnerProblemId, pluginId, language);
-          return loader.then((next) => {
-            if (cancelled) return;
-            setSolution(next);
-            setSolutionLoading(false);
-            const nextItem = nextProblemId ? catalog.getItem(nextProblemId) : undefined;
-            prefetchMemorizeArraySolution(
-              nextItem?.id ?? nextProblemId,
-              nextItem ? problemContentIdForItem(nextItem) : nextProblemId,
-              language,
-            );
-          });
-        },
-      )
-      .catch(() => {
-        if (!cancelled) setSolutionLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    cacheEpoch,
-    catalog,
-    language,
-    needsSolution,
-    nextProblemId,
-    solutionAttempt,
-    solutionTarget,
-  ]);
+        } = await import('./memorizeArraySolution');
+        const next = await (solutionAttempt > 0
+          ? retryMemorizeArraySolution(runnerProblemId, pluginId, language)
+          : loadMemorizeArraySolution(runnerProblemId, pluginId, language));
+        const nextItem = nextProblemId ? catalog.getItem(nextProblemId) : undefined;
+        prefetchMemorizeArraySolution(
+          nextItem?.id ?? nextProblemId,
+          nextItem ? problemContentIdForItem(nextItem) : nextProblemId,
+          language,
+        );
+        return next;
+      },
+    },
+    runtime.queryClient,
+  );
+  const solution = needsSolution && solutionTarget ? (solutionQuery.data ?? null) : null;
+  const solutionLoading = Boolean(
+    needsSolution && solutionTarget && solutionQuery.isFetching && !solutionQuery.data,
+  );
 
   const navigateCanvas = useCallback(
     (next: MemorizeArrayCanvasId) => {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BriefcaseBusinessIcon, CheckCircle2Icon, Loader2Icon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   listActiveJobApplicationsForDebrief,
   saveInterviewDebriefToApplication,
@@ -33,8 +35,8 @@ export function SaveDebriefToJobDialog({
   defaultDurationMinutes?: number;
   boardSummary?: string;
 }) {
+  const runtime = useAppRuntime();
   const [apps, setApps] = useState<ActiveJobApplicationOption[]>([]);
-  const [loading, setLoading] = useState(false);
   const [applicationId, setApplicationId] = useState('');
   const [roundName, setRoundName] = useState('System Design Mock');
   const [roundType, setRoundType] =
@@ -48,31 +50,51 @@ export function SaveDebriefToJobDialog({
   const defaultFeedbackRef = useRef(defaultFeedback);
   defaultFeedbackRef.current = defaultFeedback;
 
+  const appsQuery = useQuery(
+    {
+      queryKey: ['account', 'active-job-applications-for-debrief'],
+      enabled: open,
+      staleTime: 0,
+      queryFn: async () => {
+        const res = await listActiveJobApplicationsForDebrief();
+        if (!res.ok) throw new Error(res.error || 'Could not load tracked job applications.');
+        return res.data ?? [];
+      },
+    },
+    runtime.queryClient,
+  );
+  const loading = open && appsQuery.isFetching;
+
   useEffect(() => {
     if (!open) return;
-    let alive = true;
-    setLoading(true);
     setError(null);
     setSavedAppLabel(null);
     setFeedback(defaultFeedbackRef.current);
-    void listActiveJobApplicationsForDebrief().then((res) => {
-      if (!alive) return;
-      setLoading(false);
-      if (!res.ok) {
-        setError(res.error || 'Could not load tracked job applications.');
-        return;
-      }
-      const list = res.data ?? [];
-      setApps(list);
-      // An application picked on an earlier open may since be closed out of the list.
-      setApplicationId((prev) =>
-        list.some((app) => app.id === prev) ? prev : (list[0]?.id ?? ''),
-      );
-    });
-    return () => {
-      alive = false;
-    };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || appsQuery.isFetching) return;
+    if (appsQuery.isError) {
+      setError(
+        appsQuery.error instanceof Error
+          ? appsQuery.error.message
+          : 'Could not load tracked job applications.',
+      );
+      return;
+    }
+    if (!appsQuery.data) return;
+    const list = appsQuery.data;
+    setApps(list);
+    // An application picked on an earlier open may since be closed out of the list.
+    setApplicationId((prev) => (list.some((app) => app.id === prev) ? prev : (list[0]?.id ?? '')));
+  }, [
+    open,
+    appsQuery.data,
+    appsQuery.dataUpdatedAt,
+    appsQuery.error,
+    appsQuery.isError,
+    appsQuery.isFetching,
+  ]);
 
   if (!open) return null;
 

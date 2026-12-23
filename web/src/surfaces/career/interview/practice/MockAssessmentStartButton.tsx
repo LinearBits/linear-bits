@@ -1,7 +1,9 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlarmClockIcon, LogInIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCatalog } from '@/content/catalogLive';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -67,6 +69,7 @@ export function MockAssessmentStartButton({
   className?: string;
   compact?: boolean;
 }) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const { canMark: canSavePersonalization } = usePersonalizationAccess();
   const audience = mockAssessmentAudienceForAuth(auth, canSavePersonalization);
@@ -97,58 +100,37 @@ export function MockAssessmentStartButton({
   const mountedRef = useRef(false);
   const authorizingRef = useRef(false);
   const requestGenerationRef = useRef(0);
-  const candidatePoolKey = useMemo(
-    () =>
-      JSON.stringify(
-        itemIds.map((id) => {
-          const item = catalog.getItem(id);
-          return [id, item?.kind, item?.title, item?.tags?.[0], isPracticeBlocked(id)];
-        }),
-      ),
-    [itemIds, catalog, isPracticeBlocked],
-  );
 
   // Runner-case counts come from the problem briefs, whose generated data is
   // ~73 KiB gz — loaded behind a dynamic import so this button does not drag
   // it onto the plans route's first paint.
-  const [candidateResult, setCandidateResult] = useState<{
-    key: string;
-    candidates: MockCandidate[];
-  } | null>(null);
-  const candidates = candidateResult?.key === candidatePoolKey ? candidateResult.candidates : null;
-  const [poolError, setPoolError] = useState(false);
-  const [poolAttempt, setPoolAttempt] = useState(0);
-  useEffect(() => {
-    if (!entitled) return;
-    let cancelled = false;
-    setPoolError(false);
-    void import('@/content/problemBriefs')
-      .then(({ briefFor }) => {
-        if (cancelled) return;
-        const out: MockCandidate[] = [];
-        for (const id of itemIds) {
-          const item = catalog.getItem(id);
-          if (!item || item.kind !== 'problem') continue;
-          if (isPracticeBlocked(id)) continue;
-          out.push({
-            itemId: id,
-            title: item.title ?? id,
-            runnerCaseCount: briefFor(item).runnerCases.length,
-            ...(item.tags?.[0] ? { topic: item.tags[0] } : {}),
-          });
-        }
-        setCandidateResult({ key: candidatePoolKey, candidates: out });
-      })
-      .catch(() => {
-        // Navigation / test teardown abort the chunk load too; only a mounted
-        // button gets the error, with a retry that re-keys this effect.
-        if (cancelled) return;
-        setPoolError(true);
+  const briefsQuery = useQuery(
+    {
+      queryKey: ['problem-briefs-module'],
+      enabled: entitled,
+      staleTime: Infinity,
+      queryFn: () => import('@/content/problemBriefs'),
+    },
+    runtime.queryClient,
+  );
+  const candidates = useMemo<MockCandidate[] | null>(() => {
+    if (!entitled || !briefsQuery.data) return null;
+    const { briefFor } = briefsQuery.data;
+    const out: MockCandidate[] = [];
+    for (const id of itemIds) {
+      const item = catalog.getItem(id);
+      if (!item || item.kind !== 'problem') continue;
+      if (isPracticeBlocked(id)) continue;
+      out.push({
+        itemId: id,
+        title: item.title ?? id,
+        runnerCaseCount: briefFor(item).runnerCases.length,
+        ...(item.tags?.[0] ? { topic: item.tags[0] } : {}),
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [candidatePoolKey, catalog, entitled, itemIds, isPracticeBlocked, poolAttempt]);
+    }
+    return out;
+  }, [briefsQuery.data, catalog, entitled, itemIds, isPracticeBlocked]);
+  const poolError = entitled && briefsQuery.isError;
 
   const gradable = (candidates ?? []).filter((candidate) => candidate.runnerCaseCount > 0).length;
   const problemCount = useMemo(
@@ -439,7 +421,7 @@ export function MockAssessmentStartButton({
               tabIndex={0}
               type="button"
               className="font-semibold text-ink underline"
-              onClick={() => setPoolAttempt((attempt) => attempt + 1)}
+              onClick={() => void briefsQuery.refetch()}
             >
               Try again
             </button>

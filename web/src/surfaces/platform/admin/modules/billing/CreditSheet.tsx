@@ -1,6 +1,13 @@
 import { createOperatorIntentKey } from './operatorIntentKey';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BriefcaseBusinessIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
+import {
+  accountQuery,
+  cancelAccountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -80,95 +87,73 @@ export function CreditSheet({
   /** Billing view access reads the balance; adjusting it needs manage. */
   canAdjust?: boolean;
 }) {
-  const [balance, setBalance] = useState<number | null>(null);
-  const [ledger, setLedger] = useState<JobsCreditLedgerEntry[] | null>(null);
-  const [balanceLoading, setBalanceLoading] = useState(false);
+  const identity = useAccountIdentity();
   const [amount, setAmount] = useState('10');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [note, setNote] = useState('');
   const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
-  // True once an adjustment has set a fresh balance this open-session, so a
-  // slow initial GET that resolves afterwards can't overwrite it.
-  const mutatedRef = useRef(false);
+  const [openNonce, setOpenNonce] = useState(0);
   const sessionRef = useRef(0);
-  // Only the newest ledger read lands: the refresh after an adjustment must
-  // not be overwritten by the slower first read of the same sheet.
-  const ledgerReadRef = useRef(0);
+  const prevOpenRef = useRef(open);
 
-  const readLedger = (rows: JobsCreditLedgerEntry[] | null | undefined, readId: number) => {
-    if (readId === ledgerReadRef.current) setLedger(rows ?? []);
-  };
+  const creditQuery = useMemo(
+    () =>
+      accountQuery(
+        ['admin', 'billing', 'credits', userId, openNonce],
+        async () => {
+          const res = await getUserCredits(userId);
+          if (!res.ok) throw new Error(res.error);
+          return res.data;
+        },
+        { staleTime: 0 },
+      ),
+    [userId, openNonce],
+  );
+  const query = useAccountQuery(open ? creditQuery : null);
+  const balance = query.data?.balance ?? null;
+  const ledger = query.data ? (query.data.ledger ?? []) : null;
+  const balanceLoading = open && query.isFetching && balance === null;
+  const error =
+    actionError || (query.error ? query.error.message || 'Could not load credit balance' : '');
 
   useEffect(() => {
+    const reopened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
     sessionRef.current += 1;
-    if (!open) {
-      setBusy(false);
-      return;
-    }
-    let alive = true;
     setBusy(false);
-    setError('');
+    if (!open) return;
+    setActionError('');
     setNote('');
-    setBalance(null);
-    setLedger(null);
-    setBalanceLoading(true);
     setPendingDeduct(null);
-    mutatedRef.current = false;
-    const readId = ++ledgerReadRef.current;
-    void getUserCredits(userId)
-      .then((res) => {
-        if (!alive) return;
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        if (!mutatedRef.current) setBalance(res.data.balance);
-        readLedger(res.data.ledger, readId);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Could not load credit balance');
-      })
-      .finally(() => {
-        if (alive) setBalanceLoading(false);
-      });
+    if (reopened) setOpenNonce((n) => n + 1);
     return () => {
-      alive = false;
       sessionRef.current += 1;
     };
   }, [open, userId]);
-
-  /** Re-reads the ledger after an adjustment so the new row shows. */
-  const refreshLedger = (session: number) => {
-    const readId = ++ledgerReadRef.current;
-    void getUserCredits(userId)
-      .then((res) => {
-        if (session === sessionRef.current && res.ok) readLedger(res.data.ledger, readId);
-      })
-      .catch(() => undefined);
-  };
 
   /** The amount both buttons agree on, or null once the reason is reported. */
   const validatedAmount = (sign: 1 | -1): number | null => {
     const n = Number(amount);
     if (!Number.isInteger(n) || n <= 0) {
-      setError('Enter a positive whole amount');
+      setActionError('Enter a positive whole amount');
       return null;
     }
     if (!reason.trim()) {
-      setError('Reason is required for the credit ledger');
+      setActionError('Reason is required for the credit ledger');
       return null;
     }
     // The server refuses a deduction past zero rather than clamping it, so the
     // confirm must never promise "goes to 0" for a request that will 409.
     if (sign < 0 && balance == null) {
-      setError('Wait for the current balance to load before deducting credits.');
+      setActionError('Wait for the current balance to load before deducting credits.');
       return null;
     }
     if (sign < 0 && balance != null && n > balance) {
-      setError(`Only ${countLabel(balance, 'credit')} left — a deduction cannot go below zero.`);
+      setActionError(
+        `Only ${countLabel(balance, 'credit')} left — a deduction cannot go below zero.`,
+      );
       return null;
     }
     return n;
@@ -182,7 +167,7 @@ export function CreditSheet({
     const session = sessionRef.current;
     const auditReason = reason.trim();
     setBusy(true);
-    setError('');
+    setActionError('');
     setNote('');
     try {
       const res = await adjustUserCredits(
@@ -193,23 +178,27 @@ export function CreditSheet({
       );
       if (!res.ok) {
         const msg = res.error || 'Could not apply credits';
-        if (session === sessionRef.current) setError(msg);
+        if (session === sessionRef.current) setActionError(msg);
         if (sign < 0) throw new Error(msg);
         return;
       }
       intentKey.current.settle();
       if (session !== sessionRef.current) return;
-      mutatedRef.current = true;
-      setBalance(res.data.balance);
+      await cancelAccountQuery(identity, creditQuery);
+      if (session !== sessionRef.current) return;
+      setAccountQueryData(identity, creditQuery, (prev) => ({
+        balance: res.data.balance,
+        ledger: prev?.ledger ?? [],
+      }));
       setNote(
         `${sign > 0 ? 'Granted' : 'Deducted'} ${countLabel(n, 'credit')}. New balance: ${res.data.balance}.`,
       );
       setReason('');
       if (sign < 0) setPendingDeduct(null);
-      refreshLedger(session);
+      void query.refetch();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not apply credits';
-      if (session === sessionRef.current) setError(msg);
+      if (session === sessionRef.current) setActionError(msg);
       if (sign < 0) throw err instanceof Error ? err : new Error(msg);
     } finally {
       if (session === sessionRef.current) setBusy(false);

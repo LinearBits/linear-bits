@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   CopyIcon,
@@ -94,6 +96,7 @@ export function SessionActions({
   confirmEnd?: boolean;
   collaborationOnly?: boolean;
 }) {
+  const runtimeCtx = useAppRuntime();
   const collab = useCanvasCollab();
   const inviteUrl = useInterviewInviteUrl();
   const studio = { stageMode: useStudioField('stageMode') };
@@ -123,26 +126,42 @@ export function SessionActions({
   const provided = useHasStudioSessionProvider();
   const { settings: durableSettings } = useStudioSessionData();
   const { hydrated, loadError } = useStudioSessionMeta();
+  const remoteSettingsQuery = useQuery(
+    {
+      queryKey: ['account', 'interview-session-settings', sessionId],
+      enabled: Boolean(interview && host && sessionId && !provided),
+      staleTime: 0,
+      queryFn: async () => {
+        const remote = await getInterviewSession(sessionId!);
+        return {
+          forSession: sessionId,
+          settings: remote.ok ? (remote.data?.settings ?? null) : null,
+        };
+      },
+    },
+    runtimeCtx.queryClient,
+  );
   useEffect(() => {
     if (!interview || !host || !sessionId) return;
     if (provided && !hydrated && !loadError) return;
     if (rehydratedFor.current === sessionId) return;
-    rehydratedFor.current = sessionId;
     if (provided) {
+      rehydratedFor.current = sessionId;
       const saved = durableSettings ?? readInterviewSettingsMirror(sessionId);
       if (saved) updateInterviewSettings(saved);
       return;
     }
-    let cancelled = false;
-    void (async () => {
-      const remote = await getInterviewSession(sessionId);
-      const saved =
-        (remote.ok ? remote.data?.settings : null) ?? readInterviewSettingsMirror(sessionId);
-      if (!cancelled && saved) updateInterviewSettings(saved);
-    })();
-    return () => {
-      cancelled = true;
-    };
+    if (
+      remoteSettingsQuery.isFetching ||
+      (!remoteSettingsQuery.isError && !remoteSettingsQuery.isSuccess)
+    )
+      return;
+    if (remoteSettingsQuery.data && remoteSettingsQuery.data.forSession !== sessionId) return;
+    rehydratedFor.current = sessionId;
+    const saved =
+      (remoteSettingsQuery.isSuccess ? remoteSettingsQuery.data.settings : null) ??
+      readInterviewSettingsMirror(sessionId);
+    if (saved) updateInterviewSettings(saved);
   }, [
     interview,
     host,
@@ -152,6 +171,10 @@ export function SessionActions({
     loadError,
     durableSettings,
     updateInterviewSettings,
+    remoteSettingsQuery.data,
+    remoteSettingsQuery.isError,
+    remoteSettingsQuery.isFetching,
+    remoteSettingsQuery.isSuccess,
   ]);
 
   if (!live) return null;

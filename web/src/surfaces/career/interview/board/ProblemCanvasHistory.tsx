@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { EyeIcon, HistoryIcon, SparklesIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import {
   captureProblemCanvasVersion,
@@ -45,7 +47,7 @@ export function ProblemCanvasHistory({
   saved: boolean;
   onRestore: (update: string) => void;
 }) {
-  const [state, setState] = useState<ProblemCanvasHistoryState | null>(null);
+  const runtime = useAppRuntime();
   const [open, setOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,16 +56,18 @@ export function ProblemCanvasHistory({
   const active = useRef<AbortController | null>(null);
   const upgrade = useOptionalPremiumUpgrade();
 
-  useEffect(() => {
-    const request = new AbortController();
-    active.current = request;
-    void fetchProblemCanvasHistory(itemId, request.signal).then((result) => {
-      if (result.ok && result.data && !request.signal.aborted) setState(result.data);
-    });
-    return () => {
-      active.current?.abort();
-    };
-  }, [itemId]);
+  const historyQuery = useQuery<ProblemCanvasHistoryState | null>(
+    {
+      queryKey: ['account', 'problem-canvas-history', itemId],
+      staleTime: 0,
+      queryFn: async ({ signal }) => {
+        const result = await fetchProblemCanvasHistory(itemId, signal);
+        return result.ok && result.data ? result.data : null;
+      },
+    },
+    runtime.queryClient,
+  );
+  const state = historyQuery.data ?? null;
 
   async function act(action: 'capture' | 'delete' | 'export' | 'restore', version = '') {
     if (busy) return;
@@ -100,7 +104,12 @@ export function ProblemCanvasHistory({
         return;
       }
       const refreshed = await fetchProblemCanvasHistory(itemId, signal);
-      if (refreshed.ok && refreshed.data && !signal.aborted) setState(refreshed.data);
+      if (refreshed.ok && refreshed.data && !signal.aborted) {
+        runtime.queryClient.setQueryData(
+          ['account', 'problem-canvas-history', itemId],
+          refreshed.data,
+        );
+      }
     } catch {
       if (!signal.aborted) setMessage('This version could not be opened.');
     } finally {

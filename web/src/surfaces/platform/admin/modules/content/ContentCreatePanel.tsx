@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { Loader2Icon, PlusIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { applyMutationResult } from '@admin/lib/mutationResult';
 import { useToast } from '@admin/shell/ToastProvider';
@@ -54,6 +55,8 @@ function keepEnterFromSubmitting(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
+const EMPTY_COURSES: ApiContentCourse[] = [];
+
 export function ContentCreatePanel() {
   const { toast } = useToast();
   const canCreateContent = useAdminPermission('content', 'create');
@@ -73,54 +76,44 @@ export function ContentCreatePanel() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [noteIsError, setNoteIsError] = useState(false);
-  const [courses, setCourses] = useState<ApiContentCourse[]>([]);
-  // pullAdminContentCatalog resolves null on any failure (network, 401, 500) — data ?? []
-  // used to fold that silently into "no courses exist yet", so a failed fetch rendered an
-  // empty, unremarkable course dropdown with no sign anything was wrong.
-  const [catalogError, setCatalogError] = useState(false);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogNonce, setCatalogNonce] = useState(0);
 
   // The console already holds the catalog, so the parent ids are picked, not
   // typed — a mistyped FK is the one failure this form used to invite.
   useEffect(() => {
-    let alive = true;
-    // Each refresh event starts a new pull, and an invalidated earlier one is not
-    // joined — so an older pull can land last and repaint the pre-write catalog.
-    let latest = 0;
-    const load = () => {
-      const seq = ++latest;
-      const current = () => alive && seq === latest;
-      setCatalogLoading(true);
-      void pullAdminCatalogShared()
-        .then((data) => {
-          if (!current()) return;
-          const next = data ?? [];
-          setCatalogError(data == null);
-          setCourses(next);
-          const nextCourse = next.find((c) => c.id === courseIdRef.current) ?? next[0];
-          setCourseId(nextCourse?.id ?? '');
-          setTopicId((prev) =>
-            prev && nextCourse?.topics?.some((t) => t.id === prev)
-              ? prev
-              : (nextCourse?.topics?.[0]?.id ?? ''),
-          );
-        })
-        .catch(() => {
-          if (!current()) return;
-          setCatalogError(true);
-          setCourses([]);
-        })
-        .finally(() => {
-          if (current()) setCatalogLoading(false);
-        });
-    };
-    load();
-    window.addEventListener('linear-pad-admin-catalog-refresh', load);
-    return () => {
-      alive = false;
-      window.removeEventListener('linear-pad-admin-catalog-refresh', load);
-    };
+    const reload = () => setCatalogNonce((n) => n + 1);
+    window.addEventListener('linear-pad-admin-catalog-refresh', reload);
+    return () => window.removeEventListener('linear-pad-admin-catalog-refresh', reload);
   }, []);
+
+  const catalogQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'content', 'catalog', catalogNonce],
+      async () => {
+        // pullAdminContentCatalog resolves null on any failure (network, 401, 500) — data ?? []
+        // used to fold that silently into "no courses exist yet".
+        const data = await pullAdminCatalogShared();
+        if (data == null) throw new Error("Couldn't load courses.");
+        return data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const courses = catalogQuery.data ?? EMPTY_COURSES;
+  const catalogError = catalogQuery.isError;
+  const catalogLoading = catalogQuery.isFetching;
+
+  useEffect(() => {
+    const next = catalogQuery.data;
+    if (!next) return;
+    const nextCourse = next.find((c) => c.id === courseIdRef.current) ?? next[0];
+    setCourseId(nextCourse?.id ?? '');
+    setTopicId((prev) =>
+      prev && nextCourse?.topics?.some((t) => t.id === prev)
+        ? prev
+        : (nextCourse?.topics?.[0]?.id ?? ''),
+    );
+  }, [catalogQuery.data]);
 
   const topics = courses.find((course) => course.id === courseId)?.topics ?? [];
   const selectedTopic = topics.find((topic) => topic.id === topicId);

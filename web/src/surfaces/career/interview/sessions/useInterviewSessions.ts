@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isPlatformConfigured } from '@/platform';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
@@ -23,12 +25,22 @@ function countsTowardCap(session: InterviewSummary): boolean {
 }
 
 export function useInterviewSessions(options?: { enabled?: boolean | undefined }) {
+  const runtime = useAppRuntime();
   const enabled = options?.enabled ?? true;
   const auth = useAuthOptional();
   const userId = auth?.userId;
   const isAnonymous = auth?.isAnonymous ?? true;
   const ensureSignedInAccount = auth?.ensureSignedInAccount;
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const configuredQuery = useQuery(
+    {
+      queryKey: ['platform-configured'],
+      enabled,
+      staleTime: Infinity,
+      queryFn: () => Promise.resolve(isPlatformConfigured()),
+    },
+    runtime.queryClient,
+  );
+  const configured = enabled ? (configuredQuery.data ?? null) : null;
   const [items, setItems] = useState<InterviewSummary[]>([]);
   /** Server offset of the rows in `items`. */
   const [windowOffset, setWindowOffset] = useState(0);
@@ -94,17 +106,6 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   pageRef.current = page;
   const filteringRef = useRef(filtering);
   filteringRef.current = filtering;
-
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    void Promise.resolve(isPlatformConfigured()).then((ok) => {
-      if (alive) setConfigured(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
 
   /**
    * A failed re-read of the window already on screen (the refill after a delete

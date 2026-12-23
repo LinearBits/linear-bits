@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { readSharedAdminBillingCatalog } from './billingCatalogApi';
 
@@ -34,53 +34,53 @@ export function usePlanOptions(audience: PlanCatalogAudience = 'admin'): {
   assignablePlanIds: string[];
   loading: boolean;
 } {
-  const [planIds, setPlanIds] = useState<string[]>(SERVER_ACCEPTED_PLAN_IDS);
-  const [assignablePlanIds, setAssignablePlanIds] = useState<string[]>(SERVER_ACCEPTED_PLAN_IDS);
-  const [loading, setLoading] = useState(true);
+  const catalogQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'billing', 'plan-options', audience],
+      async () => {
+        try {
+          const catalog =
+            audience === 'admin'
+              ? await readSharedAdminBillingCatalog()
+              : await fetchBillingCatalog();
+          // A null catalog is a failed read, not an empty catalog — that is the
+          // one case the hardcoded fallback describes, so leave it standing.
+          if (!catalog) {
+            return {
+              planIds: SERVER_ACCEPTED_PLAN_IDS,
+              assignablePlanIds: SERVER_ACCEPTED_PLAN_IDS,
+            };
+          }
+          const entries = (catalog.plans ?? [])
+            .map((plan) => ({ id: String(plan.id).trim(), active: plan.active !== false }))
+            .filter((plan) => plan.id);
+          const ids = Array.from(new Set(entries.map((plan) => plan.id)));
+          // Deactivated plans stay filterable (the admin catalog route reads
+          // `CatalogAll`, so it returns them on purpose) but must never be
+          // assignable — and neither must an active plan the server would coerce.
+          const assignable = Array.from(
+            new Set(
+              entries
+                .filter((plan) => plan.active && acceptedByServer(plan.id))
+                .map((plan) => plan.id),
+            ),
+          );
+          return { planIds: ids, assignablePlanIds: assignable };
+        } catch {
+          // Keep the fallback ids — the caller renders a usable select either way.
+          return {
+            planIds: SERVER_ACCEPTED_PLAN_IDS,
+            assignablePlanIds: SERVER_ACCEPTED_PLAN_IDS,
+          };
+        }
+      },
+      { staleTime: 0 },
+    ),
+  );
 
-  useEffect(() => {
-    let active = true;
-    setPlanIds(SERVER_ACCEPTED_PLAN_IDS);
-    setAssignablePlanIds(SERVER_ACCEPTED_PLAN_IDS);
-    setLoading(true);
-    void (async () => {
-      try {
-        const catalog =
-          audience === 'admin'
-            ? await readSharedAdminBillingCatalog()
-            : await fetchBillingCatalog();
-        if (!active) return;
-        // A null catalog is a failed read, not an empty catalog — that is the
-        // one case the hardcoded fallback describes, so leave it standing.
-        if (!catalog) return;
-        const entries = (catalog.plans ?? [])
-          .map((plan) => ({ id: String(plan.id).trim(), active: plan.active !== false }))
-          .filter((plan) => plan.id);
-        const ids = Array.from(new Set(entries.map((plan) => plan.id)));
-        // Deactivated plans stay filterable (the admin catalog route reads
-        // `CatalogAll`, so it returns them on purpose) but must never be
-        // assignable — and neither must an active plan the server would coerce.
-        const assignable = Array.from(
-          new Set(
-            entries
-              .filter((plan) => plan.active && acceptedByServer(plan.id))
-              .map((plan) => plan.id),
-          ),
-        );
-        setPlanIds(ids);
-        // Unconditional: keeping the fallback when nothing is assignable would
-        // re-offer the very ids the `active` filter just retired.
-        setAssignablePlanIds(assignable);
-      } catch {
-        // Keep the fallback ids — the caller renders a usable select either way.
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [audience]);
-
-  return { planIds, assignablePlanIds, loading };
+  return {
+    planIds: catalogQuery.data?.planIds ?? SERVER_ACCEPTED_PLAN_IDS,
+    assignablePlanIds: catalogQuery.data?.assignablePlanIds ?? SERVER_ACCEPTED_PLAN_IDS,
+    loading: catalogQuery.isFetching,
+  };
 }

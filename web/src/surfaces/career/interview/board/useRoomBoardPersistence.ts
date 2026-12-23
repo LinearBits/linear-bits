@@ -51,8 +51,10 @@ export function useRoomBoardPersistence(): void {
     synced;
 
   const room = collab.room;
+  const activeWriterRef = useRef(0);
   useEffect(() => {
     if (!active || !doc || !sessionId) return;
+    const writerId = ++activeWriterRef.current;
     const maps = ideaBoardMaps(doc);
     // Interviewer cards kept in the host layer belong in the debrief too, and
     // so do the speaker notes kept there.
@@ -74,7 +76,6 @@ export function useRoomBoardPersistence(): void {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let dirty = false;
     let failures = 0;
-    let disposed = false;
     /** The PATCH on its way: copies go out one at a time, in order. */
     let inFlight: Promise<void> | null = null;
     const send = async (opts?: { keepalive?: boolean }) => {
@@ -111,7 +112,7 @@ export function useRoomBoardPersistence(): void {
       dirty = true;
       // The browser can refuse a keepalive flush to a hidden or closing tab on
       // its own; the next ordinary save says whether copies are really failing.
-      if (opts?.keepalive || disposed) return;
+      if (opts?.keepalive || activeWriterRef.current !== writerId) return;
       failures += 1;
       if (failures >= FAILURES_BEFORE_NOTICE && getStudioState().boardSaveError !== NOT_SAVED) {
         markBoardSaveError(NOT_SAVED);
@@ -159,7 +160,7 @@ export function useRoomBoardPersistence(): void {
       void save();
       // The warning goes with this writer (a relay drop re-runs the effect): the
       // next one raises it again if its copies still fail.
-      disposed = true;
+      activeWriterRef.current += 1;
       if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
     };
   }, [active, doc, sessionId, room]);

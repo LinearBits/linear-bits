@@ -7,6 +7,8 @@ import {
   XIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { SidebarControlMenu, useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { useAnchoredPopover } from '@linearbits/design/ui/useAnchoredPopover';
 import { moduleHomePath, isPersonalReady, type PlatformModule } from '@linearbits/sdk';
@@ -226,8 +228,8 @@ interface LoadedLauncherCatalog {
 }
 
 export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void) | undefined }) {
+  const runtime = useAppRuntime();
   const [open, setOpen] = useState(false);
-  const [catalog, setCatalog] = useState<LoadedLauncherCatalog | null>(null);
   const accessCtx = useExtensionAccessContext();
   const menuId = useId();
   const { anchorRef, panelRef, panelStyle } = useAnchoredPopover({
@@ -237,23 +239,21 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
     gap: 8,
   });
 
-  useEffect(() => {
-    if (!open || catalog !== null) return;
-    let active = true;
-    void Promise.all([
-      import('@/lib/extensions/inTreeModules'),
-      import('@/lib/extensions/contributions'),
-    ])
-      .then(([{ inTreePlatformModules }, { isExtensionEnabled }]) => {
-        if (active) {
-          setCatalog({ modules: inTreePlatformModules, isEnabled: isExtensionEnabled });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [open, catalog]);
+  const { data: catalog = null } = useQuery<LoadedLauncherCatalog>(
+    {
+      queryKey: ['erp-unavailable-launcher-catalog'],
+      queryFn: async () => {
+        const [{ inTreePlatformModules }, { isExtensionEnabled }] = await Promise.all([
+          import('@/lib/extensions/inTreeModules'),
+          import('@/lib/extensions/contributions'),
+        ]);
+        return { modules: inTreePlatformModules, isEnabled: isExtensionEnabled };
+      },
+      enabled: open,
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
+  );
 
   const coreApps = useMemo(() => {
     if (!accessCtx) return CORE_LAUNCHER_APPS;

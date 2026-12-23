@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { ArrowRightIcon, BrainIcon, TriangleAlertIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { loadSceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneRecallLoader';
 import { openingScene, readableScenes } from '@/surfaces/learning/learn/scenes/sceneLock';
 import type { SceneBookEntry, SceneSample } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
@@ -65,29 +66,21 @@ export function MemorizeCardView({
   const { item } = block;
   const tint = tintFor(item);
   const sceneEntryId = card.sceneEntryId;
-  // Tagged with the id it was loaded for: the card is not remounted between
-  // problems, so a bare entry kept showing the previous problem's scene (and
-  // skipped the loading state) until the next one resolved.
-  const [loaded, setLoaded] = useState<{ id: string; entry: SceneBookEntry | null }>();
-  const entry = sceneEntryId && loaded?.id === sceneEntryId ? loaded.entry : undefined;
+  const sceneQuery = useMemo(
+    () =>
+      sceneEntryId
+        ? accountQuery<SceneBookEntry | null>(
+            ['learning', 'scene-book-entry', sceneEntryId],
+            () => loadSceneBookEntry(sceneEntryId).catch(() => null),
+            { staleTime: 0 },
+          )
+        : null,
+    [sceneEntryId],
+  );
+  const sceneResult = useAccountQuery(sceneQuery);
+  const entry = sceneEntryId ? (sceneResult.data ?? undefined) : undefined;
   const { canSave } = usePersonalizationAccess();
   const selectedSceneId = useSceneChoice(entry?.problem.id ?? item.id, canSave);
-
-  useEffect(() => {
-    if (!sceneEntryId) return;
-    let live = true;
-    void loadSceneBookEntry(sceneEntryId).then(
-      (result) => {
-        if (live) setLoaded({ id: sceneEntryId, entry: result });
-      },
-      () => {
-        if (live) setLoaded({ id: sceneEntryId, entry: null });
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [sceneEntryId]);
 
   const sample = entry ? openingScene(entry, selectedSceneId) : undefined;
   const allowed = entry ? readableScenes(entry).length > 0 : true;

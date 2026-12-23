@@ -8,6 +8,8 @@
  * candidate whose host hides solutions gets the rows without the app links.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowUpRightIcon,
   ListPlusIcon,
@@ -66,17 +68,23 @@ const toRow = (problem: SimilarProblem): SimilarRow => ({
  * in the path, so the card is never empty. Null while the index loads.
  */
 function useSimilarRows(item: Item): SimilarRow[] | null {
-  const [indexReady, setIndexReady] = useState(false);
-  useEffect(() => {
-    let live = true;
-    const done = () => {
-      if (live) setIndexReady(true);
-    };
-    ensureSimilarProblemsIndex().then(done, done);
-    return () => {
-      live = false;
-    };
-  }, []);
+  const runtime = useAppRuntime();
+  const indexQuery = useQuery(
+    {
+      queryKey: ['similar-problems-index'],
+      staleTime: Infinity,
+      queryFn: async () => {
+        try {
+          await ensureSimilarProblemsIndex();
+        } catch {
+          // Index may fall back to path neighbours.
+        }
+        return true;
+      },
+    },
+    runtime.queryClient,
+  );
+  const indexReady = indexQuery.isSuccess;
   const neighbours = useSimilarDialogNeighbours(item);
   const nearby = useSimilarProblems(item, ROWS);
   return useMemo(() => {

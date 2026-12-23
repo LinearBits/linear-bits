@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { usePlayer } from '@/core/usePlayer';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Frame, ProblemPlugin } from '@/core/types';
 import { catalog, useLiveCatalog } from '@/content/catalogStore';
 import type { Catalog } from '@/content/catalog';
@@ -70,6 +72,7 @@ export function recordWorkspaceFrames(
 const EMPTY_FRAMES: Frame<any>[] = [];
 
 export function useWorkspaceRuntime(activeItemId: string, animationId?: string, enabled = true) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
   const liveCatalog = useLiveCatalog();
@@ -83,7 +86,6 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     requestedAnimationId &&
     requestedAnimationId.toLowerCase() !== defaultPluginId.toLowerCase(),
   );
-  const [variantResolution, setVariantResolution] = useState<WorkspaceRuntimeVariantResolution>();
 
   useEffect(() => {
     if (!authReady || !enabled || item?.kind !== 'problem') return;
@@ -91,19 +93,28 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     if (contentId) prefetchContentProblemBrief(contentId, item.id);
   }, [authReady, enabled, item]);
 
-  useEffect(() => {
-    if (!needsVariantLookup || !item || !requestedAnimationId) return;
-    let cancelled = false;
-    void resolveWorkspaceRuntimeVariantPluginId(item, activeItemId, requestedAnimationId).then(
-      (pluginId) => {
-        if (cancelled) return;
-        setVariantResolution({ item, activeItemId, animationId: requestedAnimationId, pluginId });
+  const variantQuery = useQuery<WorkspaceRuntimeVariantResolution>(
+    {
+      queryKey: ['workspace-runtime-variant', item?.id ?? null, activeItemId, requestedAnimationId],
+      queryFn: async () => {
+        const pluginId = await resolveWorkspaceRuntimeVariantPluginId(
+          item!,
+          activeItemId,
+          requestedAnimationId!,
+        );
+        return {
+          item: item!,
+          activeItemId,
+          animationId: requestedAnimationId!,
+          pluginId,
+        };
       },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [needsVariantLookup, item, activeItemId, requestedAnimationId]);
+      enabled: Boolean(needsVariantLookup && item && requestedAnimationId),
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+  const variantResolution = variantQuery.data;
 
   const activeVariantResolution =
     needsVariantLookup &&
@@ -163,14 +174,11 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
       setRecorded(null);
       return;
     }
-    let cancelled = false;
     const pluginAtStart = plugin;
     const inputAtStart = effectiveValue;
     // Yield so the two-column page paints before a long recorder pass.
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
       const result = recordWorkspaceFrames(pluginAtStart, inputAtStart);
-      if (cancelled) return;
       setRecorded({
         plugin: pluginAtStart,
         input: inputAtStart,
@@ -179,7 +187,6 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
       });
     }, 0);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
     };
   }, [recordingActive, plugin, effectiveValue]);

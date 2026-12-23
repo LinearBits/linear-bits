@@ -15,8 +15,8 @@ import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { countLabel } from '@/lib/utils/plural';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
-import { listEventTypes } from '@/platform/api/calendlyApi';
-import { useAuthOptional } from '@/platform/session/authContext';
+import { calendlyEventTypesQuery } from '@/platform/api/queries/calendlyQueries';
+import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useFeaturePlanPrompt } from '@/surfaces/learning/learn/premium/featurePlanAccess';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import type { LearnTabId } from '../tabs/useLearnTab';
@@ -27,22 +27,11 @@ import type { LearnTabId } from '../tabs/useLearnTab';
  * page is per event type (`/book/{token}`); bare `/book` is "Invalid link".
  */
 function useShareableBookingToken(): string | null | undefined {
-  const userId = useAuthOptional()?.userId ?? null;
-  const [loaded, setLoaded] = useState<{ userId: string | null; token: string | null } | null>(
-    null,
-  );
-  useEffect(() => {
-    let alive = true;
-    void listEventTypes().then((types) => {
-      if (!alive) return;
-      const shareable = types?.find((et) => et.linkEnabled && et.status === 'active');
-      setLoaded({ userId, token: shareable?.publicToken ?? null });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
-  return loaded && loaded.userId === userId ? loaded.token : undefined;
+  const result = useAccountQuery(calendlyEventTypesQuery);
+  if (result.isPending) return undefined;
+  if (result.isError || !result.data) return null;
+  const shareable = result.data.find((et) => et.linkEnabled && et.status === 'active');
+  return shareable?.publicToken ?? null;
 }
 
 export interface EcosystemPulseRowProps {

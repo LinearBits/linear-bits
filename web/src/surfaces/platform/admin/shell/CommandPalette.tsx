@@ -12,6 +12,7 @@ import {
   SunIcon,
   XIcon,
 } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { isPlatformOwner, profileCanAccessModule } from '@linearbits/shared/permissions';
 import { pagePath } from '@/lib/navigation/appRoute';
@@ -21,7 +22,6 @@ import {
   recordHitPath,
   type Item,
   type SearchHit,
-  type SearchResults,
 } from './commandPaletteItems';
 import { useAuth } from './adminAuth';
 import { openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
@@ -42,6 +42,7 @@ export { recordHitPath } from './commandPaletteItems';
 /** The record search endpoint ignores shorter queries. */
 const MIN_RECORD_QUERY = 3;
 const OPEN_EVENT = 'admin:command-palette';
+const EMPTY_HITS: SearchHit[] = [];
 
 export function openAdminCommandPalette() {
   window.dispatchEvent(new Event(OPEN_EVENT));
@@ -60,9 +61,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [searchResults, setSearchResults] = useState<SearchResults>({ query: '', hits: [] });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const generatedId = useId();
@@ -71,10 +70,6 @@ export function CommandPalette() {
   const statusId = `command-palette-status-${generatedId}`;
   const normalizedQuery = query.trim();
   const canSearchRecords = profileCanAccessModule(profile, 'database', 'view');
-  const hits = useMemo(
-    () => (canSearchRecords && searchResults.query === normalizedQuery ? searchResults.hits : []),
-    [canSearchRecords, normalizedQuery, searchResults],
-  );
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
@@ -103,54 +98,52 @@ export function CommandPalette() {
   useEffect(() => {
     if (open) {
       setActive(0);
-      return undefined;
+      return;
     }
     setQuery('');
-    setSearchResults({ query: '', hits: [] });
-    setLoading(false);
-    setError(null);
-    return undefined;
+    setDebouncedQuery('');
   }, [open]);
 
   useEffect(() => {
-    const q = normalizedQuery;
-    if (!open || !canSearchRecords || q.length < MIN_RECORD_QUERY) {
-      setSearchResults({ query: q, hits: [] });
-      setLoading(false);
-      setError(null);
+    if (!open || !canSearchRecords || normalizedQuery.length < MIN_RECORD_QUERY) {
+      setDebouncedQuery('');
       return undefined;
     }
+    const t = setTimeout(() => setDebouncedQuery(normalizedQuery), 180);
+    return () => clearTimeout(t);
+  }, [canSearchRecords, normalizedQuery, open]);
 
-    let cancelled = false;
-    setSearchResults({ query: q, hits: [] });
-    setLoading(true);
-    setError(null);
-    const t = setTimeout(() => {
-      void platformFetchStatus<{ results: SearchHit[] }>(
-        `/api/admin/search?q=${encodeURIComponent(q)}`,
-      )
-        .then((res) => {
-          if (cancelled) return;
-          setLoading(false);
-          if (res.ok) {
-            setSearchResults({ query: q, hits: res.data.results ?? [] });
-            return;
-          }
-          setSearchResults({ query: q, hits: [] });
-          setError(res.error);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setLoading(false);
-          setSearchResults({ query: q, hits: [] });
-          setError('Search could not be completed');
-        });
-    }, 180);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [canSearchRecords, normalizedQuery, open, retry]);
+  const searchQuery = useAccountQuery(
+    open && canSearchRecords && debouncedQuery.length >= MIN_RECORD_QUERY
+      ? accountQuery(
+          ['admin', 'command-palette-search', debouncedQuery, retry],
+          async (signal) => {
+            let res;
+            try {
+              res = await platformFetchStatus<{ results: SearchHit[] }>(
+                `/api/admin/search?q=${encodeURIComponent(debouncedQuery)}`,
+                { signal },
+              );
+            } catch (err) {
+              if (signal.aborted) throw err;
+              throw new Error('Search could not be completed');
+            }
+            if (!res.ok) throw new Error(res.error);
+            return res.data.results ?? EMPTY_HITS;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const queryReady = open && canSearchRecords && debouncedQuery === normalizedQuery;
+  const pendingDebounce =
+    open &&
+    canSearchRecords &&
+    normalizedQuery.length >= MIN_RECORD_QUERY &&
+    debouncedQuery !== normalizedQuery;
+  const loading = open && canSearchRecords && (pendingDebounce || searchQuery.isFetching);
+  const error = queryReady && searchQuery.error ? searchQuery.error.message : null;
+  const hits = queryReady ? (searchQuery.data ?? EMPTY_HITS) : EMPTY_HITS;
 
   const modules = useMemo(() => {
     const q = normalizedQuery.toLowerCase();

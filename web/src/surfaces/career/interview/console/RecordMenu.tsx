@@ -4,8 +4,10 @@
  * beat timeline underneath, so markers, notes, and audio share one clock.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CircleIcon, FlagIcon, MicIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { chromeText } from '@/shell/chromeUi';
@@ -104,6 +106,7 @@ function RecElapsedClock({ source }: { source: 'audio' | 'beats' }) {
 }
 
 export function RecordMenu() {
+  const runtime = useAppRuntime();
   const rec = {
     status: useRecorderStatus(),
     take: useRecorderTake(),
@@ -130,7 +133,6 @@ export function RecordMenu() {
   const onSavedStop = useCallback((audio: HTMLAudioElement) => {
     if (activeSavedAudio.current === audio) activeSavedAudio.current = null;
   }, []);
-  const [mics, setMics] = useState<{ deviceId: string; label: string }[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [consentPending, setConsentPending] = useState(false);
 
@@ -175,20 +177,22 @@ export function RecordMenu() {
   const showLastTake = !!rec.take && !audioActive && !currentSaved && !currentFailed;
   const recordingBudgetBlocked = failedTakes.length > 0 || rec.take != null;
 
-  useEffect(() => {
-    if (!open || !audioEnabled) return;
-    let current = true;
-    void listMicrophones()
-      .then((list) => {
-        if (current) setMics(list);
-      })
-      .catch(() => {
-        if (current) setMics([]);
-      });
-    return () => {
-      current = false;
-    };
-  }, [open, audioEnabled]);
+  const micsQuery = useQuery<{ deviceId: string; label: string }[]>(
+    {
+      queryKey: ['audio-microphones'],
+      enabled: open && audioEnabled,
+      staleTime: 0,
+      queryFn: async () => {
+        try {
+          return await listMicrophones();
+        } catch {
+          return [];
+        }
+      },
+    },
+    runtime.queryClient,
+  );
+  const mics = micsQuery.data ?? [];
 
   // Point the library at the live session (or clear it) so saved takes are
   // scoped per interview. Scope only: prep → live flips `sessionId` from null

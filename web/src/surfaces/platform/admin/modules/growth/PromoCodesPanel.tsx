@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -409,34 +410,39 @@ export function PromoCodesPanel({
 }
 
 const REDEMPTION_PREVIEW = 25;
+const EMPTY_REDEMPTIONS: PromoRedemption[] = [];
 
 function PromoRedemptions({ code }: { code: PromoCode }) {
   const { toast } = useToast();
-  const [rows, setRows] = useState<PromoRedemption[]>([]);
-  const [total, setTotal] = useState(0);
-  const [state, setState] = useState<PanelState>({ status: 'loading' });
   const [exporting, setExporting] = useState(false);
   const { key: exported, mark: markExported } = useTimedKey<true>(1500);
 
-  useEffect(() => {
-    let live = true;
-    setState({ status: 'loading' });
-    void listPromoRedemptions(code.id, { start: 0, end: REDEMPTION_PREVIEW }).then((res) => {
-      if (!live) return;
-      if (res.ok) {
-        setRows(res.data.items);
-        setTotal(res.data.total);
-        setState({ status: 'ready' });
-      } else if (growthUnavailable(res)) {
-        setState({ status: 'unavailable', code: res.status });
-      } else {
-        setState({ status: 'error', error: res.error });
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [code.id, code.updated_at]);
+  const redemptionsQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'growth', 'promo-redemptions', code.id, code.updated_at],
+      () => listPromoRedemptions(code.id, { start: 0, end: REDEMPTION_PREVIEW }),
+      { staleTime: 0 },
+    ),
+  );
+  const res = redemptionsQuery.data;
+  const rows = res?.ok ? res.data.items : EMPTY_REDEMPTIONS;
+  const total = res?.ok ? res.data.total : 0;
+  const state: PanelState =
+    redemptionsQuery.isFetching || (redemptionsQuery.isPending && !redemptionsQuery.isError)
+      ? { status: 'loading' }
+      : redemptionsQuery.isError
+        ? {
+            status: 'error',
+            error:
+              redemptionsQuery.error instanceof Error
+                ? redemptionsQuery.error.message
+                : 'Could not load redemptions',
+          }
+        : res?.ok
+          ? { status: 'ready' }
+          : res && growthUnavailable(res)
+            ? { status: 'unavailable', code: res.status }
+            : { status: 'error', error: res?.error ?? 'Could not load redemptions' };
 
   const exportRedemptions = async () => {
     setExporting(true);

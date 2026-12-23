@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollTextIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
@@ -193,30 +194,27 @@ export function AuditEntrySheet({
   onClose: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
-  // The loaded result carries the request it answers: a result for another id
-  // (or an earlier attempt) reads as loading on the very first render, instead
-  // of flashing the previous entry until an effect resets it.
-  const requestKey = `${id ?? ''}#${attempt}`;
-  const [loaded, setLoaded] = useState<{ key: string; state: EntryState } | null>(null);
+  const entryQuery = useAccountQuery(
+    id
+      ? accountQuery(
+          ['admin', 'audit', 'entry', id, attempt],
+          async () => {
+            const res = await fetchAuditEntry(id);
+            if (!res.ok) throw new Error(res.error);
+            return res.data;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
   const state: EntryState =
-    loaded && loaded.key === requestKey ? loaded.state : { status: 'loading' };
-
-  useEffect(() => {
-    if (!id) return;
-    let live = true;
-    void fetchAuditEntry(id).then((res) => {
-      if (!live) return;
-      setLoaded({
-        key: requestKey,
-        state: res.ok
-          ? { status: 'ready', entry: res.data }
-          : { status: 'error', error: res.error },
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, [id, requestKey]);
+    entryQuery.isFetching || (entryQuery.isPending && !entryQuery.error)
+      ? { status: 'loading' }
+      : entryQuery.error
+        ? { status: 'error', error: entryQuery.error.message }
+        : entryQuery.data
+          ? { status: 'ready', entry: entryQuery.data }
+          : { status: 'loading' };
 
   if (!id) return null;
   const row: AuditListRow | null = state.status === 'ready' ? state.entry : preview;

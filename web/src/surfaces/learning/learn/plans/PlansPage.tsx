@@ -274,14 +274,15 @@ export function PlansSurface() {
       unsubOpen();
     };
   }, []);
+  const syncPlansGenRef = useRef(0);
   useEffect(() => {
-    let current = true;
+    const gen = ++syncPlansGenRef.current;
     // PlanProvider resets its selection in an effect when the repository changes.
     queueMicrotask(() => {
-      if (current) syncPlans();
+      if (syncPlansGenRef.current === gen) syncPlans();
     });
     return () => {
-      current = false;
+      syncPlansGenRef.current += 1;
     };
   }, [syncPlans]);
 

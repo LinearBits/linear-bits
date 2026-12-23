@@ -6,7 +6,9 @@
  * (lazy, cached, gated like its problem), first when the card is seen up
  * close. The chosen scene and the cue are settings (one undo step each).
  */
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BrainIcon,
   KeyRoundIcon,
@@ -46,25 +48,20 @@ function chooseScene(
 
 /** Scene Book search, as you type (stale answers are dropped). */
 function useSceneSearch(query: string, enabled: boolean) {
-  const [state, setState] = useState<
-    | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; hits: AppEntityHit[] }
-  >({ status: 'idle' });
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    setState({ status: 'loading' });
-    sceneAdapter.search(query, SEARCH_LIMIT).then(
-      (hits) => live && setState({ status: 'ready', hits }),
-      () => live && setState({ status: 'error' }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [query, enabled]);
-  return state;
+  const runtime = useAppRuntime();
+  const searchQuery = useQuery<AppEntityHit[]>(
+    {
+      queryKey: ['idea-scene-search', query],
+      enabled,
+      staleTime: 0,
+      queryFn: () => sceneAdapter.search(query, SEARCH_LIMIT),
+    },
+    runtime.queryClient,
+  );
+  if (!enabled) return { status: 'idle' as const };
+  if (searchQuery.isPending || searchQuery.isFetching) return { status: 'loading' as const };
+  if (searchQuery.isError) return { status: 'error' as const };
+  return { status: 'ready' as const, hits: searchQuery.data ?? [] };
 }
 
 function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefined }) {

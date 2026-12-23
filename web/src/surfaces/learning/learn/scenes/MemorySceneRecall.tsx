@@ -1,10 +1,22 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { BrainIcon } from 'lucide-react';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { cn } from '@/lib/utils/cn';
 import { createScrollMovementGuard } from '@/lib/utils/scrollDidMove';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { accountQuery, fetchAccountQuery } from '@/platform/api/query/accountQuery';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { readableScenes } from './sceneLock';
 import { resolveSceneBookProblemId } from './sceneBookIndex';
 import { loadSceneBookEntry } from './sceneRecallLoader';
@@ -46,7 +58,6 @@ export function MemorySceneRecallButton({
    * so an unkeyed entry would show the previous problem's scene, and a slow
    * load could land on top of a newer one.
    */
-  const [loaded, setLoaded] = useState<{ id: string; entry: SceneBookEntry | null } | null>(null);
   const [peek, setPeek] = useState(false);
   /** Hover intent registered, peek not shown yet — Escape must still cancel it. */
   const [peekArmed, setPeekArmed] = useState(false);
@@ -55,20 +66,17 @@ export function MemorySceneRecallButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const timersRef = useRef<PeekTimers>({});
-  const aliveRef = useRef(true);
   /** Set while the dialog hands focus back to the trigger, so it cannot re-peek. */
   const restoringFocusRef = useRef(false);
   const scenesEnabled = useFeatureFlag('scenes');
 
   useEffect(() => {
-    aliveRef.current = true;
     // Captured inside the effect: reading `timersRef.current` in the cleanup
     // reads whatever the ref points at when the component unmounts, which is not
     // necessarily the object whose timers this effect is responsible for — the
     // pending open/close timeouts then outlive the component.
     const timers = timersRef.current;
     return () => {
-      aliveRef.current = false;
       clearPeekTimers(timers);
     };
   }, []);
@@ -98,6 +106,41 @@ export function MemorySceneRecallButton({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [peek, peekArmed, dismissPeek]);
+
+  const identity = useAccountIdentity();
+  const entryId = resolveSceneBookProblemId(problemId);
+  const sceneQuery = useMemo(
+    () =>
+      entryId
+        ? accountQuery<SceneBookEntry | null>(
+            ['learning', 'scene-book-entry', entryId],
+            () => loadSceneBookEntry(entryId).catch(() => null),
+            { staleTime: 0 },
+          )
+        : null,
+    [entryId],
+  );
+  const sceneResult = useQuery<SceneBookEntry | null>(
+    {
+      queryKey: [identity, 'learning', 'scene-book-entry', entryId ?? ''],
+      queryFn:
+        entryId && scenesEnabled && (peek || dialogOpen)
+          ? () => loadSceneBookEntry(entryId).catch(() => null)
+          : skipToken,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  // Only this problem's own load may fill the panels; a resolution for the
+  // problem the learner has already paged away from is dropped.
+  const entry = entryId ? (sceneResult.data ?? undefined) : undefined;
+  /**
+   * Show the scene once any plate is readable. A still-loading spread stays
+   * open (loading UI) so guests do not flash a Pro wall. A fully withheld
+   * spread is a load failure, not an upsell — Scene Book is not a Pro feature.
+   */
+  const allowed = entry ? entry.samples.length === 0 || readableScenes(entry).length > 0 : true;
 
   // The peek renders hidden first, then takes its measured height to the anchor.
   useLayoutEffect(() => {
@@ -136,59 +179,13 @@ export function MemorySceneRecallButton({
       window.removeEventListener('scroll', onScroll, { capture: true });
       frame.cancel();
     };
-    // `loaded` covers whether the peek is still a placeholder or a plate.
-  }, [peek, loaded, dismissPeek]);
-
-  const entryId = resolveSceneBookProblemId(problemId);
-  // Only this problem's own load may fill the panels; a resolution for the
-  // problem the learner has already paged away from is dropped.
-  const entry = loaded && loaded.id === entryId ? loaded.entry : undefined;
-  /**
-   * Show the scene once any plate is readable. A still-loading spread stays
-   * open (loading UI) so guests do not flash a Pro wall. A fully withheld
-   * spread is a load failure, not an upsell — Scene Book is not a Pro feature.
-   */
-  const allowed = entry ? entry.samples.length === 0 || readableScenes(entry).length > 0 : true;
-
-  /**
-   * Both loaders (hover intent and the open-panel effect) resolve the same
-   * cached entry; keeping the wrapper identity stops the second from
-   * re-rendering the peek and re-arming its layout effect for nothing.
-   */
-  const applyLoaded = useRef((id: string, result: SceneBookEntry | null) => {
-    setLoaded((prev) => (prev?.id === id && prev.entry === result ? prev : { id, entry: result }));
-  }).current;
-
-  // Load when a panel opens, so a cold hover does not have to fire twice.
-  useEffect(() => {
-    if (!entryId || !scenesEnabled || !(peek || dialogOpen)) return;
-    let live = true;
-    void loadSceneBookEntry(entryId).then(
-      (result) => {
-        if (live && aliveRef.current) applyLoaded(entryId, result);
-      },
-      () => {
-        // A failed volume chunk must land as "no scene" — an untouched
-        // `undefined` would shimmer forever.
-        if (live && aliveRef.current) applyLoaded(entryId, null);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [entryId, scenesEnabled, peek, dialogOpen, applyLoaded]);
+    // `entry` covers whether the peek is still a placeholder or a plate.
+  }, [peek, entry, dismissPeek]);
 
   if (!scenesEnabled || !entryId) return null;
 
   const ensureEntry = () => {
-    void loadSceneBookEntry(entryId).then(
-      (result) => {
-        if (aliveRef.current) applyLoaded(entryId, result);
-      },
-      () => {
-        if (aliveRef.current) applyLoaded(entryId, null);
-      },
-    );
+    if (sceneQuery) void fetchAccountQuery(sceneQuery).catch(() => undefined);
   };
 
   const clearTimers = () => clearPeekTimers(timersRef.current);

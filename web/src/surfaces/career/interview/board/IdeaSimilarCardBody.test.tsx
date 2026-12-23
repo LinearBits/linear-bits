@@ -110,8 +110,12 @@ function setup(
   return { note, board, env, props };
 }
 
-/** Let the index promise settle. */
-const settle = () => act(async () => {});
+/** Let the index promise and query observer notification settle. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 afterEach(() => {
   index.ensure.mockClear();

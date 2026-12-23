@@ -29,14 +29,13 @@ import { readSignedInHint, readSignedInOwner, writeSignedInHint } from '@/store/
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import { DISABLED_PROVIDERS } from './authProviderOptions';
 import {
-  BOOTSTRAP_RETRY_DELAYS_MS,
   isAccountSuspended,
-  runAuthBootstrapAttempt,
   sameProfile,
   stripProfileAdminPrivileges,
   type AuthSession,
   type Me,
 } from './authSessionHelpers';
+import { startAuthBootstrapController } from './authBootstrapController';
 import { useAuthSignInActions } from './useAuthProviderSignInActions';
 import { useAuthAccountMethods } from './useAuthAccountMethods';
 
@@ -232,89 +231,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // needs them when a re-run finds the session gone.
   const definitiveLossRef = useRef<(suspended: boolean) => void>(() => {});
 
-  useEffect(() => {
-    let alive = true;
-    let running = false;
-    let needsRetry = false;
-    let retryStep = 0;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const clearRetryTimer = (): void => {
-      if (retryTimer !== null) clearTimeout(retryTimer);
-      retryTimer = null;
-    };
-
-    const bootstrap = async (): Promise<void> => {
-      if (!alive || running) return;
-      running = true;
-      clearRetryTimer();
-      try {
-        needsRetry = await runAuthBootstrapAttempt({
-          isAlive: () => alive,
-          authCallbackRef: authCallback,
-          initialMeBootRef,
-          identityVersionRef,
-          identityRef,
-          entryReportedRef: entryReported,
-          definitiveLossRef,
-          applyMe,
-          markSessionUnverified,
-          setConfigured,
-          setAuthUnavailable,
-          setAuthCallbackError,
-          setLoading,
-          setProviders,
-          setProvidersError,
-          setProvidersLoading,
-        });
-      } finally {
-        running = false;
-        scheduleRetry();
-      }
-    };
-
-    const scheduleRetry = (): void => {
-      clearRetryTimer();
-      if (!alive || !needsRetry) {
-        retryStep = 0;
-        return;
-      }
-      const delay = BOOTSTRAP_RETRY_DELAYS_MS[retryStep];
-      if (delay === undefined || document.visibilityState !== 'visible') return;
-      retryStep += 1;
-      retryTimer = setTimeout(() => {
-        retryTimer = null;
-        retryNow();
-      }, delay);
-    };
-
-    const retryNow = (): void => {
-      if (alive && needsRetry) void bootstrap();
-    };
-    const onVisible = (): void => {
-      if (document.visibilityState === 'visible') retryNow();
-    };
-
-    if (backendHealth === 'ok') void bootstrap();
-    else {
-      needsRetry = true;
-      if (configuredRef.current) markSessionUnverified();
-      else {
-        setConfigured(false);
-        setProvidersError(true);
-      }
-      setProvidersLoading(false);
-      setLoading(false);
-    }
-    window.addEventListener('online', retryNow);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      alive = false;
-      clearRetryTimer();
-      window.removeEventListener('online', retryNow);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [applyMe, backendHealth, markSessionUnverified]);
+  useEffect(
+    () =>
+      startAuthBootstrapController({
+        backendHealth,
+        configuredRef,
+        authCallbackRef: authCallback,
+        initialMeBootRef,
+        identityVersionRef,
+        identityRef,
+        entryReportedRef: entryReported,
+        definitiveLossRef,
+        applyMe,
+        markSessionUnverified,
+        setConfigured,
+        setAuthUnavailable,
+        setAuthCallbackError,
+        setLoading,
+        setProviders,
+        setProvidersError,
+        setProvidersLoading,
+      }),
+    [applyMe, backendHealth, markSessionUnverified],
+  );
 
   const clearLocalSession = useCallback(() => {
     setAuthUnavailable(false);

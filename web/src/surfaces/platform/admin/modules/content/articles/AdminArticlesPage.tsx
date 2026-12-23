@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { Skeleton, WorkspacePageHeader } from '@linearbits/sdk/ui';
 import { FileTextIcon, Link2Icon } from 'lucide-react';
@@ -50,8 +51,6 @@ function ArticlesLoading() {
 
 function AdminArticlesContent() {
   const { profile, impersonating } = useAuth();
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const retryRef = useRef<HTMLButtonElement>(null);
   const [copilot, setCopilot] = useState<{
@@ -87,42 +86,37 @@ function AdminArticlesContent() {
 
   // A profile refresh hands back a new object; only the access answer may rerun the load.
   const canOpen = canOpenYouTubeStudio(profile);
-  useEffect(() => {
-    if (impersonating || !canOpen) return;
-    const controller = new AbortController();
-    // A save the server takes while this list is on its way (the studio's resend
-    // of a local-only save, say) is missing from it but not deleted.
-    const requestedAt = Date.now();
-    void window
-      .fetch(apiUrl('/api/admin/youtube/articles'), {
-        credentials: 'include',
-        signal: controller.signal,
-      })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error('Could not load the article database. Retry before editing.');
-        return response.json() as Promise<{ articles?: ServerHydratedArticleInput[] }>;
-      })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        if (Array.isArray(data.articles))
-          applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : 'Could not load the article database.');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoaded(true);
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [impersonating, canOpen, attempt]);
+  const articlesQuery = useAccountQuery(
+    !impersonating && canOpen
+      ? accountQuery(
+          ['admin', 'youtube', 'articles', 'page', attempt],
+          async (signal) => {
+            // A save the server takes while this list is on its way (the studio's resend
+            // of a local-only save, say) is missing from it but not deleted.
+            const requestedAt = Date.now();
+            const response = await window.fetch(apiUrl('/api/admin/youtube/articles'), {
+              credentials: 'include',
+              signal,
+            });
+            if (!response.ok) {
+              throw new Error('Could not load the article database. Retry before editing.');
+            }
+            const data = (await response.json()) as { articles?: ServerHydratedArticleInput[] };
+            if (Array.isArray(data.articles)) {
+              applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
+            }
+            return true;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const loaded = !articlesQuery.isFetching && !articlesQuery.isPending;
+  const error = articlesQuery.error
+    ? articlesQuery.error.message || 'Could not load the article database.'
+    : '';
 
   const retryLoad = () => {
-    setError('');
-    setLoaded(false);
     setAttempt((count) => count + 1);
   };
   // A retry that fails again brings back the button it took away.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3Icon, RefreshCwIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@admin/lib/cn';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { btnCls, ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -11,11 +12,7 @@ import { FeedbackDigestSettings } from './FeedbackDigestSettings';
 import { IntegrationsAndLoggingPanel } from './IntegrationsAndLoggingPanel';
 import { MonetizationFunnelPanel } from './MonetizationFunnelPanel';
 import { ProductUpdateComposer } from './ProductUpdateComposer';
-import {
-  fetchEngagementReport,
-  type EngagementPeriod,
-  type EngagementReport,
-} from './engagementApi';
+import { fetchEngagementReport, type EngagementPeriod } from './engagementApi';
 import {
   CodingPanel,
   OverviewPanel,
@@ -61,9 +58,6 @@ export function AnalyticsWorkbench() {
     pattern: searchParams.get('pattern') ?? '',
     plan: searchParams.get('plan') ?? '',
   });
-  const [report, setReport] = useState<EngagementReport | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   // Derived during render, not in an effect: once Feedback has been opened its
   // composer stays mounted for the life of the workbench.
@@ -81,26 +75,28 @@ export function AnalyticsWorkbench() {
     });
   }, [filterQuery]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setReport(null);
-    void fetchEngagementReport(new URLSearchParams(filterQuery), controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        if (result.ok) {
-          setReport(result.data);
-          setError('');
-        } else setError(result.error);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('Analytics could not be loaded.');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [filterQuery, reload]);
+  const reportQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'analytics', 'engagement', filterQuery, reload],
+      async (signal) => {
+        let result;
+        try {
+          result = await fetchEngagementReport(new URLSearchParams(filterQuery), signal);
+        } catch (err) {
+          if (signal.aborted) throw err;
+          throw new Error('Analytics could not be loaded.');
+        }
+        if (!result.ok) throw new Error(result.error);
+        return result.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const report = reportQuery.isFetching ? null : (reportQuery.data ?? null);
+  const error = reportQuery.error
+    ? reportQuery.error.message || 'Analytics could not be loaded.'
+    : '';
+  const loading = reportQuery.isFetching;
 
   const update = (changes: Record<string, string>) =>
     setSearchParams(

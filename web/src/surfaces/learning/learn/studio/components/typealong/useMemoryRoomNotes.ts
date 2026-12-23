@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { MemoryRoomNote } from './memoryRoomNotes';
 import type { ScribbleSpec } from '../../notebook/scribble/spec/scribbleSpec';
 import { doodleLineNotes, hasDoodleSpec, inferCodeRole, loadDoodleSpec } from './doodleCodeNotes';
@@ -22,6 +23,12 @@ function loadMemoryRoomNotes(): Promise<NotesModule> {
   return loading;
 }
 
+const memoryRoomNotesQuery = accountQuery<NotesModule>(
+  ['learning', 'memory-room-notes-module'],
+  () => loadMemoryRoomNotes(),
+  { staleTime: Infinity },
+);
+
 const NO_NOTES: ReadonlyMap<number, MemoryRoomNote> = new Map();
 
 /**
@@ -38,37 +45,25 @@ export function useMemoryRoomNotes(
   source: string | undefined,
   enabled: boolean,
 ): ReadonlyMap<number, MemoryRoomNote> | null {
-  const [notesModule, setNotesModule] = useState(loaded);
-  const [failed, setFailed] = useState(false);
   const wanted = enabled && !!itemId && source !== undefined;
   const wantsDoodles = wanted && !!itemId && hasDoodleSpec(itemId);
-  const [doodle, setDoodle] = useState<{ itemId: string; spec: ScribbleSpec | null } | null>(null);
-  const doodleSpec = doodle && doodle.itemId === itemId ? doodle.spec : undefined;
-  useEffect(() => {
-    if (!wanted || notesModule || loaded) return;
-    let live = true;
-    loadMemoryRoomNotes().then(
-      (module) => {
-        if (live) setNotesModule(module);
-      },
-      () => {
-        if (live) setFailed(true);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [wanted, notesModule]);
-  useEffect(() => {
-    if (!wantsDoodles || !itemId) return;
-    let live = true;
-    void loadDoodleSpec(itemId).then((spec) => {
-      if (live) setDoodle({ itemId, spec });
-    });
-    return () => {
-      live = false;
-    };
-  }, [itemId, wantsDoodles]);
+  const notesResult = useAccountQuery(memoryRoomNotesQuery, { enabled: wanted && !loaded });
+  const doodleQuery = useMemo(
+    () =>
+      wantsDoodles && itemId
+        ? accountQuery<ScribbleSpec | null>(
+            ['learning', 'doodle-spec', itemId],
+            () => loadDoodleSpec(itemId).catch(() => null),
+            { staleTime: Infinity },
+          )
+        : null,
+    [itemId, wantsDoodles],
+  );
+  const doodleResult = useAccountQuery(doodleQuery);
+  const notesModule = loaded ?? notesResult.data ?? null;
+  const doodleSpec =
+    wantsDoodles && doodleResult.data !== undefined ? doodleResult.data : undefined;
+
   return useMemo(() => {
     if (!wanted || !itemId || source === undefined) return NO_NOTES;
     if (wantsDoodles && doodleSpec === undefined) return null;
@@ -78,12 +73,12 @@ export function useMemoryRoomNotes(
     }
     // Another surface may have loaded the tables since this one mounted.
     const notes = notesModule ?? loaded;
-    if (!notes) return failed ? NO_NOTES : null;
+    if (!notes) return notesResult.isError ? NO_NOTES : null;
     const cues = notes.memoryRoomNotes(itemId, source);
     if (!cues.size) return cues;
     const lines = source.split('\n');
     return new Map(
       [...cues].map(([line, cue]) => [line, { ...cue, role: inferCodeRole(lines[line] ?? '') }]),
     );
-  }, [doodleSpec, failed, itemId, notesModule, source, wanted, wantsDoodles]);
+  }, [doodleSpec, itemId, notesModule, notesResult.isError, source, wanted, wantsDoodles]);
 }

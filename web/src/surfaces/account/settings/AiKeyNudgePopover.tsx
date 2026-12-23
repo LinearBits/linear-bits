@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2Icon,
   EyeIcon,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 import {
@@ -46,41 +48,16 @@ export {
   snoozeAiKeyNudge,
 };
 
-// Per-session cache so route changes never spam `/api/profiles/me/integrations`.
-let cachedAccountKey = '';
-let cachedHasKey: boolean | null = null;
-let inflightCheck: Promise<boolean | null> | null = null;
+const AI_KEY_QUERY_PREFIX = ['account', 'ai-key-configured'] as const;
 
 export function resetAiKeyNudgeCache(): void {
-  cachedAccountKey = '';
-  cachedHasKey = null;
-  inflightCheck = null;
+  queryClient.removeQueries({ queryKey: AI_KEY_QUERY_PREFIX });
 }
 
-async function checkUserHasAiKey(accountKey: string): Promise<boolean | null> {
-  if (cachedAccountKey === accountKey && cachedHasKey !== null) {
-    return cachedHasKey;
-  }
-  if (cachedAccountKey === accountKey && inflightCheck) {
-    return inflightCheck;
-  }
-  cachedAccountKey = accountKey;
-  inflightCheck = getProfileIntegrations()
-    .then((res) => {
-      if (!res.ok) return null;
-      const configured = hasConfiguredAIProvider(res.data);
-      if (cachedAccountKey === accountKey) {
-        cachedHasKey = configured;
-      }
-      return configured;
-    })
-    .catch(() => null)
-    .finally(() => {
-      if (cachedAccountKey === accountKey) {
-        inflightCheck = null;
-      }
-    });
-  return inflightCheck;
+async function fetchUserHasAiKey(): Promise<boolean | null> {
+  const res = await getProfileIntegrations();
+  if (!res.ok) return null;
+  return hasConfiguredAIProvider(res.data);
 }
 
 /**
@@ -109,7 +86,16 @@ export function AiKeyNudgePopover({
   const [suppressed, setSuppressed] = useState<boolean>(() =>
     userId ? isAiKeyNudgeSuppressed(userId) : true,
   );
-  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const aiKeyQuery = useQuery(
+    {
+      queryKey: [...AI_KEY_QUERY_PREFIX, accountKey],
+      enabled: Boolean(accountKey && surface && !suppressed),
+      staleTime: Infinity,
+      queryFn: async () => fetchUserHasAiKey(),
+    },
+    queryClient,
+  );
+  const hasKey = accountKey ? (aiKeyQuery.data ?? null) : null;
   const [view, setView] = useState<'prompt' | 'connect' | 'done'>('prompt');
   const [providerId, setProviderId] = useState<AIProviderId>('openai');
   const customPresets = useCustomEndpointPresets(view === 'connect' && providerId === 'custom');
@@ -158,7 +144,6 @@ export function AiKeyNudgePopover({
     setProviderId('openai');
     if (!userId) {
       setSuppressed(true);
-      setHasKey(null);
       return;
     }
     setSuppressed(isAiKeyNudgeSuppressed(userId));
@@ -167,28 +152,13 @@ export function AiKeyNudgePopover({
   }, [userId, identityEpoch]);
 
   useEffect(() => {
-    if (!accountKey || !surface || suppressed) return;
-    let alive = true;
-    void checkUserHasAiKey(accountKey).then((configured) => {
-      if (alive) setHasKey(configured);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [accountKey, surface, suppressed]);
-
-  useEffect(() => {
     if (typeof window === 'undefined' || !accountKey) return;
-    let alive = true;
     const onChanged = () => {
       resetAiKeyNudgeCache();
-      void checkUserHasAiKey(accountKey).then((configured) => {
-        if (alive) setHasKey(configured);
-      });
+      void queryClient.invalidateQueries({ queryKey: [...AI_KEY_QUERY_PREFIX, accountKey] });
     };
     window.addEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
     return () => {
-      alive = false;
       window.removeEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
     };
   }, [accountKey]);
@@ -256,10 +226,9 @@ export function AiKeyNudgePopover({
       }
       setApiKey('');
       setView('done');
-      cachedHasKey = true;
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
       hideTimerRef.current = window.setTimeout(() => {
-        setHasKey(true);
+        queryClient.setQueryData([...AI_KEY_QUERY_PREFIX, accountKey], true);
       }, 1800);
     } catch (err) {
       setError(

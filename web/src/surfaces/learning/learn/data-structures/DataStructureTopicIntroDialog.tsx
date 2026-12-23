@@ -39,6 +39,7 @@ export function DataStructureTopicIntroDialog({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const videoPlayGenRef = useRef(0);
   const suppressedCourseRef = useRef<string | null>(null);
   if (suppressed) suppressedCourseRef.current = courseId;
   else if (suppressedCourseRef.current !== courseId) suppressedCourseRef.current = null;
@@ -172,13 +173,13 @@ export function DataStructureTopicIntroDialog({
     if (!open || !playVideo) return;
     const video = videoRef.current;
     if (!video) return;
-    let current = true;
+    const gen = ++videoPlayGenRef.current;
     video.muted = true;
     void video.play().catch(() => {
-      if (current) setPlaying(false);
+      if (videoPlayGenRef.current === gen) setPlaying(false);
     });
     return () => {
-      current = false;
+      videoPlayGenRef.current += 1;
     };
   }, [open, playVideo, media?.videoUrl]);
 

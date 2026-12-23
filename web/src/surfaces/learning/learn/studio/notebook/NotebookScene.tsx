@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import type { NotebookTone } from './notebookLessonContent';
 
 /* Hand-drawn SVG primitives for the notebook skin. Colors always go through the
@@ -262,6 +269,7 @@ function useInkOnReveal<T extends HTMLElement>(): {
 } {
   const [inked, setInked] = useState(false);
   const [node, setNode] = useState<T | null>(null);
+  const revealGenRef = useRef(0);
   const ref = useCallback((el: T | null) => {
     setNode(el);
   }, []);
@@ -274,9 +282,9 @@ function useInkOnReveal<T extends HTMLElement>(): {
       return;
     }
 
-    let cancelled = false;
+    const gen = ++revealGenRef.current;
     const markInked = () => {
-      if (!cancelled) setInked(true);
+      if (revealGenRef.current === gen) setInked(true);
     };
 
     let frame = 0;
@@ -299,7 +307,7 @@ function useInkOnReveal<T extends HTMLElement>(): {
 
     return () => {
       cancelAnimationFrame(frame);
-      cancelled = true;
+      revealGenRef.current += 1;
       observer.disconnect();
     };
   }, [node, inked]);

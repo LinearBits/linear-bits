@@ -3,7 +3,8 @@
  * card draws with. Light, so the problem card and the study-set seeding can
  * ask without pulling the doodle card itself.
  */
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
 import {
@@ -71,21 +72,18 @@ export async function problemHasDoodles(itemId: string): Promise<boolean> {
  * false while doodle explainers are switched off.
  */
 export function useProblemHasDoodles(itemId: string, enabled = true): boolean | null {
+  const runtime = useAppRuntime();
   const doodlesOn = useFeatureFlag('scribble_explainers');
-  const [answer, setAnswer] = useState<{ id: string; has: boolean } | null>(() => {
-    const known = knownDoodles.get(itemId);
-    return known === undefined ? null : { id: itemId, has: known };
-  });
-  useEffect(() => {
-    if (!doodlesOn || !enabled || !itemId || answer?.id === itemId) return;
-    let live = true;
-    void problemHasDoodles(itemId).then((has) => {
-      if (live) setAnswer({ id: itemId, has });
-    });
-    return () => {
-      live = false;
-    };
-  }, [itemId, enabled, doodlesOn, answer?.id]);
+  const query = useQuery(
+    {
+      queryKey: ['problem-has-doodles', itemId],
+      enabled: Boolean(doodlesOn && enabled && itemId),
+      staleTime: Infinity,
+      queryFn: () => problemHasDoodles(itemId),
+    },
+    runtime.queryClient,
+  );
   if (!doodlesOn) return false;
-  return answer?.id === itemId ? answer.has : null;
+  if (knownDoodles.has(itemId)) return knownDoodles.get(itemId)!;
+  return query.data ?? null;
 }

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { pagePath } from '@/hooks/appRoute';
 import { relativeTime } from '@/lib/utils/relativeTime';
 import { listMyOrbitComments, type OrbitComment } from '@/platform';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
@@ -49,30 +50,31 @@ export function ScratchCommentsPanel({
   const auth = useAuthOptional();
   const audience = auth?.identityEpoch ?? 0;
   const catalog = useLiveCatalog();
-  const [comments, setComments] = useState<readonly OrbitComment[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
 
-  useEffect(() => {
-    // A new audience (account switch) must never keep showing the previous
-    // account's comments while its own read is in flight.
-    setComments([]);
-    setStatus('loading');
-    if (!enabled || !ready) return;
-    const controller = new AbortController();
-    listMyOrbitComments(MY_COMMENTS_LIMIT, controller.signal).then(
-      (result) => {
-        if (controller.signal.aborted) return;
-        setComments(result.ok ? (result.data?.comments ?? []) : []);
-        setStatus(result.ok ? 'ready' : 'failed');
-      },
-      () => {
-        if (controller.signal.aborted) return;
-        setComments([]);
-        setStatus('failed');
-      },
-    );
-    return () => controller.abort();
-  }, [enabled, ready, audience]);
+  const commentsQuery = useMemo(
+    () =>
+      enabled && ready
+        ? accountQuery<readonly OrbitComment[]>(
+            ['learning', 'my-orbit-comments', audience, MY_COMMENTS_LIMIT],
+            async (signal) => {
+              const result = await listMyOrbitComments(MY_COMMENTS_LIMIT, signal);
+              if (!result.ok) throw new Error('Failed to load comments.');
+              return result.data?.comments ?? [];
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [audience, enabled, ready],
+  );
+  const commentsResult = useAccountQuery(commentsQuery);
+  const comments = commentsQuery ? (commentsResult.data ?? []) : [];
+  const status: 'loading' | 'ready' | 'failed' = !commentsQuery
+    ? 'loading'
+    : commentsResult.isPending
+      ? 'loading'
+      : commentsResult.isError
+        ? 'failed'
+        : 'ready';
 
   if (!enabled) return null;
   if (comments.length === 0) {

@@ -3,8 +3,9 @@
  * truth (`/api/prep-plans/templates`); the static `PLAN_TEMPLATES` seed backs
  * guests/offline and pre-seeds the UI while the fetch is in flight.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { platformFetchResult, type PlatformResult } from '@/platform';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import type { Catalog } from '@/content/catalog';
 import type { CatalogFreeSet } from '@/content/catalogLock';
@@ -245,6 +246,12 @@ function loadPlanTemplates(): Promise<PlanTemplateView[] | null> {
   return inflightTemplates;
 }
 
+const planTemplatesQuery = accountQuery<PlanTemplateView[] | null>(
+  ['learning', 'plan-templates'],
+  () => loadPlanTemplates(),
+  { staleTime: Infinity },
+);
+
 export function usePlanTemplates(): {
   templates: PlanTemplateView[];
   loading: boolean;
@@ -253,28 +260,9 @@ export function usePlanTemplates(): {
   const { catalog } = useCatalog();
   const freeSet = useFreeSetConfig();
   const opensProLibrary = useEntitlements().can('premium_content');
-  const [apiTemplates, setApiTemplates] = useState<PlanTemplateView[] | null>(cachedTemplates);
-  const [loading, setLoading] = useState(cachedTemplates == null);
-
-  useEffect(() => {
-    // The cache can fill between this render and its effect (another mount's
-    // request settling in between). Returning early there left this instance
-    // on the static templates with `loading` stuck true.
-    if (cachedTemplates != null) {
-      setApiTemplates(cachedTemplates);
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    void loadPlanTemplates().then((rows) => {
-      if (cancelled) return;
-      if (rows) setApiTemplates(rows);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const query = useAccountQuery(planTemplatesQuery, { enabled: cachedTemplates == null });
+  const apiTemplates = cachedTemplates ?? query.data ?? null;
+  const loading = cachedTemplates == null && query.isPending;
 
   const staticTemplates = useMemo(() => templatesFromStatic(catalog), [catalog]);
   const rawTemplates = apiTemplates ?? staticTemplates;

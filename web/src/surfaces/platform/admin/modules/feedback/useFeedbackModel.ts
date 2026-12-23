@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   deleteAdminFeedback,
   fetchAdminFeedbackStats,
@@ -42,6 +43,8 @@ import { useFeedbackFilters } from './useFeedbackFilters';
 export { feedbackFiledDay } from './feedbackPresentation';
 export type { FeedbackInboxView, TargetFilter };
 
+const EMPTY_ASSIGNEES: FeedbackAssignee[] = [];
+
 export function useFeedbackModel() {
   const { profile } = useAuth();
   const { toast } = useToast();
@@ -79,7 +82,6 @@ export function useFeedbackModel() {
     return true;
   }, []);
 
-  const [assignees, setAssignees] = useState<FeedbackAssignee[]>([]);
   const [tagCatalog, setTagCatalog] = useState<FeedbackTagCount[]>([]);
   const [notifyOnStatus, setNotifyOnStatus] = useState(true);
 
@@ -161,15 +163,12 @@ export function useFeedbackModel() {
 
   // Best effort: a roster that fails to load costs the picker its names, not
   // the panel its triage controls — "Assign to me" works from `myId` alone.
-  useEffect(() => {
-    let live = true;
-    void listFeedbackAssignees().then((rows) => {
-      if (live) setAssignees(rows);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const assigneesQuery = useAccountQuery(
+    accountQuery(['admin', 'feedback', 'assignees'], () => listFeedbackAssignees(), {
+      staleTime: 0,
+    }),
+  );
+  const assignees = assigneesQuery.data ?? EMPTY_ASSIGNEES;
 
   const filterKey = JSON.stringify(filterParams);
   const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);

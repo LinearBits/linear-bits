@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AwardIcon,
   BadgeCheckIcon,
@@ -17,6 +18,7 @@ import {
   fetchPublicCredential,
   type PublicCredential,
 } from '@linearbits/shared/api/credentialsApi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { writeClipboardText } from '@/platform/clipboard';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
@@ -57,37 +59,36 @@ function useVerifySlug(): string | null | undefined {
  */
 export function VerifyCredentialPage() {
   const slug = useVerifySlug();
+  const runtime = useAppRuntime();
   const { goHome, enterCertifications, navigateToAppUrl } = useWorkspaceNavigation();
-  const [state, setState] = useState<LoadState>(() => unresolvedState(slug));
   const [copiedFor, setCopiedFor] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const copyRequestId = useRef(0);
-  const viewState = state.routeSlug === slug ? state : unresolvedState(slug);
-
-  useEffect(() => {
-    if (slug === null) {
-      setState({ phase: 'landing', routeSlug: slug });
-      return;
-    }
-    if (slug === undefined) {
-      setState({ phase: 'missing', routeSlug: slug });
-      return;
-    }
-    let live = true;
-    setState({ phase: 'loading', routeSlug: slug });
-    void fetchPublicCredential(slug).then((res) => {
-      if (!live) return;
-      // Only a definitive 404 means "no such credential". A transport failure
-      // or 5xx must never render as "not found" — this page is a third party's
-      // only evidence, and an outage claiming a credential is fake breaks trust.
-      if (res.ok) setState({ phase: 'ready', routeSlug: slug, credential: res.data });
-      else if (res.status === 404) setState({ phase: 'missing', routeSlug: slug });
-      else setState({ phase: 'error', routeSlug: slug });
-    });
-    return () => {
-      live = false;
-    };
-  }, [slug, attempt]);
+  const credentialQuery = useQuery(
+    {
+      queryKey: ['public-credential', typeof slug === 'string' ? slug : null],
+      enabled: typeof slug === 'string',
+      staleTime: 0,
+      queryFn: async (): Promise<LoadState> => {
+        if (typeof slug !== 'string') return unresolvedState(slug);
+        const res = await fetchPublicCredential(slug);
+        // Only a definitive 404 means "no such credential". A transport failure
+        // or 5xx must never render as "not found" — this page is a third party's
+        // only evidence, and an outage claiming a credential is fake breaks trust.
+        if (res.ok) return { phase: 'ready', routeSlug: slug, credential: res.data };
+        if (res.status === 404) return { phase: 'missing', routeSlug: slug };
+        return { phase: 'error', routeSlug: slug };
+      },
+    },
+    runtime.queryClient,
+  );
+  const viewState: LoadState =
+    typeof slug !== 'string'
+      ? unresolvedState(slug)
+      : credentialQuery.isFetching ||
+          !credentialQuery.data ||
+          credentialQuery.data.routeSlug !== slug
+        ? { phase: 'loading', routeSlug: slug }
+        : credentialQuery.data;
 
   const verifyUrl = typeof slug === 'string' ? absoluteVerifyUrl(slug) : '';
 
@@ -241,7 +242,7 @@ export function VerifyCredentialPage() {
               <button
                 tabIndex={0}
                 type="button"
-                onClick={() => setAttempt((a) => a + 1)}
+                onClick={() => void credentialQuery.refetch()}
                 className="cert-card__cta"
               >
                 Retry

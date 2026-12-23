@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2Icon, SaveIcon, SearchIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
@@ -32,11 +33,12 @@ import { daysToRules, rulesToDays, type DayDraft, type RangeDraft } from './avai
 import { AvailabilityWeeklyHours } from './AvailabilityWeeklyHours';
 import { AvailabilityOverridesSection } from './AvailabilityOverridesSection';
 
+const EMPTY_OWNERS: AdminEventType[] = [];
+
 export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
   const { toast } = useToast();
   const canManage = useAdminModulePermission('interview', 'manage');
   const [ownerId, setOwnerId] = useState('');
-  const [knownOwners, setKnownOwners] = useState<AdminEventType[]>([]);
   const [loadedOwnerId, setLoadedOwnerId] = useState('');
   const [availability, setAvailability] = useState<AdminAvailability | null>(null);
   const [days, setDays] = useState<DayDraft[]>(() => rulesToDays([]));
@@ -69,17 +71,21 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
 
   // Best effort: the owners behind the active event types, so the id can be
   // picked rather than pasted. A failed roster costs the datalist, nothing else.
-  useEffect(() => {
-    let live = true;
-    listAdminEventTypes({ start: 0, end: 100, status: 'active' })
-      .then((result) => {
-        if (live) setKnownOwners(result.rows);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
+  const ownersQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'interview', 'known-owners'],
+      async () => {
+        try {
+          const result = await listAdminEventTypes({ start: 0, end: 100, status: 'active' });
+          return result.rows;
+        } catch {
+          return EMPTY_OWNERS;
+        }
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const knownOwners = ownersQuery.data ?? EMPTY_OWNERS;
 
   const load = async (id: string) => {
     if (!id) {

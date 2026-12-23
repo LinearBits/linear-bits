@@ -1,4 +1,5 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { type MouseEvent, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRightIcon,
   BriefcaseBusinessIcon,
@@ -8,6 +9,7 @@ import {
   MailWarningIcon,
   type LucideIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { plural } from '@/lib/utils/plural';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -23,13 +25,8 @@ import {
   type PeopleErpWorkspace,
   type PeopleJobs,
   type PeopleLearn,
-  type PeoplePresence,
 } from '@/platform/api/peopleApi';
 import { CardHeader, IconChip } from '@/components/shared/profileUi';
-
-type LoadState =
-  | { readonly key: string; readonly status: 'ready'; readonly presence: PeoplePresence }
-  | { readonly key: string; readonly status: 'error' };
 
 function humanRole(role: string): string {
   const words = role.replace(/[_-]+/g, ' ').trim();
@@ -229,31 +226,25 @@ export function YourWorkspacesSection({
 }: {
   readonly mode?: ActiveProductMode;
 } = {}) {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
-  const [attempt, setAttempt] = useState(0);
-  const key = accountId ? `${accountId}#${identityEpoch}#${attempt}` : '';
-  const [loaded, setLoaded] = useState<LoadState | null>(null);
-
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    void getMyPeoplePresence()
-      .then((res) => {
-        if (!live) return;
-        setLoaded(res.ok ? { key, status: 'ready', presence: res.data } : { key, status: 'error' });
-      })
-      .catch(() => {
-        if (live) setLoaded({ key, status: 'error' });
-      });
-    return () => {
-      live = false;
-    };
-  }, [key]);
+  const presenceQuery = useQuery(
+    {
+      queryKey: ['account', 'people-presence', accountId, identityEpoch],
+      enabled: Boolean(accountId),
+      staleTime: 0,
+      queryFn: async () => {
+        const res = await getMyPeoplePresence();
+        if (!res.ok) throw new Error('people-presence-failed');
+        return res.data;
+      },
+    },
+    runtime.queryClient,
+  );
 
   if (!accountId) return null;
-  const state = loaded?.key === key ? loaded : null;
-  const presence = state?.status === 'ready' ? state.presence : null;
+  const presence = presenceQuery.data ?? null;
   const showErp = mode === 'erp' && Boolean(presence?.erp.available);
   const showLearn = mode === 'learn' && Boolean(presence?.learn);
   const showJobs = mode === 'jobs' && Boolean(presence?.jobs);
@@ -287,7 +278,8 @@ export function YourWorkspacesSection({
         description={description}
       />
       <div className="mt-4">
-        {!state ? (
+        {presenceQuery.isPending ||
+        (presenceQuery.isFetching && !presenceQuery.data && !presenceQuery.isError) ? (
           <p className="flex items-center gap-2 text-xs text-ink3" role="status" aria-live="polite">
             <Loader2Icon
               className="h-3.5 w-3.5 animate-spin text-[var(--ph,var(--accent))]"
@@ -295,14 +287,14 @@ export function YourWorkspacesSection({
             />
             Loading your workspaces…
           </p>
-        ) : state.status === 'error' ? (
+        ) : presenceQuery.isError ? (
           <p className="text-xs text-bad" role="alert">
             Your workspaces could not load right now.{' '}
             <button
               tabIndex={0}
               type="button"
               className="underline transition-transform active:scale-95 touch-manipulation"
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={() => void presenceQuery.refetch()}
             >
               Try again
             </button>

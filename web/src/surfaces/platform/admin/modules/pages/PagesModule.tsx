@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileTextIcon, Loader2Icon, PlusIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { getAdminSiteConfig, listAdminPages } from '@linearbits/shared/api/adminUsersApi';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { type BlockNode } from '@linearbits/shared/blocks/types';
@@ -68,7 +69,6 @@ export function PagesModule() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
-  const [heroSlug, setHeroSlug] = useState('');
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
@@ -167,6 +167,24 @@ export function PagesModule() {
     setCreateError('');
   };
 
+  // Site config is full-admin only: an editor's 403 resolves to null and just
+  // leaves the landing-hero badge off instead of failing the whole module.
+  const heroConfigQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'pages', 'hero-config'],
+      async () => {
+        try {
+          const config = await getAdminSiteConfig();
+          return config?.homeHeroPageSlug?.trim() ?? '';
+        } catch {
+          return '';
+        }
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const heroSlug = heroConfigQuery.data ?? '';
+
   // The landing hero resolves whatever slug the server currently stores, so a
   // slug the operator is halfway through renaming still counts as the hero page.
   const savedSlug = draft ? (pages.find((page) => page.id === draft.id)?.slug ?? draft.slug) : '';
@@ -205,20 +223,6 @@ export function PagesModule() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  useEffect(() => {
-    let alive = true;
-    // Site config is full-admin only: an editor's 403 resolves to null and just
-    // leaves the landing-hero badge off instead of failing the whole module.
-    void getAdminSiteConfig()
-      .then((config) => {
-        if (alive) setHeroSlug(config?.homeHeroPageSlug?.trim() ?? '');
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const { saveDraft, open, create, duplicate, transitionPublishState, deleteDraft } =
     createPageActions({

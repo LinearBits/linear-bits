@@ -1,4 +1,5 @@
 import { useEffect, useRef, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Compartment,
   EditorState,
@@ -28,6 +29,7 @@ import {
 import { buildRecallFontTheme, type RecallLineHeight } from '@/lib/editor/recallEditorTheme';
 import { autoFormatExtension } from '@/lib/editor/autoFormat';
 import { isProgrammaticDraftSync, syncDraftToEditorView } from '@/lib/editor/syncDraftToEditorView';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 
 export interface CodeMirrorEditorProps {
@@ -303,6 +305,21 @@ export function CodeMirrorEditor({
   const solutionCodeRef = useRef(solutionCode);
   solutionCodeRef.current = solutionCode;
 
+  const runtime = useAppRuntime();
+  const { data: loadedLang } = useQuery(
+    {
+      queryKey: ['codemirror-lang', lang],
+      queryFn: () =>
+        loadLanguageExtension(lang).catch(() => {
+          // Grammar chunk failed to load; the editor stays usable as plain text.
+          return null;
+        }),
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+
   useEffect(() => {
     if (!host.current) return;
     const isDark = darkRef.current ?? document.documentElement.classList.contains('dark');
@@ -361,23 +378,19 @@ export function CodeMirrorEditor({
     });
     viewRef.current = view;
     onViewRef.current?.(view);
-    let cancelled = false;
-    void loadLanguageExtension(lang)
-      .then((loaded) => {
-        if (cancelled || !loaded || viewRef.current !== view) return;
-        view.dispatch({ effects: langComp.current.reconfigure(loaded) });
-      })
-      .catch(() => {
-        // Grammar chunk failed to load; the editor stays usable as plain text.
-      });
     return () => {
-      cancelled = true;
       onViewRef.current?.(null);
       view.destroy();
       viewRef.current = null;
     };
     // Created once per lang/minHeight; other props applied live below.
   }, [lang, minHeight]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v || !loadedLang) return;
+    v.dispatch({ effects: langComp.current.reconfigure(loadedLang) });
+  }, [loadedLang, lang, minHeight]);
 
   useEffect(() => {
     const v = viewRef.current;

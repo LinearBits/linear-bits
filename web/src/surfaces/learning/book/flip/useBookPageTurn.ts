@@ -72,6 +72,7 @@ export function useBookPageTurn({
   const [freezeSrc, setFreezeSrc] = useState<string | null>(null);
   const flipSeq = useRef(0);
   const turnGen = useRef(0);
+  const snapshotGen = useRef(0);
   const busyRef = useRef(false);
 
   // Keep a rolling outgoing snapshot while the spread is idle. The capture
@@ -84,13 +85,13 @@ export function useBookPageTurn({
     // A capture still encoding when the spread switches (or unmounts) shows the
     // page that was open when it started; labelled with this run's itemId it
     // would hand the next turn a stale outgoing face.
-    let cancelled = false;
+    const gen = ++snapshotGen.current;
     const capture = () => {
       idleId = null;
       const el = pagesRef.current;
       if (!el || busyRef.current) return;
       void captureBookSpread(el).then((snap) => {
-        if (snap && !cancelled && !busyRef.current) {
+        if (snap && snapshotGen.current === gen && !busyRef.current) {
           cachedSpreadSnapshot = snap;
           cachedSpreadItemId = itemId;
         }
@@ -104,7 +105,7 @@ export function useBookPageTurn({
       }
     }, SNAPSHOT_SETTLE_MS);
     return () => {
-      cancelled = true;
+      snapshotGen.current += 1;
       window.clearTimeout(id);
       if (idleId != null) window.cancelIdleCallback(idleId);
     };

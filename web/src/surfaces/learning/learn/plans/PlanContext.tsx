@@ -86,6 +86,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
    * reachable the moment the app paints, since the sidebar lists plans.
    */
   const explicitLoadRef = useRef(0);
+  const restoreGenRef = useRef(0);
   /** Bumped after guest→cloud migration so a remapped active pointer can restore. */
   const [restoreEpoch, setRestoreEpoch] = useState(0);
 
@@ -297,7 +298,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       restoredForRepoRef.current = repo;
       return;
     }
-    let cancelled = false;
+    const restoreGen = ++restoreGenRef.current;
+    const isRestoreStale = () => restoreGenRef.current !== restoreGen;
     const startedAt = explicitLoadRef.current;
     void (async () => {
       let plan: PrepPlan | null;
@@ -309,7 +311,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         // restore unmarked so the next repo flip / reload can try again.
         return;
       }
-      if (cancelled) return;
+      if (isRestoreStale()) return;
       // An explicit open/close landed while this was in flight — the learner's
       // choice wins, and the restore is done either way.
       if (explicitLoadRef.current !== startedAt) {
@@ -321,7 +323,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         // remap the pointer. Clearing here races that upload and drops the plan.
         if (repo === cloudPlanRepository && isLocalId(stored.planId)) {
           const guestPlan = await guestPlanRepository.get(stored.planId);
-          if (cancelled || explicitLoadRef.current !== startedAt) return;
+          if (isRestoreStale() || explicitLoadRef.current !== startedAt) return;
           if (guestPlan) {
             applyLoadedPlan(guestPlan, stored.running, stored.index, saveSuccessAtLoad);
           }
@@ -344,7 +346,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       applyLoadedPlan(plan, stored.running, stored.index, saveSuccessAtLoad);
     })();
     return () => {
-      cancelled = true;
+      restoreGenRef.current += 1;
     };
   }, [
     authLoading,

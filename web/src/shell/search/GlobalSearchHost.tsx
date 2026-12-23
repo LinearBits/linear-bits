@@ -1,5 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { prefetchCatalogProvider } from '@/shell/prefetchRouteChunks';
@@ -109,23 +111,32 @@ export function GlobalSearchHost({
 
   // A failed warm stays failed until search opens again or the browser comes
   // back online. A warm that succeeded is not repeated on every toggle.
+  const shouldWarmCatalog = mounted && open && !warmOk.current && productMode === 'learn';
+  const warmQuery = useQuery<boolean>(
+    {
+      queryKey: ['catalog-warm', warmAttempt],
+      queryFn: async () => {
+        try {
+          await prefetchCatalogProvider();
+          warmOk.current = true;
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      enabled: shouldWarmCatalog,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+
   useEffect(() => {
-    if (!mounted || !open || warmOk.current || productMode !== 'learn') return;
-    let cancelled = false;
-    setIndexStatus('warming');
-    void prefetchCatalogProvider()
-      .then(() => {
-        if (cancelled) return;
-        warmOk.current = true;
-        setIndexStatus('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setIndexStatus('failed');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [mounted, open, productMode, warmAttempt]);
+    if (!shouldWarmCatalog) return;
+    if (warmQuery.data === true) setIndexStatus('ready');
+    else if (warmQuery.data === false) setIndexStatus('failed');
+    else setIndexStatus('warming');
+  }, [shouldWarmCatalog, warmQuery.data]);
 
   return mounted ? (
     <ErrorBoundary

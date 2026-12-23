@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BanIcon, CheckCircle2Icon, Loader2Icon, TrophyIcon, UserRoundIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -105,7 +106,6 @@ export function ReferrersPanel({
   const { profile } = useAuth();
   const canOpenAccounts = profileCanAccessModule(profile, 'users', 'view');
   const [rows, setRows] = useState<Ranked[]>([]);
-  const [milestones, setMilestones] = useState<ReferralMilestone[] | null>(null);
   const [state, setState] = useState<PanelState>({ status: 'loading' });
   const [loaded, setLoaded] = useState(false);
   const [pendingDisable, setPendingDisable] = useState<Ranked | null>(null);
@@ -132,15 +132,17 @@ export function ReferrersPanel({
   }, [days, reload, retry, request]);
 
   // Milestones only feed the progress column; without them it reads "—".
-  useEffect(() => {
-    let live = true;
-    void getReferralSettings().then((res) => {
-      if (live) setMilestones(res.ok ? res.data.milestones : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [reload]);
+  const settingsQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'growth', 'referral-milestones', reload],
+      async () => {
+        const res = await getReferralSettings();
+        return res.ok ? res.data.milestones : null;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const milestones = settingsQuery.data ?? null;
 
   const setDisabled = useCallback((code: string, disabled: boolean) => {
     setRows((current) =>

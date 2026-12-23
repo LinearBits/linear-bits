@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -19,6 +20,7 @@ import type { LessonCodeRun } from '@/content/lessons/types';
 import { useCatalogItem } from '@/content/catalogStore';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { runnerSnippetSupported } from '@/lib/run/runnerSnippetSupport';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -71,7 +73,20 @@ export function SnippetRunLauncher({
   const menuFocusEdgeRef = useRef<'first' | 'last'>('first');
   const isMobile = useIsMobile();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [snippetSupported, setSupported] = useState(false);
+  // Uncertified fragments (including unmarked Go snippets that need stdin or
+  // have no entrypoint) stay unsupported — the label becomes "Open Run
+  // workspace" when a canonical problem exists, never a fake local runner.
+  const supportQuery = useMemo(
+    () =>
+      accountQuery<boolean>(
+        ['learning', 'snippet-run-supported', itemId, lang, code],
+        () => runnerSnippetSupported({ itemId, code, language: lang }).catch(() => false),
+        { staleTime: Infinity },
+      ),
+    [code, itemId, lang],
+  );
+  const supportResult = useAccountQuery(supportQuery);
+  const snippetSupported = supportResult.data === true;
   // Edit & Run happens in Quick Scratch; with it off a certified snippet falls
   // back to the Run page like an uncertified one.
   const scratchEnabled = useFeatureFlag('scratch');
@@ -118,28 +133,6 @@ export function SnippetRunLauncher({
     panelWidth: 232,
     gap: 6,
   });
-
-  // Uncertified fragments (including unmarked Go snippets that need stdin or
-  // have no entrypoint) stay unsupported — the label becomes "Open Run
-  // workspace" when a canonical problem exists, never a fake local runner.
-  useEffect(() => {
-    let active = true;
-    setSupported(false);
-    void runnerSnippetSupported({
-      itemId,
-      code,
-      language: lang,
-    })
-      .then((allowed) => {
-        if (active) setSupported(allowed);
-      })
-      .catch(() => {
-        if (active) setSupported(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [code, itemId, lang]);
 
   useEffect(() => {
     setMenuOpen(false);

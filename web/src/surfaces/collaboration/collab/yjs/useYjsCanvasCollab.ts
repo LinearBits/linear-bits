@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import type { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { CanvasDoc } from '../protocol/collabProtocol';
 import type { SubDocSnapshot } from '../protocol/subdocProtocol';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -56,7 +57,9 @@ export function useYjsCanvasCollab({
   guestToken,
   locked = false,
 }: UseYjsCanvasCollabOptions): UseYjsCanvasCollabResult {
+  const runtime = useAppRuntime();
   const mode = resolveYjsCollabMode({ isCollaborating, isHost });
+  const roomGenRef = useRef(0);
   const docRef = useRef<Y.Doc | null>(null);
   const mirrorRef = useRef<(canvas: CanvasDoc, subDocs?: Record<string, SubDocSnapshot>) => void>(
     () => {},
@@ -99,8 +102,9 @@ export function useYjsCanvasCollab({
       return;
     }
 
-    let cancelled = false;
-    const roomLifetime = new AbortController();
+    const roomGen = ++roomGenRef.current;
+    const isStale = () => roomGenRef.current !== roomGen;
+    const tokenKey = ['yjs-collab-token', mode, roomId, guestToken ?? null] as const;
     let provider: HocuspocusProvider | null = null;
     let socketProvider: HocuspocusProviderWebsocket | null = null;
     let remintTimer: ReturnType<typeof setTimeout> | null = null;
@@ -116,7 +120,7 @@ export function useYjsCanvasCollab({
     window.addEventListener('online', onOnline);
     const connectSocket = () => {
       const socket = socketProvider;
-      if (!socket || cancelled || retriesPausedForVisibility) return;
+      if (!socket || isStale() || retriesPausedForVisibility) return;
       setStatus('connecting');
       void socket.connect().catch(() => undefined);
     };
@@ -126,7 +130,7 @@ export function useYjsCanvasCollab({
       if (document.visibilityState === 'hidden') {
         hiddenRetryTimer = setTimeout(() => {
           hiddenRetryTimer = null;
-          if (document.visibilityState !== 'hidden' || cancelled) return;
+          if (document.visibilityState !== 'hidden' || isStale()) return;
           const socket = socketProvider;
           if (socket?.webSocket?.readyState === WebSocket.OPEN) return;
           retriesPausedForVisibility = true;
@@ -134,7 +138,7 @@ export function useYjsCanvasCollab({
         }, HIDDEN_RETRY_GRACE_MS);
         return;
       }
-      if (cancelled) return;
+      if (isStale()) return;
       if (retriesPausedForVisibility) {
         retriesPausedForVisibility = false;
         resumeConnection();
@@ -170,12 +174,23 @@ export function useYjsCanvasCollab({
         setStatus('disconnected');
       };
 
-      const { mintToken, hasPendingMint } = createCollabTokenMinter({
-        roomId,
-        guestToken,
-        mode,
-        signal: roomLifetime.signal,
-      });
+      let pendingMint = false;
+      const mintToken = () => {
+        pendingMint = true;
+        return runtime.queryClient
+          .fetchQuery({
+            queryKey: tokenKey,
+            staleTime: 0,
+            gcTime: 0,
+            retry: false,
+            queryFn: ({ signal }) =>
+              createCollabTokenMinter({ roomId, guestToken, mode, signal }).mintToken(),
+          })
+          .finally(() => {
+            pendingMint = false;
+          });
+      };
+      const hasPendingMint = () => pendingMint;
 
       let admissionRetries = 0;
       let lockedRetries = 0;
@@ -184,10 +199,10 @@ export function useYjsCanvasCollab({
       let terminalRefusal = false;
       let everSynced = false;
       let mintUnavailable = false;
-      let live = false;
+      let isSocketSynced = false;
       let offlineEdits = false;
       const onDocUpdate = (_update: Uint8Array, origin: unknown) => {
-        if (origin === provider || !everSynced || live) return;
+        if (origin === provider || !everSynced || isSocketSynced) return;
         offlineEdits = true;
       };
       const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -210,7 +225,7 @@ export function useYjsCanvasCollab({
       };
       const dropTransport = () => {
         transportGen += 1;
-        live = false;
+        isSocketSynced = false;
         if (stableTimer) clearTimeout(stableTimer);
         stableTimer = null;
         provider?.destroy();
@@ -239,7 +254,7 @@ export function useYjsCanvasCollab({
       };
 
       const recover = () => {
-        if (cancelled) return;
+        if (isStale()) return;
         dropTransport();
         if (recoveries >= RECOVERY_MAX_ATTEMPTS && !mintUnavailable) {
           setStatus('failed');
@@ -306,13 +321,13 @@ export function useYjsCanvasCollab({
       };
 
       const connect = () => {
-        if (cancelled) return;
+        if (isStale()) return;
         terminalRefusal = false;
         gaveUp = false;
         clearRemint();
         dropTransport();
         const gen = transportGen;
-        const current = () => !cancelled && gen === transportGen;
+        const current = () => !isStale() && gen === transportGen;
         void Promise.all([import('@hocuspocus/provider'), mintToken()])
           .then(
             ([
@@ -353,7 +368,7 @@ export function useYjsCanvasCollab({
                 );
               };
               const socketDown = () => {
-                live = false;
+                isSocketSynced = false;
                 setStatus(gaveUp ? 'failed' : 'disconnected');
               };
               const next = new Provider({
@@ -382,7 +397,7 @@ export function useYjsCanvasCollab({
                 onSynced: () => {
                   if (!current()) return;
                   everSynced = true;
-                  live = true;
+                  isSocketSynced = true;
                   offlineEdits = false;
                   admissionRetries = 0;
                   lockedRetries = 0;
@@ -439,7 +454,7 @@ export function useYjsCanvasCollab({
       };
 
       retryRef.current = () => {
-        if (cancelled) return;
+        if (isStale()) return;
         setPersistenceError(null);
         admissionRetries = 0;
         lockedRetries = 0;
@@ -456,12 +471,12 @@ export function useYjsCanvasCollab({
         connect();
       };
       unlockedRef.current = () => {
-        if (cancelled || !lockRefused) return;
+        if (isStale() || !lockRefused) return;
         lockedRetries = 0;
         connect();
       };
       wakeTransport = () => {
-        if (cancelled || retriesPausedForVisibility || hasPendingMint() || terminalRefusal) return;
+        if (isStale() || retriesPausedForVisibility || hasPendingMint() || terminalRefusal) return;
         if (socketProvider?.webSocket?.readyState === WebSocket.OPEN) return;
         retryRef.current();
       };
@@ -472,8 +487,8 @@ export function useYjsCanvasCollab({
     }
 
     return () => {
-      cancelled = true;
-      roomLifetime.abort();
+      roomGenRef.current += 1;
+      void runtime.queryClient.cancelQueries({ queryKey: tokenKey });
       if (remintTimer) clearTimeout(remintTimer);
       remintTimer = null;
       if (stableTimer) clearTimeout(stableTimer);
@@ -497,7 +512,7 @@ export function useYjsCanvasCollab({
       writeRef.current = () => {};
       setStatus('idle');
     };
-  }, [mode, roomId, guestToken]);
+  }, [runtime.queryClient, mode, roomId, guestToken]);
 
   useEffect(() => {
     if (!locked) unlockedRef.current();

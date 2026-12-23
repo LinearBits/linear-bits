@@ -261,7 +261,7 @@ describe('SubmissionHistoryPopover', () => {
       for (const listener of submissionListeners.get('two-sum') ?? []) listener();
     });
     expect(api.list).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/Synced to your account/)).toBeTruthy();
+    expect(await screen.findByText(/Synced to your account/)).toBeTruthy();
     expect(screen.getAllByText('Wrong answer')).toHaveLength(1);
   });
 

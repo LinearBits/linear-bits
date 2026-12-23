@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useToast } from '@/shell/ToastProvider';
 import { useAuth } from '@/platform/session/authContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -78,6 +80,7 @@ function usePreferenceWriter(account: string | null) {
 const APPEARANCE_PUSH_DEBOUNCE_MS = 300;
 
 export function useUserSettingsSync(opts?: { enabled?: boolean }) {
+  const runtime = useAppRuntime();
   const enabled = opts?.enabled !== false;
   const { userId: authUserId, isAnonymous, loading: authLoading } = useAuth();
   const access = usePersonalizationAccess({ source: 'settings-sync' });
@@ -184,12 +187,23 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
   // A failed settings read leaves the account unhydrated, so neither push effect
   // can send a local snapshot over preferences the server still holds. The read
   // is retried on the next focus, visibility or reconnect.
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  // Re-runs the appearance push once a hydrate that waited on its own write
-  // lands: a change made while that write was in flight was skipped (not yet
-  // hydrated) and nothing else would send it.
   const [appearanceHydrated, setAppearanceHydrated] = useState(0);
   const loadFailedForRef = useRef<string | null>(null);
+  const settingsQuery = useQuery(
+    {
+      queryKey: ['account', 'user-settings-sync', userId],
+      enabled: Boolean(enabled && !loading && !isAnonymous && userId),
+      staleTime: 0,
+      retry: false,
+      queryFn: async () => {
+        const res = await getUserSettings();
+        if (!res.ok && res.status !== 404) throw new Error('user-settings-read-failed');
+        return { forUser: userId, settings: res.ok ? res.data : null };
+      },
+    },
+    runtime.queryClient,
+  );
+  const refetchSettings = settingsQuery.refetch;
 
   useEffect(() => {
     if (!enabled) return;
@@ -197,7 +211,7 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
       if (document.visibilityState === 'hidden') return;
       if (loadFailedForRef.current && loadFailedForRef.current === activeUserIdRef.current) {
         loadFailedForRef.current = null;
-        setLoadAttempt((n) => n + 1);
+        void refetchSettings();
       }
     };
     window.addEventListener('focus', retry);
@@ -208,11 +222,10 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
       window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', retry);
     };
-  }, [enabled]);
+  }, [enabled, refetchSettings]);
 
   useEffect(() => {
-    if (!enabled) return;
-    if (loading) return;
+    if (!enabled || loading) return;
     if (isAnonymous || !userId) {
       pendingAppearancePushRef.current = null;
       loadFailedForRef.current = null;
@@ -227,18 +240,18 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
     loadFailedForRef.current = null;
     languageHydratedForRef.current = null;
     appearanceHydratedForRef.current = null;
+    if (settingsQuery.isError) {
+      loadFailedForRef.current = userId;
+      return;
+    }
+    if (settingsQuery.isFetching || !settingsQuery.isSuccess) return;
+    if (settingsQuery.data.forUser !== userId) return;
 
     const hydrateFor = userId;
-    let cancelled = false;
-    const stillCurrent = () => !cancelled && activeUserIdRef.current === hydrateFor;
+    const stillCurrent = () => activeUserIdRef.current === hydrateFor;
+    const settings = settingsQuery.data.settings;
     void (async () => {
-      const settingsResult = await getUserSettings();
       if (!stillCurrent()) return;
-      if (!settingsResult.ok && settingsResult.status !== 404) {
-        loadFailedForRef.current = hydrateFor;
-        return;
-      }
-      const settings = settingsResult.ok ? settingsResult.data : null;
 
       if (!settings) {
         // Nothing stored yet: the local preference becomes the baseline.
@@ -280,9 +293,6 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
       // Landing (and other pre-hydrate routes) may already have a fresher local choice.
       // Prefer that and push it up instead of clobbering the toolbar toggle.
       if (appearanceTouchedRef.current) {
-        // Push only the fields changed before hydrate. Sending every field
-        // replaced the account's saved palette, density, layout and tweaks
-        // with this device's defaults when only the theme had been toggled.
         const patch: Partial<AppearanceSettings> = {};
         if (themeRef.current !== initialThemeRef.current) patch.theme = themeRef.current;
         if (paletteRef.current !== initialPaletteRef.current) patch.palette = paletteRef.current;
@@ -312,7 +322,6 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
           animate: patch.animate ?? resolved.animate,
           controls: patch.autoplay ?? resolved.autoplay,
         };
-        // The touched fields already hold the local choice; adopt the rest.
         if (patch.theme === undefined) setTheme(merged.theme);
         if (patch.palette === undefined) setPalette(merged.palette);
         if (patch.density === undefined) setDensity(merged.density);
@@ -334,7 +343,6 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
         setDensity(normalizeDensity(resolved.density));
         setThemePreset(normalizeThemePreset(resolved.themePreset));
         setLayoutPreset(normalizeLayoutPreset(resolved.layoutPreset));
-        // Absolute patch — toggleTweak can invert if hydrate is interrupted mid-toggle.
         setTweaks({
           sound: resolved.sound,
           narrate: resolved.narrate,
@@ -359,8 +367,6 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
       }
 
       const serverLanguage = normalizeProgrammingLanguage(settings.programmingLanguage);
-      // A language picked before this read landed is the fresher choice, as with
-      // the appearance fields above: keep it and push it instead of reverting it.
       const localLanguage = programmingLanguageRef.current;
       const languageTouched = localLanguage !== initialLanguageRef.current;
       const resolvedProgrammingLanguage = languageTouched
@@ -379,16 +385,16 @@ export function useUserSettingsSync(opts?: { enabled?: boolean }) {
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     enabled,
     loading,
     isAnonymous,
     userId,
-    loadAttempt,
+    settingsQuery.data,
+    settingsQuery.dataUpdatedAt,
+    settingsQuery.isError,
+    settingsQuery.isFetching,
+    settingsQuery.isSuccess,
     writePreference,
     setTheme,
     setPalette,

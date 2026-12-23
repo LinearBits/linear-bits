@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { GitMergeIcon, XIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { isFeedbackOpen, type AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
 import { Chip } from '@admin/modules/feedback/feedbackChip';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import {
   fetchFeedbackDuplicates,
   fetchFeedbackTriage,
-  type FeedbackDuplicateSuggestion,
   type FeedbackMlSubject,
   type FeedbackSignals,
 } from './mlLabApi';
@@ -58,24 +58,25 @@ export function useFeedbackTriage(
   const key = reports.map((report) => `${report.id}@${report.updatedAt ?? ''}`).join('|');
   const latest = useRef(reports);
   latest.current = reports;
-  const [signals, setSignals] = useState<ReadonlyMap<string, FeedbackSignals>>(EMPTY);
+  const [debouncedKey, setDebouncedKey] = useState('');
   useEffect(() => {
     if (!key) {
-      setSignals(EMPTY);
+      setDebouncedKey('');
       return;
     }
-    let live = true;
-    const timer = setTimeout(() => {
-      void fetchFeedbackTriage(latest.current).then((next) => {
-        if (live) setSignals(next);
-      });
-    }, TRIAGE_DEBOUNCE_MS);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => setDebouncedKey(key), TRIAGE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [key]);
-  return signals;
+  const triageQuery = useAccountQuery(
+    debouncedKey
+      ? accountQuery(
+          ['admin', 'ml', 'feedback-triage', debouncedKey],
+          () => fetchFeedbackTriage(latest.current),
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  return key && debouncedKey ? (triageQuery.data ?? EMPTY) : EMPTY;
 }
 
 function describe(signals: FeedbackSignals): string {
@@ -192,33 +193,38 @@ export function FeedbackPossibleDuplicate({
     !record.duplicateOf &&
     isFeedbackOpen(record.status) &&
     Boolean(`${record.subject ?? ''}${record.message ?? ''}`.trim());
-  const [match, setMatch] = useState<FeedbackDuplicateSuggestion | null>(null);
+  const recordKey = `${record.id}@${record.updatedAt ?? ''}`;
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const error = errorState?.key === recordKey ? errorState.message : '';
 
-  useEffect(() => {
-    setMatch(null);
-    setError('');
-    if (!eligible) return;
-    let live = true;
-    void fetchFeedbackDuplicates({ id: record.id, updatedAt: record.updatedAt }).then((rows) => {
-      if (live) setMatch(rows?.[0] ?? null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [eligible, record.id, record.updatedAt]);
+  const duplicateQuery = useAccountQuery(
+    eligible
+      ? accountQuery(
+          ['admin', 'ml', 'feedback-duplicates', record.id, record.updatedAt],
+          async () => {
+            const rows = await fetchFeedbackDuplicates({
+              id: record.id,
+              updatedAt: record.updatedAt,
+            });
+            return rows?.[0] ?? null;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const match = eligible ? (duplicateQuery.data ?? null) : null;
 
   if (!eligible || !match || dismissed.has(`${record.id}:${match.id}`)) return null;
   const similarity = pctLabel(match.similarity);
   const merge = async () => {
     if (!onMerge || busy) return;
     setBusy(true);
-    setError('');
+    setErrorState(null);
     const message = await onMerge(match.reference, false);
     setBusy(false);
-    if (message) setError(message);
+    if (message) setErrorState({ key: recordKey, message });
   };
 
   return (

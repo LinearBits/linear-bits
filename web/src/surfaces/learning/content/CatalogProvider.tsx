@@ -232,6 +232,7 @@ export function CatalogProvider({
   const stateRef = useRef(state);
   stateRef.current = state;
   const refreshGenRef = useRef(0);
+  const fallbackEnrichGenRef = useRef(0);
   const refreshAbortRef = useRef<AbortController | null>(null);
   const cancelRefresh = useCallback(() => {
     refreshGenRef.current += 1;
@@ -263,22 +264,23 @@ export function CatalogProvider({
   // pulls the whole compile-time catalog into the critical /learn window.
   useEffect(() => {
     if (stateRef.current.source === 'api') return;
-    let cancelled = false;
+    const gen = ++fallbackEnrichGenRef.current;
     let idleHandle: number | null = null;
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    const isCurrent = () => fallbackEnrichGenRef.current === gen;
     const load = (attempt = 0) => {
       idleHandle = null;
       timeoutHandle = null;
-      if (cancelled || stateRef.current.source !== 'static') return;
+      if (!isCurrent() || stateRef.current.source !== 'static') return;
       loadEnrichedFallbackCatalog()
         .then((enriched) => {
-          if (cancelled) return;
+          if (!isCurrent()) return;
           if (stateRef.current.source !== 'static' || stateRef.current.catalog === enriched) return;
           setLiveCatalog(enriched, 'static');
           setState((s) => (s.source === 'static' ? { ...s, catalog: enriched, error: null } : s));
         })
         .catch(() => {
-          if (cancelled) return;
+          if (!isCurrent()) return;
           if (attempt < 1) {
             load(attempt + 1);
             return;
@@ -297,7 +299,7 @@ export function CatalogProvider({
     timeoutHandle = setTimeout(
       () => {
         timeoutHandle = null;
-        if (cancelled || stateRef.current.source !== 'static') return;
+        if (!isCurrent() || stateRef.current.source !== 'static') return;
         if (!eagerFallback && typeof window.requestIdleCallback === 'function') {
           idleHandle = window.requestIdleCallback(() => load());
         } else {
@@ -307,7 +309,7 @@ export function CatalogProvider({
       eagerFallback ? 0 : FALLBACK_ENRICHMENT_DELAY_MS,
     );
     return () => {
-      cancelled = true;
+      fallbackEnrichGenRef.current += 1;
       if (idleHandle != null && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(idleHandle);
       }

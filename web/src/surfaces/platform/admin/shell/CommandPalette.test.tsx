@@ -44,6 +44,15 @@ vi.mock('./useTheme', () => ({
   useTheme: () => ({ dark: false, toggle: mocks.toggleTheme }),
 }));
 
+async function flushSearch(ms = 181) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
 function openPalette() {
   render(
     <MemoryRouter>
@@ -219,12 +228,14 @@ describe('CommandPalette', () => {
       });
     const { input } = openPalette();
     fireEvent.change(input, { target: { value: 'Louise Example' } });
-    await act(async () => vi.advanceTimersByTimeAsync(181));
+    await flushSearch();
     expect(screen.queryByText('No matching pages, modules, or records.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry search' }));
-    await act(async () => vi.advanceTimersByTimeAsync(181));
+    await flushSearch();
     expect(mocks.search).toHaveBeenCalledTimes(2);
-    expect(mocks.search).toHaveBeenLastCalledWith('/api/admin/search?q=Louise%20Example');
+    expect(mocks.search).toHaveBeenLastCalledWith('/api/admin/search?q=Louise%20Example', {
+      signal: expect.any(AbortSignal),
+    });
     expect(screen.getByRole('option', { name: /Louise Example/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(screen.queryByText('Louise Example')).toBeNull();
@@ -257,14 +268,14 @@ describe('CommandPalette', () => {
 
     fireEvent.change(input, { target: { value: 'ada' } });
     expect(screen.getByRole('status').textContent).toContain('Searching records for ada');
-    await act(async () => vi.advanceTimersByTimeAsync(181));
+    await flushSearch();
     expect(screen.getByRole('option', { name: /Ada Lovelace/ })).toBeTruthy();
 
     fireEvent.change(input, { target: { value: 'broken' } });
     expect(screen.queryByText('Ada Lovelace')).toBeNull();
     expect(screen.getByRole('listbox').getAttribute('aria-busy')).toBe('true');
     expect(screen.getByRole('status').textContent).toContain('Searching records for broken');
-    await act(async () => vi.advanceTimersByTimeAsync(181));
+    await flushSearch();
 
     expect(screen.queryByText('Ada Lovelace')).toBeNull();
     expect(screen.getByText(/Record search unavailable/).parentElement?.textContent).toContain(
@@ -403,7 +414,7 @@ describe('CommandPalette', () => {
     });
     const { input } = openPalette();
     fireEvent.change(input, { target: { value: 'ada' } });
-    await act(async () => vi.advanceTimersByTimeAsync(181));
+    await flushSearch();
     fireEvent.click(screen.getByRole('option', { name: /Ada Lovelace/ }));
 
     expect(mocks.navigate).toHaveBeenCalledWith('/admin/users?open=profile-1');
