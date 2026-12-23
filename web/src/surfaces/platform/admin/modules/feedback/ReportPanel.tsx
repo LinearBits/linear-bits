@@ -6,7 +6,7 @@
  * at the workflow tab threw the draft away.
  */
 import { useEffect, useState } from 'react';
-import { GitMerge, Star, Trash2 } from 'lucide-react';
+import { GitMergeIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import {
   FEEDBACK_KINDS,
   FEEDBACK_PRIORITIES,
@@ -242,7 +242,7 @@ export function ReportPanel({
                 record.csat >= 4 ? 'text-good' : record.csat <= 2 ? 'text-bad' : 'text-warn',
               )}
             >
-              <Star className="h-3.5 w-3.5" aria-hidden="true" />
+              <StarIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Rated {record.csat}/5
             </span>
             {record.csatComment ? (
@@ -391,6 +391,7 @@ export function ReportPanel({
           </Field>
           {myId && record.assigneeProfileId !== myId ? (
             <button
+              tabIndex={locked ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={locked}
@@ -400,6 +401,7 @@ export function ReportPanel({
             </button>
           ) : null}
           <button
+            tabIndex={locked ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={locked}
@@ -438,6 +440,7 @@ export function ReportPanel({
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={locked || !resolutionDirty ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={locked || !resolutionDirty}
@@ -446,6 +449,7 @@ export function ReportPanel({
             Save resolution
           </button>
           <button
+            tabIndex={locked || !resolutionDirty ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={locked || !resolutionDirty}
@@ -459,9 +463,10 @@ export function ReportPanel({
         <section className="space-y-2 border-t border-edge pt-3" aria-label="Duplicates">
           {record.duplicateOf ? (
             <p className="flex flex-wrap items-center gap-2 text-xs text-ink2">
-              <GitMerge className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+              <GitMergeIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
               Merged into
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => onOpenReport?.(record.duplicateOf!)}
@@ -478,12 +483,13 @@ export function ReportPanel({
         {canDelete ? (
           <>
             <button
+              tabIndex={locked ? -1 : 0}
               type="button"
               className={dangerCls}
               disabled={locked}
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2Icon className="h-3.5 w-3.5" />
               Delete report
             </button>
             {/* The same dialog the bulk delete uses — one destructive-action

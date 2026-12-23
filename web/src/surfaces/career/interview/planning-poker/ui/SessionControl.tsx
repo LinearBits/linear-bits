@@ -13,7 +13,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircleIcon, XIcon } from 'lucide-react';
 import { trapSheetTab } from './pokerFocusTrap';
 import { cn } from '@/lib/utils/cn';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -167,6 +167,7 @@ export function SessionControl({
     <div className="relative shrink-0">
       {live ? (
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -182,6 +183,7 @@ export function SessionControl({
         </button>
       ) : (
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -216,13 +218,14 @@ export function SessionControl({
                       {panelTitle}
                     </span>
                     <button
+                      tabIndex={0}
                       ref={closeRef}
                       type="button"
                       onClick={closePanel}
                       aria-label={t.header.close}
                       className="grid h-11 w-11 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                     >
-                      <X className="h-4 w-4" />
+                      <XIcon className="h-4 w-4" />
                     </button>
                   </div>
 
@@ -242,7 +245,7 @@ export function SessionControl({
                     <div className="flex flex-col gap-2.5">
                       {bannerError ? (
                         <div className="flex items-start gap-2 rounded-xl border border-red-300/45 bg-red-50/85 p-2.5 text-xs font-semibold text-red-700 dark:border-red-400/25 dark:bg-red-500/10 dark:text-red-200">
-                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                          <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
                           <span>{bannerError}</span>
                         </div>
                       ) : null}

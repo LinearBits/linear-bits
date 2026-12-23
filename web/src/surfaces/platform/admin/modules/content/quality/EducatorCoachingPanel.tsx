@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CalendarClock,
-  CheckCircle2,
-  ClipboardList,
-  FileLock2,
-  MessageSquareText,
-  RefreshCw,
-  Repeat2,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  UsersRound,
+  CalendarClockIcon,
+  CheckCircle2Icon,
+  ClipboardListIcon,
+  FileLock2Icon,
+  MessageSquareTextIcon,
+  RefreshCwIcon,
+  Repeat2Icon,
+  SearchIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  Trash2Icon,
+  UsersRoundIcon,
 } from 'lucide-react';
 // Focused subpath rather than the `@linearbits/shared` barrel: this panel is the
 // coaching client's only importer in this app, and reaching it through the
@@ -293,7 +293,7 @@ export function EducatorCoachingPanel() {
             <h2 className="text-sm font-semibold text-ink">Learner coaching</h2>
             <InfoButton
               label="About Learner coaching"
-              icon={UsersRound}
+              icon={UsersRoundIcon}
               info={{
                 title: 'Learner coaching',
                 summary:
@@ -311,19 +311,20 @@ export function EducatorCoachingPanel() {
             </span>
           </div>
           <button
+            tabIndex={listLoading || working ? -1 : 0}
             type="button"
             className={btnCls}
             onClick={() => void loadLearners()}
             disabled={listLoading || working}
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', listLoading && 'animate-spin')} />
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', listLoading && 'animate-spin')} />
             Refresh
           </button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="relative block">
             <span className="sr-only">Search learners</span>
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
               aria-hidden
             />
@@ -375,7 +376,7 @@ export function EducatorCoachingPanel() {
               a loaded detail is always a shared one — there is no private branch
               to render, only which scopes were granted. */}
           <p className="flex items-start gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] px-3 py-2 text-good">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0">
               <span className="block text-xs font-semibold">
                 Learner shared: {sharedScopes.join(', ')}
@@ -401,11 +402,11 @@ export function EducatorCoachingPanel() {
 
           <section className={sectionCls}>
             <div className="flex items-center gap-2">
-              <MessageSquareText className="h-4 w-4 text-accent" aria-hidden />
+              <MessageSquareTextIcon className="h-4 w-4 text-accent" aria-hidden />
               <h3 className="text-sm font-semibold text-ink">Private coaching notes</h3>
               <InfoButton
                 label="About private coaching notes"
-                icon={MessageSquareText}
+                icon={MessageSquareTextIcon}
                 info={{
                   title: 'Private coaching notes',
                   summary: 'Only you see these; never in telemetry or AI prompts.',
@@ -425,12 +426,13 @@ export function EducatorCoachingPanel() {
                   placeholder="Write a concise coaching note"
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   className={primaryBtnCls}
                   disabled={working || !draft.note.trim()}
                   onClick={addNote}
                 >
-                  <MessageSquareText className="h-3.5 w-3.5" />
+                  <MessageSquareTextIcon className="h-3.5 w-3.5" />
                   Save note
                 </button>
                 <div className="space-y-1">
@@ -448,13 +450,14 @@ export function EducatorCoachingPanel() {
                         </p>
                       </div>
                       <button
+                        tabIndex={working ? -1 : 0}
                         type="button"
                         className={cn(dangerCls, 'w-8 shrink-0 px-0')}
                         aria-label="Delete coaching note"
                         disabled={working}
                         onClick={() => setPendingDeleteId(note.id)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2Icon className="h-3.5 w-3.5" />
                       </button>
                     </article>
                   ))}
@@ -498,7 +501,7 @@ function evidencePerDay(timeline: LearnerSnapshot['evidenceTimeline']): number[]
 function ScopeLocked({ children }: { children: string }) {
   return (
     <p className="flex items-start gap-2 text-xs text-ink3">
-      <FileLock2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <FileLock2Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
       {children}
     </p>
   );
@@ -524,7 +527,7 @@ function AssignmentsSection({
   return (
     <section className={sectionCls}>
       <div className="flex items-center gap-2">
-        <ClipboardList className="h-4 w-4 text-accent" aria-hidden />
+        <ClipboardListIcon className="h-4 w-4 text-accent" aria-hidden />
         <h3 className="text-sm font-semibold text-ink">Assignments</h3>
       </div>
       {enabled ? (
@@ -553,8 +556,14 @@ function AssignmentsSection({
               />
             </Field>
           </div>
-          <button type="button" className={primaryBtnCls} disabled={working} onClick={onAssign}>
-            <CalendarClock className="h-3.5 w-3.5" />
+          <button
+            tabIndex={working ? -1 : 0}
+            type="button"
+            className={primaryBtnCls}
+            disabled={working}
+            onClick={onAssign}
+          >
+            <CalendarClockIcon className="h-3.5 w-3.5" />
             Assign
           </button>
           <div className="space-y-1">
@@ -627,7 +636,7 @@ function EvidenceSection({
   return (
     <section className={sectionCls}>
       <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-accent" aria-hidden />
+        <SparklesIcon className="h-4 w-4 text-accent" aria-hidden />
         <h3 className="text-sm font-semibold text-ink">Shared evidence</h3>
       </div>
       {!(canSeeCompletions || canSeeReviews) || !snapshot ? (
@@ -637,7 +646,7 @@ function EvidenceSection({
           <div className="grid grid-cols-2 gap-2">
             {canSeeCompletions ? (
               <StatCard
-                icon={CheckCircle2}
+                icon={CheckCircle2Icon}
                 label="Completed activities"
                 value={snapshot.completedItemIds.length}
                 tone="good"
@@ -648,7 +657,7 @@ function EvidenceSection({
             ) : null}
             {canSeeReviews ? (
               <StatCard
-                icon={Repeat2}
+                icon={Repeat2Icon}
                 label="Reviews due"
                 value={snapshot.reviewBacklog}
                 tone={snapshot.reviewBacklog > 0 ? 'warn' : 'good'}
@@ -687,7 +696,7 @@ function EvidenceSection({
                   key={evidence.id}
                   className="flex items-center gap-2 rounded-lg border border-edge px-2 py-1.5"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
+                  <CheckCircle2Icon className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
                   <div className="min-w-0">
                     <p className="truncate text-xs text-ink">
                       {evidence.kind.replaceAll('_', ' ')} · {evidence.itemId}

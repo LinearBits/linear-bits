@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Copy, Plus, Sparkles, TriangleAlert, Trash2 } from 'lucide-react';
+import { CopyIcon, PlusIcon, SparklesIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/shared/formControls';
 import {
@@ -439,7 +439,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
   if (loadError) {
     return (
       <CalEmpty
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load your availability"
         body="Something went wrong loading your schedule. Check your connection and try again."
         action={
@@ -488,10 +488,11 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
         {canWrite ? (
           <div className="flex flex-wrap items-center gap-1.5 rounded-theme border border-edge bg-panel px-3 py-2 text-xs">
             <span className="flex items-center gap-1 font-semibold studio-accent-ink">
-              <Sparkles className="h-3.5 w-3.5" /> Schedule presets:
+              <SparklesIcon className="h-3.5 w-3.5" /> Schedule presets:
             </span>
             {SCHEDULE_PRESETS.map((preset) => (
               <button
+                tabIndex={0}
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
@@ -569,7 +570,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
                           disabled={mutating}
                           aria-label={`Remove hours ${rIdx + 1} from ${DAY_NAMES[d]}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2Icon className="h-3.5 w-3.5" />
                         </Button>
                       ) : null}
                       {rIdx === 0 ? (
@@ -581,7 +582,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
                             disabled={mutating || nextRangeAfter(row.ranges) === null}
                             aria-label={`Add hours to ${DAY_NAMES[d]}`}
                           >
-                            <Plus className="h-3.5 w-3.5" />
+                            <PlusIcon className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="quiet"
@@ -590,7 +591,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
                             disabled={mutating}
                             aria-label={`Copy ${DAY_NAMES[d]} hours to the other enabled days`}
                           >
-                            <Copy className="h-3.5 w-3.5" />
+                            <CopyIcon className="h-3.5 w-3.5" />
                           </Button>
                         </>
                       ) : null}
@@ -617,6 +618,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
               { label: 'Next Monday', offset: daysUntilNextMonday },
             ].map((chip) => (
               <button
+                tabIndex={0}
                 key={chip.label}
                 type="button"
                 onClick={() => {
@@ -701,7 +703,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
               loading={ovSaving}
               disabled={!canWrite || mutating}
             >
-              {!ovSaving ? <Plus className="h-3.5 w-3.5" /> : null} Add
+              {!ovSaving ? <PlusIcon className="h-3.5 w-3.5" /> : null} Add
             </Button>
           </div>
           {ovError ? (

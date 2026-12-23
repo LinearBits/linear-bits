@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Loader2, Plus, Save, Search } from 'lucide-react';
+import { DownloadIcon, Loader2Icon, PlusIcon, SaveIcon, SearchIcon } from 'lucide-react';
 import { isValidIanaTimezone } from '@/surfaces/career/calendly/calendlyUi';
 import { cn } from '@admin/lib/cn';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
@@ -471,29 +471,31 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
               <option value="archived">archived</option>
             </select>
           </Field>
-          <button type="submit" className={cn(btnCls, 'self-end')}>
-            <Search className="h-3.5 w-3.5" /> Search
+          <button tabIndex={0} type="submit" className={cn(btnCls, 'self-end')}>
+            <SearchIcon className="h-3.5 w-3.5" /> Search
           </button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] tabular-nums text-ink3">{total} event types</span>
           <span className="inline-flex flex-wrap gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={exporting || loading || total === 0}
               onClick={() => void exportCsv()}
               title={`Download the event types matching the current filters (up to ${EVENT_TYPE_EXPORT_CAP.toLocaleString()})`}
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+              <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
             </button>
             {canManage ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => requestDraftAction({ kind: 'create' })}
               >
-                <Plus className="h-3.5 w-3.5" /> New
+                <PlusIcon className="h-3.5 w-3.5" /> New
               </button>
             ) : null}
           </span>
@@ -513,6 +515,7 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
           <div className="min-h-0 flex-1 space-y-1 overflow-auto">
             {rows.map((row) => (
               <button
+                tabIndex={0}
                 key={row.id}
                 type="button"
                 aria-pressed={row.id === selectedId && !creating}
@@ -685,15 +688,16 @@ export function EventTypesPanel({ onDirtyChange }: DirtyPanelProps) {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
+                tabIndex={saving || !dirty || !canManage || numbersInvalid ? -1 : 0}
                 type="button"
                 className={primaryBtnCls}
                 disabled={saving || !dirty || !canManage || numbersInvalid}
                 onClick={() => void save()}
               >
                 {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" />
+                  <SaveIcon className="h-3.5 w-3.5" />
                 )}
                 {creating ? 'Create event type' : 'Save event type'}
               </button>

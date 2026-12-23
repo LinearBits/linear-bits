@@ -1,13 +1,13 @@
 import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Compass,
-  Loader2,
-  Lock,
-  Plus,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  ClockIcon,
+  CompassIcon,
+  Loader2Icon,
+  LockIcon,
+  PlusIcon,
 } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { DifficultyChip } from '@linearbits/design/components';
@@ -123,7 +123,13 @@ export function CompanyPracticeCard({
     useLiveProblemUnlockBalance(),
   );
   const count = countLabel(template.problemCount, 'problem');
-  const ActionIcon = busy ? Loader2 : plansLocked ? Lock : existing ? ArrowRight : Plus;
+  const ActionIcon = busy
+    ? Loader2Icon
+    : plansLocked
+      ? LockIcon
+      : existing
+        ? ArrowRightIcon
+        : PlusIcon;
   const prepPatterns = useMemo(() => getCompanyPrepPatterns(company.id), [company.id]);
 
   const rows = useMemo(
@@ -198,7 +204,7 @@ export function CompanyPracticeCard({
                 <h2>{company.name}</h2>
                 {solvedCount > 0 && (
                   <span className="company-practice__progress-pill">
-                    <CheckCircle2 aria-hidden className="size-3.5" />
+                    <CheckCircle2Icon aria-hidden className="size-3.5" />
                     {solvedCount}/{template.problemCount} solved
                   </span>
                 )}
@@ -221,7 +227,7 @@ export function CompanyPracticeCard({
                 </span>
                 {estimatedMinutes > 0 && (
                   <span className="company-practice__time-meta">
-                    <Clock aria-hidden className="size-3.5" />
+                    <ClockIcon aria-hidden className="size-3.5" />
                     About {formatMinutes(estimatedMinutes)}
                   </span>
                 )}
@@ -232,16 +238,18 @@ export function CompanyPracticeCard({
           <div className="company-practice__actions">
             {onOpenPlaybook && (
               <button
+                tabIndex={0}
                 type="button"
                 className="company-practice__secondary"
                 aria-label={`Explore ${company.name} interview loop playbook`}
                 onClick={() => onOpenPlaybook(company.id)}
               >
-                <BookOpen aria-hidden className="size-4" />
+                <BookOpenIcon aria-hidden className="size-4" />
                 Playbook
               </button>
             )}
             <button
+              tabIndex={0}
               ref={impressionRef}
               type="button"
               className="company-practice__create"
@@ -291,6 +299,7 @@ export function CompanyPracticeCard({
         <div className="company-practice__toolbar" role="group" aria-label="Filter problems">
           <div className="company-practice__filter-group">
             <button
+              tabIndex={0}
               type="button"
               className="company-practice__filter-pill"
               aria-pressed={difficultyFilter === 'all'}
@@ -301,6 +310,7 @@ export function CompanyPracticeCard({
             </button>
             {presentDifficulties.map((level) => (
               <button
+                tabIndex={0}
                 key={level}
                 type="button"
                 className="company-practice__filter-pill"
@@ -318,6 +328,7 @@ export function CompanyPracticeCard({
 
           {lockedCount > 0 && openCount > 0 && (
             <button
+              tabIndex={0}
               type="button"
               className="company-practice__open-toggle"
               aria-pressed={openOnly}
@@ -344,6 +355,7 @@ export function CompanyPracticeCard({
           <div className="company-practice__empty-filter">
             <p>No problems match the selected filters.</p>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setDifficultyFilter('all');
@@ -358,7 +370,7 @@ export function CompanyPracticeCard({
             {filteredRows.map((row, idx) => {
               const prevRow = filteredRows[idx - 1];
               const insertGate = showGateDivider && row.locked && prevRow && !prevRow.locked;
-              const Icon = row.locked ? Lock : ArrowRight;
+              const Icon = row.locked ? LockIcon : ArrowRightIcon;
               return (
                 <li
                   key={row.id}
@@ -368,7 +380,7 @@ export function CompanyPracticeCard({
                 >
                   {insertGate && (
                     <div className="company-practice__gate-divider" aria-hidden="true">
-                      <Lock className="size-3 shrink-0" />
+                      <LockIcon className="size-3 shrink-0" />
                       <span>
                         {lockedCount}{' '}
                         {signInUnlocks
@@ -382,6 +394,7 @@ export function CompanyPracticeCard({
                     </div>
                   )}
                   <button
+                    tabIndex={0}
                     type="button"
                     className="company-practice__row"
                     aria-label={`Open ${row.title}${row.locked ? ', locked' : ''}`}
@@ -389,7 +402,7 @@ export function CompanyPracticeCard({
                   >
                     <span className="company-practice__number" aria-hidden>
                       {row.progress === 'solved' ? (
-                        <CheckCircle2 className="size-4 company-practice__solved-icon" />
+                        <CheckCircle2Icon className="size-4 company-practice__solved-icon" />
                       ) : row.progress === 'attempted' ? (
                         <span className="company-practice__attempted-num">
                           <span className="company-practice__attempted-dot" />
@@ -423,7 +436,7 @@ export function CompanyPracticeCard({
 
                     <span className="company-practice__status">
                       {row.locked ? (
-                        <Lock aria-hidden className="size-3.5 company-practice__lock-icon" />
+                        <LockIcon aria-hidden className="size-3.5 company-practice__lock-icon" />
                       ) : (
                         <span className="company-practice__open-cue" aria-hidden>
                           <span className="company-practice__open-label">Start</span>
@@ -443,7 +456,7 @@ export function CompanyPracticeCard({
         <div className="company-practice__guide">
           <div className="company-practice__guide-main">
             <span className="company-practice__guide-icon" aria-hidden>
-              <Compass className="size-4" />
+              <CompassIcon className="size-4" />
             </span>
             <div className="min-w-0">
               <p className="company-practice__guide-title">
@@ -457,7 +470,7 @@ export function CompanyPracticeCard({
                     <span key={pattern.name} className="company-practice__pattern-step">
                       <span className="company-practice__pattern-pill">{pattern.name}</span>
                       {index < prepPatterns.patterns.length - 1 && (
-                        <ChevronRight aria-hidden className="size-3 shrink-0 opacity-45" />
+                        <ChevronRightIcon aria-hidden className="size-3 shrink-0 opacity-45" />
                       )}
                     </span>
                   ))}
@@ -472,12 +485,13 @@ export function CompanyPracticeCard({
           </div>
 
           <button
+            tabIndex={0}
             type="button"
             className="company-practice__guide-cta"
             onClick={() => onOpenPlaybook(company.id)}
           >
             View {company.name} loop rounds
-            <ChevronRight aria-hidden className="size-3.5" />
+            <ChevronRightIcon aria-hidden className="size-3.5" />
           </button>
         </div>
       )}

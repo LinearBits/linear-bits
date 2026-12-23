@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Mail, Megaphone, TrendingUp } from 'lucide-react';
+import { Loader2Icon, MailIcon, MegaphoneIcon, TrendingUpIcon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -115,7 +115,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
   return (
     <section aria-labelledby="engagement-email-title" className="pf-card">
       <CardHeader
-        icon={Mail}
+        icon={MailIcon}
         title="Optional learning emails"
         titleId="engagement-email-title"
         description="Product updates and a weekly summary of your server-recorded learning. Review reminders have their own controls."
@@ -125,7 +125,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
       ) : !draft ? (
         !error && (
           <p role="status" className="mt-4 flex items-center gap-2 text-sm text-ink3">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+            <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
             Loading email preferences…
           </p>
         )
@@ -133,7 +133,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
         <>
           <div className="pf-card__body space-y-2.5">
             <ToggleRow
-              icon={Megaphone}
+              icon={MegaphoneIcon}
               title="Product updates"
               hint="Announcements about major LinearBits changes."
               input={{
@@ -143,7 +143,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
               }}
             />
             <ToggleRow
-              icon={TrendingUp}
+              icon={TrendingUpIcon}
               title="Weekly learning progress"
               hint="Active days, practice, recall, and verified solves. Sent only after a week with activity."
               input={{
@@ -183,6 +183,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
               <DirtyMark show={dirty} />
             </span>
             <button
+              tabIndex={readOnly || saving || !dirty ? -1 : 0}
               type="button"
               onClick={() => void save()}
               disabled={readOnly || saving || !dirty}
@@ -191,7 +192,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
                 focusRing,
               )}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {saving ? <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {saving ? 'Saving…' : 'Save email preferences'}
             </button>
           </div>
@@ -208,6 +209,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
             <>
               {' '}
               <button
+                tabIndex={0}
                 type="button"
                 className="font-semibold underline"
                 onClick={() => setReloadKey((key) => key + 1)}

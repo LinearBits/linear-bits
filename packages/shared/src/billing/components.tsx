@@ -31,6 +31,7 @@ export function Paywall({
       </p>
       {billingEnabled ? (
         <button
+          tabIndex={checkoutHeld ? -1 : 0}
           type="button"
           disabled={checkoutHeld}
           style={billingButton(checkoutHeld, true)}
@@ -155,6 +156,7 @@ export function AddonPurchase({
         {offer.kind === 'addon_recurring' ? ' / mo' : ''}
       </div>
       <button
+        tabIndex={busy || billingUnreadable || planStillUnread ? -1 : 0}
         type="button"
         disabled={busy || billingUnreadable || planStillUnread}
         style={billingButton(busy || billingUnreadable || planStillUnread, true)}

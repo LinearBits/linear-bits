@@ -14,18 +14,18 @@
  */
 import { Fragment, memo, useMemo, type ReactNode } from 'react';
 import {
-  Box,
-  Braces,
-  ChevronRight,
-  CornerDownLeft,
-  CornerUpLeft,
-  Flag,
-  GitBranch,
-  MessageSquare,
-  Package,
-  Play,
-  Repeat,
-  Workflow,
+  BoxIcon,
+  BracesIcon,
+  ChevronRightIcon,
+  CornerDownLeftIcon,
+  CornerUpLeftIcon,
+  FlagIcon,
+  GitBranchIcon,
+  MessageSquareIcon,
+  PackageIcon,
+  PlayIcon,
+  RepeatIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -52,37 +52,37 @@ import { glyph, toLines, type LineInfo } from './typeAlongViewHelpers';
 
 /** Icon per explanation kind. */
 export const EXPLAIN_ICON: Record<ExplainKind, LucideIcon> = {
-  package: Package,
-  import: Package,
-  func: Braces,
-  for: Repeat,
-  while: Repeat,
-  foreach: Repeat,
-  if: GitBranch,
-  elif: GitBranch,
-  else: GitBranch,
-  return: CornerUpLeft,
-  declare: Box,
-  assign: Box,
-  append: Box,
-  call: Play,
-  close: ChevronRight,
-  comment: MessageSquare,
-  stmt: ChevronRight,
+  package: PackageIcon,
+  import: PackageIcon,
+  func: BracesIcon,
+  for: RepeatIcon,
+  while: RepeatIcon,
+  foreach: RepeatIcon,
+  if: GitBranchIcon,
+  elif: GitBranchIcon,
+  else: GitBranchIcon,
+  return: CornerUpLeftIcon,
+  declare: BoxIcon,
+  assign: BoxIcon,
+  append: BoxIcon,
+  call: PlayIcon,
+  close: ChevronRightIcon,
+  comment: MessageSquareIcon,
+  stmt: ChevronRightIcon,
 };
 
 /** Icon + short label per section kind — the marker beside each section band. */
 export const SECTION_META: Record<SectionKind, { icon: LucideIcon; word: string }> = {
-  signature: { icon: Braces, word: 'Signature' },
-  guard: { icon: Flag, word: 'Guard' },
-  setup: { icon: Box, word: 'Setup' },
-  build: { icon: Package, word: 'Build' },
-  loop: { icon: Repeat, word: 'Loop' },
-  traverse: { icon: Workflow, word: 'Traverse' },
-  branch: { icon: GitBranch, word: 'Branch' },
-  return: { icon: CornerUpLeft, word: 'Return' },
-  update: { icon: Box, word: 'Update' },
-  block: { icon: ChevronRight, word: 'Step' },
+  signature: { icon: BracesIcon, word: 'Signature' },
+  guard: { icon: FlagIcon, word: 'Guard' },
+  setup: { icon: BoxIcon, word: 'Setup' },
+  build: { icon: PackageIcon, word: 'Build' },
+  loop: { icon: RepeatIcon, word: 'Loop' },
+  traverse: { icon: WorkflowIcon, word: 'Traverse' },
+  branch: { icon: GitBranchIcon, word: 'Branch' },
+  return: { icon: CornerUpLeftIcon, word: 'Return' },
+  update: { icon: BoxIcon, word: 'Update' },
+  block: { icon: ChevronRightIcon, word: 'Step' },
 };
 
 /** Render a string with `backtick` spans as inline code. */
@@ -582,7 +582,7 @@ const TypeLine = memo(function TypeLine({
             }
           >
             <span className="tal-gutter__no">{lineNo}</span>
-            <Play className="tal-gutter__go" aria-hidden />
+            <PlayIcon className="tal-gutter__go" aria-hidden />
           </button>
         ) : (
           <span className="tal-gutter text-ink3">{lineNo}</span>
@@ -634,7 +634,7 @@ const TypeLine = memo(function TypeLine({
         )}
         {caretAtEol && (
           <span className="tal-ch--caret tal-ch--eol" aria-hidden>
-            <CornerDownLeft className="inline h-3 w-3" />
+            <CornerDownLeftIcon className="inline h-3 w-3" />
           </span>
         )}
       </code>

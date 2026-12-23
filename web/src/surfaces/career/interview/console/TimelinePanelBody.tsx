@@ -1,5 +1,12 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { Circle, Download, Flag, Search, SkipForward, UserRoundCheck } from 'lucide-react';
+import {
+  CircleIcon,
+  DownloadIcon,
+  FlagIcon,
+  SearchIcon,
+  SkipForwardIcon,
+  UserRoundCheckIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -96,6 +103,7 @@ function MarkerComposer({ recording }: { recording: boolean }) {
     <div className="flex items-center gap-1.5">
       <Tooltip label={recording ? 'Stop timeline' : 'Record timeline'}>
         <button
+          tabIndex={0}
           type="button"
           aria-label={recording ? 'Stop timeline' : 'Record timeline'}
           aria-pressed={recording}
@@ -107,7 +115,7 @@ function MarkerComposer({ recording }: { recording: boolean }) {
               : 'border-border bg-secondary text-muted-foreground hover:text-ink',
           )}
         >
-          <Circle className={cn('h-3 w-3', recording && 'fill-current')} />
+          <CircleIcon className={cn('h-3 w-3', recording && 'fill-current')} />
         </button>
       </Tooltip>
       <input
@@ -123,13 +131,14 @@ function MarkerComposer({ recording }: { recording: boolean }) {
       />
       <Tooltip label="Add marker">
         <button
+          tabIndex={0}
           type="button"
           onClick={addMarker}
           disabled={!recording || !marker.trim()}
           aria-label="Add marker"
           className="grid h-7 w-7 shrink-0 place-items-center rounded-theme bg-primary text-primary-foreground transition disabled:opacity-40"
         >
-          <Flag className="h-3.5 w-3.5" />
+          <FlagIcon className="h-3.5 w-3.5" />
         </button>
       </Tooltip>
     </div>
@@ -161,6 +170,7 @@ const TimelineScrubber = memo(function TimelineScrubber({
           const label = `${formatBeat(e.at)} — ${e.label}${count > 1 ? ` (+${count - 1} nearby)` : ''}`;
           return (
             <button
+              tabIndex={0}
               key={e.id}
               type="button"
               title={label}
@@ -196,6 +206,7 @@ const BeatRow = memo(function BeatRow({
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onJump(e)}
         className={cn(
@@ -212,7 +223,7 @@ const BeatRow = memo(function BeatRow({
           {formatBeat(e.at)}
         </span>
         <span className={cn('min-w-0 flex-1 truncate text-ink2', chromeText.xs)}>{e.label}</span>
-        {e.panelId ? <SkipForward className="h-3 w-3 shrink-0 text-muted-foreground" /> : null}
+        {e.panelId ? <SkipForwardIcon className="h-3 w-3 shrink-0 text-muted-foreground" /> : null}
       </button>
     </li>
   );
@@ -241,7 +252,7 @@ const BeatSearchList = memo(function BeatSearchList({
   return (
     <>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
         <input
           value={query}
           onChange={(e) => {
@@ -264,14 +275,14 @@ const BeatSearchList = memo(function BeatSearchList({
             <StudioEmpty
               title="No matching beats"
               description="No beat label contains that text. Clear the search to see every beat."
-              icon={Search}
+              icon={SearchIcon}
               className="py-4"
             />
           ) : (
             <StudioEmpty
               title="No beats yet"
               description="Timeline moments appear here as the session runs."
-              icon={Flag}
+              icon={FlagIcon}
               className="py-4"
             />
           )
@@ -284,6 +295,7 @@ const BeatSearchList = memo(function BeatSearchList({
             </ul>
             {older > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setShown((count) => count + BEAT_PAGE)}
                 className={cn(
@@ -390,7 +402,7 @@ export function TimelinePanelBody() {
             chromeText.xs,
           )}
         >
-          <UserRoundCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <UserRoundCheckIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="min-w-0 flex-1 truncate">
             Candidate trail · {candidateInteractions} interaction
             {candidateInteractions === 1 ? '' : 's'}
@@ -419,6 +431,7 @@ export function TimelinePanelBody() {
             />
           ) : (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 if (audioTake.id) void ensureTakeUrl(audioTake.id);
@@ -459,7 +472,7 @@ export function TimelinePanelBody() {
                 chromeText['2xs'],
               )}
             >
-              <Download className="h-3 w-3" /> Download
+              <DownloadIcon className="h-3 w-3" /> Download
             </a>
           </div>
         </div>
@@ -484,6 +497,7 @@ export function TimelinePanelBody() {
             </span>
             <span className="flex shrink-0 items-center gap-1">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   clearTimeline({ keepClock: true });
@@ -497,6 +511,7 @@ export function TimelinePanelBody() {
                 Clear
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setConfirmingClear(false)}
                 className={cn(
@@ -514,6 +529,7 @@ export function TimelinePanelBody() {
           <Tooltip label="Stop the recording first — the take is anchored to this timeline">
             <span className="inline-flex self-start">
               <button
+                tabIndex={-1}
                 type="button"
                 disabled
                 aria-disabled="true"
@@ -528,6 +544,7 @@ export function TimelinePanelBody() {
           </Tooltip>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setConfirmingClear(true)}
             className={cn(

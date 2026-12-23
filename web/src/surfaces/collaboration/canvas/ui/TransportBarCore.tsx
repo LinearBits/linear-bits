@@ -1,13 +1,13 @@
 import {
-  SkipBack,
-  SkipForward,
-  Play,
-  Pause,
-  Rewind,
-  RotateCcw,
-  NotebookText,
-  ImageDown,
-  Film,
+  SkipBackIcon,
+  SkipForwardIcon,
+  PlayIcon,
+  PauseIcon,
+  RewindIcon,
+  RotateCcwIcon,
+  NotebookTextIcon,
+  ImageDownIcon,
+  FilmIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useWorkspaceChrome } from '@/store/workspace';
@@ -215,13 +215,14 @@ export function TransportBar({
       title="Step back"
       disabled={playbackLocked || (disableAtBoundary && player.index <= 0)}
     >
-      <SkipBack className={icon} aria-hidden />
+      <SkipBackIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
   const playButton = (
     <Tooltip label={player.isPlaying ? 'Pause (Space)' : 'Play (Space)'}>
       <button
+        tabIndex={playbackLocked ? -1 : 0}
         type="button"
         onClick={player.togglePlay}
         disabled={playbackLocked}
@@ -233,9 +234,9 @@ export function TransportBar({
         )}
       >
         {player.isPlaying ? (
-          <Pause className={icon} aria-hidden />
+          <PauseIcon className={icon} aria-hidden />
         ) : (
-          <Play className={icon} aria-hidden />
+          <PlayIcon className={icon} aria-hidden />
         )}
       </button>
     </Tooltip>
@@ -249,7 +250,7 @@ export function TransportBar({
       title="Step forward"
       disabled={playbackLocked || (disableAtBoundary && player.index >= player.total - 1)}
     >
-      <SkipForward className={icon} aria-hidden />
+      <SkipForwardIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -262,7 +263,7 @@ export function TransportBar({
         title="Reset to start"
         disabled={playbackLocked}
       >
-        <Rewind className={icon} aria-hidden />
+        <RewindIcon className={icon} aria-hidden />
       </HudBtn>
       {stepBackButton()}
       {playButton}
@@ -274,7 +275,7 @@ export function TransportBar({
         title="Jump to end"
         disabled={playbackLocked}
       >
-        <RotateCcw className={cn(icon, 'rotate-180')} aria-hidden />
+        <RotateCcwIcon className={cn(icon, 'rotate-180')} aria-hidden />
       </HudBtn>
     </>
   );
@@ -371,7 +372,7 @@ export function TransportBar({
       onClick={() => setTracePreviewOpen(true)}
       title="Generated trace preview"
     >
-      <NotebookText className={icon} aria-hidden />
+      <NotebookTextIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -382,7 +383,7 @@ export function TransportBar({
       onClick={() => void onExportSnapshot()}
       title="Export current frame as GIF"
     >
-      <ImageDown className={icon} aria-hidden />
+      <ImageDownIcon className={icon} aria-hidden />
     </HudBtn>
   );
 
@@ -397,7 +398,7 @@ export function TransportBar({
           : 'Video export unavailable — MediaRecorder missing'
       }
     >
-      <Film className={icon} aria-hidden />
+      <FilmIcon className={icon} aria-hidden />
     </HudBtn>
   );
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { RotateCcw, Download } from 'lucide-react';
+import { RotateCcwIcon, DownloadIcon } from 'lucide-react';
 import {
   type ScratchItem,
   updateScratch,
@@ -145,21 +145,23 @@ export function ScratchWhiteboardWorkspace({ scratch }: { scratch: ScratchItem }
 
         <div className="flex items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => downloadScratch(scratch)}
             className="flex h-7 items-center gap-1 rounded-md border border-edge/60 bg-panel px-2.5 text-xs text-ink3 transition-colors hover:border-edge hover:text-ink"
             title="Export whiteboard JSON"
           >
-            <Download className="h-3 w-3" />
+            <DownloadIcon className="h-3 w-3" />
             <span>Export</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={handleClear}
             className="flex h-7 items-center gap-1 rounded-md border border-edge/60 bg-panel px-2.5 text-xs text-ink3 transition-colors hover:border-edge hover:text-ink"
             title="Reset canvas"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcwIcon className="h-3 w-3" />
             <span>Reset</span>
           </button>
         </div>

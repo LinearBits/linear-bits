@@ -3,7 +3,14 @@
  * container-query responsive action layout, structured compact prose, and
  * `flush` edge-to-edge embedding inside dialogs and cards.
  */
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lightbulb, X } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  InfoIcon,
+  LightbulbIcon,
+  XIcon,
+} from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { focusRing } from './typography';
@@ -50,14 +57,14 @@ export function AdmonitionTypeIcon({
 }) {
   const Icon =
     type === 'tip'
-      ? Lightbulb
+      ? LightbulbIcon
       : type === 'success'
-        ? CheckCircle2
+        ? CheckCircle2Icon
         : type === 'destructive'
-          ? AlertCircle
+          ? AlertCircleIcon
           : type === 'warning' || type === 'caution'
-            ? AlertTriangle
-            : Info;
+            ? AlertTriangleIcon
+            : InfoIcon;
 
   return (
     <span
@@ -146,6 +153,7 @@ export const Admonition = forwardRef<HTMLDivElement, AdmonitionProps>(function A
         </div>
         {onDismiss ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss notice"
@@ -154,7 +162,7 @@ export const Admonition = forwardRef<HTMLDivElement, AdmonitionProps>(function A
               '-me-1 -mt-0.5 grid size-6 shrink-0 place-items-center rounded text-ink3 transition-colors hover:bg-panel2/80 hover:text-ink pointer-coarse:size-10',
             )}
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <XIcon className="size-3.5" aria-hidden="true" />
           </button>
         ) : null}
       </div>

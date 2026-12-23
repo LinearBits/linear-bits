@@ -387,6 +387,7 @@ export function ArticleComposer({
             <span className="mr-1 text-xs font-semibold text-ink2">Starter template:</span>
             {ARTICLE_EDITORIAL_TEMPLATES.map((template) => (
               <button
+                tabIndex={0}
                 key={template.id}
                 type="button"
                 aria-pressed={activeTemplateId === template.id}

@@ -1,21 +1,21 @@
 import {
-  CircleCheck,
-  ClipboardList,
-  Code2,
-  DoorOpen,
-  Eye,
-  EyeOff,
-  Film,
-  Gauge,
-  HelpCircle,
-  Joystick,
-  LayoutTemplate,
-  Link2,
-  Network,
-  NotebookPen,
-  Split,
-  SquareArrowOutUpRight,
-  Timer,
+  CircleCheckIcon,
+  ClipboardListIcon,
+  Code2Icon,
+  DoorOpenIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FilmIcon,
+  GaugeIcon,
+  HelpCircleIcon,
+  JoystickIcon,
+  LayoutTemplateIcon,
+  Link2Icon,
+  NetworkIcon,
+  NotebookPenIcon,
+  SplitIcon,
+  SquareArrowOutUpRightIcon,
+  TimerIcon,
 } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { ensureSimilarProblemsIndex, similarProblemsFor } from '@/content/similarProblems';
@@ -154,7 +154,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'notes',
       label: note.body.trim() ? 'Edit team notes' : 'Add team notes',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -164,7 +164,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'view',
       label: `Show ${view === 'brief' ? 'the test cases' : view === 'cases' ? 'the team notes' : view === 'notes' ? 'the whole page' : 'the brief'}`,
-      icon: LayoutTemplate,
+      icon: LayoutTemplateIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -182,7 +182,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'solved',
       label: solved ? 'Reopen problem' : 'Mark solved',
-      icon: CircleCheck,
+      icon: CircleCheckIcon,
       group: 'edit',
       active: solved,
       disabled: !canEdit,
@@ -191,7 +191,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'blind',
       label: blind ? 'Show pattern hints' : 'Hide pattern hints',
-      icon: blind ? Eye : EyeOff,
+      icon: blind ? EyeIcon : EyeOffIcon,
       group: 'edit',
       active: blind,
       disabled: !canEdit || !ref || hintsForced,
@@ -203,7 +203,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'spread',
       label: 'Lay out like the problem page',
-      icon: LayoutTemplate,
+      icon: LayoutTemplateIcon,
       group: 'create',
       primary: true,
       disabled: !canEdit || !item,
@@ -218,7 +218,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         : hasReplay
           ? 'Add the animation card'
           : 'No replay for this problem',
-      icon: Film,
+      icon: FilmIcon,
       group: 'create',
       disabled: !hasReplay || (!present.animation && !canEdit),
       run: () => {
@@ -232,7 +232,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'reference',
       label: present.solution ? 'Show the reference solution' : 'Add the reference solution',
-      icon: Code2,
+      icon: Code2Icon,
       group: 'create',
       disabled: !item || (!present.solution && (!canEdit || !allowSolution)),
       run: () => {
@@ -247,7 +247,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         : hasGame
           ? 'Add the game card'
           : 'No hands-on game yet',
-      icon: Joystick,
+      icon: JoystickIcon,
       group: 'create',
       disabled: !hasGame || (!present.game && !canEdit),
       run: () => {
@@ -270,7 +270,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'solution',
       label: 'Start a solution card',
-      icon: Code2,
+      icon: Code2Icon,
       group: 'create',
       disabled: !canEdit,
       run: () => {
@@ -311,7 +311,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'approaches',
       label: 'Sketch approaches',
-      icon: Split,
+      icon: SplitIcon,
       group: 'create',
       disabled: !canEdit,
       run: () =>
@@ -343,7 +343,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edge-cases',
       label: 'Add edge-case card',
-      icon: HelpCircle,
+      icon: HelpCircleIcon,
       group: 'create',
       disabled: !canEdit,
       run: () =>
@@ -363,7 +363,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
           {
             id: 'similar',
             label: 'Add similar problems',
-            icon: Network,
+            icon: NetworkIcon,
             group: 'create' as const,
             disabled: !canEdit || !ref,
             run: () => void addSimilarProblems(note, env),
@@ -377,7 +377,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         : roomPreset
           ? 'Add memory room card'
           : 'No memory room yet',
-      icon: DoorOpen,
+      icon: DoorOpenIcon,
       group: 'create',
       disabled: !roomPreset || (!present.room && !canEdit),
       run: () => {
@@ -390,7 +390,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'timed',
       label: `Timed attempt · ${minutes} min`,
-      icon: Timer,
+      icon: TimerIcon,
       group: 'session',
       primary: true,
       run: () => {
@@ -407,7 +407,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'confidence',
       label: 'Confidence poll',
-      icon: Gauge,
+      icon: GaugeIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -427,7 +427,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'agenda',
       label: 'Add to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -442,14 +442,14 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       {
         id: 'studio',
         label: 'Solve in Studio',
-        icon: SquareArrowOutUpRight,
+        icon: SquareArrowOutUpRightIcon,
         group: 'app',
         run: () => openInNewTab(studio),
       },
       {
         id: 'copy-studio-link',
         label: 'Copy Studio link',
-        icon: Link2,
+        icon: Link2Icon,
         group: 'share',
         run: () => {
           void copyTextToClipboard(studio).then((ok) =>

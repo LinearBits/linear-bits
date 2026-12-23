@@ -38,7 +38,9 @@ vi.mock('../toolkit/ToolkitToolView', () => ({
   }) => (
     <p>
       {tool} view {active ? 'focused' : 'idle'} {inCard ? 'in card' : ''}
-      <button type="button">inner</button>
+      <button tabIndex={0} type="button">
+        inner
+      </button>
     </p>
   ),
 }));

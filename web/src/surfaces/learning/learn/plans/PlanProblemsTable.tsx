@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  BookMarked,
-  CalendarRange,
-  CheckCircle2,
-  Circle,
-  ExternalLink,
-  ListTree,
-  Play,
-  Search,
-  Table2,
-  X,
+  BookMarkedIcon,
+  CalendarRangeIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  ExternalLinkIcon,
+  ListTreeIcon,
+  PlayIcon,
+  SearchIcon,
+  Table2Icon,
+  XIcon,
 } from 'lucide-react';
 import { browseBreadcrumbForItem } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
@@ -178,7 +178,7 @@ export function PlanProblemsTable() {
     return (
       <div className="plan-problems-table__empty flex flex-col items-center gap-2 py-6 text-center">
         <div className="grid h-10 w-10 place-items-center rounded-xl border border-edge bg-panel2 text-ink3">
-          <BookMarked className="h-5 w-5" />
+          <BookMarkedIcon className="h-5 w-5" />
         </div>
         <p className={cn('text-ink2', chromeText.base)}>No problems in this session</p>
         <p className={cn('text-ink3', chromeText.sm)}>
@@ -210,6 +210,7 @@ export function PlanProblemsTable() {
           >
             {(['all', 'todo', 'done'] as const).map((status) => (
               <button
+                tabIndex={0}
                 key={status}
                 type="button"
                 aria-pressed={filters.status === status}
@@ -233,6 +234,7 @@ export function PlanProblemsTable() {
                 const on = filters.difficulties.has(difficulty);
                 return (
                   <button
+                    tabIndex={0}
                     key={difficulty}
                     type="button"
                     aria-pressed={on}
@@ -258,13 +260,14 @@ export function PlanProblemsTable() {
               className="inline-flex rounded-lg border border-edge bg-panel p-0.5"
             >
               {[
-                { id: 'flat' as const, label: 'Sequence', icon: Table2 },
-                { id: 'topic' as const, label: 'By topic', icon: ListTree },
+                { id: 'flat' as const, label: 'Sequence', icon: Table2Icon },
+                { id: 'topic' as const, label: 'By topic', icon: ListTreeIcon },
                 ...(multiWeekParams
-                  ? [{ id: 'week' as const, label: 'By week', icon: CalendarRange }]
+                  ? [{ id: 'week' as const, label: 'By week', icon: CalendarRangeIcon }]
                   : []),
               ].map(({ id: modeId, label, icon: Icon }) => (
                 <button
+                  tabIndex={0}
                   key={modeId}
                   type="button"
                   aria-pressed={groupMode === modeId}
@@ -286,7 +289,7 @@ export function PlanProblemsTable() {
           ) : null}
           <label className="plan-problems-filters__search relative ml-auto flex min-w-[9rem] flex-1 sm:max-w-[15rem]">
             <span className="sr-only">Search this plan</span>
-            <Search
+            <SearchIcon
               aria-hidden
               className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink3"
             />
@@ -313,6 +316,7 @@ export function PlanProblemsTable() {
           </span>
           {firstOpenable ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 recordScope();
@@ -323,11 +327,12 @@ export function PlanProblemsTable() {
                 chromeText.xs,
               )}
             >
-              <Play className="h-3 w-3" aria-hidden />
+              <PlayIcon className="h-3 w-3" aria-hidden />
               Practice {visibleRows.length === 1 ? 'this one' : `these ${visibleRows.length}`}
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setFilters(EMPTY_PLAN_PROBLEM_FILTERS)}
             className={cn(
@@ -335,7 +340,7 @@ export function PlanProblemsTable() {
               chromeText.xs,
             )}
           >
-            <X className="h-3 w-3" aria-hidden />
+            <XIcon className="h-3 w-3" aria-hidden />
             Clear filters
           </button>
         </div>
@@ -471,6 +476,7 @@ export function PlanProblemsTable() {
                         />
                       ) : null}
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => {
                           recordScope();
@@ -499,7 +505,7 @@ export function PlanProblemsTable() {
                           </span>
                         ) : null}
                         {!lock.locked ? (
-                          <ExternalLink className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/title:opacity-60" />
+                          <ExternalLinkIcon className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/title:opacity-60" />
                         ) : null}
                       </button>
                     </div>
@@ -552,6 +558,7 @@ export function PlanProblemsTable() {
                       }
                     >
                       <button
+                        tabIndex={lock.locked ? -1 : 0}
                         type="button"
                         onClick={() => toggleComplete(id)}
                         disabled={lock.locked}
@@ -566,9 +573,9 @@ export function PlanProblemsTable() {
                         }
                       >
                         {isDone ? (
-                          <CheckCircle2 className="h-4 w-4 text-good" />
+                          <CheckCircle2Icon className="h-4 w-4 text-good" />
                         ) : (
-                          <Circle className="h-4 w-4" />
+                          <CircleIcon className="h-4 w-4" />
                         )}
                       </button>
                     </Tooltip>
@@ -581,6 +588,7 @@ export function PlanProblemsTable() {
       )}
       {groupMode === 'flat' && visibleRows.length > visibleCount ? (
         <button
+          tabIndex={0}
           type="button"
           className={cn(
             'plan-problems-table__more mt-2 w-full rounded-lg border border-edge py-2 text-ink2 hover:bg-panel2',

@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowUpFromLine,
-  Check,
-  ChevronDown,
-  Code2,
-  Eye,
-  Home,
-  Image as ImageIcon,
-  Loader2,
-  RotateCcw,
-  X,
-  Zap,
+  AlertTriangleIcon,
+  ArrowDownToLineIcon,
+  ArrowLeftIcon,
+  ArrowUpFromLineIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  Code2Icon,
+  EyeIcon,
+  HomeIcon,
+  ImageIcon as ImageIcon,
+  Loader2Icon,
+  RotateCcwIcon,
+  XIcon,
+  ZapIcon,
 } from 'lucide-react';
 import type { CatalogLockReason } from '@/content/catalogLock';
 import { highlightPrompt } from '@/content/patternQuests/highlight';
@@ -84,6 +84,7 @@ function QuestToggle({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -142,6 +143,7 @@ function PatternChoiceReviewBody({
         aria-label={`${choice.label} review view`}
       >
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={view === 'why'}
@@ -151,10 +153,11 @@ function PatternChoiceReviewBody({
             view === 'why' ? 'bg-accentbg text-accent shadow-sm' : 'text-ink3 hover:text-ink',
           )}
         >
-          {showDiagram ? <ImageIcon className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+          {showDiagram ? <ImageIcon className="h-3 w-3" /> : <EyeIcon className="h-3 w-3" />}
           {showDiagram ? 'Visual + why' : 'Explanation'}
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={view === 'code'}
@@ -164,7 +167,7 @@ function PatternChoiceReviewBody({
             view === 'code' ? 'bg-accentbg text-accent shadow-sm' : 'text-ink3 hover:text-ink',
           )}
         >
-          <Code2 className="h-3 w-3" />
+          <Code2Icon className="h-3 w-3" />
           Code
         </button>
       </div>
@@ -443,21 +446,23 @@ export function PatternQuestSession({
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b border-edge px-3 py-2.5">
         <button
+          tabIndex={0}
           type="button"
           onClick={onExit}
           className="grid h-8 w-8 place-items-center rounded-full text-ink3 hover:bg-panel2 hover:text-ink"
           aria-label="Back to quest list"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeftIcon className="h-4 w-4" />
         </button>
         {onHome && (
           <button
+            tabIndex={0}
             type="button"
             onClick={onHome}
             className="grid h-8 w-8 place-items-center rounded-full text-ink3 hover:bg-panel2 hover:text-ink"
             aria-label="Mobile home"
           >
-            <Home className="h-4 w-4" />
+            <HomeIcon className="h-4 w-4" />
           </button>
         )}
         <div className="min-w-0 flex-1">
@@ -475,7 +480,7 @@ export function PatternQuestSession({
         <div className="mb-3 grid grid-cols-3 gap-1.5" aria-label="Quest controls">
           <QuestToggle
             checked={showExplanations}
-            icon={<Eye className="h-3.5 w-3.5" />}
+            icon={<EyeIcon className="h-3.5 w-3.5" />}
             label="Explain all"
             onChange={() => setShowExplanations((value) => !value)}
           />
@@ -488,7 +493,7 @@ export function PatternQuestSession({
           />
           <QuestToggle
             checked={autoAdvance}
-            icon={<Zap className="h-3.5 w-3.5" />}
+            icon={<ZapIcon className="h-3.5 w-3.5" />}
             label="Auto next"
             onChange={() => setAutoAdvance((value) => !value)}
           />
@@ -502,7 +507,7 @@ export function PatternQuestSession({
           <section className="mt-3 grid grid-cols-2 gap-2" aria-label="Sample input and output">
             <div className="flex min-w-0 items-center gap-2 rounded-xl border border-edge bg-panel/75 px-2.5 py-2 shadow-theme-sm">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accentbg text-accent">
-                <ArrowDownToLine className="h-4 w-4" />
+                <ArrowDownToLineIcon className="h-4 w-4" />
               </span>
               <span className="min-w-0">
                 <span className="block text-[length:var(--fs-2xs)] font-bold uppercase tracking-[0.12em] text-ink3">
@@ -515,7 +520,7 @@ export function PatternQuestSession({
             </div>
             <div className="flex min-w-0 items-center gap-2 rounded-xl border border-good/25 bg-good/5 px-2.5 py-2 shadow-theme-sm">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-good/15 text-good">
-                <ArrowUpFromLine className="h-4 w-4" />
+                <ArrowUpFromLineIcon className="h-4 w-4" />
               </span>
               <span className="min-w-0">
                 <span className="block text-[length:var(--fs-2xs)] font-bold uppercase tracking-[0.12em] text-ink3">
@@ -559,6 +564,7 @@ export function PatternQuestSession({
                     aria-label={`${choice.label} review`}
                   >
                     <button
+                      tabIndex={0}
                       type="button"
                       data-quest-choice={choiceIndex}
                       aria-expanded={reviewOpen}
@@ -582,9 +588,9 @@ export function PatternQuestSession({
                           {choice.correct ? ' · Use this' : ' · Not for this cue'}
                         </span>
                       </span>
-                      {showCorrect ? <Check className="h-4 w-4 shrink-0 text-good" /> : null}
-                      {showWrong ? <X className="h-4 w-4 shrink-0 text-bad" /> : null}
-                      <ChevronDown
+                      {showCorrect ? <CheckIcon className="h-4 w-4 shrink-0 text-good" /> : null}
+                      {showWrong ? <XIcon className="h-4 w-4 shrink-0 text-bad" /> : null}
+                      <ChevronDownIcon
                         className={cn(
                           'h-4 w-4 shrink-0 transition-transform',
                           choice.correct ? 'text-good' : 'text-ink3',
@@ -613,6 +619,7 @@ export function PatternQuestSession({
                   data-quest-choice={choiceIndex}
                   // Locked once picked, but still focusable: the pick keeps the
                   // keyboard focus while it is checked.
+                  tabIndex={0}
                   {...keepFocusWhenDisabled(answer !== null, (event) => {
                     pickHadFocus.current = event.currentTarget === document.activeElement;
                     select(choiceIndex);
@@ -638,13 +645,13 @@ export function PatternQuestSession({
                     {choice.label}
                   </span>
                   {isPick && checking && (
-                    <Loader2
+                    <Loader2Icon
                       className="h-4 w-4 shrink-0 animate-spin text-accent"
                       aria-hidden="true"
                     />
                   )}
-                  {showCorrect && <Check className="h-4 w-4 shrink-0 text-good" />}
-                  {showWrong && <X className="h-4 w-4 shrink-0 text-bad" />}
+                  {showCorrect && <CheckIcon className="h-4 w-4 shrink-0 text-good" />}
+                  {showWrong && <XIcon className="h-4 w-4 shrink-0 text-bad" />}
                 </button>
               </li>
             );
@@ -663,7 +670,7 @@ export function PatternQuestSession({
         {answer?.status === 'failed' ? (
           <div className="mt-4 rounded-2xl border border-edge bg-panel2/60 px-3 py-3" role="alert">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ink2" />
+              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink2" />
               <div>
                 <p className="font-semibold text-ink">We couldn’t check that answer.</p>
                 <p className="mt-1 text-[length:var(--fs-sm)] leading-snug text-ink2">
@@ -673,11 +680,12 @@ export function PatternQuestSession({
               </div>
             </div>
             <button
+              tabIndex={0}
               type="button"
               onClick={retryCheck}
               className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcwIcon className="h-4 w-4" />
               Try again
             </button>
           </div>
@@ -686,7 +694,7 @@ export function PatternQuestSession({
         {answer?.status === 'changed' ? (
           <div className="mt-4 rounded-2xl border border-edge bg-panel2/60 px-3 py-3" role="alert">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ink2" />
+              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink2" />
               <div>
                 <p className="font-semibold text-ink">This quest was updated.</p>
                 <p className="mt-1 text-[length:var(--fs-sm)] leading-snug text-ink2">
@@ -696,11 +704,12 @@ export function PatternQuestSession({
               </div>
             </div>
             <button
+              tabIndex={0}
               type="button"
               onClick={onContentChanged}
               className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcwIcon className="h-4 w-4" />
               Load updated quest
             </button>
           </div>
@@ -717,7 +726,7 @@ export function PatternQuestSession({
               restartGate ? (
                 <div role="alert">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-bad" />
+                    <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-bad" />
                     <div>
                       <p className="font-semibold text-ink">You cannot go to the next question.</p>
                       <p className="mt-1 text-[length:var(--fs-sm)] leading-snug text-ink2">
@@ -727,12 +736,13 @@ export function PatternQuestSession({
                     </div>
                   </div>
                   <button
+                    tabIndex={0}
                     ref={restartRef}
                     type="button"
                     onClick={restart}
                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcwIcon className="h-4 w-4" />
                     Restart from question 1
                   </button>
                 </div>
@@ -749,6 +759,7 @@ export function PatternQuestSession({
                       : 'The restart rule still applies to this attempt.'}
                   </p>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={next}
                     className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
@@ -776,6 +787,7 @@ export function PatternQuestSession({
                   </p>
                 ) : (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={next}
                     className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"

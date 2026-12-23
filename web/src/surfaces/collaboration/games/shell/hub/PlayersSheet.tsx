@@ -3,7 +3,7 @@
  * avatar stack in the top bar (the wrapping chip roster doesn't fit phones).
  */
 import { useRef } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { focusRing, useFocusTrap } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
@@ -36,6 +36,7 @@ export function PlayersSheet({ onClose }: { onClose: () => void }) {
             {t.hub.playersSheet}
           </h2>
           <button
+            tabIndex={0}
             type="button"
             data-autofocus
             aria-label={t.hub.closePlayersSheet}
@@ -45,7 +46,7 @@ export function PlayersSheet({ onClose }: { onClose: () => void }) {
               'grid h-9 w-9 touch-manipulation place-items-center rounded-xl text-ink3 transition hover:bg-panelup hover:text-ink motion-reduce:transition-none',
             )}
           >
-            <X aria-hidden="true" className="h-4 w-4" />
+            <XIcon aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
         <div className="ws-scroll flex max-h-[55vh] flex-col gap-3 overflow-y-auto px-4 py-3">

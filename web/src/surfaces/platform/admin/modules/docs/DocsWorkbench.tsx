@@ -1,24 +1,24 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity,
-  ArrowRight,
-  BookOpenText,
-  Braces,
-  CheckCircle2,
-  ChevronRight,
-  CircleHelp,
-  Code2,
-  Database,
-  GitBranch,
-  Layers3,
-  LockKeyhole,
-  Search,
-  Server,
-  ShieldCheck,
-  Sparkles,
-  BookOpenCheck,
-  Workflow,
+  ActivityIcon,
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  BracesIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  CircleHelpIcon,
+  Code2Icon,
+  DatabaseIcon,
+  GitBranchIcon,
+  Layers3Icon,
+  LockKeyholeIcon,
+  SearchIcon,
+  ServerIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  BookOpenCheckIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
@@ -297,14 +297,14 @@ function MlOverview({ jump }: { jump: (id: DocId) => void }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Note icon={Layers3} title="Deterministic helpers">
+        <Note icon={Layers3Icon} title="Deterministic helpers">
           Study planning, search, quality, and operations helpers run fixed rules and statistics.
           The helper catalog lists them.
         </Note>
-        <Note icon={Server} title="One ML gateway">
+        <Note icon={ServerIcon} title="One ML gateway">
           The Python services live in the uv workspace; the Go API mediates product requests.
         </Note>
-        <Note icon={ShieldCheck} title="Optional by design">
+        <Note icon={ShieldCheckIcon} title="Optional by design">
           A retired or unreachable capability returns unavailable, and the existing product path
           remains usable.
         </Note>
@@ -320,15 +320,15 @@ function MlOverview({ jump }: { jump: (id: DocId) => void }) {
       </DocSection>
       <DocSection title="The three request surfaces">
         <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={Activity} title="Learner insights">
+          <Note icon={ActivityIcon} title="Learner insights">
             Authenticated, account-owned evidence powers study rhythm and plan pacing. The server
             supplies the history; callers supply only allowed context.
           </Note>
-          <Note icon={Code2} title="Stateless tools">
+          <Note icon={Code2Icon} title="Stateless tools">
             Code and text utilities receive bounded caller input through the API, such as code
             language identification.
           </Note>
-          <Note icon={LockKeyhole} title="Staff and workflow">
+          <Note icon={LockKeyholeIcon} title="Staff and workflow">
             The owner-only Lab runs helpers in a playground and charts anomalies. Feedback receives
             advisory suggestions at its own permission boundary.
           </Note>
@@ -343,11 +343,21 @@ function MlOverview({ jump }: { jump: (id: DocId) => void }) {
           model, and Learn&apos;s similar-item embeddings come from the configured hosted provider.
         </Paragraph>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-          <button type="button" className="docs-text-link" onClick={() => jump('models')}>
-            Explore Pad helpers <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <button
+            tabIndex={0}
+            type="button"
+            className="docs-text-link"
+            onClick={() => jump('models')}
+          >
+            Explore Pad helpers <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button type="button" className="docs-text-link" onClick={() => jump('ai-features')}>
-            Hosted AI & embeddings <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <button
+            tabIndex={0}
+            type="button"
+            className="docs-text-link"
+            onClick={() => jump('ai-features')}
+          >
+            Hosted AI & embeddings <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </DocSection>
@@ -431,11 +441,11 @@ function MlOperations() {
           </table>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <Note icon={ShieldCheck} title="Retired means unavailable">
+          <Note icon={ShieldCheckIcon} title="Retired means unavailable">
             A retired capability answers 410 at the service. The Go gateway returns an unavailable
             result, and the product hides that surface instead of showing an error.
           </Note>
-          <Note icon={CircleHelp} title="No forced decision">
+          <Note icon={CircleHelpIcon} title="No forced decision">
             Timeouts, load shedding, malformed results, and an unset service leave deterministic
             behavior in place. Feedback suggestions never rewrite source records.
           </Note>
@@ -460,15 +470,15 @@ function AiFeatures() {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-3">
-        <Note icon={Sparkles} title="Hosted generation">
+        <Note icon={SparklesIcon} title="Hosted generation">
           AI Coach and creator tools call a configured provider only after an explicit action. Their
           model can differ by account, environment, or request.
         </Note>
-        <Note icon={Layers3} title="Self-owned insight models">
+        <Note icon={Layers3Icon} title="Self-owned insight models">
           The 20 Pad predictors run from promoted local artifacts in linearml-pad. They do not send
           inference to a hosted language model.
         </Note>
-        <Note icon={Database} title="Embedding spaces">
+        <Note icon={DatabaseIcon} title="Embedding spaces">
           ERP, News, and Go content vectors use distinct spaces. Equal vector lengths do not make
           two spaces compatible.
         </Note>
@@ -529,15 +539,15 @@ function AiFeatures() {
       </DocSection>
       <DocSection title="AI Coach request path">
         <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={LockKeyhole} title="Ground before generation">
+          <Note icon={LockKeyholeIcon} title="Ground before generation">
             The API checks the signed-in learner and entitled published item. Compact, mode-specific
             context and server-owned instructions limit the provider prompt.
           </Note>
-          <Note icon={BookOpenCheck} title="Reuse valid guidance">
+          <Note icon={BookOpenCheckIcon} title="Reuse valid guidance">
             Saved answers are keyed to content and policy versions, mode, prompt, hint, provider,
             and model. A valid replay avoids another provider call; refresh is metered.
           </Note>
-          <Note icon={ShieldCheck} title="Keep learning authoritative">
+          <Note icon={ShieldCheckIcon} title="Keep learning authoritative">
             Responses cannot publish content, certify mastery, or grade high-stakes work. A
             solution-leaking answer is rejected before delivery.
           </Note>
@@ -623,22 +633,22 @@ function LearningPractice() {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-2">
-        <Note icon={BookOpenText} title="Published learning catalog">
+        <Note icon={BookOpenTextIcon} title="Published learning catalog">
           Courses, topics, lessons, problems, checkpoints, and solutions are authored from source
           and admin tools, then served through entitlement-aware APIs. Publishing state determines
           what a learner or search crawler can read.
         </Note>
-        <Note icon={Sparkles} title="Memory and visual teaching">
+        <Note icon={SparklesIcon} title="Memory and visual teaching">
           Memory Rooms, scene artwork, doodle explainers, animation replays, and Type Along cues
           attach to published problems. Assets and reference code follow the same access verdict as
           their parent content.
         </Note>
-        <Note icon={Code2} title="Practice and verification">
+        <Note icon={Code2Icon} title="Practice and verification">
           The Run workspace builds language harnesses and uses a browser worker or the trusted
           runner. A process exit is separate from the backend challenge, judge, and verified solve
           proof that persists progress.
         </Note>
-        <Note icon={Workflow} title="Shared boards and studios">
+        <Note icon={WorkflowIcon} title="Shared boards and studios">
           Interview and study boards share Yjs transport, session access, and a mode-aware canvas.
           Articles, Rooms, and Animation Hub are separate creator surfaces with their own publishing
           rules; Video Creatives moved out of Learn to Linear Video.
@@ -714,15 +724,15 @@ function PlatformData() {
       </DocSection>
       <DocSection title="Three different decisions">
         <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={Activity} title="Feature flag">
+          <Note icon={ActivityIcon} title="Feature flag">
             Opens or drains a surface for everyone. Defined in the Learn flag catalog, mirrored to
             Go, stored in PostgreSQL, and changed through Admin Feature Flags.
           </Note>
-          <Note icon={LockKeyhole} title="Entitlement">
+          <Note icon={LockKeyholeIcon} title="Entitlement">
             Decides whether one account can use a paid feature or see gated content. The server’s
             billing and catalog rules are authoritative.
           </Note>
-          <Note icon={GitBranch} title="Experiment">
+          <Note icon={GitBranchIcon} title="Experiment">
             Selects a visitor variant through PostHog. It does not grant access or substitute for a
             release flag.
           </Note>
@@ -747,15 +757,15 @@ function DeliveryOperations() {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-3">
-        <Note icon={Braces} title="Build artifact">
+        <Note icon={BracesIcon} title="Build artifact">
           The Learn build checks TypeScript, generated inputs, runner support, browser output, and
           paid-content boundaries. Animation packages ship inside the Learn bundle.
         </Note>
-        <Note icon={Database} title="Migration and seed">
+        <Note icon={DatabaseIcon} title="Migration and seed">
           The Pad API starts with canonical migrations and controlled seeds. A release changing
           either takes and verifies a database restore point first.
         </Note>
-        <Note icon={CheckCircle2} title="Release evidence">
+        <Note icon={CheckCircle2Icon} title="Release evidence">
           Unit checks are only one part. Build, migration/seed, deployed health, public browser
           smoke, and authenticated persistence are separate release proofs where applicable.
         </Note>
@@ -772,12 +782,12 @@ function DeliveryOperations() {
       </DocSection>
       <DocSection title="Where to start when something fails">
         <div className="grid gap-3 md:grid-cols-2">
-          <Note icon={Server} title="Route or API unavailable">
+          <Note icon={ServerIcon} title="Route or API unavailable">
             Check the service’s health and readiness, then the matching backend handler and
             environment configuration. A model’s unavailable result is expected when no eligible
             artifact exists.
           </Note>
-          <Note icon={Database} title="Data or access mismatch">
+          <Note icon={DatabaseIcon} title="Data or access mismatch">
             Check migration and seed state, published content, the authenticated profile, module
             grant, entitlement, and feature flag before treating the client view as the source of
             truth.
@@ -826,8 +836,8 @@ export function DocsWorkbench() {
   const group = activePage.group === 'Machine learning' ? 'ml' : 'app';
   const chapterPages = DOC_PAGES.filter((page) => page.group === activePage.group);
   const groupTabs: readonly AdminTabOption<'ml' | 'app'>[] = [
-    { id: 'ml', label: 'Machine learning', icon: Sparkles },
-    { id: 'app', label: 'Application', icon: Layers3 },
+    { id: 'ml', label: 'Machine learning', icon: SparklesIcon },
+    { id: 'app', label: 'Application', icon: Layers3Icon },
   ];
   const chapterTabs: readonly AdminTabOption<DocId>[] = chapterPages.map((page) => ({
     id: page.id,
@@ -898,33 +908,35 @@ export function DocsWorkbench() {
   return (
     <div className="admin-workbench-shell bg-bg" data-admin-workbench="docs">
       <ModuleHeader
-        icon={BookOpenText}
+        icon={BookOpenTextIcon}
         title="Docs"
         subtitle="The implementation handbook"
         accent="#38bdf8"
         actions={
           <>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSearchOpen(true)}
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Search
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSourcesOpen(true)}
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              <GitBranchIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Sources
             </button>
             <Link
               to="/admin/ml?tab=models"
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+              <ActivityIcon className="h-3.5 w-3.5" aria-hidden="true" />
               ML Lab
             </Link>
           </>
@@ -939,7 +951,7 @@ export function DocsWorkbench() {
             value={group}
             onValueChange={(next) => jump(next === 'ml' ? 'ml' : 'system')}
           />
-          <ChevronRight
+          <ChevronRightIcon
             className="hidden h-3.5 w-3.5 shrink-0 text-ink3 sm:block"
             aria-hidden="true"
           />
@@ -984,7 +996,7 @@ export function DocsWorkbench() {
                   </p>
                 </div>
                 <div className="docs-hero__mark" aria-hidden="true">
-                  <BookOpenText />
+                  <BookOpenTextIcon />
                 </div>
               </header>
               <div className="mt-6">
@@ -996,11 +1008,12 @@ export function DocsWorkbench() {
               >
                 {previousPage ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => jump(previousPage.id)}
                     className="docs-text-link"
                   >
-                    <ChevronRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+                    <ChevronRightIcon className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
                     {previousPage.title}
                   </button>
                 ) : (
@@ -1008,12 +1021,13 @@ export function DocsWorkbench() {
                 )}
                 {nextPage ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => jump(nextPage.id)}
                     className="docs-text-link"
                   >
                     {nextPage.title}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 ) : null}
               </nav>
@@ -1024,7 +1038,7 @@ export function DocsWorkbench() {
       <Dialog
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        icon={Search}
+        icon={SearchIcon}
         title="Search Docs"
         description="Find a chapter, model, or system component."
         accent="#38bdf8"
@@ -1050,6 +1064,7 @@ export function DocsWorkbench() {
               <div className="space-y-1">
                 {matchingPages.map((page) => (
                   <button
+                    tabIndex={0}
                     key={page.id}
                     type="button"
                     onClick={() => openSearchResult(page.id)}
@@ -1072,6 +1087,7 @@ export function DocsWorkbench() {
               <div className="space-y-1">
                 {matchingModels.map((module) => (
                   <button
+                    tabIndex={0}
                     key={module.id}
                     type="button"
                     onClick={() => openSearchResult('models', { kind: 'model', id: module.id })}
@@ -1092,6 +1108,7 @@ export function DocsWorkbench() {
               <div className="space-y-1">
                 {matchingComponents.map((component) => (
                   <button
+                    tabIndex={0}
                     key={component.id}
                     type="button"
                     onClick={() =>
@@ -1118,7 +1135,7 @@ export function DocsWorkbench() {
       <Dialog
         open={sourcesOpen}
         onClose={() => setSourcesOpen(false)}
-        icon={BookOpenCheck}
+        icon={BookOpenCheckIcon}
         title={activePage.title + ' sources'}
         description="Canonical guides and owning code for this chapter."
         accent="#38bdf8"

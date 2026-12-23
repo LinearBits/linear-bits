@@ -13,7 +13,14 @@
  * hotspot contract, so they survive any display size the painting is shown at.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, Loader2, MapPin, RefreshCw, Save, Trash2 } from 'lucide-react';
+import {
+  CrosshairIcon,
+  Loader2Icon,
+  MapPinIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { mutationErrorMessage } from '@admin/lib/mutationResult';
@@ -441,7 +448,7 @@ export function MemoryRoomDotsDialog({
         open
         onClose={onClose}
         confirmDismiss={dismiss}
-        icon={MapPin}
+        icon={MapPinIcon}
         width="max-w-5xl"
         title={`Place dots — ${roomLabel}`}
         description={`${problemTitle} · ${placedCount} of ${countLabel(facts.length, 'cue')} placed on this plate`}
@@ -450,16 +457,18 @@ export function MemoryRoomDotsDialog({
             {dirty ? <UnsavedPill className="me-auto" /> : null}
             {canDelete && saved ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={dangerCls}
                 disabled={saving || Boolean(reasonIssue)}
                 title={reasonIssue || 'Delete every dot placed on this room'}
                 onClick={() => setPendingClear(true)}
               >
-                <Trash2 className="h-3.5 w-3.5" /> Clear dots
+                <Trash2Icon className="h-3.5 w-3.5" /> Clear dots
               </button>
             ) : null}
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving}
@@ -470,6 +479,7 @@ export function MemoryRoomDotsDialog({
               Close
             </button>
             <button
+              tabIndex={saveDisabled ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saveDisabled}
@@ -477,9 +487,9 @@ export function MemoryRoomDotsDialog({
               onClick={() => void onSave()}
             >
               {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Save className="h-3.5 w-3.5" />
+                <SaveIcon className="h-3.5 w-3.5" />
               )}
               Save dots
             </button>
@@ -497,8 +507,8 @@ export function MemoryRoomDotsDialog({
                 <p role="alert" className="text-xs text-bad">
                   {loadError}
                 </p>
-                <button type="button" className={btnCls} onClick={() => void load()}>
-                  <RefreshCw className="h-3.5 w-3.5" /> Retry
+                <button tabIndex={0} type="button" className={btnCls} onClick={() => void load()}>
+                  <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
                 </button>
               </div>
             ) : null}
@@ -588,6 +598,7 @@ export function MemoryRoomDotsDialog({
                           </span>
                         </span>
                         <button
+                          tabIndex={!canPlace ? -1 : 0}
                           type="button"
                           className={btnCls}
                           disabled={!canPlace}
@@ -596,9 +607,10 @@ export function MemoryRoomDotsDialog({
                             if (spot) setPoint(selectedFactId, spot.x, spot.y);
                           }}
                         >
-                          <Crosshair className="h-3.5 w-3.5" /> Place at derived spot
+                          <CrosshairIcon className="h-3.5 w-3.5" /> Place at derived spot
                         </button>
                         <button
+                          tabIndex={!canPlace || !selectedPlaced ? -1 : 0}
                           type="button"
                           className={btnCls}
                           disabled={!canPlace || !selectedPlaced}
@@ -632,6 +644,7 @@ export function MemoryRoomDotsDialog({
                       const status = point ? `placed at ${formatPoint(point)}` : 'derived';
                       return (
                         <button
+                          tabIndex={0}
                           key={fact.id}
                           type="button"
                           aria-pressed={selected}
@@ -747,8 +760,8 @@ export function MemoryRoomDotsDialog({
                   </p>
                 ) : null}
                 {conflict ? (
-                  <button type="button" className={btnCls} onClick={() => void load()}>
-                    <RefreshCw className="h-3.5 w-3.5" /> Reload placements
+                  <button tabIndex={0} type="button" className={btnCls} onClick={() => void load()}>
+                    <RefreshCwIcon className="h-3.5 w-3.5" /> Reload placements
                   </button>
                 ) : null}
                 {!canEdit ? (

@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type MouseEvent } from 'react';
-import { Atom } from 'lucide-react';
+import { AtomIcon } from 'lucide-react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -166,7 +166,7 @@ export function OrbitAtom({
             dangerouslySetInnerHTML={{ __html: sanitizeSvg(glyph) }}
           />
         ) : (
-          <Atom />
+          <AtomIcon />
         )}
       </span>
 
@@ -258,6 +258,7 @@ export function OrbitAtom({
               ) : (
                 <Tooltip label={meta.hint} side="top">
                   <button
+                    tabIndex={busy ? -1 : 0}
                     type="button"
                     className={cn('orb-atom__key', `orb-tone-${meta.tone}`)}
                     data-shell={meta.key}
@@ -312,6 +313,7 @@ function OrbitElectronFace({
           side="top"
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'orb-atom__electron',

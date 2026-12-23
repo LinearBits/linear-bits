@@ -3,7 +3,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BookOpen, Gauge, Users } from 'lucide-react';
+import { BookOpenIcon, GaugeIcon, UsersIcon } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import {
   adminColumnTemplate,
@@ -17,9 +17,9 @@ import { useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 
 const channels: AdminChannelDef[] = [
-  { kind: 'metrics', label: 'Metrics', icon: Gauge, accent: '#34d399' },
-  { kind: 'users', label: 'Users', icon: Users, accent: '#a78bfa' },
-  { kind: 'ledger', label: 'Ledger', icon: BookOpen, accent: '#60a5fa' },
+  { kind: 'metrics', label: 'Metrics', icon: GaugeIcon, accent: '#34d399' },
+  { kind: 'users', label: 'Users', icon: UsersIcon, accent: '#a78bfa' },
+  { kind: 'ledger', label: 'Ledger', icon: BookOpenIcon, accent: '#60a5fa' },
 ];
 
 // `focus` only rearranges what `overview` shows; `history` adds the ledger.
@@ -49,7 +49,11 @@ const props: AdminConsoleCanvasProps = {
   presets,
   defaultPresetId: 'overview',
   renderPanel: (kind) => <p>{kind} body</p>,
-  barExtra: <button type="button">Refresh now</button>,
+  barExtra: (
+    <button tabIndex={0} type="button">
+      Refresh now
+    </button>
+  ),
 };
 
 function renderCanvas(ui: ReactElement) {
@@ -371,8 +375,15 @@ describe('AdminConsoleCanvas', () => {
           },
         ]}
         channels={[
-          { kind: 'metrics', label: 'Metrics', icon: Gauge, accent: '#34d399' },
-          { kind: 'users', label: 'Users', icon: Users, accent: '#a78bfa', weight: 3, fill: true },
+          { kind: 'metrics', label: 'Metrics', icon: GaugeIcon, accent: '#34d399' },
+          {
+            kind: 'users',
+            label: 'Users',
+            icon: UsersIcon,
+            accent: '#a78bfa',
+            weight: 3,
+            fill: true,
+          },
         ]}
       />,
     );

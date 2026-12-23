@@ -9,14 +9,14 @@
 import { memo, useMemo, useState, type KeyboardEvent } from 'react';
 import { countLabel } from '@/lib/utils/plural';
 import {
-  Binary,
-  Boxes,
-  GitBranch,
-  Network,
-  Plus,
-  RotateCcw,
-  StepForward,
-  Trash2,
+  BinaryIcon,
+  BoxesIcon,
+  GitBranchIcon,
+  NetworkIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  StepForwardIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import {
   AlgoButton,
@@ -43,10 +43,10 @@ import {
 
 type DsMode = 'bst' | 'two-pointers' | 'graph';
 
-const MODES: readonly { value: DsMode; label: string; icon: typeof GitBranch }[] = [
-  { value: 'bst', label: 'BST', icon: GitBranch },
-  { value: 'two-pointers', label: '2-Ptr', icon: Binary },
-  { value: 'graph', label: 'Graph', icon: Network },
+const MODES: readonly { value: DsMode; label: string; icon: typeof GitBranchIcon }[] = [
+  { value: 'bst', label: 'BST', icon: GitBranchIcon },
+  { value: 'two-pointers', label: '2-Ptr', icon: BinaryIcon },
+  { value: 'graph', label: 'Graph', icon: NetworkIcon },
 ];
 
 const DEFAULT_ARRAY = [-4, -1, -1, 0, 1, 2];
@@ -268,23 +268,23 @@ function BstView(props: IdeaNodeBodyProps & { values: number[] }) {
                 focusCard(event.currentTarget);
               }}
             />
-            <AlgoButton icon={Plus} label="Insert value" tone="accent" onClick={insert} />
+            <AlgoButton icon={PlusIcon} label="Insert value" tone="accent" onClick={insert} />
           </form>
         ) : null}
-        <AlgoButton icon={StepForward} disabled={!values.length} onClick={stepInorder}>
+        <AlgoButton icon={StepForwardIcon} disabled={!values.length} onClick={stepInorder}>
           Inorder
         </AlgoButton>
         {canEdit ? (
           <>
             <AlgoButton
-              icon={Trash2}
+              icon={Trash2Icon}
               label="Remove highlighted value"
               tone="bad"
               disabled={activeVal === null}
               onClick={remove}
             />
             <AlgoButton
-              icon={RotateCcw}
+              icon={RotateCcwIcon}
               label="Reset tree"
               onClick={() => {
                 commitJsonMeta(props, 'bstValues', DEFAULT_BST);
@@ -447,7 +447,7 @@ function PointerView(props: IdeaNodeBodyProps & { array: number[]; target: numbe
             <AlgoButton disabled={left >= right} onClick={() => setLeft(left + 1)}>
               L++
             </AlgoButton>
-            <AlgoButton icon={RotateCcw} label="Reset pointers" onClick={reset} />
+            <AlgoButton icon={RotateCcwIcon} label="Reset pointers" onClick={reset} />
             <AlgoButton disabled={right <= left} onClick={() => setRight(right - 1)}>
               R--
             </AlgoButton>
@@ -506,6 +506,7 @@ function GraphView(props: IdeaNodeBodyProps & { labels: string[]; edges: [number
         <div className="idea-ds__nodes" role="group" aria-label="Nodes">
           {labels.map((label, index) => (
             <button
+              tabIndex={0}
               key={label}
               type="button"
               className="idea-ds__node"
@@ -542,6 +543,7 @@ function GraphView(props: IdeaNodeBodyProps & { labels: string[]; edges: [number
                   return (
                     <td key={colLabel}>
                       <button
+                        tabIndex={!canEdit || r === c ? -1 : 0}
                         type="button"
                         className="idea-ds__bit"
                         aria-label={`Edge ${rowLabel}–${colLabel}`}
@@ -679,7 +681,7 @@ function dsVisualizerActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'insert-value',
       label: 'Insert a value',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'edit',
       primary: true,
       // The value is typed in the tree's own field, which a zoomed-out summary doesn't show.
@@ -695,7 +697,7 @@ function dsVisualizerActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'remove-value',
       label: 'Remove highlighted value',
-      icon: Trash2,
+      icon: Trash2Icon,
       group: 'edit',
       disabled: !canEdit || active === null || !values.includes(active),
       run: () => {
@@ -710,7 +712,7 @@ function dsVisualizerActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'reset-tree',
       label: 'Reset tree',
-      icon: RotateCcw,
+      icon: RotateCcwIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -724,7 +726,7 @@ function dsVisualizerActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
 export const DS_VISUALIZER_NODE: IdeaNodeKindModule = {
   kind: 'ds-visualizer',
   label: 'Data structure',
-  icon: Boxes,
+  icon: BoxesIcon,
   size: { width: 340, height: 270 },
   minSize: { width: 260, height: 200 },
   Body: IdeaDsVisualizerCardBody,

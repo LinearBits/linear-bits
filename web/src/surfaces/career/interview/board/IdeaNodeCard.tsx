@@ -1,19 +1,19 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  GripVertical,
-  Link2,
-  Lock,
-  Maximize2,
-  PenLine,
-  Minimize2,
-  Pin,
-  Plus,
-  Star,
-  ThumbsUp,
+  ArrowUpRightIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  GripVerticalIcon,
+  Link2Icon,
+  LockIcon,
+  Maximize2Icon,
+  PenLineIcon,
+  Minimize2Icon,
+  PinIcon,
+  PlusIcon,
+  StarIcon,
+  ThumbsUpIcon,
 } from 'lucide-react';
 import type { BoardDensity } from './ideaBoardAppearance';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -540,7 +540,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
               onQuickAdd(note.id, side);
             }}
           >
-            <Plus size={10} strokeWidth={2.6} aria-hidden />
+            <PlusIcon size={10} strokeWidth={2.6} aria-hidden />
           </button>
         ))
       ) : null}
@@ -632,7 +632,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                   ]);
                 }}
               >
-                <GripVertical size={11} strokeWidth={2.2} aria-hidden />
+                <GripVerticalIcon size={11} strokeWidth={2.2} aria-hidden />
               </span>
             ) : null}
             <IdeaNodeTypeSwitch props={bodyProps} name={name} fallback={module} />
@@ -660,6 +660,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                 />
               ) : (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-node__beat-ts-pill nodrag"
                   data-testid="beat-timestamp-pill"
@@ -709,6 +710,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
             )}
             {isBeatCard && beatCue ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-node__beat-cue-pill nodrag"
                 data-testid="beat-cue-pill"
@@ -735,7 +737,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
               <NodePresenceAvatars peers={peers} nodeId={note.id} className="ml-auto mr-1" />
             ) : null}
             {note.priority ? (
-              <Star
+              <StarIcon
                 size={12}
                 className="idea-node__focus"
                 aria-label="Focus item"
@@ -743,15 +745,21 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
               />
             ) : null}
             {pinned ? (
-              <Pin size={11} className="idea-node__pin" aria-label="Pinned" strokeWidth={2.4} />
+              <PinIcon size={11} className="idea-node__pin" aria-label="Pinned" strokeWidth={2.4} />
             ) : null}
             {locked ? (
-              <Lock size={11} className="idea-node__lock" aria-label="Locked" strokeWidth={2.4} />
+              <LockIcon
+                size={11}
+                className="idea-node__lock"
+                aria-label="Locked"
+                strokeWidth={2.4}
+              />
             ) : null}
             {/* Card tools sit quietly until the card is hovered, focused or picked
                 (an annotated card keeps its annotation mark showing). */}
             <span className="idea-node__head-tools">
               <button
+                tabIndex={0}
                 type="button"
                 className={`idea-node__note-btn nodrag${hasNodeNotes ? ' is-annotated' : ''}${notePopoverOpen ? ' is-open' : ''}`}
                 aria-label={`Annotations for ${name}`}
@@ -780,7 +788,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                     {tagSpec.shortLabel}
                   </span>
                 ) : null}
-                <PenLine size={11} aria-hidden />
+                <PenLineIcon size={11} aria-hidden />
                 {note.kind === 'room' && !mini && !isCollapsed ? (
                   <span className="idea-node__note-btn-label" aria-hidden>
                     Annotate
@@ -794,6 +802,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                 <>
                   {!locked ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className={`idea-node__collapse-btn idea-node__max-btn nodrag${note.meta.maximized === true ? ' is-active' : ''}`}
                       aria-label={
@@ -812,13 +821,14 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                       }}
                     >
                       {note.meta.maximized === true ? (
-                        <Minimize2 size={10} aria-hidden />
+                        <Minimize2Icon size={10} aria-hidden />
                       ) : (
-                        <Maximize2 size={10} aria-hidden />
+                        <Maximize2Icon size={10} aria-hidden />
                       )}
                     </button>
                   ) : null}
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-node__collapse-btn nodrag"
                     aria-label={isCollapsed ? 'Expand card' : 'Collapse card'}
@@ -832,15 +842,16 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                     }}
                   >
                     {isCollapsed ? (
-                      <ChevronRight size={11} aria-hidden />
+                      <ChevronRightIcon size={11} aria-hidden />
                     ) : (
-                      <ChevronDown size={11} aria-hidden />
+                      <ChevronDownIcon size={11} aria-hidden />
                     )}
                   </button>
                 </>
               ) : null}
             </span>
             <button
+              tabIndex={!board.canEdit ? -1 : 0}
               type="button"
               className="idea-node__status"
               data-status={note.status}
@@ -853,7 +864,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                 board.updateNote(note.id, { status: STATUS_NEXT[note.status] });
               }}
             >
-              {note.status === 'done' ? <Check size={9} strokeWidth={3.5} aria-hidden /> : null}
+              {note.status === 'done' ? <CheckIcon size={9} strokeWidth={3.5} aria-hidden /> : null}
             </button>
             {href ? (
               <a
@@ -865,7 +876,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                 title="Open in a new tab"
                 onClick={(event) => event.stopPropagation()}
               >
-                <ArrowUpRight size={13} />
+                <ArrowUpRightIcon size={13} />
               </a>
             ) : null}
           </header>
@@ -950,12 +961,13 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                   className="idea-node__count"
                   title={`${linkCount} ${linkCount === 1 ? 'connection' : 'connections'}`}
                 >
-                  <Link2 size={11} aria-hidden />
+                  <Link2Icon size={11} aria-hidden />
                   {linkCount}
                 </span>
               ) : null}
               {note.votes.length > 0 ? (
                 <button
+                  tabIndex={!board.canEdit || !board.voterId ? -1 : 0}
                   type="button"
                   className="idea-node__count idea-node__vote"
                   aria-label={`${voted ? 'Remove vote from' : 'Vote for'} ${name}`}
@@ -967,7 +979,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
                     board.toggleVote(note.id);
                   }}
                 >
-                  <ThumbsUp size={11} aria-hidden />
+                  <ThumbsUpIcon size={11} aria-hidden />
                   {note.votes.length}
                 </button>
               ) : null}
@@ -994,6 +1006,7 @@ const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
             onPointerDown={(event) => onResize(event, note)}
           />
           <button
+            tabIndex={0}
             type="button"
             className="idea-board__resize-handle nodrag"
             data-testid="card-resize-handle"

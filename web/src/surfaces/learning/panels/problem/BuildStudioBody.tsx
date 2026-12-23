@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Puzzle, Type, type LucideIcon } from 'lucide-react';
+import { KeyboardIcon, PuzzleIcon, TypeIcon, type LucideIcon } from 'lucide-react';
 import { PanelBody as PanelBodyShell } from '@/components/shared/nodeui';
 import type { HeaderDensity, PanelNodeHeaderProps } from '@/core/panelNodeBodyTypes';
 import { cn } from '@/lib/utils/cn';
@@ -105,11 +105,11 @@ function BuildStudioInner({
   const tabs = useMemo<TabDef[]>(() => {
     const list: TabDef[] = [];
     if (available.implement)
-      list.push({ id: 'implement', label: 'Implement', icon: Keyboard, hint: 'From memory' });
+      list.push({ id: 'implement', label: 'Implement', icon: KeyboardIcon, hint: 'From memory' });
     if (available.type)
-      list.push({ id: 'type', label: 'Type-along', icon: Type, hint: 'Guided typing' });
+      list.push({ id: 'type', label: 'Type-along', icon: TypeIcon, hint: 'Guided typing' });
     if (available.rebuild)
-      list.push({ id: 'rebuild', label: 'Rebuild', icon: Puzzle, hint: 'Reassemble pieces' });
+      list.push({ id: 'rebuild', label: 'Rebuild', icon: PuzzleIcon, hint: 'Reassemble pieces' });
     return list;
   }, [available]);
 

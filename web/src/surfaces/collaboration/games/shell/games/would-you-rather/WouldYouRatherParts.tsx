@@ -65,6 +65,7 @@ export function CategoryPicker({
           const on = selected.has(cat);
           return (
             <button
+              tabIndex={0}
               key={cat}
               type="button"
               aria-pressed={on}
@@ -181,6 +182,7 @@ function OptionButton({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       onClick={onClick}

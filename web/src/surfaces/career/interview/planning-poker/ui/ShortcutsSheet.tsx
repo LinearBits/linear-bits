@@ -5,7 +5,7 @@
  */
 import { memo, useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { trapSheetTab } from './pokerFocusTrap';
 import { usePokerStrings } from '../strings';
 
@@ -96,13 +96,14 @@ export const ShortcutsSheet = memo(function ShortcutsSheet({
             {t.poker.shortcutsTitle}
           </span>
           <button
+            tabIndex={0}
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label={t.header.close}
             className="grid h-11 w-11 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </div>
         <ul className="ws-scroll min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5">

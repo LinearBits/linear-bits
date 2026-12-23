@@ -8,17 +8,17 @@
  */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpenText,
-  Clapperboard,
-  Film,
-  Link2,
-  LogIn,
-  Play,
-  RotateCcw,
-  Shuffle,
-  SkipForward,
-  Sparkles,
-  SquareArrowOutUpRight,
+  BookOpenTextIcon,
+  ClapperboardIcon,
+  FilmIcon,
+  Link2Icon,
+  LogInIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  ShuffleIcon,
+  SkipForwardIcon,
+  SparklesIcon,
+  SquareArrowOutUpRightIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
@@ -357,7 +357,7 @@ function AnimationBody(props: IdeaNodeBodyProps) {
     return <p className="idea-anim__status">This problem has no replay yet.</p>;
   }
   if (!access.read) {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-anim__status idea-anim__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -369,7 +369,7 @@ function AnimationBody(props: IdeaNodeBodyProps) {
     // Far out or off the canvas: no sense recording a walk nobody can see.
     return (
       <p className="idea-anim__status">
-        <Film size={12} aria-hidden /> {variant?.variant ?? variant?.title ?? 'Replay'}
+        <FilmIcon size={12} aria-hidden /> {variant?.variant ?? variant?.title ?? 'Replay'}
       </p>
     );
   }
@@ -401,9 +401,9 @@ function AnimationBadge({ note }: IdeaNodeBodyProps) {
           title={access.reason === 'sign-in' ? 'Sign in to open' : 'Part of Pro'}
         >
           {access.reason === 'sign-in' ? (
-            <LogIn size={10} aria-label="Sign in to open" />
+            <LogInIcon size={10} aria-label="Sign in to open" />
           ) : (
-            <Sparkles size={10} aria-label="Pro" />
+            <SparklesIcon size={10} aria-label="Pro" />
           )}
         </span>
       ) : null}
@@ -444,7 +444,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'play',
       label: 'Play or pause replay',
-      icon: Play,
+      icon: PlayIcon,
       group: 'edit',
       primary: true,
       disabled: noStage,
@@ -453,7 +453,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'step',
       label: 'Next step',
-      icon: SkipForward,
+      icon: SkipForwardIcon,
       group: 'edit',
       primary: true,
       disabled: noStage,
@@ -462,7 +462,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'restart',
       label: 'Restart replay',
-      icon: RotateCcw,
+      icon: RotateCcwIcon,
       group: 'edit',
       disabled: noStage,
       run: withPlayer((live) => live.player.reset()),
@@ -470,7 +470,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'next-input',
       label: 'Next example',
-      icon: Shuffle,
+      icon: ShuffleIcon,
       group: 'edit',
       disabled: noStage || (!!known && known.inputs.length < 2),
       run: withPlayer((live) => {
@@ -485,7 +485,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       label: nextVariant
         ? `Switch replay · ${animations.find((entry) => entry.id === nextVariant)?.variant ?? 'next'}`
         : 'Only one replay',
-      icon: Clapperboard,
+      icon: ClapperboardIcon,
       group: 'edit',
       disabled: !nextVariant || !board.canEdit,
       run: () => {
@@ -497,7 +497,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'problem',
       label: problemCard ? 'Show the problem card' : 'Add the problem card',
-      icon: BookOpenText,
+      icon: BookOpenTextIcon,
       group: 'create',
       primary: true,
       disabled: !ref || (!problemCard && !board.canEdit),
@@ -522,14 +522,14 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       {
         id: 'open-replay',
         label: 'Open the full replay',
-        icon: SquareArrowOutUpRight,
+        icon: SquareArrowOutUpRightIcon,
         group: 'app',
         run: () => openInNewTab(href),
       },
       {
         id: 'copy-replay-link',
         label: 'Copy replay link',
-        icon: Link2,
+        icon: Link2Icon,
         group: 'share',
         run: () => {
           void copyTextToClipboard(new URL(href, window.location.origin).toString()).then((ok) =>
@@ -545,7 +545,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
 export const ANIMATION_NODE: IdeaNodeKindModule = {
   kind: 'animation',
   label: 'Animation',
-  icon: Film,
+  icon: FilmIcon,
   size: ANIMATION_CARD_SIZE,
   minSize: { width: 440, height: 480 },
   Body: AnimationBody,

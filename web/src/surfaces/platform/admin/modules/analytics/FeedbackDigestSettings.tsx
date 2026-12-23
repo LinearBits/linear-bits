@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MailOpen } from 'lucide-react';
+import { MailOpenIcon } from 'lucide-react';
 import { z } from 'zod';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
@@ -98,11 +98,11 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
   return (
     <section className="space-y-2 rounded-xl border border-edge bg-panel p-4">
       <div className="flex flex-wrap items-center gap-1">
-        <MailOpen className="h-4 w-4 text-accent" aria-hidden="true" />
+        <MailOpenIcon className="h-4 w-4 text-accent" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-ink">Feedback email digests</h2>
         <InfoButton
           label="About feedback email digests"
-          icon={MailOpen}
+          icon={MailOpenIcon}
           info={{
             title: 'Feedback email digests',
             summary:

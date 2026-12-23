@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangleIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { Notice } from '@linearbits/design/components';
 
@@ -41,7 +41,7 @@ export function SoloFallbackBanner({
         className="solo-fallback-banner shadow-lg"
         media={
           <div className="rounded-lg bg-warnbg p-2 text-warn">
-            <AlertTriangle className="h-4 w-4" aria-hidden />
+            <AlertTriangleIcon className="h-4 w-4" aria-hidden />
           </div>
         }
       />

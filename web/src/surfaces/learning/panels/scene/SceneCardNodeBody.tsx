@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  Building2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Play,
-  RotateCcw,
+  Building2Icon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  MapPinIcon,
+  PlayIcon,
+  RotateCcwIcon,
 } from 'lucide-react';
 import { palaceMemorySceneAssetPath } from '@/lib/memory/palaceMemorySceneAssets';
 import { MEMORY_ROOM_SCENES, type MemoryRoomSceneDef } from '@/lib/memory/memoryRoomScenes';
@@ -194,7 +194,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+                <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
               </div>
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold text-accent capitalize">
                 {sceneDef.folder.replace('-', ' ')}
@@ -220,7 +220,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+              <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
             </div>
           </div>
           <span className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold text-accent capitalize">
@@ -246,6 +246,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           {/* Mode Switcher: Chamber Photo vs Radar Blueprint */}
           <div className="flex items-center rounded-lg border border-edge bg-panel p-0.5 text-2xs font-semibold">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setViewMode('chamber')}
               aria-pressed={viewMode === 'chamber'}
@@ -259,6 +260,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               Chamber
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setViewMode('radar')}
               aria-pressed={viewMode === 'radar'}
@@ -285,6 +287,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           </div>
 
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setIsWalking((w) => !w)}
             aria-pressed={isWalking}
@@ -297,9 +300,9 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
             title="Automated walkthrough across memory loci"
           >
             {isWalking ? (
-              <RotateCcw size={11} className="animate-spin" />
+              <RotateCcwIcon size={11} className="animate-spin" />
             ) : (
-              <Play size={11} fill="currentColor" />
+              <PlayIcon size={11} fill="currentColor" />
             )}
             <span>{isWalking ? 'Walking…' : 'Walk Loci'}</span>
           </button>
@@ -524,7 +527,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               />
             ) : (
               <div className="grid h-full place-items-center text-ink3 text-xs">
-                <Building2 className="mb-2 h-10 w-10 text-accent/50" />
+                <Building2Icon className="mb-2 h-10 w-10 text-accent/50" />
                 <span>Memory Chamber Visualization</span>
               </div>
             )}
@@ -548,6 +551,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           const isActive = idx === activeLocusIndex;
           return (
             <button
+              tabIndex={0}
               key={locus.id}
               type="button"
               onClick={() => {
@@ -590,6 +594,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           const isActive = idx === activeLocusIndex;
           return (
             <button
+              tabIndex={0}
               key={l.id}
               type="button"
               onClick={() => {
@@ -617,7 +622,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-              <MapPin size={12} />
+              <MapPinIcon size={12} />
             </div>
             <span className="font-bold text-ink">
               Locus {activeLocus.id}: {activeLocus.label}
@@ -625,6 +630,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           </div>
           <div className="flex items-center gap-1 text-ink3">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setIsWalking(false);
@@ -633,12 +639,13 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               className="rounded-md p-1 hover:bg-panel hover:text-ink transition border border-transparent hover:border-edge"
               aria-label="Previous locus"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeftIcon size={14} />
             </button>
             <span className="font-mono text-2xs px-1 font-semibold text-ink">
               {activeLocusIndex + 1}/{DEFAULT_LOCI.length}
             </span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setIsWalking(false);
@@ -647,7 +654,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               className="rounded-md p-1 hover:bg-panel hover:text-ink transition border border-transparent hover:border-edge"
               aria-label="Next locus"
             >
-              <ChevronRight size={14} />
+              <ChevronRightIcon size={14} />
             </button>
           </div>
         </div>

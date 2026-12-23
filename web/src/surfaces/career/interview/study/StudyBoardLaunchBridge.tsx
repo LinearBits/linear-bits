@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2, RotateCcw } from 'lucide-react';
+import { ArrowRightIcon, Loader2Icon, RotateCcwIcon } from 'lucide-react';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import {
   STUDY_BOARD_SIGN_IN_LABEL,
@@ -126,7 +126,7 @@ export function StudyBoardLaunchBridge() {
 
   if (!title) return null;
   const dismissButton = (
-    <button type="button" onClick={dismiss}>
+    <button tabIndex={0} type="button" onClick={dismiss}>
       Dismiss
     </button>
   );
@@ -139,27 +139,32 @@ export function StudyBoardLaunchBridge() {
         {error ? (
           retryable ? (
             <>
-              <button type="button" onClick={() => void start(title)} disabled={loading}>
-                <RotateCcw size={15} /> Try again <ArrowRight size={15} />
+              <button
+                tabIndex={loading ? -1 : 0}
+                type="button"
+                onClick={() => void start(title)}
+                disabled={loading}
+              >
+                <RotateCcwIcon size={15} /> Try again <ArrowRightIcon size={15} />
               </button>
               {dismissButton}
             </>
           ) : (
             <>
               {signInRequired ? (
-                <button type="button" onClick={openGoLiveSignIn}>
-                  {STUDY_BOARD_SIGN_IN_LABEL} <ArrowRight size={15} />
+                <button tabIndex={0} type="button" onClick={openGoLiveSignIn}>
+                  {STUDY_BOARD_SIGN_IN_LABEL} <ArrowRightIcon size={15} />
                 </button>
               ) : limitReached && canUpgrade ? (
-                <button type="button" onClick={() => promptUpgrade(error)}>
-                  Upgrade to {planName} <ArrowRight size={15} />
+                <button tabIndex={0} type="button" onClick={() => promptUpgrade(error)}>
+                  Upgrade to {planName} <ArrowRightIcon size={15} />
                 </button>
               ) : null}
               {dismissButton}
             </>
           )
         ) : (
-          <Loader2 size={18} className="animate-spin" aria-hidden />
+          <Loader2Icon size={18} className="animate-spin" aria-hidden />
         )}
       </div>
     </div>

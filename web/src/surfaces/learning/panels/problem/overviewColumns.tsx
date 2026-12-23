@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { VizPanelBody } from '../visualize/VizPanelBody';
@@ -40,12 +40,13 @@ export function ProblemStatementColumn({
               className="absolute right-[var(--gap)] top-[var(--gap)] z-10"
             >
               <button
+                tabIndex={0}
                 type="button"
                 onClick={collapse.onCollapse}
                 aria-label="Collapse problem statement (\)"
                 className="problem-collapse-btn grid h-[var(--row)] w-[var(--row)] place-items-center rounded-md border border-edge bg-panel2 text-ink3 transition-colors hover:border-accent/40 hover:bg-panel2 hover:text-ink"
               >
-                <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
+                <ChevronDownIcon className="h-3.5 w-3.5 -rotate-90" />
               </button>
             </Tooltip>
           )}

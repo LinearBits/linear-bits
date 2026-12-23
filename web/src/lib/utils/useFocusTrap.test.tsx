@@ -28,13 +28,15 @@ function NestedModals() {
 
   return (
     <div ref={parentRef} role="dialog" aria-modal="true" aria-label="Parent">
-      <button type="button" onClick={() => setChildOpen(true)}>
+      <button tabIndex={0} type="button" onClick={() => setChildOpen(true)}>
         Open child
       </button>
-      <button type="button">Parent other</button>
+      <button tabIndex={0} type="button">
+        Parent other
+      </button>
       {childOpen ? (
         <div ref={childRef} role="dialog" aria-modal="true" aria-label="Child">
-          <button type="button" className="child-close">
+          <button tabIndex={0} type="button" className="child-close">
             Close child
           </button>
         </div>
@@ -50,7 +52,9 @@ function WrappedModal() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Wrapped parent">
       <div ref={panelRef}>
-        <button type="button">Close wrapped parent</button>
+        <button tabIndex={0} type="button">
+          Close wrapped parent
+        </button>
       </div>
     </div>
   );
@@ -64,14 +68,20 @@ function HiddenControlsModal() {
 
   return (
     <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Visible controls">
-      <button type="button" className="hidden-action" style={{ display: 'none' }}>
+      <button tabIndex={0} type="button" className="hidden-action" style={{ display: 'none' }}>
         Hidden action
       </button>
       <div ref={inertRef}>
-        <button type="button">Inert action</button>
+        <button tabIndex={0} type="button">
+          Inert action
+        </button>
       </div>
-      <button type="button">Visible first</button>
-      <button type="button">Visible last</button>
+      <button tabIndex={0} type="button">
+        Visible first
+      </button>
+      <button tabIndex={0} type="button">
+        Visible last
+      </button>
     </div>
   );
 }
@@ -85,7 +95,7 @@ function InitialChildModal() {
 
   return (
     <div ref={childRef} role="dialog" aria-modal="true" aria-label="Initial child">
-      <button type="button" className="initial-child-close">
+      <button tabIndex={0} type="button" className="initial-child-close">
         Close initial child
       </button>
     </div>
@@ -101,7 +111,7 @@ function InitiallyNestedModals() {
 
   return (
     <div ref={parentRef} role="dialog" aria-modal="true" aria-label="Initial parent">
-      <button type="button" className="initial-parent-close">
+      <button tabIndex={0} type="button" className="initial-parent-close">
         Close initial parent
       </button>
       <InitialChildModal />
@@ -126,16 +136,22 @@ function DialogWithPortaledPopover() {
   return (
     <>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Room">
-        <button type="button" onClick={() => setPopoverOpen(true)}>
+        <button tabIndex={0} type="button" onClick={() => setPopoverOpen(true)}>
           Open card
         </button>
-        <button type="button">Room other</button>
+        <button tabIndex={0} type="button">
+          Room other
+        </button>
       </div>
       {popoverOpen ? (
         <div ref={popoverRef} role="dialog" aria-modal="true" aria-label="Card">
           <p>Plain text</p>
-          <button type="button">Card first</button>
-          <button type="button">Card last</button>
+          <button tabIndex={0} type="button">
+            Card first
+          </button>
+          <button tabIndex={0} type="button">
+            Card last
+          </button>
         </div>
       ) : null}
     </>
@@ -153,6 +169,7 @@ function DialogWithAnchoredMenu() {
   return (
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Settings">
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-haspopup="menu"
@@ -165,7 +182,7 @@ function DialogWithAnchoredMenu() {
       {menuOpen
         ? createPortal(
             <div ref={panelRef} id="options-menu" role="menu" aria-label="Options menu">
-              <button type="button" role="menuitem">
+              <button tabIndex={0} type="button" role="menuitem">
                 Rename
               </button>
             </div>,
@@ -192,14 +209,20 @@ function DialogWithStaleTrigger({
   return (
     <>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Stale">
-        <button type="button" aria-haspopup="menu" aria-expanded="true" aria-controls={controls}>
+        <button
+          tabIndex={0}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="true"
+          aria-controls={controls}
+        >
           More
         </button>
       </div>
       {popup === 'hidden'
         ? createPortal(
             <div id="stale-menu" role="menu" aria-label="Stale menu" hidden>
-              <button type="button" role="menuitem">
+              <button tabIndex={0} type="button" role="menuitem">
                 Hidden item
               </button>
             </div>,
@@ -209,7 +232,7 @@ function DialogWithStaleTrigger({
       {popup === 'unnamed-menu'
         ? createPortal(
             <div role="menu" aria-label="Unnamed menu">
-              <button type="button" role="menuitem">
+              <button tabIndex={0} type="button" role="menuitem">
                 Unnamed item
               </button>
             </div>,
@@ -231,6 +254,7 @@ function DialogWithUnnamedAnchoredMenu() {
   return (
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Settings">
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-haspopup="menu"
@@ -242,7 +266,7 @@ function DialogWithUnnamedAnchoredMenu() {
       {menuOpen && pos
         ? createPortal(
             <div ref={panelRef} role="menu" aria-label="Options menu">
-              <button type="button" role="menuitem">
+              <button tabIndex={0} type="button" role="menuitem">
                 Rename
               </button>
             </div>,

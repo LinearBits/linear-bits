@@ -63,6 +63,7 @@ export function RunActivationFollowupBanner({
           title={activationFollowup.nextTitle}
         />
         <button
+          tabIndex={0}
           type="button"
           className="rounded-lg bg-accent px-2.5 py-1.5 font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           onClick={() => {

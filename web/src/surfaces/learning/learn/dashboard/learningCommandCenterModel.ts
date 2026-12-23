@@ -1,4 +1,4 @@
-import { CalendarDays, History, RotateCcw, Rocket, Wrench } from 'lucide-react';
+import { CalendarDaysIcon, HistoryIcon, RotateCcwIcon, RocketIcon, WrenchIcon } from 'lucide-react';
 import type { LearningRecommendation } from '@linearbits/shared/api/learningContracts';
 import type { Catalog } from '@/content/catalog';
 import { isMicroCodingCourseId } from '@/content/microCodingCourses';
@@ -10,10 +10,10 @@ import type { RunQueueLeg, RunQueueStep } from './DashboardRunQueue';
 import type { LearningInsights, LearningMission, TopicJourney } from './learningInsights';
 import { countLabel } from '@/lib/utils/plural';
 
-const MISSION_TYPE_ICON: Record<LearningMission['id'], typeof RotateCcw> = {
-  review: RotateCcw,
-  repair: Wrench,
-  advance: Rocket,
+const MISSION_TYPE_ICON: Record<LearningMission['id'], typeof RotateCcwIcon> = {
+  review: RotateCcwIcon,
+  repair: WrenchIcon,
+  advance: RocketIcon,
 };
 
 interface CourseJourney {
@@ -220,7 +220,7 @@ export function buildRunQueueSteps(input: RunQueueInput): RunQueueStep[] {
     steps.push({
       id: 'resume',
       itemId: lastItem.id,
-      icon: History,
+      icon: HistoryIcon,
       eyebrow: 'Resume',
       ...guideProps(lastItem.id),
       title: lastItem.title,
@@ -233,7 +233,7 @@ export function buildRunQueueSteps(input: RunQueueInput): RunQueueStep[] {
   steps.push({
     id: 'daily',
     ...(shownDaily ? { itemId: shownDaily.id } : {}),
-    icon: CalendarDays,
+    icon: CalendarDaysIcon,
     eyebrow: 'Daily challenge',
     ...guideProps(daily.itemId),
     title: shownDaily?.title ?? 'No challenge available yet',

@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import type { SampleInput } from '@/core/types';
 import { cn } from '@/lib/utils/cn';
 import './animation-input-select.css';
@@ -65,7 +65,7 @@ export function AnimationInputSelect({
           </option>
         ))}
       </select>
-      <ChevronDown className="anim-input-select__chevron" aria-hidden />
+      <ChevronDownIcon className="anim-input-select__chevron" aria-hidden />
     </span>
   );
 }

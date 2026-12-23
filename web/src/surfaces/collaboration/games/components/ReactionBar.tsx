@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { SmilePlus } from 'lucide-react';
+import { SmilePlusIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../lib/utils/cn';
 import { usePopoverDismiss } from '../lib/hooks/usePopoverDismiss';
@@ -30,6 +30,7 @@ export function ReactionPicker({ onPick, label, reactions = CHAT_REACTIONS }: Re
       onMouseLeave={() => setOpen(false)}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cn(
@@ -44,7 +45,7 @@ export function ReactionPicker({ onPick, label, reactions = CHAT_REACTIONS }: Re
         aria-expanded={open}
         aria-haspopup="true"
       >
-        <SmilePlus aria-hidden="true" className="h-4 w-4" />
+        <SmilePlusIcon aria-hidden="true" className="h-4 w-4" />
       </button>
 
       {open ? (
@@ -60,6 +61,7 @@ export function ReactionPicker({ onPick, label, reactions = CHAT_REACTIONS }: Re
           <div className="reaction-picker__grid grid grid-cols-6 gap-px">
             {reactions.map((emoji) => (
               <button
+                tabIndex={0}
                 key={emoji}
                 type="button"
                 role="menuitem"

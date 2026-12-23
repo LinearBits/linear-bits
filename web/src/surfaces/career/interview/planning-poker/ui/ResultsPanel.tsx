@@ -5,15 +5,15 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  Clock,
-  PartyPopper,
-  Pause,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  SkipForward,
-  Sparkles,
-  Users,
+  ClockIcon,
+  PartyPopperIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  ShieldCheckIcon,
+  SkipForwardIcon,
+  SparklesIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
@@ -105,7 +105,7 @@ export function ResultsPanel({
       >
         {stats.consensus ? (
           <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-100">
-            <PartyPopper className="h-5 w-5" />
+            <PartyPopperIcon className="h-5 w-5" />
             <span className="text-base font-black">{t.poker.consensus}</span>
           </div>
         ) : (
@@ -179,7 +179,7 @@ export function ResultsPanel({
         <div className="flex flex-col gap-2 rounded-2xl border border-amber-300/40 bg-amber-50/85 p-3 shadow-sm dark:border-amber-300/20 dark:bg-amber-500/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.14em] text-amber-800 dark:text-amber-200">
-              <Clock className="h-3.5 w-3.5" />
+              <ClockIcon className="h-3.5 w-3.5" />
               Outlier Debate
             </div>
             <div className="flex items-center gap-1">
@@ -187,6 +187,7 @@ export function ResultsPanel({
                 {debateSeconds}s
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   if (!debateActive && debateSeconds <= 0) setDebateSeconds(60);
@@ -196,12 +197,13 @@ export function ResultsPanel({
                 title={debateActive ? 'Pause timer' : 'Start 60s debate timer'}
               >
                 {debateActive ? (
-                  <Pause className="h-3.5 w-3.5" />
+                  <PauseIcon className="h-3.5 w-3.5" />
                 ) : (
-                  <Play className="h-3.5 w-3.5" />
+                  <PlayIcon className="h-3.5 w-3.5" />
                 )}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setDebateActive(false);
@@ -210,7 +212,7 @@ export function ResultsPanel({
                 className="rounded-lg p-1 text-amber-800 transition hover:bg-amber-200/50 dark:text-amber-200 dark:hover:bg-amber-400/20"
                 title="Reset timer"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcwIcon className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -231,7 +233,7 @@ export function ResultsPanel({
               <TouchButton
                 size="md"
                 variant="accentSoft"
-                icon={<Users className="h-3.5 w-3.5" />}
+                icon={<UsersIcon className="h-3.5 w-3.5" />}
                 onClick={() =>
                   onRevoteOutliers([...outlierDebate.lowVoters, ...outlierDebate.highVoters])
                 }
@@ -297,7 +299,7 @@ export function ResultsPanel({
         {stats.confidenceSummary ? (
           <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[length:var(--fs-2xs)] font-bold text-slate-500 dark:border-white/10 dark:text-slate-400">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheckIcon className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
               Confidence Rollup
             </span>
             <div className="flex items-center gap-2">
@@ -320,7 +322,7 @@ export function ResultsPanel({
         <div className="flex flex-col gap-2 rounded-2xl border border-cyan-300/35 bg-cyan-50/70 p-3 dark:border-cyan-300/20 dark:bg-cyan-300/10">
           <div className="flex items-center justify-between text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.16em] text-cyan-800 dark:text-cyan-100">
             <span className="flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
+              <SparklesIcon className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
               {t.poker.suggested}
             </span>
             {recommended ? (
@@ -345,7 +347,7 @@ export function ResultsPanel({
             <TouchButton
               size="md"
               variant="primary"
-              icon={<SkipForward className="h-4 w-4 rtl:rotate-180" />}
+              icon={<SkipForwardIcon className="h-4 w-4 rtl:rotate-180" />}
               className="w-full"
               onClick={() => onAcceptAndNext(recommended, nextStoryId)}
             >

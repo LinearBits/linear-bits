@@ -1,26 +1,32 @@
-import { Flag, GitCompare, History, Send, ShieldAlert } from 'lucide-react';
+import { FlagIcon, GitCompareIcon, HistoryIcon, SendIcon, ShieldAlertIcon } from 'lucide-react';
 import type { AdminChannelDef, AdminLayoutPreset } from '@admin/shell/console';
 
 export const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'switchboard',
     label: 'Switchboard',
-    icon: Flag,
+    icon: FlagIcon,
     accent: '#22d3ee',
     weight: 1.2,
     fill: true,
   },
-  { kind: 'staged', label: 'Staged changes', icon: Send, accent: '#fbbf24', weight: 1 },
-  { kind: 'overview', label: 'Fleet status', icon: ShieldAlert, accent: '#34d399', weight: 0.7 },
+  { kind: 'staged', label: 'Staged changes', icon: SendIcon, accent: '#fbbf24', weight: 1 },
+  {
+    kind: 'overview',
+    label: 'Fleet status',
+    icon: ShieldAlertIcon,
+    accent: '#34d399',
+    weight: 0.7,
+  },
   {
     kind: 'history',
     label: 'Change history',
-    icon: History,
+    icon: HistoryIcon,
     accent: '#a78bfa',
     weight: 1,
     fill: true,
   },
-  { kind: 'drift', label: 'Registry drift', icon: GitCompare, accent: '#fb7185', weight: 0.6 },
+  { kind: 'drift', label: 'Registry drift', icon: GitCompareIcon, accent: '#fb7185', weight: 0.6 },
 ];
 
 const FLAGS_NOTE =

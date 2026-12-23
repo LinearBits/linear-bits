@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { AlarmClock, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
+import { AlarmClockIcon, ArrowRightIcon, ChevronDownIcon, Loader2Icon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { studioChrome } from '@/shell/studioChrome';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -139,23 +139,24 @@ export function PlanStudyTools({
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden="true" />
+          <ChevronDownIcon aria-hidden="true" />
         </div>
         {pending ? (
           <p className="plan-study-tools__status" role="status">
-            <Loader2 className="animate-spin" aria-hidden="true" /> Loading your study tools…
+            <Loader2Icon className="animate-spin" aria-hidden="true" /> Loading your study tools…
           </p>
         ) : current?.error ? (
           <div className="plan-study-tools__status" role="alert">
             <span>This plan could not be loaded.</span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setLoaded(null);
                 setRetry((value) => value + 1);
               }}
             >
-              Try again <ArrowRight aria-hidden="true" />
+              Try again <ArrowRightIcon aria-hidden="true" />
             </button>
           </div>
         ) : !selectedId ? (
@@ -168,7 +169,7 @@ export function PlanStudyTools({
       <div className="plan-study-tools__cards">
         <article className="plan-study-tools__card plan-study-tools__card--assessment">
           <span className="plan-study-tools__icon" aria-hidden="true">
-            <AlarmClock />
+            <AlarmClockIcon />
           </span>
           <span className={studioChrome.metaLabel}>Under pressure</span>
           <h3>Timed assessment</h3>

@@ -1,18 +1,18 @@
 /** Retro board — everyone adds cards, dot-votes, then the room discusses and logs actions. */
 import { useEffect, useRef, useState } from 'react';
 import {
-  Check,
-  ClipboardCopy,
-  Download,
-  Eye,
-  EyeOff,
-  LayoutGrid,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Trash2,
-  Vote,
-  X,
+  CheckIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LayoutGridIcon,
+  MessageSquareIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  VoteIcon,
+  XIcon,
 } from 'lucide-react';
 import { downloadText, newId } from '../shared';
 import { useToolkitTool } from '../toolkitStore';
@@ -35,10 +35,10 @@ import {
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 
-const PHASES: { id: RetroPhase; label: string; icon: typeof Pencil }[] = [
-  { id: 'write', label: 'Write', icon: Pencil },
-  { id: 'vote', label: 'Vote', icon: Vote },
-  { id: 'discuss', label: 'Discuss', icon: MessageSquare },
+const PHASES: { id: RetroPhase; label: string; icon: typeof PencilIcon }[] = [
+  { id: 'write', label: 'Write', icon: PencilIcon },
+  { id: 'vote', label: 'Vote', icon: VoteIcon },
+  { id: 'discuss', label: 'Discuss', icon: MessageSquareIcon },
 ];
 
 const MAX_CARD_LEN = 280;
@@ -93,7 +93,7 @@ function CardComposer({ column, onAdd }: { column: RetroColumn; onAdd: (text: st
         disabled={!draft.trim() || isOverLimit}
         onClick={submit}
       >
-        <Plus size={15} />
+        <PlusIcon size={15} />
       </Btn>
     </div>
   );
@@ -159,7 +159,7 @@ function Card({
                 setEditing(false);
               }}
             >
-              <Check size={13} />
+              <CheckIcon size={13} />
             </Btn>
             <Btn
               size="sm"
@@ -167,7 +167,7 @@ function Card({
               aria-label="Cancel edit"
               onClick={() => setEditing(false)}
             >
-              <X size={13} />
+              <XIcon size={13} />
             </Btn>
           </span>
         </div>
@@ -182,6 +182,7 @@ function Card({
         <span>{mine ? 'You' : card.authorName}</span>
         {canVote || votes > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'tk-vote-btn transition-all active:scale-95',
@@ -209,7 +210,7 @@ function Card({
                 : undefined
             }
           >
-            <Vote size={12} aria-hidden /> {votes}
+            <VoteIcon size={12} aria-hidden /> {votes}
             {myVotes > 0 ? <span aria-hidden> · you {myVotes}</span> : null}
           </button>
         ) : null}
@@ -243,7 +244,7 @@ function Card({
                 setEditing(true);
               }}
             >
-              <Pencil size={12} />
+              <PencilIcon size={12} />
             </Btn>
             <ToBoardButton
               label={`Add to the board: ${card.text}`}
@@ -263,7 +264,7 @@ function Card({
               aria-label="Remove card"
               onClick={onRemove}
             >
-              <Trash2 size={12} />
+              <Trash2Icon size={12} />
             </Btn>
           </span>
         ) : null}
@@ -315,7 +316,7 @@ function ActionComposer({
         ))}
       </select>
       <Btn variant="primary" disabled={!draft.trim()} onClick={add}>
-        <Plus size={14} /> Add
+        <PlusIcon size={14} /> Add
       </Btn>
     </div>
   );
@@ -373,7 +374,7 @@ export function RetroBoard() {
   return (
     <div className="tk-tool" role="region" aria-label="Retro board">
       <ToolHeader
-        icon={LayoutGrid}
+        icon={LayoutGridIcon}
         badge="Retro board"
         title={
           titleDraft !== null ? (
@@ -404,11 +405,12 @@ export function RetroBoard() {
               <>
                 {' '}
                 <button
+                  tabIndex={0}
                   type="button"
                   className="tk-btn is-ghost is-sm"
                   onClick={() => setTitleDraft(state.title)}
                 >
-                  <Pencil size={11} /> Rename
+                  <PencilIcon size={11} /> Rename
                 </button>
               </>
             ) : null}
@@ -417,7 +419,7 @@ export function RetroBoard() {
         actions={
           <>
             <Btn disabled={maskOthers} onClick={() => void exportMarkdown()}>
-              {copied ? <Check size={14} /> : <ClipboardCopy size={14} />}{' '}
+              {copied ? <CheckIcon size={14} /> : <ClipboardCopyIcon size={14} />}{' '}
               {copied ? 'Copied' : 'Copy markdown'}
             </Btn>
             <Btn
@@ -426,7 +428,7 @@ export function RetroBoard() {
               disabled={maskOthers}
               onClick={() => downloadText('retro.md', retroToMarkdown(state))}
             >
-              <Download size={14} />
+              <DownloadIcon size={14} />
             </Btn>
             {room.isHost ? (
               <ConfirmBtn
@@ -434,7 +436,7 @@ export function RetroBoard() {
                 confirmLabel="Clear every card?"
                 onConfirm={() => dispatch({ type: 'clearBoard' })}
               >
-                <Trash2 size={14} /> Clear board
+                <Trash2Icon size={14} /> Clear board
               </ConfirmBtn>
             ) : null}
           </>
@@ -470,7 +472,7 @@ export function RetroBoard() {
                 title="Blind writing hides other people's cards until voting starts"
                 onClick={() => dispatch({ type: 'setBlind', blind: !state.blind })}
               >
-                {state.blind ? <EyeOff size={13} /> : <Eye size={13} />}{' '}
+                {state.blind ? <EyeOffIcon size={13} /> : <EyeIcon size={13} />}{' '}
                 {state.blind ? 'Blind writing on' : 'Blind writing off'}
               </Btn>
               <label className="tk-row" style={{ gap: 4, fontSize: 12 }}>
@@ -494,6 +496,7 @@ export function RetroBoard() {
               const Icon = phase.icon;
               return (
                 <button
+                  tabIndex={!room.isHost ? -1 : 0}
                   key={phase.id}
                   type="button"
                   role="tab"
@@ -512,7 +515,7 @@ export function RetroBoard() {
 
       {canVote ? (
         <p className="tk-note" role="status">
-          <Vote size={13} aria-hidden /> Voting — you have {votesLeft} of {state.votesPerPerson}{' '}
+          <VoteIcon size={13} aria-hidden /> Voting — you have {votesLeft} of {state.votesPerPerson}{' '}
           votes left
           <span className="tk-dots" aria-hidden>
             {Array.from({ length: state.votesPerPerson }, (_, i) => (
@@ -643,7 +646,7 @@ export function RetroBoard() {
                       aria-label="Remove action item"
                       onClick={() => dispatch({ type: 'removeAction', id: item.id })}
                     >
-                      <Trash2 size={12} />
+                      <Trash2Icon size={12} />
                     </Btn>
                   </span>
                 ) : null}

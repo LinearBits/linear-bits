@@ -1,5 +1,5 @@
 import { consoleChrome } from '@admin/shell/console';
-import { History, Undo2 } from 'lucide-react';
+import { HistoryIcon, Undo2Icon } from 'lucide-react';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
 import { cn } from '@admin/lib/cn';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
@@ -110,7 +110,7 @@ export function ItemRevisionHistoryPanel({
   return (
     <section className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3">
       <div className="flex items-center gap-2">
-        <History className="h-4 w-4 text-accent" />
+        <HistoryIcon className="h-4 w-4 text-accent" />
         <h3 className="text-sm font-semibold text-ink">Version history</h3>
         <span className="ms-auto text-[10px] text-ink3">
           Current v{itemDraft.contentVersion || '1'}
@@ -176,6 +176,7 @@ export function ItemRevisionHistoryPanel({
                 )}
                 {canEditContent ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={btnCls}
                     onClick={() =>
@@ -189,7 +190,7 @@ export function ItemRevisionHistoryPanel({
                       })
                     }
                   >
-                    <Undo2 className="h-3 w-3" /> Load this version into the editor
+                    <Undo2Icon className="h-3 w-3" /> Load this version into the editor
                   </button>
                 ) : null}
               </div>

@@ -8,14 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  AtSign,
-  Check,
-  CornerDownLeft,
-  Crosshair,
-  MessageSquare,
-  RotateCcw,
-  Trash2,
-  X,
+  AtSignIcon,
+  CheckIcon,
+  CornerDownLeftIcon,
+  CrosshairIcon,
+  MessageSquareIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { escapeRegExp } from '@/lib/utils/escapeRegExp';
 import { isImeComposing } from '@/lib/utils/keyboard';
@@ -164,6 +164,7 @@ function CommentComposer({
           {suggestions.map((entry, index) => (
             <li key={entry.id} role="option" aria-selected={index === pick}>
               <button
+                tabIndex={0}
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => insert(entry.name)}
@@ -181,10 +182,10 @@ function CommentComposer({
       ) : null}
       <div className="idea-collab__composer-row">
         <span className="idea-collab__hint">
-          <AtSign size={11} aria-hidden /> to mention · Enter to send
+          <AtSignIcon size={11} aria-hidden /> to mention · Enter to send
         </span>
-        <button type="button" className="idea-collab__btn is-primary" onClick={submit}>
-          <CornerDownLeft size={12} aria-hidden /> {submitLabel}
+        <button tabIndex={0} type="button" className="idea-collab__btn is-primary" onClick={submit}>
+          <CornerDownLeftIcon size={12} aria-hidden /> {submitLabel}
         </button>
       </div>
     </div>
@@ -257,25 +258,27 @@ function ThreadView({
   return (
     <article className="idea-collab__thread" data-resolved={thread.resolved || undefined}>
       {title !== null ? (
-        <button type="button" className="idea-collab__thread-card" onClick={onReveal}>
-          <Crosshair size={11} aria-hidden /> {title}
+        <button tabIndex={0} type="button" className="idea-collab__thread-card" onClick={onReveal}>
+          <CrosshairIcon size={11} aria-hidden /> {title}
         </button>
       ) : null}
       <CommentLine comment={thread} roster={roster}>
         <span className="idea-collab__thread-tools">
           {canWrite ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-collab__icon-btn"
               aria-label={thread.resolved ? 'Reopen thread' : 'Resolve thread'}
               title={thread.resolved ? 'Reopen' : 'Resolve'}
               onClick={() => onResolve(!thread.resolved)}
             >
-              {thread.resolved ? <RotateCcw size={13} /> : <Check size={13} />}
+              {thread.resolved ? <RotateCcwIcon size={13} /> : <CheckIcon size={13} />}
             </button>
           ) : null}
           {canDelete ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-collab__icon-btn"
               aria-label={
@@ -287,7 +290,7 @@ function ThreadView({
               data-armed={deleteArmed || undefined}
               onClick={requestDelete}
             >
-              <Trash2 size={13} />
+              <Trash2Icon size={13} />
             </button>
           ) : null}
         </span>
@@ -313,7 +316,12 @@ function ThreadView({
             }}
           />
         ) : (
-          <button type="button" className="idea-collab__btn" onClick={() => setReplying(true)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="idea-collab__btn"
+            onClick={() => setReplying(true)}
+          >
             Reply
           </button>
         )
@@ -360,26 +368,37 @@ export const CommentsPanel = memo(function CommentsPanel({
   return (
     <section className="idea-collab idea-collab__panel" aria-label="Comments">
       <header className="idea-collab__panel-head">
-        <MessageSquare size={14} aria-hidden />
+        <MessageSquareIcon size={14} aria-hidden />
         <h3>{noteId ? `Comments · ${titleOf(noteId)}` : 'All comments'}</h3>
         <button
+          tabIndex={0}
           type="button"
           className="idea-collab__icon-btn"
           aria-label="Close comments"
           onClick={onClose}
         >
-          <X size={14} />
+          <XIcon size={14} />
         </button>
       </header>
       <div className="idea-collab__tabs" role="group" aria-label="Show">
-        <button type="button" aria-pressed={!showResolved} onClick={() => setShowResolved(false)}>
+        <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={!showResolved}
+          onClick={() => setShowResolved(false)}
+        >
           Open {scoped.length - resolvedCount}
         </button>
-        <button type="button" aria-pressed={showResolved} onClick={() => setShowResolved(true)}>
+        <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={showResolved}
+          onClick={() => setShowResolved(true)}
+        >
           Resolved {resolvedCount}
         </button>
         {noteId ? (
-          <button type="button" className="idea-collab__link" onClick={onShowAll}>
+          <button tabIndex={0} type="button" className="idea-collab__link" onClick={onShowAll}>
             All cards
           </button>
         ) : null}

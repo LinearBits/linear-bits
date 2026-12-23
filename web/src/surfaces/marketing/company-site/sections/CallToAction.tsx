@@ -1,4 +1,12 @@
-import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail, Video } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  ChevronDownIcon,
+  ClapperboardIcon,
+  CpuIcon,
+  MailIcon,
+  VideoIcon,
+} from 'lucide-react';
 import { HOME_FAQ } from '@/lib/seo/faq';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -23,19 +31,19 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <LandingLink href="/learn" className="lb-btn lb-btn--primary lb-btn--sm">
-                <BookOpen className="size-3.5" aria-hidden="true" />
+                <BookOpenIcon className="size-3.5" aria-hidden="true" />
                 My Learning
               </LandingLink>
               <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost lb-btn--sm">
                 Courses
               </LandingLink>
               <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--ghost lb-btn--sm">
-                <Clapperboard className="size-3.5" aria-hidden="true" />
+                <ClapperboardIcon className="size-3.5" aria-hidden="true" />
                 Animation Hub
               </LandingLink>
               {viewer.canOpenTech && (
                 <LandingLink href="/learn/tech" className="lb-btn lb-btn--ghost lb-btn--sm">
-                  <Cpu className="size-3.5" aria-hidden="true" />
+                  <CpuIcon className="size-3.5" aria-hidden="true" />
                   Tech Prep
                 </LandingLink>
               )}
@@ -44,7 +52,7 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
                   href={viewer.canOpenInterviews ? '/interviews' : '/learn/plans'}
                   className="lb-btn lb-btn--ghost lb-btn--sm"
                 >
-                  <Video className="size-3.5" aria-hidden="true" />
+                  <VideoIcon className="size-3.5" aria-hidden="true" />
                   Interview prep
                 </LandingLink>
               )}
@@ -77,7 +85,7 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
               >
                 <summary className="font-semibold text-foreground">
                   <span>{question}</span>
-                  <ChevronDown className="lb-faq-item__chevron size-4" aria-hidden="true" />
+                  <ChevronDownIcon className="lb-faq-item__chevron size-4" aria-hidden="true" />
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-foreground-light text-pretty">
                   {answer}
@@ -108,13 +116,13 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
               className="lb-btn lb-btn--primary lbx-btn-glow"
             >
               <span>Start learning free</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
             </LandingLink>
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
               Browse all courses
             </LandingLink>
             <LandingLink href="/#interview-prep" className="lb-btn lb-btn--subtle">
-              <Video className="size-4" aria-hidden="true" />
+              <VideoIcon className="size-4" aria-hidden="true" />
               <span>Plan your interview loop</span>
             </LandingLink>
           </div>
@@ -123,10 +131,10 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
         <details id="contact" className="lb-card group p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-foreground-light hover:text-foreground [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-2">
-              <Mail className="size-3.5 text-accent" aria-hidden="true" />
+              <MailIcon className="size-3.5 text-accent" aria-hidden="true" />
               <span>Curriculum, university, or engineering team question? Send us a note</span>
             </span>
-            <ChevronDown
+            <ChevronDownIcon
               className="size-3.5 shrink-0 text-foreground-lighter transition-transform group-open:rotate-180"
               aria-hidden="true"
             />

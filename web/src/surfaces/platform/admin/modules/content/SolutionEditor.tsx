@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Plus, Star, Trash2 } from 'lucide-react';
+import { PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import type { ApiContentSolution } from '@linearbits/shared/api/types';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -63,8 +63,8 @@ export function SolutionEditor({ solutions, onChange }: SolutionEditorProps) {
     <div className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-semibold text-ink">Solutions ({solutions.length})</h4>
-        <button type="button" className={btnCls} onClick={add}>
-          <Plus className="h-3.5 w-3.5" /> Solution
+        <button tabIndex={0} type="button" className={btnCls} onClick={add}>
+          <PlusIcon className="h-3.5 w-3.5" /> Solution
         </button>
       </div>
 
@@ -101,6 +101,7 @@ export function SolutionEditor({ solutions, onChange }: SolutionEditorProps) {
                 />
               </Field>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   btnCls,
@@ -112,16 +113,17 @@ export function SolutionEditor({ solutions, onChange }: SolutionEditorProps) {
                 title="Mark primary"
                 aria-pressed={Boolean(sol.isPrimary)}
               >
-                <Star className={cn('h-3.5 w-3.5', sol.isPrimary && 'fill-current')} />
+                <StarIcon className={cn('h-3.5 w-3.5', sol.isPrimary && 'fill-current')} />
                 Primary
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(dangerCls, 'self-end')}
                 onClick={() => remove(idx)}
                 aria-label="Remove solution"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2Icon className="h-3.5 w-3.5" />
               </button>
             </div>
             {sol.file.toLowerCase().startsWith('variants/') ? (

@@ -1,18 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeftRight,
-  BookOpen,
-  Building2,
-  ChevronRight,
-  Layers,
-  Link2,
-  Network,
-  SlidersHorizontal,
-  Workflow,
-  FolderTree,
-  LayoutGrid,
-  ListChecks,
-  NotebookPen,
+  ArrowLeftRightIcon,
+  BookOpenIcon,
+  Building2Icon,
+  ChevronRightIcon,
+  LayersIcon,
+  Link2Icon,
+  NetworkIcon,
+  SlidersHorizontalIcon,
+  WorkflowIcon,
+  FolderTreeIcon,
+  LayoutGridIcon,
+  ListChecksIcon,
+  NotebookPenIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -69,13 +69,13 @@ interface LaunchCard {
 }
 
 const topicIcons = new Map<string, LucideIcon>([
-  ['arrays', Layers],
-  ['trees', FolderTree],
-  ['graphs', Network],
-  ['dynamic-programming', Workflow],
-  ['linked-lists', Link2],
-  ['two-pointers', ArrowLeftRight],
-  ['sliding-window', SlidersHorizontal],
+  ['arrays', LayersIcon],
+  ['trees', FolderTreeIcon],
+  ['graphs', NetworkIcon],
+  ['dynamic-programming', WorkflowIcon],
+  ['linked-lists', Link2Icon],
+  ['two-pointers', ArrowLeftRightIcon],
+  ['sliding-window', SlidersHorizontalIcon],
 ]);
 
 function StudyTopics({ courses }: { courses: readonly Course[] }) {
@@ -91,7 +91,12 @@ function StudyTopics({ courses }: { courses: readonly Course[] }) {
     <section className="study-topics" aria-labelledby="study-topics-title">
       <div className="learn-arcade__section-head">
         <h2 id="study-topics-title">Study topics</h2>
-        <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="study-link"
+          onClick={() => nav.enterCourseMap()}
+        >
           All courses
         </button>
       </div>
@@ -102,12 +107,13 @@ function StudyTopics({ courses }: { courses: readonly Course[] }) {
       )}
       <div className="study-topics__list">
         {topics.map((course) => {
-          const Icon = topicIcons.get(course.id) ?? BookOpen;
+          const Icon = topicIcons.get(course.id) ?? BookOpenIcon;
           const items = course.topics.flatMap((section) => section.items);
           const readings = items.filter((item) => item.kind === 'reading').length;
           const problems = items.filter((item) => item.kind === 'problem').length;
           return (
             <button
+              tabIndex={0}
               type="button"
               className="study-topic"
               key={course.id}
@@ -127,7 +133,7 @@ function StudyTopics({ courses }: { courses: readonly Course[] }) {
                     .join(' · ') || course.summary}
                 </span>
               </span>
-              <ChevronRight aria-hidden="true" />
+              <ChevronRightIcon aria-hidden="true" />
             </button>
           );
         })}
@@ -163,17 +169,17 @@ export function LearnArcade({ guest }: { guest: boolean }) {
   const launches: LaunchCard[] = [
     {
       title: 'Problem library',
-      icon: LayoutGrid,
+      icon: LayoutGridIcon,
       onOpen: () => nav.enterBrowse(null, null),
     },
     {
       title: 'Lessons',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       onOpen: () => nav.enterCourseMap(),
     },
     {
       title: 'Practice plans',
-      icon: ListChecks,
+      icon: ListChecksIcon,
       locked: plansLocked,
       onOpen: () => nav.enterPlans(),
     },
@@ -181,14 +187,14 @@ export function LearnArcade({ guest }: { guest: boolean }) {
   if (featureGate([...ROUTE_FLAG_GATES['learn-memory'].keys, 'memory_rooms'])) {
     launches.push({
       title: 'Memory House',
-      icon: Building2,
+      icon: Building2Icon,
       onOpen: () => nav.enterMemoryRooms(),
     });
   }
   if (featureGate(ROUTE_FLAG_GATES.scratch.keys)) {
     launches.push({
       title: 'My Scratch',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       onOpen: () => nav.navigateToAppUrl(pagePath('scratch')),
     });
   }
@@ -219,6 +225,7 @@ export function LearnArcade({ guest }: { guest: boolean }) {
           <nav aria-label="Studio" className="flex max-w-full flex-wrap gap-x-1 gap-y-0.5">
             {launches.map(({ title, icon: Icon, locked, onOpen }) => (
               <button
+                tabIndex={0}
                 key={title}
                 className="arcade-launch"
                 type="button"
@@ -247,7 +254,12 @@ export function LearnArcade({ guest }: { guest: boolean }) {
       <section className="learn-arcade__section" aria-labelledby="learn-practice-title">
         <div className="learn-arcade__section-head">
           <h2 id="learn-practice-title">Guided practice</h2>
-          <button className="study-link" type="button" onClick={() => nav.enterBrowse(null, null)}>
+          <button
+            tabIndex={0}
+            className="study-link"
+            type="button"
+            onClick={() => nav.enterBrowse(null, null)}
+          >
             All problems
           </button>
         </div>
@@ -256,6 +268,7 @@ export function LearnArcade({ guest }: { guest: boolean }) {
             {SCRATCH_PUZZLES.map((puzzle, i) => (
               <li key={puzzle.pluginId}>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={selected === puzzle}
                   onClick={() => chooseProblem(puzzle)}
@@ -284,7 +297,12 @@ export function LearnArcade({ guest }: { guest: boolean }) {
         <section className="learn-arcade__section" aria-labelledby="learn-arcade-games">
           <div className="learn-arcade__section-head">
             <h2 id="learn-arcade-games">Algorithm games</h2>
-            <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="study-link"
+              onClick={() => nav.enterDojo()}
+            >
               All games
             </button>
           </div>

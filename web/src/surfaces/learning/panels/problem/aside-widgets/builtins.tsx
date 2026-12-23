@@ -1,4 +1,11 @@
-import { Binary, ChevronLeft, ChevronRight, Code2, Images, type LucideIcon } from 'lucide-react';
+import {
+  BinaryIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Code2Icon,
+  ImagesIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { Item } from '@/content';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
@@ -88,6 +95,7 @@ function SampleCodeSiblingPager({
       aria-label="Solution methods"
     >
       <button
+        tabIndex={0}
         type="button"
         className="problem-aside-sample-code__nav"
         aria-label="Previous solution"
@@ -102,7 +110,7 @@ function SampleCodeSiblingPager({
           }
         }}
       >
-        <ChevronLeft className="problem-aside-sample-code__nav-icon" aria-hidden />
+        <ChevronLeftIcon className="problem-aside-sample-code__nav-icon" aria-hidden />
       </button>
       <span className="problem-aside-sample-code__pager-meta" aria-live="polite">
         <span className="problem-aside-sample-code__pager-label" title={methodLabel}>
@@ -115,6 +123,7 @@ function SampleCodeSiblingPager({
         </span>
       </span>
       <button
+        tabIndex={0}
         type="button"
         className="problem-aside-sample-code__nav"
         aria-label="Next solution"
@@ -130,7 +139,7 @@ function SampleCodeSiblingPager({
           }
         }}
       >
-        <ChevronRight className="problem-aside-sample-code__nav-icon" aria-hidden />
+        <ChevronRightIcon className="problem-aside-sample-code__nav-icon" aria-hidden />
       </button>
     </div>
   );
@@ -222,7 +231,7 @@ export function buildAsideWidgets(opts: {
     widgets.push({
       id: MEMORY_SCENE_WIDGET_ID,
       title: 'Scene Book',
-      icon: Images,
+      icon: ImagesIcon,
       order: -40,
       description: 'Front scene followed by Scene Book illustrations.',
       body: (
@@ -233,7 +242,7 @@ export function buildAsideWidgets(opts: {
       Preview: function SceneBookPreview() {
         return (
           <AsideWidgetPreviewShell
-            icon={Images}
+            icon={ImagesIcon}
             title="Scene Book"
             description="Front scene followed by Scene Book illustrations."
           />
@@ -252,7 +261,7 @@ export function buildAsideWidgets(opts: {
     widgets.push({
       id: SAMPLE_CODE_WIDGET_ID,
       title: 'Solution code',
-      icon: Code2,
+      icon: Code2Icon,
       order: -20,
       description,
       body: (
@@ -270,7 +279,11 @@ export function buildAsideWidgets(opts: {
       ),
       Preview: function SampleCodePreview() {
         return (
-          <AsideWidgetPreviewShell icon={Code2} title="Solution code" description={description} />
+          <AsideWidgetPreviewShell
+            icon={Code2Icon}
+            title="Solution code"
+            description={description}
+          />
         );
       },
     });
@@ -278,7 +291,7 @@ export function buildAsideWidgets(opts: {
     widgets.push({
       id: SAMPLE_CODE_WIDGET_ID,
       title: 'Solution code',
-      icon: Code2,
+      icon: Code2Icon,
       order: -20,
       description: 'The reference solution and type-along.',
       body: (
@@ -291,7 +304,7 @@ export function buildAsideWidgets(opts: {
       Preview: function SampleCodeLockedPreview() {
         return (
           <AsideWidgetPreviewShell
-            icon={Code2}
+            icon={Code2Icon}
             title="Solution code"
             description="The reference solution and type-along."
           />
@@ -304,14 +317,14 @@ export function buildAsideWidgets(opts: {
     widgets.push({
       id: 'lowest-bit',
       title: 'Lowest set bit',
-      icon: Binary,
+      icon: BinaryIcon,
       order: 2,
       description: 'Interactive x & −x bit isolation guide.',
       body: <LowestSetBitIoCanvas />,
       Preview: function LowestBitPreview() {
         return (
           <AsideWidgetPreviewShell
-            icon={Binary}
+            icon={BinaryIcon}
             title="Lowest set bit"
             description="Interactive x & −x bit isolation guide."
           />

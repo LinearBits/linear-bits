@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, LockKeyholeIcon } from 'lucide-react';
 import {
   ARRAY_MEMORY_FAMILIES,
   ARRAY_MEMORY_FAMILIES_BY_ID,
@@ -33,6 +33,7 @@ export function MnemonicsCanvas(props: MemorizeArrayCanvasesProps) {
       <div className="memory-filter" role="group" aria-label="Mnemonic families">
         {ARRAY_MEMORY_FAMILIES.map((entry) => (
           <button
+            tabIndex={0}
             key={entry.id}
             type="button"
             data-active={entry.id === familyId || undefined}
@@ -56,6 +57,7 @@ export function MnemonicsCanvas(props: MemorizeArrayCanvasesProps) {
           return (
             <article key={problem.memory.id} className="memory-mnemonic-card">
               <button
+                tabIndex={0}
                 type="button"
                 className="memory-mnemonic-card__title"
                 onClick={() => onSelectProblem(problem.memory.id)}
@@ -72,12 +74,13 @@ export function MnemonicsCanvas(props: MemorizeArrayCanvasesProps) {
               </div>
               <p>{problem.memory.recognitionCue}</p>
               <button
+                tabIndex={0}
                 type="button"
                 className="memory-test-toggle"
                 aria-expanded={open}
                 onClick={() => setRevealed((current) => toggledSet(current, problem.memory.id))}
               >
-                {open ? <EyeOff size={15} /> : <Eye size={15} />}
+                {open ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
                 {open ? 'Hide hook' : 'Test me'}
               </button>
               <div className="memory-mnemonic-card__answer" aria-hidden={!open}>
@@ -92,7 +95,7 @@ export function MnemonicsCanvas(props: MemorizeArrayCanvasesProps) {
               </div>
               <label className="memory-private-note memory-private-note--compact">
                 <span>
-                  <LockKeyhole size={13} /> My hook
+                  <LockKeyholeIcon size={13} /> My hook
                 </span>
                 <ProblemNoteField
                   inline

@@ -1,1 +1,6 @@
-export * from './replayStore';
+export {
+  ReplayStoreProvider,
+  useReplayActionsOptional,
+  useReplayStore,
+  useReplayStoreOptional,
+} from './replayStore';

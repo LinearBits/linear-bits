@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { Loader2Icon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { cn } from '@admin/lib/cn';
 import {
@@ -338,6 +338,7 @@ function SettingsForm({
                         </select>
                       </Field>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={cn(btnCls, 'mt-[18px]')}
                         aria-label={`Remove milestone ${index + 1}`}
@@ -347,7 +348,7 @@ function SettingsForm({
                           })
                         }
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -360,12 +361,13 @@ function SettingsForm({
               </p>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={draft.milestones.length >= REFERRAL_MILESTONES_MAX}
               onClick={addMilestone}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add milestone
+              <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Add milestone
             </button>
           </section>
 
@@ -399,17 +401,23 @@ function SettingsForm({
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
-              <button type="submit" className={primaryBtnCls} disabled={saving || !dirty}>
+              <button
+                tabIndex={saving || !dirty ? -1 : 0}
+                type="submit"
+                className={primaryBtnCls}
+                disabled={saving || !dirty}
+              >
                 {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 Save program
               </button>
               {dirty ? (
                 <>
                   <button
+                    tabIndex={saving ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={saving}

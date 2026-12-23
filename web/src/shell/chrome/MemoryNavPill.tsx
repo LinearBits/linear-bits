@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { HeaderMenuPanel } from './HeaderMenuPanel';
-import { Check, ChevronDown } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { MemoryBrainMark } from './HeaderWayfindingIcons';
 import type { NavItem } from './navItems';
@@ -41,6 +41,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
 
   const trigger = (
     <button
+      tabIndex={0}
       type="button"
       onClick={item.onSelect}
       onPointerEnter={item.onWarm}
@@ -84,6 +85,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
       {trigger}
       <span className="app-header-memory-nav__divider" aria-hidden />
       <button
+        tabIndex={0}
         ref={caretRef}
         type="button"
         className="app-header-memory-pill app-header-memory-nav__caret"
@@ -96,7 +98,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
         onClick={onCaretClick}
         onKeyDown={onCaretKeyDown}
       >
-        <ChevronDown className="app-header-memory-nav__caret-icon" aria-hidden />
+        <ChevronDownIcon className="app-header-memory-nav__caret-icon" aria-hidden />
       </button>
 
       <HeaderMenuPanel
@@ -144,7 +146,9 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
                   <span className="app-header-memory-menu__desc">{entry.description}</span>
                 ) : null}
               </span>
-              {entry.active && <Check className="app-header-menu__current" aria-hidden="true" />}
+              {entry.active && (
+                <CheckIcon className="app-header-menu__current" aria-hidden="true" />
+              )}
             </button>
           );
         })}

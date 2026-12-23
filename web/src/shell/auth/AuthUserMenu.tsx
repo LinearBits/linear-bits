@@ -11,7 +11,17 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Contrast, Link2, LogIn, LogOut, Moon, Palette, Shield, Sun, Trophy } from 'lucide-react';
+import {
+  ContrastIcon,
+  Link2Icon,
+  LogInIcon,
+  LogOutIcon,
+  MoonIcon,
+  PaletteIcon,
+  ShieldIcon,
+  SunIcon,
+  TrophyIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -202,7 +212,7 @@ export function AuthUserMenu({
             {
               id: 'profile-stats',
               label: s.profileStats,
-              icon: Trophy,
+              icon: TrophyIcon,
               active: false,
               onSelect: onOpenProfile,
             },
@@ -473,7 +483,7 @@ export function AuthUserMenu({
             </div>
             {adminRole ? (
               <span className="account-menu__badge">
-                <Shield className="h-3 w-3" aria-hidden />{' '}
+                <ShieldIcon className="h-3 w-3" aria-hidden />{' '}
                 {adminRole === 'owner' ? 'Platform admin' : adminRole}
               </span>
             ) : null}
@@ -482,6 +492,7 @@ export function AuthUserMenu({
             ) : null}
             {offerPro ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="account-menu__cta"
                 onClick={() => {
@@ -496,7 +507,7 @@ export function AuthUserMenu({
         ) : (
           <>
             <span className="account-menu__avatar account-menu__avatar--guest" aria-hidden>
-              <LogIn className="h-4 w-4" />
+              <LogInIcon className="h-4 w-4" />
             </span>
             <div className="account-menu__who">
               <p className="account-menu__name">Browsing as a guest</p>
@@ -508,6 +519,7 @@ export function AuthUserMenu({
             </div>
             {onRequestSignIn ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="account-menu__cta"
                 onClick={() => {
@@ -535,7 +547,7 @@ export function AuthUserMenu({
           <AccountMenuSubmenu
             id={`${menuId}-appearance`}
             label="Appearance"
-            icon={Palette}
+            icon={PaletteIcon}
             open={isOpen('appearance')}
             onToggle={() => toggle('appearance')}
           >
@@ -543,6 +555,7 @@ export function AuthUserMenu({
               <div className="account-menu__segment" role="group" aria-label="Theme">
                 {(['light', 'dark'] as const).map((value) => (
                   <button
+                    tabIndex={0}
                     key={value}
                     type="button"
                     data-account-menu-item=""
@@ -554,9 +567,9 @@ export function AuthUserMenu({
                     )}
                   >
                     {value === 'light' ? (
-                      <Sun className="h-3.5 w-3.5" aria-hidden />
+                      <SunIcon className="h-3.5 w-3.5" aria-hidden />
                     ) : (
-                      <Moon className="h-3.5 w-3.5" aria-hidden />
+                      <MoonIcon className="h-3.5 w-3.5" aria-hidden />
                     )}
                     {value === 'light' ? 'Light' : 'Dark'}
                   </button>
@@ -564,6 +577,7 @@ export function AuthUserMenu({
               </div>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="account-menu__row"
               data-account-menu-item=""
@@ -574,7 +588,7 @@ export function AuthUserMenu({
               onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}
             >
               <span className="account-menu__row-icon" aria-hidden>
-                <Contrast className="h-4 w-4" />
+                <ContrastIcon className="h-4 w-4" />
               </span>
               <span className="account-menu__row-label">{COLOR_BLIND_PALETTE_LABEL}</span>
               <span
@@ -591,7 +605,7 @@ export function AuthUserMenu({
             <AccountMenuSubmenu
               id={`${menuId}-connect`}
               label="Sign-in methods"
-              icon={Link2}
+              icon={Link2Icon}
               open={isOpen('connect')}
               onToggle={() => toggle('connect')}
             >
@@ -614,6 +628,7 @@ export function AuthUserMenu({
               {' '}
               {s.signOutAnywayHint}{' '}
               <button
+                tabIndex={signingOut ? -1 : 0}
                 type="button"
                 className="font-semibold underline"
                 disabled={signingOut}
@@ -629,6 +644,7 @@ export function AuthUserMenu({
       {signedIn ? (
         <div className="account-menu__foot">
           <button
+            tabIndex={signingOut ? -1 : 0}
             type="button"
             className="account-menu__row account-menu__row--danger"
             data-account-menu-item=""
@@ -637,7 +653,7 @@ export function AuthUserMenu({
             onClick={() => handleSignOut()}
           >
             <span className="account-menu__row-icon" aria-hidden>
-              <LogOut className="h-4 w-4" />
+              <LogOutIcon className="h-4 w-4" />
             </span>
             <span className="account-menu__row-label">{s.signOut}</span>
           </button>

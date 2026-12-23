@@ -87,6 +87,7 @@ function QuickInsertChips({
     <div className="notes-panel__chips flex shrink-0 flex-wrap items-center gap-1 border-b border-border/40 px-1.5 py-1">
       {QUICK_CHIPS.map((chip) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={chip.id}
           type="button"
           disabled={disabled}
@@ -114,6 +115,7 @@ function ModeToggle({ mode, onChange }: { mode: NotesMode; onChange: (mode: Note
     >
       {(['write', 'preview'] as const).map((m) => (
         <button
+          tabIndex={0}
           key={m}
           type="button"
           aria-pressed={mode === m}
@@ -197,6 +199,7 @@ function EngineToggle({
     >
       {(['text', 'draft', 'block'] as const).map((next) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={next}
           type="button"
           disabled={disabled}
@@ -299,6 +302,7 @@ function SharedNotesBody() {
           )
         ) : parsed.engine === 'block' ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setRichOpen(true)}
             className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-3 py-3 text-left text-ink"

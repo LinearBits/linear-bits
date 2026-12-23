@@ -1,6 +1,13 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
-import { Check, Copy, EyeOff, Loader2, TriangleAlert, X } from 'lucide-react';
+import {
+  CheckIcon,
+  CopyIcon,
+  EyeOffIcon,
+  Loader2Icon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 import { formatShortcutKeys } from '@linearbits/design/ui/ShortcutTooltip';
 import type { RunResult } from '@/lib/run';
 import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/review';
@@ -226,24 +233,24 @@ export const RunResultsPane = memo(function RunResultsPane({
           aria-live="polite"
         >
           {verificationState.status === 'verifying' ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 shrink-0 animate-spin" />
           ) : verificationState.status === 'verified' ? (
-            <Check className="h-3.5 w-3.5 shrink-0" />
+            <CheckIcon className="h-3.5 w-3.5 shrink-0" />
           ) : (
-            <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
+            <TriangleAlertIcon className="h-3.5 w-3.5 shrink-0" />
           )}
           {verificationState.message}
         </p>
       ) : null}
       {warning ? (
         <p className="tal-run__message tal-run__message--warn">
-          <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
+          <TriangleAlertIcon className="h-3.5 w-3.5 shrink-0" />
           {warning}
         </p>
       ) : null}
       {!warning && parseError ? (
         <p className="tal-run__message tal-run__message--warn">
-          <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
+          <TriangleAlertIcon className="h-3.5 w-3.5 shrink-0" />
           {parseError}
         </p>
       ) : null}
@@ -264,9 +271,9 @@ export const RunResultsPane = memo(function RunResultsPane({
           <div className="tal-run__suite-summary" data-result={suiteSummary.result}>
             <span>
               {suiteSummary.result === 'ok' ? (
-                <Check className="h-4 w-4" />
+                <CheckIcon className="h-4 w-4" />
               ) : (
-                <TriangleAlert className="h-4 w-4" />
+                <TriangleAlertIcon className="h-4 w-4" />
               )}
               {suiteSummary.label}
             </span>
@@ -312,11 +319,11 @@ export const RunResultsPane = memo(function RunResultsPane({
               const rowLabel = (
                 <>
                   {suiteCase.passed ? (
-                    <Check className="h-3 w-3" aria-hidden />
+                    <CheckIcon className="h-3 w-3" aria-hidden />
                   ) : (
-                    <X className="h-3 w-3" aria-hidden />
+                    <XIcon className="h-3 w-3" aria-hidden />
                   )}
-                  {hidden ? <EyeOff className="h-3 w-3" aria-hidden /> : null}
+                  {hidden ? <EyeOffIcon className="h-3 w-3" aria-hidden /> : null}
                   {/* A tick, a cross and a colour are not the only thing
                       saying whether this case passed. */}
                   <span className="sr-only">
@@ -341,6 +348,7 @@ export const RunResultsPane = memo(function RunResultsPane({
                   <div className="tal-run__suite-case-row">
                     {selectable ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         className="tal-run__suite-case-select"
                         onClick={() => onSelectCase(suiteCase.testCase.id)}
@@ -504,15 +512,16 @@ export const RunResultsPane = memo(function RunResultsPane({
               <div className="flex items-center justify-between">
                 <span className="tal-run__result-label">stderr</span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-hover"
                   onClick={() => handleCopyTrace(stderrText)}
                   title="Copy stack trace"
                 >
                   {copiedTrace ? (
-                    <Check className="h-3 w-3 text-good" />
+                    <CheckIcon className="h-3 w-3 text-good" />
                   ) : (
-                    <Copy className="h-3 w-3" />
+                    <CopyIcon className="h-3 w-3" />
                   )}
                   <span>{copiedTrace ? 'Copied' : 'Copy trace'}</span>
                 </button>
@@ -523,6 +532,7 @@ export const RunResultsPane = memo(function RunResultsPane({
               {diagnosticLine ? (
                 <>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(
                       CTRL_BTN,
@@ -550,15 +560,16 @@ export const RunResultsPane = memo(function RunResultsPane({
               <div className="flex items-center justify-between">
                 <span className="tal-run__result-label">Runner message</span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-hover"
                   onClick={() => handleCopyTrace(result.error ?? '')}
                   title="Copy error message"
                 >
                   {copiedTrace ? (
-                    <Check className="h-3 w-3 text-good" />
+                    <CheckIcon className="h-3 w-3 text-good" />
                   ) : (
-                    <Copy className="h-3 w-3" />
+                    <CopyIcon className="h-3 w-3" />
                   )}
                   <span>{copiedTrace ? 'Copied' : 'Copy'}</span>
                 </button>

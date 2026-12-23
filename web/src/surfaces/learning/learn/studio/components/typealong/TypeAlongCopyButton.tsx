@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { cn } from '@/lib/utils/cn';
 
@@ -23,6 +23,7 @@ export function TypeAlongCopyButton({
   return (
     <div className={cn('tal-copy-code-anchor', className)}>
       <button
+        tabIndex={0}
         type="button"
         className="tal-copy-code nodrag"
         title="Copy code"
@@ -41,9 +42,9 @@ export function TypeAlongCopyButton({
         }}
       >
         {copied ? (
-          <Check className="h-3 w-3 shrink-0" aria-hidden />
+          <CheckIcon className="h-3 w-3 shrink-0" aria-hidden />
         ) : (
-          <Copy className="h-3 w-3 shrink-0" aria-hidden />
+          <CopyIcon className="h-3 w-3 shrink-0" aria-hidden />
         )}
         <span>{copied ? 'Copied' : 'Copy'}</span>
       </button>

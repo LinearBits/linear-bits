@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
 import {
@@ -267,13 +267,13 @@ export function PlanCard({
       <ul className="pcard__features">
         {lead ? (
           <li className="pcard__lead">
-            <Check aria-hidden />
+            <CheckIcon aria-hidden />
             {lead}
           </li>
         ) : null}
         {visibleBullets.map((key) => (
           <li key={key}>
-            <Check aria-hidden />
+            <CheckIcon aria-hidden />
             {labelFor(key)}
           </li>
         ))}
@@ -282,6 +282,16 @@ export function PlanCard({
 
       {showAction ? (
         <button
+          tabIndex={
+            busy ||
+            held ||
+            accessIncluded ||
+            pricePending ||
+            (!free && checkoutDisabled) ||
+            (free && freeActionDisabled)
+              ? -1
+              : 0
+          }
           type="button"
           onClick={() => onSelect(plan)}
           disabled={
@@ -294,17 +304,17 @@ export function PlanCard({
           }
           className="pcard__cta"
         >
-          {busy ? <Loader2 className="pcard__spin" aria-hidden /> : null}
+          {busy ? <Loader2Icon className="pcard__spin" aria-hidden /> : null}
           {/* The visible text is the accessible name — no aria-label to drift from it. */}
           <span>{held ? (cadenceUnknown ? 'Plan active' : 'Your current plan') : ctaLabel}</span>
           {!busy && !held && !accessIncluded && !pricePending && !(free && freeActionDisabled) ? (
-            <ArrowRight aria-hidden />
+            <ArrowRightIcon aria-hidden />
           ) : null}
         </button>
       ) : null}
 
       {showAction && held && onManage ? (
-        <button type="button" onClick={onManage} className="pcard__manage">
+        <button tabIndex={0} type="button" onClick={onManage} className="pcard__manage">
           Manage billing
         </button>
       ) : null}

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Layers } from 'lucide-react';
+import { LayersIcon } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkspacePageHeader } from './WorkspacePageHeader';
 
@@ -10,10 +10,14 @@ describe('WorkspacePageHeader', () => {
   it('renders static single-row header with icon, h1 title, subtitle, and actions', () => {
     const { container } = render(
       <WorkspacePageHeader
-        icon={<Layers />}
+        icon={<LayersIcon />}
         title="Practice Plans"
         subtitle="Structured loops and daily queues"
-        actions={<button type="button">New plan</button>}
+        actions={
+          <button tabIndex={0} type="button">
+            New plan
+          </button>
+        }
       />,
     );
 
@@ -84,8 +88,16 @@ describe('WorkspacePageHeader', () => {
         data-tour="page"
         eyebrow="Sales"
         title="Orders"
-        actions={<button type="button">New order</button>}
-        tools={<button type="button">Pin</button>}
+        actions={
+          <button tabIndex={0} type="button">
+            New order
+          </button>
+        }
+        tools={
+          <button tabIndex={0} type="button">
+            Pin
+          </button>
+        }
       />,
     );
     const heading = screen.getByRole('heading', { level: 1, name: 'Orders' });

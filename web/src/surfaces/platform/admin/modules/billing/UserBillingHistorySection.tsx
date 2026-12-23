@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { userBillingHistoryQuery } from '@/platform/api/queries/adminBillingQueries';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { cn } from '@admin/lib/cn';
@@ -46,7 +46,7 @@ function CustomerTimeline({ userId, reloadNonce, defaultOpen = false }: HistoryP
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="text-xs font-medium text-ink">Account Billing & Meter Timeline</strong>
-          <button type="button" className={btnCls} onClick={() => setExpanded(true)}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => setExpanded(true)}>
             Load timeline
           </button>
         </div>
@@ -63,6 +63,7 @@ function CustomerTimeline({ userId, reloadNonce, defaultOpen = false }: HistoryP
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-xs font-medium text-ink">Account Billing & Meter Timeline</strong>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh billing history"
@@ -70,7 +71,7 @@ function CustomerTimeline({ userId, reloadNonce, defaultOpen = false }: HistoryP
           onClick={() => void history.refetch()}
           aria-busy={loading}
         >
-          <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
 
@@ -201,6 +202,7 @@ function CustomerTimeline({ userId, reloadNonce, defaultOpen = false }: HistoryP
               {showAll ? counts[tab] : PREVIEW_ROWS} of {counts[tab]} entries
             </p>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-expanded={showAll}

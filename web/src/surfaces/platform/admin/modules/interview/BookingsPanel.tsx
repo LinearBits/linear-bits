@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  CalendarClock,
-  CheckCircle2,
-  Download,
-  Loader2,
-  RefreshCw,
-  Search,
-  Video,
-  XCircle,
+  CalendarClockIcon,
+  CheckCircle2Icon,
+  DownloadIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  VideoIcon,
+  XCircleIcon,
 } from 'lucide-react';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -62,6 +62,7 @@ function bookingColumns(onSelect: (id: string) => void): readonly AdminColumn<Ad
       cell: (row) => (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="w-full truncate text-left font-semibold text-ink"
             onClick={() => onSelect(row.id)}
@@ -536,14 +537,15 @@ export function BookingsPanel({
               <option value="canceled">canceled</option>
             </select>
           </Field>
-          <button type="submit" className={cn(btnCls, 'self-end')}>
-            <Search className="h-3.5 w-3.5" /> Search
+          <button tabIndex={0} type="submit" className={cn(btnCls, 'self-end')}>
+            <SearchIcon className="h-3.5 w-3.5" /> Search
           </button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] tabular-nums text-ink3">{total} bookings</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={exporting || loading || total === 0}
@@ -551,19 +553,20 @@ export function BookingsPanel({
               onClick={() => void exportBookings()}
             >
               {exporting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Export CSV
             </button>
             <button
+              tabIndex={loading ? -1 : 0}
               type="button"
               className={btnCls}
               onClick={() => requestListAction({ kind: 'refresh' })}
               disabled={loading}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
             </button>
           </div>
         </div>
@@ -617,11 +620,12 @@ export function BookingsPanel({
             </dl>
             {selected.interviewSessionId && onOpenSession ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => onOpenSession(selected.interviewSessionId)}
               >
-                <Video className="h-3.5 w-3.5" /> Open interview session
+                <VideoIcon className="h-3.5 w-3.5" /> Open interview session
               </button>
             ) : null}
             {!canManage ? (
@@ -661,24 +665,27 @@ export function BookingsPanel({
             </Field>
             <div className="flex flex-wrap gap-2">
               <button
+                tabIndex={lifecycleDisabled ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={lifecycleDisabled}
                 title={lifecycleTitle}
                 onClick={() => requestAction('reschedule')}
               >
-                <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+                <CalendarClockIcon className="h-3.5 w-3.5" /> Reschedule
               </button>
               <button
+                tabIndex={lifecycleDisabled ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={lifecycleDisabled}
                 title={lifecycleTitle}
                 onClick={() => requestAction('complete')}
               >
-                <CheckCircle2 className="h-3.5 w-3.5" /> Complete
+                <CheckCircle2Icon className="h-3.5 w-3.5" /> Complete
               </button>
               <button
+                tabIndex={lifecycleDisabled ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={lifecycleDisabled}
@@ -688,13 +695,14 @@ export function BookingsPanel({
                 No show
               </button>
               <button
+                tabIndex={lifecycleDisabled ? -1 : 0}
                 type="button"
                 className={dangerCls}
                 disabled={lifecycleDisabled}
                 title={lifecycleTitle}
                 onClick={() => requestAction('cancel')}
               >
-                <XCircle className="h-3.5 w-3.5" /> Cancel
+                <XCircleIcon className="h-3.5 w-3.5" /> Cancel
               </button>
             </div>
             <p className="text-[11px] text-ink3">

@@ -54,6 +54,7 @@ export const BucketBoard = memo(function BucketBoard() {
               aria-label={`Bucket ${index}, ${countLabel(chain.length, 'key')}`}
             >
               <button
+                tabIndex={complete ? -1 : 0}
                 type="button"
                 className="bucket-row__key"
                 data-dojo-key={String(index)}

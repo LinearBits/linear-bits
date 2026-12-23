@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -85,7 +85,7 @@ function ConceptReadOverview() {
                 <div className="concept-read-overview__tags flex flex-wrap gap-1.5">
                   {concept.pattern && (
                     <span className="concept-pattern-chip inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accentbg px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-accent">
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <SparklesIcon className="h-3.5 w-3.5" />
                       {concept.pattern}
                     </span>
                   )}

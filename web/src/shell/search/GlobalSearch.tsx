@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
-import { CircleX, Loader2, Search, X } from 'lucide-react';
+import { CircleXIcon, Loader2Icon, SearchIcon, XIcon } from 'lucide-react';
 import { KeyboardShortcut, LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { SpotIllustration } from '@linearbits/design/ui/feedback';
 import { SearchCategoryFilter, matchesSearchScope, type SearchScope } from './SearchCategoryFilter';
@@ -671,7 +671,7 @@ export function GlobalSearchDialog({
               q.trim() ? 'text-ink' : 'text-ink3',
             )}
           >
-            <Search className="h-4 w-4" aria-hidden />
+            <SearchIcon className="h-4 w-4" aria-hidden />
           </span>
           <input
             ref={inputRef}
@@ -720,11 +720,15 @@ export function GlobalSearchDialog({
             aria-label="Search"
           />
           {searchPending ? (
-            <Loader2 className="size-3.5 shrink-0 text-ink2 motion-safe:animate-spin" aria-hidden />
+            <Loader2Icon
+              className="size-3.5 shrink-0 text-ink2 motion-safe:animate-spin"
+              aria-hidden
+            />
           ) : null}
           <div className="flex shrink-0 items-center gap-1">
             {q.length > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setQ('');
@@ -735,17 +739,18 @@ export function GlobalSearchDialog({
                 className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 aria-label="Clear search"
               >
-                <CircleX className="size-5" aria-hidden />
+                <CircleXIcon className="size-5" aria-hidden />
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               onClick={onClose}
               aria-label="Close search"
               aria-keyshortcuts="Escape"
               className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <X className="size-5 sm:hidden" aria-hidden />
+              <XIcon className="size-5 sm:hidden" aria-hidden />
               <ChromeKbd className="command-palette__esc hidden sm:inline-flex">esc</ChromeKbd>
             </button>
           </div>

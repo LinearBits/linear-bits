@@ -6,16 +6,16 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ListStart,
-  Minus,
-  Pause,
-  Play,
-  Plus,
-  SkipBack,
-  SkipForward,
-  Square,
-  Timer,
-  X,
+  ListStartIcon,
+  MinusIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  SquareIcon,
+  TimerIcon,
+  XIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { TIMER_STAGE_LIMIT, timerChangeRefusal } from './boardToolkitBridge';
@@ -89,6 +89,7 @@ function BarButton({
   return (
     <Tooltip label={hint ?? label} side="bottom">
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         className={`idea-run-bar__btn${tone ? ` idea-run-bar__btn--${tone}` : ''}`}
         aria-label={label}
@@ -180,7 +181,7 @@ function IdeaBoardRunBarView({
       }}
       disabled={!count}
     >
-      <Timer size={15} aria-hidden="true" />
+      <TimerIcon size={15} aria-hidden="true" />
     </BarButton>
   ) : null;
   const runFromSelected = canRunFromSelected ? (
@@ -190,7 +191,7 @@ function IdeaBoardRunBarView({
         if (selectedId) run.start(selectedId);
       }}
     >
-      <ListStart size={15} aria-hidden="true" />
+      <ListStartIcon size={15} aria-hidden="true" />
     </BarButton>
   ) : null;
   const noticeChip = notice ? (
@@ -209,7 +210,7 @@ function IdeaBoardRunBarView({
           onClick={() => run.start()}
           tone="play"
         >
-          <Play size={15} aria-hidden="true" />
+          <PlayIcon size={15} aria-hidden="true" />
         </BarButton>
         <span className="idea-run-bar__summary">
           {count} {count === 1 ? 'card' : 'cards'} · {formatRunMinutes(run.planMs)}
@@ -231,7 +232,7 @@ function IdeaBoardRunBarView({
             onClick={() => run.start()}
             tone="play"
           >
-            <Play size={15} aria-hidden="true" />
+            <PlayIcon size={15} aria-hidden="true" />
           </BarButton>
         ) : null}
         <span className="idea-run-bar__summary" role="status">
@@ -240,11 +241,11 @@ function IdeaBoardRunBarView({
         {canEdit ? (
           <>
             <BarButton label="Back to the last card" onClick={run.prev}>
-              <SkipBack size={15} aria-hidden="true" />
+              <SkipBackIcon size={15} aria-hidden="true" />
             </BarButton>
             {runFromSelected}
             <BarButton label="Clear the run" onClick={run.stop}>
-              <X size={15} aria-hidden="true" />
+              <XIcon size={15} aria-hidden="true" />
             </BarButton>
           </>
         ) : null}
@@ -269,10 +270,15 @@ function IdeaBoardRunBarView({
           onClick={run.toggle}
           tone="play"
         >
-          {running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+          {running ? (
+            <PauseIcon size={15} aria-hidden="true" />
+          ) : (
+            <PlayIcon size={15} aria-hidden="true" />
+          )}
         </BarButton>
       ) : null}
       <button
+        tabIndex={!activeId ? -1 : 0}
         type="button"
         className="idea-run-bar__current"
         aria-label={`Show ${activeTitle} on the board`}
@@ -294,10 +300,10 @@ function IdeaBoardRunBarView({
       {canEdit ? (
         <>
           <BarButton label="Previous card" onClick={run.prev}>
-            <SkipBack size={15} aria-hidden="true" />
+            <SkipBackIcon size={15} aria-hidden="true" />
           </BarButton>
           <BarButton label="Next card" onClick={run.next}>
-            <SkipForward size={15} aria-hidden="true" />
+            <SkipForwardIcon size={15} aria-hidden="true" />
           </BarButton>
           <span className="idea-run-bar__sep" aria-hidden="true" />
           <div className="idea-run-bar__pace" role="group" aria-label="Pace">
@@ -306,7 +312,7 @@ function IdeaBoardRunBarView({
               onClick={() => run.setPace(run.paceMinutes - 1)}
               disabled={run.paceMinutes <= RUN_PACE_MIN}
             >
-              <Minus size={13} aria-hidden="true" />
+              <MinusIcon size={13} aria-hidden="true" />
             </BarButton>
             <span className="idea-run-bar__pace-value">{run.paceMinutes} min/card</span>
             <BarButton
@@ -314,13 +320,13 @@ function IdeaBoardRunBarView({
               onClick={() => run.setPace(run.paceMinutes + 1)}
               disabled={run.paceMinutes >= RUN_PACE_MAX}
             >
-              <Plus size={13} aria-hidden="true" />
+              <PlusIcon size={13} aria-hidden="true" />
             </BarButton>
           </div>
           {runFromSelected}
           {syncButton}
           <BarButton label="Stop the run" onClick={run.stop}>
-            <Square size={13} aria-hidden="true" />
+            <SquareIcon size={13} aria-hidden="true" />
           </BarButton>
         </>
       ) : null}

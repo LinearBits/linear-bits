@@ -33,13 +33,19 @@ describe('guardGame', () => {
     let fail = true;
     const Game = () => {
       if (fail) throw new Error('board exploded');
-      return <button type="button">Board ready</button>;
+      return (
+        <button tabIndex={0} type="button">
+          Board ready
+        </button>
+      );
     };
     const Guarded = guardGame(Game);
 
     render(
       <PageKitProvider value={gamesPageKitHost}>
-        <button type="button">Change game</button>
+        <button tabIndex={0} type="button">
+          Change game
+        </button>
         <div>
           <Guarded />
         </div>

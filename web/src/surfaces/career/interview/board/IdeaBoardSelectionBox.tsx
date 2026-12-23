@@ -1,5 +1,12 @@
 import type { PointerEvent, ReactNode } from 'react';
-import { ArrowDownFromLine, ArrowRightFromLine, Copy, Group, Shrink, Trash2 } from 'lucide-react';
+import {
+  ArrowDownFromLineIcon,
+  ArrowRightFromLineIcon,
+  CopyIcon,
+  GroupIcon,
+  ShrinkIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { formatKeys } from './IdeaBoardInfoPopover';
 import type { Rect } from './ideaBoardGeometry';
 
@@ -87,57 +94,63 @@ export function IdeaBoardSelectionBox({
             <>
               <span className="idea-link-toolbar__divider" aria-hidden />
               <button
+                tabIndex={!cardCount || !!sectionCount ? -1 : 0}
                 type="button"
                 title={`Group into a section (${formatKeys('⌘G')})`}
                 disabled={!cardCount || !!sectionCount}
                 onClick={onGroup}
               >
-                <Group size={13} /> Group
+                <GroupIcon size={13} /> Group
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 title="Auto-layout left to right"
                 aria-label="Auto-layout selection left to right"
                 disabled={cardCount < 2 || !!sectionCount}
                 onClick={() => onLayout('LR')}
               >
-                <ArrowRightFromLine size={13} />
+                <ArrowRightFromLineIcon size={13} />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 title="Auto-layout top to bottom"
                 aria-label="Auto-layout selection top to bottom"
                 disabled={cardCount < 2 || !!sectionCount}
                 onClick={() => onLayout('TB')}
               >
-                <ArrowDownFromLine size={13} />
+                <ArrowDownFromLineIcon size={13} />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 title="Spread overlapping cards"
                 aria-label="Spread overlapping cards"
                 disabled={cardCount < 2 || !!sectionCount}
                 onClick={onSpread}
               >
-                <Shrink size={13} />
+                <ShrinkIcon size={13} />
               </button>
               {arrangeMenu}
               <button
+                tabIndex={0}
                 type="button"
                 title={`Duplicate (${formatKeys('⌘D')})`}
                 aria-label="Duplicate selection"
                 onClick={onDuplicate}
               >
-                <Copy size={13} />
+                <CopyIcon size={13} />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-link-toolbar__danger"
                 title={`Delete (undo with ${formatKeys('⌘Z')})`}
                 aria-label="Delete selection"
                 onClick={onDelete}
               >
-                <Trash2 size={13} />
+                <Trash2Icon size={13} />
               </button>
             </>
           ) : null}

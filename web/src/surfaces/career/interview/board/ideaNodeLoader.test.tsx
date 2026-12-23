@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from '@testing-library/react';
-import { Table } from 'lucide-react';
+import { TableIcon } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IdeaNote } from './ideaBoardDocument';
 import { cardSummary, nodeKind, referenceCodeHidden } from './ideaNodeKinds';
@@ -12,7 +12,7 @@ vi.mock('./IdeaTraceTableCardBody', () => {
   const module: IdeaNodeKindModule = {
     kind: 'trace-table',
     label: 'Trace table',
-    icon: Table,
+    icon: TableIcon,
     size: { width: 460, height: 280 },
     minSize: { width: 340, height: 200 },
     Body: ({ note }) => <p>Trace body {note.title}</p>,
@@ -27,7 +27,7 @@ vi.mock('./IdeaCodeCardBody', () => {
   const module: IdeaNodeKindModule = {
     kind: 'code',
     label: 'Code',
-    icon: Table,
+    icon: TableIcon,
     size: { width: 380, height: 240 },
     minSize: { width: 220, height: 120 },
     Body: () => <p>Code body</p>,

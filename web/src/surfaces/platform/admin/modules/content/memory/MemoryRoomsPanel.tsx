@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, DoorOpen, Loader2, RefreshCw, Search } from 'lucide-react';
+import { BadgeCheckIcon, DoorOpenIcon, Loader2Icon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import {
   KeyboardSensor,
   PointerSensor,
@@ -631,7 +631,7 @@ export function MemoryRoomsPanel() {
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_auto]">
             <label className="relative block">
               <span className="sr-only">Search memory rooms</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
               <input
                 type="search"
                 className={cn(inputCls, 'pl-9')}
@@ -656,6 +656,7 @@ export function MemoryRoomsPanel() {
               </select>
             </label>
             <button
+              tabIndex={refreshing ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={refreshing}
@@ -664,7 +665,7 @@ export function MemoryRoomsPanel() {
                 else void load();
               }}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
             </button>
           </div>
           <div
@@ -674,7 +675,7 @@ export function MemoryRoomsPanel() {
           >
             <InfoButton
               label="About memory room status"
-              icon={DoorOpen}
+              icon={DoorOpenIcon}
               className="-my-1"
               info={{
                 title: 'Memory room status',
@@ -691,6 +692,7 @@ export function MemoryRoomsPanel() {
             <span>Status</span>
             {MEMORY_ROOM_PUBLISH_STATUSES.map((value) => (
               <button
+                tabIndex={0}
                 key={value}
                 type="button"
                 aria-pressed={status === value}
@@ -731,6 +733,7 @@ export function MemoryRoomsPanel() {
               footer={
                 <>
                   <button
+                    tabIndex={resetSaving ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={resetSaving}
@@ -739,12 +742,13 @@ export function MemoryRoomsPanel() {
                     Cancel
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={dangerCls}
                     disabled={resetSaving || Boolean(validateMemoryRoomReason(resetReason))}
                     onClick={() => void confirmReset()}
                   >
-                    {resetSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                    {resetSaving ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
                     Reset to defaults
                   </button>
                 </>
@@ -781,6 +785,7 @@ export function MemoryRoomsPanel() {
               footer={
                 <>
                   <button
+                    tabIndex={statusSaving ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={statusSaving}
@@ -789,15 +794,16 @@ export function MemoryRoomsPanel() {
                     Cancel
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={primaryBtnCls}
                     disabled={statusSaving || Boolean(validateMemoryRoomReason(statusReason))}
                     onClick={() => void confirmStatusChange()}
                   >
                     {statusSaving ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <BadgeCheck className="h-3.5 w-3.5" />
+                      <BadgeCheckIcon className="h-3.5 w-3.5" />
                     )}
                     {MEMORY_ROOM_STATUS_ACTION[pendingStatus.to]}
                   </button>

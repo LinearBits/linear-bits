@@ -1,7 +1,7 @@
 import '@/surfaces/learning/learn/orbit/orbit.css';
 
 import { Suspense, useCallback } from 'react';
-import { Waypoints } from 'lucide-react';
+import { WaypointsIcon } from 'lucide-react';
 import { DialogChunkFallback, Tooltip } from '@linearbits/design/components';
 import { ensureSimilarProblemsIndex } from '@/content/similarProblems';
 import { recordEngagement } from '@/lib/analytics/engagement';
@@ -64,6 +64,7 @@ export function ProblemSimilarButton({
     <>
       <Tooltip label="Similar problems" side="bottom" className="shrink-0" disabled={open}>
         <button
+          tabIndex={0}
           type="button"
           className={cn(
             'orb-tool',
@@ -89,7 +90,7 @@ export function ProblemSimilarButton({
             });
           }}
         >
-          <Waypoints aria-hidden />
+          <WaypointsIcon aria-hidden />
           {caption ? <span className="orb-tool__caption">{caption}</span> : null}
         </button>
       </Tooltip>

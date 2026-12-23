@@ -1,7 +1,7 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlarmClock, LogIn } from 'lucide-react';
+import { AlarmClockIcon, LogInIcon } from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -368,6 +368,7 @@ export function MockAssessmentStartButton({
             <p className={cn('text-ink3', chromeText.xs)}>{mockLede}</p>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={() =>
               promptLockedAccess({
@@ -378,7 +379,7 @@ export function MockAssessmentStartButton({
             }
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           >
-            <LogIn className="h-3.5 w-3.5" aria-hidden />
+            <LogInIcon className="h-3.5 w-3.5" aria-hidden />
             Sign in
           </button>
         </div>
@@ -415,6 +416,7 @@ export function MockAssessmentStartButton({
   return (
     <div className={cn('flex flex-col', compact ? 'gap-0' : 'gap-1', className)}>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void onStart()}
         disabled={authorizing || gradable === 0 || audience === null || session !== null}
@@ -424,7 +426,7 @@ export function MockAssessmentStartButton({
           compact ? 'px-2 py-1 text-[length:var(--fs-xs)]' : 'px-3 py-1.5 text-sm',
         )}
       >
-        <AlarmClock className="h-3.5 w-3.5" aria-hidden />
+        <AlarmClockIcon className="h-3.5 w-3.5" aria-hidden />
         {startLabel}
       </button>
       {/* Copy waits for the async candidate pool — a "needs a test suite"
@@ -434,6 +436,7 @@ export function MockAssessmentStartButton({
           <p role="alert" className={cn('text-bad', chromeText.xs)}>
             The problem list could not load.{' '}
             <button
+              tabIndex={0}
               type="button"
               className="font-semibold text-ink underline"
               onClick={() => setPoolAttempt((attempt) => attempt + 1)}
@@ -464,6 +467,7 @@ export function MockAssessmentStartButton({
       ) : null}
       {planUnread ? (
         <button
+          tabIndex={0}
           type="button"
           className="text-left text-[length:var(--fs-xs)] font-semibold text-ink underline"
           onClick={() => void entitlements?.refresh?.()}
@@ -474,6 +478,7 @@ export function MockAssessmentStartButton({
         assessmentOffer.walletKnown === false &&
         !assessmentOffer.walletPending ? (
         <button
+          tabIndex={0}
           type="button"
           className="text-left text-[length:var(--fs-xs)] font-semibold text-ink underline"
           onClick={() => void reloadWallet()}
@@ -487,6 +492,7 @@ export function MockAssessmentStartButton({
       !withheldWalletHold &&
       !(compact && gradable > 0) ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() =>
             promptLockedAccess({

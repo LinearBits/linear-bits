@@ -184,6 +184,7 @@ describe('ProblemBoundPopover', () => {
       <ul>
         <ProblemBoundChip constraint="1 ≤ n ≤ 10⁵" hasInteractiveChild>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               childClicked = true;

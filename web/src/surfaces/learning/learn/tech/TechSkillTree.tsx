@@ -7,20 +7,20 @@
 
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Cloud,
-  Code2,
-  Database,
-  Layers,
-  Library,
-  Lightbulb,
-  Package,
-  Search,
-  Server,
-  Wrench,
-  X,
+  ChevronRightIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  CloudIcon,
+  Code2Icon,
+  DatabaseIcon,
+  LayersIcon,
+  LibraryIcon,
+  LightbulbIcon,
+  PackageIcon,
+  SearchIcon,
+  ServerIcon,
+  WrenchIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { TechSkillCategoryDef, TechSkillDef, TechSkillKind } from '@/content/techSkills.data';
@@ -40,15 +40,15 @@ export type TechTreeGroup = {
 export type TechKindFilter = TechSkillKind | 'all';
 
 const KIND_FILTERS: { id: TechKindFilter; label: string; icon: LucideIcon }[] = [
-  { id: 'all', label: 'All', icon: Layers },
-  { id: 'language', label: 'Languages', icon: Code2 },
-  { id: 'framework', label: 'Frameworks', icon: Package },
-  { id: 'library', label: 'Libraries', icon: Library },
-  { id: 'tool', label: 'Tools', icon: Wrench },
-  { id: 'platform', label: 'Platforms', icon: Server },
-  { id: 'cloud', label: 'Cloud', icon: Cloud },
-  { id: 'database', label: 'Databases', icon: Database },
-  { id: 'concept', label: 'Concepts', icon: Lightbulb },
+  { id: 'all', label: 'All', icon: LayersIcon },
+  { id: 'language', label: 'Languages', icon: Code2Icon },
+  { id: 'framework', label: 'Frameworks', icon: PackageIcon },
+  { id: 'library', label: 'Libraries', icon: LibraryIcon },
+  { id: 'tool', label: 'Tools', icon: WrenchIcon },
+  { id: 'platform', label: 'Platforms', icon: ServerIcon },
+  { id: 'cloud', label: 'Cloud', icon: CloudIcon },
+  { id: 'database', label: 'Databases', icon: DatabaseIcon },
+  { id: 'concept', label: 'Concepts', icon: LightbulbIcon },
 ];
 
 export function TechSkillTree({
@@ -197,7 +197,7 @@ export function TechSkillTree({
     >
       <div className="tech-tree__identity">
         <span className="tech-tree__identity-icon" aria-hidden>
-          <Library size={16} />
+          <LibraryIcon size={16} />
         </span>
         <h2>Skill index</h2>
       </div>
@@ -207,7 +207,7 @@ export function TechSkillTree({
         className="tech-tree__search"
         {...(categoryCount > 0 ? tourAnchor(TOUR_ANCHORS.techSearch) : {})}
       >
-        <Search className="tech-tree__search-icon" aria-hidden />
+        <SearchIcon className="tech-tree__search-icon" aria-hidden />
         <input
           ref={searchRef}
           enterKeyHint="search"
@@ -220,6 +220,7 @@ export function TechSkillTree({
         />
         {searching ? (
           <button
+            tabIndex={0}
             type="button"
             className="tech-tree__search-clear"
             aria-label="Clear search"
@@ -228,7 +229,7 @@ export function TechSkillTree({
               searchRef.current?.focus?.();
             }}
           >
-            <X className="h-3 w-3" aria-hidden />
+            <XIcon className="h-3 w-3" aria-hidden />
           </button>
         ) : (
           <kbd className="tech-kbd tech-tree__search-kbd">/</kbd>
@@ -240,6 +241,7 @@ export function TechSkillTree({
           const KindIcon = k.icon;
           return (
             <button
+              tabIndex={0}
               key={k.id}
               type="button"
               aria-pressed={kindFilter === k.id}
@@ -261,7 +263,12 @@ export function TechSkillTree({
           {activeKind && activeKind.id !== 'all' ? ` · ${activeKind.label.toLowerCase()}` : ''}
         </span>
         {hasFilters ? (
-          <button type="button" className="tech-tree__meta-action" onClick={onResetFilters}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="tech-tree__meta-action"
+            onClick={onResetFilters}
+          >
             Clear
           </button>
         ) : (
@@ -269,6 +276,7 @@ export function TechSkillTree({
         )}
         {!searching && groups.length > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className="tech-tree__icon-action"
             onClick={toggleAll}
@@ -276,9 +284,9 @@ export function TechSkillTree({
             title={allCollapsed ? 'Expand all' : 'Collapse all'}
           >
             {allCollapsed ? (
-              <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden />
+              <ChevronsUpDownIcon className="h-3.5 w-3.5" aria-hidden />
             ) : (
-              <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden />
+              <ChevronsDownUpIcon className="h-3.5 w-3.5" aria-hidden />
             )}
           </button>
         ) : null}
@@ -287,9 +295,10 @@ export function TechSkillTree({
       <div ref={treeRef} className="tech-tree__scroll" {...tourAnchor(TOUR_ANCHORS.techIndex)}>
         {groups.length === 0 && (
           <div className="tech-tree__empty">
-            <Search className="mx-auto mb-2 h-5 w-5 text-ink3 opacity-50" aria-hidden />
+            <SearchIcon className="mx-auto mb-2 h-5 w-5 text-ink3 opacity-50" aria-hidden />
             <p className="text-sm text-ink3">No matches.</p>
             <button
+              tabIndex={0}
               type="button"
               onClick={onResetFilters}
               className="mt-2 text-xs text-accent hover:underline"
@@ -306,6 +315,7 @@ export function TechSkillTree({
             <section key={id} className="tech-tree__node">
               <h3 className="tech-tree__branch-heading">
                 <button
+                  tabIndex={0}
                   type="button"
                   data-tree-item="branch"
                   data-node-id={id}
@@ -315,7 +325,7 @@ export function TechSkillTree({
                   onClick={() => toggleNode(id)}
                   className={cn('tech-tree__branch', owns && !open && 'has-active')}
                 >
-                  <ChevronRight
+                  <ChevronRightIcon
                     className={cn('tech-tree__chevron', open && 'is-open')}
                     aria-hidden
                   />
@@ -336,6 +346,7 @@ export function TechSkillTree({
                 {group.items.map((s) => (
                   <li key={`${id}:${s.id}`}>
                     <button
+                      tabIndex={0}
                       type="button"
                       data-tree-item="leaf"
                       data-node-id={id}

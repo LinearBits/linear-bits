@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ChevronLeft, ChevronRight, Home, Layers, Puzzle } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, HomeIcon, LayersIcon, PuzzleIcon } from 'lucide-react';
 import { getBrowseItemsForCategory, trackForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { browseTopicId, categoryIdFromBrowseTopic, getCategoryById } from '@/content/taxonomy';
@@ -126,21 +126,23 @@ function DeckNavigation({
   return (
     <nav aria-label="Swipe navigation" className="flex shrink-0 items-center gap-0.5">
       <button
+        tabIndex={0}
         type="button"
         onClick={onExit}
         className="mobile-header__control"
         aria-label="Back to topics"
       >
-        <ChevronLeft className="size-5" aria-hidden />
+        <ChevronLeftIcon className="size-5" aria-hidden />
       </button>
       {onHome ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onHome}
           className="mobile-header__control"
           aria-label="Mobile home"
         >
-          <Home className="size-5" aria-hidden />
+          <HomeIcon className="size-5" aria-hidden />
         </button>
       ) : null}
     </nav>
@@ -565,7 +567,7 @@ export function MobileDeck({
           ) : (
             <>
               <div className="grid h-16 w-16 place-items-center rounded-3xl border border-edge bg-panel/80 text-ink3 shadow-theme-md">
-                <Layers className="h-8 w-8" />
+                <LayersIcon className="h-8 w-8" />
               </div>
               <div>
                 <p className="text-[length:var(--fs-title)] font-semibold text-ink">
@@ -578,6 +580,7 @@ export function MobileDeck({
             </>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={onExit}
             className="rounded-full bg-accent px-5 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)] shadow-theme-sm"
@@ -601,12 +604,13 @@ export function MobileDeck({
               </h1>
               {canNextProblem && (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={goToNextProblem}
                   aria-label="Next problem"
                   className="mobile-header__control"
                 >
-                  <ChevronRight className="size-5" aria-hidden />
+                  <ChevronRightIcon className="size-5" aria-hidden />
                 </button>
               )}
             </div>
@@ -615,7 +619,7 @@ export function MobileDeck({
                 'Topic complete'
               ) : inAssembly ? (
                 <span className="inline-flex items-center gap-1">
-                  <Puzzle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <PuzzleIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                   {`Final assembly · Rebuild ${pIdx - blocks.length + 1} of ${deck.assembly.length}`}
                 </span>
               ) : problemIndex >= 0 ? (

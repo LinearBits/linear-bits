@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { IdeaRichInlineEditor } from './IdeaRichInlineEditor';
 import { typedStartFor } from './ideaTypedStart';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
@@ -156,7 +156,7 @@ function DecisionBodyContent(props: IdeaNodeBodyProps) {
                   choose(option);
                 }}
               >
-                {choice === option ? <Check size={11} aria-hidden /> : <span aria-hidden />}
+                {choice === option ? <CheckIcon size={11} aria-hidden /> : <span aria-hidden />}
                 {option}
               </div>
             </li>

@@ -1,10 +1,10 @@
-import { Languages } from 'lucide-react';
+import { LanguagesIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const languageSolutions = defineProFeature({
   id: 'language-solutions',
   group: 'code',
-  icon: Languages,
+  icon: LanguagesIcon,
   title: 'Go & Java solutions',
   tagline: 'Read and replay each reference solution in the language you interview in.',
   entitlement: { kind: 'flag', key: 'extra_solutions' },

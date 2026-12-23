@@ -1,15 +1,15 @@
 import {
-  BellRing,
-  BriefcaseBusiness,
-  CalendarClock,
-  ClipboardList,
-  CreditCard,
-  HardDrive,
-  LifeBuoy,
-  Shield,
-  Sparkles,
-  User,
-  Zap,
+  BellRingIcon,
+  BriefcaseBusinessIcon,
+  CalendarClockIcon,
+  ClipboardListIcon,
+  CreditCardIcon,
+  HardDriveIcon,
+  LifeBuoyIcon,
+  ShieldIcon,
+  SparklesIcon,
+  UserIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -55,7 +55,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Profile',
     title: 'Account overview',
     description: 'Your identity and learning momentum, at a glance.',
-    icon: User,
+    icon: UserIcon,
   },
   {
     id: 'data',
@@ -65,7 +65,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Your data',
     title: 'Saved learning',
     description: 'Where your progress, notes, drafts, and plans are saved, and how to change it.',
-    icon: HardDrive,
+    icon: HardDriveIcon,
   },
   {
     id: 'notifications',
@@ -75,7 +75,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Email & alerts',
     title: 'Notifications',
     description: 'Choose what reaches you from Learn and from Jobs, and how often.',
-    icon: BellRing,
+    icon: BellRingIcon,
   },
   {
     id: 'billing',
@@ -85,7 +85,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Subscription',
     title: 'Plans & billing',
     description: 'Review your plan, purchases, and billing controls.',
-    icon: CreditCard,
+    icon: CreditCardIcon,
     flags: ['billing'],
   },
   {
@@ -96,7 +96,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Help',
     title: 'Support & your data',
     description: 'Everything you have sent us, our replies, and your data controls.',
-    icon: LifeBuoy,
+    icon: LifeBuoyIcon,
   },
   {
     id: 'toolkit',
@@ -106,7 +106,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Jump back in',
     title: 'Interview toolkit',
     description: 'Open the right practice environment without leaving your profile.',
-    icon: Sparkles,
+    icon: SparklesIcon,
   },
   {
     id: 'assignments',
@@ -116,7 +116,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'From your coach',
     title: 'Assignments',
     description: 'See the focused work your coach has prepared for you.',
-    icon: ClipboardList,
+    icon: ClipboardListIcon,
     flags: ['coaching'],
   },
   {
@@ -127,7 +127,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Privacy & coaching',
     title: 'Learning evidence',
     description: 'Choose what progress and practice evidence your coach can see.',
-    icon: Shield,
+    icon: ShieldIcon,
     flags: ['coaching'],
   },
   {
@@ -138,7 +138,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Availability',
     title: 'Scheduling',
     description: 'Share interview availability and keep upcoming sessions organized.',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     flags: ['interview'],
   },
   {
@@ -149,7 +149,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Job search',
     title: 'Jobs preferences',
     description: 'Alerts and settings for your job search.',
-    icon: BriefcaseBusiness,
+    icon: BriefcaseBusinessIcon,
     flags: ['jobs'],
   },
   {
@@ -160,7 +160,7 @@ export const PROFILE_SECTIONS: readonly {
     eyebrow: 'Connections',
     title: 'Integrations',
     description: 'Manage the tools and services connected to your account.',
-    icon: Zap,
+    icon: ZapIcon,
   },
 ];
 

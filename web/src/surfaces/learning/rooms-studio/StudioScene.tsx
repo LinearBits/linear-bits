@@ -1,5 +1,5 @@
 import { Suspense, type LazyExoticComponent } from 'react';
-import { Box } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import type { Palace, Room } from '@linearbits/rooms-3d/rooms';
 import { CityFrame } from './CityFrame';
 import type { RoomScene } from './RoomScene';
@@ -29,7 +29,7 @@ export function StudioScene({
   if (!webgl) {
     return (
       <div className="rooms-studio__scene-fallback">
-        <Box size={40} aria-hidden="true" />
+        <BoxIcon size={40} aria-hidden="true" />
         <strong>{room.room}</strong>
         <span>3D preview needs a browser with WebGL. {hint}</span>
       </div>

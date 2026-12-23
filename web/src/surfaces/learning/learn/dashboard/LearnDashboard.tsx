@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { ChevronDown, Terminal } from 'lucide-react';
+import { ChevronDownIcon, TerminalIcon } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -51,17 +51,28 @@ export function LearnDashboard() {
               <span>Every example runs in your browser. No account required to explore.</span>
               <div className="study-footer__links">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="study-link"
                   onClick={() => nav.enterBrowse(null, null)}
                 >
                   Problem library
                 </button>
-                <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="study-link"
+                  onClick={() => nav.enterCourseMap()}
+                >
                   Courses
                 </button>
                 {dojoOn && (
-                  <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="study-link"
+                    onClick={() => nav.enterDojo()}
+                  >
                     Games
                   </button>
                 )}
@@ -76,12 +87,12 @@ export function LearnDashboard() {
               <details className="group rounded-xl border border-edge bg-panel">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2">
-                    <Terminal className="size-3.5 text-ink3" aria-hidden="true" />
+                    <TerminalIcon className="size-3.5 text-ink3" aria-hidden="true" />
                     <span className="font-semibold text-ink">
                       Interactive Warm-Up Lab &amp; Binary Search Sandbox
                     </span>
                   </span>
-                  <ChevronDown
+                  <ChevronDownIcon
                     className="size-3.5 shrink-0 text-ink3 transition-transform group-open:rotate-180"
                     aria-hidden="true"
                   />
@@ -116,7 +127,7 @@ export function LearnDashboard() {
             <details className="group rounded-xl border border-edge bg-panel">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2">
-                  <Terminal className="size-3.5 text-ink3" aria-hidden="true" />
+                  <TerminalIcon className="size-3.5 text-ink3" aria-hidden="true" />
                   <span className="font-semibold text-ink">
                     Interactive Warm-Up Lab &amp; Binary Search Sandbox
                   </span>
@@ -124,7 +135,7 @@ export function LearnDashboard() {
                     Step live binary search and pattern drills
                   </span>
                 </span>
-                <ChevronDown
+                <ChevronDownIcon
                   className="size-3.5 shrink-0 text-ink3 transition-transform group-open:rotate-180"
                   aria-hidden="true"
                 />

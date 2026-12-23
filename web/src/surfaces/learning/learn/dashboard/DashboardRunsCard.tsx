@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import { periodPossessive } from '@/lib/run/runToken';
@@ -61,12 +61,13 @@ export function DashboardRunsCard() {
       action={
         alreadyPro ? undefined : (
           <button
+            tabIndex={0}
             type="button"
             className="lw-btn"
             data-weight="ghost"
             onClick={() => access.requestRun()}
           >
-            <Play aria-hidden />
+            <PlayIcon aria-hidden />
             {quota.exhausted ? `Get ${plan}` : `About ${plan}`}
           </button>
         )

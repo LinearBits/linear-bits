@@ -45,6 +45,7 @@ export function SettingsSegmented<T extends string>({
     <div className="idea-settings__segmented" role="group" aria-label={label}>
       {options.map((option) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
@@ -71,6 +72,7 @@ export function SettingsSwitch({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role="switch"
       aria-label={label}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Keyboard, Search, X } from 'lucide-react';
+import { KeyboardIcon, SearchIcon, XIcon } from 'lucide-react';
 import { KeyboardShortcut, ShadowScrollArea } from '@linearbits/design/ui/ChromePolish';
 import { cn } from '@/lib/utils/cn';
 import { canAccessExtension } from '@/lib/extensions/access';
@@ -172,7 +172,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
         <div className="shortcuts-overlay__header flex items-center justify-between border-b border-edge bg-panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-surface-75 text-ink2">
-              <Keyboard className="h-4 w-4" />
+              <KeyboardIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <h2 id={titleId} className={cn('font-semibold text-ink', chromeText.base)}>
@@ -186,17 +186,18 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             className="shortcuts-overlay__close grid h-7 w-7 place-items-center rounded-[var(--radius)] text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
             aria-label="Close keyboard shortcuts"
           >
-            <X className="h-3.5 w-3.5" />
+            <XIcon className="h-3.5 w-3.5" />
           </button>
         </div>
         <div className="border-b border-edge bg-surface-75 px-3 py-2">
           <div className="flex items-center gap-2 rounded-[var(--studio-control,6px)] border border-edge bg-panel px-2.5 py-1.5 focus-within:border-accent">
-            <Search className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+            <SearchIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
             <input
               ref={filterInputRef}
               type="text"
@@ -211,6 +212,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
             />
             {filter ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setFilter('');
@@ -219,7 +221,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
                 aria-label="Clear shortcut filter"
                 className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink3 hover:bg-panel2 hover:text-ink"
               >
-                <X className="h-3 w-3" aria-hidden="true" />
+                <XIcon className="h-3 w-3" aria-hidden="true" />
               </button>
             ) : null}
           </div>
@@ -246,6 +248,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-between border-t border-edge bg-surface-75 px-3.5 py-2">
           <span className={cn('text-ink3', chromeText['2xs'])}>Press ? or Esc to close</span>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onClose();

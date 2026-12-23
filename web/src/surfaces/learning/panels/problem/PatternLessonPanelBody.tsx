@@ -1,13 +1,13 @@
 import { Suspense, lazy, useContext } from 'react';
 import {
-  ArrowLeft,
-  Brain,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Code2,
-  Copy,
+  ArrowLeftIcon,
+  BrainIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Clock3Icon,
+  Code2Icon,
+  CopyIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
@@ -41,11 +41,12 @@ function CloseLessonButton({ className }: { className?: string }) {
   const actions = useCanvasActionsOptional();
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn('pattern-guide__back nodrag', className)}
       onClick={() => actions?.openPatternLesson?.(null)}
     >
-      <ArrowLeft aria-hidden />
+      <ArrowLeftIcon aria-hidden />
       Back to problem
     </button>
   );
@@ -58,7 +59,7 @@ function PatternLessonMissing({ requested, embedded }: { requested: string; embe
       <EmptyState
         title="Pattern lesson not found"
         hint={`No lesson package is registered for "${requested}". Return to the problem and choose a supported pattern.`}
-        icon={<Brain className="h-5 w-5" />}
+        icon={<BrainIcon className="h-5 w-5" />}
       />
     </div>
   );
@@ -95,22 +96,24 @@ function PatternPager({
       <span className="pattern-guide__pager-actions">
         <Tooltip label={previous ? `Previous pattern: ${previous.title}` : 'No previous pattern'}>
           <button
+            tabIndex={!previous || !canNavigate ? -1 : 0}
             type="button"
             aria-label={previous ? `Previous pattern: ${previous.title}` : 'No previous pattern'}
             disabled={!previous || !canNavigate}
             onClick={() => previous && selectPattern(previous.id)}
           >
-            <ChevronLeft aria-hidden />
+            <ChevronLeftIcon aria-hidden />
           </button>
         </Tooltip>
         <Tooltip label={next ? `Next pattern: ${next.title}` : 'No next pattern'}>
           <button
+            tabIndex={!next || !canNavigate ? -1 : 0}
             type="button"
             aria-label={next ? `Next pattern: ${next.title}` : 'No next pattern'}
             disabled={!next || !canNavigate}
             onClick={() => next && selectPattern(next.id)}
           >
-            <ChevronRight aria-hidden />
+            <ChevronRightIcon aria-hidden />
           </button>
         </Tooltip>
       </span>
@@ -198,7 +201,7 @@ export function PatternLessonPanelBody({
           ) : (
             <header>
               <span className="pattern-focus__section-icon" aria-hidden>
-                <Brain />
+                <BrainIcon />
               </span>
               <div>
                 <span>At a glance</span>
@@ -212,7 +215,7 @@ export function PatternLessonPanelBody({
           <dl className="pattern-focus__facts">
             <div>
               <dt>
-                <Clock3 aria-hidden />
+                <Clock3Icon aria-hidden />
                 Cost
               </dt>
               <dd>{lesson.complexity}</dd>
@@ -228,7 +231,7 @@ export function PatternLessonPanelBody({
           <header>
             {inline ? null : (
               <span className="pattern-focus__section-icon" aria-hidden>
-                <Code2 />
+                <Code2Icon />
               </span>
             )}
             <div>
@@ -237,12 +240,13 @@ export function PatternLessonPanelBody({
             </div>
             {implementation ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="pattern-focus__copy"
                 aria-label={copied ? 'Code copied' : `Copy ${lesson.title} sample code`}
                 onClick={() => void copy(implementation.code)}
               >
-                {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
                 {copied ? 'Copied' : 'Copy'}
               </button>
             ) : null}

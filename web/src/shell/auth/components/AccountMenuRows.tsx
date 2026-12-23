@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  ChevronRight,
-  Compass,
-  GraduationCap,
-  HelpCircle,
-  User,
+  ChevronRightIcon,
+  CompassIcon,
+  GraduationCapIcon,
+  HelpCircleIcon,
+  UserIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -16,10 +16,10 @@ import {
 import type { AccountSectionId, NavItem } from '../accountMenuSections';
 
 export const ACCOUNT_SECTION_ICON: Record<AccountSectionId, LucideIcon> = {
-  study: GraduationCap,
-  explore: Compass,
-  account: User,
-  support: HelpCircle,
+  study: GraduationCapIcon,
+  explore: CompassIcon,
+  account: UserIcon,
+  support: HelpCircleIcon,
 };
 
 /** One destination row. Anchors for href destinations, buttons for in-app navigation. */
@@ -64,6 +64,7 @@ export function AccountMenuRow({ item, onNavigate }: { item: NavItem; onNavigate
         onNavigate();
         item.onSelect();
       }}
+      tabIndex={0}
       {...shared}
     >
       {body}
@@ -92,6 +93,7 @@ export function AccountMenuSubmenu({
   return (
     <div className="account-menu__submenu" role="group" aria-label={label}>
       <button
+        tabIndex={0}
         type="button"
         id={`${id}-head`}
         className={cn(
@@ -108,7 +110,7 @@ export function AccountMenuSubmenu({
           <Icon className="h-4 w-4" />
         </span>
         <span className="account-menu__row-label">{label}</span>
-        <ChevronRight
+        <ChevronRightIcon
           className={cn('account-menu__caret h-3.5 w-3.5', open && 'account-menu__caret--open')}
           aria-hidden
         />

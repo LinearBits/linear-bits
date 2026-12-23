@@ -1,4 +1,4 @@
-import { Lock, TrendingUp } from 'lucide-react';
+import { LockIcon, TrendingUpIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { exactCompanyFrequency, getProblemCompanyBreadth } from '@/content/companyFrequency';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -72,14 +72,14 @@ export function CompanyFrequencyMeter({
         {exact ? (
           <span className="inline-flex items-center gap-0.5 font-mono text-[10px] tabular-nums text-ink2">
             {exact.recency === 'recent' ? (
-              <TrendingUp className="h-3 w-3 text-amber-500" aria-hidden="true" />
+              <TrendingUpIcon className="h-3 w-3 text-amber-500" aria-hidden="true" />
             ) : null}
             {exact.score}%
           </span>
         ) : (
           <span className="inline-flex items-center gap-0.5 font-mono text-[10px] tabular-nums text-ink3">
             {freq.companyCount}
-            {locked ? <Lock className="h-2.5 w-2.5 opacity-60" aria-hidden="true" /> : null}
+            {locked ? <LockIcon className="h-2.5 w-2.5 opacity-60" aria-hidden="true" /> : null}
           </span>
         )}
       </div>

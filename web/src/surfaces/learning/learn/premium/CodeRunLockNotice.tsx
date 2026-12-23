@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bug, CheckIcon, CopyIcon, Eye, LockIcon, Sparkles, Terminal } from 'lucide-react';
+import {
+  BugIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  LockIcon,
+  SparklesIcon,
+  TerminalIcon,
+} from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { cn } from '@/lib/utils/cn';
 import { copyText } from '@/platform/clipboard';
@@ -153,7 +161,7 @@ export function CodeRunLockNotice({
               onClick={() => setPreviewOpen((prev) => !prev)}
               className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-[length:var(--fs-xs)] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
             >
-              <Eye className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <EyeIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
               {previewOpen ? 'Hide cloud preview' : 'Preview cloud debug'}
             </button>
           ) : null}
@@ -164,7 +172,7 @@ export function CodeRunLockNotice({
               onClick={() => access.requestRun()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
             >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
               {access.needsSignIn ? 'Sign in' : `Get ${plan}`}
             </button>
           ) : null}
@@ -178,7 +186,7 @@ export function CodeRunLockNotice({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-              <Bug className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <BugIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
               Interactive Time-Travel Debug &amp; Multi-Language Cloud Judge Preview
             </span>
             <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-2xs text-accent">
@@ -227,7 +235,7 @@ export function CodeRunLockNotice({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-2xs text-ink3">
             <span className="inline-flex items-center gap-1">
-              <Terminal className="h-3 w-3 text-ink3" aria-hidden />
+              <TerminalIcon className="h-3 w-3 text-ink3" aria-hidden />
               Open-source friendly: run JS in browser, copy for local CLI, or self-host via{' '}
               <code>make community-dev</code>.
             </span>

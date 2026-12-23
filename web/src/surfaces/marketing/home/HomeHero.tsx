@@ -1,5 +1,14 @@
 import { useId, useState, type KeyboardEvent } from 'react';
-import { ArrowRight, Brain, Code2, Eye, EyeOff, Play, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  BrainIcon,
+  Code2Icon,
+  EyeIcon,
+  EyeOffIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
@@ -239,7 +248,7 @@ export function HomeHero({
       <div className="lb-landing__container lb-hero-grid">
         <div>
           <p className="lb-eyebrow">
-            <Brain className="size-3.5" aria-hidden="true" />
+            <BrainIcon className="size-3.5" aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>
           <h1 id={titleId} className="lb-hero-title">
@@ -252,13 +261,18 @@ export function HomeHero({
               <span className="lb-header__skeleton h-10 w-40" aria-hidden="true" />
             ) : viewer.signedIn ? (
               <>
-                <button type="button" onClick={onContinue} className="lb-btn lb-btn--primary">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={onContinue}
+                  className="lb-btn lb-btn--primary"
+                >
                   <span>
                     {viewer.continueItem
                       ? `Continue ${viewer.continueItem.title}`
                       : 'Open My Learning'}
                   </span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
                 </button>
                 <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
                   Browse Courses
@@ -275,7 +289,7 @@ export function HomeHero({
                   className="lb-btn lb-btn--primary"
                 >
                   <span>{PRIMARY_CTA}</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
                 </LandingLink>
                 {viewer.canOpenMemoryLanguage && onExploreCity ? (
                   <LandingLink
@@ -283,11 +297,16 @@ export function HomeHero({
                     onClick={onExploreCity}
                     className="lb-btn lb-btn--ghost"
                   >
-                    <Sparkles className="size-4" aria-hidden="true" />
+                    <SparklesIcon className="size-4" aria-hidden="true" />
                     <span>Explore BigO City</span>
                   </LandingLink>
                 ) : (
-                  <button type="button" onClick={onBrowse} className="lb-btn lb-btn--ghost">
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={onBrowse}
+                    className="lb-btn lb-btn--ghost"
+                  >
                     Browse problems
                   </button>
                 )}
@@ -336,15 +355,16 @@ export function HomeHero({
             <div className="flex gap-1" role="group" aria-label="Practice steps">
               {(
                 [
-                  { id: 'anchor', label: '1. Room', icon: Brain },
-                  { id: 'trace', label: '2. Trace', icon: Play },
-                  { id: 'recall', label: '3. Recall', icon: Code2 },
+                  { id: 'anchor', label: '1. Room', icon: BrainIcon },
+                  { id: 'trace', label: '2. Trace', icon: PlayIcon },
+                  { id: 'recall', label: '3. Recall', icon: Code2Icon },
                 ] as const
               ).map((step) => {
                 const StepIcon = step.icon;
                 const active = stageStep === step.id;
                 return (
                   <button
+                    tabIndex={0}
                     key={step.id}
                     type="button"
                     aria-pressed={active}
@@ -413,22 +433,24 @@ export function HomeHero({
                   <strong className="text-xs text-foreground">{activeFrame.label}</strong>
                   <div className="flex items-center gap-1.5">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() =>
                         setTraceIdx((prev) => (prev + 1) % activePattern.traceFrames.length)
                       }
                       className="lb-btn lb-btn--primary lb-btn--sm"
                     >
-                      <Play className="size-3" aria-hidden="true" />
+                      <PlayIcon className="size-3" aria-hidden="true" />
                       Next step
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Reset trace"
                       onClick={() => setTraceIdx(0)}
                       className="lb-btn lb-btn--ghost lb-btn--sm"
                     >
-                      <RotateCcw className="size-3" aria-hidden="true" />
+                      <RotateCcwIcon className="size-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -457,6 +479,7 @@ export function HomeHero({
                 <div className="grid gap-2 sm:grid-cols-2">
                   {activePattern.recallOptions.map((opt, idx) => (
                     <button
+                      tabIndex={0}
                       key={opt.label}
                       type="button"
                       aria-pressed={recallPick === idx}
@@ -485,17 +508,18 @@ export function HomeHero({
                   <div className="mb-1.5 flex items-center justify-between text-xs text-foreground-light">
                     <span>Reference code</span>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setRecallMasked((was) => !was)}
                       className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                     >
                       {recallMasked ? (
                         <>
-                          <Eye className="size-3" aria-hidden="true" /> Reveal key line
+                          <EyeIcon className="size-3" aria-hidden="true" /> Reveal key line
                         </>
                       ) : (
                         <>
-                          <EyeOff className="size-3" aria-hidden="true" /> Hide key line
+                          <EyeOffIcon className="size-3" aria-hidden="true" /> Hide key line
                         </>
                       )}
                     </button>
@@ -536,7 +560,7 @@ export function HomeHero({
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 {activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms'}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
             </div>
           </div>

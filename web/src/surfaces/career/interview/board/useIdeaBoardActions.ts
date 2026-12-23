@@ -6,7 +6,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { BoxSelect, ClipboardPaste, Eraser, Trash2 } from 'lucide-react';
+import { BoxSelectIcon, ClipboardPasteIcon, EraserIcon, Trash2Icon } from 'lucide-react';
 import { layoutIdeaGraph, type IdeaLayoutDirection } from '@/lib/canvas/ideaBoardLayout';
 import { countLabel } from '@/lib/utils/plural';
 import type { IdeaClipboard } from './ideaBoardClipboard';
@@ -167,12 +167,12 @@ export function useIdeaBoardActions({
     const canvas: IdeaRadialCategory = {
       id: 'canvas',
       label: 'Canvas',
-      icon: BoxSelect,
+      icon: BoxSelectIcon,
       items: [
         {
           id: 'paste',
           label: 'Paste here',
-          icon: ClipboardPaste,
+          icon: ClipboardPasteIcon,
           disabled: !editAccess || !clipboardRef.current,
           onSelect: () => {
             if (clipboardRef.current) pasteClip(clipboardRef.current, point);
@@ -181,14 +181,14 @@ export function useIdeaBoardActions({
         {
           id: 'select-all',
           label: 'Select all cards',
-          icon: BoxSelect,
+          icon: BoxSelectIcon,
           disabled: !board.notes.length,
           onSelect: selectAll,
         },
         {
           id: 'remove-empty-sections',
           label: 'Remove empty sections',
-          icon: Eraser,
+          icon: EraserIcon,
           disabled: !editAccess || !emptySectionIds().length,
           onSelect: removeEmptySections,
         },
@@ -198,7 +198,7 @@ export function useIdeaBoardActions({
               {
                 id: 'clear',
                 label: 'Clear board',
-                icon: Trash2,
+                icon: Trash2Icon,
                 disabled: !editAccess || (!board.notes.length && !board.sections.length),
                 onSelect: clearBoard,
               },

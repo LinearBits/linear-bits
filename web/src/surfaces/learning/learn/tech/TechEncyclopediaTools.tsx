@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, GraduationCap } from 'lucide-react';
+import { CheckIcon, CopyIcon, GraduationCapIcon } from 'lucide-react';
 import { TECH_COMPARISONS, type TechComparison } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS, type ReferenceStack } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS, type CareerRoadmap } from '@linearbits/encyclopedia/roadmaps';
@@ -67,7 +67,7 @@ export function TechSkillCourseLessons({
     <section id="tech-lessons" className="tech-skill-section">
       <div className="tech-skill-panel">
         <h3 className="tech-skill-section__title">
-          <GraduationCap className="h-4 w-4 text-accent" />
+          <GraduationCapIcon className="h-4 w-4 text-accent" />
           Learn it in a course
         </h3>
         <ul className="mt-2 grid gap-1.5">
@@ -150,6 +150,7 @@ export function TechHubToolPanel({
             </p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setUseCustomPair((v) => !v)}
             className="rounded border border-line bg-panel2 px-2.5 py-1 text-xs font-medium text-ink2 hover:text-ink"
@@ -181,6 +182,7 @@ export function TechHubToolPanel({
                 if (!target) return null;
                 return (
                   <button
+                    tabIndex={0}
                     key={id}
                     type="button"
                     onClick={() => onSelectSkill(id)}
@@ -274,6 +276,7 @@ export function TechHubToolPanel({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => onSelectSkill(item.id)}
                         className="font-semibold text-ink hover:text-accent"
@@ -362,6 +365,7 @@ export function TechHubToolPanel({
                       const sk = skillById.get(id);
                       return sk ? (
                         <button
+                          tabIndex={0}
                           key={id}
                           type="button"
                           onClick={() => onSelectSkill(id)}
@@ -449,6 +453,7 @@ export function TechHubToolPanel({
                   const sk = skillById.get(id);
                   return sk ? (
                     <button
+                      tabIndex={0}
                       key={id}
                       type="button"
                       onClick={() => onSelectSkill(id)}
@@ -556,8 +561,13 @@ export function TechHubToolPanel({
       </label>
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-ink">Generated ADR Markdown</span>
-        <button type="button" onClick={() => onCopyText(adrMarkdown)} className="tech-copy-code">
-          {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => onCopyText(adrMarkdown)}
+          className="tech-copy-code"
+        >
+          {copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}
           {copied ? 'Copied ADR' : 'Copy Markdown'}
         </button>
       </div>

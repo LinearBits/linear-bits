@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, Play, X } from 'lucide-react';
+import { CheckIcon, Loader2Icon, PlayIcon, XIcon } from 'lucide-react';
 import { loadProblemFollowUps, type ProblemFollowUp } from '@/content/followUps';
 import {
   buildRunnableProgram,
@@ -138,6 +138,7 @@ function FollowUpCard({ followUp, lab }: { followUp: ProblemFollowUp; lab: Hoste
       <p className="m-0 font-semibold text-ink2">{followUp.question}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         <button
+          tabIndex={0}
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}
           aria-expanded={nudgeOpen}
@@ -146,6 +147,7 @@ function FollowUpCard({ followUp, lab }: { followUp: ProblemFollowUp; lab: Hoste
           Nudge
         </button>
         <button
+          tabIndex={0}
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}
           aria-expanded={answerOpen}
@@ -155,15 +157,16 @@ function FollowUpCard({ followUp, lab }: { followUp: ProblemFollowUp; lab: Hoste
         </button>
         {followUp.check && lab ? (
           <button
+            tabIndex={0}
             type="button"
             className={cn(CTRL_BTN, nodeText['2xs'])}
             onClick={() => void runCheck()}
             disabled={check.kind === 'running'}
           >
             {check.kind === 'running' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden />
             ) : (
-              <Play className="h-3 w-3" aria-hidden />
+              <PlayIcon className="h-3 w-3" aria-hidden />
             )}
             Check my twist
           </button>
@@ -217,9 +220,9 @@ function FollowUpCard({ followUp, lab }: { followUp: ProblemFollowUp; lab: Hoste
             {check.cases.map((row) => (
               <li key={row.id} className="flex items-start gap-1.5">
                 {row.passed ? (
-                  <Check className="mt-0.5 h-3 w-3 shrink-0 text-ok" aria-label="Passed" />
+                  <CheckIcon className="mt-0.5 h-3 w-3 shrink-0 text-ok" aria-label="Passed" />
                 ) : (
-                  <X className="mt-0.5 h-3 w-3 shrink-0 text-bad" aria-label="Failed" />
+                  <XIcon className="mt-0.5 h-3 w-3 shrink-0 text-bad" aria-label="Failed" />
                 )}
                 <span className="min-w-0">
                   {row.label}

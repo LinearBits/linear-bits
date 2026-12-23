@@ -84,7 +84,11 @@ vi.mock('@/platform/session/authDialogStore', () => ({
 }));
 vi.mock('@/platform/session/authContext', () => ({ useAuthOptional: vi.fn() }));
 vi.mock('@/shell/auth/AuthButton', () => ({
-  AuthButton: () => <button type="button">Sign in</button>,
+  AuthButton: () => (
+    <button tabIndex={0} type="button">
+      Sign in
+    </button>
+  ),
 }));
 const appHeader = vi.fn();
 vi.mock('@/shell/AppHeaderContext', () => ({

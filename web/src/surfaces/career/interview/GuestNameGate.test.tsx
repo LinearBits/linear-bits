@@ -60,7 +60,9 @@ describe('GuestNameGate', () => {
   it('keeps Tab inside the gate instead of reaching the studio behind it', () => {
     render(
       <>
-        <button type="button">Console settings</button>
+        <button tabIndex={0} type="button">
+          Console settings
+        </button>
         <GuestNameGate />
       </>,
     );

@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangleIcon, RefreshCwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import {
@@ -78,13 +78,20 @@ export function LayoutConfigPanel({
         </datalist>
       </Field>
       {pagesError ? (
-        <button type="button" className={btnCls} disabled={pagesLoading} onClick={onRetryPages}>
-          <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry page list
+        <button
+          tabIndex={pagesLoading ? -1 : 0}
+          type="button"
+          className={btnCls}
+          disabled={pagesLoading}
+          onClick={onRetryPages}
+        >
+          <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry page list
         </button>
       ) : null}
       {slugValid ? null : (
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={saving || readOnly ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={saving || readOnly}
@@ -95,7 +102,7 @@ export function LayoutConfigPanel({
           <p className="text-[11px] text-ink3">Left out of the save until it resolves.</p>
         </div>
       )}
-      <button type="submit" className="sr-only" disabled={!canSave}>
+      <button tabIndex={!canSave ? -1 : 0} type="submit" className="sr-only" disabled={!canSave}>
         Submit layout configuration
       </button>
     </form>
@@ -171,14 +178,14 @@ export function MaintenanceConfigPanel({
           {/* Same shape as MaintenanceNotice: centered single line with the
               warning glyph, so a long or multi-line message previews truthfully. */}
           <div className="flex items-center justify-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-3 py-1.5 text-center text-xs text-warn">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="whitespace-pre-line">
               {maintenanceMessage.trim() || MAINTENANCE_FALLBACK_MESSAGE}
             </span>
           </div>
         </div>
       ) : null}
-      <button type="submit" className="sr-only" disabled={!canSave}>
+      <button tabIndex={!canSave ? -1 : 0} type="submit" className="sr-only" disabled={!canSave}>
         Submit maintenance configuration
       </button>
     </form>
@@ -260,7 +267,7 @@ export function LegalTermsConfigPanel({
           />
         </Field>
       </fieldset>
-      <button type="submit" className="sr-only" disabled={!canSave}>
+      <button tabIndex={!canSave ? -1 : 0} type="submit" className="sr-only" disabled={!canSave}>
         Submit legal terms configuration
       </button>
     </form>
@@ -408,7 +415,7 @@ export function AnnouncementBannerConfigPanel({
         dismissible={bannerDismissible}
         enabled={bannerEnabled}
       />
-      <button type="submit" className="sr-only" disabled={!canSave}>
+      <button tabIndex={!canSave ? -1 : 0} type="submit" className="sr-only" disabled={!canSave}>
         Submit announcement banner configuration
       </button>
     </form>

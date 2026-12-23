@@ -19,14 +19,14 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import {
-  Focus,
-  Layers3,
-  Link2,
-  MousePointer2,
-  RefreshCw,
-  Route,
-  Scissors,
-  Sparkles,
+  FocusIcon,
+  Layers3Icon,
+  Link2Icon,
+  MousePointer2Icon,
+  RefreshCwIcon,
+  RouteIcon,
+  ScissorsIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useWindowMetrics } from '../useWindowMetrics';
@@ -179,6 +179,7 @@ function TopologyPieceNode({ data }: NodeProps<TopologyPieceFlowNode>) {
         />
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="topology-piece-node__button nodrag nowheel"
         aria-pressed={data.active}
@@ -245,6 +246,7 @@ function TopologySubgraphNode({ data }: NodeProps<TopologySubgraphFlowNode>) {
         />
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="topology-subgraph-node__button nodrag nowheel"
         aria-pressed={data.active}
@@ -611,37 +613,39 @@ function TopologyChapterNode({ data }: NodeProps<TopologyChapterFlowNode>) {
         <div className="topology-chapter-node__actions">
           {data.chapter.id === 'structures' ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setCycleEnabled((current) => !current);
                 setSelectedId(cycleEnabled ? null : 'structure-f');
               }}
             >
-              {cycleEnabled ? <RefreshCw size={12} /> : <Link2 size={12} />}
+              {cycleEnabled ? <RefreshCwIcon size={12} /> : <Link2Icon size={12} />}
               {cycleEnabled ? 'Repair the DAG' : 'Add a back-edge'}
             </button>
           ) : null}
           {data.chapter.id === 'components' ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setBridgeEnabled((current) => !current);
                 setSelectedId(bridgeEnabled ? 'component-c' : null);
               }}
             >
-              {bridgeEnabled ? <Scissors size={12} /> : <Link2 size={12} />}
+              {bridgeEnabled ? <ScissorsIcon size={12} /> : <Link2Icon size={12} />}
               {bridgeEnabled ? 'Cut the bridge' : 'Join the regions'}
             </button>
           ) : null}
           {data.chapter.id === 'systems' ? (
-            <button type="button" onClick={traceSystem}>
-              <Route size={12} />
+            <button tabIndex={0} type="button" onClick={traceSystem}>
+              <RouteIcon size={12} />
               {selectedId === 'system-deliver' ? 'Reset trace' : 'Trace the system'}
             </button>
           ) : null}
           {selectedId ? (
-            <button type="button" onClick={() => setSelectedId(null)}>
-              <MousePointer2 size={12} /> Clear focus
+            <button tabIndex={0} type="button" onClick={() => setSelectedId(null)}>
+              <MousePointer2Icon size={12} /> Clear focus
             </button>
           ) : null}
         </div>
@@ -658,7 +662,7 @@ function TopologyChapterNode({ data }: NodeProps<TopologyChapterFlowNode>) {
         </div>
         <aside className="topology-chapter-node__insight" aria-live="polite">
           <span>
-            <Sparkles size={12} /> Look here
+            <SparklesIcon size={12} /> Look here
           </span>
           <p>{insight}</p>
         </aside>
@@ -804,14 +808,14 @@ function TopologyAtlasFlow({ onBack }: TopologyAnatomyPageProps) {
             }))}
             trailing={
               <span>
-                <Layers3 size={11} /> 5 nested canvases
+                <Layers3Icon size={11} /> 5 nested canvases
               </span>
             }
           />
         </Panel>
         <Panel position="bottom-center" className="nodrag">
           <span className="experiments-chrome-caption topology-anatomy-page__caption">
-            <Focus size={12} /> Select a node for its anatomy · use ↑ ↓ to move between canvases
+            <FocusIcon size={12} /> Select a node for its anatomy · use ↑ ↓ to move between canvases
           </span>
         </Panel>
         <MiniMap

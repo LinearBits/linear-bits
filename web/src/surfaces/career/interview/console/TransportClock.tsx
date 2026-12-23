@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -265,6 +265,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
       {canControl && (
         <Tooltip label={running ? 'Pause the interview clock' : 'Start the interview clock'}>
           <button
+            tabIndex={0}
             type="button"
             aria-label={running ? 'Pause the interview clock' : 'Start the interview clock'}
             aria-pressed={running}
@@ -276,9 +277,9 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
             )}
           >
             {running ? (
-              <Pause className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+              <PauseIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
             ) : (
-              <Play className={cn(compact ? 'h-3.5 w-3.5' : 'h-4 w-4', 'ml-0.5')} />
+              <PlayIcon className={cn(compact ? 'h-3.5 w-3.5' : 'h-4 w-4', 'ml-0.5')} />
             )}
           </button>
         </Tooltip>
@@ -295,6 +296,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
       {canControl && (
         <Tooltip label={confirmReset ? 'Click again to reset for everyone' : 'Reset timer'}>
           <button
+            tabIndex={0}
             type="button"
             aria-label={confirmReset ? 'Confirm reset — the shared clock restarts' : 'Reset timer'}
             onClick={reset}
@@ -305,7 +307,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
                 : 'w-6 text-muted-foreground hover:bg-muted hover:text-ink',
             )}
           >
-            {confirmReset ? 'Reset?' : <RotateCcw className="h-3 w-3" />}
+            {confirmReset ? 'Reset?' : <RotateCcwIcon className="h-3 w-3" />}
           </button>
         </Tooltip>
       )}

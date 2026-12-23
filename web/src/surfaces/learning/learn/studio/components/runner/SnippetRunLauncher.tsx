@@ -14,7 +14,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Code2, ExternalLink } from 'lucide-react';
+import { ChevronDownIcon, Code2Icon, ExternalLinkIcon } from 'lucide-react';
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { useCatalogItem } from '@/content/catalogStore';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -264,6 +264,7 @@ export function SnippetRunLauncher({
     <>
       {visible ? (
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(
@@ -296,9 +297,9 @@ export function SnippetRunLauncher({
         >
           <ProLockGlyph locked={triggerLocked}>
             {supported ? (
-              <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <Code2Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             ) : (
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             )}
           </ProLockGlyph>
           {supported
@@ -312,7 +313,7 @@ export function SnippetRunLauncher({
             <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span>
           ) : null}
           {withMenu ? (
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('h-3 w-3 shrink-0 transition-transform', menuOpen && 'rotate-180')}
               aria-hidden
             />
@@ -334,12 +335,13 @@ export function SnippetRunLauncher({
               onKeyDown={onMenuKeyDown}
             >
               <button
+                tabIndex={0}
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM_CLASS}
                 onClick={openScratchFromMenu}
               >
-                <Code2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <Code2Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">Edit &amp; run in Scratch</span>
                   <span className="text-[0.65rem] leading-tight text-ink3">
@@ -348,12 +350,13 @@ export function SnippetRunLauncher({
                 </span>
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM_CLASS}
                 onClick={openRunPageFromMenu}
               >
-                <ExternalLink className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <ExternalLinkIcon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">Open Run workspace</span>
                   <span className="text-[0.65rem] leading-tight text-ink3">

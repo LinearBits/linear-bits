@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { Loader2Icon, PlusIcon, SaveIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
@@ -339,11 +339,11 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
             />
             <datalist id={OWNER_LIST_ID}>{ownerOptions(knownOwners)}</datalist>
           </Field>
-          <button type="submit" className={btnCls} disabled={loading}>
+          <button tabIndex={loading ? -1 : 0} type="submit" className={btnCls} disabled={loading}>
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Search className="h-3.5 w-3.5" />
+              <SearchIcon className="h-3.5 w-3.5" />
             )}
             Load schedule
           </button>
@@ -415,6 +415,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                           />
                           {day.ranges.length > 1 ? (
                             <button
+                              tabIndex={!day.enabled || locked ? -1 : 0}
                               type="button"
                               className={cn(btnCls, '!px-2')}
                               aria-label={`Remove ${DAYS[index]} hours${suffix || ' 1'}`}
@@ -426,7 +427,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                                 }))
                               }
                             >
-                              <X className="h-3 w-3" />
+                              <XIcon className="h-3 w-3" />
                             </button>
                           ) : null}
                         </div>
@@ -434,6 +435,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                     })}
                   </div>
                   <button
+                    tabIndex={!day.enabled || locked ? -1 : 0}
                     type="button"
                     className={cn(btnCls, '!px-2')}
                     aria-label={`Add ${DAYS[index]} hours`}
@@ -457,7 +459,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                       })
                     }
                   >
-                    <Plus className="h-3 w-3" />
+                    <PlusIcon className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -476,15 +478,16 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
               />
             </Field>
             <button
+              tabIndex={locked || !dirty ? -1 : 0}
               type="button"
               className={primaryBtnCls}
               disabled={locked || !dirty}
               onClick={() => void save()}
             >
               {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Save className="h-3.5 w-3.5" />
+                <SaveIcon className="h-3.5 w-3.5" />
               )}
               Save weekly schedule
             </button>
@@ -525,6 +528,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                   onChange={(event) => setOverrideEnd(event.target.value)}
                 />
                 <button
+                  tabIndex={locked ? -1 : 0}
                   type="button"
                   className={btnCls}
                   disabled={locked}
@@ -549,6 +553,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                           : 'unavailable'}
                       </span>
                       <button
+                        tabIndex={locked ? -1 : 0}
                         type="button"
                         className={cn(dangerCls, '!px-2')}
                         aria-label={`Delete override ${override.onDate}`}
@@ -564,7 +569,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
                           setPendingDelete({ id: override.id, date: override.onDate });
                         }}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2Icon className="h-3 w-3" />
                       </button>
                     </li>
                   ))}

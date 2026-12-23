@@ -3,7 +3,7 @@
  * catalog comes from `/api/tech-skills` on first use (the client dedupes
  * pulls for 30 s) and is public, so the card shows the summary.
  */
-import { Cpu } from 'lucide-react';
+import { CpuIcon } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import type { ApiTechSkillCatalog } from '@/platform/api/contentApi';
 import type { AppEntityAdapter } from './appEntityTypes';
@@ -33,7 +33,7 @@ const skillRoot = () => pagePath('tech');
 export const skillAdapter: AppEntityAdapter = {
   type: 'skill',
   label: 'Tech skill',
-  icon: Cpu,
+  icon: CpuIcon,
   color: 'sky',
   load: async (id) => {
     const data = await loadSkills();

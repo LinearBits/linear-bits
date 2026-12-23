@@ -27,6 +27,7 @@ export function MemoryRoomExpandedKey({ spec }: { spec: MemoryRoomKeySpec }) {
         <p className="text-sm text-ink3" role="status">
           The decoder key could not load.{' '}
           <button
+            tabIndex={0}
             type="button"
             className="text-accent underline"
             onClick={() => window.location.reload()}

@@ -23,14 +23,14 @@ import {
   type WheelEvent,
 } from 'react';
 import {
-  BookOpen,
-  Check,
-  ClipboardCopy,
-  FileDown,
-  FileText,
-  Maximize2,
-  Scissors,
-  SquarePen,
+  BookOpenIcon,
+  CheckIcon,
+  ClipboardCopyIcon,
+  FileDownIcon,
+  FileTextIcon,
+  Maximize2Icon,
+  ScissorsIcon,
+  SquarePenIcon,
 } from 'lucide-react';
 import { INLINE_TAGS as EDITOR_INLINE_TAGS } from '@linearbits/block-editor/inlineTags';
 import { blocksFromJson, blocksJsonFromPlain } from '@linearbits/block-editor/serialize';
@@ -404,7 +404,7 @@ function CheckItem({
           }
         }}
       >
-        {checked ? <Check size={10} strokeWidth={3} aria-hidden /> : null}
+        {checked ? <CheckIcon size={10} strokeWidth={3} aria-hidden /> : null}
       </div>
       <Inline as="span" className="idea-doc__check-text" html={block.content || ''} />
     </li>
@@ -769,6 +769,7 @@ function DocBadge({ note, board, editing, setEditing }: IdeaNodeBodyProps) {
       <>
         {stat}
         <button
+          tabIndex={0}
           type="button"
           className="idea-doc__done nodrag"
           aria-label={`Done editing ${note.title || 'Untitled'}`}
@@ -780,7 +781,7 @@ function DocBadge({ note, board, editing, setEditing }: IdeaNodeBodyProps) {
             focusCard(event.currentTarget);
           }}
         >
-          <Check size={10} strokeWidth={2.6} aria-hidden />
+          <CheckIcon size={10} strokeWidth={2.6} aria-hidden />
           <span>Done</span>
         </button>
       </>
@@ -802,7 +803,7 @@ function docActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit-page',
       label: canEdit ? 'Edit page' : 'Read page',
-      icon: canEdit ? SquarePen : BookOpen,
+      icon: canEdit ? SquarePenIcon : BookOpenIcon,
       group: 'edit',
       primary: true,
       active: editing && canEdit,
@@ -815,7 +816,7 @@ function docActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
           {
             id: 'open-editor',
             label: 'Open full editor',
-            icon: Maximize2,
+            icon: Maximize2Icon,
             group: 'edit' as const,
             primary: true,
             run: () => env.openEditor(note.id),
@@ -825,7 +826,7 @@ function docActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'download-md',
       label: 'Download as Markdown',
-      icon: FileDown,
+      icon: FileDownIcon,
       group: 'share',
       disabled: docIsEmpty(blocks),
       run: () => {
@@ -841,7 +842,7 @@ function docActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       // The page itself (title as its heading), as the download writes it.
       id: 'copy-page-md',
       label: 'Copy page as Markdown',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       disabled: docIsEmpty(blocks),
       run: () =>
@@ -852,7 +853,7 @@ function docActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'split-headings',
       label: 'Split sections into cards',
-      icon: Scissors,
+      icon: ScissorsIcon,
       group: 'create',
       disabled: !canEdit || sections.length === 0,
       run: () => {
@@ -895,7 +896,7 @@ function DocSettings({ note, board }: IdeaNodeBodyProps) {
 export const DOC_NODE: IdeaNodeKindModule = {
   kind: 'doc',
   label: 'Document',
-  icon: FileText,
+  icon: FileTextIcon,
   size: { width: 310, height: 230 },
   minSize: { width: 220, height: 140 },
   Body: IdeaDocCardBody,

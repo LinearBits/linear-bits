@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Clapperboard, Code2, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  ClapperboardIcon,
+  Code2Icon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  StepForwardIcon,
+} from 'lucide-react';
 import { ArrayBars, GraphBoard, TreeBoard } from '@linear-anim/runtime/board';
 import { cn } from '@/lib/utils/cn';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
@@ -234,11 +242,11 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
           action={
             <div className="flex flex-wrap items-center gap-2">
               <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--ghost lb-btn--sm">
-                <Clapperboard className="size-3.5" aria-hidden="true" />
+                <ClapperboardIcon className="size-3.5" aria-hidden="true" />
                 <span>Open Animation Hub</span>
               </LandingLink>
               <LandingLink href="/learn/studio" className="lb-btn lb-btn--primary lb-btn--sm">
-                <Code2 className="size-3.5" aria-hidden="true" />
+                <Code2Icon className="size-3.5" aria-hidden="true" />
                 <span>Launch Code Studio</span>
               </LandingLink>
             </div>
@@ -268,6 +276,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                     ] as const
                   ).map((item) => (
                     <button
+                      tabIndex={0}
                       key={item.id}
                       type="button"
                       aria-pressed={kind === item.id}
@@ -289,6 +298,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
 
                 <div className="flex items-center gap-1.5">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={playing}
                     onClick={() => setPlaying((was) => !was)}
@@ -296,17 +306,18 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                   >
                     {playing ? (
                       <>
-                        <Pause className="size-3" aria-hidden="true" />
+                        <PauseIcon className="size-3" aria-hidden="true" />
                         <span>Pause</span>
                       </>
                     ) : (
                       <>
-                        <Play className="size-3" aria-hidden="true" />
+                        <PlayIcon className="size-3" aria-hidden="true" />
                         <span>Play</span>
                       </>
                     )}
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       setPlaying(false);
@@ -314,10 +325,11 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                     }}
                     className="lb-btn lb-btn--primary lb-btn--sm"
                   >
-                    <StepForward className="size-3" aria-hidden="true" />
+                    <StepForwardIcon className="size-3" aria-hidden="true" />
                     <span>Step {stepIndex + 1}/3</span>
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label="Reset visualizer"
                     onClick={() => {
@@ -326,7 +338,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                     }}
                     className="lb-btn lb-btn--ghost lb-btn--sm"
                   >
-                    <RotateCcw className="size-3" aria-hidden="true" />
+                    <RotateCcwIcon className="size-3" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -436,6 +448,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                 >
                   {DIORAMA_PLATES.map((plate, idx) => (
                     <button
+                      tabIndex={0}
                       key={plate.id}
                       type="button"
                       aria-pressed={idx === plateIdx}
@@ -502,7 +515,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Step Two Sum live in Studio</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
                 href="/learn/map/algorithms"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, AlertTriangle, Loader2 } from 'lucide-react';
+import { ArchiveIcon, AlertTriangleIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useWorkspaceCanvasProject } from '@/store/workspace';
 import { chromeText } from '@/shell/chromeUi';
@@ -387,7 +387,7 @@ function SavedCanvasesBody() {
   if (configured === null || authLoading || access.pending) {
     return (
       <div className="saved-canvases-loading flex items-center gap-2 p-3 text-ink3" role="status">
-        <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+        <Loader2Icon aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
         <span className={chromeText.sm}>Loading…</span>
       </div>
     );
@@ -414,11 +414,12 @@ function SavedCanvasesBody() {
             chromeText.xs,
           )}
         >
-          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+          <AlertTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
             <span>{error}</span>
             {error === SIGN_IN_MESSAGE || error === PRO_MESSAGE ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="rounded border border-edge bg-panel px-2 py-1 font-semibold text-ink hover:border-accent/50 hover:text-accent"
                 onClick={() =>
@@ -445,6 +446,7 @@ function SavedCanvasesBody() {
           <span>{`“${conflict.title}” was saved somewhere else after you opened it.`}</span>
           <div className="flex items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               disabled={busy || pendingId != null}
               onClick={() => void open(conflict.id)}
@@ -453,6 +455,7 @@ function SavedCanvasesBody() {
               Reload saved
             </button>
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               disabled={busy}
               onClick={() => void save({ overwrite: true })}
@@ -499,6 +502,7 @@ function SavedCanvasesBody() {
             </span>
             {hasArchive ? (
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={showArchived}
                 onClick={() => {
@@ -514,7 +518,7 @@ function SavedCanvasesBody() {
                   chromeText.xs,
                 )}
               >
-                <Archive className="h-3 w-3" aria-hidden />
+                <ArchiveIcon className="h-3 w-3" aria-hidden />
                 <span>Archived</span>
                 <span className="saved-canvases__filter-count tabular-nums">
                   {archivedCount}
@@ -550,6 +554,7 @@ function SavedCanvasesBody() {
         )}
         {hasMore && items.length > 0 ? (
           <button
+            tabIndex={loadingMore ? -1 : 0}
             type="button"
             onClick={() => void loadMore()}
             disabled={loadingMore}
@@ -569,7 +574,7 @@ function SavedCanvasesBody() {
 export const SAVED_CANVASES_WIDGET: CanvasWidget = {
   id: 'saved-canvases',
   title: 'Saved canvases',
-  icon: <Archive className="h-3 w-3" />,
+  icon: <ArchiveIcon className="h-3 w-3" />,
   tab: 'more',
   order: 50,
   Body: SavedCanvasesBody,

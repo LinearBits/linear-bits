@@ -85,7 +85,9 @@ describe('ShortcutTooltip', () => {
   it('shows label and keys in the bubble and adds aria-keyshortcuts to the trigger', () => {
     render(
       <ShortcutTooltip label="Search" keys={['mod', 'k']} platform="mac">
-        <button type="button">Find</button>
+        <button tabIndex={0} type="button">
+          Find
+        </button>
       </ShortcutTooltip>,
     );
     const trigger = screen.getByRole('button', { name: 'Find' });
@@ -98,7 +100,7 @@ describe('ShortcutTooltip', () => {
   it('keeps a trigger-provided aria-keyshortcuts', () => {
     render(
       <ShortcutTooltip label="Save" keys={['mod', 's']} platform="other">
-        <button type="button" aria-keyshortcuts="F2">
+        <button tabIndex={0} type="button" aria-keyshortcuts="F2">
           Save
         </button>
       </ShortcutTooltip>,

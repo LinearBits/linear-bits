@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, Sparkles, X } from 'lucide-react';
+import { AlertTriangleIcon, SparklesIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
@@ -60,7 +60,7 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
       )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+        <AlertTriangleIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden />
         <p className="min-w-0">
           <strong>{countLabel(visible.remaining, visible.unit)}</strong> left on{' '}
           <strong>{visible.label}</strong> ({visible.percentUsed}% used
@@ -71,15 +71,17 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
       <div className="flex flex-wrap items-center gap-2">
         {!isPro && upgrade ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => upgrade.open({ source: 'quota-warning', planId: 'pro' })}
             className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-primary-solid pointer-coarse:min-h-11 px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground hover:bg-primary-solid-hover"
           >
-            <Sparkles className="h-3 w-3" aria-hidden />
+            <SparklesIcon className="h-3 w-3" aria-hidden />
             Upgrade to Pro
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           aria-label={`Dismiss ${visible.label} warning`}
           onClick={() => {
@@ -88,7 +90,7 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
           }}
           className="grid size-8 place-items-center rounded-md p-1 text-ink3 pointer-coarse:size-11 hover:bg-panel hover:text-ink"
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <XIcon className="h-3.5 w-3.5" aria-hidden />
         </button>
       </div>
     </div>

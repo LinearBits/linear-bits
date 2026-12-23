@@ -1,12 +1,12 @@
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Eye,
-  EyeOff,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
+  EyeIcon,
+  EyeOffIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
 } from 'lucide-react';
 import { type Item } from '@/content';
 import { problemContentIdForItem } from '@/content/catalog';
@@ -301,15 +301,17 @@ export function ProblemAnimationPlayer({
                   {showCodeColumn ? (
                     <div className="anim-replay__focus" role="group" aria-label="Focus">
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-pressed={blurCode}
                         aria-label={blurCode ? 'Unblur code' : 'Blur code'}
                         title={blurCode ? 'Unblur code' : 'Blur code'}
                         onClick={() => setBlurCode((on) => !on)}
                       >
-                        {blurCode ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                        {blurCode ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />}
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-pressed={codeCollapsed}
                         aria-label={codeCollapsed ? 'Expand code' : 'Collapse code'}
@@ -319,12 +321,13 @@ export function ProblemAnimationPlayer({
                         }
                       >
                         {codeCollapsed ? (
-                          <PanelRightOpen aria-hidden />
+                          <PanelRightOpenIcon aria-hidden />
                         ) : (
-                          <PanelRightClose aria-hidden />
+                          <PanelRightCloseIcon aria-hidden />
                         )}
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-pressed={animationCollapsed}
                         aria-label={animationCollapsed ? 'Expand animation' : 'Collapse animation'}
@@ -334,9 +337,9 @@ export function ProblemAnimationPlayer({
                         }
                       >
                         {animationCollapsed ? (
-                          <PanelLeftOpen aria-hidden />
+                          <PanelLeftOpenIcon aria-hidden />
                         ) : (
-                          <PanelLeftClose aria-hidden />
+                          <PanelLeftCloseIcon aria-hidden />
                         )}
                       </button>
                     </div>
@@ -403,6 +406,7 @@ export function ProblemAnimationPlayer({
                   >
                     {availableLanguages.map((language) => (
                       <button
+                        tabIndex={0}
                         key={language}
                         type="button"
                         aria-pressed={activeLanguage === language}

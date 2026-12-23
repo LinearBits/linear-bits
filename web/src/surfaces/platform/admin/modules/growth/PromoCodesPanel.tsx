@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Archive,
-  ArchiveRestore,
-  Check,
-  Copy,
-  Download,
-  Pencil,
-  Plus,
-  TicketPercent,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  PencilIcon,
+  PlusIcon,
+  TicketPercentIcon,
 } from 'lucide-react';
 import { copyText } from '@linearbits/shared/browser/clipboard';
 import { publicAppUrl } from '@linearbits/shared/api/config';
@@ -325,36 +325,43 @@ export function PromoCodesPanel({
     () => ({
       title: (c) => <span className="font-mono">{c.code}</span>,
       subtitle: (c) => promoHeadline(c.trial_days),
-      icon: TicketPercent,
+      icon: TicketPercentIcon,
       badges: (c) => <PromoStatusChip status={c.status} />,
       render: (c) => <PromoDetailBody key={c.id} code={c} />,
       actions: (c) => (
         <>
-          <button type="button" className={btnCls} onClick={() => copyLink(c)}>
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy share link
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => copyLink(c)}>
+            <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" /> Copy share link
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => setSheet({ editing: c })}
             disabled={c.status === 'archived'}
             title={c.status === 'archived' ? 'Restore the code to edit it' : undefined}
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+            <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" /> Edit
           </button>
           {c.status === 'archived' ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => void restore(c)}
               disabled={restoringIds.has(c.id)}
               aria-busy={restoringIds.has(c.id)}
             >
-              <ArchiveRestore className="h-3.5 w-3.5" aria-hidden="true" /> Restore
+              <ArchiveRestoreIcon className="h-3.5 w-3.5" aria-hidden="true" /> Restore
             </button>
           ) : (
-            <button type="button" className={btnCls} onClick={() => setPendingArchive(c)}>
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Archive
+            <button
+              tabIndex={0}
+              type="button"
+              className={btnCls}
+              onClick={() => setPendingArchive(c)}
+            >
+              <ArchiveIcon className="h-3.5 w-3.5" aria-hidden="true" /> Archive
             </button>
           )}
         </>
@@ -401,7 +408,7 @@ export function PromoCodesPanel({
                   placeholder="Code, description or campaign"
                 />
               </Field>
-              <button type="submit" className={btnCls}>
+              <button tabIndex={0} type="submit" className={btnCls}>
                 Search
               </button>
             </form>
@@ -420,20 +427,22 @@ export function PromoCodesPanel({
               </select>
             </Field>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={exporting || codes.length === 0}
               onClick={() => void exportList()}
               aria-label="Export promo codes CSV"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+              <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> CSV
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={primaryBtnCls}
               onClick={() => setSheet({ editing: null })}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New promo code
+              <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> New promo code
             </button>
           </div>
           {state.status === 'error' ? (
@@ -637,6 +646,7 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
           Redemptions {state.status === 'ready' ? `(${total.toLocaleString()})` : ''}
         </h3>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           disabled={exporting || state.status !== 'ready' || total === 0}
@@ -644,9 +654,9 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
           aria-label="Export redemptions CSV"
         >
           {exported ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           CSV
         </button>

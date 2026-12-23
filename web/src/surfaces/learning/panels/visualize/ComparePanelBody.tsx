@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Columns2 } from 'lucide-react';
+import { Columns2Icon } from 'lucide-react';
 import type { Frame, ProblemPlugin } from '@/core/types';
 import { usePlayer } from '@/core/usePlayer';
 import { ErrorBoundary } from '../../../../shell/ErrorBoundary';
@@ -58,7 +58,7 @@ export function ComparePanelBody() {
   if (inputs.length < 1 || !leftInput) {
     return (
       <EmptyState
-        icon={<Columns2 className="h-5 w-5" />}
+        icon={<Columns2Icon className="h-5 w-5" />}
         title="No inputs"
         hint="This plugin has no recorded inputs to compare."
       />

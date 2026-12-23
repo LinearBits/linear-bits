@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import {
-  Bug,
-  CircleDollarSign,
-  CreditCard,
-  Crown,
-  Hourglass,
-  MessagesSquare,
-  Percent,
-  PiggyBank,
-  Server,
-  Sparkles,
-  Timer,
-  Undo2,
-  UserMinus,
-  Webhook,
+  BugIcon,
+  CircleDollarSignIcon,
+  CreditCardIcon,
+  CrownIcon,
+  HourglassIcon,
+  MessagesSquareIcon,
+  PercentIcon,
+  PiggyBankIcon,
+  ServerIcon,
+  SparklesIcon,
+  TimerIcon,
+  Undo2Icon,
+  UserMinusIcon,
+  WebhookIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
@@ -131,7 +131,7 @@ export function CustomerOpsPanel({
       ) : null}
       <TileGroup
         label="Waiting on us"
-        icon={MessagesSquare}
+        icon={MessagesSquareIcon}
         info={{
           summary:
             'People waiting on the team right now. Each card turns red the moment one person is waiting, not on a trend.',
@@ -148,7 +148,7 @@ export function CustomerOpsPanel({
           label="Needs a reply"
           value={support.awaitingUs.toLocaleString()}
           sub={`${support.open} open · ${support.new24h} new today`}
-          icon={MessagesSquare}
+          icon={MessagesSquareIcon}
           tone="accent"
           alarm={support.awaitingUs > 0}
           to="/admin/feedback?unresolved=1&awaiting=1"
@@ -162,7 +162,7 @@ export function CustomerOpsPanel({
           label="Longest wait"
           value={oldestDays == null ? '—' : `${oldestDays.toFixed(1)}d`}
           sub={`${support.neverAnswered} never answered`}
-          icon={Hourglass}
+          icon={HourglassIcon}
           tone="warn"
           // A first reply that has not happened in two days is the point at
           // which people stop waiting and start asking their bank instead.
@@ -179,7 +179,7 @@ export function CustomerOpsPanel({
           label="Priority waiting"
           value={(support.priorityWaiting ?? 0).toLocaleString()}
           sub={`of ${support.awaitingUs} · median 1st reply ${hours(support.medianFirstReplyHours)}`}
-          icon={Crown}
+          icon={CrownIcon}
           tone="warn"
           // Pro is sold on "Priority support". A queued priority ticket is
           // that promise going unmet, so it alarms at one, not at a trend.
@@ -206,7 +206,7 @@ export function CustomerOpsPanel({
           label="Payments failing"
           value={revenue.pastDue.toLocaleString()}
           sub="past due — card needs updating"
-          icon={CreditCard}
+          icon={CreditCardIcon}
           tone="warn"
           alarm={revenue.pastDue > 0}
           info={{
@@ -219,7 +219,7 @@ export function CustomerOpsPanel({
 
       <TileGroup
         label="Money"
-        icon={CircleDollarSign}
+        icon={CircleDollarSignIcon}
         info={{
           summary:
             'Recurring revenue priced from the live plan catalog against the cycle each subscriber bought, with trials, refunds and cancellations beside it.',
@@ -236,7 +236,7 @@ export function CustomerOpsPanel({
           value={formatMoney(revenue.mrrCents)}
           sub={mrrCaption.sub}
           alarm={mrrCaption.alarm}
-          icon={CircleDollarSign}
+          icon={CircleDollarSignIcon}
           tone="good"
           info={{
             summary:
@@ -249,7 +249,7 @@ export function CustomerOpsPanel({
           label="Trialing"
           value={revenue.trialing.toLocaleString()}
           sub={`${revenue.trialEndingIn3d} convert within 3d`}
-          icon={Timer}
+          icon={TimerIcon}
           tone="info"
           info={{
             summary:
@@ -265,7 +265,7 @@ export function CustomerOpsPanel({
               ? '—'
               : `${Math.round(revenue.trialConversionRate * 100)}%`
           }
-          icon={Percent}
+          icon={PercentIcon}
           tone="good"
           // Measured over trials that have had time to resolve, so the
           // denominator is not padded with trials still running.
@@ -292,7 +292,7 @@ export function CustomerOpsPanel({
                 `${formatMoney(refunds.amountCentsAll)} all time${nonUsdRefundNote(refunds.nonUsdCountAll)}`
               : 'Refund ledger unavailable'
           }
-          icon={Undo2}
+          icon={Undo2Icon}
           tone="neutral"
           info={{
             summary:
@@ -305,7 +305,7 @@ export function CustomerOpsPanel({
           label="Canceled 30d"
           value={revenue.canceled30d.toLocaleString()}
           sub="subscriptions ended"
-          icon={UserMinus}
+          icon={UserMinusIcon}
           tone="neutral"
           info={{ summary: 'Subscriptions that ended in the last 30 days.', note: OPS_NOTE }}
         />
@@ -316,7 +316,7 @@ export function CustomerOpsPanel({
           zero — until every fixed cost is declared. */}
       <TileGroup
         label="Margin"
-        icon={PiggyBank}
+        icon={PiggyBankIcon}
         info={{
           summary:
             'MRR minus what it costs to run: fixed hosting costs declared in the API env, and metered AI, mail and Stripe fees.',
@@ -338,7 +338,7 @@ export function CustomerOpsPanel({
                   ? `${formatMoney(costs.mrrCents)} MRR − ${formatMoney(costs.fixedCents + costs.variableCents)} costs`
                   : `set ${(costs.missing ?? []).join(', ') || 'the cost env'}`
               }
-              icon={PiggyBank}
+              icon={PiggyBankIcon}
               tone="good"
               alarm={costs.available && costs.marginCents < 0}
               {...(costs.available && costs.mrrCents > 0
@@ -356,7 +356,7 @@ export function CustomerOpsPanel({
               label="Fixed costs"
               value={costs.available ? formatMoney(costs.fixedCents) : '—'}
               sub="hosting · runner · domains · other"
-              icon={Server}
+              icon={ServerIcon}
               tone="neutral"
               {...(costs.available
                 ? {
@@ -378,7 +378,7 @@ export function CustomerOpsPanel({
                   ? `AI ${formatMoney(costs.variable.openaiCents)} · mail ${formatMoney(costs.variable.mailCents)} · Stripe ${formatMoney(costs.variable.stripeFeeCents)}`
                   : 'usage ledgers unavailable'
               }
-              icon={Sparkles}
+              icon={SparklesIcon}
               tone="info"
               info={{
                 summary:
@@ -392,7 +392,7 @@ export function CustomerOpsPanel({
             label="Margin / month"
             value="—"
             sub="this API build does not report costs"
-            icon={PiggyBank}
+            icon={PiggyBankIcon}
             tone="neutral"
           />
         )}
@@ -400,7 +400,7 @@ export function CustomerOpsPanel({
 
       <TileGroup
         label="Reliability"
-        icon={Bug}
+        icon={BugIcon}
         info={{
           summary:
             'Signals that customers are hitting breakage: crash beacons from their browsers and Stripe events that have not been applied.',
@@ -416,7 +416,7 @@ export function CustomerOpsPanel({
           label="Client errors 24h"
           value={reliability.clientErrors24h.toLocaleString()}
           sub={`${reliability.clientErrorUsers24h} accounts affected`}
-          icon={Bug}
+          icon={BugIcon}
           tone="neutral"
           alarm={reliability.clientErrorUsers24h > 0}
           info={{
@@ -439,7 +439,7 @@ export function CustomerOpsPanel({
                 ? 'nothing has ever been processed'
                 : 'no events yet'
           }
-          icon={Webhook}
+          icon={WebhookIcon}
           tone="neutral"
           // Unprocessed webhooks mean entitlements are not landing: someone
           // paid and did not get what they paid for.

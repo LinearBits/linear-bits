@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Check, Code2, Copy } from 'lucide-react';
+import { CheckIcon, Code2Icon, CopyIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { Btn, Hint } from '@/components/shared/formControls';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
@@ -95,7 +95,7 @@ export function CopyPanelBody() {
           proSolutionLanguages={proSolutionLanguages}
         />
         <span className="source-file-pill inline-flex min-w-0 items-center gap-1.5 rounded-md border border-edge bg-panel/70 px-2 py-1 font-mono text-[length:var(--fs-2xs)] text-ink2">
-          <Code2 className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <Code2Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="truncate">{file}</span>
         </span>
         <span className="flex-1" />
@@ -106,9 +106,9 @@ export function CopyPanelBody() {
           onClick={() => void copy()}
           icon={
             status === 'copied' ? (
-              <Check className={nodeIconGlyph} />
+              <CheckIcon className={nodeIconGlyph} />
             ) : (
-              <Copy className={nodeIconGlyph} />
+              <CopyIcon className={nodeIconGlyph} />
             )
           }
         >
@@ -119,7 +119,12 @@ export function CopyPanelBody() {
       {!code && sourceUnreachable && (
         <p role="status" className="text-[length:var(--fs-sm)] text-ink3">
           The solution couldn’t load — the content service is unreachable.{' '}
-          <button type="button" className="font-semibold text-ink underline" onClick={retrySource}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="font-semibold text-ink underline"
+            onClick={retrySource}
+          >
             Try again
           </button>
         </p>

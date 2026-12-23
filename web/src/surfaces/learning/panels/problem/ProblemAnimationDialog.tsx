@@ -10,13 +10,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Film,
-  Layers,
-  X,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  FilmIcon,
+  LayersIcon,
+  XIcon,
 } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
@@ -337,7 +337,7 @@ function ProblemAnimationDialogAllowed({
         label: anim.variant?.trim() || anim.title,
         meta: 'Animation',
         color: 'var(--accent)',
-        Icon: Film,
+        Icon: FilmIcon,
       })),
     [animations],
   );
@@ -363,6 +363,7 @@ function ProblemAnimationDialogAllowed({
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button
+        tabIndex={0}
         type="button"
         className="problem-animation-dialog__backdrop"
         aria-label="Close animation dialog"
@@ -388,6 +389,7 @@ function ProblemAnimationDialogAllowed({
               className="problem-animation-dialog__pager"
             >
               <button
+                tabIndex={!pager.first ? -1 : 0}
                 type="button"
                 className="problem-animation-dialog__pager-btn"
                 aria-label={
@@ -403,9 +405,10 @@ function ProblemAnimationDialogAllowed({
                 disabled={!pager.first}
                 onClick={() => stepProblem(pager.first)}
               >
-                <ChevronsLeft aria-hidden />
+                <ChevronsLeftIcon aria-hidden />
               </button>
               <button
+                tabIndex={!pager.prev ? -1 : 0}
                 type="button"
                 className="problem-animation-dialog__pager-btn"
                 aria-label={
@@ -417,7 +420,7 @@ function ProblemAnimationDialogAllowed({
                 disabled={!pager.prev}
                 onClick={() => stepProblem(pager.prev)}
               >
-                <ChevronLeft aria-hidden />
+                <ChevronLeftIcon aria-hidden />
               </button>
               <span
                 className="problem-animation-dialog__pager-folio"
@@ -443,6 +446,7 @@ function ProblemAnimationDialogAllowed({
                 </span>
               </span>
               <button
+                tabIndex={!pager.next ? -1 : 0}
                 type="button"
                 className="problem-animation-dialog__pager-btn"
                 aria-label={pager.next ? `Next: ${pager.next.title} (→)` : `No next ${pagerUnit}`}
@@ -450,9 +454,10 @@ function ProblemAnimationDialogAllowed({
                 disabled={!pager.next}
                 onClick={() => stepProblem(pager.next)}
               >
-                <ChevronRight aria-hidden />
+                <ChevronRightIcon aria-hidden />
               </button>
               <button
+                tabIndex={!pager.last ? -1 : 0}
                 type="button"
                 className="problem-animation-dialog__pager-btn"
                 aria-label={
@@ -468,7 +473,7 @@ function ProblemAnimationDialogAllowed({
                 disabled={!pager.last}
                 onClick={() => stepProblem(pager.last)}
               >
-                <ChevronsRight aria-hidden />
+                <ChevronsRightIcon aria-hidden />
               </button>
             </nav>
           ) : null}
@@ -476,6 +481,7 @@ function ProblemAnimationDialogAllowed({
           <div className="problem-animation-dialog__actions">
             {boardOn ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="problem-animation-dialog__canvas-pin flex items-center gap-1.5 rounded-lg border border-edge/60 bg-panel/80 px-2.5 py-1 text-xs font-semibold text-ink2 transition-colors hover:border-accent/60 hover:bg-accent/15 hover:text-ink shadow-sm"
                 aria-label={`Pin Animation to Collaborative Canvas${canvasPlan.locked ? PRO_LOCK_SR_SUFFIX : ''}`}
@@ -506,18 +512,19 @@ function ProblemAnimationDialogAllowed({
                 }}
               >
                 <ProLockGlyph locked={canvasPlan.locked}>
-                  <Layers className="h-3.5 w-3.5" aria-hidden />
+                  <LayersIcon className="h-3.5 w-3.5" aria-hidden />
                 </ProLockGlyph>
                 <span className="hidden sm:inline">Pin to Board</span>
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="problem-animation-dialog__close"
               aria-label="Close"
               onClick={onClose}
             >
-              <X aria-hidden />
+              <XIcon aria-hidden />
             </button>
           </div>
         </header>

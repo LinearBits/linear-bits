@@ -13,11 +13,11 @@
  * packages/ui/src/components/StatusIcon.tsx (Apache-2.0).
  */
 import {
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  Info,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleXIcon,
+  InfoIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode, type SVGAttributes } from 'react';
@@ -101,11 +101,11 @@ StateDot.displayName = 'StateDot';
 export type StatusIconStatus = 'success' | 'warning' | 'error' | 'info' | 'pending';
 
 const STATUS_ICON: Readonly<Record<StatusIconStatus, LucideIcon>> = {
-  success: CircleCheck,
-  warning: CircleAlert,
-  error: CircleX,
-  info: Info,
-  pending: CircleDashed,
+  success: CircleCheckIcon,
+  warning: CircleAlertIcon,
+  error: CircleXIcon,
+  info: InfoIcon,
+  pending: CircleDashedIcon,
 };
 
 const STATUS_TEXT: Readonly<Record<StatusIconStatus, string>> = {

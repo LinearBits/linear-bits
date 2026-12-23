@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Download,
-  AlertTriangle,
-  Archive,
-  ArchiveRestore,
-  ArrowDown,
-  ArrowUp,
-  BookMarked,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Save,
-  Search,
-  Send,
-  Trash2,
-  X,
+  DownloadIcon,
+  AlertTriangleIcon,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BookMarkedIcon,
+  CheckCircle2Icon,
+  Clock3Icon,
+  Loader2Icon,
+  PlusIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  SearchIcon,
+  SendIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
@@ -509,12 +509,13 @@ export function PlanTemplatesPanel() {
         >
           <span>{error}</span>
           <button
+            tabIndex={0}
             type="button"
             className="rounded p-0.5 hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--bad)_40%,transparent)]"
             aria-label="Dismiss error"
             onClick={() => setError('')}
           >
-            <X className="h-3.5 w-3.5" />
+            <XIcon className="h-3.5 w-3.5" />
           </button>
         </div>
       ) : null}
@@ -528,13 +529,19 @@ export function PlanTemplatesPanel() {
       >
         <aside className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_25%,transparent)] p-2">
           {canEdit ? (
-            <button type="button" className={btnCls} disabled={saving} onClick={startNew}>
-              <Plus className="h-3.5 w-3.5" /> New template
+            <button
+              tabIndex={saving ? -1 : 0}
+              type="button"
+              className={btnCls}
+              disabled={saving}
+              onClick={startNew}
+            >
+              <PlusIcon className="h-3.5 w-3.5" /> New template
             </button>
           ) : null}
           <label className="relative block">
             <span className="sr-only">Search plan templates</span>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
             <input
               className={cn(inputCls, 'pl-8')}
               type="search"
@@ -559,6 +566,7 @@ export function PlanTemplatesPanel() {
             <span>{filteredTemplates.length} templates</span>
             <span className="inline-flex gap-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 disabled={exporting || loading || filteredTemplates.length === 0}
@@ -566,15 +574,16 @@ export function PlanTemplatesPanel() {
                 aria-label="Export plan templates CSV"
                 title="Export the listed templates as CSV"
               >
-                <Download className="h-3 w-3" aria-hidden="true" /> CSV
+                <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
               </button>
               <button
+                tabIndex={loading ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={loading}
                 onClick={() => guardDiscard(() => void load(selected?.id))}
               >
-                <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+                <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
               </button>
             </span>
           </div>
@@ -592,6 +601,7 @@ export function PlanTemplatesPanel() {
               return (
                 <li key={template.id} className="flex items-stretch gap-1">
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(
                       'min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-left transition',
@@ -617,22 +627,24 @@ export function PlanTemplatesPanel() {
                   {canEdit ? (
                     <span className="grid shrink-0 grid-rows-2 gap-0.5">
                       <button
+                        tabIndex={0}
                         type="button"
                         className="rounded border border-edge px-1 text-ink3 hover:text-accent disabled:opacity-30"
                         aria-label={`Move ${template.title} up`}
                         disabled={reordering || dirty || index <= 0}
                         onClick={() => void moveTemplate(template.id, -1)}
                       >
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUpIcon className="h-3 w-3" />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="rounded border border-edge px-1 text-ink3 hover:text-accent disabled:opacity-30"
                         aria-label={`Move ${template.title} down`}
                         disabled={reordering || dirty || index >= filteredTemplates.length - 1}
                         onClick={() => void moveTemplate(template.id, 1)}
                       >
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDownIcon className="h-3 w-3" />
                       </button>
                     </span>
                   ) : null}
@@ -798,12 +810,13 @@ export function PlanTemplatesPanel() {
                 </select>
               </Field>
               <button
+                tabIndex={!selectedAddID || itemControlsDisabled ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={!selectedAddID || itemControlsDisabled}
                 onClick={addItem}
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                <PlusIcon className="h-3.5 w-3.5" /> Add
               </button>
             </div>
 
@@ -836,28 +849,31 @@ export function PlanTemplatesPanel() {
                       </span>
                       {!item?.live ? (
                         <span className="flex items-center gap-1 text-[9px] font-bold uppercase text-warn">
-                          <AlertTriangle className="h-3 w-3" /> Unresolved
+                          <AlertTriangleIcon className="h-3 w-3" /> Unresolved
                         </span>
                       ) : null}
                       <button
+                        tabIndex={0}
                         type="button"
                         className={btnCls}
                         aria-label={`Move ${id} up`}
                         disabled={itemControlsDisabled || index === 0}
                         onClick={() => moveItem(index, -1)}
                       >
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUpIcon className="h-3 w-3" />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={btnCls}
                         aria-label={`Move ${id} down`}
                         disabled={itemControlsDisabled || index === draft.itemIds.length - 1}
                         onClick={() => moveItem(index, 1)}
                       >
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDownIcon className="h-3 w-3" />
                       </button>
                       <button
+                        tabIndex={itemControlsDisabled ? -1 : 0}
                         type="button"
                         className={dangerCls}
                         aria-label={`Remove ${id}`}
@@ -869,7 +885,7 @@ export function PlanTemplatesPanel() {
                           }))
                         }
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2Icon className="h-3 w-3" />
                       </button>
                     </li>
                   );
@@ -880,7 +896,7 @@ export function PlanTemplatesPanel() {
 
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <StatCard
-              icon={BookMarked}
+              icon={BookMarkedIcon}
               label="Items"
               value={draft.itemIds.length}
               {...(draft.itemIds.length > 0
@@ -889,7 +905,7 @@ export function PlanTemplatesPanel() {
               sub="Easy · medium · hard"
             />
             <StatCard
-              icon={CheckCircle2}
+              icon={CheckCircle2Icon}
               label="Resolved"
               value={draft.itemIds.length - unresolvedDraftIDs.length}
               tone="good"
@@ -904,14 +920,14 @@ export function PlanTemplatesPanel() {
                 : {})}
             />
             <StatCard
-              icon={AlertTriangle}
+              icon={AlertTriangleIcon}
               label="Unresolved"
               value={unresolvedDraftIDs.length}
               tone={unresolvedDraftIDs.length ? 'warn' : 'good'}
               sub={unresolvedDraftIDs.length ? 'Blocks publishing' : 'All items live'}
             />
             <StatCard
-              icon={Clock3}
+              icon={Clock3Icon}
               label="Preview time"
               value={`${draftStats.estimatedMinutes}m`}
               tone="info"
@@ -930,66 +946,72 @@ export function PlanTemplatesPanel() {
             {canEdit ? (
               <>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={primaryBtnCls}
                   disabled={!dirty || saving || !editorReady || selected?.status === 'archived'}
                   onClick={() => void save()}
                 >
                   {saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Save className="h-3.5 w-3.5" />
+                    <SaveIcon className="h-3.5 w-3.5" />
                   )}
                   {creating ? 'Create draft' : 'Save changes'}
                 </button>
                 {!creating && selected?.status === 'draft' ? (
                   <>
                     <button
+                      tabIndex={!canPublish ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={!canPublish}
                       title={publishBlocked || 'Publish this template to learners'}
                       onClick={() => setPendingAction('publish')}
                     >
-                      <Send className="h-3.5 w-3.5" /> Publish
+                      <SendIcon className="h-3.5 w-3.5" /> Publish
                     </button>
                     <button
+                      tabIndex={dirty || selected.isFreeSet ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={dirty || selected.isFreeSet}
                       onClick={() => setPendingAction('archive')}
                     >
-                      <Archive className="h-3.5 w-3.5" /> Archive
+                      <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                     </button>
                   </>
                 ) : null}
                 {!creating && selected?.status === 'published' ? (
                   <button
+                    tabIndex={dirty || selected.isFreeSet ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={dirty || selected.isFreeSet}
                     onClick={() => setPendingAction('archive')}
                   >
-                    <Archive className="h-3.5 w-3.5" /> Archive
+                    <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                   </button>
                 ) : null}
                 {!creating && selected?.status === 'archived' ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={btnCls}
                     onClick={() => setPendingAction('restore')}
                   >
-                    <ArchiveRestore className="h-3.5 w-3.5" /> Restore to draft
+                    <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Restore to draft
                   </button>
                 ) : null}
                 {!creating && selected && selected.status !== 'published' && !selected.isFreeSet ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={dangerCls}
                     disabled={dirty || selected.referencedPlanCount > 0}
                     onClick={() => setPendingAction('delete')}
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                    <Trash2Icon className="h-3.5 w-3.5" /> Delete
                   </button>
                 ) : null}
               </>

@@ -5,7 +5,7 @@
  * dialog's Shortcuts tab.
  */
 import { useCallback, useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { listFocusables } from '@linearbits/shared/ui';
 import './idea-board-chrome.css';
 
@@ -137,12 +137,13 @@ export function BoardChromePopover({
       <div className="idea-chrome-pop__head">
         <strong>{label}</strong>
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label={`Close ${label.toLowerCase()}`}
           onClick={onClose}
         >
-          <X size={14} aria-hidden />
+          <XIcon size={14} aria-hidden />
         </button>
       </div>
       <div className="idea-chrome-pop__body" data-chrome-body>

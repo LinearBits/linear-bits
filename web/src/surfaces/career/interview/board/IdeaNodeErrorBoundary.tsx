@@ -57,11 +57,12 @@ export class IdeaNodeErrorBoundary extends Component<
       <div className="idea-node__error" role="note">
         <span>This card could not be shown.</span>
         <div className="idea-node__error-actions">
-          <button type="button" onClick={() => this.setState({ failed: false })}>
+          <button tabIndex={0} type="button" onClick={() => this.setState({ failed: false })}>
             Try again
           </button>
           {this.props.onReset ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-node__error-reset"
               onClick={() => {

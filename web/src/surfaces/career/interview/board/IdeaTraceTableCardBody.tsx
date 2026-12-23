@@ -8,7 +8,15 @@
 import { memo, useEffect, useRef } from 'react';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { countLabel } from '@/lib/utils/plural';
-import { ClipboardCopy, Pencil, Play, Plus, RotateCcw, Table, Trash2 } from 'lucide-react';
+import {
+  ClipboardCopyIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  TableIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
   AlgoButton,
@@ -287,7 +295,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
   if (far) {
     return (
       <AlgoFar
-        icon={Table}
+        icon={TableIcon}
         title={rows.length ? `Step ${activeStep + 1} of ${rows.length}` : 'No steps'}
         detail={presetFor(preset)?.title ?? 'Custom trace'}
       />
@@ -370,7 +378,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
         />
         {canEdit ? (
           <AlgoButton
-            icon={Pencil}
+            icon={PencilIcon}
             label={edit ? 'Done editing steps' : 'Edit steps'}
             pressed={edit}
             onClick={toggleEdit}
@@ -382,7 +390,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
         <AlgoEmpty
           action={
             canEdit ? (
-              <AlgoButton icon={Plus} onClick={addRow}>
+              <AlgoButton icon={PlusIcon} onClick={addRow}>
                 Add step
               </AlgoButton>
             ) : null
@@ -415,6 +423,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
                   <tr key={item.id} data-current={current || undefined}>
                     <td>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="idea-trace__step"
                         aria-label={`Go to step ${step}`}
@@ -465,7 +474,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
                     {edit ? (
                       <td>
                         <AlgoButton
-                          icon={Trash2}
+                          icon={Trash2Icon}
                           label={`Delete step ${step}`}
                           tone="bad"
                           onClick={() => deleteRow(item.id)}
@@ -482,7 +491,7 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
 
       <div className="idea-algo__bar idea-algo__bar--foot">
         <AlgoButton
-          icon={Play}
+          icon={PlayIcon}
           tone="accent"
           disabled={rows.length === 0}
           onClick={() => setStep((activeStep + 1) % Math.max(1, rows.length))}
@@ -490,13 +499,13 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
           Step {rows.length ? activeStep + 1 : 0}/{rows.length}
         </AlgoButton>
         <AlgoButton
-          icon={RotateCcw}
+          icon={RotateCcwIcon}
           label="Back to the first step"
           disabled={rows.length === 0 || activeStep === 0}
           onClick={() => setStep(0)}
         />
         {canEdit && rows.length ? (
-          <AlgoButton icon={Plus} onClick={addRow}>
+          <AlgoButton icon={PlusIcon} onClick={addRow}>
             Add step
           </AlgoButton>
         ) : null}
@@ -541,7 +550,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit-steps',
       label: edit ? 'Done editing steps' : 'Edit steps',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -552,7 +561,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'add-step',
       label: 'Add step',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'edit',
       primary: true,
       disabled: !canEdit,
@@ -561,7 +570,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'copy-markdown',
       label: 'Copy as Markdown table',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(traceMarkdown(note)).then((ok) =>
@@ -575,7 +584,7 @@ function traceTableActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
 export const TRACE_TABLE_NODE: IdeaNodeKindModule = {
   kind: 'trace-table',
   label: 'Trace table',
-  icon: Table,
+  icon: TableIcon,
   size: { width: 460, height: 280 },
   minSize: { width: 340, height: 200 },
   Body: IdeaTraceTableCardBody,

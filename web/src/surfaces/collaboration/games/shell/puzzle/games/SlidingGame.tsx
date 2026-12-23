@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { Hash, PartyPopper, Shuffle } from 'lucide-react';
+import { HashIcon, PartyPopperIcon, ShuffleIcon } from 'lucide-react';
 import { cn } from '../../../lib/utils/cn';
 import { useArcadeStrings } from '../../locale';
 import { IMG_H, IMG_W } from '../catArt';
@@ -208,17 +208,18 @@ function SlidingBoard({
               }}
             />
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setShowNumbers((v) => !v)}
               className={cn(TOOL_BTN, showNumbers && 'border-accent/50 text-accent')}
               aria-pressed={showNumbers}
             >
-              <Hash className="h-3.5 w-3.5" />
+              <HashIcon className="h-3.5 w-3.5" />
               {t.numbers}
             </button>
             <PeekToggle peek={peek} disabled={done} onToggle={() => setPeek((v) => !v)} />
-            <button type="button" onClick={() => reset(size)} className={TOOL_BTN}>
-              <Shuffle className="h-3.5 w-3.5" />
+            <button tabIndex={0} type="button" onClick={() => reset(size)} className={TOOL_BTN}>
+              <ShuffleIcon className="h-3.5 w-3.5" />
               {t.shuffle}
             </button>
             <MuteToggle muted={muted} onToggle={toggleMute} />
@@ -242,16 +243,16 @@ function SlidingBoard({
         <Confetti active={done} />
         {done ? (
           <WinCard
-            icon={<PartyPopper />}
+            icon={<PartyPopperIcon />}
             title={t.slideDone}
             subtitle={`${gridLabel(size)} · ${formatTime(elapsed)} · ${t.moves(moves)}`}
             badge={newBest ? t.newBestTime : undefined}
           >
-            <button type="button" onClick={() => reset(size)} className={WIN_BTN}>
-              <Shuffle className="h-4 w-4" />
+            <button tabIndex={0} type="button" onClick={() => reset(size)} className={WIN_BTN}>
+              <ShuffleIcon className="h-4 w-4" />
               {t.playAgain}
             </button>
-            <button type="button" onClick={onChangePicture} className={TOOL_BTN}>
+            <button tabIndex={0} type="button" onClick={onChangePicture} className={TOOL_BTN}>
               {t.newPicture}
             </button>
           </WinCard>

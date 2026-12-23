@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlarmClock, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed } from 'lucide-react';
+import {
+  AlarmClockIcon,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleDashedIcon,
+} from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import { getPluginMeta } from '@/core/pluginMetaLookup';
 import { cn } from '@/lib/utils/cn';
@@ -84,7 +90,7 @@ function MockAssessmentClock({ session }: { session: MockAssessmentSession }) {
             : 'bg-accent text-[var(--accent-contrast)]',
         )}
       >
-        <AlarmClock className="h-3.5 w-3.5" aria-hidden />
+        <AlarmClockIcon className="h-3.5 w-3.5" aria-hidden />
       </span>
       <span
         role="timer"
@@ -261,9 +267,9 @@ export function MockAssessmentRunner() {
               className="flex flex-wrap items-center gap-2 rounded-lg border border-edge bg-panel2/60 px-2.5 py-1.5"
             >
               {result.verdict === 'passed' ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
+                <CheckCircle2Icon className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
               ) : (
-                <CircleDashed className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+                <CircleDashedIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               )}
               <span className={cn('min-w-0 flex-1 truncate text-ink', chromeText.sm)}>
                 {result.title}
@@ -289,6 +295,7 @@ export function MockAssessmentRunner() {
 
         <div>
           <button
+            tabIndex={verificationPending ? -1 : 0}
             type="button"
             onClick={dismiss}
             disabled={verificationPending}
@@ -316,13 +323,14 @@ export function MockAssessmentRunner() {
       <div className="mock-assessment-bar__identity flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2">
         <Tooltip label="Previous problem">
           <button
+            tabIndex={0}
             type="button"
             onClick={prev}
             disabled={session.index === 0}
             className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-30"
             aria-label="Previous problem"
           >
-            <ChevronLeft className="h-3 w-3" aria-hidden />
+            <ChevronLeftIcon className="h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
         <div className="flex min-w-0 flex-col text-center">
@@ -333,13 +341,14 @@ export function MockAssessmentRunner() {
         </div>
         <Tooltip label="Next problem">
           <button
+            tabIndex={0}
             type="button"
             onClick={next}
             disabled={session.index === total - 1}
             className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-30"
             aria-label="Next problem"
           >
-            <ChevronRight className="h-3 w-3" aria-hidden />
+            <ChevronRightIcon className="h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
         {hasLearningMeta ? (
@@ -369,6 +378,7 @@ export function MockAssessmentRunner() {
               {confirming === 'submit' ? 'Submit and grade now?' : 'Discard this assessment?'}
             </span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setConfirming(null);
@@ -386,6 +396,7 @@ export function MockAssessmentRunner() {
               {confirming === 'submit' ? 'Submit' : 'Abandon'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setConfirming(null)}
               className={cn(
@@ -400,6 +411,7 @@ export function MockAssessmentRunner() {
           <>
             <Tooltip label="Abandon without grading" side="left">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setConfirming('abandon')}
                 className={cn(
@@ -412,6 +424,7 @@ export function MockAssessmentRunner() {
             </Tooltip>
             <Tooltip label="Submit and end the assessment" side="left">
               <button
+                tabIndex={verificationPending ? -1 : 0}
                 type="button"
                 onClick={() => setConfirming('submit')}
                 disabled={verificationPending}

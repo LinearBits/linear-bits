@@ -1,4 +1,4 @@
-import { ArrowRight, Radio } from 'lucide-react';
+import { ArrowRightIcon, RadioIcon } from 'lucide-react';
 import { memo } from 'react';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual } from './studyBoardViews';
@@ -23,8 +23,8 @@ function StudySessionPulseView({ board, onOpenProblem }: StudySessionPulseProps)
   return (
     <div className="study-pulse" aria-label="Session now">
       {now ? (
-        <button type="button" onClick={() => onOpenProblem(now.id)}>
-          <Radio size={13} />
+        <button tabIndex={0} type="button" onClick={() => onOpenProblem(now.id)}>
+          <RadioIcon size={13} />
           <span>
             Now · <strong>{now.title}</strong>
             {now.assignee ? ` · ${now.assignee}` : ''}
@@ -32,8 +32,8 @@ function StudySessionPulseView({ board, onOpenProblem }: StudySessionPulseProps)
         </button>
       ) : null}
       {next ? (
-        <button type="button" onClick={() => onOpenProblem(next.id)}>
-          <ArrowRight size={13} />
+        <button tabIndex={0} type="button" onClick={() => onOpenProblem(next.id)}>
+          <ArrowRightIcon size={13} />
           Next · {next.title}
         </button>
       ) : null}

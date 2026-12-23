@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import type { IdeaNoteMetaPatch } from './ideaBoardDocument';
 import {
   SettingsArea,
@@ -155,12 +155,13 @@ export function CodeSettings({ note, board, env }: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Last run" hint={runSummary(lastRun)}>
         <button
+          tabIndex={!board.canEdit || !lastRun ? -1 : 0}
           type="button"
           className="idea-settings__btn"
           disabled={!board.canEdit || !lastRun}
           onClick={() => write({ lastRun: null })}
         >
-          <X size={12} aria-hidden />
+          <XIcon size={12} aria-hidden />
           Clear output
         </button>
       </SettingsRow>

@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircleIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { preloadableLazy } from '@/shell/preloadableLazy';
@@ -75,6 +75,7 @@ export function OrbitButton({
     <>
       <Tooltip label={tooltip} side="bottom" className="shrink-0" disabled={open}>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(
@@ -94,7 +95,7 @@ export function OrbitButton({
             setOpen((current) => !current);
           }}
         >
-          <MessageCircle aria-hidden />
+          <MessageCircleIcon aria-hidden />
           {caption ? <span className="orb-tool__caption">{caption}</span> : null}
           {state.commentCount > 0 ? (
             <span className="orb-tool__badge">{state.commentCount}</span>

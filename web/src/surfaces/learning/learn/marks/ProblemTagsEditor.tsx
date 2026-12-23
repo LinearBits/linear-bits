@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Plus, X } from 'lucide-react';
+import { PlusIcon, XIcon } from 'lucide-react';
 import { useCatalogItem } from '@/content/catalogStore';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { useAutotagSuggestions } from '@/hooks/useAutotagSuggestions';
@@ -117,12 +117,13 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
           <span key={tag} className="pmk-chip">
             <span className="pmk-chip__text">{tag}</span>
             <button
+              tabIndex={0}
               type="button"
               className="pmk-chip__x"
               aria-label={`Remove tag ${tag}`}
               onClick={(event) => removeTag(event, tag)}
             >
-              <X aria-hidden />
+              <XIcon aria-hidden />
             </button>
           </span>
         ))}
@@ -182,6 +183,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
           </span>
           {topicSuggestions.map((tag) => (
             <button
+              tabIndex={0}
               key={tag}
               type="button"
               className="pmk-editor__suggest-btn"
@@ -189,7 +191,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => addSuggestion(event, tag)}
             >
-              <Plus aria-hidden />
+              <PlusIcon aria-hidden />
               {tag}
             </button>
           ))}
@@ -199,6 +201,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
         <div className="pmk-editor__suggest" role="group" aria-label="Your existing tags">
           {suggestions.map(({ tag }) => (
             <button
+              tabIndex={0}
               key={tag}
               type="button"
               className="pmk-editor__suggest-btn"
@@ -206,7 +209,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => addSuggestion(event, tag)}
             >
-              <Plus aria-hidden />
+              <PlusIcon aria-hidden />
               {tag}
             </button>
           ))}
@@ -221,6 +224,7 @@ export function ProblemTagsEditor({ itemId }: { itemId: string }) {
                 chunk graph, so importing the warmer would close an import
                 cycle. Navigation lazy-loads the pad normally. */}
             <button
+              tabIndex={0}
               type="button"
               className="pmk-editor__hint-link"
               onClick={() => {

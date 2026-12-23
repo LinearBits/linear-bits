@@ -14,7 +14,16 @@
  * dialog says so before an operator relies on it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, Crown, Download, Gift, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
+import {
+  BanIcon,
+  CrownIcon,
+  DownloadIcon,
+  GiftIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import {
@@ -363,6 +372,7 @@ function FeatureRow({
                 ))}
               </select>
               <button
+                tabIndex={busy || !offerToAdd ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy || !offerToAdd}
@@ -378,6 +388,7 @@ function FeatureRow({
           <span className="flex-1" />
           {dirty ? (
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={busy}
@@ -387,13 +398,14 @@ function FeatureRow({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className={primaryBtnCls}
             aria-label={`Save ${name}`}
             disabled={busy || !dirty || missing.length > 0}
             onClick={onSave}
           >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save
+            {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save
           </button>
         </div>
       ) : null}
@@ -585,7 +597,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         <InfoButton
           label="About Pro features"
           align="end"
-          icon={Crown}
+          icon={CrownIcon}
           info={{
             title: 'Pro features',
             summary:
@@ -599,6 +611,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           aria-label="Export Pro features CSV"
@@ -629,16 +642,17 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
               .finally(() => setExporting(false));
           }}
         >
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <DownloadIcon className="h-3.5 w-3.5" /> Export CSV
         </button>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh Pro features"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
 
@@ -647,7 +661,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Features"
           value={rows.length.toLocaleString()}
           sub="feature entitlements in the matrix"
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="accent"
           bars={[counts.free, counts.pro, counts.off + counts.none]}
           info={{
@@ -659,7 +673,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="On Free"
           value={counts.free.toLocaleString()}
           sub="every signed-in account gets these"
-          icon={Gift}
+          icon={GiftIcon}
           tone="good"
           ring={{ value: counts.free, max: rows.length || 1, label: 'Share of features on Free' }}
           info={{
@@ -671,7 +685,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Paid plans only"
           value={counts.pro.toLocaleString()}
           sub="what upgrading unlocks"
-          icon={Crown}
+          icon={CrownIcon}
           tone="info"
           ring={{ value: counts.pro, max: rows.length || 1, label: 'Share of features paid-only' }}
           info={{
@@ -683,7 +697,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Off or unassigned"
           value={(counts.off + counts.none).toLocaleString()}
           sub={`${counts.off} switched off · ${counts.none} on no plan`}
-          icon={Ban}
+          icon={BanIcon}
           tone="neutral"
           info={{
             summary:
@@ -694,7 +708,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-[12rem] flex-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -739,6 +753,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         >
           {filters.map((f) => (
             <button
+              tabIndex={0}
               key={f.id}
               type="button"
               aria-pressed={tierFilter === f.id}
@@ -801,6 +816,7 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
         footer={
           <>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={Boolean(savingKey)}
@@ -809,12 +825,13 @@ export function PlanFeaturesPanel({ onSaved }: { onSaved?: () => void } = {}) {
               Cancel
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={primaryBtnCls}
               disabled={Boolean(savingKey) || !reason.trim()}
               onClick={() => void save()}
             >
-              {savingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save feature
+              {savingKey ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save feature
             </button>
           </>
         }

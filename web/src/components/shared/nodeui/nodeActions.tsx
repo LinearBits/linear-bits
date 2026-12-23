@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreVertical } from 'lucide-react';
+import { MoreVerticalIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
@@ -38,6 +38,7 @@ export function PanelHeaderAction({
   return (
     <Tooltip label={title}>
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
@@ -116,7 +117,7 @@ export function PanelHeaderMenu({
         {...(open ? { ariaControls: menuId } : {})}
         onClick={() => setOpen((o) => !o)}
       >
-        <MoreVertical className={nodeIconGlyph} />
+        <MoreVerticalIcon className={nodeIconGlyph} />
       </PanelHeaderAction>
       {open &&
         typeof document !== 'undefined' &&
@@ -139,6 +140,7 @@ export function PanelHeaderMenu({
                 <div key={it.label + '-' + idx}>
                   {showDivider && <div className="my-1 border-t border-edge/60" role="separator" />}
                   <button
+                    tabIndex={it.disabled ? -1 : 0}
                     type="button"
                     role="menuitem"
                     disabled={it.disabled}

@@ -150,7 +150,12 @@ class BootErrorBoundary extends React.Component<React.PropsWithChildren, BootErr
               <summary>Technical details</summary>
               <code>{message}</code>
             </details>
-            <button type="button" className="boot-card__reload" onClick={() => location.reload()}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="boot-card__reload"
+              onClick={() => location.reload()}
+            >
               Reload
             </button>
           </section>

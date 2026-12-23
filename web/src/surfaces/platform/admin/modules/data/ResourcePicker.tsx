@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -53,7 +53,7 @@ export function ResourcePicker({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative">
-        <Search
+        <SearchIcon
           className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
           aria-hidden="true"
         />
@@ -83,6 +83,7 @@ export function ResourcePicker({
                 return (
                   <li key={m.name}>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => onSelect(m.name)}
                       aria-pressed={active}

@@ -167,6 +167,7 @@ export function AtlasCanvas(props: MemorizeArrayCanvasesProps) {
       <div className="memory-atlas__toolbar">
         <div className="memory-filter" role="group" aria-label="Filter memory districts">
           <button
+            tabIndex={0}
             type="button"
             data-active={familyFilter === 'all' || undefined}
             onClick={() => setFamilyFilter('all')}
@@ -175,6 +176,7 @@ export function AtlasCanvas(props: MemorizeArrayCanvasesProps) {
           </button>
           {ARRAY_MEMORY_FAMILIES.map((family) => (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={familyFilter === family.id || undefined}
@@ -187,7 +189,7 @@ export function AtlasCanvas(props: MemorizeArrayCanvasesProps) {
         <div className="memory-atlas__launchers" aria-label="Start a memory activity">
           <span>Start</span>
           {ATLAS_LAUNCHER_CANVASES.map((id) => (
-            <button key={id} type="button" onClick={() => onOpenCanvas(id)}>
+            <button tabIndex={0} key={id} type="button" onClick={() => onOpenCanvas(id)}>
               {canvasLauncherLabel(id)}
             </button>
           ))}
@@ -239,6 +241,7 @@ export function AtlasCanvas(props: MemorizeArrayCanvasesProps) {
                 .map(({ memory }) => (
                   <li key={memory.id}>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => {
                         onSelectProblem(memory.id);

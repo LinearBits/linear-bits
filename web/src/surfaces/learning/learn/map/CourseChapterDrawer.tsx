@@ -1,5 +1,14 @@
 import { useEffect, useId, useRef } from 'react';
-import { ArrowRight, Circle, CircleCheck, CircleDot, Lock, Play, RotateCcw, X } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CircleIcon,
+  CircleCheckIcon,
+  CircleDotIcon,
+  LockIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  XIcon,
+} from 'lucide-react';
 import { isRequiredCurriculumItem } from '@/content/courseCompletion';
 import type { MapCardData } from '@/domain/learn/mapTypes';
 import { cn } from '@/lib/utils/cn';
@@ -42,18 +51,18 @@ function isRequired(card: MapCardData): boolean {
 
 function StepStatusIcon({ card }: { card: MapCardData }) {
   if (card.status === 'review-due') {
-    return <RotateCcw className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />;
+    return <RotateCcwIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />;
   }
   if (isDone(card)) {
-    return <CircleCheck className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />;
+    return <CircleCheckIcon className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />;
   }
   if (card.status === 'locked') {
-    return <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />;
+    return <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />;
   }
   if (card.status === 'in-progress') {
-    return <CircleDot className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />;
+    return <CircleDotIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />;
   }
-  return <Circle className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />;
+  return <CircleIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />;
 }
 
 export function CourseChapterDrawer({
@@ -142,18 +151,20 @@ export function CourseChapterDrawer({
             ) : null}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => dialogRef.current?.close() ?? onClose()}
             aria-label="Close chapter drawer"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-ink"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <XIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {nextCard ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 onClose();
@@ -162,9 +173,9 @@ export function CourseChapterDrawer({
               className="atlas-btn atlas-btn--primary"
             >
               {nextCard.status === 'review-due' ? (
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>
                 {nextCard.status === 'review-due'
@@ -176,6 +187,7 @@ export function CourseChapterDrawer({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onClose();
@@ -184,7 +196,7 @@ export function CourseChapterDrawer({
             className="atlas-btn"
           >
             <span>Open full syllabus</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <span className="ml-auto font-mono text-xs tabular-nums text-ink3">
             {chapter.optional ? 'Extra practice' : `${chapter.done}/${chapter.total} (${pct}%)`}
@@ -221,6 +233,7 @@ export function CourseChapterDrawer({
                       return (
                         <li key={card.refId}>
                           <button
+                            tabIndex={0}
                             type="button"
                             aria-disabled={locked || undefined}
                             aria-label={label}
@@ -268,7 +281,10 @@ export function CourseChapterDrawer({
                               </span>
                             ) : null}
                             {!locked ? (
-                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+                              <ArrowRightIcon
+                                className="h-3.5 w-3.5 shrink-0 text-ink3"
+                                aria-hidden
+                              />
                             ) : null}
                           </button>
                         </li>

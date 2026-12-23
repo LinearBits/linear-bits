@@ -2,28 +2,28 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { useMcpToolsPref } from './useMcpToolsPref';
 import { createPortal } from 'react-dom';
 import {
-  BookOpen,
-  BookOpenCheck,
-  Bot,
-  BrainCircuit,
-  Bug,
-  CalendarDays,
-  Cloud,
-  FlaskConical,
-  GitCompareArrows,
-  Lightbulb,
-  ListChecks,
-  Loader2,
-  MessageCircleQuestion,
-  MessageSquareQuote,
-  RotateCcw,
-  ScanSearch,
-  ShieldCheck,
-  Sparkles,
-  Timer,
-  Waypoints,
-  Workflow,
-  X,
+  BookOpenIcon,
+  BookOpenCheckIcon,
+  BotIcon,
+  BrainCircuitIcon,
+  BugIcon,
+  CalendarDaysIcon,
+  CloudIcon,
+  FlaskConicalIcon,
+  GitCompareArrowsIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  Loader2Icon,
+  MessageCircleQuestionIcon,
+  MessageSquareQuoteIcon,
+  RotateCcwIcon,
+  ScanSearchIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  TimerIcon,
+  WaypointsIcon,
+  WorkflowIcon,
+  XIcon,
 } from 'lucide-react';
 import type { Item } from '@/content/types';
 import {
@@ -78,52 +78,72 @@ export interface AiCoachPanelProps {
 interface CoachAction {
   mode: Exclude<LearnerAiMode, 'socratic_hint'>;
   label: string;
-  icon: typeof Sparkles;
+  icon: typeof SparklesIcon;
 }
 
 const ACTIONS: Record<AiCoachContext, CoachAction[]> = {
   lesson: [
-    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestion },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheck },
+    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestionIcon },
+    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
   ],
   problem: [
-    { mode: 'test_feedback', label: 'Test feedback', icon: FlaskConical },
-    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestion },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheck },
+    { mode: 'test_feedback', label: 'Test feedback', icon: FlaskConicalIcon },
+    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestionIcon },
+    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
   ],
   checkpoint: [
-    { mode: 'wrong_answer_explanation', label: 'Explain a miss', icon: Lightbulb },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheck },
+    { mode: 'wrong_answer_explanation', label: 'Explain a miss', icon: LightbulbIcon },
+    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
   ],
 };
 
 const ALL_CONTEXTS: readonly AiCoachContext[] = ['lesson', 'problem', 'checkpoint'];
 const DEEP_DIVE_ACTIONS: (CoachAction & { contexts: readonly AiCoachContext[] })[] = [
-  { mode: 'concept_explanation', label: 'Explain simply', icon: BookOpen, contexts: ALL_CONTEXTS },
+  {
+    mode: 'concept_explanation',
+    label: 'Explain simply',
+    icon: BookOpenIcon,
+    contexts: ALL_CONTEXTS,
+  },
   {
     mode: 'worked_example',
     label: 'Walk through an example',
-    icon: Workflow,
+    icon: WorkflowIcon,
     contexts: ['lesson', 'problem'],
   },
-  { mode: 'invariant_check', label: 'Find the invariant', icon: Waypoints, contexts: ['problem'] },
-  { mode: 'edge_case_probe', label: 'Explore edge cases', icon: ScanSearch, contexts: ['problem'] },
+  {
+    mode: 'invariant_check',
+    label: 'Find the invariant',
+    icon: WaypointsIcon,
+    contexts: ['problem'],
+  },
+  {
+    mode: 'edge_case_probe',
+    label: 'Explore edge cases',
+    icon: ScanSearchIcon,
+    contexts: ['problem'],
+  },
   {
     mode: 'complexity_coach',
     label: 'Reason about complexity',
-    icon: Timer,
+    icon: TimerIcon,
     contexts: ['problem'],
   },
   {
     mode: 'approach_compare',
     label: 'Compare approaches',
-    icon: GitCompareArrows,
+    icon: GitCompareArrowsIcon,
     contexts: ['problem'],
   },
-  { mode: 'debug_strategy', label: 'Plan a debug pass', icon: Bug, contexts: ['problem'] },
-  { mode: 'recall_drill', label: 'Recall drill', icon: ListChecks, contexts: ALL_CONTEXTS },
-  { mode: 'teach_back', label: 'Teach it back', icon: MessageSquareQuote, contexts: ALL_CONTEXTS },
-  { mode: 'study_plan', label: 'Next study steps', icon: CalendarDays, contexts: ALL_CONTEXTS },
+  { mode: 'debug_strategy', label: 'Plan a debug pass', icon: BugIcon, contexts: ['problem'] },
+  { mode: 'recall_drill', label: 'Recall drill', icon: ListChecksIcon, contexts: ALL_CONTEXTS },
+  {
+    mode: 'teach_back',
+    label: 'Teach it back',
+    icon: MessageSquareQuoteIcon,
+    contexts: ALL_CONTEXTS,
+  },
+  { mode: 'study_plan', label: 'Next study steps', icon: CalendarDaysIcon, contexts: ALL_CONTEXTS },
 ];
 
 function wrongAnswerPrompt(answer: AiCoachWrongAnswer | undefined): string | undefined {
@@ -435,7 +455,7 @@ export function AiCoachPanelLive({
     return (
       <section className={cn('ai-coach ai-coach--off', compact && 'ai-coach--compact', className)}>
         <div className="ai-coach__off-icon" aria-hidden="true">
-          <BrainCircuit />
+          <BrainCircuitIcon />
         </div>
         <div className="ai-coach__off-copy">
           <strong>AI Coach is off</strong>
@@ -445,6 +465,7 @@ export function AiCoachPanelLive({
           </span>
         </div>
         <button
+          tabIndex={accountBlocked || quotaLoading || quotaErrored ? -1 : 0}
           type="button"
           className="ai-coach__enable"
           disabled={accountBlocked || quotaLoading || quotaErrored}
@@ -455,7 +476,7 @@ export function AiCoachPanelLive({
           Enable
         </button>
         {quotaErrored ? (
-          <button type="button" onClick={() => void refreshQuota?.()}>
+          <button tabIndex={0} type="button" onClick={() => void refreshQuota?.()}>
             Retry availability
           </button>
         ) : null}
@@ -496,10 +517,11 @@ export function AiCoachPanelLive({
           answerOpen && (loadingMode === action.mode || response?.mode === action.mode)
         }
         aria-haspopup="dialog"
+        tabIndex={0}
         {...(answerOpen ? { 'aria-controls': panelId } : {})}
       >
         {loadingMode === action.mode ? (
-          <Loader2 className="ai-coach__spin" aria-hidden="true" />
+          <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
         ) : (
           <Icon aria-hidden="true" />
         )}
@@ -537,6 +559,7 @@ export function AiCoachPanelLive({
           <strong>{popoverTitle}</strong>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="ai-coach__popover-close"
           aria-label="Close coach response"
@@ -545,13 +568,13 @@ export function AiCoachPanelLive({
             triggerRef.current?.focus();
           }}
         >
-          <X aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       </header>
       <div className="ai-coach__popover-body nowheel">
         {loadingMode && !hasAnswer ? (
           <p className="ai-coach__loading">
-            <Loader2 className="ai-coach__spin" aria-hidden="true" />
+            <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
             Grounding guidance in this published item…
           </p>
         ) : null}
@@ -582,7 +605,7 @@ export function AiCoachPanelLive({
         ) : null}
         {loadingMode && hasAnswer ? (
           <p className="ai-coach__loading">
-            <Loader2 className="ai-coach__spin" aria-hidden="true" />
+            <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
             Updating guidance…
           </p>
         ) : null}
@@ -593,6 +616,7 @@ export function AiCoachPanelLive({
         ) : null}
         {!loadingMode && (requestError || retryableFallback) && lastAttempt.current ? (
           <button
+            tabIndex={0}
             type="button"
             className="ai-coach__retry"
             onClick={() => {
@@ -600,12 +624,13 @@ export function AiCoachPanelLive({
               if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel);
             }}
           >
-            <RotateCcw aria-hidden="true" />
+            <RotateCcwIcon aria-hidden="true" />
             Retry this guidance
           </button>
         ) : null}
         {!loadingMode && latest && !latest.fallback && lastAttempt.current ? (
           <button
+            tabIndex={0}
             type="button"
             className="ai-coach__retry"
             onClick={() => {
@@ -613,7 +638,7 @@ export function AiCoachPanelLive({
               if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel, true);
             }}
           >
-            <RotateCcw aria-hidden="true" />
+            <RotateCcwIcon aria-hidden="true" />
             Generate a new answer · uses a reply
           </button>
         ) : null}
@@ -625,15 +650,15 @@ export function AiCoachPanelLive({
     <section ref={rootRef} className={cn('ai-coach', compact && 'ai-coach--compact', className)}>
       <header className="ai-coach__header">
         <span className="ai-coach__mark" aria-hidden="true">
-          <BrainCircuit />
+          <BrainCircuitIcon />
         </span>
         <div>
           <strong>AI Coach</strong>
           <span>
-            <Cloud aria-hidden="true" /> Cloud help · sent when asked
+            <CloudIcon aria-hidden="true" /> Cloud help · sent when asked
           </span>
         </div>
-        <button type="button" className="ai-coach__off-button" onClick={turnOff}>
+        <button tabIndex={0} type="button" className="ai-coach__off-button" onClick={turnOff}>
           Turn off
         </button>
       </header>
@@ -671,12 +696,13 @@ export function AiCoachPanelLive({
             }
             aria-expanded={answerOpen && (loadingMode === 'socratic_hint' || hints.length > 0)}
             aria-haspopup="dialog"
+            tabIndex={0}
             {...(answerOpen ? { 'aria-controls': panelId } : {})}
           >
             {loadingMode === 'socratic_hint' ? (
-              <Loader2 className="ai-coach__spin" aria-hidden="true" />
+              <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
             ) : (
-              <Lightbulb aria-hidden="true" />
+              <LightbulbIcon aria-hidden="true" />
             )}
             {completedHints === 0
               ? 'First hint'
@@ -701,7 +727,7 @@ export function AiCoachPanelLive({
           />
           <span>
             <strong className="inline-flex items-center gap-1 font-medium text-ink">
-              <Bot className="size-3.5" aria-hidden="true" />
+              <BotIcon className="size-3.5" aria-hidden="true" />
               Use LinearBits &amp; connected MCP tools
             </strong>
             <span className="block text-ink3">
@@ -728,6 +754,7 @@ export function AiCoachPanelLive({
 
       {!answerOpen && hasAnswer ? (
         <button
+          tabIndex={0}
           type="button"
           className="ai-coach__reopen"
           onClick={(event) => {
@@ -743,7 +770,7 @@ export function AiCoachPanelLive({
       {quotaErrored ? (
         <div className="ai-coach__availability">
           <p className="ai-coach__empty">AI reply availability is temporarily unavailable.</p>
-          <button type="button" onClick={() => void refreshQuota?.()}>
+          <button tabIndex={0} type="button" onClick={() => void refreshQuota?.()}>
             Retry availability
           </button>
         </div>
@@ -779,7 +806,7 @@ export function AiCoachPanelLive({
 
       <details className="ai-coach__disclosure">
         <summary>
-          <ShieldCheck aria-hidden="true" />
+          <ShieldCheckIcon aria-hidden="true" />
           Privacy, quota & audit
         </summary>
         <p>

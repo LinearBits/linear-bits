@@ -5,7 +5,14 @@
  * the run launcher and any caller controls. No guide sidebar / panel chrome.
  */
 import { Suspense, lazy, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { Keyboard, Lightbulb, ListOrdered, Lock, RotateCcw, TextQuote } from 'lucide-react';
+import {
+  KeyboardIcon,
+  LightbulbIcon,
+  ListOrderedIcon,
+  LockIcon,
+  RotateCcwIcon,
+  TextQuoteIcon,
+} from 'lucide-react';
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -123,6 +130,7 @@ function SnipToggle({
   return (
     <Tooltip label={title}>
       <button
+        tabIndex={0}
         type="button"
         role="switch"
         aria-checked={pressed ?? false}
@@ -131,7 +139,7 @@ function SnipToggle({
         onClick={onClick}
       >
         {children}
-        {locked ? <Lock aria-hidden="true" /> : null}
+        {locked ? <LockIcon aria-hidden="true" /> : null}
       </button>
     </Tooltip>
   );
@@ -220,7 +228,7 @@ function SnippetHeader({
       <span className="tal-snippet__brand">
         {typeAlong ? (
           <>
-            <Keyboard className="h-3 w-3" aria-hidden />
+            <KeyboardIcon className="h-3 w-3" aria-hidden />
             <span>Type-along</span>
           </>
         ) : null}
@@ -270,7 +278,7 @@ function SnippetHeader({
               locked={notesLocked}
               planName={codeInsights.planName}
             >
-              <TextQuote className="h-3 w-3" aria-hidden />
+              <TextQuoteIcon className="h-3 w-3" aria-hidden />
               <span>Notes</span>
             </SnipToggle>
             <SnipToggle
@@ -289,7 +297,7 @@ function SnippetHeader({
               locked={!codeInsights.allowed}
               planName={codeInsights.planName}
             >
-              <Lightbulb className="h-3 w-3" aria-hidden />
+              <LightbulbIcon className="h-3 w-3" aria-hidden />
               <span>Explain</span>
             </SnipToggle>
           </>
@@ -304,18 +312,19 @@ function SnippetHeader({
           title={showLineNumbers ? 'Line numbers: on' : 'Line numbers: off'}
           label={showLineNumbers ? 'Hide line numbers' : 'Show line numbers'}
         >
-          <ListOrdered className="h-3 w-3" aria-hidden />
+          <ListOrderedIcon className="h-3 w-3" aria-hidden />
         </SnipToggle>
         {typeAlong ? <TypeAlongPracticeChip sessionId={sessionId} /> : null}
         {typeAlong ? (
           <Tooltip label="Restart this snippet">
             <button
+              tabIndex={0}
               type="button"
               className="tal-snippet__tog"
               aria-label="Restart type-along"
               onClick={() => restartSession(sessionId)}
             >
-              <RotateCcw className="h-3 w-3" aria-hidden />
+              <RotateCcwIcon className="h-3 w-3" aria-hidden />
             </button>
           </Tooltip>
         ) : null}

@@ -10,7 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { announce } from '@linearbits/design/ui/announce';
 import { cn } from '@linearbits/design/ui/cn';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -329,7 +329,7 @@ export function EntityRowsField({
                         aria-keyshortcuts="Alt+ArrowUp"
                         title="Move up (Alt+Up)"
                         disabled={index === 0}
-                        icon={<ArrowUp className="size-3.5" aria-hidden="true" />}
+                        icon={<ArrowUpIcon className="size-3.5" aria-hidden="true" />}
                         onClick={() => move(index, index - 1, { kind: 'row', key, act: 'up' })}
                       />
                       <Btn
@@ -340,7 +340,7 @@ export function EntityRowsField({
                         aria-keyshortcuts="Alt+ArrowDown"
                         title="Move down (Alt+Down)"
                         disabled={index === rows.length - 1}
-                        icon={<ArrowDown className="size-3.5" aria-hidden="true" />}
+                        icon={<ArrowDownIcon className="size-3.5" aria-hidden="true" />}
                         onClick={() => move(index, index + 1, { kind: 'row', key, act: 'down' })}
                       />
                       <Btn
@@ -349,7 +349,7 @@ export function EntityRowsField({
                         data-row-act="remove"
                         aria-label={`Remove ${name.toLowerCase()}`}
                         title="Remove"
-                        icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+                        icon={<Trash2Icon className="size-3.5" aria-hidden="true" />}
                         onClick={() => remove(index)}
                       />
                     </div>
@@ -366,7 +366,7 @@ export function EntityRowsField({
               variant="ghost"
               data-row-add=""
               disabled={atMax}
-              icon={<Plus className="size-3" aria-hidden="true" />}
+              icon={<PlusIcon className="size-3" aria-hidden="true" />}
               onClick={add}
             >
               Add {spec.noun}

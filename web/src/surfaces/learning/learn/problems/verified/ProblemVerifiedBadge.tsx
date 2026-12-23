@@ -1,5 +1,5 @@
 import { memo, useEffect } from 'react';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheckIcon } from 'lucide-react';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { useProblemVerifiedAt } from '@/lib/problem/problemVerificationStore';
 import { ensureProblemVerificationsLoaded } from '@/shell/config/loadProblemVerifications';
@@ -48,7 +48,7 @@ export const ProblemVerifiedBadge = memo(function ProblemVerifiedBadge({
       title={description}
       data-verified-at={verifiedAt}
     >
-      <BadgeCheck aria-hidden="true" className="problem-verified__seal" />
+      <BadgeCheckIcon aria-hidden="true" className="problem-verified__seal" />
       {variant === 'pill' ? <span className="problem-verified__label">Verified</span> : null}
     </span>
   );

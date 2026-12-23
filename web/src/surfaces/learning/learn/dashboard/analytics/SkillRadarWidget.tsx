@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Target } from 'lucide-react';
+import { TargetIcon } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import type { ProgressData } from '@/store/persistence';
 import { computeSkillRadar, type SkillRadarAxis } from './analyticsData';
@@ -43,7 +43,7 @@ export function SkillRadarWidget({ catalog, progress, axes: customAxes }: SkillR
     <div className="da-card" role="region" aria-label="DSA Skill Radar Chart">
       <div className="da-head">
         <span className="da-title">
-          <Target size={16} className="text-accent" aria-hidden="true" />
+          <TargetIcon size={16} className="text-accent" aria-hidden="true" />
           DSA Domain Radar
         </span>
         <span className="da-badge">6 Core Verticals</span>

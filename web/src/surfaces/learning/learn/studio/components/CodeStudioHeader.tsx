@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Keyboard, RotateCcw, SkipForward, WrapText } from 'lucide-react';
+import { KeyboardIcon, RotateCcwIcon, SkipForwardIcon, WrapTextIcon } from 'lucide-react';
 import { nodeIconGlyph, PanelHeaderAction, PanelHeaderMenu } from '@/surfaces/collaboration/canvas';
 import type { CodeStudioPhase } from '@/store/user-prefs';
 import { cn } from '@/lib/utils/cn';
@@ -49,6 +49,7 @@ function PhaseStepper({
               </span>
             )}
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Go to ${PHASE_LABEL[p]}`}
               aria-current={active ? 'step' : undefined}
@@ -124,7 +125,7 @@ export function CodeStudioToolbar() {
           <>
             <ToolbarDivider />
             <PanelHeaderAction variant="ghost" title="Restart structure" onClick={resetReassemble}>
-              <RotateCcw className={nodeIconGlyph} />
+              <RotateCcwIcon className={nodeIconGlyph} />
             </PanelHeaderAction>
           </>
         )}
@@ -135,12 +136,12 @@ export function CodeStudioToolbar() {
   const structureOverflow = [
     {
       label: editorPrefs.vim ? 'Disable Vim (⌘⌥V)' : 'Enable Vim (⌘⌥V)',
-      icon: <Keyboard className={nodeIconGlyph} />,
+      icon: <KeyboardIcon className={nodeIconGlyph} />,
       onClick: () => setEditorPrefs({ vim: !editorPrefs.vim }),
     },
     {
       label: editorPrefs.wrap ? 'Disable soft-wrap' : 'Enable soft-wrap',
-      icon: <WrapText className={nodeIconGlyph} />,
+      icon: <WrapTextIcon className={nodeIconGlyph} />,
       onClick: () => setEditorPrefs({ wrap: !editorPrefs.wrap }),
     },
   ];
@@ -183,11 +184,11 @@ export function CodeStudioToolbar() {
               (document.activeElement as HTMLElement | null)?.blur?.();
             }}
           >
-            <SkipForward className={nodeIconGlyph} />
+            <SkipForwardIcon className={nodeIconGlyph} />
           </PanelHeaderAction>
           {hasReassemble && (
             <PanelHeaderAction variant="ghost" title="Restart structure" onClick={resetReassemble}>
-              <RotateCcw className={nodeIconGlyph} />
+              <RotateCcwIcon className={nodeIconGlyph} />
             </PanelHeaderAction>
           )}
           <PanelHeaderMenu title="More actions" items={structureOverflow} />

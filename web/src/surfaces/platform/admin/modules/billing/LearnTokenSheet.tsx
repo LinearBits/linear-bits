@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gauge, Loader2, Minus, Plus } from 'lucide-react';
+import { GaugeIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
 import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { formatDateTime } from '@admin/lib/format';
@@ -153,7 +153,7 @@ export function LearnTokenSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      icon={Gauge}
+      icon={GaugeIcon}
       title="Learn tokens"
       description={userLabel}
       accent="#f97316"
@@ -202,6 +202,7 @@ export function LearnTokenSheet({
             </Field>
             <div className="flex flex-wrap gap-2">
               <button
+                tabIndex={busy || !wallet ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy || !wallet}
@@ -211,13 +212,14 @@ export function LearnTokenSheet({
                 }}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Plus className="h-3.5 w-3.5" />
+                  <PlusIcon className="h-3.5 w-3.5" />
                 )}
                 Grant
               </button>
               <button
+                tabIndex={busy || !wallet ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy || !wallet}
@@ -226,7 +228,7 @@ export function LearnTokenSheet({
                   if (n != null) setPendingDeduct(n);
                 }}
               >
-                <Minus className="h-3.5 w-3.5" /> Deduct
+                <MinusIcon className="h-3.5 w-3.5" /> Deduct
               </button>
             </div>
           </>

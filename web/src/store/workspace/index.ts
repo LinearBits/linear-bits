@@ -1,4 +1,34 @@
-export * from './workspace';
+export {
+  DEFAULT_THEME,
+  applyStoredAppearanceBeforePaint,
+  normalizeDensity,
+  normalizePalette,
+  normalizeTheme,
+  normalizeThemePreset,
+  normalizeWorkspaceDefaults,
+  patchDefaults,
+  readLastItemId,
+  readStorageDefaults,
+  saveDefaults,
+  tweakMeta,
+} from './workspace';
+export type {
+  AppRoute,
+  CanvasAddPanel,
+  CanvasHudProps,
+  CanvasInterviewControls,
+  CanvasProjectApi,
+  CanvasToolsProps,
+  Density,
+  HubPage,
+  LayoutDir,
+  Palette,
+  RightSidebarTab,
+  Theme,
+  ThemePreset,
+  Tweaks,
+  WorkspaceDefaults,
+} from './workspace';
 export { WorkspaceProvider } from './workspaceContext';
 export type { SettingsTab } from './workspaceContextTypes';
 export {

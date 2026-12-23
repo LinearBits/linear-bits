@@ -88,6 +88,7 @@ function Harness() {
   const { patch, saveStatus, hydrated, loadError, notes } = useStudioSession();
   return (
     <button
+      tabIndex={0}
       type="button"
       data-status={saveStatus}
       data-hydrated={String(hydrated)}
@@ -179,7 +180,12 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch, notes } = useStudioSession();
       return (
-        <button type="button" data-notes={notes} onClick={() => patch({ notes: 'typed' })}>
+        <button
+          tabIndex={0}
+          type="button"
+          data-notes={notes}
+          onClick={() => patch({ notes: 'typed' })}
+        >
           type
         </button>
       );
@@ -206,7 +212,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSession();
       return (
-        <button type="button" onClick={() => patch({ notes: 'typed' })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: 'typed' })}>
           type
         </button>
       );
@@ -528,7 +534,12 @@ describe('StudioSessionProvider', () => {
     function Appender() {
       const { patch, notes } = useStudioSession();
       return (
-        <button type="button" data-notes={notes} onClick={() => patch({ notes: `${notes}+x` }, 0)}>
+        <button
+          tabIndex={0}
+          type="button"
+          data-notes={notes}
+          onClick={() => patch({ notes: `${notes}+x` }, 0)}
+        >
           append
         </button>
       );
@@ -577,7 +588,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSession();
       return (
-        <button type="button" onClick={() => patch({ notes: 'typed' })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: 'typed' })}>
           type
         </button>
       );
@@ -647,6 +658,7 @@ describe('StudioSessionProvider', () => {
     const { patch, notes, rubric } = useStudioSession();
     return (
       <button
+        tabIndex={0}
         type="button"
         data-notes={notes}
         data-rubric={JSON.stringify(rubric)}
@@ -687,7 +699,7 @@ describe('StudioSessionProvider', () => {
     function Typist() {
       const { patch } = useStudioSessionActions();
       return (
-        <button type="button" onClick={() => patch({ notes: (typed += 'x') })}>
+        <button tabIndex={0} type="button" onClick={() => patch({ notes: (typed += 'x') })}>
           type
         </button>
       );

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LockKeyhole, Sparkles } from 'lucide-react';
+import { LockKeyholeIcon, SparklesIcon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { DataInput } from '@linearbits/design/ui/DataInput';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -281,7 +281,7 @@ export function AiProvidersPanel({
   return (
     <IntegrationPanel
       titleId={`${ids}-title`}
-      icon={Sparkles}
+      icon={SparklesIcon}
       title="AI providers"
       description="Bring your own key. AI Coach and the Jobs AI tools run on the active provider instead of ours."
     >
@@ -462,6 +462,7 @@ export function AiProvidersPanel({
                   <div className="flex flex-wrap gap-1.5">
                     {presets.map((preset) => (
                       <button
+                        tabIndex={busy ? -1 : 0}
                         key={preset.id}
                         type="button"
                         disabled={busy}
@@ -600,7 +601,7 @@ export function AiProvidersPanel({
                 : `Recommended model: ${selected.defaultModel}.`}
             </p>
             <p className={cn('flex items-start gap-1.5 text-ink3', chromeText.xs)}>
-              <LockKeyhole className="mt-0.5 size-3 shrink-0" aria-hidden />
+              <LockKeyholeIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
               Keys are encrypted on the server and never sent back to this browser. Checking a new
               key and model can take up to 20 seconds.
             </p>

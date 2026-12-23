@@ -9,7 +9,13 @@
  * drawing a control.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  InfoIcon,
+  XIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { setAppToastPush } from '@/lib/hooks/toastBridge';
 import {
@@ -47,15 +53,15 @@ export const TOAST_STACK_OFFSET_VAR = '--toast-stack-offset';
 
 function ToastIcon({ tone }: { tone: ToastTone }) {
   if (tone === 'good' || tone === 'success') {
-    return <CheckCircle2 className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />;
+    return <CheckCircle2Icon className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />;
   }
   if (tone === 'bad' || tone === 'error') {
-    return <AlertCircle className="h-4 w-4 shrink-0 text-bad" aria-hidden="true" />;
+    return <AlertCircleIcon className="h-4 w-4 shrink-0 text-bad" aria-hidden="true" />;
   }
   if (tone === 'warn') {
-    return <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />;
+    return <AlertTriangleIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />;
   }
-  return <Info className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  return <InfoIcon className="h-4 w-4 shrink-0" aria-hidden="true" />;
 }
 
 function ToastItem({
@@ -150,6 +156,7 @@ function ToastItem({
       <span className="min-w-0 flex-1 wrap-anywhere">{toast.message}</span>
       {toast.action ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             toast.action?.onClick();
@@ -161,12 +168,13 @@ function ToastItem({
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onDismiss(toast.id)}
         className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-current opacity-65 transition hover:bg-panel/60 hover:opacity-100 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current"
         aria-label="Dismiss notification"
       >
-        <X className="h-3 w-3" />
+        <XIcon className="h-3 w-3" />
       </button>
 
       {/* Progress countdown bar */}
@@ -351,6 +359,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : null}
             {toasts.length >= 2 ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={dismissAll}
                 className="rounded-full border border-edge/80 bg-panel px-2.5 py-0.5 text-xs font-medium text-ink2 shadow-theme-xs transition hover:border-accent/40 hover:text-ink active:scale-95"

@@ -4,24 +4,24 @@
  * named, described and coloured the same everywhere.
  */
 import {
-  ArrowRightFromLine,
-  Award,
-  BarChart3,
-  BookOpen,
-  Clock,
-  Columns3,
-  Dices,
-  Globe,
-  HeartPulse,
-  Link,
-  LogOut,
-  NotebookPen,
-  Pin,
-  PinOff,
-  Radio,
-  ScreenShare,
-  Spade,
-  Users,
+  ArrowRightFromLineIcon,
+  AwardIcon,
+  BarChart3Icon,
+  BookOpenIcon,
+  ClockIcon,
+  Columns3Icon,
+  DicesIcon,
+  GlobeIcon,
+  HeartPulseIcon,
+  LinkIcon,
+  LogOutIcon,
+  NotebookPenIcon,
+  PinIcon,
+  PinOffIcon,
+  RadioIcon,
+  ScreenShareIcon,
+  SpadeIcon,
+  UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { IdeaColor } from '../board/ideaBoardDocument';
@@ -54,7 +54,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'poker',
     title: 'Planning poker',
     eyebrow: 'Estimation',
-    icon: Spade,
+    icon: SpadeIcon,
     description: 'Vote on story points, reveal estimates simultaneously, and reach team consensus.',
     accent: '#6366f1',
     shared: 'everyone',
@@ -65,7 +65,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'polls',
     title: 'Live polls',
     eyebrow: 'Decisions',
-    icon: BarChart3,
+    icon: BarChart3Icon,
     description:
       'Yes/no checks, fist-of-five confidence, hire calls — everyone taps, results fold live.',
     accent: '#0ea5e9',
@@ -77,7 +77,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'picker',
     title: 'Random picker',
     eyebrow: 'Turn-taking',
-    icon: Dices,
+    icon: DicesIcon,
     description:
       'Draw who goes next from the room with a synced spin, or shuffle a speaking order.',
     accent: '#f97316',
@@ -89,7 +89,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'timer',
     title: 'Stage timer',
     eyebrow: 'Pacing & runbook',
-    icon: Clock,
+    icon: ClockIcon,
     description:
       'Shared stage schedule with templates, live countdown, planned-vs-actual log and alerts.',
     accent: '#14b8a6',
@@ -101,7 +101,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'notes',
     title: 'Session notes',
     eyebrow: 'Running record',
-    icon: NotebookPen,
+    icon: NotebookPenIcon,
     description:
       'Agenda, decisions, action items with owners, parking lot, and the asked-question log.',
     accent: '#8b5cf6',
@@ -113,7 +113,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'pulse',
     title: 'Icebreakers & pulse',
     eyebrow: 'Warm-up',
-    icon: HeartPulse,
+    icon: HeartPulseIcon,
     description:
       'Open with a prompt, then everyone checks in with a mood and one word. Rounds archive.',
     accent: '#ec4899',
@@ -125,7 +125,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'rubric',
     title: 'Scorecard',
     eyebrow: 'Evaluation',
-    icon: Award,
+    icon: AwardIcon,
     description:
       'Weighted rubric with autosave, markdown export, and private-by-default panel calibration.',
     accent: '#10b981',
@@ -137,7 +137,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'questions',
     title: 'Question bank',
     eyebrow: 'Problem sets',
-    icon: BookOpen,
+    icon: BookOpenIcon,
     description:
       'Curated and custom questions with stars, 1-click copy, and “Ask in session” logging.',
     accent: '#f59e0b',
@@ -149,7 +149,7 @@ export const TOOLKIT_CATALOG: readonly ToolkitToolConfig[] = [
     id: 'retro',
     title: 'Retro board',
     eyebrow: 'Reflection',
-    icon: Columns3,
+    icon: Columns3Icon,
     description:
       'Six templates, blind writing, dot voting, and action items — exportable as markdown.',
     accent: '#ef4444',
@@ -218,15 +218,15 @@ export const TOOLKIT_COPY = {
 
 /** One icon per shared action, none reused for another meaning. */
 export const TOOLKIT_ICONS = {
-  goLive: Radio,
-  leave: LogOut,
-  invite: Link,
-  people: Users,
-  pin: Pin,
-  unpin: PinOff,
-  forEveryone: Globe,
-  showEveryone: ScreenShare,
-  results: ArrowRightFromLine,
+  goLive: RadioIcon,
+  leave: LogOutIcon,
+  invite: LinkIcon,
+  people: UsersIcon,
+  pin: PinIcon,
+  unpin: PinOffIcon,
+  forEveryone: GlobeIcon,
+  showEveryone: ScreenShareIcon,
+  results: ArrowRightFromLineIcon,
 } as const satisfies Record<string, LucideIcon>;
 
 const BY_ID = new Map<string, ToolkitToolConfig>(TOOLKIT_CATALOG.map((tool) => [tool.id, tool]));

@@ -1,5 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
-import { Download, ExternalLink, Loader2, RefreshCw, Square, Video } from 'lucide-react';
+import {
+  DownloadIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SquareIcon,
+  VideoIcon,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
@@ -43,6 +50,7 @@ export function InterviewWorkbench() {
           const title = cell(row, 'title');
           return (
             <button
+              tabIndex={0}
               type="button"
               className="block w-full cursor-pointer truncate text-left font-medium"
               title={title !== '—' ? title : id}
@@ -93,7 +101,7 @@ export function InterviewWorkbench() {
                 guardLink(event, sessionRowLink(id));
               }}
             >
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLinkIcon className="h-3 w-3" />
               DB
             </Link>
           );
@@ -176,7 +184,7 @@ export function InterviewWorkbench() {
     <>
       <div className="admin-interview-page admin-workbench-shell bg-bg" data-admin-layout="panels">
         <ModuleHeader
-          icon={Video}
+          icon={VideoIcon}
           title="Interview ops"
           meta={
             <span className={cn(consoleChrome.badge, 'tabular-nums')}>
@@ -196,6 +204,7 @@ export function InterviewWorkbench() {
             <>
               {wb.pageTab === 'sessions' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   disabled={wb.exporting || wb.loading || Boolean(wb.error) || wb.total === 0}
@@ -203,15 +212,22 @@ export function InterviewWorkbench() {
                   onClick={() => void wb.exportSessions()}
                 >
                   {wb.exporting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   Export CSV
                 </button>
               ) : null}
-              <button type="button" className={btnCls} disabled={wb.loading} onClick={wb.refresh}>
-                <RefreshCw className={cn('h-3.5 w-3.5', wb.loading && 'animate-spin')} /> Refresh
+              <button
+                tabIndex={wb.loading ? -1 : 0}
+                type="button"
+                className={btnCls}
+                disabled={wb.loading}
+                onClick={wb.refresh}
+              >
+                <RefreshCwIcon className={cn('h-3.5 w-3.5', wb.loading && 'animate-spin')} />{' '}
+                Refresh
               </button>
             </>
           }
@@ -262,6 +278,7 @@ export function InterviewWorkbench() {
                     </span>
                     {canManage ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         className={cn(
                           btnCls,
@@ -271,7 +288,7 @@ export function InterviewWorkbench() {
                         title="Ends every checked active session on this page"
                         onClick={() => wb.setConfirmBulkEnd(true)}
                       >
-                        <Square className="h-3 w-3" aria-hidden="true" />
+                        <SquareIcon className="h-3 w-3" aria-hidden="true" />
                         End selected
                         {wb.checkedActive.length > 0 ? ` (${wb.checkedActive.length})` : ''}
                       </button>
@@ -286,7 +303,12 @@ export function InterviewWorkbench() {
                       {filtersApplied ? (
                         <>
                           No sessions match these filters.
-                          <button type="button" className={btnCls} onClick={wb.clearFilters}>
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            className={btnCls}
+                            onClick={wb.clearFilters}
+                          >
                             Clear filters
                           </button>
                         </>

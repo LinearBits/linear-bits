@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Blocks, CheckCircle2, Database, RefreshCw, XCircle } from 'lucide-react';
+import {
+  BlocksIcon,
+  CheckCircle2Icon,
+  DatabaseIcon,
+  RefreshCwIcon,
+  XCircleIcon,
+} from 'lucide-react';
 import { useQueryParam, useQueryText } from '@linearbits/sdk/ui';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/installedPackContent';
@@ -157,7 +163,7 @@ export function ExtensionsWorkbench() {
       data-admin-workbench="extensions"
     >
       <ModuleHeader
-        icon={Blocks}
+        icon={BlocksIcon}
         title="Modules"
         subtitle="Core modules, @linearbits/sdk platform modules, course packs, ERP domain suites, /api/ext/* Go modules, and release flags"
         accent="#38bdf8"
@@ -172,12 +178,13 @@ export function ExtensionsWorkbench() {
         }
         actions={
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             disabled={loading || savingKey !== null}
             onClick={() => void load()}
           >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Refresh
           </button>
         }
@@ -569,12 +576,12 @@ export function ExtensionsWorkbench() {
                         </div>
                         <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-bg px-2.5 py-0.5 text-[11px] font-medium text-ink">
                           {ok ? (
-                            <CheckCircle2
+                            <CheckCircle2Icon
                               className="h-3.5 w-3.5 text-emerald-500"
                               aria-hidden="true"
                             />
                           ) : (
-                            <XCircle
+                            <XCircleIcon
                               className={`h-3.5 w-3.5 ${mod.healthy === false ? 'text-red-500' : 'text-ink3'}`}
                               aria-hidden="true"
                             />
@@ -599,7 +606,7 @@ export function ExtensionsWorkbench() {
                       </div>
                       {mod.privacyTables.length > 0 ? (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-ink3">
-                          <Database className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <DatabaseIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>GDPR tables: {mod.privacyTables.join(', ')}</span>
                         </div>
                       ) : null}

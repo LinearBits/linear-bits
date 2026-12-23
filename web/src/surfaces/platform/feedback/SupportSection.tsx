@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  GitMerge,
-  Loader2,
-  MessageSquarePlus,
-  Send,
-  Sparkles,
-  Star,
+  CheckCircle2Icon,
+  GitMergeIcon,
+  Loader2Icon,
+  MessageSquarePlusIcon,
+  SendIcon,
+  SparklesIcon,
+  StarIcon,
 } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import {
@@ -138,7 +138,7 @@ function TicketRating({
           aria-label={`${record.csat} out of 5 — ${csatLabel(record.csat ?? 0)}`}
         >
           {[1, 2, 3, 4, 5].map((n) => (
-            <Star
+            <StarIcon
               key={n}
               className="h-3.5 w-3.5 transition-transform"
               aria-hidden="true"
@@ -152,6 +152,7 @@ function TicketRating({
           </span>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           className="ml-auto text-xs font-semibold text-ink3 underline underline-offset-2 transition-all hover:text-accent active:scale-95"
           onClick={() => {
@@ -205,7 +206,7 @@ function TicketRating({
               group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next - 1]?.focus();
             }}
           >
-            <Star
+            <StarIcon
               className="h-5 w-5 transition-transform"
               aria-hidden="true"
               fill={n <= score ? 'currentColor' : 'none'}
@@ -237,6 +238,7 @@ function TicketRating({
           <div className="flex justify-end gap-2">
             {rated ? (
               <button
+                tabIndex={sending ? -1 : 0}
                 type="button"
                 className="rounded-md px-3 py-1.5 text-xs font-semibold text-foreground-lighter transition-all hover:text-ink active:scale-[0.97]"
                 disabled={sending}
@@ -249,12 +251,15 @@ function TicketRating({
               </button>
             ) : null}
             <button
+              tabIndex={sending ? -1 : 0}
               type="button"
               className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97] disabled:opacity-50"
               disabled={sending}
               onClick={() => void submit()}
             >
-              {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+              {sending ? (
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : null}
               {rated ? 'Update rating' : 'Send rating'}
             </button>
           </div>
@@ -307,6 +312,7 @@ function TicketCapture({ record }: { record: FeedbackRecord }) {
   }
   return (
     <button
+      tabIndex={0}
       type="button"
       className="group mt-2 flex items-center gap-2.5 rounded-md border border-edge bg-panel2/50 p-1.5 pr-3.5 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
       title="Open the screenshot you attached"
@@ -397,7 +403,7 @@ function TicketCard({
 
       {record.status === 'duplicate' && record.duplicateOfReference ? (
         <p className="mt-2 flex gap-1.5 rounded-md border border-border-muted bg-surface-75 px-3.5 py-2.5 text-sm text-foreground-light">
-          <GitMerge
+          <GitMergeIcon
             className="mt-0.5 h-4 w-4 shrink-0 text-foreground-lighter"
             aria-hidden="true"
           />
@@ -416,7 +422,7 @@ function TicketCard({
 
       {record.resolution?.trim() ? (
         <p className="mt-2 flex gap-1.5 rounded-md border border-border-brand bg-brand-200/30 px-3.5 py-2.5 text-sm text-foreground-light">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden="true" />
+          <CheckCircle2Icon className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden="true" />
           <span className="whitespace-pre-wrap">{record.resolution}</span>
         </p>
       ) : null}
@@ -457,15 +463,16 @@ function TicketCard({
         ) : null}
         <div className="flex justify-end">
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3.5 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97] disabled:opacity-50"
             disabled={sending || draft.trim().length === 0}
             onClick={() => void send()}
           >
             {sending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Send
           </button>
@@ -638,7 +645,7 @@ export function SupportSection() {
                 data-testid="priority-support-badge"
                 className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-brand-200/35 px-2 py-0.5 text-xs font-semibold text-good"
               >
-                <Sparkles className="h-3 w-3" aria-hidden="true" /> Priority Support
+                <SparklesIcon className="h-3 w-3" aria-hidden="true" /> Priority Support
               </span>
             ) : null}
           </div>
@@ -655,11 +662,12 @@ export function SupportSection() {
             below is still readable and answerable. */}
         <FeatureGate flags={['feedback']}>
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97]"
             onClick={() => openFeedbackDialog({ kind: 'question' })}
           >
-            <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" /> New request
+            <MessageSquarePlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> New request
           </button>
         </FeatureGate>
       </header>
@@ -677,6 +685,7 @@ export function SupportSection() {
           {loadError.status === 401 ? (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 className="mt-3 inline-flex items-center rounded-md border border-border-brand bg-primary-solid px-3 py-1.5 text-xs font-semibold text-primary-solid-foreground transition-all hover:bg-primary-solid-hover active:scale-[0.97]"
                 onClick={() => openAuthDialog({ tab: 'signup', source: 'support' })}
@@ -707,6 +716,7 @@ export function SupportSection() {
             </>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="mt-3 inline-flex items-center rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97]"
               onClick={() => void load()}
@@ -726,6 +736,7 @@ export function SupportSection() {
             <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Show requests">
               {SCOPES.map((option) => (
                 <button
+                  tabIndex={0}
                   key={option.value}
                   type="button"
                   aria-pressed={scope === option.value}
@@ -762,6 +773,7 @@ export function SupportSection() {
                   : `${visible.size} of ${counts[scope]} requests`}
               </p>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={clearFilters}
                 className="rounded-md px-2 py-1 text-xs font-medium text-foreground-light hover:bg-surface-200 pointer-coarse:min-h-11"

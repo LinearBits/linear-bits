@@ -17,7 +17,11 @@ const navigation = {
 vi.mock('@linearbits/shared/feedback/FeedbackLauncher', () => ({
   FeedbackLauncher: (props: Record<string, unknown>) => {
     launcherSpy(props);
-    return <button className="lb-fb-launcher">Feedback</button>;
+    return (
+      <button tabIndex={0} className="lb-fb-launcher">
+        Feedback
+      </button>
+    );
   },
 }));
 

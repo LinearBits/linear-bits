@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { MessageSquare, X, Send, Trash2 } from 'lucide-react';
+import { MessageSquareIcon, XIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import type { Block } from './types';
 
 interface CommentPopoverProps {
@@ -84,15 +84,16 @@ export default function CommentPopover({
           id={headingId}
           className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300"
         >
-          <MessageSquare className="w-4 h-4" /> Comments
+          <MessageSquareIcon className="w-4 h-4" /> Comments
         </h2>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Close comments"
           onClick={() => onClose(true)}
           className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded"
         >
-          <X className="w-4 h-4 text-slate-500" />
+          <XIcon className="w-4 h-4 text-slate-500" />
         </button>
       </div>
 
@@ -114,12 +115,13 @@ export default function CommentPopover({
                 </span>
                 {!readOnly && (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label="Delete comment"
                     onClick={() => handleDelete(c.id)}
                     className="ms-1 p-0.5 rounded text-slate-400 hover:text-red-500"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2Icon className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -148,13 +150,14 @@ export default function CommentPopover({
             }}
           />
           <button
+            tabIndex={0}
             type="button"
             aria-label="Post comment"
             disabled={!text.trim()}
             onClick={handleAdd}
             className="p-1.5 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
           >
-            <Send className="w-4 h-4" />
+            <SendIcon className="w-4 h-4" />
           </button>
         </div>
       )}

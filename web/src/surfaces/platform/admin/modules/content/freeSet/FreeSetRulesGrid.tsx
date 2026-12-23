@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangleIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { FixedPolicyNote, FreeSetGate } from './FreeSetGate';
 import type { FreeSetModel } from './useFreeSetModel';
@@ -82,7 +82,7 @@ function RulesSummary({ model }: { model: FreeSetModel }) {
       )}
       {orphans.length ? (
         <p className="flex items-start gap-1.5 text-[11px] text-warn">
-          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+          <AlertTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
           Rules reference missing or archived courses: {orphans.join(', ')}.
         </p>
       ) : null}

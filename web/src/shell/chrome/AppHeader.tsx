@@ -1,4 +1,11 @@
-import { ArrowLeft, Moon, PanelLeft, Search, Sparkles, Sun } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  MoonIcon,
+  PanelLeftIcon,
+  SearchIcon,
+  SparklesIcon,
+  SunIcon,
+} from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -184,6 +191,7 @@ export function AppHeader({
           <div className="app-header__left">
             {(opensWorkspace || showGlobalMenu) && (
               <button
+                tabIndex={0}
                 type="button"
                 className={`${ICON_BTN} app-header__nav-toggle`}
                 onPointerEnter={warmDrawer}
@@ -204,7 +212,7 @@ export function AppHeader({
                 }
               >
                 {opensWorkspace ? (
-                  <PanelLeft className="size-[1.0625rem]" aria-hidden="true" />
+                  <PanelLeftIcon className="size-[1.0625rem]" aria-hidden="true" />
                 ) : (
                   <HeaderNavigationMark />
                 )}
@@ -242,13 +250,14 @@ export function AppHeader({
 
             {onBack && (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onBack}
                 className="app-header__back"
                 aria-label={backLabel ?? 'Back'}
                 title={backLabel ?? 'Back'}
               >
-                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                <ArrowLeftIcon className="size-4 shrink-0" aria-hidden="true" />
                 <span>{backLabel ?? 'Back'}</span>
               </button>
             )}
@@ -285,6 +294,7 @@ export function AppHeader({
               {searchEnabled &&
                 (isNarrowControls || isPhone ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={openSearchFromHeader}
                     className={ICON_BTN}
@@ -292,7 +302,7 @@ export function AppHeader({
                     aria-keyshortcuts="Meta+K Control+K"
                     title={`Search workspace (${shortcutHint('K')})`}
                   >
-                    <Search className="size-4" aria-hidden="true" />
+                    <SearchIcon className="size-4" aria-hidden="true" />
                   </button>
                 ) : (
                   <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
@@ -300,6 +310,7 @@ export function AppHeader({
 
               {showDesktopTools && (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={toggleTheme}
                   className={ICON_BTN}
@@ -307,9 +318,9 @@ export function AppHeader({
                   title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
                 >
                   {theme === 'dark' ? (
-                    <Sun className="size-4" aria-hidden="true" />
+                    <SunIcon className="size-4" aria-hidden="true" />
                   ) : (
-                    <Moon className="size-4" aria-hidden="true" />
+                    <MoonIcon className="size-4" aria-hidden="true" />
                   )}
                 </button>
               )}
@@ -336,11 +347,12 @@ export function AppHeader({
 
             {showGuestCta && !showGlobalMenu && !isPhone && (
               <button
+                tabIndex={0}
                 type="button"
                 className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 onClick={() => startFreeRoom(navigateToAppUrl)}
               >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <SparklesIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{PRIMARY_CTA}</span>
               </button>
             )}

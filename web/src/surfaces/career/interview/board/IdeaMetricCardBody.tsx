@@ -15,22 +15,22 @@ import {
   type MouseEvent,
 } from 'react';
 import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  ArrowDownUp,
-  ClipboardCheck,
-  ClipboardList,
-  Copy,
-  Eraser,
-  FileInput,
-  Gauge,
-  GitMerge,
-  Hand,
-  ListPlus,
-  Network,
-  SlidersHorizontal,
-  UserRoundCheck,
+  ArrowDownRightIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  ArrowDownUpIcon,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  CopyIcon,
+  EraserIcon,
+  FileInputIcon,
+  GaugeIcon,
+  GitMergeIcon,
+  HandIcon,
+  ListPlusIcon,
+  NetworkIcon,
+  SlidersHorizontalIcon,
+  UserRoundCheckIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
@@ -97,7 +97,11 @@ const TIER_TITLE: Record<MetricTier, string> = {
   'north-star': 'North star — the top of the tree',
   criterion: 'Rubric criterion — scored from evidence',
 };
-const TREND_ICON = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight } as const;
+const TREND_ICON = {
+  up: ArrowUpRightIcon,
+  down: ArrowDownRightIcon,
+  flat: ArrowRightIcon,
+} as const;
 
 function useMetric(
   note: IdeaNote,
@@ -489,7 +493,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit',
       label: criterion ? 'Edit criterion' : 'Edit metric',
-      icon: SlidersHorizontal,
+      icon: SlidersHorizontalIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -499,7 +503,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'log',
       label: 'Log reading',
-      icon: ListPlus,
+      icon: ListPlusIcon,
       group: 'edit',
       primary: !criterion,
       disabled: !canEdit || rollup.value === null,
@@ -522,7 +526,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'add-input',
       label: scored ? 'Add score input' : 'Add input metric',
-      icon: Network,
+      icon: NetworkIcon,
       group: 'create',
       primary: !criterion,
       disabled: !canEdit,
@@ -543,7 +547,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'add-evidence',
       label: 'Add evidence',
-      icon: FileInput,
+      icon: FileInputIcon,
       group: 'create',
       primary: criterion,
       disabled: !canEdit,
@@ -566,7 +570,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
                 : criterion
                   ? 'Roll up into a hire signal'
                   : 'Roll up into the north star',
-            icon: GitMerge,
+            icon: GitMergeIcon,
             group: 'create' as const,
             disabled: !canEdit,
             run: () => {
@@ -591,7 +595,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'invert',
       label: 'Lower is better',
-      icon: ArrowDownUp,
+      icon: ArrowDownUpIcon,
       group: 'edit',
       active: config.invert,
       disabled: !canEdit,
@@ -603,7 +607,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'clear-history',
       label: 'Clear readings',
-      icon: Eraser,
+      icon: EraserIcon,
       group: 'edit',
       disabled: !canEdit || config.history.length === 0,
       run: () => {
@@ -614,7 +618,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'score-room',
       label: 'Score with the room',
-      icon: Hand,
+      icon: HandIcon,
       group: 'session',
       primary: criterion,
       run: () =>
@@ -640,7 +644,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'hire-poll',
       label: 'Hire / no-hire poll',
-      icon: UserRoundCheck,
+      icon: UserRoundCheckIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -656,7 +660,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   actions.push({
     id: 'share-notes',
     label: 'Share in Session Notes',
-    icon: ClipboardList,
+    icon: ClipboardListIcon,
     group: 'session',
     run: () =>
       env.sendToToolkit(
@@ -669,7 +673,7 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'import-score',
       label: 'Import scorecard score',
-      icon: ClipboardCheck,
+      icon: ClipboardCheckIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -705,14 +709,14 @@ function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'scorecard',
       label: 'Open scorecard',
-      icon: Gauge,
+      icon: GaugeIcon,
       group: 'app',
       run: () => env.openTool('rubric'),
     },
     {
       id: 'copy',
       label: 'Copy summary',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(summary()).then((ok) =>
@@ -882,12 +886,13 @@ function MetricSettings({ note, board, env }: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Readings" hint={`Keeps the last ${METRIC_HISTORY_LIMIT}`}>
         <button
+          tabIndex={0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled || config.history.length === 0}
           onClick={() => write({ history: null })}
         >
-          <Eraser size={12} aria-hidden />
+          <EraserIcon size={12} aria-hidden />
           Clear {config.history.length || ''}
         </button>
       </SettingsRow>
@@ -898,7 +903,7 @@ function MetricSettings({ note, board, env }: IdeaNodeBodyProps) {
 export const METRIC_NODE: IdeaNodeKindModule = {
   kind: 'metric',
   label: 'Metric',
-  icon: Gauge,
+  icon: GaugeIcon,
   size: METRIC_SIZE,
   minSize: { width: 200, height: 120 },
   Body: MetricBody,

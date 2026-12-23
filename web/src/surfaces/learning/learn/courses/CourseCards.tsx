@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { microCodingLogo } from '@/content/microCodingLogos';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { cn } from '@/lib/utils/cn';
@@ -73,6 +73,7 @@ export function CourseCard({ course, index, onOpen, onStart }: CardProps) {
       )}
     >
       <button
+        tabIndex={0}
         type="button"
         className="courses-card__open"
         onClick={() => onOpen(course.openId)}
@@ -109,6 +110,7 @@ export function CourseCard({ course, index, onOpen, onStart }: CardProps) {
           </span>
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="courses-btn courses-btn--sm"
           onClick={() => onStart(course)}
@@ -118,7 +120,7 @@ export function CourseCard({ course, index, onOpen, onStart }: CardProps) {
           }
         >
           {actionLabel(course)}
-          <ArrowRight size={13} aria-hidden="true" />
+          <ArrowRightIcon size={13} aria-hidden="true" />
         </button>
       </footer>
     </article>
@@ -130,7 +132,12 @@ export function CourseRow({ course, index, onOpen, onStart }: CardProps) {
   const step = primaryStep(course);
   return (
     <li className="courses-row" data-state={course.state}>
-      <button type="button" className="courses-row__open" onClick={() => onOpen(course.openId)}>
+      <button
+        tabIndex={0}
+        type="button"
+        className="courses-row__open"
+        onClick={() => onOpen(course.openId)}
+      >
         <span className="courses-glyph courses-glyph--sm" aria-hidden="true">
           <CourseGlyph course={course} size={14} />
         </span>
@@ -157,6 +164,7 @@ export function CourseRow({ course, index, onOpen, onStart }: CardProps) {
         <StatePill state={course.state} />
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="courses-btn courses-btn--sm"
         onClick={() => onStart(course)}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, FileText, RefreshCw } from 'lucide-react';
+import { DownloadIcon, FileTextIcon, RefreshCwIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -117,6 +117,7 @@ function RecapBody() {
       <div className="mt-auto flex items-center gap-1.5">
         {canRefresh ? (
           <button
+            tabIndex={loading ? -1 : 0}
             type="button"
             onClick={refresh}
             disabled={loading}
@@ -125,11 +126,12 @@ function RecapBody() {
               chromeText.xs,
             )}
           >
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
+            <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} />
             {loading ? 'Refreshing…' : 'Refresh'}
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void copyRecap()}
           className={cn(
@@ -137,10 +139,11 @@ function RecapBody() {
             chromeText.xs,
           )}
         >
-          <FileText className="h-3 w-3" />
+          <FileTextIcon className="h-3 w-3" />
           {copied && !copyFailed ? 'Copied' : 'Copy'}
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={downloadMarkdown}
           className={cn(
@@ -148,7 +151,7 @@ function RecapBody() {
             chromeText.xs,
           )}
         >
-          <Download className="h-3 w-3" />
+          <DownloadIcon className="h-3 w-3" />
           Download debrief
         </button>
       </div>

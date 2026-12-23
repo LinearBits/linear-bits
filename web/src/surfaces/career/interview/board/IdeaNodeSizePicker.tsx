@@ -4,7 +4,7 @@
  * the selection toolbar's resize menu and the note type popover.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Maximize2, Minimize2, MoveVertical } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon, MoveVerticalIcon } from 'lucide-react';
 import { isLocked } from './ideaBoardNavigation';
 import {
   nodeSizeBounds,
@@ -61,6 +61,7 @@ export function IdeaNodeSizePicker({
           const active = preset.id === activeId;
           return (
             <button
+              tabIndex={disabled ? -1 : 0}
               key={preset.id}
               type="button"
               role="menuitem"
@@ -112,6 +113,7 @@ export function IdeaNodeSizePicker({
         />
         <span className="idea-size__spacer" />
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           role="menuitem"
           className="idea-size__action"
@@ -124,9 +126,10 @@ export function IdeaNodeSizePicker({
             done();
           }}
         >
-          <MoveVertical size={13} aria-hidden />
+          <MoveVerticalIcon size={13} aria-hidden />
         </button>
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           role="menuitem"
           className="idea-size__action"
@@ -140,7 +143,11 @@ export function IdeaNodeSizePicker({
             done();
           }}
         >
-          {maximized ? <Minimize2 size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />}
+          {maximized ? (
+            <Minimize2Icon size={13} aria-hidden />
+          ) : (
+            <Maximize2Icon size={13} aria-hidden />
+          )}
         </button>
       </div>
     </div>

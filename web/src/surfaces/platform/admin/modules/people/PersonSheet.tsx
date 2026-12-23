@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Building2, ContactRound } from 'lucide-react';
+import { Building2Icon, ContactRoundIcon } from 'lucide-react';
 import type { PeopleEmployer, PeopleErpRecord, PeoplePresence } from '@/platform/api/peopleApi';
 import { plural } from '@/lib/utils/plural';
 import { cn } from '@admin/lib/cn';
@@ -133,7 +133,7 @@ function ErpPresence({
               className="space-y-0.5 rounded-lg border border-edge bg-panel2/40 px-2 py-1.5"
             >
               <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink2">
-                <Building2 aria-hidden="true" className="h-3 w-3 shrink-0 text-ink3" />
+                <Building2Icon aria-hidden="true" className="h-3 w-3 shrink-0 text-ink3" />
                 <span className="font-medium text-ink">{w.tenantName}</span>
                 <span>· {humanWord(w.role)}</span>
               </p>
@@ -200,7 +200,7 @@ export function PersonSheet({
     <Sheet
       open
       onClose={onClose}
-      icon={ContactRound}
+      icon={ContactRoundIcon}
       title={title}
       description={person?.email || profileId}
       width="w-[min(96vw,36rem)]"

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBoard } from '@/surfaces/collaboration/board';
-import { AlertTriangle, CalendarClock, Loader2, LogIn, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  CalendarClockIcon,
+  Loader2Icon,
+  LogInIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { relativeTime } from '@/lib/utils/relativeTime';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -240,7 +246,7 @@ function SessionsListBody() {
   if (configured === null) {
     return (
       <div className="interview-sessions-loading flex items-center gap-2 p-1 text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loader2Icon className="h-3 w-3 animate-spin" />
         <span className={chromeText.sm}>Loading…</span>
       </div>
     );
@@ -255,7 +261,7 @@ function SessionsListBody() {
   if (listStatus === 'loading' && items.length === 0) {
     return (
       <div className="interview-sessions-loading flex items-center gap-2 p-1 text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loader2Icon className="h-3 w-3 animate-spin" />
         <span className={chromeText.sm}>Loading past interviews…</span>
       </div>
     );
@@ -264,7 +270,7 @@ function SessionsListBody() {
     return (
       <div className="interview-sessions-signed-out flex flex-col gap-2 p-1">
         <span className={cn('flex items-center gap-1.5 text-muted-foreground', chromeText.sm)}>
-          <LogIn className="h-3 w-3 shrink-0" />
+          <LogInIcon className="h-3 w-3 shrink-0" />
           Sign in free to see your past interviews.
         </span>
         <div
@@ -277,6 +283,7 @@ function SessionsListBody() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => openAuthDialog({ tab: 'signup', source: 'interview-sessions' })}
             className={cn(
@@ -288,6 +295,7 @@ function SessionsListBody() {
             Sign in free
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => enterCanvas({ view: 'ideas' })}
             className={cn(
@@ -306,10 +314,11 @@ function SessionsListBody() {
     return (
       <div className="interview-sessions-error flex flex-col gap-1.5 p-1">
         <span className={cn('flex items-center gap-1.5 text-muted-foreground', chromeText.sm)}>
-          <AlertTriangle className="h-3 w-3 shrink-0" style={{ color: 'var(--warn)' }} />
+          <AlertTriangleIcon className="h-3 w-3 shrink-0" style={{ color: 'var(--warn)' }} />
           Couldn’t load your past interviews.
         </span>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void refresh()}
           className={cn(
@@ -336,7 +345,7 @@ function SessionsListBody() {
           role="alert"
           style={{ color: 'var(--warn)' }}
         >
-          <AlertTriangle className="h-3 w-3 shrink-0" />
+          <AlertTriangleIcon className="h-3 w-3 shrink-0" />
           {resumeError}
         </p>
       ) : null}
@@ -403,6 +412,7 @@ function SessionsListBody() {
                 </span>
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => void resume(s)}
                 disabled={
@@ -419,11 +429,11 @@ function SessionsListBody() {
                 )}
               >
                 {resumingId === s.id ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2Icon className="h-3 w-3 animate-spin" />
                 ) : s.status === 'ended' ? (
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcwIcon className="h-3 w-3" />
                 ) : (
-                  <LogIn className="h-3 w-3" />
+                  <LogInIcon className="h-3 w-3" />
                 )}
                 {s.status !== 'ended' ? 'Resume' : s.purpose === 'study' ? 'Reopen' : 'Review'}
               </button>
@@ -433,6 +443,7 @@ function SessionsListBody() {
       )}
       {total !== null && items.length < total ? (
         <button
+          tabIndex={loadingMore ? -1 : 0}
           type="button"
           onClick={() => void loadMore()}
           disabled={loadingMore}
@@ -443,7 +454,7 @@ function SessionsListBody() {
             chromeText.xs,
           )}
         >
-          {loadingMore ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+          {loadingMore ? <Loader2Icon className="h-3 w-3 animate-spin" /> : null}
           {loadingMore ? 'Loading…' : 'Load more'}
         </button>
       ) : null}
@@ -456,7 +467,7 @@ export const SESSIONS_LIST_WIDGET: CanvasWidget = {
   // The list includes ACTIVE sessions (it renders an "Active N" counter), so
   // "Past interviews" named a narrower set than it shows.
   title: 'Interviews',
-  icon: <CalendarClock className="h-3 w-3" />,
+  icon: <CalendarClockIcon className="h-3 w-3" />,
   tab: 'more',
   order: 55,
   Body: SessionsListBody,

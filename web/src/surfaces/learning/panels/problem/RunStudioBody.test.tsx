@@ -286,7 +286,7 @@ vi.mock('@/surfaces/learning/learn/studio/components/typealong', () => ({
     <section data-testid="typealong-canvas">
       Guided typing
       {onNext ? (
-        <button type="button" onClick={onNext}>
+        <button tabIndex={0} type="button" onClick={onNext}>
           {nextLabel}
         </button>
       ) : null}

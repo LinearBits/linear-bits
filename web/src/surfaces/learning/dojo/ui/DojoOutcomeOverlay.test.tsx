@@ -12,10 +12,12 @@ describe('DojoOutcomeOverlay', () => {
   it('owns focus, wraps Tab, and gives Escape to the outcome', () => {
     render(
       <DojoOutcomeOverlay ariaLabel="Level complete">
-        <button type="button" className="vim-overlay-cta">
+        <button tabIndex={0} type="button" className="vim-overlay-cta">
           Next level
         </button>
-        <button type="button">Replay</button>
+        <button tabIndex={0} type="button">
+          Replay
+        </button>
       </DojoOutcomeOverlay>,
     );
 

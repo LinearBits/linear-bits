@@ -1,5 +1,12 @@
 import { useMemo } from 'react';
-import { Bug, ChevronLeft, ChevronRight, SkipBack, SkipForward, X } from 'lucide-react';
+import {
+  BugIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  XIcon,
+} from 'lucide-react';
 import type { DebugStep } from '@/lib/run/debugTrace';
 import { changedVars, formatDebugValue } from './lessonRunnerModel';
 import { OutputCard } from './RunnerOutput';
@@ -39,32 +46,34 @@ export function DebugTimeline({
     <div className="lesson-runner__debug" aria-label="Step trace">
       <div className="lesson-runner__debug-head">
         <span>
-          <Bug aria-hidden />
+          <BugIcon aria-hidden />
           Step {index + 1} / {trace.steps.length}
         </span>
         <small>line {step?.line ?? '—'}</small>
-        <button type="button" className="lesson-runner__mini" onClick={onExit}>
-          <X aria-hidden />
+        <button tabIndex={0} type="button" className="lesson-runner__mini" onClick={onExit}>
+          <XIcon aria-hidden />
           Exit debug
         </button>
       </div>
 
       <div className="lesson-runner__debug-transport" role="group" aria-label="Step controls">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onIndex(0)}
           disabled={index === 0}
           aria-label="First step"
         >
-          <SkipBack aria-hidden />
+          <SkipBackIcon aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onIndex(Math.max(0, index - 1))}
           disabled={index === 0}
           aria-label="Previous step"
         >
-          <ChevronLeft aria-hidden />
+          <ChevronLeftIcon aria-hidden />
         </button>
         <input
           type="range"
@@ -75,20 +84,22 @@ export function DebugTimeline({
           onChange={(event) => onIndex(Number(event.target.value))}
         />
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onIndex(Math.min(last, index + 1))}
           disabled={index >= last}
           aria-label="Next step"
         >
-          <ChevronRight aria-hidden />
+          <ChevronRightIcon aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onIndex(last)}
           disabled={index >= last}
           aria-label="Last step"
         >
-          <SkipForward aria-hidden />
+          <SkipForwardIcon aria-hidden />
         </button>
       </div>
 

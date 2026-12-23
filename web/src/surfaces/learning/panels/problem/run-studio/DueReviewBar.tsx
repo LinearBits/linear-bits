@@ -131,6 +131,7 @@ export function DueReviewBar({
       </strong>
       {!revealed ? (
         <button
+          tabIndex={0}
           type="button"
           className="rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-contrast"
           onClick={() => {
@@ -144,6 +145,7 @@ export function DueReviewBar({
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Grade recall">
           {GRADES.map((gradeOption) => (
             <button
+              tabIndex={0}
               key={gradeOption.label}
               type="button"
               className="rounded-md border border-edge bg-panel px-2.5 py-1.5 font-semibold hover:border-accent"

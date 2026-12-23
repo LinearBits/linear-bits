@@ -2,13 +2,13 @@ import { Fragment, useCallback, useId, useMemo, useRef, useState, type ReactNode
 import * as Accordion from '@radix-ui/react-accordion';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Layers,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  LayersIcon,
 } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -229,6 +229,7 @@ export function CourseTree({
       {showBulkToggle && (
         <div className="course-tree__toolbar flex justify-end">
           <button
+            tabIndex={0}
             type="button"
             onClick={toggleAll}
             className={cn(
@@ -237,9 +238,9 @@ export function CourseTree({
             )}
           >
             {allOpen ? (
-              <ChevronsDownUp className="h-3.5 w-3.5" />
+              <ChevronsDownUpIcon className="h-3.5 w-3.5" />
             ) : (
-              <ChevronsUpDown className="h-3.5 w-3.5" />
+              <ChevronsUpDownIcon className="h-3.5 w-3.5" />
             )}
             {allOpen ? 'Collapse all' : 'Expand all'}
           </button>
@@ -273,7 +274,7 @@ export function CourseTree({
                   className="course-tree__track-trigger group/course flex min-w-0 flex-1 items-center gap-3 border-l-[3px] px-3 py-2.5 text-left transition-colors hover:bg-panel2"
                   style={{ borderLeftColor: color.c1 }}
                 >
-                  <ChevronRight className="course-tree__chevron h-3.5 w-3.5 shrink-0 text-ink3 transition-transform duration-200 group-data-[state=open]/course:rotate-90" />
+                  <ChevronRightIcon className="course-tree__chevron h-3.5 w-3.5 shrink-0 text-ink3 transition-transform duration-200 group-data-[state=open]/course:rotate-90" />
                   {LanguageLogo ? (
                     <span
                       className="course-tree__track-icon inline-flex h-8 w-8 shrink-0 items-center justify-center"
@@ -357,7 +358,7 @@ export function CourseTree({
                         >
                           <Accordion.Header className="flex items-center">
                             <Accordion.Trigger className="course-tree__category-trigger group/sub flex min-w-0 flex-1 items-center gap-2 py-2 pl-2 pr-2 text-left transition-colors hover:bg-panel2">
-                              <ChevronRight className="course-tree__chevron h-3 w-3 shrink-0 text-ink3 transition-transform duration-200 group-data-[state=open]/sub:rotate-90" />
+                              <ChevronRightIcon className="course-tree__chevron h-3 w-3 shrink-0 text-ink3 transition-transform duration-200 group-data-[state=open]/sub:rotate-90" />
                               <span
                                 className={cn(
                                   'course-tree__category-title min-w-0 flex-1 truncate font-medium text-ink2',
@@ -565,6 +566,7 @@ function ProblemStackRow({
       className="course-tree__problem course-tree__problem--stack group/row flex items-center gap-2 pl-4 pr-2 transition-colors hover:bg-panel/60"
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={onToggle}
         aria-label={`${group.title} — ${group.idea}`}
@@ -581,7 +583,9 @@ function ProblemStackRow({
             )}
           >
             <span className="truncate">{group.title}</span>
-            {masteredCount === items.length && <Check className="h-3.5 w-3.5 shrink-0 text-good" />}
+            {masteredCount === items.length && (
+              <CheckIcon className="h-3.5 w-3.5 shrink-0 text-good" />
+            )}
           </span>
           <span id={companyDescriptionId}>
             <CompanyInterviewTags problem={canonical} compact maxVisible={2} className="mt-1" />
@@ -593,15 +597,15 @@ function ProblemStackRow({
       </span>
       <Chip
         mono
-        icon={<Layers className="h-3 w-3" />}
+        icon={<LayersIcon className="h-3 w-3" />}
         className="!px-1.5 !py-0 shrink-0 text-[length:var(--fs-2xs)]"
       >
         {items.length}
       </Chip>
       {expanded ? (
-        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink3" />
+        <ChevronUpIcon className="h-3.5 w-3.5 shrink-0 text-ink3" />
       ) : (
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink3" />
+        <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-ink3" />
       )}
     </li>
   );
@@ -647,6 +651,7 @@ function ProblemRow({
       )}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onProblem(item, categoryId)}
         className="course-tree__problem-button flex min-w-0 flex-1 items-start gap-2.5 py-1.5 text-left"
@@ -673,7 +678,7 @@ function ProblemRow({
             )}
           >
             <span className="truncate">{item.title}</span>
-            {mastered && <Check className="h-3.5 w-3.5 shrink-0 text-good" />}
+            {mastered && <CheckIcon className="h-3.5 w-3.5 shrink-0 text-good" />}
           </span>
           {showSummary && item.summary && (
             <span

@@ -26,7 +26,9 @@ function Harness() {
       <main id="main-content" tabIndex={-1}>
         Main region
       </main>
-      <button type="button">Nav link</button>
+      <button tabIndex={0} type="button">
+        Nav link
+      </button>
       <RouteFocusManager />
     </>
   );

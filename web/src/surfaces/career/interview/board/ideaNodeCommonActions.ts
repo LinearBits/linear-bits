@@ -1,28 +1,28 @@
 import {
-  CirclePlay,
-  CircleCheck,
-  CircleDot,
-  FileOutput,
-  Clock,
-  SkipForward,
-  ClipboardCopy,
-  Copy,
-  GitBranchPlus,
-  LayoutGrid,
-  Link,
-  Lock,
-  LockOpen,
-  Maximize2,
-  MessageSquare,
-  Minimize2,
-  Pencil,
-  Pin,
-  PinOff,
-  Scaling,
-  Settings2,
-  Star,
-  ThumbsUp,
-  UserRoundCheck,
+  CirclePlayIcon,
+  CircleCheckIcon,
+  CircleDotIcon,
+  FileOutputIcon,
+  ClockIcon,
+  SkipForwardIcon,
+  ClipboardCopyIcon,
+  CopyIcon,
+  GitBranchPlusIcon,
+  LayoutGridIcon,
+  LinkIcon,
+  LockIcon,
+  LockOpenIcon,
+  Maximize2Icon,
+  MessageSquareIcon,
+  Minimize2Icon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
+  ScalingIcon,
+  Settings2Icon,
+  StarIcon,
+  ThumbsUpIcon,
+  UserRoundCheckIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { copyTextToClipboard } from '../interviewControls';
@@ -442,7 +442,7 @@ function commentNodeAction(noteId: string): IdeaNodeAction {
   return {
     id: 'comment',
     label: 'Comment',
-    icon: MessageSquare,
+    icon: MessageSquareIcon,
     group: 'team',
     run: () => requestCardComments(noteId),
   };
@@ -469,7 +469,7 @@ function progressNodeActions({
     {
       id: 'status',
       label: note.status === 'done' ? 'Reopen' : 'Mark done',
-      icon: note.status === 'done' ? CircleDot : CircleCheck,
+      icon: note.status === 'done' ? CircleDotIcon : CircleCheckIcon,
       group: 'edit',
       shortcut: 'D',
       active: note.status === 'done',
@@ -482,7 +482,7 @@ function progressNodeActions({
     {
       id: 'pin',
       label: pinned ? 'Unpin' : 'Pin',
-      icon: pinned ? PinOff : Pin,
+      icon: pinned ? PinOffIcon : PinIcon,
       group: 'edit',
       shortcut: 'X',
       active: pinned,
@@ -522,7 +522,7 @@ function commonNodeActions(
     {
       id: 'rename',
       label: 'Rename',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       shortcut: 'F2',
       disabled: !canEdit,
@@ -532,7 +532,7 @@ function commonNodeActions(
     {
       id: 'lock',
       label: isLocked(note) ? 'Unlock' : 'Lock position',
-      icon: isLocked(note) ? LockOpen : Lock,
+      icon: isLocked(note) ? LockOpenIcon : LockIcon,
       group: 'edit',
       shortcut: '⇧L',
       active: isLocked(note),
@@ -545,7 +545,7 @@ function commonNodeActions(
     {
       id: 'maximize',
       label: note.meta?.maximized === true ? 'Restore card size' : 'Maximize card',
-      icon: note.meta?.maximized === true ? Minimize2 : Maximize2,
+      icon: note.meta?.maximized === true ? Minimize2Icon : Maximize2Icon,
       group: 'edit',
       active: note.meta?.maximized === true,
       disabled: !canEdit || isLocked(note),
@@ -554,7 +554,7 @@ function commonNodeActions(
     {
       id: 'resize-fit',
       label: 'Fit to content',
-      icon: Scaling,
+      icon: ScalingIcon,
       group: 'edit',
       disabled: !canEdit || isLocked(note),
       run: () => resizeNodePreset({ note, board, env }, 'fit'),
@@ -562,7 +562,7 @@ function commonNodeActions(
     {
       id: 'arrange-connected',
       label: 'Arrange connected cards',
-      icon: LayoutGrid,
+      icon: LayoutGridIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -572,7 +572,7 @@ function commonNodeActions(
     {
       id: 'settings',
       label: 'Card settings',
-      icon: Settings2,
+      icon: Settings2Icon,
       group: 'edit',
       shortcut: '⌘,',
       disabled: !env.openSettings,
@@ -581,7 +581,7 @@ function commonNodeActions(
     {
       id: 'focus',
       label: note.priority ? 'Remove focus' : 'Mark as focus',
-      icon: Star,
+      icon: StarIcon,
       group: 'team',
       active: note.priority,
       disabled: !canEdit,
@@ -593,7 +593,7 @@ function commonNodeActions(
     {
       id: 'vote',
       label: voted ? 'Remove my vote' : 'Vote',
-      icon: ThumbsUp,
+      icon: ThumbsUpIcon,
       group: 'team',
       active: voted,
       disabled: !canEdit || !board.voterId,
@@ -602,7 +602,7 @@ function commonNodeActions(
     {
       id: 'assign-me',
       label: mine ? 'Unassign me' : 'Assign to me',
-      icon: UserRoundCheck,
+      icon: UserRoundCheckIcon,
       group: 'team',
       active: mine,
       disabled: !canEdit || !self,
@@ -617,7 +617,7 @@ function commonNodeActions(
           {
             id: 'run-from-here',
             label: 'Run from here',
-            icon: CirclePlay,
+            icon: CirclePlayIcon,
             group: 'session' as const,
             disabled: !canEdit,
             run: () => env.run?.start(note.id),
@@ -625,7 +625,7 @@ function commonNodeActions(
           {
             id: 'run-skip',
             label: env.run.isMuted(note.id) ? 'Include in run' : 'Skip in run',
-            icon: SkipForward,
+            icon: SkipForwardIcon,
             group: 'session' as const,
             active: env.run.isMuted(note.id),
             disabled: !canEdit,
@@ -634,7 +634,7 @@ function commonNodeActions(
           {
             id: 'run-minutes',
             label: `Planned time: ${env.run.minutesFor(note.id)} min`,
-            icon: Clock,
+            icon: ClockIcon,
             group: 'session' as const,
             disabled: !canEdit,
             run: () => {
@@ -649,7 +649,7 @@ function commonNodeActions(
     {
       id: 'add-linked',
       label: 'Add linked card',
-      icon: GitBranchPlus,
+      icon: GitBranchPlusIcon,
       group: 'create',
       shortcut: '⌥→',
       disabled: !canEdit,
@@ -658,7 +658,7 @@ function commonNodeActions(
     {
       id: 'duplicate',
       label: 'Duplicate',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'create',
       shortcut: '⌘D',
       disabled: !canEdit,
@@ -668,7 +668,7 @@ function commonNodeActions(
     {
       id: 'copy-markdown',
       label: 'Copy as Markdown',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(nodeMarkdown(note, env)).then((ok) =>
@@ -679,7 +679,7 @@ function commonNodeActions(
     {
       id: 'copy-card-link',
       label: 'Copy link to card',
-      icon: Link,
+      icon: LinkIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(boardCardUrl(note.id)).then((ok) =>
@@ -696,7 +696,7 @@ function commonNodeActions(
           .map((page): IdeaNodeAction => ({
             id: `move-to-page-${page.id}`,
             label: page.title,
-            icon: FileOutput,
+            icon: FileOutputIcon,
             group: 'page',
             disabled: !canEdit || isLocked(note),
             run: () => env.moveToPage?.(note.id, page.id),

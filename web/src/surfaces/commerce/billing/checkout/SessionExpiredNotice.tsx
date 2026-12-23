@@ -1,4 +1,4 @@
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { Loader2Icon, ShieldAlertIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { cn } from '@/lib/utils/cn';
 import { useSessionIntegrity } from './sessionIntegrity';
@@ -43,7 +43,7 @@ export function SessionExpiredNotice({ className }: { className?: string }) {
       )}
     >
       <div className="flex items-center gap-1.5 font-semibold text-ink">
-        <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <ShieldAlertIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {sessionExpired
           ? 'Your session expired'
           : accountChanged
@@ -61,15 +61,17 @@ export function SessionExpiredNotice({ className }: { className?: string }) {
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           onClick={revalidate}
           disabled={busy}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1 font-semibold text-[var(--accent-contrast)] disabled:opacity-60"
         >
-          {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+          {busy ? <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden /> : null}
           {busy ? 'Checking…' : 'Check again'}
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => window.location.reload()}
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1 font-semibold text-ink3"

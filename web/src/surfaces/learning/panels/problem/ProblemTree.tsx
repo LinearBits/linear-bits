@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRightIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeTextWrap } from '@/surfaces/collaboration/canvas';
 
@@ -298,7 +298,7 @@ export const ProblemTreeNode = memo(function ProblemTreeNode({
             className={cn('problem-tree-chevron', expanded && 'problem-tree-chevron--open')}
             aria-hidden
           >
-            <ChevronRight className="h-3 w-3" strokeWidth={2.75} />
+            <ChevronRightIcon className="h-3 w-3" strokeWidth={2.75} />
           </span>
         ) : (
           <span className="problem-tree-chevron problem-tree-chevron--spacer" aria-hidden />

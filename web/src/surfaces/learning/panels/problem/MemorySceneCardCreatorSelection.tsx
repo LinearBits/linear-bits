@@ -1,5 +1,13 @@
 import type { CSSProperties } from 'react';
-import { Copy, Layers, Minus, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import {
+  CopyIcon,
+  LayersIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { MEMORY_SCENE_LABEL_MAX } from '@/lib/memory/memoryScene';
 import { clamp } from '@/lib/utils/clamp';
 import { SHAPE_COLORS, shapeLabel } from './memorySceneCardCreatorModel';
@@ -32,46 +40,51 @@ export function MemorySceneCardCreatorSelection({
       <strong>{shapeLabel(selected.kind)}</strong>
       <div>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Rotate left"
           onClick={() => onUpdate({ rotation: selected.rotation - 15 })}
         >
-          <RotateCcw aria-hidden />
+          <RotateCcwIcon aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Rotate right"
           onClick={() => onUpdate({ rotation: selected.rotation + 15 })}
         >
-          <RotateCw aria-hidden />
+          <RotateCwIcon aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Make smaller"
           onClick={() => onUpdate({ scale: clamp(selected.scale - 0.1, 0.55, 2.2) })}
         >
-          <Minus aria-hidden />
+          <MinusIcon aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Make larger"
           onClick={() => onUpdate({ scale: clamp(selected.scale + 0.1, 0.55, 2.2) })}
         >
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
         </button>
-        <button type="button" aria-label="Duplicate shape" onClick={onDuplicate}>
-          <Copy aria-hidden />
+        <button tabIndex={0} type="button" aria-label="Duplicate shape" onClick={onDuplicate}>
+          <CopyIcon aria-hidden />
         </button>
-        <button type="button" aria-label="Bring to front" onClick={onBringForward}>
-          <Layers aria-hidden />
+        <button tabIndex={0} type="button" aria-label="Bring to front" onClick={onBringForward}>
+          <LayersIcon aria-hidden />
         </button>
-        <button type="button" aria-label="Delete shape" onClick={onDelete}>
-          <Trash2 aria-hidden />
+        <button tabIndex={0} type="button" aria-label="Delete shape" onClick={onDelete}>
+          <Trash2Icon aria-hidden />
         </button>
       </div>
       <div className="memory-scene-creator__colors" aria-label="Shape color">
         {(Object.keys(SHAPE_COLORS) as MemorySceneColorId[]).map((color) => (
           <button
+            tabIndex={0}
             key={color}
             type="button"
             aria-label={`${color} shape color`}

@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { BookOpen, Check, Lock, RotateCcw, Star, X } from 'lucide-react';
+import { BookOpenIcon, CheckIcon, LockIcon, RotateCcwIcon, StarIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { pageTitle } from '@/lib/seo';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
@@ -156,6 +156,7 @@ function ArenaLevels({
             <li key={level.id} data-state={state} data-chapter-start={chapterStart || undefined}>
               <Tooltip label={label}>
                 <button
+                  tabIndex={!level.unlocked ? -1 : 0}
                   type="button"
                   className="dojo-arena__level"
                   aria-label={label}
@@ -170,9 +171,9 @@ function ArenaLevels({
                 >
                   <span className="dojo-arena__level-num">
                     {!level.unlocked ? (
-                      <Lock aria-hidden />
+                      <LockIcon aria-hidden />
                     ) : level.completed && !active ? (
-                      <Check aria-hidden />
+                      <CheckIcon aria-hidden />
                     ) : (
                       level.index + 1
                     )}
@@ -189,7 +190,7 @@ function ArenaLevels({
         })}
       </ol>
       <span className="dojo-arena__star-total tabular-nums" title="Stars earned in this dojo">
-        <Star aria-hidden />
+        <StarIcon aria-hidden />
         {totalStars}
         <span>/{maxStars}</span>
       </span>
@@ -257,6 +258,7 @@ function ArenaMission({
         {children}
         <div className="dojo-arena__tools">
           <button
+            tabIndex={0}
             type="button"
             className="dojo-arena__tool dojo-arena__tool--guide"
             aria-expanded={guideOpen}
@@ -267,12 +269,13 @@ function ArenaMission({
               onToggleGuide();
             }}
           >
-            <BookOpen aria-hidden />
+            <BookOpenIcon aria-hidden />
             <span className="dojo-arena__tool-text">How to play</span>
           </button>
           <MuteButton />
           <Tooltip label={restartKey ? `Restart level · ${restartKey}` : 'Restart level'}>
             <button
+              tabIndex={0}
               type="button"
               className="dojo-arena__tool"
               aria-label="Restart level"
@@ -282,7 +285,7 @@ function ArenaMission({
                 onRestart();
               }}
             >
-              <RotateCcw aria-hidden />
+              <RotateCcwIcon aria-hidden />
             </button>
           </Tooltip>
         </div>
@@ -309,16 +312,17 @@ function ArenaGuide({
     <aside id={id} className="dojo-arena__guide" aria-label="How to play">
       <header className="dojo-arena__guide-head">
         <p className="dojo-arena__guide-title">
-          <BookOpen aria-hidden />
+          <BookOpenIcon aria-hidden />
           How to play
         </p>
         <button
+          tabIndex={0}
           type="button"
           className="dojo-arena__tool"
           aria-label="Close how to play"
           onClick={onClose}
         >
-          <X aria-hidden />
+          <XIcon aria-hidden />
         </button>
       </header>
       {fullText ? <p className="dojo-arena__guide-lesson">{fullText}</p> : null}
@@ -425,6 +429,7 @@ function ArenaController({
               >
                 {control.presses.map((press) => (
                   <button
+                    tabIndex={0}
                     key={press.key}
                     type="button"
                     className="dojo-arena__cap"
@@ -563,6 +568,7 @@ export function DojoArena({
         <div className="dojo-arena__feedback">
           {guided ? (
             <button
+              tabIndex={0}
               type="button"
               className="dojo-arena__next"
               onClick={(event) => {

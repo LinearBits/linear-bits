@@ -8,7 +8,14 @@
  * candidate whose host hides solutions gets the rows without the app links.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ListPlus, Lock, Plus, Shapes, type LucideIcon } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  ListPlusIcon,
+  LockIcon,
+  PlusIcon,
+  ShapesIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   ensureSimilarProblemsIndex,
   useSimilarProblems,
@@ -50,7 +57,7 @@ const toRow = (problem: SimilarProblem): SimilarRow => ({
   title: problem.title,
   difficulty: problem.difficulty,
   label: problem.relationLabel,
-  icon: RELATION_ICON[problem.relation] ?? Shapes,
+  icon: RELATION_ICON[problem.relation] ?? ShapesIcon,
 });
 
 /**
@@ -166,7 +173,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
   if (far) {
     return (
       <p className="idea-study__status">
-        <Shapes size={12} aria-hidden /> {loaded ? `${all.length} similar` : 'Similar'}
+        <ShapesIcon size={12} aria-hidden /> {loaded ? `${all.length} similar` : 'Similar'}
       </p>
     );
   }
@@ -212,13 +219,13 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
                   <span className="idea-similar__title">{row.title}</span>
                   <span className="idea-similar__why">{row.label}</span>
                 </span>
-                {locked ? <Lock size={11} aria-hidden className="idea-similar__add" /> : null}
+                {locked ? <LockIcon size={11} aria-hidden className="idea-similar__add" /> : null}
                 {row.difficulty ? (
                   <span className="idea-similar__level" data-level={row.difficulty.toLowerCase()}>
                     {row.difficulty}
                   </span>
                 ) : null}
-                {onBoard ? null : <Plus size={12} aria-hidden className="idea-similar__add" />}
+                {onBoard ? null : <PlusIcon size={12} aria-hidden className="idea-similar__add" />}
               </div>
               {appLinks && studyCanvasOn ? (
                 <a
@@ -230,7 +237,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
                   title="Open its study canvas"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <ArrowUpRight size={12} aria-hidden />
+                  <ArrowUpRightIcon size={12} aria-hidden />
                 </a>
               ) : null}
             </li>
@@ -246,7 +253,7 @@ function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item
           onClick={(event) => event.stopPropagation()}
         >
           {all.length - rows.length} more like this
-          <ArrowUpRight size={11} aria-hidden />
+          <ArrowUpRightIcon size={11} aria-hidden />
         </a>
       ) : null}
     </div>
@@ -271,7 +278,7 @@ function SimilarBody(props: IdeaNodeBodyProps) {
   if (!seen) {
     return (
       <p className="idea-study__status">
-        <Shapes size={12} aria-hidden /> Similar
+        <ShapesIcon size={12} aria-hidden /> Similar
       </p>
     );
   }
@@ -291,7 +298,7 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
     {
       id: 'add-all',
       label: 'Add all similar problems',
-      icon: ListPlus,
+      icon: ListPlusIcon,
       group: 'create',
       disabled: !board.canEdit || (!!listed && listed.every((row) => here.has(row.itemId))),
       run: () => addAllSimilar(note, env),
@@ -299,7 +306,7 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
     {
       id: 'problem',
       label: 'Show the problem card',
-      icon: Shapes,
+      icon: ShapesIcon,
       group: 'create',
       disabled: !problem,
       run: () => {
@@ -314,7 +321,7 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
 export const SIMILAR_NODE: IdeaNodeKindModule = {
   kind: 'similar',
   label: 'Similar problems',
-  icon: Shapes,
+  icon: ShapesIcon,
   size: { width: 360, height: 220 },
   minSize: { width: 240, height: 120 },
   Body: SimilarBody,

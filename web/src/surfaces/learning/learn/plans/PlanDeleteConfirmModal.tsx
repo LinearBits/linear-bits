@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 
@@ -28,7 +28,7 @@ export function PlanDeleteConfirmModal({
         aria-describedby="delete-plan-description"
       >
         <div className="product-confirm-modal__icon">
-          <Trash2 className="h-5 w-5" aria-hidden="true" />
+          <Trash2Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <h3 id="delete-plan-title" className="mb-1 font-semibold text-ink">
           Delete session?
@@ -39,6 +39,7 @@ export function PlanDeleteConfirmModal({
         </p>
         <div className="product-confirm-modal__actions flex justify-end gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={onCancel}
             className="product-confirm-modal__cancel rounded-md border border-edge px-4 py-2 text-sm font-medium text-ink2 transition hover:bg-panel2 hover:text-ink"
@@ -46,6 +47,7 @@ export function PlanDeleteConfirmModal({
             Cancel
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={onConfirm}
             className="product-confirm-modal__danger rounded-md bg-bad px-4 py-2 text-sm font-semibold text-bad-foreground shadow-theme-sm transition hover:opacity-90"

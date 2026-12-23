@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AppWindow,
-  BookOpenText,
-  DoorOpen,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-  X,
+  AppWindowIcon,
+  BookOpenTextIcon,
+  DoorOpenIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { searchSimulators } from '@/surfaces/learning/article-studio/simulatorStack';
@@ -165,30 +165,46 @@ export function IdeaBoardLibrary({
           <small>Bring learning into the room</small>
           <h2>Library</h2>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close library">
-          <X size={16} />
+        <button tabIndex={0} type="button" onClick={onClose} aria-label="Close library">
+          <XIcon size={16} />
         </button>
       </div>
       <div className="idea-board__drawer-tabs" role="group" aria-label="Library type">
-        <button type="button" aria-pressed={tab === 'problem'} onClick={() => setTab('problem')}>
-          <BookOpenText size={15} /> Problems
-        </button>
-        <button type="button" aria-pressed={tab === 'room'} onClick={() => setTab('room')}>
-          <DoorOpen size={15} /> Memory rooms
+        <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={tab === 'problem'}
+          onClick={() => setTab('problem')}
+        >
+          <BookOpenTextIcon size={15} /> Problems
         </button>
         <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={tab === 'room'}
+          onClick={() => setTab('room')}
+        >
+          <DoorOpenIcon size={15} /> Memory rooms
+        </button>
+        <button
+          tabIndex={0}
           type="button"
           aria-pressed={tab === 'simulator'}
           onClick={() => setTab('simulator')}
         >
-          <SlidersHorizontal size={15} /> Simulators
+          <SlidersHorizontalIcon size={15} /> Simulators
         </button>
-        <button type="button" aria-pressed={tab === 'app'} onClick={() => setTab('app')}>
-          <AppWindow size={15} /> From the app
+        <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={tab === 'app'}
+          onClick={() => setTab('app')}
+        >
+          <AppWindowIcon size={15} /> From the app
         </button>
       </div>
       <label className="idea-board__drawer-search">
-        <Search size={15} />
+        <SearchIcon size={15} />
         <input
           autoFocus
           value={query}
@@ -212,6 +228,7 @@ export function IdeaBoardLibrary({
           ? problemOptions.map((item) => (
               <div key={item.id} className="idea-board__drawer-item">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-board__drawer-item-main"
                   disabled={!canEdit || busyId !== null}
@@ -219,7 +236,11 @@ export function IdeaBoardLibrary({
                   aria-label={`${imported.has(item.id) ? 'Remove' : 'Import'} ${item.title} ${imported.has(item.id) ? 'study cards' : 'with all study cards'}`}
                   onClick={() => void toggleProblem(item.id)}
                 >
-                  {imported.has(item.id) ? <Trash2 size={16} /> : <BookOpenText size={16} />}
+                  {imported.has(item.id) ? (
+                    <Trash2Icon size={16} />
+                  ) : (
+                    <BookOpenTextIcon size={16} />
+                  )}
                   <span>
                     <strong>{item.title}</strong>
                     <small>
@@ -257,6 +278,7 @@ export function IdeaBoardLibrary({
                   }}
                 >
                   <button
+                    tabIndex={!canEdit ? -1 : 0}
                     type="button"
                     className="idea-board__drawer-item-main"
                     disabled={!canEdit}
@@ -271,7 +293,7 @@ export function IdeaBoardLibrary({
                       })
                     }
                   >
-                    <DoorOpen size={16} />
+                    <DoorOpenIcon size={16} />
                     <span>
                       <strong>{room.title}</strong>
                       <small>{room.palaceName}</small>
@@ -301,6 +323,7 @@ export function IdeaBoardLibrary({
                   }}
                 >
                   <button
+                    tabIndex={!canEdit ? -1 : 0}
                     type="button"
                     className="idea-board__drawer-item-main"
                     disabled={!canEdit}
@@ -315,7 +338,7 @@ export function IdeaBoardLibrary({
                       })
                     }
                   >
-                    <SlidersHorizontal size={16} />
+                    <SlidersHorizontalIcon size={16} />
                     <span>
                       <strong>{sim.title}</strong>
                       <small>

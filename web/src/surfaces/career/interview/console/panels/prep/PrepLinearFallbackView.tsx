@@ -4,7 +4,7 @@
  * viewport (matchMedia), so 200% browser zoom gets this view too.
  */
 import type { JSX } from 'react';
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
@@ -26,7 +26,7 @@ export function PrepLinearFallbackView() {
     >
       <header className="mb-3 flex items-center gap-2">
         <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-          <Sparkles className="h-4 w-4" />
+          <SparklesIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0">
           <p

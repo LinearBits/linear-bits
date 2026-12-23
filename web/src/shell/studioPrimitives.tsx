@@ -2,7 +2,7 @@
  * Compact studio chrome primitives — ported patterns from Supabase Studio
  * (meta headers, micro badges, status chips, dashed empties, collapsible sections).
  */
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRightIcon, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -110,12 +110,13 @@ export function StudioSection({
   return (
     <div className={cn('studio-section', className)}>
       <button
+        tabIndex={0}
         type="button"
         className={studioChrome.sectionTrigger}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <ChevronRight
+        <ChevronRightIcon
           className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')}
           strokeWidth={1.5}
           aria-hidden
@@ -157,6 +158,7 @@ export function StudioToggle({
         ) : null}
       </span>
       <button
+        tabIndex={0}
         type="button"
         role="switch"
         aria-checked={checked}

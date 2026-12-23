@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Star, Wand2 } from 'lucide-react';
+import { PlusIcon, StarIcon, Wand2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
@@ -107,6 +107,7 @@ export function RubricBody() {
           />
           <Tooltip label="Replace criteria with this template">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => loadTemplate(config.rubricTemplateId)}
               aria-label="Load — replace criteria with this template"
@@ -116,7 +117,7 @@ export function RubricBody() {
                 chromeText.sm,
               )}
             >
-              <Wand2 className="h-3 w-3" /> Load
+              <Wand2Icon className="h-3 w-3" /> Load
             </button>
           </Tooltip>
         </div>
@@ -140,6 +141,7 @@ export function RubricBody() {
           </span>
           {score.recommendation && score.recommendation !== recommendation ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => save(rubric, score.recommendation)}
               className={cn(
@@ -187,6 +189,7 @@ export function RubricBody() {
                 <span className="interview-rubric-card__stars flex shrink-0 items-center">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
+                      tabIndex={0}
                       key={s}
                       type="button"
                       aria-label={`${c.label}: ${s} of 5`}
@@ -200,7 +203,7 @@ export function RubricBody() {
                         )
                       }
                     >
-                      <Star
+                      <StarIcon
                         className={cn(
                           'h-3.5 w-3.5',
                           'interview-rubric-card__star',
@@ -246,6 +249,7 @@ export function RubricBody() {
           )}
         />
         <button
+          tabIndex={0}
           type="button"
           onClick={addCriterion}
           disabled={!customLabel.trim()}
@@ -256,7 +260,7 @@ export function RubricBody() {
           )}
           aria-label="Add criterion"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <PlusIcon className="h-3.5 w-3.5" />
         </button>
       </div>
       <div className="interview-rubric__recommendation flex flex-col gap-1">

@@ -1,4 +1,4 @@
-import { Code2, GitMerge, Search, X, type LucideIcon } from 'lucide-react';
+import { Code2Icon, GitMergeIcon, SearchIcon, XIcon, type LucideIcon } from 'lucide-react';
 import { getTag } from './tags';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { patternIconKeyFromLabel, patternQuestIcon } from './patternQuests/icons';
@@ -36,9 +36,9 @@ const TAG_ICON: Readonly<Partial<Record<string, PatternIconKey>>> = {
 };
 
 const TITLE_ICON: ReadonlyArray<{ match: RegExp; icon: LucideIcon }> = [
-  { match: /\bproduct\b|multiply/i, icon: X },
-  { match: /\bintersection\b/i, icon: GitMerge },
-  { match: /\bsearch\b|binary search|\bfind\b/i, icon: Search },
+  { match: /\bproduct\b|multiply/i, icon: XIcon },
+  { match: /\bintersection\b/i, icon: GitMergeIcon },
+  { match: /\bsearch\b|binary search|\bfind\b/i, icon: SearchIcon },
 ];
 
 const TITLE_PATTERN_ICON: ReadonlyArray<{ match: RegExp; icon: PatternIconKey }> = [
@@ -99,5 +99,5 @@ export function problemIconFor(
   const fromStructure = structureKeyFromTags(item.tags);
   if (fromStructure) return patternQuestIcon(fromStructure);
 
-  return Code2;
+  return Code2Icon;
 }

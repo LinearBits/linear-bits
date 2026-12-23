@@ -42,6 +42,7 @@ export function CookieConsentBanner() {
         </p>
         <div className="flex shrink-0 gap-1.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setConsent(false)}
             className="whitespace-nowrap rounded-full border border-edge/80 bg-panel2/60 px-2.5 py-1 text-xs font-medium text-ink2 shadow-theme-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-accent/40 hover:bg-accent/5 hover:text-accent active:scale-95 touch-manipulation"
@@ -49,6 +50,7 @@ export function CookieConsentBanner() {
             Reject
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setConsent(true)}
             className="whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-xs transition-[color,background-color,box-shadow,opacity,transform] duration-150 hover:opacity-90 hover:shadow-theme-sm active:scale-95 touch-manipulation"

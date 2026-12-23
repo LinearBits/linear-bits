@@ -9,7 +9,7 @@
  * packages/ui-patterns/src/Table/TanStackTableHeadSort.tsx and
  * apps/studio/components/ui/TableRowNoResults.tsx (Apache-2.0).
  */
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import {
   forwardRef,
   type ButtonHTMLAttributes,
@@ -203,17 +203,18 @@ export const TableHeadSort = forwardRef<HTMLButtonElement, TableHeadSortProps>(
           className,
         )}
         onClick={() => onSortChange(nextSortDirection(direction))}
+        tabIndex={disabled ? -1 : 0}
         {...props}
       >
         {children}
         <span aria-hidden="true" className="relative size-3 shrink-0 overflow-hidden">
-          <ArrowUp
+          <ArrowUpIcon
             className={cn(SORT_ICON, isAsc ? 'translate-y-0' : 'translate-y-full opacity-0')}
           />
-          <ArrowDown
+          <ArrowDownIcon
             className={cn(SORT_ICON, isDesc ? 'translate-y-0' : '-translate-y-full opacity-0')}
           />
-          <ChevronsUpDown
+          <ChevronsUpDownIcon
             className={cn(
               SORT_ICON,
               direction === null

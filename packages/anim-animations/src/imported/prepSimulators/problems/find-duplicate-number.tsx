@@ -344,6 +344,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<DupState>) 
                 const selected = selectedNode === index;
                 return (
                   <button
+                    tabIndex={0}
                     key={index}
                     type="button"
                     className={[

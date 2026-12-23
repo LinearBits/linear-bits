@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, CloudOff, RefreshCw, WifiOff, X } from 'lucide-react';
+import { CheckCircle2Icon, CloudOffIcon, RefreshCwIcon, WifiOffIcon, XIcon } from 'lucide-react';
 import { probeBackend } from '@/lib/network/backendStatus';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import { TOAST_STACK_OFFSET_VAR } from '@/shell/ToastProvider';
@@ -53,7 +53,7 @@ export function BackendStatusToast() {
     if (!recovered) return null;
     return (
       <ToastFrame tone="good" health="ok">
-        <CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-good" />
+        <CheckCircle2Icon aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-good" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">We're back</p>
           <p className="mt-0.5 text-sm text-ink2">Everything is running normally again.</p>
@@ -73,30 +73,32 @@ export function BackendStatusToast() {
   return (
     <ToastFrame tone="warn" health={status.health}>
       {offline ? (
-        <WifiOff aria-hidden className="h-4 w-4 shrink-0 text-warn" />
+        <WifiOffIcon aria-hidden className="h-4 w-4 shrink-0 text-warn" />
       ) : (
-        <CloudOff aria-hidden className="h-4 w-4 shrink-0 text-warn" />
+        <CloudOffIcon aria-hidden className="h-4 w-4 shrink-0 text-warn" />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold leading-snug text-ink">{title}</p>
         <p className="hidden text-xs leading-snug text-ink2 sm:block">{body}</p>
       </div>
       <button
+        tabIndex={status.checking ? -1 : 0}
         type="button"
         onClick={() => void probeBackend()}
         disabled={status.checking}
         className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-edge2 bg-panel2 px-2.5 text-xs font-medium text-ink transition hover:bg-panelup disabled:opacity-60"
       >
-        <RefreshCw aria-hidden className={`h-3 w-3${status.checking ? ' animate-spin' : ''}`} />
+        <RefreshCwIcon aria-hidden className={`h-3 w-3${status.checking ? ' animate-spin' : ''}`} />
         {status.checking ? 'Checking…' : 'Try again'}
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss connection notice"
         className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panelup hover:text-ink"
       >
-        <X aria-hidden className="h-3.5 w-3.5" />
+        <XIcon aria-hidden className="h-3.5 w-3.5" />
       </button>
     </ToastFrame>
   );

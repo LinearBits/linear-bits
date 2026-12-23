@@ -292,6 +292,7 @@ export function RouteFallback({
       {stalled ? (
         <div className="mt-4 flex justify-center">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => window.location.reload()}
             className="rounded-xl border border-edge bg-panel2/80 px-3 py-1.5 text-xs font-medium text-ink2 transition hover:border-accent/40 hover:text-ink"

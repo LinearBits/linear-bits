@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  FileSearch,
-  FileText,
-  Loader2,
-  Pin,
-  Plus,
-  Sparkles,
-  Target,
-  Upload,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  FileSearchIcon,
+  FileTextIcon,
+  Loader2Icon,
+  PinIcon,
+  PlusIcon,
+  SparklesIcon,
+  TargetIcon,
+  UploadIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
@@ -138,7 +138,7 @@ function InsightList({
 }: {
   title: string;
   items: InsightItem[];
-  icon: typeof Target;
+  icon: typeof TargetIcon;
   tone: string;
   empty?: string;
 }) {
@@ -193,7 +193,7 @@ function AdminResumeAnalysisBody() {
       <StudioEmpty
         title="JD insights are off"
         description="Turn it on in console settings to see suggested probes and questions."
-        icon={FileSearch}
+        icon={FileSearchIcon}
       />
     );
   }
@@ -361,7 +361,7 @@ function JobDescriptionInsightsContent() {
       >
         <div className="flex items-center justify-between gap-2">
           <span className={cn('flex items-center gap-1.5 font-semibold text-ink', chromeText.xs)}>
-            <FileText className="h-3.5 w-3.5 text-primary" />
+            <FileTextIcon className="h-3.5 w-3.5 text-primary" />
             <span>
               {activeResume
                 ? `${activeResume.contact?.name || 'Synced Resume'}${
@@ -383,6 +383,7 @@ function JobDescriptionInsightsContent() {
               }}
             />
             <button
+              tabIndex={uploading ? -1 : 0}
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
@@ -393,14 +394,15 @@ function JobDescriptionInsightsContent() {
               )}
             >
               {uploading ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2Icon className="h-3 w-3 animate-spin" />
               ) : (
-                <Upload className="h-3 w-3" />
+                <UploadIcon className="h-3 w-3" />
               )}
               <span>Upload</span>
             </button>
             {!activeResume && (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleLoadSampleResume}
                 className={cn(
@@ -409,7 +411,7 @@ function JobDescriptionInsightsContent() {
                   chromeText.xs,
                 )}
               >
-                <Sparkles className="h-3 w-3" />
+                <SparklesIcon className="h-3 w-3" />
                 <span>Sample</span>
               </button>
             )}
@@ -495,7 +497,7 @@ function JobDescriptionInsightsContent() {
         <StudioEmpty
           title="Paste a job description"
           description="Drop in a JD or load a résumé to see gaps to probe and suggested questions."
-          icon={Target}
+          icon={TargetIcon}
         />
       ) : (
         <>
@@ -506,6 +508,7 @@ function JobDescriptionInsightsContent() {
               <span />
             )}
             <button
+              tabIndex={0}
               type="button"
               onClick={handlePinInsightsToBoard}
               className={cn(
@@ -514,7 +517,7 @@ function JobDescriptionInsightsContent() {
                 chromeText.xs,
               )}
             >
-              <Pin className="h-3 w-3 text-primary" />
+              <PinIcon className="h-3 w-3 text-primary" />
               <span>{pinnedNotice ? 'Pinned to board' : 'Pin brief'}</span>
             </button>
           </div>
@@ -522,26 +525,26 @@ function JobDescriptionInsightsContent() {
           <InsightList
             title="Gaps to probe"
             items={insights.gaps}
-            icon={AlertTriangle}
+            icon={AlertTriangleIcon}
             tone="text-warn"
             empty="No obvious gaps surfaced from this JD."
           />
           <InsightList
             title="Areas to probe"
             items={insights.probes}
-            icon={Target}
+            icon={TargetIcon}
             tone="text-primary"
           />
           <InsightList
             title="Highlights"
             items={insights.highlights}
-            icon={Sparkles}
+            icon={SparklesIcon}
             tone="text-muted-foreground"
           />
           <InsightList
             title="Strengths to confirm"
             items={insights.strengths}
-            icon={CheckCircle2}
+            icon={CheckCircle2Icon}
             tone="text-good"
           />
 
@@ -549,6 +552,7 @@ function JobDescriptionInsightsContent() {
             <StudioSection title={`Generated questions (${extracted.length})`} defaultOpen>
               <div className="mb-1.5 flex justify-end">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() =>
                     addQuestions(extracted.map((q) => ({ text: q.text, category: q.category })))
@@ -559,7 +563,7 @@ function JobDescriptionInsightsContent() {
                     chromeText.xs,
                   )}
                 >
-                  <Plus className="h-3 w-3" /> Add all to bank
+                  <PlusIcon className="h-3 w-3" /> Add all to bank
                 </button>
               </div>
               <ul className="flex flex-col gap-1">
@@ -579,6 +583,7 @@ function JobDescriptionInsightsContent() {
                     </span>
                     <Tooltip label="Add to bank">
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label={`Add "${q.text}" to bank`}
                         onClick={() => addQuestions([{ text: q.text, category: q.category }])}
@@ -587,7 +592,7 @@ function JobDescriptionInsightsContent() {
                           RADIUS_CTRL,
                         )}
                       >
-                        <Plus className="h-3 w-3" />
+                        <PlusIcon className="h-3 w-3" />
                       </button>
                     </Tooltip>
                   </li>

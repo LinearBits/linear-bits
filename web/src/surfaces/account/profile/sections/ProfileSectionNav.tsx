@@ -1,5 +1,5 @@
 import { Fragment, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
-import { ChevronRight, Loader2, LogOut, Settings2 } from 'lucide-react';
+import { ChevronRightIcon, Loader2Icon, LogOutIcon, Settings2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { openOverlay } from '@/lib/navigation/overlayRoute';
@@ -92,7 +92,7 @@ export function ProfileSectionNav({
                     {section.label}
                   </span>
                 </span>
-                <ChevronRight
+                <ChevronRightIcon
                   className={cn(
                     'hidden h-3.5 w-3.5 shrink-0 transition @min-[768px]/profile-frame:block',
                     active
@@ -111,12 +111,13 @@ export function ProfileSectionNav({
         id="profile-tab-scroll-hint"
         className="flex items-center gap-1 px-2 pb-0.5 pt-1 text-[length:var(--fs-2xs)] font-medium text-ink3 @min-[768px]/profile-frame:hidden"
       >
-        <ChevronRight className="h-3 w-3 text-ink3" aria-hidden />
+        <ChevronRightIcon className="h-3 w-3 text-ink3" aria-hidden />
         Swipe to explore all sections
       </p>
 
       <div className="mt-1.5 border-t border-border-default pt-1.5 @min-[768px]/profile-frame:mt-2 @min-[768px]/profile-frame:pt-2">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => openOverlay('settings', 'workspace')}
           className={cn(
@@ -125,7 +126,7 @@ export function ProfileSectionNav({
           )}
         >
           <span className="grid size-7 place-items-center" aria-hidden="true">
-            <Settings2 className="size-3.5" />
+            <Settings2Icon className="size-3.5" />
           </span>
           Workspace preferences
         </button>
@@ -133,6 +134,7 @@ export function ProfileSectionNav({
           type="button"
           onClick={() => onSignOut()}
           disabled={signingOut}
+          tabIndex={signingOut ? -1 : 0}
           {...tourAnchor(TOUR_ANCHORS.profileSignOut)}
           className={cn(
             'flex w-full items-center gap-2.5 rounded-[var(--pf-radius-ctl)] border border-transparent px-2 py-1.5 text-[length:var(--fs-sm)] font-semibold text-bad transition-colors duration-150 hover:border-bad/25 hover:bg-badbg active:scale-[0.985] touch-manipulation disabled:opacity-50',
@@ -141,9 +143,9 @@ export function ProfileSectionNav({
         >
           <span className="grid size-7 place-items-center rounded-md bg-badbg">
             {signingOut ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOutIcon className="h-3.5 w-3.5" />
             )}
           </span>
           Sign out
@@ -162,6 +164,7 @@ export function ProfileSectionNav({
                     {' '}
                     {SIGN_OUT_COPY.anywayHint}{' '}
                     <button
+                      tabIndex={signingOut ? -1 : 0}
                       type="button"
                       className={cn('font-semibold underline', focusRing)}
                       disabled={signingOut}

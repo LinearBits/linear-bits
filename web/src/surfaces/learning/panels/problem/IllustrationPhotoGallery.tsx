@@ -13,7 +13,14 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { ChevronLeft, ChevronRight, Images, Lock, RefreshCw, X } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ImagesIcon,
+  LockIcon,
+  RefreshCwIcon,
+  XIcon,
+} from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
 import {
@@ -271,6 +278,7 @@ function LockedSceneFrame({ sample, index }: { sample: SceneSample; index: numbe
               : 'Your token balance could not be read just now';
   return (
     <button
+      tabIndex={0}
       type="button"
       className="illustration-photo-gallery__scene-locked nowheel nodrag"
       data-scene-locked=""
@@ -295,7 +303,7 @@ function LockedSceneFrame({ sample, index }: { sample: SceneSample; index: numbe
         </span>
         <strong>{sample.title}</strong>
         <span className="illustration-photo-gallery__scene-locked-cta">
-          <Lock aria-hidden="true" />
+          <LockIcon aria-hidden="true" />
           {label}
         </span>
       </span>
@@ -672,6 +680,7 @@ function SceneIllustrationGallery({
         />
         {canManagePlatformDefault && entry && !activeSceneLocked ? (
           <button
+            tabIndex={activeIsPlatformDefault || savingPlatformDefault ? -1 : 0}
             type="button"
             className="illustration-photo-gallery__platform-default nowheel nodrag"
             aria-label={
@@ -704,22 +713,24 @@ function SceneIllustrationGallery({
           {total > 1 ? (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-nav illustration-photo-gallery__scene-nav--previous nowheel nodrag"
                 aria-label="Previous illustration"
                 disabled={activeIndex === 0}
                 onClick={() => select(activeIndex - 1)}
               >
-                <ChevronLeft aria-hidden="true" />
+                <ChevronLeftIcon aria-hidden="true" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-nav illustration-photo-gallery__scene-nav--next nowheel nodrag"
                 aria-label="Next illustration"
                 disabled={activeIndex === total - 1}
                 onClick={() => select(activeIndex + 1)}
               >
-                <ChevronRight aria-hidden="true" />
+                <ChevronRightIcon aria-hidden="true" />
               </button>
             </>
           ) : null}
@@ -728,6 +739,7 @@ function SceneIllustrationGallery({
           <span className="illustration-photo-gallery__scene-controls">
             {!activeSceneLocked ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-pin nowheel nodrag"
                 aria-label={pinButtonLabel}
@@ -747,6 +759,7 @@ function SceneIllustrationGallery({
             ) : null}
             {total > 1 ? (
               <button
+                tabIndex={0}
                 ref={showAllButtonRef}
                 type="button"
                 className="illustration-photo-gallery__scene-overview-trigger nowheel nodrag"
@@ -760,7 +773,7 @@ function SceneIllustrationGallery({
                   setShowAll(true);
                 }}
               >
-                <Images aria-hidden="true" />
+                <ImagesIcon aria-hidden="true" />
               </button>
             ) : null}
             <span className="illustration-photo-gallery__scene-count">
@@ -793,8 +806,8 @@ function SceneIllustrationGallery({
       {error ? (
         <div className="illustration-photo-gallery__scene-error" role="status">
           <span>Additional Scene Book illustrations are temporarily unavailable.</span>
-          <button type="button" onClick={retry}>
-            <RefreshCw aria-hidden="true" />
+          <button tabIndex={0} type="button" onClick={retry}>
+            <RefreshCwIcon aria-hidden="true" />
             Retry
           </button>
         </div>
@@ -835,12 +848,13 @@ function SceneIllustrationGallery({
                 <div className="illustration-photo-gallery__overview-header">
                   <h2>{item.title} illustrations</h2>
                   <button
+                    tabIndex={0}
                     ref={closeOverviewRef}
                     type="button"
                     aria-label="Close all illustrations"
                     onClick={closeOverview}
                   >
-                    <X aria-hidden="true" />
+                    <XIcon aria-hidden="true" />
                   </button>
                 </div>
                 <div className="illustration-photo-gallery__overview-grid">
@@ -851,6 +865,7 @@ function SceneIllustrationGallery({
                     const title = scene?.title ?? frontTitle;
                     return (
                       <button
+                        tabIndex={0}
                         key={scene?.id ?? FRONT_SCENE_ID}
                         type="button"
                         className="illustration-photo-gallery__overview-card"
@@ -864,7 +879,7 @@ function SceneIllustrationGallery({
                         <span className="illustration-photo-gallery__overview-art">
                           {locked ? (
                             <span className="illustration-photo-gallery__overview-locked">
-                              <Lock aria-hidden="true" /> Locked
+                              <LockIcon aria-hidden="true" /> Locked
                             </span>
                           ) : scene ? (
                             <SceneArtworkFrame sample={scene} />

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  X,
+  CheckCircle2Icon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  Loader2Icon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
@@ -328,7 +328,7 @@ export function AiKeyNudgePopover({
     >
       {view === 'done' ? (
         <div className="flex items-start gap-3 py-1">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
+          <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{provider.label} connected</p>
             <p className="mt-0.5 text-xs text-ink2">AI tools are on across your workspace.</p>
@@ -338,7 +338,7 @@ export function AiKeyNudgePopover({
         <>
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
-              <Sparkles className="size-3.5" aria-hidden />
+              <SparklesIcon className="size-3.5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
               <h3 className="text-[length:var(--fs-sm,13px)] font-semibold leading-snug text-ink">
@@ -347,27 +347,30 @@ export function AiKeyNudgePopover({
               <p className="mt-0.5 text-xs leading-snug text-ink3">{surface.description}</p>
             </div>
             <button
+              tabIndex={0}
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss AI key prompt"
               title="Don’t show again"
               className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <X className="size-4" aria-hidden />
+              <XIcon className="size-4" aria-hidden />
             </button>
           </div>
 
           {view === 'prompt' ? (
             <div className="mt-2.5 flex items-center gap-1.5 pl-[2.375rem]">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setView('connect')}
                 className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-brand bg-primary-solid px-2.5 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
               >
-                <KeyRound className="size-3.5" aria-hidden />
+                <KeyRoundIcon className="size-3.5" aria-hidden />
                 Connect key
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleSnooze}
                 className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -378,7 +381,7 @@ export function AiKeyNudgePopover({
                 className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[length:var(--fs-tight,11px)] text-ink3"
                 title="Encrypted at rest · used only for your account · switch or revoke anytime"
               >
-                <ShieldCheck className="size-3.5 text-good" aria-hidden />
+                <ShieldCheckIcon className="size-3.5 text-good" aria-hidden />
                 Private
               </span>
             </div>
@@ -422,6 +425,7 @@ export function AiKeyNudgePopover({
                     <div className="flex flex-wrap gap-1">
                       {customPresets.map((preset) => (
                         <button
+                          tabIndex={0}
                           key={preset.id}
                           type="button"
                           onClick={() => {
@@ -481,15 +485,16 @@ export function AiKeyNudgePopover({
                       className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                     />
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
                       aria-label={showKey ? 'Hide API key' : 'Show API key'}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                     >
                       {showKey ? (
-                        <EyeOff className="size-3.5" aria-hidden />
+                        <EyeOffIcon className="size-3.5" aria-hidden />
                       ) : (
-                        <Eye className="size-3.5" aria-hidden />
+                        <EyeIcon className="size-3.5" aria-hidden />
                       )}
                     </button>
                   </div>
@@ -528,15 +533,16 @@ export function AiKeyNudgePopover({
                         className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                       />
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setShowKey((s) => !s)}
                         aria-label={showKey ? 'Hide API key' : 'Show API key'}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                       >
                         {showKey ? (
-                          <EyeOff className="size-3.5" aria-hidden />
+                          <EyeOffIcon className="size-3.5" aria-hidden />
                         ) : (
-                          <Eye className="size-3.5" aria-hidden />
+                          <EyeIcon className="size-3.5" aria-hidden />
                         )}
                       </button>
                     </div>
@@ -561,14 +567,16 @@ export function AiKeyNudgePopover({
 
               <div className="flex items-center gap-2 pt-0.5">
                 <button
+                  tabIndex={0}
                   type="submit"
                   disabled={saving || (!apiKey.trim() && !isKeyOptionalProvider(provider.id))}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover disabled:opacity-50"
                 >
-                  {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                  {saving ? <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> : null}
                   {saving ? 'Verifying…' : 'Test & Connect'}
                 </button>
                 <button
+                  tabIndex={saving ? -1 : 0}
                   type="button"
                   onClick={() => {
                     setView('prompt');

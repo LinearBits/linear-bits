@@ -96,6 +96,7 @@ export function LeaderboardTab() {
       <div className="game-leaderboard-period flex gap-1 rounded-2xl border border-edge bg-panel2 p-1 text-sm shadow-inner">
         {PERIODS.map((p) => (
           <button
+            tabIndex={0}
             key={p}
             type="button"
             aria-pressed={period === p}
@@ -187,6 +188,7 @@ function ScopeChip({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={active}
       onClick={onClick}

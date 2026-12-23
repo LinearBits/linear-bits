@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BlockNode } from '@linearbits/shared/blocks/types';
-import { Plus, Trash2 } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { Field, inputCls, btnCls } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import {
@@ -85,6 +85,7 @@ function FaqEditor({
             />
           </Field>
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             aria-label={`Remove question ${index + 1}`}
@@ -93,11 +94,12 @@ function FaqEditor({
               onChange(items.filter((_, i) => i !== index));
             }}
           >
-            <Trash2 className="h-3 w-3" /> Remove
+            <Trash2Icon className="h-3 w-3" /> Remove
           </button>
         </div>
       ))}
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         onClick={() => {
@@ -105,7 +107,7 @@ function FaqEditor({
           onChange([...items, { question: '', answer: '' }]);
         }}
       >
-        <Plus className="h-3 w-3" /> Add question
+        <PlusIcon className="h-3 w-3" /> Add question
       </button>
     </div>
   );
@@ -167,6 +169,7 @@ function FeatureGridEditor({
             />
           </Field>
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             aria-label={`Remove feature ${index + 1}`}
@@ -178,11 +181,12 @@ function FeatureGridEditor({
               );
             }}
           >
-            <Trash2 className="h-3 w-3" /> Remove
+            <Trash2Icon className="h-3 w-3" /> Remove
           </button>
         </div>
       ))}
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         onClick={() => {
@@ -190,7 +194,7 @@ function FeatureGridEditor({
           onChange(columns, [...items, { title: '', body: '' }]);
         }}
       >
-        <Plus className="h-3 w-3" /> Add feature
+        <PlusIcon className="h-3 w-3" /> Add feature
       </button>
     </div>
   );
@@ -229,6 +233,7 @@ function TextBlockDataEditor({
         <span className="text-xs font-medium text-ink2">Text format</span>
         <div className="inline-flex rounded-lg border border-edge bg-surface p-0.5">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={mode === 'block'}
             onClick={() => setMode('block')}
@@ -239,6 +244,7 @@ function TextBlockDataEditor({
             Block Editor
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={mode === 'plain'}
             onClick={() => {

@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef } from 'react';
-import { Award, MoreHorizontal, ShieldCheck, User, Users } from 'lucide-react';
+import { AwardIcon, MoreHorizontalIcon, ShieldCheckIcon, UserIcon, UsersIcon } from 'lucide-react';
 import { type Profile } from '@linearbits/shared/api/types';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import { consoleChrome } from '@admin/shell/console';
@@ -66,6 +66,7 @@ function UsersTableView({
           const active = selectedId === user.id;
           return (
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Open ${identity}`}
               onClick={(event) => {
@@ -218,10 +219,10 @@ function UsersTableView({
   if (rows.length === 0 && !loading) {
     return (
       <div className={cn(consoleChrome.empty, 'm-3 min-h-40')}>
-        <Users className="h-5 w-5 text-ink3" />
+        <UsersIcon className="h-5 w-5 text-ink3" />
         <p>{filtered ? `No accounts match ${filteredSummary}.` : 'No accounts yet.'}</p>
         {filtered ? (
-          <button type="button" className={btnCls} onClick={onClearFilters}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={onClearFilters}>
             Clear filters
           </button>
         ) : null}
@@ -279,6 +280,7 @@ function UserRowMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="inline-grid size-8 place-items-center rounded-lg border border-transparent text-ink3 outline-none transition hover:border-edge hover:bg-panel2 hover:text-ink focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
@@ -291,7 +293,7 @@ function UserRowMenu({
           onOpenChange(!open);
         }}
       >
-        <MoreHorizontal className="h-4 w-4" />
+        <MoreHorizontalIcon className="h-4 w-4" />
       </button>
       <Popover
         open={open}
@@ -302,29 +304,32 @@ function UserRowMenu({
         className="w-52"
       >
         <button
+          tabIndex={0}
           type="button"
           role="menuitem"
           className={itemClass}
           onClick={() => select(onOpenProfile)}
         >
-          <User className="h-3.5 w-3.5 text-accent" /> View profile
+          <UserIcon className="h-3.5 w-3.5 text-accent" /> View profile
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="menuitem"
           className={itemClass}
           onClick={() => select(onOpenSecurity)}
         >
-          <ShieldCheck className="h-3.5 w-3.5 text-warn" /> Security & activity
+          <ShieldCheckIcon className="h-3.5 w-3.5 text-warn" /> Security & activity
         </button>
         {canViewCredentials ? (
           <button
+            tabIndex={0}
             type="button"
             role="menuitem"
             className={itemClass}
             onClick={() => select(onOpenCredentials)}
           >
-            <Award className="h-3.5 w-3.5 text-bad" /> Credential trust
+            <AwardIcon className="h-3.5 w-3.5 text-bad" /> Credential trust
           </button>
         ) : null}
       </Popover>

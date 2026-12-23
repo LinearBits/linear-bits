@@ -130,6 +130,7 @@ export const ForgeBoard = memo(function ForgeBoard() {
         {level.coins.map((coin) => (
           <Tooltip key={coin} label={`forge via the ${coin}¢ coin (reads dp[i − ${coin}])`}>
             <button
+              tabIndex={complete ? -1 : 0}
               type="button"
               onClick={(event) => {
                 // A focused coin would replay itself on the next Space or Enter.

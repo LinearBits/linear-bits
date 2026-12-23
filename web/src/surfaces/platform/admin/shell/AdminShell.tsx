@@ -3,17 +3,17 @@ import { useAdminSidebarBehavior } from './useAdminSidebarBehavior';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
-  ChevronsUpDown,
-  Gauge,
-  House,
-  Keyboard,
-  LogOut,
-  Menu,
-  Moon,
-  Pin,
-  Sun,
-  X,
+  ArrowLeftIcon,
+  ChevronsUpDownIcon,
+  GaugeIcon,
+  HouseIcon,
+  KeyboardIcon,
+  LogOutIcon,
+  MenuIcon,
+  MoonIcon,
+  PinIcon,
+  SunIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { altShortcutHint } from '@/lib/utils/keyboard';
@@ -157,6 +157,7 @@ function AccountMenu({
     <>
       <SidebarTooltip label={`${email} · ${roleLabel}`} enabled={showTooltips && !open}>
         <button
+          tabIndex={0}
           ref={anchorRef}
           type="button"
           aria-haspopup="menu"
@@ -187,7 +188,7 @@ function AccountMenu({
                 <span className="block truncate text-xs font-semibold text-ink">{email}</span>
                 <span className="block truncate text-[10px] text-ink3">{roleLabel}</span>
               </span>
-              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+              <ChevronsUpDownIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
             </>
           )}
         </button>
@@ -210,22 +211,29 @@ function AccountMenu({
             if (event.key === 'Tab') anchorRef.current?.focus();
           }}
         >
-          <button type="button" role="menuitem" className={itemCls} onClick={run(onToggleTheme)}>
+          <button
+            tabIndex={0}
+            type="button"
+            role="menuitem"
+            className={itemCls}
+            onClick={run(onToggleTheme)}
+          >
             {dark ? (
-              <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <SunIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <MoonIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
             {dark ? 'Light mode' : 'Dark mode'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="menuitem"
             aria-label="Keyboard shortcuts"
             className={itemCls}
             onClick={run(onOpenShortcuts ?? openAdminKeyboardShortcuts)}
           >
-            <Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <KeyboardIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">Keyboard shortcuts</span>
             <kbd className="rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground-lighter">
               ?
@@ -234,7 +242,7 @@ function AccountMenu({
           {/* Leaves the console's nested router for the app that hosts it, so it is a
             plain document navigation rather than a `NavLink`. */}
           <a href="/" role="menuitem" className={itemCls}>
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             Back to LinearBits
           </a>
           <div role="separator" className="my-1 border-t border-border-muted" />
@@ -242,12 +250,13 @@ function AccountMenu({
             session in place, so the dirty editor unmounts with no route change
             and no document unload for `beforeunload` to catch. */}
           <button
+            tabIndex={0}
             type="button"
             role="menuitem"
             className={itemCls}
             onClick={run(() => guardedAction(onSignOut))}
           >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <LogOutIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             Sign out
           </button>
         </div>
@@ -343,12 +352,13 @@ function AdminNavigation({
               <h2 className="min-w-0 flex-1 heading-subSection text-ink">Admin navigation</h2>
               <EnvironmentChip environment={environment} short />
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Dismiss navigation"
                 onClick={onClose}
                 className="grid size-11 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition hover:bg-surface-200 hover:text-ink"
               >
-                <X className="size-5" aria-hidden="true" />
+                <XIcon className="size-5" aria-hidden="true" />
               </button>
             </div>
             <AdminSearchButton onClick={onSearch} inDrawer />
@@ -380,15 +390,15 @@ function AdminNavigation({
       }
     >
       <ul className="flex flex-col gap-0.5">
-        <li>{navLink('/admin', 'Home', House, { end: true })}</li>
+        <li>{navLink('/admin', 'Home', HouseIcon, { end: true })}</li>
         {role === 'owner' ? (
-          <li>{navLink('/admin/overview', ADMIN_OVERVIEW_TITLE, Gauge)}</li>
+          <li>{navLink('/admin/overview', ADMIN_OVERVIEW_TITLE, GaugeIcon)}</li>
         ) : null}
       </ul>
       {pinnedModules.length ? (
         <SidebarGroup
           label="Pinned"
-          icon={Pin}
+          icon={PinIcon}
           headingId={`${idPrefix}-group-pinned`}
           collapsed={rail}
         >
@@ -527,6 +537,7 @@ export function AdminShell() {
 
         <header className="admin-shell-header" inert={navigationOpen}>
           <button
+            tabIndex={0}
             ref={drawerTriggerRef}
             type="button"
             aria-label="Open navigation"
@@ -535,7 +546,7 @@ export function AdminShell() {
             onClick={() => setNavigationOpen(true)}
             className="admin-shell-icon-button admin-shell-icon-button--drawer"
           >
-            <Menu className="size-5" aria-hidden="true" />
+            <MenuIcon className="size-5" aria-hidden="true" />
           </button>
           <div className="admin-shell-identity">
             <AdminModeSwitcher />

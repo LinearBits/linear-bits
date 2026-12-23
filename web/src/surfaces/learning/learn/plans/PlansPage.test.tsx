@@ -145,25 +145,29 @@ vi.mock('./PlansHub', () => ({
     <div data-testid="plans-hub">
       {studyTools}
       <span data-testid="plan-ids">{plans.map((plan) => plan.id).join(',')}</span>
-      <button type="button" onClick={() => onOpenPlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onOpenPlan('plan-1')}>
         Open saved session
       </button>
-      <button type="button" onClick={() => onStartPlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onStartPlan('plan-1')}>
         Start saved session
       </button>
-      <button type="button" onClick={() => onDeletePlan('plan-1')}>
+      <button tabIndex={0} type="button" onClick={() => onDeletePlan('plan-1')}>
         Delete saved session
       </button>
-      <button type="button" onClick={() => onArchivePlan?.('plan-1', true)}>
+      <button tabIndex={0} type="button" onClick={() => onArchivePlan?.('plan-1', true)}>
         Archive saved session
       </button>
-      <button type="button" onClick={() => onSessionStartRun({ id: 'session-1' })}>
+      <button tabIndex={0} type="button" onClick={() => onSessionStartRun({ id: 'session-1' })}>
         Build my session
       </button>
-      <button type="button" onClick={() => onOpenProblem(curatedTemplate, 'binary-search')}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => onOpenProblem(curatedTemplate, 'binary-search')}
+      >
         Open company problem
       </button>
-      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+      <button tabIndex={0} type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Use curated set
       </button>
     </div>
@@ -180,7 +184,7 @@ vi.mock('./companyLoops/CompanyLoopRouteHost', async (importOriginal) => ({
   }) => (
     <div data-testid="company-loop">
       {route.companyId}
-      <button type="button" onClick={() => onUseTemplate(curatedTemplate)}>
+      <button tabIndex={0} type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Start Coding Plan
       </button>
     </div>
@@ -197,7 +201,7 @@ vi.mock('./PlanStudyTools', () => ({
 vi.mock('./PlanDetailView', () => ({
   PlanDetailView: ({ onBack }: { onBack: () => void }) => (
     <div data-testid="plan-detail">
-      <button type="button" onClick={onBack}>
+      <button tabIndex={0} type="button" onClick={onBack}>
         Back
       </button>
     </div>

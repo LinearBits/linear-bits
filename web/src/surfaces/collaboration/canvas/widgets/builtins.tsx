@@ -1,14 +1,14 @@
 import {
-  Activity,
-  Contrast,
-  Download,
-  Gauge,
-  Info,
-  Settings,
-  Sparkles,
-  Sun,
-  Moon,
-  ExternalLink,
+  ActivityIcon,
+  ContrastIcon,
+  DownloadIcon,
+  GaugeIcon,
+  InfoIcon,
+  SettingsIcon,
+  SparklesIcon,
+  SunIcon,
+  MoonIcon,
+  ExternalLinkIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useToast } from '@/shell/ToastProvider';
@@ -77,20 +77,20 @@ function AppearanceBody() {
         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
       >
-        {theme === 'dark' ? <Sun /> : <Moon />}
+        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
       </HudBtn>
       <HudBtn onClick={cycleDensity} title={`Density: ${density}`} active={density === 'ultra'}>
-        <Gauge />
+        <GaugeIcon />
       </HudBtn>
       <HudBtn
         onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}
         title={colorBlindPaletteStateTitle(palette === 'cb')}
         active={palette === 'cb'}
       >
-        <Contrast />
+        <ContrastIcon />
       </HudBtn>
       <HudBtn onClick={exportPng} title="Export canvas as PNG">
-        <Download />
+        <DownloadIcon />
       </HudBtn>
     </div>
   );
@@ -115,6 +115,7 @@ function AboutBody() {
         </p>
       )}
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setSettingsOpen(true)}
         className={cn(
@@ -123,7 +124,7 @@ function AboutBody() {
           chromeText.sm,
         )}
       >
-        <Settings className="h-2.5 w-2.5" />
+        <SettingsIcon className="h-2.5 w-2.5" />
         Settings
       </button>
       <div
@@ -151,7 +152,7 @@ function AboutBody() {
           )}
         >
           {item.source.label}
-          <ExternalLink className="h-3 w-3" />
+          <ExternalLinkIcon className="h-3 w-3" />
         </a>
       )}
     </div>
@@ -163,7 +164,7 @@ export const BUILTIN_WIDGETS: CanvasWidget[] = [
   {
     id: 'replay',
     title: 'Replay',
-    icon: <Activity className="h-3 w-3" />,
+    icon: <ActivityIcon className="h-3 w-3" />,
     tab: 'analysis',
     order: 10,
     Body: ReplayBody,
@@ -173,7 +174,7 @@ export const BUILTIN_WIDGETS: CanvasWidget[] = [
   {
     id: 'appearance',
     title: 'Appearance',
-    icon: <Sparkles className="h-3 w-3" />,
+    icon: <SparklesIcon className="h-3 w-3" />,
     tab: 'more',
     order: 10,
     Body: AppearanceBody,
@@ -182,7 +183,7 @@ export const BUILTIN_WIDGETS: CanvasWidget[] = [
   {
     id: 'about',
     title: 'About',
-    icon: <Info className="h-3 w-3" />,
+    icon: <InfoIcon className="h-3 w-3" />,
     tab: 'more',
     order: 20,
     Body: AboutBody,

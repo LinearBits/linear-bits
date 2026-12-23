@@ -426,6 +426,7 @@ export function MiniTabs<T extends string>({
     >
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           role="tab"

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bookmark, Check, Pencil, Trash2, X } from 'lucide-react';
+import { BookmarkIcon, CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
@@ -69,6 +69,7 @@ export function SavedViewsMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className={btnCls}
@@ -76,7 +77,7 @@ export function SavedViewsMenu({
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" /> Views
+        <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" /> Views
         {views.length > 0 ? (
           <span className="rounded-full bg-panel2 px-1.5 text-[10px] text-ink3">
             {views.length}
@@ -111,7 +112,12 @@ export function SavedViewsMenu({
               aria-label="View name"
             />
           </label>
-          <button type="submit" className={primaryBtnCls} disabled={!trimmed}>
+          <button
+            tabIndex={!trimmed ? -1 : 0}
+            type="submit"
+            className={primaryBtnCls}
+            disabled={!trimmed}
+          >
             {overwriting ? 'Overwrite' : 'Save'}
           </button>
         </form>
@@ -151,25 +157,28 @@ export function SavedViewsMenu({
                         }}
                       />
                       <button
+                        tabIndex={0}
                         type="submit"
                         className={iconBtn}
                         aria-label="Save name"
                         disabled={!renaming.name.trim() || nameTaken(renaming.name, view.id)}
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={iconBtn}
                         aria-label="Cancel rename"
                         onClick={() => setRenaming(null)}
                       >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </form>
                   ) : (
                     <>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="min-w-0 flex-1 rounded-lg px-2 py-1 text-start transition hover:bg-panel2"
                         onClick={() => {
@@ -188,6 +197,7 @@ export function SavedViewsMenu({
                       {confirmDelete === view.id ? (
                         <>
                           <button
+                            tabIndex={0}
                             type="button"
                             className="inline-flex min-h-8 items-center rounded-lg px-2 text-[11px] font-semibold text-bad transition hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)]"
                             onClick={() => {
@@ -198,31 +208,34 @@ export function SavedViewsMenu({
                             Delete
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             className={iconBtn}
                             aria-label="Keep view"
                             onClick={() => setConfirmDelete(null)}
                           >
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </>
                       ) : (
                         <>
                           <button
+                            tabIndex={0}
                             type="button"
                             className={iconBtn}
                             aria-label={`Rename view ${view.name}`}
                             onClick={() => setRenaming({ id: view.id, name: view.name })}
                           >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             className={iconBtn}
                             aria-label={`Delete view ${view.name}`}
                             onClick={() => setConfirmDelete(view.id)}
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </>
                       )}

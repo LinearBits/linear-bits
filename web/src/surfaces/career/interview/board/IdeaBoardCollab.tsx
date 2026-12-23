@@ -5,15 +5,15 @@
 import './idea-board-collab.css';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Crosshair,
-  Crown,
-  Eye,
-  MessageCircle,
-  MessageSquare,
-  Play,
-  Radio,
-  SlidersHorizontal,
-  Smile,
+  CrosshairIcon,
+  CrownIcon,
+  EyeIcon,
+  MessageCircleIcon,
+  MessageSquareIcon,
+  PlayIcon,
+  RadioIcon,
+  SlidersHorizontalIcon,
+  SmileIcon,
 } from 'lucide-react';
 import { useCollabBridgeStore } from '@/store/collab';
 import type * as Y from 'yjs';
@@ -223,7 +223,9 @@ function Avatar({
       style={{ ['--peer-color' as string]: entry.isSelf ? 'var(--accent)' : entry.color }}
     >
       {initialsOf(entry.name)}
-      {entry.isHost ? <Crown size={9} className="idea-collab__avatar-host" aria-hidden /> : null}
+      {entry.isHost ? (
+        <CrownIcon size={9} className="idea-collab__avatar-host" aria-hidden />
+      ) : null}
       {entry.peer?.editing ? <span className="idea-collab__avatar-typing" aria-hidden /> : null}
     </span>
   );
@@ -235,6 +237,7 @@ function Avatar({
     );
   return (
     <button
+      tabIndex={pinned ? -1 : 0}
       type="button"
       className="idea-collab__avatar"
       data-following={following || undefined}
@@ -545,7 +548,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
           role="status"
           style={{ ['--peer-color' as string]: followed.color }}
         >
-          <Eye size={13} aria-hidden />
+          <EyeIcon size={13} aria-hidden />
           <span>
             {leading
               ? `${followed.name} is leading — you’re following their view`
@@ -554,16 +557,16 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                 : `Following ${followed.name}`}
           </span>
           {leading ? null : (
-            <button type="button" onClick={() => setFollowId(null)}>
+            <button tabIndex={0} type="button" onClick={() => setFollowId(null)}>
               Stop
             </button>
           )}
         </div>
       ) : spotlight ? (
         <div className="idea-collab idea-collab__banner is-self" role="status">
-          <Radio size={13} aria-hidden />
+          <RadioIcon size={13} aria-hidden />
           <span>Spotlight on — everyone is following your view</span>
-          <button type="button" onClick={() => setBoardSpotlight(false)}>
+          <button tabIndex={0} type="button" onClick={() => setBoardSpotlight(false)}>
             Stop
           </button>
         </div>
@@ -573,9 +576,9 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
           role="status"
           style={{ ['--peer-color' as string]: spotlighter.color }}
         >
-          <Radio size={13} aria-hidden />
+          <RadioIcon size={13} aria-hidden />
           <span>{spotlighter.name} is spotlighting</span>
-          <button type="button" onClick={() => setFollowId(spotlighter.id)}>
+          <button tabIndex={0} type="button" onClick={() => setFollowId(spotlighter.id)}>
             Follow
           </button>
         </div>
@@ -598,6 +601,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
               {overflow.length > 0 ? (
                 <span className="idea-collab__more-wrap">
                   <button
+                    tabIndex={0}
                     ref={moreButtonRef}
                     type="button"
                     className="idea-collab__more"
@@ -618,6 +622,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                     >
                       {overflow.map((entry) => (
                         <button
+                          tabIndex={pinnedToHost ? -1 : 0}
                           key={entry.id}
                           type="button"
                           role="menuitem"
@@ -644,6 +649,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
             <>
               {isHost ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-collab__tool"
                   aria-pressed={spotlight}
@@ -652,10 +658,11 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                   aria-label={spotlight ? 'Stop spotlight' : 'Spotlight me'}
                   onClick={() => setBoardSpotlight(!spotlight)}
                 >
-                  <Radio size={15} />
+                  <RadioIcon size={15} />
                 </button>
               ) : null}
               <button
+                tabIndex={!presenceOn ? -1 : 0}
                 type="button"
                 className="idea-collab__tool"
                 aria-pressed={!!chat}
@@ -676,10 +683,11 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                   else openChat();
                 }}
               >
-                <MessageCircle size={15} />
+                <MessageCircleIcon size={15} />
               </button>
               <div className="idea-collab__tray-wrap">
                 <button
+                  tabIndex={0}
                   ref={trayButtonRef}
                   type="button"
                   className="idea-collab__tool"
@@ -689,7 +697,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                   title="Reactions, ping and playback"
                   onClick={() => setReactionsOpen((open) => !open)}
                 >
-                  <Smile size={15} />
+                  <SmileIcon size={15} />
                 </button>
                 {reactionsOpen ? (
                   <div
@@ -706,6 +714,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                     }}
                   >
                     <button
+                      tabIndex={0}
                       type="button"
                       role="menuitem"
                       aria-label="Ping the board"
@@ -715,10 +724,11 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                         broadcastPing?.(at.x, at.y);
                       }}
                     >
-                      <Crosshair size={15} />
+                      <CrosshairIcon size={15} />
                     </button>
                     {isHost ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         role="menuitem"
                         aria-pressed={hostFrameFollow}
@@ -726,11 +736,12 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
                         title={hostFrameFollow ? 'Stop driving playback' : 'Drive playback'}
                         onClick={() => collab?.setHostFrameFollow(!hostFrameFollow)}
                       >
-                        <Play size={15} />
+                        <PlayIcon size={15} />
                       </button>
                     ) : null}
                     {REACTION_EMOJI.map((emoji, index) => (
                       <button
+                        tabIndex={0}
                         key={emoji}
                         type="button"
                         role="menuitem"
@@ -747,6 +758,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
             </>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className="idea-collab__tool"
             aria-pressed={!!panel}
@@ -757,18 +769,19 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
               closeToolPanels();
             }}
           >
-            <MessageSquare size={15} />
+            <MessageSquareIcon size={15} />
             {openCount ? <span className="idea-collab__count">{openCount}</span> : null}
             {unreadMentions ? <span className="idea-collab__unread" aria-hidden /> : null}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-collab__tool"
             title="Collaboration Hub (⌘⇧L)"
             aria-label="Collaboration Hub"
             onClick={() => useCollabBridgeStore.getState().openHub()}
           >
-            <SlidersHorizontal size={15} />
+            <SlidersHorizontalIcon size={15} />
           </button>
         </div>
       ) : null}

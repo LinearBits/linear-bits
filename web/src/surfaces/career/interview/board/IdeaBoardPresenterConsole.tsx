@@ -6,7 +6,14 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  XIcon,
+} from 'lucide-react';
 import type { PresentationSlide } from './ideaBoardPresentation';
 import { IdeaBoardSlideThumb, type ThumbScene } from './IdeaBoardSlideThumb';
 import { shortcutFor } from './IdeaBoardInfoPopover';
@@ -164,6 +171,7 @@ function ConsoleBody({
           this slide {formatClock(now - slideAt)}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-console__icon"
           onClick={() => {
@@ -173,19 +181,20 @@ function ConsoleBody({
           aria-label="Restart the timer"
           title="Restart the timer"
         >
-          <RotateCcw size={14} />
+          <RotateCcwIcon size={14} />
         </button>
         <span className="idea-console__time" aria-label="Clock">
           {new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-console__icon"
           onClick={onClose}
           aria-label="Close presenter view"
           title={`Close presenter view (${shortcutFor('Presenter view')})`}
         >
-          <X size={15} />
+          <XIcon size={15} />
         </button>
       </header>
       <div className="idea-console__slides">
@@ -210,20 +219,22 @@ function ConsoleBody({
         <div className="idea-console__notes-head">
           <span>Notes</span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-console__icon"
             onClick={() => setSize((s) => Math.max(0, s - 1))}
             aria-label="Smaller notes"
           >
-            <Minus size={13} />
+            <MinusIcon size={13} />
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-console__icon"
             onClick={() => setSize((s) => Math.min(NOTES_SIZES.length - 1, s + 1))}
             aria-label="Larger notes"
           >
-            <Plus size={13} />
+            <PlusIcon size={13} />
           </button>
         </div>
         <p style={{ fontSize: NOTES_SIZES[size] }} data-empty={!slide.notes || undefined}>
@@ -231,16 +242,17 @@ function ConsoleBody({
         </p>
       </section>
       <footer className="idea-console__foot">
-        <button type="button" onClick={() => onGo(index - 1)} disabled={index === 0}>
-          <ChevronLeft size={16} /> Previous
+        <button tabIndex={0} type="button" onClick={() => onGo(index - 1)} disabled={index === 0}>
+          <ChevronLeftIcon size={16} /> Previous
         </button>
         <button
+          tabIndex={0}
           type="button"
           data-primary=""
           onClick={() => onGo(index + 1)}
           disabled={index === slides.length - 1}
         >
-          Next <ChevronRight size={16} />
+          Next <ChevronRightIcon size={16} />
         </button>
       </footer>
     </div>

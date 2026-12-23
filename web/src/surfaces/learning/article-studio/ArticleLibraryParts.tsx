@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, Clock3, Search, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, Clock3Icon, SearchIcon, SparklesIcon } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import {
   ARTICLE_SERIES,
@@ -34,6 +34,7 @@ export function NavItem({
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         className="article-studio__nav-item"
         aria-pressed={active}
@@ -69,7 +70,7 @@ export function Lead({ article }: { article: ArticleSummary }) {
       <span className="article-studio__lead-copy">
         <span className="article-studio__lead-kicker">
           <span className="article-studio__lead-flag">
-            <Sparkles size={12} aria-hidden="true" /> Latest
+            <SparklesIcon size={12} aria-hidden="true" /> Latest
           </span>
           <span className="article-studio__cat">{article.category}</span>
         </span>
@@ -82,7 +83,7 @@ export function Lead({ article }: { article: ArticleSummary }) {
           <span className="article-studio__lead-meta">
             <time dateTime={article.date}>{formatArticleDate(article.date)}</time>
             <span>
-              <Clock3 size={12} aria-hidden="true" /> {article.readingMinutes} min
+              <Clock3Icon size={12} aria-hidden="true" /> {article.readingMinutes} min
             </span>
             {series ? (
               <span>
@@ -91,7 +92,7 @@ export function Lead({ article }: { article: ArticleSummary }) {
             ) : null}
           </span>
           <span className="article-studio__lead-cta">
-            Read the article <ArrowRight size={15} aria-hidden="true" />
+            Read the article <ArrowRightIcon size={15} aria-hidden="true" />
           </span>
         </span>
       </span>
@@ -148,8 +149,13 @@ function Shelf({
             <span>{outstanding ? `${formatCount(outstanding)} more coming` : 'Complete'}</span>
           </span>
           {narrowed ? null : (
-            <button type="button" className="article-studio__shelf-only" onClick={onOnly}>
-              Only this series <ArrowRight size={13} aria-hidden="true" />
+            <button
+              tabIndex={0}
+              type="button"
+              className="article-studio__shelf-only"
+              onClick={onOnly}
+            >
+              Only this series <ArrowRightIcon size={13} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -251,10 +257,10 @@ export function LibraryResults({
             )
           ) : (
             <div className="article-studio__empty">
-              <Search size={26} aria-hidden="true" />
+              <SearchIcon size={26} aria-hidden="true" />
               <h3>{query ? `No matches for “${query}”` : 'No articles match these filters'}</h3>
               <p>Try a different topic or search term.</p>
-              <button type="button" onClick={onClearAll}>
+              <button tabIndex={0} type="button" onClick={onClearAll}>
                 Show all articles
               </button>
             </div>

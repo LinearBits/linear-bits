@@ -54,10 +54,10 @@ vi.mock('./PatternQuestSession', () => ({
     onContentChanged: () => void;
   }) => (
     <div data-testid="quest-session">
-      <button type="button" onClick={() => onLocked('sign-in')}>
+      <button tabIndex={0} type="button" onClick={() => onLocked('sign-in')}>
         server refuses
       </button>
-      <button type="button" onClick={onContentChanged}>
+      <button tabIndex={0} type="button" onClick={onContentChanged}>
         quest changed
       </button>
     </div>

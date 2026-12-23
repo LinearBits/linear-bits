@@ -5,7 +5,7 @@
  * `meta`: `textSize` ('sm' | 'lg'; unset = medium) and `align` ('center').
  * Decisions add `options` (newline separated), `choice` and `decidedAt`.
  */
-import { Check, HelpCircle, Mic, NotebookPen, Scale } from 'lucide-react';
+import { CheckIcon, HelpCircleIcon, MicIcon, NotebookPenIcon, ScaleIcon } from 'lucide-react';
 import { checklistOf, checklistProgress } from './ideaChecklist';
 import { IdeaRichInlineEditor } from './IdeaRichInlineEditor';
 import type { IdeaNoteMetaPatch } from './ideaBoardDocument';
@@ -113,7 +113,7 @@ function IdeaBodyContent(props: IdeaNodeBodyProps) {
               }}
             >
               <span className="idea-work__box" aria-hidden>
-                {item.checked ? <Check size={10} strokeWidth={3} /> : null}
+                {item.checked ? <CheckIcon size={10} strokeWidth={3} /> : null}
               </span>
               <span className="idea-work__text">{item.text || 'Untitled item'}</span>
             </div>
@@ -166,7 +166,7 @@ function QuestionBodyContent(props: IdeaNodeBodyProps) {
       />
       {typeof asked === 'number' && note.status !== 'done' ? (
         <span className="idea-text__flag">
-          <Mic size={10} aria-hidden /> Asked in session
+          <MicIcon size={10} aria-hidden /> Asked in session
         </span>
       ) : null}
     </div>
@@ -308,7 +308,7 @@ function textKind(
 export const IDEA_NODE: IdeaNodeKindModule = textKind({
   kind: 'idea',
   label: 'Idea',
-  icon: NotebookPen,
+  icon: NotebookPenIcon,
   Body: IdeaBody,
   Badge: IdeaBadge,
   Settings: TextDisplaySettings,
@@ -318,7 +318,7 @@ export const IDEA_NODE: IdeaNodeKindModule = textKind({
 export const QUESTION_NODE: IdeaNodeKindModule = textKind({
   kind: 'question',
   label: 'Question',
-  icon: HelpCircle,
+  icon: HelpCircleIcon,
   Body: QuestionBody,
   Badge: QuestionBadge,
   Settings: TextDisplaySettings,
@@ -328,7 +328,7 @@ export const QUESTION_NODE: IdeaNodeKindModule = textKind({
 export const DECISION_NODE: IdeaNodeKindModule = textKind({
   kind: 'decision',
   label: 'Decision',
-  icon: Scale,
+  icon: ScaleIcon,
   size: { width: 260, height: 176 },
   minSize: { width: 160, height: 38 },
   Body: DecisionBody,

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangleIcon } from 'lucide-react';
 import {
   isFeedbackAvailable,
   openFeedbackDialog,
@@ -344,6 +344,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <p className="mt-2 text-sm leading-relaxed text-ink2">Reload to continue.</p>
               <div className="mt-4 flex items-center justify-center gap-2">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => window.location.reload()}
                   className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-bg shadow-theme-sm transition hover:translate-y-[-1px] hover:shadow-theme-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -363,7 +364,7 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
             <div className="mx-auto mb-3 grid size-10 place-items-center rounded-2xl bg-badbg font-mono text-sm font-semibold text-bad">
-              <AlertTriangle size={18} aria-hidden="true" />
+              <AlertTriangleIcon size={18} aria-hidden="true" />
             </div>
             <h2 className="error-boundary__title text-base font-semibold text-ink">
               This view needs a refresh.
@@ -382,6 +383,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </details>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button
+                tabIndex={0}
                 type="button"
                 title="Retry rendering this panel"
                 onClick={this.handleRetry}
@@ -390,6 +392,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 Try again
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={this.handleReload}
                 className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -397,6 +400,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 Reload Application
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={this.handleResetState}
                 className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-bad/50 hover:bg-badbg/30 hover:text-bad active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bad/40"
@@ -408,6 +412,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   nothing. "Try again" is the affordance that always works. */}
               {this.state.canReport ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={this.handleReport}
                   className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -416,6 +421,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 </button>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 aria-live="polite"
                 onClick={() => void this.handleCopyDiagnostics()}

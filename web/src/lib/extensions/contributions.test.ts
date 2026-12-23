@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Compass } from 'lucide-react';
+import { CompassIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 import { canAccessExtension } from './access';
 import { collectHooks, collectPages, matchExtensionPage } from './contributions';
@@ -14,7 +14,7 @@ describe('extension page matching', () => {
       id: 'acme',
       title: 'Acme',
       description: 'Test module',
-      icon: Compass,
+      icon: CompassIcon,
       category: 'Workspace',
       scope: 'personal',
       backendModules: [],
@@ -45,7 +45,7 @@ describe('in-tree platform module discovery', () => {
     id: 'acme',
     title: 'Acme',
     description: 'Test module',
-    icon: Compass,
+    icon: CompassIcon,
     category: 'Workspace',
     scope: 'personal',
     backendModules: [],
@@ -114,7 +114,7 @@ describe('module access gates', () => {
       id: 'ops-mod',
       title: 'Ops',
       description: 'Operator workspace',
-      icon: Compass,
+      icon: CompassIcon,
       category: 'Operations',
       scope: 'personal',
       backendModules: [],

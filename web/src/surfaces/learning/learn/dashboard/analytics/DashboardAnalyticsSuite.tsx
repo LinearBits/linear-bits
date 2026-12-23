@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Award, Brain, Gauge, Layers, Sparkles } from 'lucide-react';
+import { AwardIcon, BrainIcon, GaugeIcon, LayersIcon, SparklesIcon } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import type { AssessmentData, ProgressData, SrsData } from '@/store/persistence';
 import { useIsPracticeBlocked } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -79,7 +79,7 @@ export function DashboardAnalyticsSuite({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 font-semibold text-sm text-ink">
-            <Sparkles size={14} className="text-accent" aria-hidden="true" />
+            <SparklesIcon size={14} className="text-accent" aria-hidden="true" />
             Studio Deep Analytics
           </span>
           <span className="text-xs text-ink3">6 visualizers</span>
@@ -91,15 +91,16 @@ export function DashboardAnalyticsSuite({
           aria-label="Visualizer filter"
         >
           {[
-            { id: 'all', label: 'All', icon: Layers },
-            { id: 'skills', label: 'Skills & Readiness', icon: Award },
-            { id: 'velocity', label: 'Pacing & Goals', icon: Gauge },
-            { id: 'retention', label: 'Memory & Retention', icon: Brain },
+            { id: 'all', label: 'All', icon: LayersIcon },
+            { id: 'skills', label: 'Skills & Readiness', icon: AwardIcon },
+            { id: 'velocity', label: 'Pacing & Goals', icon: GaugeIcon },
+            { id: 'retention', label: 'Memory & Retention', icon: BrainIcon },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
+                tabIndex={0}
                 key={tab.id}
                 type="button"
                 aria-pressed={isActive}

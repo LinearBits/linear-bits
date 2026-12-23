@@ -5,16 +5,16 @@
  */
 import type { MouseEvent, ReactNode } from 'react';
 import {
-  ExternalLink,
-  Link2,
-  Loader2,
-  Lock,
-  LockOpen,
-  Power,
-  PowerOff,
-  Save,
-  UserRound,
-  Users,
+  ExternalLinkIcon,
+  Link2Icon,
+  Loader2Icon,
+  LockIcon,
+  LockOpenIcon,
+  PowerIcon,
+  PowerOffIcon,
+  SaveIcon,
+  UserRoundIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@admin/lib/cn';
@@ -191,7 +191,7 @@ export function SessionDetailPanel({
                   key={`${cell(row, 'session_id')}-${profileId}`}
                   className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--border)_60%,transparent)] px-2 py-1.5"
                 >
-                  <Users className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+                  <UsersIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
                   <span className="min-w-0 flex-[1_1_12rem]">
                     <span className="block truncate text-[11px] text-ink2" title={profileId}>
                       {displayName || profileId}
@@ -218,7 +218,7 @@ export function SessionDetailPanel({
                       aria-label={`Open participant ${profileId} in Accounts`}
                       onClick={(event) => guardLink(event, accountLink(profileId))}
                     >
-                      <UserRound className="h-3 w-3" />
+                      <UserRoundIcon className="h-3 w-3" />
                     </Link>
                   ) : null}
                 </li>
@@ -230,6 +230,7 @@ export function SessionDetailPanel({
           // An audit of who was in the room cannot be drawn from a silently
           // truncated list.
           <button
+            tabIndex={detailLoading ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={detailLoading}
@@ -267,15 +268,16 @@ export function SessionDetailPanel({
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={!canManage || !reviewDirty || saving ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={!canManage || !reviewDirty || saving}
             onClick={onSaveReview}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             Save review
           </button>
@@ -289,6 +291,7 @@ export function SessionDetailPanel({
           {/* Enabling opens the room to anyone holding the link, so it confirms;
               disabling is the safe direction and does not. */}
           <button
+            tabIndex={opBusy || !canManage ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={opBusy || !canManage}
@@ -298,10 +301,11 @@ export function SessionDetailPanel({
                 : onRequestGuestLink()
             }
           >
-            <Link2 className="h-3.5 w-3.5" />
+            <Link2Icon className="h-3.5 w-3.5" />
             {guestLinkOn ? 'Disable guest link' : 'Enable guest link'}
           </button>
           <button
+            tabIndex={opBusy || !canManage ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={opBusy || !canManage}
@@ -312,21 +316,26 @@ export function SessionDetailPanel({
               )
             }
           >
-            {canvasLocked ? <LockOpen className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+            {canvasLocked ? (
+              <LockOpenIcon className="h-3.5 w-3.5" />
+            ) : (
+              <LockIcon className="h-3.5 w-3.5" />
+            )}
             {canvasLocked ? 'Unlock canvas' : 'Lock canvas'}
           </button>
           {/* The server stamps ended_at on this transition, so a session whose
               host just closed the tab only gets a duration once it is ended here. */}
           <button
+            tabIndex={opBusy || !canManage ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={opBusy || !canManage}
             onClick={onRequestLifecycle}
           >
             {sessionEnded ? (
-              <Power className="h-3.5 w-3.5" />
+              <PowerIcon className="h-3.5 w-3.5" />
             ) : (
-              <PowerOff className="h-3.5 w-3.5" />
+              <PowerOffIcon className="h-3.5 w-3.5" />
             )}
             {sessionEnded ? 'Reopen session' : 'End session'}
           </button>
@@ -342,7 +351,7 @@ export function SessionDetailPanel({
                   to={sessionRowLink(id)}
                   onClick={(event) => guardLink(event, sessionRowLink(id))}
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLinkIcon className="h-3.5 w-3.5" />
                   Session row
                 </Link>
               ) : null}
@@ -353,7 +362,7 @@ export function SessionDetailPanel({
                   title="Open the session owner in the Accounts module"
                   onClick={(event) => guardLink(event, accountLink(ownerId))}
                 >
-                  <UserRound className="h-3.5 w-3.5" />
+                  <UserRoundIcon className="h-3.5 w-3.5" />
                   Accounts module
                 </Link>
               ) : null}

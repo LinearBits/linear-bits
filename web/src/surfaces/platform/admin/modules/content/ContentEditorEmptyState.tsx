@@ -1,11 +1,11 @@
 import { Suspense, lazy, useMemo } from 'react';
 import {
-  FilePlus2,
-  FileText,
-  FolderTree,
-  ListTree,
-  MousePointerClick,
-  PencilLine,
+  FilePlus2Icon,
+  FileTextIcon,
+  FolderTreeIcon,
+  ListTreeIcon,
+  MousePointerClickIcon,
+  PencilLineIcon,
 } from 'lucide-react';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { StatCard } from '@admin/shell/StatCard';
@@ -81,7 +81,7 @@ export function ContentEditorEmptyState({
           aria-hidden="true"
           className="grid size-9 shrink-0 place-items-center rounded-lg border border-edge bg-panel2 text-ink3"
         >
-          <MousePointerClick className="h-4 w-4" />
+          <MousePointerClickIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">Catalog overview</h2>
@@ -95,21 +95,21 @@ export function ContentEditorEmptyState({
       {courses.length > 0 || loading ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 text-left">
           <StatCard
-            icon={FolderTree}
+            icon={FolderTreeIcon}
             label="Courses"
             value={stats.courses}
             sub={`${stats.archived} archived`}
             loading={statsLoading}
           />
           <StatCard
-            icon={ListTree}
+            icon={ListTreeIcon}
             label="Topics"
             value={stats.topics}
             tone="info"
             loading={statsLoading}
           />
           <StatCard
-            icon={FileText}
+            icon={FileTextIcon}
             label="Items"
             value={stats.items}
             tone="neutral"
@@ -117,7 +117,7 @@ export function ContentEditorEmptyState({
             loading={statsLoading}
           />
           <StatCard
-            icon={PencilLine}
+            icon={PencilLineIcon}
             label="Drafts"
             value={stats.drafts}
             tone={stats.drafts > 0 ? 'warn' : 'good'}
@@ -133,11 +133,11 @@ export function ContentEditorEmptyState({
           className="overflow-hidden rounded-lg border border-edge bg-panel"
         >
           <header className="flex items-center gap-2 border-b border-edge px-3 py-2">
-            <FilePlus2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <FilePlus2Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <h2 id="content-create-title" className="text-sm font-semibold text-ink">
               Create content
             </h2>
-            <InfoButton info={CREATE_INFO} label="About creating content" icon={FilePlus2} />
+            <InfoButton info={CREATE_INFO} label="About creating content" icon={FilePlus2Icon} />
           </header>
           {/* Guided create and bulk import sit side by side once the pane is wide enough. */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-start gap-x-6 gap-y-4 p-3">

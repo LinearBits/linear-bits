@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { Circle, Square, Triangle } from 'lucide-react';
+import { CircleIcon, SquareIcon, TriangleIcon } from 'lucide-react';
 import { IdeaRadialMenu, catalogRadialCategories, type IdeaRadialCategory } from './IdeaRadialMenu';
 import {
   IDEA_PALETTE_RECENT_KEY,
@@ -15,20 +15,20 @@ function makeCategories() {
     {
       id: 'alpha',
       label: 'Alpha',
-      icon: Circle,
+      icon: CircleIcon,
       items: [
-        { id: 'a1', label: 'Alpha one', icon: Square, onSelect: pick.a1 },
-        { id: 'a2', label: 'Alpha two', icon: Square, onSelect: pick.a2 },
+        { id: 'a1', label: 'Alpha one', icon: SquareIcon, onSelect: pick.a1 },
+        { id: 'a2', label: 'Alpha two', icon: SquareIcon, onSelect: pick.a2 },
       ],
     },
     {
       id: 'beta',
       label: 'Beta',
-      icon: Triangle,
+      icon: TriangleIcon,
       items: [
-        { id: 'b1', label: 'Beta one', icon: Square, onSelect: pick.b1 },
-        { id: 'b2', label: 'Beta two', icon: Square, onSelect: pick.b2, disabled: true },
-        { id: 'b3', label: 'Beta three', icon: Square, onSelect: pick.b3 },
+        { id: 'b1', label: 'Beta one', icon: SquareIcon, onSelect: pick.b1 },
+        { id: 'b2', label: 'Beta two', icon: SquareIcon, onSelect: pick.b2, disabled: true },
+        { id: 'b3', label: 'Beta three', icon: SquareIcon, onSelect: pick.b3 },
       ],
     },
   ];

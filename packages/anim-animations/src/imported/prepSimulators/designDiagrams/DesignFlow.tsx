@@ -112,6 +112,7 @@ export function DesignFlow({ spec }: { spec: DesignDiagramSpec }) {
           >
             {pages.map((item, index) => (
               <button
+                tabIndex={0}
                 key={item.tab}
                 type="button"
                 role="tab"

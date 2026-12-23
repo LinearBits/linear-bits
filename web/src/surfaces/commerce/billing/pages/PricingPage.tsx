@@ -324,13 +324,13 @@ export function PricingPage() {
           </header>
 
           <nav className="pxp-nav" aria-label="Pricing sections">
-            <button type="button" onClick={() => jumpToSection(plansRef.current)}>
+            <button tabIndex={0} type="button" onClick={() => jumpToSection(plansRef.current)}>
               Plans
             </button>
-            <button type="button" onClick={showComparison}>
+            <button tabIndex={0} type="button" onClick={showComparison}>
               Compare plans
             </button>
-            <button type="button" onClick={() => jumpToSection(faqHeadingRef.current)}>
+            <button tabIndex={0} type="button" onClick={() => jumpToSection(faqHeadingRef.current)}>
               Questions
             </button>
           </nav>
@@ -462,6 +462,7 @@ export function PricingPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={enterProfile}
                     className="rounded-lg border border-edge bg-panel2 px-3 py-1.5 font-semibold text-ink hover:border-accent/50"
@@ -469,6 +470,7 @@ export function PricingPage() {
                     Manage AI keys
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={showComparison}
                     className="rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 font-semibold text-accent hover:bg-accent/25"

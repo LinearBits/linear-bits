@@ -237,7 +237,9 @@ describe('GlobalSearchDialog', () => {
   it('returns keyboard focus to the opener after typing and dismissing search', () => {
     const content = (open: boolean) => (
       <>
-        <button type="button">Open workspace navigation</button>
+        <button tabIndex={0} type="button">
+          Open workspace navigation
+        </button>
         <GlobalSearchDialog open={open} onClose={mocks.onClose} workspaceExtras={false} />
       </>
     );

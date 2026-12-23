@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { readCurrentPage, replaceAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { searchWithParams } from '@/lib/navigation/overlayRoute';
@@ -69,7 +69,7 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
     <div {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
       <WorkspacePageHeader
         containerSize="large"
-        icon={<NotebookPen className="h-4 w-4" aria-hidden />}
+        icon={<NotebookPenIcon className="h-4 w-4" aria-hidden />}
         title="My Scratch"
         subtitle={
           accountSyncReady

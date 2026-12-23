@@ -1,2 +1,32 @@
 export { RecordingTools } from './RecordingTools';
-export * from './useRecordingToolsRemote';
+export {
+  ALL_RECORDING_TOOLS,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_COLOR_NAMES,
+  RECORDING_TOOLS_COMMAND_EVENT,
+  STAMP_PRESETS,
+  isRecordingToolsRemoteAttached,
+  publishRecordingToolsState,
+  recordingShortcutCommand,
+  shortcutKeyFromEvent,
+  subscribeRecordingToolsRemote,
+  useRecordingToolsRemote,
+} from './useRecordingToolsRemote';
+export type {
+  RecordingArrowStyle,
+  RecordingBlurStyle,
+  RecordingBoardMode,
+  RecordingCalloutSize,
+  RecordingCalloutTheme,
+  RecordingDockPosition,
+  RecordingGridMode,
+  RecordingHighlightBlend,
+  RecordingLetterboxRatio,
+  RecordingPageFilter,
+  RecordingSafeFrame,
+  RecordingSpotlightShape,
+  RecordingStrokeStyle,
+  RecordingTool,
+  RecordingToolsCommand,
+  RecordingToolsSnapshot,
+} from './useRecordingToolsRemote';

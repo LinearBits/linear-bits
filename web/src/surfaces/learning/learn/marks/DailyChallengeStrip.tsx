@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Flame,
-  Play,
-  X,
+  CalendarDaysIcon,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FlameIcon,
+  PlayIcon,
+  XIcon,
 } from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import type { Catalog } from '@/content/catalog';
@@ -239,13 +239,14 @@ export function DailyChallengeStrip({
           )}
         >
           {daily.completedToday ? (
-            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+            <CheckCircle2Icon className="h-3 w-3" aria-hidden="true" />
           ) : (
-            <Flame className="h-3 w-3" aria-hidden="true" />
+            <FlameIcon className="h-3 w-3" aria-hidden="true" />
           )}
           Daily Challenge
         </span>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onOpenProblem(dailyItem.id)}
           className="min-w-0 truncate font-semibold text-ink transition hover:text-accent hover:underline"
@@ -266,6 +267,7 @@ export function DailyChallengeStrip({
 
       <div className="flex shrink-0 items-center gap-2">
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={() => {
@@ -278,13 +280,14 @@ export function DailyChallengeStrip({
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-2 py-1 font-mono text-xs text-ink2 transition hover:border-accent/40 hover:text-ink"
           title="Open monthly Daily Challenge calendar"
         >
-          <CalendarDays className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <CalendarDaysIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span className="tabular-nums">
             {daily.streak > 0 ? `${daily.streak}d streak` : `${monthGrid.solvedInMonth} this mo`}
           </span>
         </button>
 
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onOpenProblem(dailyItem.id)}
           className={cn(
@@ -294,7 +297,7 @@ export function DailyChallengeStrip({
               : 'bg-accent text-accent-contrast hover:opacity-90',
           )}
         >
-          <Play className="h-3 w-3" aria-hidden="true" />
+          <PlayIcon className="h-3 w-3" aria-hidden="true" />
           {daily.completedToday ? 'Revisit' : 'Solve'}
         </button>
       </div>
@@ -321,29 +324,32 @@ export function DailyChallengeStrip({
               </div>
               <div className="flex items-center gap-1">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Previous month"
                   onClick={() => setMonthOffset((n) => n - 1)}
                   className="rounded-md p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                 >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Next month"
                   disabled={monthOffset >= 0}
                   onClick={() => setMonthOffset((n) => Math.min(0, n + 1))}
                   className="rounded-md p-1 text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-30"
                 >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Close calendar"
                   onClick={closeCalendar}
                   className="rounded-md p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <XIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -364,6 +370,7 @@ export function DailyChallengeStrip({
                 const canClick = Boolean(clickableItemId && !cell.isFuture);
                 return (
                   <button
+                    tabIndex={!canClick ? -1 : 0}
                     key={cell.dateKey}
                     type="button"
                     disabled={!canClick}
@@ -408,7 +415,7 @@ export function DailyChallengeStrip({
             <div className="mt-3 space-y-1.5 border-t border-edge pt-2.5 text-xs">
               <div className="flex items-center justify-between text-ink2">
                 <span className="inline-flex items-center gap-1">
-                  <Flame className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                  <FlameIcon className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                   Current streak
                 </span>
                 <strong className="font-mono tabular-nums text-ink">{daily.streak} days</strong>

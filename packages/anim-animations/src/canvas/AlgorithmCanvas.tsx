@@ -224,16 +224,26 @@ function CanvasViewport({
 
   return (
     <Panel position="bottom-left" className="algorithm-canvas__tools nodrag">
-      <button type="button" aria-label="Zoom in" onClick={() => void zoomIn({ duration: 150 })}>
+      <button
+        tabIndex={0}
+        type="button"
+        aria-label="Zoom in"
+        onClick={() => void zoomIn({ duration: 150 })}
+      >
         +
       </button>
-      <button type="button" aria-label="Zoom out" onClick={() => void zoomOut({ duration: 150 })}>
+      <button
+        tabIndex={0}
+        type="button"
+        aria-label="Zoom out"
+        onClick={() => void zoomOut({ duration: 150 })}
+      >
         −
       </button>
-      <button type="button" onClick={() => fit(180)}>
+      <button tabIndex={0} type="button" onClick={() => fit(180)}>
         Fit
       </button>
-      <button type="button" onClick={reset}>
+      <button tabIndex={0} type="button" onClick={reset}>
         Reset
       </button>
     </Panel>

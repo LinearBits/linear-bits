@@ -22,7 +22,7 @@ vi.mock('@/surfaces/learning/panels/problem/ProblemOverviewBody', () => ({
     overviewPaints.push({ itemId: item.id, pick: selectedPatternLessonId ?? null });
     return (
       <>
-        <button type="button" onClick={() => openPatternLesson?.('two-pointers')}>
+        <button tabIndex={0} type="button" onClick={() => openPatternLesson?.('two-pointers')}>
           {selectedPatternLessonId ?? 'none'}
         </button>
         {coach}

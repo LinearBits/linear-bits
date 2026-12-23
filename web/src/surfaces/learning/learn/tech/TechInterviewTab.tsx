@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookmarkPlus, Check, Clock, Lock } from 'lucide-react';
+import { BookmarkPlusIcon, CheckIcon, ClockIcon, LockIcon } from 'lucide-react';
 import { Button } from '@linearbits/design/ui/formControls';
 import { ToggleGroup, ToggleGroupItem } from '@linearbits/design/ui/ToggleGroup';
 import type { TechGuide } from '@linearbits/encyclopedia/guides';
@@ -33,6 +33,7 @@ function PackButton({
   const inPack = controller.studyPackItems.some((item) => item.id === id);
   return (
     <button
+      tabIndex={0}
       type="button"
       className="topic-recall__action"
       aria-pressed={inPack}
@@ -48,9 +49,9 @@ function PackButton({
       }
     >
       {inPack ? (
-        <Check className="size-4" aria-hidden />
+        <CheckIcon className="size-4" aria-hidden />
       ) : (
-        <BookmarkPlus className="size-4" aria-hidden />
+        <BookmarkPlusIcon className="size-4" aria-hidden />
       )}
     </button>
   );
@@ -117,9 +118,9 @@ export function TechInterviewTab({
             aria-expanded={drillOpen}
             onClick={() => setDrillOpen((open) => !open)}
           >
-            <Clock className="size-3.5" aria-hidden />
+            <ClockIcon className="size-3.5" aria-hidden />
             Timed drill
-            {controller.proDrillsLocked ? <Lock className="size-3" aria-label="Pro" /> : null}
+            {controller.proDrillsLocked ? <LockIcon className="size-3" aria-label="Pro" /> : null}
           </Button>
           <Button variant="primary" size="sm" onClick={onPractice}>
             Practice one by one

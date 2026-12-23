@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MessagesSquare, Trash2, Undo2 } from 'lucide-react';
+import { MessagesSquareIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -75,10 +75,17 @@ function ReasonDialog({
       }
       footer={
         <>
-          <button type="button" className={btnCls} disabled={busy} onClick={onClose}>
+          <button
+            tabIndex={busy ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={busy}
+            onClick={onClose}
+          >
             Cancel
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
             disabled={busy || trimmed.length === 0}
@@ -225,7 +232,7 @@ export function CommentSheet({
     <Sheet
       open
       onClose={onClose}
-      icon={MessagesSquare}
+      icon={MessagesSquareIcon}
       title={row ? `Comment by ${commentAuthor(row)}` : 'Comment'}
       description={row ? `${entityLabel(row.entityType)} · ${row.entityId}` : `#${id}`}
       width="w-[min(96vw,38rem)]"
@@ -233,14 +240,24 @@ export function CommentSheet({
         row && canModerate ? (
           removed ? (
             !removedBySelf ? (
-              <button type="button" className={btnCls} onClick={() => setDialog('restore')}>
-                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => setDialog('restore')}
+              >
+                <Undo2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 Restore
               </button>
             ) : null
           ) : (
-            <button type="button" className={dangerCls} onClick={() => setDialog('delete')}>
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <button
+              tabIndex={0}
+              type="button"
+              className={dangerCls}
+              onClick={() => setDialog('delete')}
+            >
+              <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
               Remove comment
             </button>
           )

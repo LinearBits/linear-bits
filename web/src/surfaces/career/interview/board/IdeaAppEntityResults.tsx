@@ -5,7 +5,13 @@
  * under the components palette's own search.
  */
 import { useEffect, useState, type DragEvent } from 'react';
-import { BookOpenText, DoorOpen, Film, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import {
+  BookOpenTextIcon,
+  DoorOpenIcon,
+  FilmIcon,
+  SlidersHorizontalIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { canOpenYouTubeStudio } from '@/lib/adminAccess';
 import type { IdeaNotePreset } from './ideaBoardDocument';
@@ -19,12 +25,12 @@ import {
 const SEARCH_DELAY_MS = 140;
 
 function hitIcon(hit: AppSearchHit): LucideIcon {
-  if (hit.ref.kind === 'problem') return BookOpenText;
-  if (hit.ref.kind === 'room') return DoorOpen;
-  if (hit.ref.kind === 'animation') return Film;
-  if (hit.ref.kind === 'simulator') return SlidersHorizontal;
-  if (hit.ref.kind === 'app') return appEntityAdapter(hit.ref.type)?.icon ?? BookOpenText;
-  return BookOpenText;
+  if (hit.ref.kind === 'problem') return BookOpenTextIcon;
+  if (hit.ref.kind === 'room') return DoorOpenIcon;
+  if (hit.ref.kind === 'animation') return FilmIcon;
+  if (hit.ref.kind === 'simulator') return SlidersHorizontalIcon;
+  if (hit.ref.kind === 'app') return appEntityAdapter(hit.ref.type)?.icon ?? BookOpenTextIcon;
+  return BookOpenTextIcon;
 }
 
 /** Debounced cross-app search; stale answers never replace a newer query's. */
@@ -122,6 +128,7 @@ export function IdeaAppEntityResults({
             onDragStart={(event) => dragPreset(event, preset, hit.title)}
           >
             <button
+              tabIndex={!canEdit ? -1 : 0}
               type="button"
               className="idea-board__drawer-item-main"
               disabled={!canEdit}

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Mail } from 'lucide-react';
+import { MailIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
@@ -169,6 +169,7 @@ export function MailPanel({ reload, onRetry }: { reload: number; onRetry: () => 
           <span className="text-[10px] uppercase tracking-[0.08em] text-ink3">7d</span>
           {MAIL_STATUSES.filter((s) => (statuses[s] ?? 0) > 0).map((s) => (
             <button
+              tabIndex={0}
               key={s}
               type="button"
               onClick={() => update({ status: status === s ? null : s })}
@@ -221,7 +222,7 @@ export function MailPanel({ reload, onRetry }: { reload: number; onRetry: () => 
       <Sheet
         open={open !== null}
         onClose={() => update({ open: null }, false)}
-        icon={Mail}
+        icon={MailIcon}
         title={open ? open.event : 'Mail'}
         {...(open ? { description: open.to } : {})}
       >

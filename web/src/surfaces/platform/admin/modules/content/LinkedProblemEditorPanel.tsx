@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Save, Trash2 } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { pullAdminContentProblem } from '@linearbits/shared/api/contentApi';
 import { cn } from '@admin/lib/cn';
@@ -61,6 +61,7 @@ export function LinkedProblemEditorPanel({ model }: { model: ContentAdminModel }
         </div>
         {canEditContent ? (
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={saving}
@@ -68,11 +69,11 @@ export function LinkedProblemEditorPanel({ model }: { model: ContentAdminModel }
           >
             {problemDetail.archived ? (
               <>
-                <ArchiveRestore className="h-3.5 w-3.5" /> Unarchive problem
+                <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Unarchive problem
               </>
             ) : (
               <>
-                <Archive className="h-3.5 w-3.5" /> Archive problem
+                <ArchiveIcon className="h-3.5 w-3.5" /> Archive problem
               </>
             )}
           </button>
@@ -233,22 +234,24 @@ export function LinkedProblemEditorPanel({ model }: { model: ContentAdminModel }
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-edge pt-2.5">
         {canEditContent ? (
           <button
+            tabIndex={0}
             type="button"
             className={primaryBtnCls}
             disabled={saving || !problemDirty || Boolean(blockingIssue)}
             onClick={() => void saveProblem()}
           >
-            <Save className="h-3.5 w-3.5" /> Save problem
+            <SaveIcon className="h-3.5 w-3.5" /> Save problem
           </button>
         ) : null}
         {canDeleteContent ? (
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             className={dangerCls}
             disabled={saving}
             onClick={() => void hardDeleteProblem()}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Delete problem
+            <Trash2Icon className="h-3.5 w-3.5" /> Delete problem
           </button>
         ) : null}
         <p className="text-[11px] text-ink3">Quiz questions below save on their own.</p>

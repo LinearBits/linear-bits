@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookmarkCheck, GraduationCap } from 'lucide-react';
+import { BookmarkIcon, BookmarkCheckIcon, GraduationCapIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import type { Frame, Player, ProblemPlugin } from '@/core';
 import { browseBreadcrumbForItem } from '@/content/browse';
@@ -201,6 +201,7 @@ const ProblemPageShell = memo(function ProblemPageShell({
           className="flex shrink-0 items-center gap-1 border-b border-edge bg-panel/85 px-3 py-1.5 backdrop-blur"
         >
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={mobileTab === 'statement'}
@@ -216,6 +217,7 @@ const ProblemPageShell = memo(function ProblemPageShell({
           </button>
           {hasBoard ? (
             <button
+              tabIndex={0}
               type="button"
               role="tab"
               aria-selected={mobileTab === 'visualize'}
@@ -232,6 +234,7 @@ const ProblemPageShell = memo(function ProblemPageShell({
           ) : null}
           {hasSource ? (
             <button
+              tabIndex={0}
               type="button"
               role="tab"
               aria-selected={mobileTab === 'code'}
@@ -351,9 +354,9 @@ export function ProblemPageHeader() {
                   size="sm"
                   icon={
                     saved ? (
-                      <BookmarkCheck className="h-3.5 w-3.5" />
+                      <BookmarkCheckIcon className="h-3.5 w-3.5" />
                     ) : (
-                      <Bookmark className="h-3.5 w-3.5" />
+                      <BookmarkIcon className="h-3.5 w-3.5" />
                     )
                   }
                   aria-pressed={saved}
@@ -379,7 +382,7 @@ export function ProblemPageHeader() {
             <Btn
               variant="ghost"
               size="sm"
-              icon={<GraduationCap className="h-3.5 w-3.5" />}
+              icon={<GraduationCapIcon className="h-3.5 w-3.5" />}
               // The phone drops the label, which left an unnamed icon button.
               aria-label="Learn"
               onClick={() => setMode('learn')}

@@ -4,7 +4,7 @@
  * `?` / `☕` cards are appended automatically by the deck resolver.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, Wand2 } from 'lucide-react';
+import { CheckIcon, Wand2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
 import { isImeComposing } from '@/lib/utils/keyboard';
@@ -62,6 +62,7 @@ export function CustomDeckEditor({
   return (
     <div ref={wrapRef} className="relative">
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         disabled={disabled}
         aria-pressed={active}
@@ -74,7 +75,7 @@ export function CustomDeckEditor({
           disabled && !active && 'opacity-55',
         )}
       >
-        <Wand2 className="h-3.5 w-3.5" />
+        <Wand2Icon className="h-3.5 w-3.5" />
         {t.poker.deckCustom}
       </button>
 
@@ -97,13 +98,14 @@ export function CustomDeckEditor({
               className="min-h-9 min-w-0 flex-1 rounded-xl border border-white/60 bg-white/85 px-2.5 font-mono text-sm font-bold text-slate-900 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-300/25 dark:border-white/10 dark:bg-white/5 dark:text-white"
             />
             <button
+              tabIndex={0}
               type="button"
               onClick={apply}
               disabled={!parseCustomFaces(text).length}
               aria-label={t.poker.customDeckApply}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-600 text-white shadow-sm transition hover:bg-cyan-500 disabled:opacity-40"
             >
-              <Check className="h-4 w-4" />
+              <CheckIcon className="h-4 w-4" />
             </button>
           </div>
           <p className="mt-1.5 text-[length:var(--fs-2xs)] font-medium leading-snug text-slate-400">

@@ -32,6 +32,7 @@ export function NotebookAnatomyDiagram({ anatomy }: NotebookAnatomyDiagramProps)
           <span className="nb-banner nb-banner--green nb-anatomy__title">{anatomy.title}</span>
           {hasNotes ? (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={quizNotes}
               data-testid="nb-anatomy-quiz-toggle"

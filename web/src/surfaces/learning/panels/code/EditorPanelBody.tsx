@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Play } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { Btn, Field, Hint, TextArea, TextInput } from '@/components/shared/formControls';
 import { Chip } from '@linearbits/design/components';
 import { nodeIconGlyph, nodeText } from '@linearbits/design/ui/typography';
@@ -130,6 +130,7 @@ export const EditorPanelBody = memo(function EditorPanelBody() {
         <div className="input-builder-tabs flex flex-wrap gap-1">
           {builders.map((b) => (
             <button
+              tabIndex={0}
               key={b}
               type="button"
               onClick={() => setBuilderKind(b)}
@@ -192,7 +193,7 @@ export const EditorPanelBody = memo(function EditorPanelBody() {
         ))}
       {hasFields && (
         <div className="input-editor-actions flex items-center gap-2">
-          <Btn variant="good" size="sm" onClick={run} icon={<Play className={nodeIconGlyph} />}>
+          <Btn variant="good" size="sm" onClick={run} icon={<PlayIcon className={nodeIconGlyph} />}>
             Run
           </Btn>
           {customInput != null && (

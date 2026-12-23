@@ -74,6 +74,7 @@ export function ActivationBanner() {
         <span className="font-semibold">Sent — check your inbox.</span>
       ) : (
         <button
+          tabIndex={sending ? -1 : 0}
           type="button"
           disabled={sending}
           onClick={() => void resend()}

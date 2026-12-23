@@ -53,7 +53,7 @@ import {
   summarizeTrack,
   topicsByTrack,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
-import { Compass } from 'lucide-react';
+import { CompassIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { CourseAtlas } from './CourseAtlas';
 
@@ -464,6 +464,7 @@ export function LearnMapPage() {
           </p>
           {retryCourse ? (
             <button
+              tabIndex={0}
               type="button"
               className="text-sm font-semibold text-accent underline"
               onClick={() => void refresh()}
@@ -501,7 +502,7 @@ export function LearnMapPage() {
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
         <WorkspacePageHeader
           containerSize="full"
-          icon={<Compass className="h-4 w-4" aria-hidden />}
+          icon={<CompassIcon className="h-4 w-4" aria-hidden />}
           title="Courses"
           subtitle={atlasSubtitle}
         />

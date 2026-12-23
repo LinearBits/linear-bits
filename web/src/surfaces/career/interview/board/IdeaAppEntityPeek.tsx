@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { SquareArrowOutUpRight, X } from 'lucide-react';
+import { SquareArrowOutUpRightIcon, XIcon } from 'lucide-react';
 import { useAppEntityAccess } from './appEntities/appEntityAccess';
 import { appEntityAdapter } from './appEntities/appEntityRegistry';
 import { useAppEntity } from './appEntities/appEntityStore';
@@ -90,13 +90,14 @@ function PeekSheet({ target }: { target: PeekTarget }) {
           <Icon size={14} aria-hidden /> {adapter.label}
         </span>
         <button
+          tabIndex={0}
           ref={closeRef}
           type="button"
           className="idea-app-peek__close"
           aria-label="Close preview"
           onClick={closeAppEntityPeek}
         >
-          <X size={15} aria-hidden />
+          <XIcon size={15} aria-hidden />
         </button>
       </header>
       {state.status === 'loading' ? <p role="status">Loading…</p> : null}
@@ -128,7 +129,7 @@ function PeekSheet({ target }: { target: PeekTarget }) {
       ) : null}
       {href ? (
         <a className="idea-app-peek__open" href={href} target="_blank" rel="noopener noreferrer">
-          <SquareArrowOutUpRight size={14} aria-hidden />
+          <SquareArrowOutUpRightIcon size={14} aria-hidden />
           {access.reason ? 'Open in the app to unlock' : `Open ${adapter.label.toLowerCase()}`}
         </a>
       ) : null}

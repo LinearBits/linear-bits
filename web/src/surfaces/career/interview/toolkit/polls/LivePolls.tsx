@@ -1,6 +1,16 @@
 /** Live polls — composer for the facilitator, big tappable options for everyone, live bars. */
 import { useId, useMemo, useState } from 'react';
-import { BarChart3, Check, ClipboardCopy, Lock, Plus, Trash2, Unlock, Vote, X } from 'lucide-react';
+import {
+  BarChart3Icon,
+  CheckIcon,
+  ClipboardCopyIcon,
+  LockIcon,
+  PlusIcon,
+  Trash2Icon,
+  UnlockIcon,
+  VoteIcon,
+  XIcon,
+} from 'lucide-react';
 import { isStringArray, newId } from '../shared';
 import { forgetEcho, recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import { useToolkitTool } from '../toolkitStore';
@@ -79,6 +89,7 @@ function PollComposer({
       <div className="tk-pills" role="radiogroup" aria-label="Poll template">
         {POLL_TEMPLATES.map((template) => (
           <button
+            tabIndex={0}
             key={template.kind}
             type="button"
             role="radio"
@@ -132,7 +143,7 @@ function PollComposer({
                 disabled={options.length <= 2}
                 onClick={() => setOptions((current) => current.filter((_, i) => i !== index))}
               >
-                <X size={13} />
+                <XIcon size={13} />
               </Btn>
             </div>
           ))}
@@ -142,7 +153,7 @@ function PollComposer({
             disabled={options.length >= 10}
             onClick={() => setOptions((current) => [...current, ''])}
           >
-            <Plus size={13} /> Add option
+            <PlusIcon size={13} /> Add option
           </Btn>
         </div>
       </div>
@@ -166,7 +177,7 @@ function PollComposer({
           </label>
         </span>
         <Btn variant="primary" disabled={!valid} onClick={submit}>
-          <Vote size={14} /> Launch poll
+          <VoteIcon size={14} /> Launch poll
         </Btn>
       </div>
     </div>
@@ -231,7 +242,11 @@ function PollCard({
       <div className="tk-card-head">
         <div className="tk-stack" style={{ gap: 2 }}>
           <span className="tk-row" style={{ gap: 6 }}>
-            {open ? <span className="tk-live-dot" aria-hidden /> : <Lock size={12} aria-hidden />}
+            {open ? (
+              <span className="tk-live-dot" aria-hidden />
+            ) : (
+              <LockIcon size={12} aria-hidden />
+            )}
             <span className="tk-label">
               {open ? 'Open' : 'Closed'} · {voterCount} of {totalPeople} voted
               {poll.anonymous ? ' · anonymous' : ''}
@@ -250,11 +265,11 @@ function PollCard({
             <>
               {open ? (
                 <Btn size="sm" onClick={onClose}>
-                  <Lock size={13} /> Close
+                  <LockIcon size={13} /> Close
                 </Btn>
               ) : poll.carried ? null : (
                 <Btn size="sm" onClick={onReopen}>
-                  <Unlock size={13} /> Reopen
+                  <UnlockIcon size={13} /> Reopen
                 </Btn>
               )}
               <ConfirmBtn
@@ -263,7 +278,7 @@ function PollCard({
                 confirmLabel="Remove?"
                 onConfirm={onRemove}
               >
-                <Trash2 size={13} />
+                <Trash2Icon size={13} />
               </ConfirmBtn>
             </>
           ) : null}
@@ -278,6 +293,7 @@ function PollCard({
           const chosen = mine.includes(row.option.id);
           return (
             <button
+              tabIndex={!open ? -1 : 0}
               key={row.option.id}
               type="button"
               role={poll.multi ? 'checkbox' : 'radio'}
@@ -289,7 +305,7 @@ function PollCard({
               <span className="tk-poll-option__top">
                 <span className="tk-poll-option__label">
                   {chosen ? (
-                    <Check
+                    <CheckIcon
                       size={14}
                       aria-hidden
                       style={{ verticalAlign: '-2px', marginRight: 4 }}
@@ -347,7 +363,7 @@ export function LivePolls() {
   return (
     <div className="tk-tool" role="region" aria-label="Live polls">
       <ToolHeader
-        icon={BarChart3}
+        icon={BarChart3Icon}
         badge="Live polls"
         title="Quick decisions, live results"
         blurb="Yes/no checks, fist-of-five confidence, hire calls or anything custom. Everyone taps, results fold in real time."
@@ -356,7 +372,7 @@ export function LivePolls() {
           state.polls.length === 0 ? undefined : (
             <>
               <Btn onClick={() => void exportAll()}>
-                {copied ? <Check size={14} /> : <ClipboardCopy size={14} />}{' '}
+                {copied ? <CheckIcon size={14} /> : <ClipboardCopyIcon size={14} />}{' '}
                 {copied ? 'Copied' : 'Copy results'}
               </Btn>
               {room.isHost ? (
@@ -364,7 +380,7 @@ export function LivePolls() {
                   confirmLabel="Clear every poll?"
                   onConfirm={() => dispatch({ type: 'clearAll' })}
                 >
-                  <Trash2 size={14} /> Clear all
+                  <Trash2Icon size={14} /> Clear all
                 </ConfirmBtn>
               ) : null}
             </>
@@ -402,6 +418,7 @@ export function LivePolls() {
                   const { leader, voterCount } = tallyPoll(poll);
                   return (
                     <button
+                      tabIndex={!room.isHost ? -1 : 0}
                       key={poll.id}
                       type="button"
                       className="tk-poll-history__item"
@@ -413,7 +430,7 @@ export function LivePolls() {
                       {poll.status === 'open' ? (
                         <span className="tk-live-dot" aria-hidden />
                       ) : (
-                        <Lock size={12} aria-hidden />
+                        <LockIcon size={12} aria-hidden />
                       )}
                       <span className="tk-poll-history__question">{poll.question}</span>
                       <span className="tk-poll-option__count">

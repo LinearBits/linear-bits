@@ -84,10 +84,10 @@ vi.mock('@/surfaces/learning/panels/visualize/VizPanelBody', async () => {
     const canvas = useCanvasStatic();
     return (
       <div data-testid="viz">
-        <button type="button" onClick={() => canvas.setInputId('big')}>
+        <button tabIndex={0} type="button" onClick={() => canvas.setInputId('big')}>
           viz pick big
         </button>
-        <button type="button" onClick={() => canvas.setCustomInput([5, 6, 7, 8])}>
+        <button tabIndex={0} type="button" onClick={() => canvas.setCustomInput([5, 6, 7, 8])}>
           viz custom
         </button>
       </div>
@@ -97,7 +97,7 @@ vi.mock('@/surfaces/learning/panels/visualize/VizPanelBody', async () => {
 });
 vi.mock('@/surfaces/learning/panels/problem/AnimationTransport', () => ({
   AnimationTransport: ({ player }: { player: { next: () => void } }) => (
-    <button type="button" onClick={player.next}>
+    <button tabIndex={0} type="button" onClick={player.next}>
       next
     </button>
   ),

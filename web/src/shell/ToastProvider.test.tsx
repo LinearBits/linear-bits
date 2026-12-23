@@ -9,14 +9,30 @@ function ConsumerComponent() {
   const toast = useToast();
   return (
     <div>
-      <button onClick={() => toast.push('Default info notification')}>Push Info</button>
-      <button onClick={() => toast.push('Success update', 'success')}>Push Success</button>
-      <button onClick={() => toast.push('Warning notice', 'warn')}>Push Warn</button>
-      <button onClick={() => toast.push('Failure error', 'bad')}>Push Error</button>
-      <button onClick={() => toast.push('First')}>Push 1</button>
-      <button onClick={() => toast.push('Second')}>Push 2</button>
-      <button onClick={() => toast.push('Third')}>Push 3</button>
-      <button onClick={() => toast.push('Fourth')}>Push 4</button>
+      <button tabIndex={0} onClick={() => toast.push('Default info notification')}>
+        Push Info
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Success update', 'success')}>
+        Push Success
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Warning notice', 'warn')}>
+        Push Warn
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Failure error', 'bad')}>
+        Push Error
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('First')}>
+        Push 1
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Second')}>
+        Push 2
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Third')}>
+        Push 3
+      </button>
+      <button tabIndex={0} onClick={() => toast.push('Fourth')}>
+        Push 4
+      </button>
     </div>
   );
 }
@@ -239,6 +255,7 @@ describe('ToastProvider', () => {
       const toast = useToast();
       return (
         <button
+          tabIndex={0}
           onClick={() =>
             toast.push('Item deleted', 'info', {
               label: 'Undo',

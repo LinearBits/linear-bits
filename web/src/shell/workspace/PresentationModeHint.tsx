@@ -6,6 +6,7 @@ export function PresentationModeHint() {
   const [dimmed, setDimmed] = useState(false);
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => setDimmed((d) => !d)}
       title="Click to dim hint"

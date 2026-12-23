@@ -143,6 +143,7 @@ function NodeBodyPlaceholder({
       <div className="idea-node__lazy" role="alert">
         <p className="idea-node__lazy-text">This card could not load.</p>
         <button
+          tabIndex={0}
           type="button"
           className="idea-node__lazy-retry nodrag"
           onClick={(event) => {

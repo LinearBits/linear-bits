@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  RefreshCw,
-  Rocket,
-  Settings2,
-  TicketPercent,
-  Trophy,
-  UserPlus,
+  LayoutDashboardIcon,
+  RefreshCwIcon,
+  RocketIcon,
+  Settings2Icon,
+  TicketPercentIcon,
+  TrophyIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
@@ -36,7 +36,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
   {
     id: 'overview',
     label: 'Overview',
-    icon: LayoutDashboard,
+    icon: LayoutDashboardIcon,
     info: {
       summary:
         'How promo codes and referrals are doing at a glance: live codes, promo trial conversion, and the referral funnel from link visit to paying customer.',
@@ -51,7 +51,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
   {
     id: 'promo',
     label: 'Promo codes',
-    icon: TicketPercent,
+    icon: TicketPercentIcon,
     info: {
       summary:
         'Codes that turn a plan Checkout into a free trial with the card collected up front — "first month free", not a discount coupon.',
@@ -66,7 +66,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
   {
     id: 'referrals',
     label: 'Referrals',
-    icon: UserPlus,
+    icon: UserPlusIcon,
     info: {
       summary:
         'Every friend who claimed a member’s referral code, who referred them, and whether the referrer has been rewarded.',
@@ -81,7 +81,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
   {
     id: 'referrers',
     label: 'Referrers',
-    icon: Trophy,
+    icon: TrophyIcon,
     info: {
       summary:
         'The 20 members who invited the most friends in the period, with their link visits, rewards and friends who now pay.',
@@ -95,7 +95,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
   {
     id: 'settings',
     label: 'Program settings',
-    icon: Settings2,
+    icon: Settings2Icon,
     info: {
       summary:
         'The rules of "give a week, get a week": what each side earns, how many rewards a referrer can collect, milestone bonuses and the share message.',
@@ -185,7 +185,7 @@ export function GrowthWorkbench() {
       data-admin-workbench="growth"
     >
       <ModuleHeader
-        icon={Rocket}
+        icon={RocketIcon}
         title="Growth"
         subtitle="Promo codes and the referral program"
         accent="#fb923c"
@@ -199,8 +199,8 @@ export function GrowthWorkbench() {
           />
         }
         actions={
-          <button type="button" className={btnCls} onClick={refresh}>
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <button tabIndex={0} type="button" className={btnCls} onClick={refresh}>
+            <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Refresh
           </button>
         }

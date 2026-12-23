@@ -1,14 +1,14 @@
 import { useId } from 'react';
 import {
-  BookMarked,
-  FlaskConical,
-  KeyRound,
-  Lightbulb,
-  ListChecks,
-  NotebookPen,
-  Plus,
-  ShieldAlert,
-  X,
+  BookMarkedIcon,
+  FlaskConicalIcon,
+  KeyRoundIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  NotebookPenIcon,
+  PlusIcon,
+  ShieldAlertIcon,
+  XIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { type BlockComponentProps, EditableContent, sanitizeInlineHtml } from '@/hooks/blockEditor';
@@ -25,32 +25,32 @@ const TONE_META: Readonly<
   Record<ArticleCalloutTone, { icon: LucideIcon; label: string; cls: string }>
 > = {
   key: {
-    icon: KeyRound,
+    icon: KeyRoundIcon,
     label: 'Key',
     cls: 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-600/50 dark:bg-emerald-950/30',
   },
   summary: {
-    icon: ListChecks,
+    icon: ListChecksIcon,
     label: 'Summary',
     cls: 'border-teal-300 bg-teal-50/70 dark:border-teal-600/50 dark:bg-teal-950/30',
   },
   try: {
-    icon: Lightbulb,
+    icon: LightbulbIcon,
     label: 'Try',
     cls: 'border-amber-300 bg-amber-50/70 dark:border-amber-600/50 dark:bg-amber-950/30',
   },
   myth: {
-    icon: ShieldAlert,
+    icon: ShieldAlertIcon,
     label: 'Myth',
     cls: 'border-orange-300 bg-orange-50/70 dark:border-orange-600/50 dark:bg-orange-950/30',
   },
   evidence: {
-    icon: FlaskConical,
+    icon: FlaskConicalIcon,
     label: 'Evidence',
     cls: 'border-sky-300 bg-sky-50/70 dark:border-sky-600/50 dark:bg-sky-950/30',
   },
   note: {
-    icon: NotebookPen,
+    icon: NotebookPenIcon,
     label: 'Note',
     cls: 'border-edge2 bg-panel2',
   },
@@ -121,21 +121,23 @@ function ItemsEditor({
             }}
           />
           <button
+            tabIndex={0}
             type="button"
             className="mt-1 rounded p-1 text-ink3 opacity-0 hover:bg-badbg hover:text-bad group-hover/item:opacity-100 focus:opacity-100"
             aria-label={`Remove ${itemLabel} ${index + 1}`}
             onClick={() => onChange(items.filter((_, i) => i !== index))}
           >
-            <X size={13} aria-hidden="true" />
+            <XIcon size={13} aria-hidden="true" />
           </button>
         </div>
       ))}
       <button
+        tabIndex={0}
         type="button"
         className="ms-7 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold text-ink3 hover:bg-panelup hover:text-ink"
         onClick={() => onChange([...items, ''])}
       >
-        <Plus size={13} aria-hidden="true" /> {addLabel}
+        <PlusIcon size={13} aria-hidden="true" /> {addLabel}
       </button>
     </div>
   );
@@ -162,6 +164,7 @@ export function CalloutBlock({ block, onUpdate }: BlockComponentProps) {
         <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Callout tone">
           {CALLOUT_TONES.map((option) => (
             <button
+              tabIndex={0}
               key={option}
               type="button"
               aria-pressed={option === tone}
@@ -231,7 +234,7 @@ export function SourcesBlock({ block, onUpdate }: BlockComponentProps) {
       data-article-block="sources"
     >
       <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink2">
-        <BookMarked size={14} aria-hidden="true" /> Sources · {items.length}
+        <BookMarkedIcon size={14} aria-hidden="true" /> Sources · {items.length}
       </span>
       <p className="mt-1 text-[12px] text-ink3">
         One citation per line. Type <code>[title](https://…)</code> to link the primary paper.

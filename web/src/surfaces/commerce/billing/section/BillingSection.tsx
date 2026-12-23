@@ -3,7 +3,13 @@ import {
   takeOfferCheckoutSnapshot,
 } from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, CreditCard, Loader2, XCircle } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  CalendarClockIcon,
+  CreditCardIcon,
+  Loader2Icon,
+  XCircleIcon,
+} from 'lucide-react';
 import { BillingReturnMessage } from './BillingReturnMessage';
 import { cn } from '@/lib/utils/cn';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -466,16 +472,17 @@ export function BillingSection({
           role="status"
           className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-ink2"
         >
-          <CalendarClock className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <CalendarClockIcon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1">{trialNotice}</span>
           {showManage ? (
             <button
+              tabIndex={portalBusy ? -1 : 0}
               type="button"
               onClick={() => void manage()}
               disabled={portalBusy}
               className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-md border border-accent/50 bg-accent/5 px-3 py-1.5 text-sm font-semibold transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50 touch-manipulation"
             >
-              {portalBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {portalBusy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : null}
               {scheduledCancel ? 'Resume or manage' : 'Manage or cancel'}
             </button>
           ) : null}
@@ -486,16 +493,17 @@ export function BillingSection({
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+          <AlertTriangleIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden />
           <span className="min-w-0 flex-1">{billingProblem}</span>
           {showManage ? (
             <button
+              tabIndex={portalBusy ? -1 : 0}
               type="button"
               onClick={() => void manage()}
               disabled={portalBusy}
               className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-md border border-warn/50 bg-warn/5 px-3 py-1.5 text-sm font-semibold transition hover:bg-warn/15 active:scale-[0.98] disabled:opacity-50 touch-manipulation"
             >
-              {portalBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {portalBusy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : null}
               {refund ? 'Manage billing' : 'Update payment method'}
             </button>
           ) : null}
@@ -560,32 +568,35 @@ export function BillingSection({
           <div className="flex flex-wrap items-center gap-2">
             {showManage ? (
               <button
+                tabIndex={portalBusy || !checkoutEnabled ? -1 : 0}
                 type="button"
                 onClick={() => void manage()}
                 disabled={portalBusy || !checkoutEnabled}
                 className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
               >
                 {portalBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2Icon className="h-4 w-4 animate-spin" />
                 ) : (
-                  <CreditCard className="h-4 w-4" />
+                  <CreditCardIcon className="h-4 w-4" />
                 )}
                 {scheduledCancel ? 'Resume or manage' : 'Manage billing'}
               </button>
             ) : null}
             {showManage && cancelOffered(billingStatus) && !scheduledCancel ? (
               <button
+                tabIndex={portalBusy || !checkoutEnabled ? -1 : 0}
                 type="button"
                 onClick={() => setCancelOpenFor(accountSession)}
                 disabled={portalBusy || !checkoutEnabled}
                 className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-lighter transition hover:border-border-warning hover:bg-surface-200 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
               >
-                <XCircle className="h-4 w-4" />
+                <XCircleIcon className="h-4 w-4" />
                 Cancel plan
               </button>
             ) : null}
             {onOpenUsage ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onOpenUsage}
                 className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] touch-manipulation"
@@ -595,6 +606,7 @@ export function BillingSection({
             ) : null}
             {onOpenStore ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onOpenStore}
                 className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] touch-manipulation"

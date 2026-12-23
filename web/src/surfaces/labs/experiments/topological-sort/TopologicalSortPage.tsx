@@ -8,7 +8,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from '@xyflow/react';
-import { Focus, Network } from 'lucide-react';
+import { FocusIcon, NetworkIcon } from 'lucide-react';
 import { useWindowMetrics } from '../useWindowMetrics';
 import { useStepPlayer } from '@/lib/canvas/useStepPlayer';
 import { ExperimentsChromeStrip } from '../ExperimentsChromeStrip';
@@ -234,7 +234,7 @@ function TopologicalSortFlow({ onBack }: TopologicalSortFlowProps) {
             ).map(([id, label]) => ({ id, label, onClick: () => focusPanel(id) }))}
             trailing={
               <span>
-                <Network size={11} /> Kahn · O(V+E)
+                <NetworkIcon size={11} /> Kahn · O(V+E)
               </span>
             }
           />
@@ -249,7 +249,7 @@ function TopologicalSortFlow({ onBack }: TopologicalSortFlowProps) {
                 ['order', 'Order'],
               ] as const
             ).map(([id, label], index) => (
-              <button key={id} type="button" onClick={() => focusPanel(id)}>
+              <button tabIndex={0} key={id} type="button" onClick={() => focusPanel(id)}>
                 <span>{String(index + 1).padStart(2, '0')}</span> {label}
               </button>
             ))}
@@ -272,7 +272,7 @@ function TopologicalSortFlow({ onBack }: TopologicalSortFlowProps) {
         </Panel>
         <Panel position="bottom-left" className="nodrag topological-sort-page__hint">
           <span className="experiments-chrome-caption">
-            <Focus size={12} /> ← → step · Space plays · scroll or drag to explore
+            <FocusIcon size={12} /> ← → step · Space plays · scroll or drag to explore
           </span>
         </Panel>
         <Controls position="bottom-right" showInteractive={false} />

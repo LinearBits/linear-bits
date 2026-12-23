@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, Loader2 } from 'lucide-react';
+import { BriefcaseBusinessIcon, CheckCircle2Icon, Loader2Icon } from 'lucide-react';
 import {
   listActiveJobApplicationsForDebrief,
   saveInterviewDebriefToApplication,
@@ -104,12 +104,13 @@ export function SaveDebriefToJobDialog({
     <ConsoleDialog
       open={open}
       onClose={onClose}
-      icon={BriefcaseBusiness}
+      icon={BriefcaseBusinessIcon}
       title="Save debrief to Job Tracker"
       description="Attach this interview debrief, rubric notes, and follow-up checklist to an active application."
       footer={
         <div className="flex items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             className={cn(
@@ -121,6 +122,7 @@ export function SaveDebriefToJobDialog({
           </button>
           {!savedAppLabel ? (
             <button
+              tabIndex={saving || !applicationId || loading ? -1 : 0}
               type="button"
               disabled={saving || !applicationId || loading}
               onClick={() => void handleSave()}
@@ -129,7 +131,7 @@ export function SaveDebriefToJobDialog({
                 chromeText.xs,
               )}
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+              {saving ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
               Save debrief
             </button>
           ) : null}
@@ -139,7 +141,7 @@ export function SaveDebriefToJobDialog({
       <div className="flex flex-col gap-3">
         {loading ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden />
             Loading your tracked job applications…
           </p>
         ) : savedAppLabel ? (
@@ -147,7 +149,7 @@ export function SaveDebriefToJobDialog({
             role="status"
             className="flex items-center gap-2 rounded-theme bg-good/10 p-3 text-xs font-medium text-good"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+            <CheckCircle2Icon className="h-4 w-4 shrink-0" aria-hidden />
             Saved interview debrief &amp; prep checklist to {savedAppLabel}.
           </p>
         ) : apps.length === 0 ? (

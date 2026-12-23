@@ -1,5 +1,5 @@
 import { useId, useEffect, type ReactNode } from 'react';
-import { Crown, LogIn, Sparkles } from 'lucide-react';
+import { CrownIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { track } from '@/lib/analytics/track';
 import { chromeText } from '@/shell/chromeUi';
@@ -142,7 +142,7 @@ export function ProductPlanGate({
           {showPlan ? (
             <>
               <div className="product-auth-gate__icon">
-                <Crown className="h-6 w-6" strokeWidth={1.5} />
+                <CrownIcon className="h-6 w-6" strokeWidth={1.5} />
               </div>
               <span className="product-auth-gate__eyebrow">{planName} plan</span>
             </>
@@ -158,6 +158,7 @@ export function ProductPlanGate({
           {children}
           {planStillUnread ? null : showPlan ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 // A guest is asked for the free account, never the plan: the
@@ -182,7 +183,7 @@ export function ProductPlanGate({
               }}
               className="product-auth-gate__cta"
             >
-              {!signedIn ? <LogIn className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+              {!signedIn ? <LogInIcon className="h-4 w-4" /> : <SparklesIcon className="h-4 w-4" />}
               {!signedIn ? 'Sign in free' : `Unlock with ${planName}`}
             </button>
           ) : null}
@@ -203,7 +204,7 @@ export function ProductPlanGate({
               ) : (
                 <AuthGatePreview
                   eyebrow={planName}
-                  eyebrowIcon={<Crown className="h-4 w-4" />}
+                  eyebrowIcon={<CrownIcon className="h-4 w-4" />}
                   progressWidth="78%"
                   rows={[
                     {

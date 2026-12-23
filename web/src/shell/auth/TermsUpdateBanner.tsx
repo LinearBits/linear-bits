@@ -71,6 +71,7 @@ export function TermsUpdateBanner() {
         Read the terms
       </a>
       <button
+        tabIndex={saving ? -1 : 0}
         type="button"
         disabled={saving}
         onClick={() => void accept()}

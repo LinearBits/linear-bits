@@ -79,7 +79,9 @@ function ProbeGame() {
   useReclaimFocus(moves, phase === 'pick', round);
   return phase === 'pick' ? (
     <div ref={moves}>
-      <button type="button">Move</button>
+      <button tabIndex={0} type="button">
+        Move
+      </button>
     </div>
   ) : (
     <p>Revealing</p>

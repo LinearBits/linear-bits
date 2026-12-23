@@ -1,16 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
-  Check,
-  Lock,
-  MessageSquare,
-  RotateCcw,
-  Send,
-  Sparkles,
-  StickyNote,
-  Trash2,
-  Unlock,
-  X,
+  ActivityIcon,
+  CheckIcon,
+  LockIcon,
+  MessageSquareIcon,
+  RotateCcwIcon,
+  SendIcon,
+  SparklesIcon,
+  StickyNoteIcon,
+  Trash2Icon,
+  UnlockIcon,
+  XIcon,
 } from 'lucide-react';
 import {
   SYSTEM_NODE_STATUS_IDS,
@@ -213,6 +213,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
         </div>
         {!readOnly ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__node-note-close"
             data-testid="sys-node-lock-toggle"
@@ -221,17 +222,18 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
             aria-pressed={Boolean(element.locked)}
             title={element.locked ? 'Unlock node position' : 'Lock node position'}
           >
-            {element.locked ? <Lock size={12} /> : <Unlock size={12} />}
+            {element.locked ? <LockIcon size={12} /> : <UnlockIcon size={12} />}
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__node-note-close"
           onClick={onClose}
           aria-label="Close node notes"
           title="Close (Esc)"
         >
-          <X size={13} />
+          <XIcon size={13} />
         </button>
       </div>
 
@@ -241,6 +243,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
           const active = currentTag === tag.id;
           return (
             <button
+              tabIndex={readOnly ? -1 : 0}
               key={tag.id}
               type="button"
               className={`idea-sketch__node-tag-pill${active ? ' is-active' : ''}`}
@@ -275,7 +278,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
         <div className="idea-sketch__node-note-section">
           <div className="idea-sketch__node-note-section-head">
             <span className="idea-sketch__node-note-section-label">
-              <Activity size={11} /> Telemetry & Capacity
+              <ActivityIcon size={11} /> Telemetry & Capacity
             </span>
             <div
               className="idea-sketch__node-note-tags"
@@ -286,6 +289,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
                 const isStatusActive = (element.status ?? 'healthy') === statusId;
                 return (
                   <button
+                    tabIndex={readOnly ? -1 : 0}
                     key={statusId}
                     type="button"
                     className={`idea-sketch__node-tag-pill${isStatusActive ? ' is-active' : ''}`}
@@ -389,10 +393,11 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
       <div className="idea-sketch__node-note-section">
         <div className="idea-sketch__node-note-section-head">
           <span className="idea-sketch__node-note-section-label">
-            <StickyNote size={11} /> Architecture Note
+            <StickyNoteIcon size={11} /> Architecture Note
           </span>
           {!readOnly && element.note ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-sketch__node-note-clear"
               onClick={() => onUpdate(element.id, { note: '' })}
@@ -426,7 +431,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
       <div className="idea-sketch__node-note-section">
         <div className="idea-sketch__node-note-section-head">
           <span className="idea-sketch__node-note-section-label">
-            <MessageSquare size={11} /> Node Thread
+            <MessageSquareIcon size={11} /> Node Thread
             {comments.length > 0 ? (
               <span className="idea-sketch__node-note-count">
                 {openCount} open / {comments.length}
@@ -458,23 +463,25 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
                   {!readOnly ? (
                     <div className="idea-sketch__node-comment-actions">
                       <button
+                        tabIndex={0}
                         type="button"
                         className="idea-sketch__node-comment-act"
                         onClick={() => handleToggleResolve(comment.id)}
                         aria-label={comment.resolved ? 'Reopen comment' : 'Resolve comment'}
                         title={comment.resolved ? 'Reopen' : 'Resolve'}
                       >
-                        {comment.resolved ? <RotateCcw size={11} /> : <Check size={11} />}
+                        {comment.resolved ? <RotateCcwIcon size={11} /> : <CheckIcon size={11} />}
                       </button>
                       {ownsComment(comment) ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="idea-sketch__node-comment-act idea-sketch__node-comment-act--danger"
                           onClick={() => handleDeleteComment(comment.id)}
                           aria-label="Delete comment"
                           title="Delete comment"
                         >
-                          <Trash2 size={11} />
+                          <Trash2Icon size={11} />
                         </button>
                       ) : null}
                     </div>
@@ -513,6 +520,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
               }}
             />
             <button
+              tabIndex={0}
               type="submit"
               className="idea-sketch__node-comment-send"
               aria-label="Post node comment"
@@ -520,7 +528,7 @@ export const SystemNodeNotePopover: React.FC<SystemNodeNotePopoverProps> = ({
               disabled={!commentDraft.trim()}
               title="Post comment"
             >
-              <Send size={12} />
+              <SendIcon size={12} />
             </button>
           </form>
         ) : null}
@@ -611,15 +619,16 @@ export const SystemNotesOverviewPopover: React.FC<SystemNotesOverviewPopoverProp
     >
       <div className="idea-sketch__notes-overview-head">
         <span className="idea-sketch__notes-overview-title">
-          <Sparkles size={12} /> Node Notes ({annotated.length})
+          <SparklesIcon size={12} /> Node Notes ({annotated.length})
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__node-note-close"
           onClick={onClose}
           aria-label="Close all node notes"
         >
-          <X size={12} />
+          <XIcon size={12} />
         </button>
       </div>
       {annotated.length === 0 ? (
@@ -636,6 +645,7 @@ export const SystemNotesOverviewPopover: React.FC<SystemNotesOverviewPopoverProp
             const openCount = openSystemNodeCommentCount(el);
             return (
               <button
+                tabIndex={0}
                 key={el.id}
                 type="button"
                 className="idea-sketch__notes-overview-item"

@@ -145,6 +145,7 @@ describe('BannerStack dismissal', () => {
       return (
         <>
           <button
+            tabIndex={0}
             type="button"
             onClick={() =>
               addBanner({
@@ -156,7 +157,7 @@ describe('BannerStack dismissal', () => {
           >
             add
           </button>
-          <button type="button" onClick={() => dismissBanner('n1')}>
+          <button tabIndex={0} type="button" onClick={() => dismissBanner('n1')}>
             dismiss
           </button>
         </>

@@ -16,13 +16,13 @@ function Probe() {
     <div>
       <span data-testid="mode">{mode}</span>
       <span data-testid="solved">{solved ? 'yes' : 'no'}</span>
-      <button type="button" onClick={markSolved}>
+      <button tabIndex={0} type="button" onClick={markSolved}>
         solve
       </button>
-      <button type="button" onClick={() => setMode('blanks')}>
+      <button tabIndex={0} type="button" onClick={() => setMode('blanks')}>
         blanks
       </button>
-      <button type="button" onClick={() => setMode('blocks')}>
+      <button tabIndex={0} type="button" onClick={() => setMode('blocks')}>
         blocks
       </button>
     </div>

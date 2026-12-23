@@ -10,35 +10,35 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlignLeft,
-  ArrowDownWideNarrow,
-  CheckCheck,
-  ChevronDown,
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  ClipboardCopy,
-  ClipboardList,
-  Clock,
-  Columns3,
-  Copy,
-  FoldVertical,
-  Layers,
-  LayoutGrid,
-  ListChecks,
-  Pencil,
-  Play,
-  Plus,
-  Presentation,
-  RotateCcw,
-  Scan,
-  SquareDashedMousePointer,
-  Tag,
-  ThumbsUp,
-  Timer,
-  Trash2,
-  UnfoldVertical,
-  Vote,
+  AlignLeftIcon,
+  ArrowDownWideNarrowIcon,
+  CheckCheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  ClipboardCopyIcon,
+  ClipboardListIcon,
+  ClockIcon,
+  Columns3Icon,
+  CopyIcon,
+  FoldVerticalIcon,
+  LayersIcon,
+  LayoutGridIcon,
+  ListChecksIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  PresentationIcon,
+  RotateCcwIcon,
+  ScanIcon,
+  SquareDashedMousePointerIcon,
+  TagIcon,
+  ThumbsUpIcon,
+  TimerIcon,
+  Trash2Icon,
+  UnfoldVerticalIcon,
+  VoteIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { IdeaLayerBadge } from './IdeaLayerBadge';
@@ -289,7 +289,7 @@ function sectionActions({
         {
           id: 'run',
           label: 'Run section',
-          icon: Play,
+          icon: PlayIcon,
           group: 'session',
           primary: true,
           disabled: !canEdit || empty,
@@ -303,14 +303,14 @@ function sectionActions({
     {
       id: 'present',
       label: 'Present from here',
-      icon: Presentation,
+      icon: PresentationIcon,
       group: 'share',
       run: () => requestBoardPresentation(`section:${section.id}`),
     },
     {
       id: 'rename',
       label: 'Rename',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       shortcut: 'F2',
       disabled: !canEdit,
@@ -319,7 +319,7 @@ function sectionActions({
     {
       id: 'tag',
       label: 'Edit phase tag',
-      icon: Tag,
+      icon: TagIcon,
       group: 'edit',
       disabled: !canEdit,
       run: editTag,
@@ -327,7 +327,7 @@ function sectionActions({
     {
       id: 'describe',
       label: 'Edit description',
-      icon: AlignLeft,
+      icon: AlignLeftIcon,
       group: 'edit',
       disabled: !canEdit || section.collapsed,
       run: editDescription,
@@ -335,7 +335,7 @@ function sectionActions({
     {
       id: 'stack',
       label: section.stacked ? 'Spread cards' : 'Stack cards',
-      icon: section.stacked ? LayoutGrid : Layers,
+      icon: section.stacked ? LayoutGridIcon : LayersIcon,
       group: 'edit',
       disabled: !canEdit || section.collapsed || (!section.stacked && members.length < 2),
       run: () => {
@@ -346,7 +346,7 @@ function sectionActions({
     {
       id: 'fold',
       label: section.collapsed ? 'Unfold section' : 'Fold section',
-      icon: section.collapsed ? UnfoldVertical : FoldVertical,
+      icon: section.collapsed ? UnfoldVerticalIcon : FoldVerticalIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => {
@@ -357,7 +357,7 @@ function sectionActions({
     {
       id: 'focus',
       label: focus?.mode === 'unfold' ? 'Unfold other sections' : 'Fold other sections',
-      icon: focus?.mode === 'unfold' ? ChevronsUpDown : ChevronsDownUp,
+      icon: focus?.mode === 'unfold' ? ChevronsUpDownIcon : ChevronsDownUpIcon,
       group: 'edit',
       disabled: !canEdit || !focus,
       run: () => {
@@ -376,7 +376,7 @@ function sectionActions({
     {
       id: 'duplicate',
       label: 'Duplicate section',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'edit',
       disabled: !canEdit,
       run: () => duplicateSection({ section, board, env, members, onSelect }),
@@ -384,7 +384,7 @@ function sectionActions({
     {
       id: 'status-all',
       label: allDone ? 'Reopen all cards' : 'Mark all done',
-      icon: allDone ? RotateCcw : CheckCheck,
+      icon: allDone ? RotateCcwIcon : CheckCheckIcon,
       group: 'edit',
       disabled: !canEdit || empty,
       run: () => {
@@ -402,7 +402,7 @@ function sectionActions({
     {
       id: 'select-all',
       label: 'Select all cards',
-      icon: SquareDashedMousePointer,
+      icon: SquareDashedMousePointerIcon,
       group: 'edit',
       disabled: empty || section.collapsed,
       run: () => onSelectNotes(ordered.map((note) => note.id)),
@@ -410,7 +410,7 @@ function sectionActions({
     {
       id: 'add-card',
       label: 'Add card',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'create',
       disabled: !canEdit,
       run: () => onAddNote(section),
@@ -418,7 +418,7 @@ function sectionActions({
     {
       id: 'tidy',
       label: 'Tidy up',
-      icon: LayoutGrid,
+      icon: LayoutGridIcon,
       group: 'create',
       primary: true,
       disabled: layoutOff,
@@ -427,7 +427,7 @@ function sectionActions({
     {
       id: 'fit',
       label: 'Fit frame to cards',
-      icon: Scan,
+      icon: ScanIcon,
       group: 'create',
       disabled: layoutOff,
       run: () => {
@@ -441,7 +441,7 @@ function sectionActions({
     {
       id: 'sort-votes',
       label: 'Sort by votes',
-      icon: ArrowDownWideNarrow,
+      icon: ArrowDownWideNarrowIcon,
       group: 'create',
       disabled: layoutOff || members.length < 2,
       run: () =>
@@ -450,7 +450,7 @@ function sectionActions({
     {
       id: 'sort-status',
       label: 'Sort by status',
-      icon: ListChecks,
+      icon: ListChecksIcon,
       group: 'create',
       disabled: layoutOff || members.length < 2,
       run: () =>
@@ -459,7 +459,7 @@ function sectionActions({
     {
       id: 'sort-title',
       label: 'Sort by title',
-      icon: ArrowDownWideNarrow,
+      icon: ArrowDownWideNarrowIcon,
       group: 'create',
       disabled: layoutOff || members.length < 2,
       run: () => relayout(sortMembers(members, 'title', sectionCardSize), 'Sorted cards by title'),
@@ -467,7 +467,7 @@ function sectionActions({
     {
       id: 'timebox',
       label: `Timebox ${minutes} min`,
-      icon: Timer,
+      icon: TimerIcon,
       group: 'session',
       primary: true,
       run: () =>
@@ -479,7 +479,7 @@ function sectionActions({
     {
       id: 'agenda',
       label: 'Send cards to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       disabled: !published.length,
       run: () =>
@@ -491,7 +491,7 @@ function sectionActions({
     {
       id: 'retro',
       label: 'Send cards to retro',
-      icon: Columns3,
+      icon: Columns3Icon,
       group: 'session',
       disabled: !published.length,
       run: () =>
@@ -503,7 +503,7 @@ function sectionActions({
     {
       id: 'poll',
       label: 'Poll: which card?',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       disabled: !poll,
       run: () => {
@@ -513,7 +513,7 @@ function sectionActions({
     {
       id: 'copy-markdown',
       label: 'Copy as Markdown',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(sectionMarkdown(section, shared, summarize)).then((ok) =>
@@ -524,7 +524,7 @@ function sectionActions({
     {
       id: 'delete',
       label: 'Delete section',
-      icon: Trash2,
+      icon: Trash2Icon,
       group: 'edit',
       danger: true,
       disabled: !canEdit,
@@ -935,6 +935,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       ) : label ? (
         board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-section__tag"
             aria-label={`Edit phase tag ${label}`}
@@ -950,13 +951,14 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
         )
       ) : board.canEdit ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-section__tag idea-section__tag--add"
           aria-label="Add phase tag"
           title="Add a phase tag (Input data, Coding, Went well…)"
           onClick={startTag}
         >
-          <Plus size={10} aria-hidden />
+          <PlusIcon size={10} aria-hidden />
           tag
         </button>
       ) : null}
@@ -964,6 +966,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       <header className="idea-section__head">
         <div className="idea-section__row">
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-section__icon idea-board__section-fold"
             aria-label={`${section.collapsed ? 'Expand' : 'Collapse'} section ${section.title}`}
@@ -976,10 +979,11 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               board.updateSection(section.id, { collapsed: !section.collapsed });
             }}
           >
-            {section.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            {section.collapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />}
           </button>
           {!section.collapsed && (section.stacked || members.length > 1) ? (
             <button
+              tabIndex={!board.canEdit ? -1 : 0}
               type="button"
               className="idea-section__icon idea-section__stack-toggle"
               aria-label={
@@ -994,7 +998,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
                 board.updateSection(section.id, { stacked: !section.stacked });
               }}
             >
-              {section.stacked ? <LayoutGrid size={13} /> : <Layers size={13} />}
+              {section.stacked ? <LayoutGridIcon size={13} /> : <LayersIcon size={13} />}
             </button>
           ) : null}
           {editing === 'title' ? (
@@ -1034,12 +1038,13 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               className="idea-section__chip idea-section__time"
               title={`Planned time: ${formatMinutes(planned)} (cards without their own minutes count ${DEFAULT_CARD_MINUTES})`}
             >
-              <Clock size={10} aria-hidden />
+              <ClockIcon size={10} aria-hidden />
               {`≈ ${formatMinutes(planned)}`}
             </span>
           ) : null}
           {top ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-section__chip idea-section__top"
               aria-label={`Top voted in ${name}: ${cardLabel(top, summarize)}, ${top.votes.length} ${
@@ -1052,7 +1057,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
                 env.reveal(top.id);
               }}
             >
-              <ThumbsUp size={10} aria-hidden />
+              <ThumbsUpIcon size={10} aria-hidden />
               <span className="idea-section__top-votes">{top.votes.length}</span>
               <span className="idea-section__top-title">{cardLabel(top, summarize)}</span>
             </button>
@@ -1073,6 +1078,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
             />
           ) : null}
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-section__icon idea-section__add"
             title="Add a card (or double-click the frame)"
@@ -1083,7 +1089,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               onAddNote(section);
             }}
           >
-            <Plus size={14} />
+            <PlusIcon size={14} />
           </button>
         </div>
         {section.collapsed ? null : editing === 'description' ? (
@@ -1097,6 +1103,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
           </p>
         ) : selected && board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-section__desc-add"
             onClick={(event) => {
@@ -1130,6 +1137,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       </header>
       {section.collapsed || stacked ? null : (
         <button
+          tabIndex={!board.canEdit ? -1 : 0}
           type="button"
           className="idea-board__section-resize nodrag"
           aria-label={`Resize section ${section.title}`}

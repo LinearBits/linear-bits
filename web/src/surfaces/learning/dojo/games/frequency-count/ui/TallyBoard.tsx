@@ -140,6 +140,7 @@ export const TallyBoard = memo(function TallyBoard() {
             const count = state.counts[index] ?? 0;
             return (
               <button
+                tabIndex={complete ? -1 : 0}
                 key={key}
                 type="button"
                 className={cn(

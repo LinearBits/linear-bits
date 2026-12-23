@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Gamepad2 } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, Gamepad2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useProblemRecallDojo } from '@/surfaces/learning/learn/problems/ProblemRecallDojoContext';
 import { useStudioSpineStageStep } from '@/surfaces/learning/learn/studio/useStudioSpineStageStep';
@@ -19,35 +19,38 @@ export function StudioStageAdjacentNav({ className }: { className?: string }) {
     >
       {showPrev ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onPrev}
           aria-label={prevLabel ? `Previous: ${prevLabel} (↑)` : 'Previous stage (↑)'}
           className="studio-stage-footer-nav__btn"
         >
-          <ChevronLeft className="studio-stage-footer-nav__icon" aria-hidden />
+          <ChevronLeftIcon className="studio-stage-footer-nav__icon" aria-hidden />
           <span>{prevLabel ?? 'Previous'}</span>
         </button>
       ) : null}
       {onNext ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onNext}
           aria-label={nextLabel ? `Next: ${nextLabel} (↓)` : 'Next stage (↓)'}
           className="studio-stage-footer-nav__btn studio-stage-footer-nav__btn--next"
         >
           <span>{nextLabel ?? 'Next'}</span>
-          <ChevronRight className="studio-stage-footer-nav__icon" aria-hidden />
+          <ChevronRightIcon className="studio-stage-footer-nav__icon" aria-hidden />
         </button>
       ) : null}
       {showGameNext && game ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={game.openGame}
           aria-label="Open Game Dojo"
           className="studio-stage-footer-nav__btn studio-stage-footer-nav__btn--next"
         >
           <span>Game Dojo</span>
-          <Gamepad2 className="studio-stage-footer-nav__icon" aria-hidden />
+          <Gamepad2Icon className="studio-stage-footer-nav__icon" aria-hidden />
         </button>
       ) : null}
     </nav>

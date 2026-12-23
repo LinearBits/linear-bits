@@ -9,17 +9,17 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Circle,
-  CircleCheck,
-  CircleDot,
-  LayoutGrid,
-  List,
-  Lock,
-  Play,
-  RotateCcw,
-  Sparkles,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CircleIcon,
+  CircleCheckIcon,
+  CircleDotIcon,
+  LayoutGridIcon,
+  ListIcon,
+  LockIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import type { Course, Difficulty } from '@/content/types';
 import { isRequiredCurriculumItem } from '@/content/courseCompletion';
@@ -90,11 +90,11 @@ function isPrereqLocked(card: MapCardData): boolean {
 }
 
 function StatusGlyph({ card, size = 15 }: { card: MapCardData; size?: number }) {
-  if (card.status === 'review-due') return <RotateCcw size={size} aria-hidden="true" />;
-  if (isDone(card)) return <CircleCheck size={size} aria-hidden="true" />;
-  if (card.status === 'locked') return <Lock size={size - 1} aria-hidden="true" />;
-  if (card.status === 'in-progress') return <CircleDot size={size} aria-hidden="true" />;
-  return <Circle size={size} aria-hidden="true" />;
+  if (card.status === 'review-due') return <RotateCcwIcon size={size} aria-hidden="true" />;
+  if (isDone(card)) return <CircleCheckIcon size={size} aria-hidden="true" />;
+  if (card.status === 'locked') return <LockIcon size={size - 1} aria-hidden="true" />;
+  if (card.status === 'in-progress') return <CircleDotIcon size={size} aria-hidden="true" />;
+  return <CircleIcon size={size} aria-hidden="true" />;
 }
 
 function statusWord(card: MapCardData): string {
@@ -343,8 +343,8 @@ export function CourseSyllabus({
       <div className="course-syllabus__inner">
         <header className="syllabus-hero">
           <div className="syllabus-hero__nav">
-            <button type="button" className="courses-link" onClick={onBack}>
-              <ArrowLeft size={14} aria-hidden="true" />
+            <button tabIndex={0} type="button" className="courses-link" onClick={onBack}>
+              <ArrowLeftIcon size={14} aria-hidden="true" />
               {backLabel}
             </button>
             {actions ? <div className="syllabus-hero__extra">{actions}</div> : null}
@@ -370,6 +370,7 @@ export function CourseSyllabus({
             >
               {courseTopics.map((topic, index) => (
                 <button
+                  tabIndex={0}
                   key={topic.id}
                   type="button"
                   className="syllabus-topics__chip"
@@ -408,14 +409,15 @@ export function CourseSyllabus({
           {nextCard ? (
             <div className="syllabus-hero__actions">
               <button
+                tabIndex={0}
                 type="button"
                 className="courses-btn courses-btn--primary"
                 onClick={() => onOpenCard(nextCard)}
               >
                 {summary.state === 'review-due' ? (
-                  <RotateCcw size={14} aria-hidden="true" />
+                  <RotateCcwIcon size={14} aria-hidden="true" />
                 ) : (
-                  <Play size={14} aria-hidden="true" />
+                  <PlayIcon size={14} aria-hidden="true" />
                 )}
                 <span>
                   {step === summary.review
@@ -430,14 +432,14 @@ export function CourseSyllabus({
           ) : summary.state === 'completed' ? (
             <div className="syllabus-hero__actions">
               <span className="syllabus-hero__done">
-                <Sparkles size={14} aria-hidden="true" />
+                <SparklesIcon size={14} aria-hidden="true" />
                 Course complete
               </span>
             </div>
           ) : blockedCard ? (
             <div className="syllabus-hero__actions">
               <p className="syllabus-hero__blocked">
-                <Lock size={13} aria-hidden="true" />
+                <LockIcon size={13} aria-hidden="true" />
                 {blockedCard.paywallLocked
                   ? `Your next step, ${blockedCard.title}, needs a plan upgrade.`
                   : blockedCard.blockedBy?.length
@@ -446,6 +448,7 @@ export function CourseSyllabus({
               </p>
               {blockedCard.paywallLocked ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="courses-btn"
                   onClick={() => onOpenCard(blockedCard)}
@@ -464,6 +467,7 @@ export function CourseSyllabus({
               {sections.map((section) => (
                 <li key={section.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(
                       'syllabus-outline__item',
@@ -501,9 +505,10 @@ export function CourseSyllabus({
               <div className="courses-chips" role="group" aria-label="Material">
                 {(['all', ...MATERIAL_ORDER] as MaterialFilter[]).map((id) => {
                   const { icon: MIcon, label } =
-                    id === 'all' ? { icon: LayoutGrid, label: 'All' } : MATERIAL_META[id];
+                    id === 'all' ? { icon: LayoutGridIcon, label: 'All' } : MATERIAL_META[id];
                   return (
                     <button
+                      tabIndex={0}
                       key={id}
                       type="button"
                       className="courses-chip"
@@ -561,22 +566,24 @@ export function CourseSyllabus({
                 </label>
                 <div className="courses-segment" role="group" aria-label="Layout">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={layout === 'cards'}
                     aria-label="Cards"
                     title="Cards"
                     onClick={() => setLayout('cards')}
                   >
-                    <LayoutGrid size={14} aria-hidden="true" />
+                    <LayoutGridIcon size={14} aria-hidden="true" />
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={layout === 'list'}
                     aria-label="List"
                     title="List"
                     onClick={() => setLayout('list')}
                   >
-                    <List size={14} aria-hidden="true" />
+                    <ListIcon size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -673,12 +680,13 @@ export function CourseSyllabus({
                   )}
                   {!isOpen ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="courses-link syllabus-section__more"
                       onClick={() => setExpanded((prev) => new Set(prev).add(section.id))}
                     >
                       Show all {visible.length}
-                      <ArrowRight size={13} aria-hidden="true" />
+                      <ArrowRightIcon size={13} aria-hidden="true" />
                     </button>
                   ) : null}
                 </section>
@@ -752,6 +760,7 @@ const SyllabusCard = memo(function SyllabusCard({
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         className={cn(
           'syllabus-card',
@@ -795,7 +804,7 @@ const SyllabusCard = memo(function SyllabusCard({
             {!locked ? (
               <span className="syllabus-card__cta" aria-hidden="true">
                 {ctaFor(card, meta.verb)}
-                <ArrowRight size={12} />
+                <ArrowRightIcon size={12} />
               </span>
             ) : null}
           </span>
@@ -810,6 +819,7 @@ function SyllabusRow({ card, label, verb, inOptionalSection, onOpen }: ItemViewP
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         className={cn(
           'syllabus-row',
@@ -845,7 +855,7 @@ function SyllabusRow({ card, label, verb, inOptionalSection, onOpen }: ItemViewP
         {!locked ? (
           <span className="syllabus-row__cta" aria-hidden="true">
             {ctaFor(card, verb)}
-            <ArrowRight size={12} />
+            <ArrowRightIcon size={12} />
           </span>
         ) : null}
       </button>

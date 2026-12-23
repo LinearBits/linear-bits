@@ -111,7 +111,11 @@ function Secret() {
   return (
     <div>
       <span data-testid="secret">{state.secret}</span>
-      <button type="button" onClick={() => dispatch({ type: 'set', secret: 's3cret' })}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => dispatch({ type: 'set', secret: 's3cret' })}
+      >
         set secret
       </button>
     </div>
@@ -126,7 +130,7 @@ function Counter({ connectAs }: { connectAs?: 'host' | 'guest' | undefined }) {
       <span data-testid="count">{state.count}</span>
       <span data-testid="by">{state.by.join(',')}</span>
       <span data-testid="role">{room.solo ? 'solo' : room.isHost ? 'host' : 'guest'}</span>
-      <button type="button" onClick={() => dispatch({ type: 'inc' })}>
+      <button tabIndex={0} type="button" onClick={() => dispatch({ type: 'inc' })}>
         inc
       </button>
       <ConnectButton as={connectAs} />
@@ -138,7 +142,11 @@ function ConnectButton({ as }: { as?: 'host' | 'guest' | undefined }) {
   const { connect } = useGameRoom();
   if (!as) return null;
   return (
-    <button type="button" onClick={() => connect('ABCD', as === 'host' ? 'Ada' : 'guest')}>
+    <button
+      tabIndex={0}
+      type="button"
+      onClick={() => connect('ABCD', as === 'host' ? 'Ada' : 'guest')}
+    >
       connect
     </button>
   );
@@ -322,7 +330,7 @@ describe('ToolkitStoreProvider privacy', () => {
               .map((item) => item.pct)
               .join(',')}
           </span>
-          <button type="button" onClick={() => connect('ABCD', 'Ada')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ABCD', 'Ada')}>
             connect
           </button>
         </div>
@@ -383,10 +391,11 @@ describe('ToolkitStoreProvider host handoff', () => {
             {pulse.state.round}:{Object.keys(pulse.state.checkins).length}:
             {pulse.state.history.length}
           </span>
-          <button type="button" onClick={() => connect('ABCD', 'guest')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ABCD', 'guest')}>
             connect
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => polls.dispatch({ type: 'vote', pollId: 'p1', optionIds: ['p1-1'] })}
           >
@@ -462,7 +471,7 @@ describe('ToolkitStoreProvider host handoff', () => {
           <span data-testid="withheld">
             {Object.values(calibration.state.entries).filter((entry) => entry.withheld).length}
           </span>
-          <button type="button" onClick={() => connect('ABCD', 'guest')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ABCD', 'guest')}>
             connect
           </button>
         </div>
@@ -559,7 +568,7 @@ describe('ToolkitStoreProvider host reload out of step with the room', () => {
           <span data-testid="poll">
             {poll ? `${poll.status}${poll.carried ? ':carried' : ''}` : ''}
           </span>
-          <button type="button" onClick={() => connect('ABCD', 'Ada')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ABCD', 'Ada')}>
             connect
           </button>
         </div>
@@ -677,10 +686,10 @@ describe('per-variant solo state', () => {
         <div>
           <span data-testid="running">{String(state.running)}</span>
           <span data-testid="remaining">{state.remainingMs}</span>
-          <button type="button" onClick={() => connect('ABCD', 'guest')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ABCD', 'guest')}>
             connect
           </button>
-          <button type="button" onClick={() => disconnect()}>
+          <button tabIndex={0} type="button" onClick={() => disconnect()}>
             leave
           </button>
         </div>
@@ -711,6 +720,7 @@ describe('per-variant solo state', () => {
         <div>
           <span data-testid="template">{state.templateId}</span>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => dispatch({ type: 'applyTemplate', templateId: STUDY_TIMER_TEMPLATE_ID })}
           >
@@ -757,7 +767,7 @@ describe('per-tool reads', () => {
     return (
       <div>
         <span data-testid="count">{state.count}</span>
-        <button type="button" onClick={() => dispatch({ type: 'inc' })}>
+        <button tabIndex={0} type="button" onClick={() => dispatch({ type: 'inc' })}>
           bump
         </button>
         <ConnectButton as={connectAs} />
@@ -824,7 +834,11 @@ describe('host clock', () => {
     return (
       <div>
         <span data-testid="rang">{state.rang}</span>
-        <button type="button" onClick={() => dispatch({ type: 'set', at: Date.now() + 5000 })}>
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => dispatch({ type: 'set', at: Date.now() + 5000 })}
+        >
           arm
         </button>
       </div>
@@ -955,7 +969,7 @@ describe('rekeyPeer', () => {
         <div>
           <span data-testid="self-id">{room.selfId}</span>
           <span data-testid="voters">{state.voters.join(',')}</span>
-          <button type="button" onClick={() => connect('ROOM1', 'Ada')}>
+          <button tabIndex={0} type="button" onClick={() => connect('ROOM1', 'Ada')}>
             open-room
           </button>
         </div>

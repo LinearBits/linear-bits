@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
-  Award,
-  BadgeCheck,
-  Check,
-  ChevronDown,
-  CircleDashed,
-  Crown,
-  Info,
-  Link2,
-  Linkedin,
-  Mail,
-  Medal,
-  Printer,
-  Share2,
-  ShieldCheck,
+  ArrowUpRightIcon,
+  AwardIcon,
+  BadgeCheckIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CircleDashedIcon,
+  CrownIcon,
+  InfoIcon,
+  Link2Icon,
+  LinkedinIcon,
+  MailIcon,
+  MedalIcon,
+  PrinterIcon,
+  Share2Icon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import type { Credential } from '@linearbits/shared/api/credentialsApi';
 import { writeClipboardText } from '@/platform/clipboard';
@@ -48,10 +48,10 @@ export const STATE_LABEL: Record<TrackState, string> = {
 };
 
 export function TierIcon({ tier, className }: { tier: CertificationTier; className?: string }) {
-  if (tier === 'master') return <Crown className={className} aria-hidden />;
-  if (tier === 'practitioner') return <Medal className={className} aria-hidden />;
-  if (tier === 'foundations') return <ShieldCheck className={className} aria-hidden />;
-  return <Award className={className} aria-hidden />;
+  if (tier === 'master') return <CrownIcon className={className} aria-hidden />;
+  if (tier === 'practitioner') return <MedalIcon className={className} aria-hidden />;
+  if (tier === 'foundations') return <ShieldCheckIcon className={className} aria-hidden />;
+  return <AwardIcon className={className} aria-hidden />;
 }
 
 export function continueForRequirement(
@@ -97,7 +97,7 @@ export function StandingRing({
       </svg>
       <span className="cert-ring__icon">
         {state === 'claimed' ? (
-          <BadgeCheck className="h-5 w-5" aria-hidden />
+          <BadgeCheckIcon className="h-5 w-5" aria-hidden />
         ) : (
           <TierIcon tier={tier} className="h-5 w-5" />
         )}
@@ -122,9 +122,9 @@ export function RequirementRow({
     <li className="cert-req" data-met={done ? 'true' : 'false'}>
       <span className="cert-req__mark">
         {done ? (
-          <BadgeCheck className="h-4 w-4" aria-hidden />
+          <BadgeCheckIcon className="h-4 w-4" aria-hidden />
         ) : (
-          <CircleDashed className="h-4 w-4" aria-hidden />
+          <CircleDashedIcon className="h-4 w-4" aria-hidden />
         )}
       </span>
       <div className="cert-req__body">
@@ -132,19 +132,25 @@ export function RequirementRow({
           {done || !onContinue ? (
             <span className="cert-req__label">{status.label}</span>
           ) : (
-            <button type="button" onClick={onContinue} className="cert-req__label cert-req__link">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={onContinue}
+              className="cert-req__label cert-req__link"
+            >
               <span className="truncate">{status.label}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <ArrowUpRightIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </button>
           )}
           <span className="cert-req__hint">
             <button
+              tabIndex={0}
               type="button"
               className="cert-req__info"
               aria-label={`What counts for “${status.label}”`}
               aria-describedby={hintId}
             >
-              <Info className="h-3.5 w-3.5" aria-hidden />
+              <InfoIcon className="h-3.5 w-3.5" aria-hidden />
             </button>
             <span role="tooltip" id={hintId} className="cert-req__tooltip">
               {requirementEvidence(status.requirement.kind)}
@@ -241,6 +247,7 @@ export function ShareMenu({
       {/* A disclosure, not a menu: the options are plain buttons and links
           reached with Tab, which needs no arrow-key menu contract. */}
       <button
+        tabIndex={0}
         ref={trigger}
         type="button"
         className="cert-card__cta cert-card__cta--ghost"
@@ -248,9 +255,9 @@ export function ShareMenu({
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <Share2 className="h-4 w-4" aria-hidden />
+        <Share2Icon className="h-4 w-4" aria-hidden />
         Share
-        <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open ? (
         <div
@@ -260,14 +267,15 @@ export function ShareMenu({
           aria-label={`Share ${status.title}`}
         >
           <button
+            tabIndex={0}
             type="button"
             className="cert-share__item"
             onClick={() => void copy(links.verifyUrl)}
           >
             {copied === 'copied' ? (
-              <Check className="h-4 w-4" aria-hidden />
+              <CheckIcon className="h-4 w-4" aria-hidden />
             ) : (
-              <Link2 className="h-4 w-4" aria-hidden />
+              <Link2Icon className="h-4 w-4" aria-hidden />
             )}
             {copyLabel(copied)}
           </button>
@@ -277,7 +285,7 @@ export function ShareMenu({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Linkedin className="h-4 w-4" aria-hidden />
+            <LinkedinIcon className="h-4 w-4" aria-hidden />
             Add to LinkedIn profile
           </a>
           <a
@@ -286,7 +294,7 @@ export function ShareMenu({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Linkedin className="h-4 w-4" aria-hidden />
+            <LinkedinIcon className="h-4 w-4" aria-hidden />
             Share to LinkedIn feed
           </a>
           <a
@@ -295,11 +303,11 @@ export function ShareMenu({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Share2 className="h-4 w-4" aria-hidden />
+            <Share2Icon className="h-4 w-4" aria-hidden />
             Post on X
           </a>
           <a className="cert-share__item" href={links.mailto}>
-            <Mail className="h-4 w-4" aria-hidden />
+            <MailIcon className="h-4 w-4" aria-hidden />
             Send by email
           </a>
         </div>
@@ -349,7 +357,7 @@ export function CertificatePreviewModal({
       <div ref={dialogRef} className="cert-preview-dialog">
         <div className="cert-preview-card cert-foil-border">
           <div className="cert-preview-card__seal">
-            <Award className="h-8 w-8" aria-hidden />
+            <AwardIcon className="h-8 w-8" aria-hidden />
           </div>
           <p className="cert-preview-card__subhead">Certificate of Mastery</p>
           <h2 className="cert-preview-card__title">{status.title}</h2>
@@ -376,23 +384,25 @@ export function CertificatePreviewModal({
           </div>
 
           <div className="cert-preview-card__actions">
-            <button type="button" className="cert-card__cta" onClick={handlePrint}>
-              <Printer className="h-4 w-4" aria-hidden />
+            <button tabIndex={0} type="button" className="cert-card__cta" onClick={handlePrint}>
+              <PrinterIcon className="h-4 w-4" aria-hidden />
               Print / PDF
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="cert-card__cta cert-card__cta--ghost"
               onClick={() => void copy(links.verifyUrl)}
             >
               {copied === 'copied' ? (
-                <Check className="h-4 w-4" aria-hidden />
+                <CheckIcon className="h-4 w-4" aria-hidden />
               ) : (
-                <Link2 className="h-4 w-4" aria-hidden />
+                <Link2Icon className="h-4 w-4" aria-hidden />
               )}
               {copyLabel(copied)}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="cert-card__cta cert-card__cta--ghost"
               onClick={onClose}

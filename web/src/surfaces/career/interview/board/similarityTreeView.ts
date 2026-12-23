@@ -12,7 +12,7 @@
  * this tab only; the cards keep their size).
  */
 import { useSyncExternalStore } from 'react';
-import { BookOpenText, Code2, DoorOpen, type LucideIcon } from 'lucide-react';
+import { BookOpenTextIcon, Code2Icon, DoorOpenIcon, type LucideIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
 
 export type TreeView = 'room' | 'code' | 'problem';
@@ -25,9 +25,9 @@ export const TREE_VIEW_OPTIONS: readonly {
   noun: string;
   icon: LucideIcon;
 }[] = [
-  { id: 'room', label: 'Room', noun: 'memory room', icon: DoorOpen },
-  { id: 'code', label: 'Code', noun: 'code', icon: Code2 },
-  { id: 'problem', label: 'Problem', noun: 'problem', icon: BookOpenText },
+  { id: 'room', label: 'Room', noun: 'memory room', icon: DoorOpenIcon },
+  { id: 'code', label: 'Code', noun: 'code', icon: Code2Icon },
+  { id: 'problem', label: 'Problem', noun: 'problem', icon: BookOpenTextIcon },
 ];
 
 type TreeCard = Pick<IdeaNote, 'id' | 'kind' | 'meta'>;

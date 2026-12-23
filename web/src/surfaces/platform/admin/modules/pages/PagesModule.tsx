@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, Loader2, Plus } from 'lucide-react';
+import { FileTextIcon, Loader2Icon, PlusIcon } from 'lucide-react';
 import {
   createAdminPage,
   deleteAdminPage,
@@ -605,7 +605,7 @@ export function PagesModule() {
   if (loading && !draft) {
     return (
       <div className="grid h-full place-items-center" role="status" aria-live="polite">
-        <Loader2 className="h-6 w-6 animate-spin text-ink3" aria-hidden="true" />
+        <Loader2Icon className="h-6 w-6 animate-spin text-ink3" aria-hidden="true" />
         <span className="sr-only">Loading pages</span>
       </div>
     );
@@ -663,7 +663,7 @@ export function PagesModule() {
       {!draft ? (
         <section className="grid min-h-80 place-items-center p-3 md:min-h-0">
           <div className={cn(consoleChrome.empty, 'max-w-sm')}>
-            <FileText
+            <FileTextIcon
               className="h-6 w-6 text-[color:color-mix(in_srgb,var(--text-3)_60%,transparent)]"
               aria-hidden="true"
             />
@@ -673,12 +673,13 @@ export function PagesModule() {
             </p>
             {canCreatePage && !showCreate ? (
               <button
+                tabIndex={interactionBusy ? -1 : 0}
                 type="button"
                 className={cn(btnCls, 'mt-1')}
                 disabled={interactionBusy}
                 onClick={openCreate}
               >
-                <Plus className="h-3.5 w-3.5" /> New page
+                <PlusIcon className="h-3.5 w-3.5" /> New page
               </button>
             ) : null}
           </div>

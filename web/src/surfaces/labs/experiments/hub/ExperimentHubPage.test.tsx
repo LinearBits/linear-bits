@@ -16,7 +16,12 @@ vi.mock('@/surfaces/learning/learn/map/CourseGridBoard', () => ({
   }) => (
     <div>
       {graph.nodes.map((node) => (
-        <button key={node.id} type="button" onClick={() => onOpenNode(node as MapCardFlowNode)}>
+        <button
+          tabIndex={0}
+          key={node.id}
+          type="button"
+          onClick={() => onOpenNode(node as MapCardFlowNode)}
+        >
           {node.data.title}
         </button>
       ))}

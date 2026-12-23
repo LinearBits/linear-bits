@@ -1,13 +1,13 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import {
-  Check,
-  LayoutGrid,
-  Link2,
-  MoreHorizontal,
-  Pin,
-  PinOff,
-  Scaling,
-  Trash2,
+  CheckIcon,
+  LayoutGridIcon,
+  Link2Icon,
+  MoreHorizontalIcon,
+  PinIcon,
+  PinOffIcon,
+  ScalingIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import type { IdeaColor, IdeaShape } from './ideaBoardDocument';
 import { IdeaNodeActionItems, MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
@@ -111,6 +111,7 @@ export function IdeaNodeTopPanel({
         title={`Color: ${activeColor?.label ?? 'Yellow'}`}
         disabled={!board.canEdit}
         onClick={() => menu.toggle('colors')}
+        tabIndex={!board.canEdit ? -1 : 0}
         {...menu.hover('colors', board.canEdit)}
       >
         <span className="idea-board__color-dot" style={{ backgroundColor: activeColor?.hex }} />
@@ -124,6 +125,7 @@ export function IdeaNodeTopPanel({
         >
           {IDEA_COLOR_OPTIONS.map((option) => (
             <button
+              tabIndex={0}
               key={option.id}
               type="button"
               className="idea-board__color-swatch"
@@ -160,6 +162,7 @@ export function IdeaNodeTopPanel({
             data-active={open === 'kind' || undefined}
             disabled={!board.canEdit}
             onClick={() => menu.toggle('kind')}
+            tabIndex={!board.canEdit ? -1 : 0}
             {...menu.hover('kind', board.canEdit)}
           >
             <KindIcon size={14} />
@@ -199,6 +202,7 @@ export function IdeaNodeTopPanel({
         const Icon = action.icon;
         return (
           <button
+            tabIndex={action.disabled ? -1 : 0}
             key={action.id}
             type="button"
             className="idea-board__top-panel-btn"
@@ -218,6 +222,7 @@ export function IdeaNodeTopPanel({
       {writing ? null : (
         <>
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-board__top-panel-btn"
             data-active={pendingSource === note.id || undefined}
@@ -238,10 +243,11 @@ export function IdeaNodeTopPanel({
             disabled={!board.canEdit}
             onClick={() => onConnect(note.id)}
           >
-            <Link2 size={14} />
+            <Link2Icon size={14} />
           </button>
           {pin ? (
             <button
+              tabIndex={pin.disabled ? -1 : 0}
               type="button"
               className="idea-board__top-panel-btn"
               data-active={pin.active || undefined}
@@ -251,7 +257,7 @@ export function IdeaNodeTopPanel({
               disabled={pin.disabled}
               onClick={pin.run}
             >
-              {pin.active ? <PinOff size={14} /> : <Pin size={14} />}
+              {pin.active ? <PinOffIcon size={14} /> : <PinIcon size={14} />}
             </button>
           ) : null}
           <button
@@ -265,9 +271,10 @@ export function IdeaNodeTopPanel({
             data-active={open === 'resize' || undefined}
             disabled={!board.canEdit || locked}
             onClick={() => menu.toggle('resize')}
+            tabIndex={!board.canEdit || locked ? -1 : 0}
             {...menu.hover('resize', board.canEdit && !locked)}
           >
-            <Scaling size={14} />
+            <ScalingIcon size={14} />
           </button>
           {open === 'resize' ? (
             <div
@@ -285,6 +292,7 @@ export function IdeaNodeTopPanel({
             </div>
           ) : null}
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-board__top-panel-btn"
             data-testid="node-arrange-btn"
@@ -295,7 +303,7 @@ export function IdeaNodeTopPanel({
               arrangeFromNode(props, 'LR');
             }}
           >
-            <LayoutGrid size={14} />
+            <LayoutGridIcon size={14} />
           </button>
         </>
       )}
@@ -308,12 +316,14 @@ export function IdeaNodeTopPanel({
         title="More"
         data-active={open === 'more' || undefined}
         onClick={() => menu.toggle('more')}
+        tabIndex={0}
         {...menu.hover('more')}
       >
-        <MoreHorizontal size={15} />
+        <MoreHorizontalIcon size={15} />
       </button>
       {writing ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-board__top-panel-btn idea-node-bar__done"
           aria-label={`Done editing ${name}`}
@@ -325,11 +335,12 @@ export function IdeaNodeTopPanel({
             focusCard(panelRef.current);
           }}
         >
-          <Check size={13} strokeWidth={2.6} aria-hidden />
+          <CheckIcon size={13} strokeWidth={2.6} aria-hidden />
           Done
         </button>
       ) : (
         <button
+          tabIndex={!board.canEdit || locked ? -1 : 0}
           type="button"
           className="idea-board__top-panel-btn idea-board__top-panel-btn--danger"
           title={locked ? 'Locked — unlock to delete' : 'Delete (undo with ⌘Z)'}
@@ -337,7 +348,7 @@ export function IdeaNodeTopPanel({
           disabled={!board.canEdit || locked}
           onClick={() => onDelete(note.id)}
         >
-          <Trash2 size={14} />
+          <Trash2Icon size={14} />
         </button>
       )}
 

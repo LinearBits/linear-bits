@@ -118,6 +118,7 @@ function LoadedProblemArcadeDojo({
       >
         <p>This problem’s game could not load. Check your connection and try again.</p>
         <button
+          tabIndex={0}
           type="button"
           onClick={retry}
           className="rounded-lg border border-edge px-3 py-1.5 text-sm text-ink"

@@ -106,6 +106,7 @@ export function RecallAnswer({
         <div className="topic-grades__row">
           {TOPIC_RATINGS.map(({ rating, label }) => (
             <button
+              tabIndex={0}
               key={rating}
               type="button"
               className={cn('topic-grade', suggested === rating && 'is-suggested')}

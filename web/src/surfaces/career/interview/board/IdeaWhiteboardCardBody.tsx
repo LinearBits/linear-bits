@@ -9,7 +9,7 @@
  * time someone starts drawing on it. `meta.grid` false hides the dot grid.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PenTool } from 'lucide-react';
+import { PenToolIcon } from 'lucide-react';
 import { focusCard } from './ideaCardBodyKit';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import {
@@ -842,7 +842,7 @@ export function IdeaWhiteboardCardBody({
 export const SKETCH_NODE: IdeaNodeKindModule = {
   kind: 'whiteboard',
   label: 'Sketch',
-  icon: PenTool,
+  icon: PenToolIcon,
   size: SKETCH_SIZE,
   minSize: { width: 440, height: 320 },
   Body: IdeaWhiteboardCardBody,

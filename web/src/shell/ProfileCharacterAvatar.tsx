@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Images, Loader2 } from 'lucide-react';
+import { ImagesIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -360,6 +360,7 @@ export function ProfileCharacterAvatar({
     <div className="relative inline-grid shrink-0 place-items-center">
       {withHint(
         <button
+          tabIndex={saving ? -1 : 0}
           ref={triggerRef}
           type="button"
           aria-haspopup="dialog"
@@ -376,9 +377,9 @@ export function ProfileCharacterAvatar({
           {showBadge ? (
             <span className="profile-character-trigger__badge" aria-hidden>
               {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Images className="h-3.5 w-3.5" />
+                <ImagesIcon className="h-3.5 w-3.5" />
               )}
             </span>
           ) : null}

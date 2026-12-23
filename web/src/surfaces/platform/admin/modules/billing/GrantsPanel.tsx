@@ -298,6 +298,7 @@ export function GrantsPanel({ model }: { model: BillingCatalogModel }) {
           </Field>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className={primaryBtnCls}
           disabled={

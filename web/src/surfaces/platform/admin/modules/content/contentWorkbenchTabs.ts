@@ -1,17 +1,17 @@
 import {
-  BookMarked,
-  DoorOpen,
-  FolderTree,
-  GaugeCircle,
-  Gift,
-  GraduationCap,
-  Images,
-  LayoutGrid,
-  LibraryBig,
-  ListPlus,
-  Network,
-  ShieldCheck,
-  UsersRound,
+  BookMarkedIcon,
+  DoorOpenIcon,
+  FolderTreeIcon,
+  GaugeCircleIcon,
+  GiftIcon,
+  GraduationCapIcon,
+  ImagesIcon,
+  LayoutGridIcon,
+  LibraryBigIcon,
+  ListPlusIcon,
+  NetworkIcon,
+  ShieldCheckIcon,
+  UsersRoundIcon,
 } from 'lucide-react';
 import type { AdminTabOption } from '@admin/shell/AdminTabs';
 import type { AdminInfo } from '@admin/shell/InfoPopover';
@@ -54,7 +54,7 @@ export const BASE_PAGE_TABS: readonly AdminTabOption<ContentPageTab>[] = [
   {
     id: 'catalog',
     label: 'Catalog',
-    icon: FolderTree,
+    icon: FolderTreeIcon,
     info: {
       summary:
         'The course tree — courses, topics and items — with the editor for whatever you select beside it. A problem item links to a problem whose solutions, quiz and checkpoints are edited here too.',
@@ -67,11 +67,11 @@ export const BASE_PAGE_TABS: readonly AdminTabOption<ContentPageTab>[] = [
       note: 'Browsing needs Content Studio view; creating, editing and permanent deletion each need their own action grant. A new problem item creates its linked problem in the same transaction.',
     },
   },
-  { id: 'courses', label: 'Courses', icon: LibraryBig, info: COURSES_INFO },
+  { id: 'courses', label: 'Courses', icon: LibraryBigIcon, info: COURSES_INFO },
   {
     id: 'structure',
     label: 'Structure',
-    icon: Network,
+    icon: NetworkIcon,
     info: {
       summary:
         'How learners find content: Browse tracks and categories, pattern cards, the Library’s lead rows and the tech-skills knowledge base.',
@@ -87,7 +87,7 @@ export const BASE_PAGE_TABS: readonly AdminTabOption<ContentPageTab>[] = [
   {
     id: 'memory',
     label: 'Memory',
-    icon: Images,
+    icon: ImagesIcon,
     info: {
       summary:
         'Visual memory content: the Scene Book scenes for each problem, the problem memory rooms, and the dated memory-language review.',
@@ -102,7 +102,7 @@ export const BASE_PAGE_TABS: readonly AdminTabOption<ContentPageTab>[] = [
   {
     id: 'quality',
     label: 'Quality',
-    icon: GaugeCircle,
+    icon: GaugeCircleIcon,
     info: {
       summary:
         'Is the catalog teachable? Release readiness for each course, educator coaching, and outcome audits computed from real learner attempts.',
@@ -114,13 +114,13 @@ export const BASE_PAGE_TABS: readonly AdminTabOption<ContentPageTab>[] = [
       note: 'Course health is open to every Content Studio viewer; Coaching and Content QA need Content Studio edit.',
     },
   },
-  { id: 'plans', label: 'Plan templates', icon: BookMarked, info: PLANS_INFO },
+  { id: 'plans', label: 'Plan templates', icon: BookMarkedIcon, info: PLANS_INFO },
 ];
 
 export const ACCESS_PAGE_TAB: AdminTabOption<ContentPageTab> = {
   id: 'access',
   label: 'Free access',
-  icon: Gift,
+  icon: GiftIcon,
   info: {
     summary:
       'Which content needs Pro, and the fixed Free Practice v1 policy that decides what guests and free accounts can open.',
@@ -138,7 +138,7 @@ export const MEMORY_TABS: readonly AdminTabOption<MemoryTab>[] = [
   {
     id: 'scenes',
     label: 'Scene Book',
-    icon: Images,
+    icon: ImagesIcon,
     info: {
       summary:
         'Every problem’s memory scenes as learners see them in the Scene Book, with totals for published and unpublished scenes.',
@@ -154,7 +154,7 @@ export const MEMORY_TABS: readonly AdminTabOption<MemoryTab>[] = [
   {
     id: 'rooms',
     label: 'Memory rooms',
-    icon: DoorOpen,
+    icon: DoorOpenIcon,
     info: {
       summary:
         'The memory rooms behind each problem: their override drafts, dot placements and publish status.',
@@ -170,7 +170,7 @@ export const MEMORY_TABS: readonly AdminTabOption<MemoryTab>[] = [
   {
     id: 'language',
     label: 'Language review',
-    icon: BookMarked,
+    icon: BookMarkedIcon,
     info: {
       summary:
         'The 2026-10-24 memory-language review: test rooms and character identities, each with its numbered versions and the documents behind them.',
@@ -184,7 +184,7 @@ export const MEMORY_TABS: readonly AdminTabOption<MemoryTab>[] = [
   {
     id: 'articles',
     label: 'Articles Studio',
-    icon: BookMarked,
+    icon: BookMarkedIcon,
     info: {
       summary:
         'Research-backed articles and Memory Room routes in Articles Studio (/learn/articles), authored with the rich Block Editor.',
@@ -202,7 +202,7 @@ export const QUALITY_TABS: readonly AdminTabOption<QualityTab>[] = [
   {
     id: 'health',
     label: 'Course health',
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     info: {
       summary:
         'Release readiness for every unarchived course, checked against the learning contract: a foundation lesson, curated practice, an assessment, objectives, skills and valid prerequisites.',
@@ -216,7 +216,7 @@ export const QUALITY_TABS: readonly AdminTabOption<QualityTab>[] = [
   {
     id: 'coaching',
     label: 'Coaching',
-    icon: UsersRound,
+    icon: UsersRoundIcon,
     info: {
       summary:
         'Learners who granted you coaching access, with only the scopes each one chose to share.',
@@ -231,7 +231,7 @@ export const QUALITY_TABS: readonly AdminTabOption<QualityTab>[] = [
   {
     id: 'qa',
     label: 'Content QA',
-    icon: GaugeCircle,
+    icon: GaugeCircleIcon,
     info: {
       summary:
         'Two audits from real attempts: how well the difficulty model’s predictions match outcomes, and whether each authored prerequisite actually helps.',
@@ -249,7 +249,7 @@ export const ACCESS_TABS: readonly AdminTabOption<AccessTab>[] = [
   {
     id: 'paywalls',
     label: 'Pro paywalls',
-    icon: ShieldCheck,
+    icon: ShieldCheckIcon,
     info: {
       summary:
         'The course and problem premium_content paywalls: a Pro course makes every problem placed in it Pro, except the curated free set.',
@@ -263,7 +263,7 @@ export const ACCESS_TABS: readonly AdminTabOption<AccessTab>[] = [
   {
     id: 'rules',
     label: 'Category rules',
-    icon: LayoutGrid,
+    icon: LayoutGridIcon,
     info: {
       summary:
         'The v1 category rules — difficulties free in every course, whole free courses, per-course difficulties — and how many problem placements they cover today.',
@@ -277,7 +277,7 @@ export const ACCESS_TABS: readonly AdminTabOption<AccessTab>[] = [
   {
     id: 'set',
     label: 'Free Practice',
-    icon: Gift,
+    icon: GiftIcon,
     info: {
       summary:
         'The ordered curated free set, the guest window at its head, and how many of its problems learners can actually open.',
@@ -291,7 +291,7 @@ export const ACCESS_TABS: readonly AdminTabOption<AccessTab>[] = [
   {
     id: 'picker',
     label: 'Catalog membership',
-    icon: ListPlus,
+    icon: ListPlusIcon,
     info: {
       summary:
         'Search the problem catalog and see which problems are part of the curated free set.',

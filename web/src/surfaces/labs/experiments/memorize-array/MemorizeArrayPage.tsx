@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BrainCircuit,
-  Combine,
-  Flame,
-  GraduationCap,
-  Layers3,
-  Map,
-  MessageSquareText,
-  Puzzle,
-  RefreshCw,
+  BrainCircuitIcon,
+  CombineIcon,
+  FlameIcon,
+  GraduationCapIcon,
+  Layers3Icon,
+  MapIcon,
+  MessageSquareTextIcon,
+  PuzzleIcon,
+  RefreshCwIcon,
 } from 'lucide-react';
 import { problemContentIdForItem } from '@/content/catalog';
 import {
@@ -43,16 +43,16 @@ import { MemorizeArrayCanvases } from './MemorizeArrayCanvases';
 import './MemorizeArrayPage.css';
 
 const CANVAS_META = {
-  atlas: { label: 'Atlas', short: 'Atlas', Icon: Map },
-  flashcards: { label: 'Flashcards', short: 'Cards', Icon: Layers3 },
-  story: { label: 'Array City', short: 'Story', Icon: BrainCircuit },
-  forge: { label: 'Story Forge', short: 'Forge', Icon: Flame },
-  mnemonics: { label: 'Mnemonics', short: 'Hooks', Icon: MessageSquareText },
-  contrasts: { label: 'Contrasts', short: 'Compare', Icon: Combine },
-  rebuild: { label: 'Rebuild', short: 'Rebuild', Icon: Puzzle },
-  'teach-back': { label: 'Teach-back', short: 'Teach', Icon: GraduationCap },
-  review: { label: 'Review', short: 'Review', Icon: RefreshCw },
-} satisfies Record<MemorizeArrayCanvasId, { label: string; short: string; Icon: typeof Map }>;
+  atlas: { label: 'Atlas', short: 'Atlas', Icon: MapIcon },
+  flashcards: { label: 'Flashcards', short: 'Cards', Icon: Layers3Icon },
+  story: { label: 'Array City', short: 'Story', Icon: BrainCircuitIcon },
+  forge: { label: 'Story Forge', short: 'Forge', Icon: FlameIcon },
+  mnemonics: { label: 'Mnemonics', short: 'Hooks', Icon: MessageSquareTextIcon },
+  contrasts: { label: 'Contrasts', short: 'Compare', Icon: CombineIcon },
+  rebuild: { label: 'Rebuild', short: 'Rebuild', Icon: PuzzleIcon },
+  'teach-back': { label: 'Teach-back', short: 'Teach', Icon: GraduationCapIcon },
+  review: { label: 'Review', short: 'Review', Icon: RefreshCwIcon },
+} satisfies Record<MemorizeArrayCanvasId, { label: string; short: string; Icon: typeof MapIcon }>;
 
 type MemoryProblem = {
   memory: ArrayMemoryProblem;
@@ -251,7 +251,7 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
     <section className="memorize-array" data-testid="memorize-array-page">
       <header className="memorize-array__header">
         <div className="memorize-array__identity">
-          <button type="button" className="memorize-array__back" onClick={onBack}>
+          <button tabIndex={0} type="button" className="memorize-array__back" onClick={onBack}>
             Experiments
           </button>
           <span aria-hidden="true">/</span>
@@ -267,6 +267,7 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
             const { label, short, Icon } = CANVAS_META[id];
             return (
               <button
+                tabIndex={0}
                 key={id}
                 type="button"
                 aria-current={canvas === id ? 'page' : undefined}

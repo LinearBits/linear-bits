@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { History, NotebookPen, Pin, Trash2 } from 'lucide-react';
+import { HistoryIcon, NotebookPenIcon, PinIcon, Trash2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import type { LearningAIHistoryEntry } from '@linearbits/shared/api/learningContracts';
@@ -140,6 +140,7 @@ export function SavedGuidance({
   return (
     <section className="ai-coach__history" aria-label="Saved AI Coach guidance">
       <button
+        tabIndex={0}
         type="button"
         className="ai-coach__history-toggle"
         aria-expanded={open}
@@ -148,7 +149,7 @@ export function SavedGuidance({
           setConfirmClear(false);
         }}
       >
-        <History aria-hidden="true" />
+        <HistoryIcon aria-hidden="true" />
         Saved guidance
       </button>
       {open ? (
@@ -194,6 +195,7 @@ export function SavedGuidance({
                     ) : null}
                     <div className="ai-coach__answer-tools">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => {
                           addToIdeaBoard(
@@ -202,26 +204,28 @@ export function SavedGuidance({
                           );
                         }}
                       >
-                        <Pin aria-hidden="true" />
+                        <PinIcon aria-hidden="true" />
                         Pin to board
                       </button>
                       {/* aria-disabled, not disabled: a disabled button drops the
                           keyboard focus that just pressed it. save() is a no-op
                           while the pad exists. */}
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-disabled={scratchSave.isSaved(entry.id) || undefined}
                         onClick={() => scratchSave.save(entry, item)}
                       >
-                        <NotebookPen aria-hidden="true" />
+                        <NotebookPenIcon aria-hidden="true" />
                         {scratchSave.isSaved(entry.id) ? 'Saved to scratch' : 'Save to scratch'}
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => void deleteOne(entry)}
                       >
-                        <Trash2 aria-hidden="true" />
+                        <Trash2Icon aria-hidden="true" />
                         Delete this answer
                       </button>
                     </div>
@@ -233,6 +237,7 @@ export function SavedGuidance({
           {/* The server clears the whole account's history, not this item's, so
               the label has to say so. */}
           <button
+            tabIndex={0}
             type="button"
             disabled={busyId !== null}
             onClick={() => {
@@ -240,7 +245,7 @@ export function SavedGuidance({
               else setConfirmClear(true);
             }}
           >
-            <Trash2 aria-hidden="true" />
+            <Trash2Icon aria-hidden="true" />
             {confirmClear
               ? 'Confirm: delete saved Coach answers for every problem'
               : 'Delete saved Coach answers for every problem'}

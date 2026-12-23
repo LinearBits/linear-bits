@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Eye, Lock } from 'lucide-react';
+import { EyeIcon, LockIcon } from 'lucide-react';
 import {
   GameBody,
   GameArena,
@@ -118,7 +118,7 @@ export function NumberDuel() {
             variant="primary"
             size="md"
             className="w-full"
-            icon={<Lock aria-hidden="true" className="h-4 w-4" />}
+            icon={<LockIcon aria-hidden="true" className="h-4 w-4" />}
             onClick={lockSecret}
           >
             {strings.lockItIn}
@@ -310,7 +310,7 @@ function SpectatorView({
     <GameBody className="gap-3">
       <div className="flex flex-wrap items-center justify-center gap-2">
         <TurnBadge tone="wait">
-          <Eye aria-hidden="true" className="h-3.5 w-3.5" /> {strings.spectating}
+          <EyeIcon aria-hidden="true" className="h-3.5 w-3.5" /> {strings.spectating}
         </TurnBadge>
         {snapshot ? (
           <span className={EYEBROW}>{strings.roundOf(snapshot.round, ND_TOTAL_ROUNDS)}</span>

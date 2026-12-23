@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AlertTriangle, Building2, Check, Clock3, Target } from 'lucide-react';
+import { AlertTriangleIcon, Building2Icon, CheckIcon, Clock3Icon, TargetIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -65,7 +65,7 @@ export function BriefBody() {
       <div className="rounded-xl border border-border bg-secondary/45 p-3">
         <div className="flex items-start gap-2.5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-            <Target className="h-4 w-4" />
+            <TargetIcon className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
             <p className={cn('truncate font-semibold text-ink', chromeText.sm)}>
@@ -77,7 +77,7 @@ export function BriefBody() {
                 chromeText.xs,
               )}
             >
-              <Building2 className="h-3 w-3 shrink-0" />
+              <Building2Icon className="h-3 w-3 shrink-0" />
               {[brief.role, brief.company].filter(Boolean).join(' · ') || 'Role context not set'}
             </p>
           </div>
@@ -101,7 +101,7 @@ export function BriefBody() {
       <div className="rounded-xl border border-border bg-secondary/35 p-2.5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className={studioChrome.sectionLabel}>
-            <Clock3 className="h-3 w-3 text-primary" /> Run of show
+            <Clock3Icon className="h-3 w-3 text-primary" /> Run of show
           </span>
           {timeboxing && hasRuntimeTimer && prog.active ? (
             <span
@@ -110,7 +110,7 @@ export function BriefBody() {
                 overBudget ? 'text-warn' : 'text-muted-foreground',
               )}
             >
-              {overBudget ? <AlertTriangle className="h-3 w-3" /> : null}
+              {overBudget ? <AlertTriangleIcon className="h-3 w-3" /> : null}
               {overBudget
                 ? `Over by ${formatClock(-prog.remainingMs)}`
                 : `${formatClock(prog.remainingMs)} left in ${prog.active.label}`}
@@ -136,6 +136,7 @@ export function BriefBody() {
             const done = index < activeIndex;
             return (
               <button
+                tabIndex={0}
                 key={item.id}
                 type="button"
                 onClick={() => recordEvent('marker', `Agenda · ${item.label}`)}
@@ -158,7 +159,7 @@ export function BriefBody() {
                         : 'bg-muted text-muted-foreground',
                   )}
                 >
-                  {done ? <Check className="h-3 w-3" /> : index + 1}
+                  {done ? <CheckIcon className="h-3 w-3" /> : index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={cn('block truncate font-semibold text-ink', chromeText.xs)}>

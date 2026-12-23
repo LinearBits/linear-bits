@@ -3,7 +3,7 @@
  * in memory (the board's problem cards read it), so nothing loads; the gate is
  * the catalog's own verdict, which walls the summary for a locked viewer.
  */
-import { GraduationCap } from 'lucide-react';
+import { GraduationCapIcon } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
 import { problemStudioUrl } from '../ideaBoardLinks';
@@ -18,7 +18,7 @@ function lessonItem(id: string): Item | undefined {
 export const lessonAdapter: AppEntityAdapter = {
   type: 'lesson',
   label: 'Lesson',
-  icon: GraduationCap,
+  icon: GraduationCapIcon,
   color: 'lavender',
   load: async (id) => {
     const item = lessonItem(id);

@@ -47,7 +47,9 @@ vi.mock('./useTheme', () => ({
 function openPalette() {
   render(
     <MemoryRouter>
-      <button type="button">Palette launcher</button>
+      <button tabIndex={0} type="button">
+        Palette launcher
+      </button>
       <CommandPalette />
     </MemoryRouter>,
   );

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Layers3, Moon, Sparkles, Sun } from 'lucide-react';
+import { Layers3Icon, MoonIcon, SparklesIcon, SunIcon } from 'lucide-react';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { GlobalCodeLanguageSelect } from '@/shell/chrome/GlobalCodeLanguageSelect';
 import { InstallAppBanner } from './install/InstallAppBanner';
@@ -355,15 +355,16 @@ function MobileAppBody() {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const ThemeBtn = (
     <button
+      tabIndex={0}
       type="button"
       aria-label={`Switch to ${nextTheme} theme`}
       onClick={() => setTheme(nextTheme)}
       className="mobile-header__control border border-edge"
     >
       {theme === 'dark' ? (
-        <Moon className="size-5" aria-hidden />
+        <MoonIcon className="size-5" aria-hidden />
       ) : (
-        <Sun className="size-5" aria-hidden />
+        <SunIcon className="size-5" aria-hidden />
       )}
     </button>
   );
@@ -380,9 +381,9 @@ function MobileAppBody() {
     <header className="z-10 flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-edge bg-[var(--surface-glass)] px-3 py-1 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
         {questMode ? (
-          <Sparkles className="size-5 shrink-0 text-accent" aria-hidden />
+          <SparklesIcon className="size-5 shrink-0 text-accent" aria-hidden />
         ) : (
-          <Layers3 className="size-5 shrink-0 text-accent" aria-hidden />
+          <Layers3Icon className="size-5 shrink-0 text-accent" aria-hidden />
         )}
         <span>{browseTitle}</span>
       </div>

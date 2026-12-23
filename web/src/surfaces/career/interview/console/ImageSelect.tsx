@@ -22,7 +22,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import './image-select.css';
@@ -155,7 +155,7 @@ function Listbox<V extends string>({
                 {option.hint ? <span className="image-select__hint">{option.hint}</span> : null}
               </span>
               {isSelected && layout === 'list' ? (
-                <Check className="image-select__check" aria-hidden />
+                <CheckIcon className="image-select__check" aria-hidden />
               ) : null}
             </div>
           );
@@ -230,6 +230,7 @@ export function ImageSelect<V extends string>({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         role="combobox"
@@ -249,7 +250,7 @@ export function ImageSelect<V extends string>({
             <span className="image-select__hint">{current.hint}</span>
           ) : null}
         </span>
-        <ChevronDown className="image-select__chevron" aria-hidden />
+        <ChevronDownIcon className="image-select__chevron" aria-hidden />
       </button>
       <Listbox
         id={id}
@@ -368,7 +369,7 @@ export function ImageCombobox({
         onKeyDown={onKeyDown}
         className="image-combobox__input"
       />
-      <ChevronDown className="image-select__chevron" aria-hidden />
+      <ChevronDownIcon className="image-select__chevron" aria-hidden />
       <Listbox
         id={id}
         open={open && filtered.length > 0}

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  BarChart3,
-  Bell,
-  CalendarClock,
-  Check,
-  DatabaseZap,
-  FileText,
-  Loader2,
-  Mail,
-  Sprout,
+  BarChart3Icon,
+  BellIcon,
+  CalendarClockIcon,
+  CheckIcon,
+  DatabaseZapIcon,
+  FileTextIcon,
+  Loader2Icon,
+  MailIcon,
+  SproutIcon,
 } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
@@ -50,7 +50,7 @@ function BacklogCard({
 }: {
   label: string;
   backlog: OutboxBacklog;
-  icon: typeof Mail;
+  icon: typeof MailIcon;
   to?: string;
   info: AdminInfo;
 }) {
@@ -102,7 +102,7 @@ const SEED_COLUMNS: AdminColumn<SeedRow>[] = [
 ];
 
 const SEED_DETAIL: AdminTableDetail<SeedRow> = {
-  icon: Sprout,
+  icon: SproutIcon,
   title: (row) => row.name,
   subtitle: () => 'Bootstrap seed',
   badges: (row) => (
@@ -152,7 +152,7 @@ const RUN_COLUMNS: AdminColumn<ReportRun>[] = [
 ];
 
 const RUN_DETAIL: AdminTableDetail<ReportRun> = {
-  icon: FileText,
+  icon: FileTextIcon,
   title: (row) => `${row.kind} report${row.scheduled_date ? ` · ${row.scheduled_date}` : ''}`,
   subtitle: (row) => `Run #${row.id}`,
   badges: (row) => <StatusBadge status={row.status} />,
@@ -239,7 +239,7 @@ export function SystemOverview({
       <StatGrid className="xl:grid-cols-3">
         <StatCard
           label="Migrations"
-          icon={DatabaseZap}
+          icon={DatabaseZapIcon}
           value={
             m.available ? (m.upToDate ? 'Up to date' : `${m.pendingCount} pending`) : 'Unknown'
           }
@@ -263,7 +263,7 @@ export function SystemOverview({
         />
         <BacklogCard
           label="Mail outbox"
-          icon={Mail}
+          icon={MailIcon}
           backlog={j.mailOutbox}
           to="?tab=mail"
           info={{
@@ -274,7 +274,7 @@ export function SystemOverview({
         />
         <BacklogCard
           label="Booking outbox"
-          icon={CalendarClock}
+          icon={CalendarClockIcon}
           backlog={j.calendlyOutbox}
           info={{
             summary:
@@ -283,7 +283,7 @@ export function SystemOverview({
         />
         <StatCard
           label="Problem stats"
-          icon={BarChart3}
+          icon={BarChart3Icon}
           value={j.problemStats.available ? `${ageLabel(j.problemStats.refreshed_at)} ago` : '—'}
           tone={j.problemStats.available ? 'info' : 'neutral'}
           sub={
@@ -299,7 +299,7 @@ export function SystemOverview({
         />
         <StatCard
           label="Daily platform report"
-          icon={FileText}
+          icon={FileTextIcon}
           value={lastRun ? lastRun.status : j.platformReports.available ? 'No runs yet' : '—'}
           tone={
             lastRun
@@ -332,7 +332,7 @@ export function SystemOverview({
         />
         <StatCard
           label="Seeds"
-          icon={Sprout}
+          icon={SproutIcon}
           value={`${currentSeeds}/${j.seeds.length} current`}
           tone={j.seeds.length > 0 && currentSeeds === j.seeds.length ? 'good' : 'warn'}
           {...(j.seeds.length > 0
@@ -475,7 +475,7 @@ function RecentAlerts({
     return {
       key: row.key,
       owner: ownerId,
-      icon: Bell,
+      icon: BellIcon,
       title: <span className="font-mono">{row.key}</span>,
       subtitle: `Fired ${row.fire_count.toLocaleString()} ${row.fire_count === 1 ? 'time' : 'times'}`,
       ...(acknowledgements ? { badges: <AckBadge row={row} /> } : {}),
@@ -502,20 +502,21 @@ function RecentAlerts({
       ),
       actions: (
         <>
-          <button type="button" className={btnCls} onClick={onOpenAlerts}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={onOpenAlerts}>
             All alerts
           </button>
           {acknowledgements && !acked ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={ackBusy !== null}
               onClick={() => void acknowledge(row)}
             >
               {ackBusy === row.key ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Acknowledge
             </button>
@@ -608,6 +609,7 @@ function RecentAlerts({
               {host ? (
                 // Outside a details host (a test, a modal) the row stays plain text.
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={active}
                   onClick={() => openAt(index)}
@@ -628,6 +630,7 @@ function RecentAlerts({
       </ul>
       {data && data.total > 0 ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onOpenAlerts}
           className="border-t border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] px-3 py-1.5 text-left text-[11px] font-semibold text-accent hover:underline"

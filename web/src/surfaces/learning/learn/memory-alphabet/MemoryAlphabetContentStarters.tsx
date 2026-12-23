@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, SparklesIcon } from 'lucide-react';
 import type { StudioText } from './memoryAlphabetContentModel';
 import {
   MEMORY_ALPHABET_TEMPLATES,
@@ -44,7 +44,7 @@ export function MemoryAlphabetContentStarters({
       }}
     >
       <summary>
-        <Sparkles aria-hidden />
+        <SparklesIcon aria-hidden />
         <strong>{t.starters}</strong>
         <span>{t.starterHint}</span>
       </summary>
@@ -54,6 +54,7 @@ export function MemoryAlphabetContentStarters({
           const option = pegOption(peg, item.choices[peg.id]);
           return (
             <button
+              tabIndex={0}
               key={item.id}
               className="mas-template"
               aria-pressed={item.id === templateId}
@@ -61,7 +62,7 @@ export function MemoryAlphabetContentStarters({
             >
               {active && open && option ? <PegPlate option={option} size="sm" /> : null}
               <span>{templateName[item.id]}</span>
-              {item.id === templateId ? <Check aria-hidden /> : null}
+              {item.id === templateId ? <CheckIcon aria-hidden /> : null}
             </button>
           );
         })}
@@ -77,9 +78,9 @@ export function MemoryAlphabetContentStarters({
           />
           {t.keep}
         </label>
-        <button className="mas-button mas-button--primary" onClick={onApply}>
+        <button tabIndex={0} className="mas-button mas-button--primary" onClick={onApply}>
           {t.apply}
-          <ArrowRight aria-hidden />
+          <ArrowRightIcon aria-hidden />
         </button>
       </div>
     </details>

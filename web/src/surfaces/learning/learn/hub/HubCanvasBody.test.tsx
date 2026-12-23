@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
     StudioProblemProviders: ({ children }: { children: ReactNode }) => <>{children}</>,
     StudioProblemBook: () => (
       <div data-testid="problem-studio-book">
-        <button type="button" className="snippet-run-float">
+        <button tabIndex={0} type="button" className="snippet-run-float">
           Open Run workspace
         </button>
       </div>
@@ -199,7 +199,7 @@ describe('hub body prefetch', () => {
               StudioProblemProviders: ({ children }: { children: ReactNode }) => <>{children}</>,
               StudioProblemBook: () => (
                 <div data-testid="problem-studio-book">
-                  <button type="button" className="snippet-run-float">
+                  <button tabIndex={0} type="button" className="snippet-run-float">
                     Open Run workspace
                   </button>
                 </div>

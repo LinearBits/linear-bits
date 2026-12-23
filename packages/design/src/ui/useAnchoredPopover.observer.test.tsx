@@ -19,7 +19,7 @@ function Popover({ open }: { open: boolean }) {
   const { anchorRef, panelRef, pos, panelStyle } = useAnchoredPopover(open, () => {}, 'left', 240);
   return (
     <div>
-      <button ref={anchorRef} type="button">
+      <button tabIndex={0} ref={anchorRef} type="button">
         trigger
       </button>
       {open && pos && (
@@ -41,7 +41,7 @@ function NamedPopover({ open }: { open: boolean }) {
   const { anchorRef, panelRef, pos, panelStyle } = useAnchoredPopover(open, () => {}, 'left', 240);
   return (
     <div>
-      <button ref={anchorRef} type="button" aria-controls="own-panel">
+      <button tabIndex={0} ref={anchorRef} type="button" aria-controls="own-panel">
         trigger
       </button>
       {open && pos && (
@@ -61,7 +61,7 @@ function NestedPopover({ onClose }: { onClose: () => void }) {
   });
   return (
     <div>
-      <button ref={anchorRef} type="button">
+      <button tabIndex={0} ref={anchorRef} type="button">
         trigger
       </button>
       {pos && (

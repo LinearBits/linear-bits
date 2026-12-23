@@ -1,16 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Box,
-  ChevronLeft,
-  ChevronRight,
-  CornerUpRight,
-  GitBranch,
-  Orbit,
-  Pause,
-  Play,
-  Sparkles,
-  X,
+  BoxIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CornerUpRightIcon,
+  GitBranchIcon,
+  OrbitIcon,
+  PauseIcon,
+  PlayIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -622,11 +622,11 @@ export function CodeShapeExperiment({
             >
               <header className="code-shape-dialog__header">
                 <div className="code-shape-dialog__mark" aria-hidden>
-                  <Box />
+                  <BoxIcon />
                 </div>
                 <div className="code-shape-dialog__heading">
                   <span>
-                    <Sparkles aria-hidden />
+                    <SparklesIcon aria-hidden />
                     Structure lens · spatial experiment
                   </span>
                   <h2 id={titleId}>Step inside your code</h2>
@@ -641,13 +641,14 @@ export function CodeShapeExperiment({
                   <span className="code-shape-dimension">3D</span>
                   <span className="code-shape-language">{language.toUpperCase()}</span>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="code-shape-icon-button"
                     aria-label="Close code shape"
                     data-code-shape-close
                     onClick={close}
                   >
-                    <X aria-hidden />
+                    <XIcon aria-hidden />
                   </button>
                 </div>
               </header>
@@ -669,13 +670,14 @@ export function CodeShapeExperiment({
                     </div>
                     <div className="code-shape-trace-controls">
                       <button
+                        tabIndex={0}
                         type="button"
                         className="code-shape-icon-button"
                         aria-label="Previous landmark"
                         disabled={model.nodes.length === 0}
                         onClick={selectPrevious}
                       >
-                        <ChevronLeft aria-hidden />
+                        <ChevronLeftIcon aria-hidden />
                       </button>
                       <output
                         className="code-shape-progress"
@@ -684,21 +686,23 @@ export function CodeShapeExperiment({
                         {model.nodes.length === 0 ? 0 : activeIndex + 1} / {model.nodes.length}
                       </output>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="code-shape-icon-button"
                         aria-label="Next landmark"
                         disabled={model.nodes.length === 0}
                         onClick={selectNext}
                       >
-                        <ChevronRight aria-hidden />
+                        <ChevronRightIcon aria-hidden />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         className="code-shape-play"
                         disabled={model.nodes.length === 0}
                         onClick={toggleWalk}
                       >
-                        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+                        {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
                         {reducedMotion
                           ? 'Step structure'
                           : playing
@@ -726,13 +730,13 @@ export function CodeShapeExperiment({
                   </div>
                   <div className="code-shape-legend" aria-label="Shape legend">
                     <span>
-                      <Orbit aria-hidden /> Orbit <small>loop</small>
+                      <OrbitIcon aria-hidden /> Orbit <small>loop</small>
                     </span>
                     <span>
-                      <GitBranch aria-hidden /> Gate <small>condition</small>
+                      <GitBranchIcon aria-hidden /> Gate <small>condition</small>
                     </span>
                     <span>
-                      <CornerUpRight aria-hidden /> Exit <small>return</small>
+                      <CornerUpRightIcon aria-hidden /> Exit <small>return</small>
                     </span>
                   </div>
                 </section>
@@ -758,6 +762,7 @@ export function CodeShapeExperiment({
                     {model.nodes.map((node, index) => (
                       <li key={node.id}>
                         <button
+                          tabIndex={0}
                           type="button"
                           className={cn(
                             'code-shape-step',
@@ -774,11 +779,11 @@ export function CodeShapeExperiment({
                             className={`code-shape-step__glyph code-shape-step__glyph--${node.kind}`}
                           >
                             {node.kind === 'loop' ? (
-                              <Orbit aria-hidden />
+                              <OrbitIcon aria-hidden />
                             ) : node.kind === 'condition' ? (
-                              <GitBranch aria-hidden />
+                              <GitBranchIcon aria-hidden />
                             ) : (
-                              <CornerUpRight aria-hidden />
+                              <CornerUpRightIcon aria-hidden />
                             )}
                           </span>
                           <span className="code-shape-step__copy">

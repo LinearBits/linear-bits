@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarClock, ClipboardCheck, Copy, Settings2, Timer } from 'lucide-react';
+import {
+  CalendarClockIcon,
+  ClipboardCheckIcon,
+  CopyIcon,
+  Settings2Icon,
+  TimerIcon,
+} from 'lucide-react';
 import { useOnPageHidden } from '@/lib/utils/onPageHidden';
 import { INTERVIEW_COMPANIES } from '@/content/interviewCompanies';
 import { EXPERIENCE_LEVELS, INTERVIEW_BLUEPRINTS } from './interviewBlueprints';
@@ -98,12 +104,12 @@ export function DashboardPlanPanel({
     <div className="lw-plan learn-dash-columns ph-no-capture" data-analytics-sensitive="true">
       <section className="learning-command__panel learning-command__panel--setup">
         <p className="learning-command__plan-window">
-          <CalendarClock aria-hidden="true" /> {interviewCountdown(days, 'sentence')} ·{' '}
+          <CalendarClockIcon aria-hidden="true" /> {interviewCountdown(days, 'sentence')} ·{' '}
           {insights.phase.label}
         </p>
         <div className="learning-command__section-title">
           <span role="heading" aria-level={2}>
-            <Settings2 /> Preparation settings
+            <Settings2Icon /> Preparation settings
           </span>
           <p>Shape the daily plan around your actual interview.</p>
         </div>
@@ -199,11 +205,12 @@ export function DashboardPlanPanel({
           logs a few.
         </p>
         <p className="learning-command__pace">
-          <Timer aria-hidden="true" /> {insights.phase.guidance} Today’s queue stops at{' '}
+          <TimerIcon aria-hidden="true" /> {insights.phase.guidance} Today’s queue stops at{' '}
           {insights.todayMinutes} of your {profile.dailyMinutes} planned minutes.
         </p>
         {insights.phase.id === 'reset' ? (
           <button
+            tabIndex={0}
             type="button"
             className="learning-command__quiet"
             onClick={() => onUpdateProfile({ interviewDate: '' })}
@@ -217,7 +224,7 @@ export function DashboardPlanPanel({
           brief is one disclosure away with its pipeline untouched. */}
       <details className="learning-command__coach-fold">
         <summary>
-          <ClipboardCheck aria-hidden="true" /> Coach brief
+          <ClipboardCheckIcon aria-hidden="true" /> Coach brief
         </summary>
         <section className="learning-command__coach" aria-label="Coach brief">
           <div>
@@ -229,8 +236,8 @@ export function DashboardPlanPanel({
               ))}
             </ol>
           </div>
-          <button type="button" onClick={onCopyCoachBrief}>
-            <Copy aria-hidden="true" />{' '}
+          <button tabIndex={0} type="button" onClick={onCopyCoachBrief}>
+            <CopyIcon aria-hidden="true" />{' '}
             {copyState === 'copied'
               ? 'Copied brief'
               : copyState === 'failed'

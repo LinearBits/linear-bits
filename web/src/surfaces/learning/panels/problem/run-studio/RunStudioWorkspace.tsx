@@ -1,4 +1,4 @@
-import { Keyboard, Sparkles } from 'lucide-react';
+import { KeyboardIcon, SparklesIcon } from 'lucide-react';
 import type { EditorView } from '@codemirror/view';
 import {
   Suspense,
@@ -373,7 +373,7 @@ export function RunStudioWorkspace({
       {guidedTyping ? (
         <div className="tal-run__guidebar">
           <span className="tal-run__guide-label">
-            <Keyboard className="h-3.5 w-3.5" aria-hidden />
+            <KeyboardIcon className="h-3.5 w-3.5" aria-hidden />
             <span>
               Guided typing
               <small>Build rhythm, recall, and pattern recognition</small>
@@ -502,7 +502,7 @@ export function RunStudioWorkspace({
                     {revealConsent}
                     {!starterAvailable && !draft.trim() ? (
                       <div className="tal-run__empty" aria-hidden>
-                        <Sparkles className="h-4 w-4" />
+                        <SparklesIcon className="h-4 w-4" />
                         <span>Starter unavailable</span>
                         <span>The published answer was not loaded</span>
                       </div>

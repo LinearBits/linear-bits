@@ -13,16 +13,16 @@
  */
 import { lazy, Suspense, useMemo, useState, type ComponentType } from 'react';
 import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsDownUp,
-  DoorOpen,
-  GitFork,
-  Loader2,
-  Plus,
-  Star,
+  ArrowUpRightIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsDownUpIcon,
+  DoorOpenIcon,
+  GitForkIcon,
+  Loader2Icon,
+  PlusIcon,
+  StarIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import { ensureSimilarProblemsIndex, similarProblemsFor } from '@/content/similarProblems';
@@ -137,6 +137,7 @@ function RoomSwitcher({
   return (
     <div className="idea-tree__rooms nodrag" role="group" aria-label="Memory rooms">
       <button
+        tabIndex={0}
         type="button"
         aria-label="Previous room"
         onClick={(event) => {
@@ -144,7 +145,7 @@ function RoomSwitcher({
           step(-1);
         }}
       >
-        <ChevronLeft size={13} aria-hidden />
+        <ChevronLeftIcon size={13} aria-hidden />
       </button>
       <span title={name}>
         <strong>{name}</strong>
@@ -153,6 +154,7 @@ function RoomSwitcher({
         </em>
       </span>
       <button
+        tabIndex={0}
         type="button"
         aria-label="Next room"
         onClick={(event) => {
@@ -160,7 +162,7 @@ function RoomSwitcher({
           step(1);
         }}
       >
-        <ChevronRight size={13} aria-hidden />
+        <ChevronRightIcon size={13} aria-hidden />
       </button>
     </div>
   );
@@ -196,7 +198,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
           <Suspense
             fallback={
               <p className="idea-study__status" role="status">
-                <Loader2 size={13} className="idea-tree__spin" aria-hidden /> Loading…
+                <Loader2Icon size={13} className="idea-tree__spin" aria-hidden /> Loading…
               </p>
             }
           >
@@ -204,7 +206,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
           </Suspense>
         ) : (
           <p className="idea-study__status idea-tree__empty">
-            <DoorOpen size={14} aria-hidden /> No memory room for this problem yet.
+            <DoorOpenIcon size={14} aria-hidden /> No memory room for this problem yet.
           </p>
         )}
       </div>
@@ -225,7 +227,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
           className="idea-tree__chip idea-tree__chip--root"
           title="The problem this tree grows from"
         >
-          <Star size={10} aria-hidden /> Main
+          <StarIcon size={10} aria-hidden /> Main
         </span>
       ) : why ? (
         <span className="idea-tree__chip" title={`In the tree for: ${why.toLowerCase()}`}>
@@ -240,6 +242,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
       <span className="idea-tree__switch nodrag" role="group" aria-label={`${note.title} shows`}>
         {TREE_VIEW_OPTIONS.map(({ id, label, noun, icon: Icon }) => (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             aria-pressed={view === id}
@@ -364,6 +367,7 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
       : `Open the problems like ${note.title}`;
   return (
     <button
+      tabIndex={!board.canEdit || busy ? -1 : 0}
       type="button"
       className="idea-tree__branch nodrag"
       data-layout={layout}
@@ -390,23 +394,23 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
       }}
     >
       {busy ? (
-        <Loader2 size={13} className="idea-tree__spin" aria-hidden />
+        <Loader2Icon size={13} className="idea-tree__spin" aria-hidden />
       ) : spent ? (
-        <Check size={13} aria-hidden />
+        <CheckIcon size={13} aria-hidden />
       ) : (
-        <GitFork size={13} aria-hidden />
+        <GitForkIcon size={13} aria-hidden />
       )}
       {open ? (
         <>
           <span className="idea-tree__count">{children}</span>
-          <ChevronsDownUp size={12} className="idea-tree__fold" aria-hidden />
+          <ChevronsDownUpIcon size={12} className="idea-tree__fold" aria-hidden />
         </>
       ) : spent ? (
         <span className="idea-tree__hint">All in tree</span>
       ) : (
         <>
           <span className="idea-tree__hint">Similar</span>
-          <Plus size={12} aria-hidden />
+          <PlusIcon size={12} aria-hidden />
         </>
       )}
     </button>
@@ -420,7 +424,7 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
     {
       id: 'branch',
       label: open ? 'Fold the problems under this one' : 'Open the problems like this one',
-      icon: open ? ChevronsDownUp : GitFork,
+      icon: open ? ChevronsDownUpIcon : GitForkIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit,
@@ -437,7 +441,7 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
     {
       id: 'study-canvas',
       label: 'Open its study canvas',
-      icon: ArrowUpRight,
+      icon: ArrowUpRightIcon,
       group: 'app',
       disabled: !note.referenceId || candidatePolicy(env).hideSolutions,
       run: () => {
@@ -450,7 +454,7 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
 export const PROBLEM_TREE_NODE: IdeaNodeKindModule = {
   kind: 'problem-tree',
   label: 'Similarity node',
-  icon: GitFork,
+  icon: GitForkIcon,
   size: { width: 620, height: 560 },
   minSize: { width: 360, height: 140 },
   Body: TreeBody,

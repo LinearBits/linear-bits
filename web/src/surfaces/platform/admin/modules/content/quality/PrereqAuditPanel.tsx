@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { GitBranch, Lightbulb, Network, SearchCheck, TriangleAlert } from 'lucide-react';
+import {
+  GitBranchIcon,
+  LightbulbIcon,
+  NetworkIcon,
+  SearchCheckIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { pct } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
@@ -52,7 +58,7 @@ export function PrereqAuditPanel() {
   const { state, load } = useReport(fetchPrereqAudit);
   return (
     <ReportCard
-      icon={GitBranch}
+      icon={GitBranchIcon}
       title="Prerequisite graph audit"
       info={{
         summary:
@@ -98,7 +104,7 @@ function PrereqAuditReport({ data }: { data: PrereqAuditResponse }) {
       return {
         title: <EdgeTitle prereqId={edge.prereqId} itemId={edge.itemId} />,
         subtitle: 'Authored prerequisite edge',
-        icon: GitBranch,
+        icon: GitBranchIcon,
         badges: (
           <span className={cn('text-[11px] font-semibold', VERDICT_STYLE[edge.verdict])}>
             {edge.verdict.replaceAll('_', ' ')}
@@ -141,7 +147,7 @@ function PrereqAuditReport({ data }: { data: PrereqAuditResponse }) {
     build: (suggestion) => ({
       title: <EdgeTitle prereqId={suggestion.prereqId} itemId={suggestion.itemId} />,
       subtitle: 'Suggested missing prerequisite',
-      icon: Lightbulb,
+      icon: LightbulbIcon,
       badges: (
         <span className="text-[11px] font-semibold text-good">{liftLabel(suggestion.lift)}</span>
       ),
@@ -186,14 +192,14 @@ function PrereqAuditReport({ data }: { data: PrereqAuditResponse }) {
         <>
           <StatGrid className="md:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              icon={Network}
+              icon={NetworkIcon}
               label="Authored edges"
               value={edges.length.toLocaleString()}
               sub={`${counts.thin.toLocaleString()} without enough data`}
               info={{ summary: 'Prerequisite links in the authored graph that the sample covers.' }}
             />
             <StatCard
-              icon={SearchCheck}
+              icon={SearchCheckIcon}
               label="Supported"
               value={counts.supported.toLocaleString()}
               tone="good"
@@ -203,7 +209,7 @@ function PrereqAuditReport({ data }: { data: PrereqAuditResponse }) {
               info={{ summary: 'Edges whose prerequisite measurably lifts item success.' }}
             />
             <StatCard
-              icon={TriangleAlert}
+              icon={TriangleAlertIcon}
               label="Weak"
               value={data.weakCount.toLocaleString()}
               tone={data.weakCount > 0 ? 'warn' : 'good'}
@@ -214,7 +220,7 @@ function PrereqAuditReport({ data }: { data: PrereqAuditResponse }) {
               }}
             />
             <StatCard
-              icon={Lightbulb}
+              icon={LightbulbIcon}
               label="Suggestions"
               value={suggestions.length.toLocaleString()}
               tone="info"

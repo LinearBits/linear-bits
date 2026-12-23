@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import {
-  ArrowRight,
-  Award,
-  BrainCircuit,
-  Building2,
-  Code2,
-  Mail,
-  Map,
-  RefreshCcw,
-  ShieldCheck,
+  ArrowRightIcon,
+  AwardIcon,
+  BrainCircuitIcon,
+  Building2Icon,
+  Code2Icon,
+  MailIcon,
+  MapIcon,
+  RefreshCcwIcon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import {
   DEFAULT_DESCRIPTION,
@@ -32,25 +32,25 @@ const ABOUT_ANCHORS: ReadonlySet<string> = new Set(['#contact', '#mission']);
 /** Exported for the /about crawler shell (scripts/generators/build-seo-assets.mts). */
 export const PRODUCT_PILLARS = [
   {
-    icon: Map,
+    icon: MapIcon,
     label: '01 · Picture it',
     title: 'See the pattern',
     body: 'Explore BigO City and step into a Memory Room to see how an algorithm works.',
   },
   {
-    icon: Code2,
+    icon: Code2Icon,
     label: '02 · Rebuild it',
     title: 'Write the solution',
     body: 'Try the problem in Code Studio, trace your code, and compare it with a reference solution.',
   },
   {
-    icon: RefreshCcw,
+    icon: RefreshCcwIcon,
     label: '03 · Keep it',
     title: 'Revisit earlier problems',
     body: 'Use spaced reviews to practice solving a problem again after a break.',
   },
   {
-    icon: Award,
+    icon: AwardIcon,
     label: '04 · Apply it',
     title: 'Prepare for interviews',
     body: 'Practice with a partner in an interview room. Use Linear Jobs to tailor your résumé and track applications.',
@@ -104,7 +104,7 @@ export function AboutMaker({
           <div className="relative p-6 sm:p-9 lg:p-12">
             <div className="flex items-center gap-3">
               <span className="about-company__mark" aria-hidden>
-                <BrainCircuit className="h-5 w-5" />
+                <BrainCircuitIcon className="h-5 w-5" />
               </span>
               <div>
                 <p className="heading-meta text-brand">About {productName}</p>
@@ -125,14 +125,16 @@ export function AboutMaker({
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={onOpenLearn}
                     className="about-company__primary-action inline-flex items-center gap-2 rounded-md border border-border-brand bg-primary-solid px-4 py-2.5 text-sm font-medium text-primary-solid-foreground shadow-sm transition hover:border-brand hover:bg-primary-solid-hover"
                   >
                     Explore {productName}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
+                    <ArrowRightIcon className="h-4 w-4" aria-hidden />
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       requestPricingCompare();
@@ -151,7 +153,7 @@ export function AboutMaker({
                 className="about-company__details rounded-lg border border-border-default bg-surface-75 p-5"
               >
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Building2 className="h-4 w-4 text-brand" aria-hidden />
+                  <Building2Icon className="h-4 w-4 text-brand" aria-hidden />
                   Contact {productName}
                 </div>
                 <dl className="mt-5 space-y-4">
@@ -323,7 +325,7 @@ export function AboutMaker({
           <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3">
               <span className="about-company__icon mt-0.5" aria-hidden>
-                <ShieldCheck className="h-5 w-5" />
+                <ShieldCheckIcon className="h-5 w-5" />
               </span>
               <div>
                 {operator.name && (
@@ -341,7 +343,7 @@ export function AboutMaker({
                   href={`mailto:${operator.contactEmail}`}
                   className="inline-flex items-center gap-2 rounded-md border border-border-default bg-surface-100 px-4 py-2 text-sm font-medium text-foreground transition hover:border-border-control-hover hover:bg-surface-200"
                 >
-                  <Mail className="h-4 w-4" aria-hidden />
+                  <MailIcon className="h-4 w-4" aria-hidden />
                   Email
                 </a>
               </div>

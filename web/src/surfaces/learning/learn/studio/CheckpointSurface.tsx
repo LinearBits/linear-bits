@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ArrowRight,
-  Bookmark,
-  CheckCircle2,
-  Circle,
-  CircleAlert,
-  RotateCcw,
-  Sparkles,
+  ArrowRightIcon,
+  BookmarkIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CircleAlertIcon,
+  RotateCcwIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import type { Item } from '@/content/types';
@@ -721,7 +721,7 @@ function CheckpointQuiz({
         <div className="checkpoint-layout">
           <aside className="checkpoint-guide" aria-label="Checkpoint progress">
             <div className="checkpoint-guide__eyebrow">
-              <Sparkles aria-hidden="true" /> Knowledge check
+              <SparklesIcon aria-hidden="true" /> Knowledge check
             </div>
             <h1>{checkpoint.title}</h1>
             <p>
@@ -759,17 +759,20 @@ function CheckpointQuiz({
                     )}
                   >
                     <button
+                      tabIndex={!questionStage ? -1 : 0}
                       type="button"
                       onClick={() => goTo(questionIndex)}
                       disabled={!questionStage}
                       aria-current={current ? 'step' : undefined}
                       aria-label={`Go to question ${questionIndex + 1}${answered ? ', answered' : ''}${flagged ? ', flagged' : ''}`}
                     >
-                      {flagged ? <Bookmark className="checkpoint-guide__flag" aria-hidden /> : null}
+                      {flagged ? (
+                        <BookmarkIcon className="checkpoint-guide__flag" aria-hidden />
+                      ) : null}
                       {answered ? (
-                        <CheckCircle2 aria-hidden="true" />
+                        <CheckCircle2Icon aria-hidden="true" />
                       ) : (
-                        <Circle aria-hidden="true" />
+                        <CircleIcon aria-hidden="true" />
                       )}
                       <span>{questionIndex + 1}</span>
                     </button>
@@ -779,12 +782,13 @@ function CheckpointQuiz({
             </ol>
             {questionStage && flaggedQuestionIds.size > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 data-testid="checkpoint-jump-flagged"
                 onClick={jumpToNextFlagged}
                 className="checkpoint-guide__jump"
               >
-                <Bookmark className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <BookmarkIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>Jump to flagged ({flaggedQuestionIds.size})</span>
               </button>
             ) : null}
@@ -833,7 +837,7 @@ function CheckpointQuiz({
           >
             {gradeUnavailable ? (
               <div className="checkpoint-result" role="alert">
-                <CircleAlert aria-hidden="true" />
+                <CircleAlertIcon aria-hidden="true" />
                 <h2>
                   {gradeUnavailableReason === 'plan'
                     ? `Plan access is needed to grade this ${checkpoint.questKind === 'pattern' ? 'quest' : 'checkpoint'}`
@@ -845,6 +849,7 @@ function CheckpointQuiz({
                     : 'This checkpoint is graded on the server. Sign in or reconnect, then retry grading. Your selected answers are still here.'}
                 </p>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="checkpoint-result__primary"
                   onClick={() => {
@@ -859,13 +864,13 @@ function CheckpointQuiz({
               </div>
             ) : gradingPending ? (
               <div className="checkpoint-result" role="status" aria-busy="true">
-                <Sparkles aria-hidden="true" />
+                <SparklesIcon aria-hidden="true" />
                 <h2>Grading checkpoint</h2>
                 <p>Your answers are being checked against the published answer key.</p>
               </div>
             ) : gradeFailed && !result ? (
               <div className="checkpoint-result" role="alert">
-                <CircleAlert aria-hidden="true" />
+                <CircleAlertIcon aria-hidden="true" />
                 <h2>
                   {checkpoint.questKind === 'pattern'
                     ? 'Pattern Quest could not be graded'
@@ -876,11 +881,12 @@ function CheckpointQuiz({
                     'Your selected answers are still here. Try grading this attempt again.'}
                 </p>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="checkpoint-result__primary"
                   onClick={() => resubmitGradeRef.current?.()}
                 >
-                  <RotateCcw aria-hidden="true" />
+                  <RotateCcwIcon aria-hidden="true" />
                   {checkpoint.questKind === 'pattern' ? 'Retry grading' : 'Resubmit grade'}
                 </button>
               </div>
@@ -924,6 +930,7 @@ function CheckpointQuiz({
                     Question {index + 1} of {activeQuestions.length}
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     data-testid="checkpoint-flag-toggle"
                     aria-pressed={flaggedQuestionIds.has(question.id)}
@@ -935,7 +942,7 @@ function CheckpointQuiz({
                         : 'border-edge bg-panel2 text-ink3 hover:border-accent hover:text-ink',
                     )}
                   >
-                    <Bookmark className="h-3 w-3" aria-hidden="true" />
+                    <BookmarkIcon className="h-3 w-3" aria-hidden="true" />
                     <span>
                       {flaggedQuestionIds.has(question.id) ? 'Flagged' : 'Flag for review'}
                     </span>
@@ -983,7 +990,7 @@ function CheckpointQuiz({
                               />
                             ) : null}
                           </span>
-                          <ArrowRight aria-hidden="true" />
+                          <ArrowRightIcon aria-hidden="true" />
                         </label>
                       );
                     })}
@@ -1037,15 +1044,15 @@ function CheckpointState({
   return (
     <div className="checkpoint-surface">
       <div className="checkpoint-state" role="alert">
-        <CircleAlert aria-hidden="true" />
+        <CircleAlertIcon aria-hidden="true" />
         <h1>{title}</h1>
         <p>{detail}</p>
         {onRetry ? (
-          <button type="button" onClick={onRetry}>
-            <RotateCcw aria-hidden="true" /> {retryLabel ?? 'Retry'}
+          <button tabIndex={0} type="button" onClick={onRetry}>
+            <RotateCcwIcon aria-hidden="true" /> {retryLabel ?? 'Retry'}
           </button>
         ) : null}
-        <button type="button" onClick={onDone}>
+        <button tabIndex={0} type="button" onClick={onDone}>
           Back to learning
         </button>
       </div>

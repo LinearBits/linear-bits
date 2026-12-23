@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { CheckCircle2, Home, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2Icon, HomeIcon, RotateCcwIcon, XCircleIcon } from 'lucide-react';
 import type { PatternQuestDef } from '@/content/patternQuests/types';
 
 export function PatternQuestResults({
@@ -33,9 +33,9 @@ export function PatternQuestResults({
     <div className="ws-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-10 pt-6">
       <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center">
         {passed ? (
-          <CheckCircle2 className="h-12 w-12 text-good" />
+          <CheckCircle2Icon className="h-12 w-12 text-good" />
         ) : (
-          <XCircle className="h-12 w-12 text-bad" />
+          <XCircleIcon className="h-12 w-12 text-bad" />
         )}
         <h1
           ref={headingRef}
@@ -53,14 +53,16 @@ export function PatternQuestResults({
 
         <div className="mt-6 flex w-full flex-col gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={onRetry}
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)]"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcwIcon className="h-4 w-4" />
             Retry quest
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={onBack}
             className="inline-flex w-full items-center justify-center rounded-full border border-edge px-4 py-2.5 text-[length:var(--fs)] font-medium text-ink2"
@@ -69,11 +71,12 @@ export function PatternQuestResults({
           </button>
           {onHome && (
             <button
+              tabIndex={0}
               type="button"
               onClick={onHome}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-[length:var(--fs-sm)] font-medium text-ink3 hover:text-ink"
             >
-              <Home className="h-4 w-4" />
+              <HomeIcon className="h-4 w-4" />
               Mobile home
             </button>
           )}

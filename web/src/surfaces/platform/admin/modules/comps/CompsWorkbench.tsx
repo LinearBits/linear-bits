@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Gift,
-  History,
-  Loader2,
-  MailPlus,
-  RefreshCw,
-  Search,
-  Send,
-  Sparkles,
-  Undo2,
-  UserRound,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  GiftIcon,
+  HistoryIcon,
+  Loader2Icon,
+  MailPlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SendIcon,
+  SparklesIcon,
+  Undo2Icon,
+  UserRoundIcon,
 } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -85,11 +85,11 @@ function compWithdrawable(comp: Pick<CompRecord, 'status'>): boolean {
 }
 
 const CHANNELS: AdminChannelDef[] = [
-  { kind: 'gift', label: 'Give free access', icon: Gift, accent: '#34d399', weight: 0.9 },
+  { kind: 'gift', label: 'Give free access', icon: GiftIcon, accent: '#34d399', weight: 0.9 },
   {
     kind: 'ledger',
     label: 'Gifts given',
-    icon: History,
+    icon: HistoryIcon,
     accent: '#a78bfa',
     weight: 1.3,
     fill: true,
@@ -263,7 +263,7 @@ function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAc
                     to={`/admin/users?q=${encodeURIComponent(comp.email)}`}
                     className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-accent hover:underline"
                   >
-                    <Search className="h-3 w-3" aria-hidden="true" /> Find the account
+                    <SearchIcon className="h-3 w-3" aria-hidden="true" /> Find the account
                   </GuardedLink>
                 ) : null}
               </span>
@@ -292,7 +292,7 @@ function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAc
                       to={`/admin/users?open=${encodeURIComponent(referrer)}`}
                       className="inline-flex items-center gap-0.5 font-semibold text-accent hover:underline"
                     >
-                      <UserRound className="h-3 w-3" aria-hidden="true" /> Open referrer
+                      <UserRoundIcon className="h-3 w-3" aria-hidden="true" /> Open referrer
                     </GuardedLink>
                   ) : (
                     <span className="break-all font-mono">{referrer}</span>
@@ -647,7 +647,7 @@ export function CompsWorkbench() {
                     to={`/admin/users?open=${encodeURIComponent(referrer)}`}
                     className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-accent hover:underline"
                   >
-                    <UserRound className="h-3 w-3" aria-hidden="true" /> Referrer
+                    <UserRoundIcon className="h-3 w-3" aria-hidden="true" /> Referrer
                   </GuardedLink>
                 ) : (
                   <span className="text-[10px] text-ink3" title={referrer}>
@@ -688,15 +688,17 @@ export function CompsWorkbench() {
             <span className="inline-flex flex-wrap justify-end gap-1">
               {comp.status === 'pending' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   onClick={() => setPendingResend(comp)}
                   title="Emails a fresh claim link; the earlier link stops working"
                 >
-                  <MailPlus className="h-3 w-3" /> Resend
+                  <MailPlusIcon className="h-3 w-3" /> Resend
                 </button>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => setPendingRevoke(comp)}
@@ -706,7 +708,7 @@ export function CompsWorkbench() {
                     : 'Makes the invitation link stop working'
                 }
               >
-                <Undo2 className="h-3 w-3" /> Revoke
+                <Undo2Icon className="h-3 w-3" /> Revoke
               </button>
             </span>
           );
@@ -720,7 +722,7 @@ export function CompsWorkbench() {
   // from, every date, and the same Resend / Revoke the row offers.
   const ledgerDetail = useMemo<AdminTableDetail<CompRecord>>(
     () => ({
-      icon: Gift,
+      icon: GiftIcon,
       title: (comp) => comp.email,
       subtitle: (comp) => `${compDurationShort(comp.duration)} of ${comp.plan_id}`,
       badges: (comp) => {
@@ -741,13 +743,23 @@ export function CompsWorkbench() {
         <>
           <CopyTextButton label="Copy ID" text={comp.id} />
           {comp.status === 'pending' ? (
-            <button type="button" className={btnCls} onClick={() => setPendingResend(comp)}>
-              <MailPlus className="h-3.5 w-3.5" aria-hidden="true" /> Resend
+            <button
+              tabIndex={0}
+              type="button"
+              className={btnCls}
+              onClick={() => setPendingResend(comp)}
+            >
+              <MailPlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Resend
             </button>
           ) : null}
           {compWithdrawable(comp) ? (
-            <button type="button" className={dangerCls} onClick={() => setPendingRevoke(comp)}>
-              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Revoke
+            <button
+              tabIndex={0}
+              type="button"
+              className={dangerCls}
+              onClick={() => setPendingRevoke(comp)}
+            >
+              <Undo2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Revoke
             </button>
           ) : null}
         </>
@@ -773,7 +785,7 @@ export function CompsWorkbench() {
                 <p className={consoleChrome.metaLabel}>New gift</p>
                 <InfoButton
                   label="About giving free access"
-                  icon={Gift}
+                  icon={GiftIcon}
                   align="end"
                   info={{
                     title: 'Giving free access',
@@ -839,15 +851,16 @@ export function CompsWorkbench() {
                 />
               </Field>
               <button
+                tabIndex={!canSend ? -1 : 0}
                 type="button"
                 className={primaryBtnCls}
                 disabled={!canSend}
                 onClick={() => setConfirmGift(true)}
               >
                 {sending ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Send className="h-3 w-3" />
+                  <SendIcon className="h-3 w-3" />
                 )}
                 Give free access
               </button>
@@ -886,7 +899,7 @@ export function CompsWorkbench() {
                       placeholder="Recipient email"
                     />
                   </Field>
-                  <button type="submit" className={primaryBtnCls}>
+                  <button tabIndex={0} type="submit" className={primaryBtnCls}>
                     Search
                   </button>
                 </form>
@@ -919,22 +932,24 @@ export function CompsWorkbench() {
                   </select>
                 </Field>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   disabled={exporting || loading || total === 0}
                   onClick={() => void exportLedger()}
                   aria-label="Export gifts CSV"
                 >
-                  <Download className="h-3 w-3" aria-hidden="true" /> CSV
+                  <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   disabled={checkedWithdrawable.length === 0 || loading}
                   onClick={() => setConfirmBulkRevoke(true)}
                   title="Revokes every checked active or invited gift, one at a time"
                 >
-                  <Undo2 className="h-3 w-3" aria-hidden="true" /> Revoke selected
+                  <Undo2Icon className="h-3 w-3" aria-hidden="true" /> Revoke selected
                   {checkedWithdrawable.length > 0 ? ` (${checkedWithdrawable.length})` : ''}
                 </button>
               </div>
@@ -943,7 +958,7 @@ export function CompsWorkbench() {
                   label="Live free access"
                   value={live.toLocaleString()}
                   sub="Active or still claimable"
-                  icon={Sparkles}
+                  icon={SparklesIcon}
                   tone="good"
                   {...(!filtered && total > 0
                     ? { ring: { value: live, max: total, label: 'Share of all gifts still live' } }
@@ -958,7 +973,7 @@ export function CompsWorkbench() {
                   label={filtered ? 'Matching gifts' : 'Gifts given'}
                   value={total.toLocaleString()}
                   sub={filtered ? 'For the current search and status' : 'Every gift, newest first'}
-                  icon={History}
+                  icon={HistoryIcon}
                   tone="accent"
                   info={{
                     summary: filtered
@@ -970,7 +985,7 @@ export function CompsWorkbench() {
                   label="Referral gifts"
                   value={pageReferrals.toLocaleString()}
                   sub={`of ${comps.length.toLocaleString()} on this page`}
-                  icon={UserRound}
+                  icon={UserRoundIcon}
                   tone="info"
                   info={{
                     summary:
@@ -1011,12 +1026,12 @@ export function CompsWorkbench() {
                     onPage={setPage}
                     previous={
                       <>
-                        <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                        <ChevronLeftIcon className="h-3.5 w-3.5" /> Previous
                       </>
                     }
                     next={
                       <>
-                        Next <ChevronRight className="h-3.5 w-3.5" />
+                        Next <ChevronRightIcon className="h-3.5 w-3.5" />
                       </>
                     }
                   />
@@ -1074,8 +1089,14 @@ export function CompsWorkbench() {
         renderPanel={renderPanel}
         compactPanelOrder={['gift', 'ledger']}
         barExtra={
-          <button type="button" className={btnCls} disabled={loading} onClick={load}>
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+          <button
+            tabIndex={loading ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={loading}
+            onClick={load}
+          >
+            <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
           </button>
         }
       />

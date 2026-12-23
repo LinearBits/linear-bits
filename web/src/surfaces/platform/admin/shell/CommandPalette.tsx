@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft,
-  CornerDownLeft,
-  Keyboard,
-  Loader2,
-  LogOut,
-  Moon,
-  ScrollText,
-  Search,
-  Sun,
-  X,
+  ArrowLeftIcon,
+  CornerDownLeftIcon,
+  KeyboardIcon,
+  Loader2Icon,
+  LogOutIcon,
+  MoonIcon,
+  ScrollTextIcon,
+  SearchIcon,
+  SunIcon,
+  XIcon,
 } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { isPlatformOwner, profileCanAccessModule } from '@linearbits/shared/permissions';
@@ -185,7 +185,7 @@ export function CommandPalette() {
               title: 'Open audit log',
               description: 'Every audited admin action with its before/after.',
               group: 'Command',
-              icon: ScrollText,
+              icon: ScrollTextIcon,
               accent: audit.accent,
               keywords: 'audit history log actions',
               run: () => navigate(`/admin/${audit.path}`),
@@ -198,7 +198,7 @@ export function CommandPalette() {
         title: 'Toggle theme',
         description: dark ? 'Switch to light mode.' : 'Switch to dark mode.',
         group: 'Command',
-        icon: dark ? Sun : Moon,
+        icon: dark ? SunIcon : MoonIcon,
         accent: '#f59e0b',
         keywords: 'theme dark light mode appearance',
         run: toggleTheme,
@@ -209,7 +209,7 @@ export function CommandPalette() {
         title: 'Keyboard shortcuts',
         description: 'Every key the console answers to.',
         group: 'Command',
-        icon: Keyboard,
+        icon: KeyboardIcon,
         accent: '#64748b',
         keywords: 'keys shortcuts help hotkeys',
         run: openAdminKeyboardShortcuts,
@@ -220,7 +220,7 @@ export function CommandPalette() {
         title: 'Back to LinearBits',
         description: 'Leave the console for the learning app.',
         group: 'Command',
-        icon: ArrowLeft,
+        icon: ArrowLeftIcon,
         accent: '#14b8a6',
         keywords: 'exit leave app learn home',
         run: () => navigate(pagePath('learn')),
@@ -231,7 +231,7 @@ export function CommandPalette() {
         title: 'Sign out',
         description: 'End this session.',
         group: 'Command',
-        icon: LogOut,
+        icon: LogOutIcon,
         accent: '#ef4444',
         keywords: 'logout log out sign out',
         run: () => guardedAction(() => void signOut?.()),
@@ -359,7 +359,7 @@ export function CommandPalette() {
           Command palette
         </h2>
         <div className="flex items-center gap-2 border-b border-border-default pe-1.5 ps-3">
-          <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-foreground-lighter" />
+          <SearchIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-foreground-lighter" />
           <input
             ref={searchRef}
             role="combobox"
@@ -385,6 +385,7 @@ export function CommandPalette() {
           />
           {query ? (
             <button
+              tabIndex={0}
               type="button"
               className="shrink-0 rounded-[var(--radius)] px-2 py-1.5 text-xs text-foreground-light hover:bg-surface-200 hover:text-ink focus-visible:outline-accent"
               aria-label="Clear search"
@@ -398,15 +399,16 @@ export function CommandPalette() {
             </button>
           ) : null}
           {loading ? (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-accent" />
+            <Loader2Icon aria-hidden="true" className="h-4 w-4 animate-spin text-accent" />
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={close}
             aria-label="Close command palette"
             className="grid size-8 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X aria-hidden="true" className="h-4 w-4" />
+            <XIcon aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
         <p id={statusId} role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -419,6 +421,7 @@ export function CommandPalette() {
                 <span className="font-semibold">Record search unavailable.</span> {error}
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 className="rounded-[var(--radius)] border border-border-control bg-control px-2.5 py-1 text-xs text-ink hover:border-border-control-hover hover:bg-surface-200 focus-visible:outline-accent"
                 onClick={() => {
@@ -478,7 +481,7 @@ export function CommandPalette() {
                       {item.group}
                     </span>
                     {isActive ? (
-                      <CornerDownLeft
+                      <CornerDownLeftIcon
                         aria-hidden="true"
                         className="hidden size-3.5 shrink-0 text-accent sm:block"
                       />
@@ -514,7 +517,7 @@ export function CommandPalette() {
                     {item.hit.resourceLabel}
                   </span>
                   {isActive ? (
-                    <CornerDownLeft
+                    <CornerDownLeftIcon
                       aria-hidden="true"
                       className="hidden size-3.5 shrink-0 text-accent sm:block"
                     />

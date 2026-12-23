@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { closeAudioWhenIdle, getAudioContext } from '@/lib/utils/webAudio';
@@ -50,9 +50,10 @@ export function TouchButton({
         TOUCH_VARIANTS[variant],
         className,
       )}
+      tabIndex={disabled || busy ? -1 : 0}
       {...rest}
     >
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
+      {busy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : icon}
       {children}
     </button>
   );

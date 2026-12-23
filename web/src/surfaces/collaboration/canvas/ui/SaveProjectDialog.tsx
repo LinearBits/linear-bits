@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { DownloadIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -54,6 +54,7 @@ export function SaveProjectDialog({
       {controlled ? null : (
         <Tooltip label="Export as a local JSON file (not the cloud Saved canvases list)">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Export project as JSON file"
@@ -61,7 +62,7 @@ export function SaveProjectDialog({
             aria-expanded={open}
             className="project-action-btn save-project-trigger flex items-center gap-1 rounded-md border border-border-control bg-control px-2 py-1 text-foreground-light hover:border-border-control-hover hover:bg-surface-200 hover:text-ink transition-colors active:scale-95"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
             <span className={chromeText.sm}>Export</span>
           </button>
         </Tooltip>
@@ -81,7 +82,7 @@ export function SaveProjectDialog({
           >
             <header className="flex items-center gap-2 border-b border-border-default bg-surface-75 px-4 py-3">
               <span className="grid h-8 w-8 place-items-center rounded-md border border-border-default bg-surface-200 text-ink">
-                <Download className="h-4 w-4" />
+                <DownloadIcon className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <h3
@@ -95,12 +96,13 @@ export function SaveProjectDialog({
                 </p>
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setOpen(false)}
                 className="grid h-8 w-8 place-items-center rounded-md text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink active:scale-95"
                 aria-label="Close export project dialog"
               >
-                <X className="h-3.5 w-3.5" />
+                <XIcon className="h-3.5 w-3.5" />
               </button>
             </header>
             <div className="p-4">
@@ -134,6 +136,7 @@ export function SaveProjectDialog({
             </div>
             <div className="project-dialog__actions flex justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-3">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setOpen(false)}
                 className="project-dialog__cancel rounded-md border border-border-control bg-control px-3 py-1.5 text-sm font-medium text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-95"
@@ -141,6 +144,7 @@ export function SaveProjectDialog({
                 Cancel
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={save}
                 className="project-dialog__primary rounded-xl bg-accent px-3 py-1.5 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 active:scale-95"

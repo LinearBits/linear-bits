@@ -1,23 +1,23 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import {
-  Archive,
-  CalendarClock,
-  Check,
-  ChevronDown,
-  Copy,
-  CopyPlus,
-  ExternalLink,
-  Link2,
-  MessagesSquare,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Share2,
-  Sparkles,
-  TriangleAlert,
-  X,
+  ArchiveIcon,
+  CalendarClockIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  CopyPlusIcon,
+  ExternalLinkIcon,
+  Link2Icon,
+  MessagesSquareIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  Share2Icon,
+  SparklesIcon,
+  TriangleAlertIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
@@ -199,7 +199,7 @@ function EventTypeForm({
       {onOpenTemplates ? (
         <div className="mb-3 flex items-center justify-between rounded-lg border border-edge bg-panel2/60 px-3 py-2 text-xs">
           <span className="flex items-center gap-1.5 text-ink2">
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
+            <SparklesIcon className="h-3.5 w-3.5 text-accent" />
             Want pre-tuned buffers, durations, and descriptions?
           </span>
           <Button
@@ -261,13 +261,14 @@ function EventTypeForm({
       </div>
 
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setMoreOpen((open) => !open)}
         aria-expanded={moreOpen}
         aria-controls={moreId}
         className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-ink3 transition hover:text-ink"
       >
-        <ChevronDown
+        <ChevronDownIcon
           aria-hidden
           className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')}
         />
@@ -614,7 +615,7 @@ export function EventTypesPanel({
   if (loadError) {
     return (
       <CalEmpty
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load your event types"
         body="Something went wrong loading your event types. Check your connection and try again."
         action={
@@ -655,7 +656,7 @@ export function EventTypesPanel({
               disabled={!canWrite || checkingAvailability}
               className="gap-1.5"
             >
-              <Sparkles className="h-3.5 w-3.5 text-accent" /> Templates
+              <SparklesIcon className="h-3.5 w-3.5 text-accent" /> Templates
             </Button>
             <Button
               variant="primary"
@@ -664,7 +665,7 @@ export function EventTypesPanel({
               loading={checkingAvailability}
               disabled={!canWrite}
             >
-              {!checkingAvailability ? <Plus className="h-3.5 w-3.5" /> : null} New event type
+              {!checkingAvailability ? <PlusIcon className="h-3.5 w-3.5" /> : null} New event type
             </Button>
           </div>
         </CalBar>
@@ -685,7 +686,7 @@ export function EventTypesPanel({
       {eventTypes.length > 0 && editing !== 'new' ? (
         <div className="flex flex-col gap-2 rounded-theme border border-edge bg-panel p-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+            <SearchIcon className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
             <input
               type="text"
               value={searchQuery}
@@ -696,17 +697,19 @@ export function EventTypesPanel({
             />
             {searchQuery ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-ink3 hover:text-ink"
                 aria-label="Clear search"
               >
-                <X className="h-3 w-3" />
+                <XIcon className="h-3 w-3" />
               </button>
             ) : null}
           </div>
           <div className="flex items-center gap-1 self-start sm:self-auto">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setKindFilter('all')}
               className={cn(
@@ -719,6 +722,7 @@ export function EventTypesPanel({
               All ({eventTypes.length})
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setKindFilter('interview')}
               className={cn(
@@ -731,6 +735,7 @@ export function EventTypesPanel({
               Interviews ({interviewCount})
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setKindFilter('meeting')}
               className={cn(
@@ -749,14 +754,14 @@ export function EventTypesPanel({
       {eventTypes.length === 0 && editing !== 'new' ? (
         <>
           <CalEmpty
-            icon={<Link2 />}
+            icon={<Link2Icon />}
             title="No event types yet"
             body="Publish your weekly availability, then choose from interview templates or create a custom booking link."
             action={
               canWrite ? (
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button variant="primary" size="sm" onClick={() => void openTemplateGallery()}>
-                    <Sparkles className="h-3.5 w-3.5" /> Browse templates
+                    <SparklesIcon className="h-3.5 w-3.5" /> Browse templates
                   </Button>
                   {onOpenAvailability ? (
                     <Button variant="ghost" size="sm" onClick={onOpenAvailability}>
@@ -808,9 +813,9 @@ export function EventTypesPanel({
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-accentbg studio-accent-ink">
                         {sample.kind === 'interview' ? (
-                          <MessagesSquare className="h-3.5 w-3.5" />
+                          <MessagesSquareIcon className="h-3.5 w-3.5" />
                         ) : (
-                          <CalendarClock className="h-3.5 w-3.5" />
+                          <CalendarClockIcon className="h-3.5 w-3.5" />
                         )}
                       </span>
                       <div className="min-w-0">
@@ -852,9 +857,9 @@ export function EventTypesPanel({
                     className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-accentbg studio-accent-ink"
                   >
                     {et.kind === 'interview' ? (
-                      <MessagesSquare className="h-4 w-4" />
+                      <MessagesSquareIcon className="h-4 w-4" />
                     ) : (
-                      <CalendarClock className="h-4 w-4" />
+                      <CalendarClockIcon className="h-4 w-4" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
@@ -886,9 +891,9 @@ export function EventTypesPanel({
                         className="mr-0.5"
                       >
                         {copiedId === et.id ? (
-                          <Check className="h-3.5 w-3.5" />
+                          <CheckIcon className="h-3.5 w-3.5" />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" />
+                          <CopyIcon className="h-3.5 w-3.5" />
                         )}
                         {copiedId === et.id ? 'Copied' : 'Copy link'}
                       </Button>
@@ -899,7 +904,7 @@ export function EventTypesPanel({
                         className="mr-0.5 hidden sm:inline-flex"
                         aria-label={`Share ${et.title}`}
                       >
-                        <Share2 className="h-3.5 w-3.5" /> Share
+                        <Share2Icon className="h-3.5 w-3.5" /> Share
                       </Button>
                       <Button variant="quiet" size="icon" asChild>
                         <a
@@ -908,7 +913,7 @@ export function EventTypesPanel({
                           rel="noreferrer"
                           aria-label={`Open ${et.title} booking page`}
                         >
-                          <ExternalLink className="h-4 w-4" />
+                          <ExternalLinkIcon className="h-4 w-4" />
                         </a>
                       </Button>
                       <Button
@@ -917,7 +922,7 @@ export function EventTypesPanel({
                         onClick={() => setEditing(et.id)}
                         aria-label={`Edit ${et.title}`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <PencilIcon className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="quiet"
@@ -926,7 +931,7 @@ export function EventTypesPanel({
                         aria-expanded={moreId === et.id}
                         aria-label={`More actions for ${et.title}`}
                       >
-                        <MoreHorizontal className="h-4 w-4" />
+                        <MoreHorizontalIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -953,7 +958,7 @@ export function EventTypesPanel({
                           disabled={busyAction !== null}
                           aria-label={`Confirm rotate link for ${et.title}`}
                         >
-                          <RefreshCw className="h-3.5 w-3.5" /> Rotate
+                          <RefreshCwIcon className="h-3.5 w-3.5" /> Rotate
                         </Button>
                       </>
                     ) : confirmingDeleteId === et.id ? (
@@ -977,7 +982,7 @@ export function EventTypesPanel({
                           className="text-bad"
                           aria-label={`Confirm archive ${et.title}`}
                         >
-                          <Archive className="h-3.5 w-3.5" /> Archive
+                          <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                         </Button>
                       </>
                     ) : (
@@ -989,7 +994,7 @@ export function EventTypesPanel({
                           disabled={busyAction !== null}
                           aria-label={`Duplicate ${et.title}`}
                         >
-                          <CopyPlus className="h-3.5 w-3.5" /> Duplicate
+                          <CopyPlusIcon className="h-3.5 w-3.5" /> Duplicate
                         </Button>
                         <Button
                           variant="quiet"
@@ -997,7 +1002,7 @@ export function EventTypesPanel({
                           onClick={() => setSharingEventType(et)}
                           className="sm:hidden"
                         >
-                          <Share2 className="h-3.5 w-3.5" /> Share
+                          <Share2Icon className="h-3.5 w-3.5" /> Share
                         </Button>
                         <Button
                           variant="quiet"
@@ -1007,7 +1012,7 @@ export function EventTypesPanel({
                           disabled={busyAction !== null}
                         >
                           {busyAction?.id === et.id && busyAction.kind === 'rotate' ? null : (
-                            <RefreshCw className="h-3.5 w-3.5" />
+                            <RefreshCwIcon className="h-3.5 w-3.5" />
                           )}{' '}
                           Rotate link
                         </Button>
@@ -1027,7 +1032,7 @@ export function EventTypesPanel({
                           disabled={busyAction !== null}
                           aria-label={`Archive ${et.title}`}
                         >
-                          <Archive className="h-3.5 w-3.5" /> Archive
+                          <ArchiveIcon className="h-3.5 w-3.5" /> Archive
                         </Button>
                       </>
                     )}
@@ -1039,7 +1044,7 @@ export function EventTypesPanel({
         </CalList>
       ) : eventTypes.length > 0 && filteredEventTypes.length === 0 ? (
         <CalEmpty
-          icon={<Search />}
+          icon={<SearchIcon />}
           title="No matching event types"
           body={`No event types found matching "${searchQuery}".`}
           action={

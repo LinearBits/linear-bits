@@ -1,4 +1,4 @@
-import { Brain, ListOrdered, type LucideIcon } from 'lucide-react';
+import { BrainIcon, ListOrderedIcon, type LucideIcon } from 'lucide-react';
 import type { Item } from '@/content';
 import { problemContentIdForItem } from '@/content/catalog';
 import { getPatternLesson } from '@/content/patternLessons';
@@ -20,7 +20,7 @@ const STEPS_TAB: DesignBoardTab = {
   label: 'Steps',
   meta: 'Algorithm, one move at a time',
   color: 'var(--accent)',
-  Icon: ListOrdered,
+  Icon: ListOrderedIcon,
 };
 
 const PATTERN_TAB: DesignBoardTab = {
@@ -28,7 +28,7 @@ const PATTERN_TAB: DesignBoardTab = {
   label: 'Pattern',
   meta: 'Pattern guide',
   color: 'var(--accent)',
-  Icon: Brain,
+  Icon: BrainIcon,
 };
 
 /**

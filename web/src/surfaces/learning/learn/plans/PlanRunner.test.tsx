@@ -163,7 +163,11 @@ vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', () => {
 });
 
 vi.mock('@/surfaces/career/interview/practice/MockAssessmentStartButton', () => ({
-  MockAssessmentStartButton: () => <button type="button">Start timed assessment</button>,
+  MockAssessmentStartButton: () => (
+    <button tabIndex={0} type="button">
+      Start timed assessment
+    </button>
+  ),
 }));
 
 vi.mock('@linearbits/code-puzzle/assemble/gameUi', () => ({
@@ -710,7 +714,7 @@ describe('PlanRunner', () => {
     render(
       <>
         <PlanRunner />
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           Shuffle
         </button>
       </>,
@@ -724,7 +728,9 @@ describe('PlanRunner', () => {
       <>
         <PlanRunner />
         <div role="dialog" aria-modal="false" aria-label="Cookie preferences">
-          <button type="button">Reject</button>
+          <button tabIndex={0} type="button">
+            Reject
+          </button>
         </div>
       </>,
     );

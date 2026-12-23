@@ -8,12 +8,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  GraduationCap,
-  RotateCcw,
-  X,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClipboardCheckIcon,
+  GraduationCapIcon,
+  RotateCcwIcon,
+  XIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -161,7 +161,7 @@ export function PracticeHud() {
         {debriefMode ? (
           <div className="flex items-center gap-2 p-2.5">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-good/12 text-good">
-              <ClipboardCheck className="h-4 w-4" />
+              <ClipboardCheckIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
               <p className={cn('font-semibold text-ink', chromeText.sm)}>Practice debrief</p>
@@ -170,6 +170,7 @@ export function PracticeHud() {
               </p>
             </div>
             <button
+              tabIndex={0}
               type="button"
               onClick={restart}
               className={cn(
@@ -177,9 +178,10 @@ export function PracticeHud() {
                 chromeText.xs,
               )}
             >
-              <RotateCcw className="h-3 w-3" /> Restart
+              <RotateCcwIcon className="h-3 w-3" /> Restart
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={leave}
               className={cn(
@@ -194,7 +196,7 @@ export function PracticeHud() {
           <div className="flex flex-col gap-2 p-2.5">
             <div className="flex items-center gap-2">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                <GraduationCap className="h-4 w-4" />
+                <GraduationCapIcon className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className={cn('font-semibold text-ink', chromeText.sm)}>Practice run</p>
@@ -207,12 +209,13 @@ export function PracticeHud() {
               ) : null}
               <Tooltip label="Exit practice">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={leave}
                   aria-label="Exit practice"
                   className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <XIcon className="h-3.5 w-3.5" />
                 </button>
               </Tooltip>
             </div>
@@ -237,6 +240,7 @@ export function PracticeHud() {
 
             <div className="flex items-center gap-1.5">
               <button
+                tabIndex={!view.hasPrev ? -1 : 0}
                 type="button"
                 onClick={() => goToCue(-1)}
                 disabled={!view.hasPrev}
@@ -245,9 +249,10 @@ export function PracticeHud() {
                   chromeText.xs,
                 )}
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                <ChevronLeftIcon className="h-3.5 w-3.5" /> Prev
               </button>
               <button
+                tabIndex={!view.hasNext ? -1 : 0}
                 type="button"
                 onClick={() => goToCue(1)}
                 disabled={!view.hasNext}
@@ -256,9 +261,10 @@ export function PracticeHud() {
                   chromeText.xs,
                 )}
               >
-                Next prompt <ChevronRight className="h-3.5 w-3.5" />
+                Next prompt <ChevronRightIcon className="h-3.5 w-3.5" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={scoreRun}
                 className={cn(
@@ -266,7 +272,7 @@ export function PracticeHud() {
                   chromeText.xs,
                 )}
               >
-                <ClipboardCheck className="h-3.5 w-3.5" /> End &amp; score
+                <ClipboardCheckIcon className="h-3.5 w-3.5" /> End &amp; score
               </button>
             </div>
           </div>

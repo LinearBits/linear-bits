@@ -6,18 +6,18 @@
  */
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
-  Contrast,
-  Download,
-  Moon,
-  Palette,
-  Play,
-  RotateCcw,
-  Save,
-  SlidersHorizontal,
-  Sun,
-  Trash2,
-  Upload,
-  Volume2,
+  ContrastIcon,
+  DownloadIcon,
+  MoonIcon,
+  PaletteIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SlidersHorizontalIcon,
+  SunIcon,
+  Trash2Icon,
+  UploadIcon,
+  Volume2Icon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -91,6 +91,7 @@ function Segmented<T extends string>({
     >
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           aria-pressed={value === o.v}
@@ -164,8 +165,8 @@ function AppearanceSection() {
           value={theme}
           onChange={setTheme}
           options={[
-            { v: 'light', label: 'Light', icon: <Sun className="h-3 w-3" /> },
-            { v: 'dark', label: 'Dark', icon: <Moon className="h-3 w-3" /> },
+            { v: 'light', label: 'Light', icon: <SunIcon className="h-3 w-3" /> },
+            { v: 'dark', label: 'Dark', icon: <MoonIcon className="h-3 w-3" /> },
           ]}
         />
       </div>
@@ -189,6 +190,7 @@ function AppearanceSection() {
             const selected = themePreset === t.id;
             return (
               <button
+                tabIndex={0}
                 key={t.id}
                 type="button"
                 onClick={() => setThemePreset(t.id as ThemePreset)}
@@ -214,7 +216,7 @@ function AppearanceSection() {
         <StudioToggle
           label={
             <span className="inline-flex items-center gap-1.5">
-              <Contrast className="h-3 w-3" /> {COLOR_BLIND_PALETTE_LABEL}
+              <ContrastIcon className="h-3 w-3" /> {COLOR_BLIND_PALETTE_LABEL}
             </span>
           }
           hint="Safer accents for deuteranopia / protanopia"
@@ -232,7 +234,7 @@ function AppearanceSection() {
             <StudioToggle
               label={
                 <span className="inline-flex items-center gap-1.5">
-                  <Volume2 className="h-3 w-3" /> Sound cues
+                  <Volume2Icon className="h-3 w-3" /> Sound cues
                 </span>
               }
               hint="Stage timer chimes & audio feedback"
@@ -241,6 +243,7 @@ function AppearanceSection() {
             />
           </div>
           <button
+            tabIndex={tweaks.sound === false ? -1 : 0}
             type="button"
             aria-label="Preview sound cue"
             onClick={playTestChime}
@@ -250,7 +253,7 @@ function AppearanceSection() {
               chromeText['2xs'],
             )}
           >
-            <Play className="h-2.5 w-2.5" /> Test
+            <PlayIcon className="h-2.5 w-2.5" /> Test
           </button>
         </div>
       </div>
@@ -260,6 +263,7 @@ function AppearanceSection() {
           theme.
         </p>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setStudioOverlay(null);
@@ -270,7 +274,7 @@ function AppearanceSection() {
             chromeText.xs,
           )}
         >
-          <SlidersHorizontal className="h-3 w-3" />
+          <SlidersHorizontalIcon className="h-3 w-3" />
           All settings
         </button>
       </div>
@@ -362,6 +366,7 @@ function FeaturesSection() {
         ))}
       </div>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => resetConsoleConfig()}
         className={cn(
@@ -369,7 +374,7 @@ function FeaturesSection() {
           chromeText.xs,
         )}
       >
-        <RotateCcw className="h-3 w-3" /> Reset all features
+        <RotateCcwIcon className="h-3 w-3" /> Reset all features
       </button>
     </div>
   );
@@ -512,12 +517,13 @@ function ProfilesSection() {
           {selected && !selected.builtin ? (
             <Tooltip label="Delete saved profile">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
                 aria-label="Delete saved profile"
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-edge bg-secondary text-muted-foreground hover:text-bad"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2Icon className="h-3.5 w-3.5" />
               </button>
             </Tooltip>
           ) : null}
@@ -532,6 +538,7 @@ function ProfilesSection() {
             </span>
             <span className="flex shrink-0 items-center gap-1">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={deleteSelected}
                 className={cn(
@@ -542,6 +549,7 @@ function ProfilesSection() {
                 Delete
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
                 className={cn(
@@ -567,6 +575,7 @@ function ProfilesSection() {
         <StudioMetaLabel>Share</StudioMetaLabel>
         <div className="flex items-center gap-1.5">
           <button
+            tabIndex={!selected ? -1 : 0}
             type="button"
             onClick={exportSelected}
             disabled={!selected}
@@ -575,9 +584,10 @@ function ProfilesSection() {
               chromeText.xs,
             )}
           >
-            <Download className="h-3 w-3" /> Export file
+            <DownloadIcon className="h-3 w-3" /> Export file
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => fileRef.current?.click()}
             className={cn(
@@ -585,7 +595,7 @@ function ProfilesSection() {
               chromeText.xs,
             )}
           >
-            <Upload className="h-3 w-3" /> Import file
+            <UploadIcon className="h-3 w-3" /> Import file
           </button>
           <input
             ref={fileRef}
@@ -617,6 +627,7 @@ function ProfilesSection() {
             )}
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={saveProfile}
             disabled={!saveName.trim()}
@@ -625,7 +636,7 @@ function ProfilesSection() {
               chromeText.sm,
             )}
           >
-            <Save className="h-3 w-3" /> Save
+            <SaveIcon className="h-3 w-3" /> Save
           </button>
         </div>
       </div>
@@ -646,7 +657,7 @@ export function ConsoleSettingsSheet() {
     <ConsoleSheet
       open={open}
       onClose={() => setStudioOverlay(null)}
-      icon={SlidersHorizontal}
+      icon={SlidersHorizontalIcon}
       title="Console settings"
       description="Features, engines, appearance, and saved profiles"
     >
@@ -657,7 +668,7 @@ export function ConsoleSettingsSheet() {
           onChange={setTab}
           options={[
             { v: 'features', label: 'Features' },
-            { v: 'appearance', label: 'Appearance', icon: <Palette className="h-3 w-3" /> },
+            { v: 'appearance', label: 'Appearance', icon: <PaletteIcon className="h-3 w-3" /> },
             ...(profilesEnabled ? [{ v: 'profiles' as const, label: 'Profiles' }] : []),
           ]}
         />

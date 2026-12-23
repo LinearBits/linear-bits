@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, Sparkles, X } from 'lucide-react';
+import { PlusIcon, SearchIcon, SparklesIcon, XIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
 import type { StudyBoardApi } from './useStudyBoardDocument';
@@ -73,7 +73,7 @@ export function StudyProblemPicker({
   return (
     <div className="study-picker" aria-label="Find a problem to share">
       <div className="study-problem-search">
-        <Search size={16} />
+        <SearchIcon size={16} />
         <input
           autoFocus={open}
           type="search"
@@ -86,14 +86,15 @@ export function StudyProblemPicker({
           aria-label="Find a problem to share"
         />
         {open && board.problems.length ? (
-          <button type="button" onClick={onClose} aria-label="Close problem search">
-            <X size={15} />
+          <button tabIndex={0} type="button" onClick={onClose} aria-label="Close problem search">
+            <XIcon size={15} />
           </button>
         ) : null}
       </div>
       <div className="study-picker__filters" role="group" aria-label="Filter catalog problems">
         {DIFFICULTY.map((option) => (
           <button
+            tabIndex={0}
             key={option.value}
             type="button"
             aria-pressed={difficulty === option.value}
@@ -107,6 +108,7 @@ export function StudyProblemPicker({
         <div className="study-picker__tags" role="group" aria-label="Filter by pattern">
           {tags.map((value) => (
             <button
+              tabIndex={0}
               key={value}
               type="button"
               aria-pressed={tag === value}
@@ -127,12 +129,12 @@ export function StudyProblemPicker({
               'From the catalog'
             ) : (
               <>
-                <Sparkles size={12} /> Suggested for this room
+                <SparklesIcon size={12} /> Suggested for this room
               </>
             )}
           </p>
           {rows.map((item) => (
-            <button key={item.id} type="button" onClick={() => add(item)}>
+            <button tabIndex={0} key={item.id} type="button" onClick={() => add(item)}>
               <span>
                 <strong>{item.title}</strong>
                 <small>
@@ -142,7 +144,7 @@ export function StudyProblemPicker({
                 </small>
                 <em>{studyProblemBlurb(item)}</em>
               </span>
-              <Plus size={16} />
+              <PlusIcon size={16} />
             </button>
           ))}
         </div>

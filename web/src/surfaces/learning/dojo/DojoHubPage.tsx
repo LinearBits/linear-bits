@@ -7,7 +7,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { Dumbbell, HelpCircle, Settings, Swords } from 'lucide-react';
+import { DumbbellIcon, HelpCircleIcon, SettingsIcon, SwordsIcon } from 'lucide-react';
 import { Tooltip, WorkspacePageHeader } from '@linearbits/design';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import {
@@ -198,7 +198,7 @@ function DojoHubBrowserPage() {
     >
       <WorkspacePageHeader
         containerSize="full"
-        icon={<Dumbbell className="h-4 w-4" aria-hidden />}
+        icon={<DumbbellIcon className="h-4 w-4" aria-hidden />}
         title={DOJO_HUB_TITLE}
         subtitle={promise}
         tabsLabel="Dojo practice modes"
@@ -209,19 +209,19 @@ function DojoHubBrowserPage() {
             id: 'arcade',
             label: 'Arcade',
             href: dojoTabHref('arcade'),
-            icon: <Dumbbell className="h-3.5 w-3.5" aria-hidden />,
+            icon: <DumbbellIcon className="h-3.5 w-3.5" aria-hidden />,
           },
           {
             id: 'duel',
             label: 'Dojo Duel',
             href: dojoTabHref('duel'),
-            icon: <Swords className="h-3.5 w-3.5" aria-hidden />,
+            icon: <SwordsIcon className="h-3.5 w-3.5" aria-hidden />,
           },
           {
             id: 'quiz',
             label: 'Recall Quiz',
             href: dojoTabHref('quiz'),
-            icon: <HelpCircle className="h-3.5 w-3.5" aria-hidden />,
+            icon: <HelpCircleIcon className="h-3.5 w-3.5" aria-hidden />,
           },
         ]}
         actions={
@@ -233,9 +233,10 @@ function DojoHubBrowserPage() {
               aria-expanded={settingsOpen}
               onClick={() => setSettingsOpen((open) => !open)}
               className="grid h-8 w-8 place-items-center rounded-md border border-edge bg-panel text-ink2 transition hover:bg-panel2 hover:text-ink"
+              tabIndex={0}
               {...tourAnchor(TOUR_ANCHORS.dojoSettings)}
             >
-              <Settings className="h-4 w-4" aria-hidden />
+              <SettingsIcon className="h-4 w-4" aria-hidden />
             </button>
           </Tooltip>
         }

@@ -5,15 +5,15 @@
 import { useViewport } from '@xyflow/react';
 import { Tooltip } from '@linearbits/design/components';
 import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  AlignEndHorizontal,
-  AlignEndVertical,
-  AlignStartHorizontal,
-  AlignStartVertical,
-  Plus,
-  StretchHorizontal,
-  StretchVertical,
+  AlignCenterHorizontalIcon,
+  AlignCenterVerticalIcon,
+  AlignEndHorizontalIcon,
+  AlignEndVerticalIcon,
+  AlignStartHorizontalIcon,
+  AlignStartVerticalIcon,
+  PlusIcon,
+  StretchHorizontalIcon,
+  StretchVerticalIcon,
 } from 'lucide-react';
 import type { AlignKind } from '@/surfaces/collaboration/canvas';
 import { cn } from '@/lib/utils/cn';
@@ -70,13 +70,13 @@ function StudioCellTargets({ drag }: { drag: StudioCellDrag }) {
   );
 }
 
-const ALIGN_BUTTONS: { kind: AlignKind; label: string; icon: typeof AlignStartVertical }[] = [
-  { kind: 'left', label: 'Align left edges', icon: AlignStartVertical },
-  { kind: 'hcenter', label: 'Align horizontal centers', icon: AlignCenterVertical },
-  { kind: 'right', label: 'Align right edges', icon: AlignEndVertical },
-  { kind: 'top', label: 'Align top edges', icon: AlignStartHorizontal },
-  { kind: 'vmiddle', label: 'Align vertical middles', icon: AlignCenterHorizontal },
-  { kind: 'bottom', label: 'Align bottom edges', icon: AlignEndHorizontal },
+const ALIGN_BUTTONS: { kind: AlignKind; label: string; icon: typeof AlignStartVerticalIcon }[] = [
+  { kind: 'left', label: 'Align left edges', icon: AlignStartVerticalIcon },
+  { kind: 'hcenter', label: 'Align horizontal centers', icon: AlignCenterVerticalIcon },
+  { kind: 'right', label: 'Align right edges', icon: AlignEndVerticalIcon },
+  { kind: 'top', label: 'Align top edges', icon: AlignStartHorizontalIcon },
+  { kind: 'vmiddle', label: 'Align vertical middles', icon: AlignCenterHorizontalIcon },
+  { kind: 'bottom', label: 'Align bottom edges', icon: AlignEndHorizontalIcon },
 ];
 
 /** Floating align/distribute tools for a multi-selection in arrange mode. */
@@ -94,6 +94,7 @@ export function StudioAlignBar({
       {ALIGN_BUTTONS.map(({ kind, label, icon: Icon }) => (
         <Tooltip key={kind} label={label}>
           <button
+            tabIndex={0}
             type="button"
             aria-label={label}
             className="studio-align-bar__btn"
@@ -106,24 +107,26 @@ export function StudioAlignBar({
       <span aria-hidden className="studio-align-bar__divider" />
       <Tooltip label="Distribute horizontally (3+ panels)">
         <button
+          tabIndex={!canDistribute ? -1 : 0}
           type="button"
           aria-label="Distribute horizontally (3+ panels)"
           className="studio-align-bar__btn"
           disabled={!canDistribute}
           onClick={() => onDistribute('h')}
         >
-          <StretchHorizontal aria-hidden />
+          <StretchHorizontalIcon aria-hidden />
         </button>
       </Tooltip>
       <Tooltip label="Distribute vertically (3+ panels)">
         <button
+          tabIndex={!canDistribute ? -1 : 0}
           type="button"
           aria-label="Distribute vertically (3+ panels)"
           className="studio-align-bar__btn"
           disabled={!canDistribute}
           onClick={() => onDistribute('v')}
         >
-          <StretchVertical aria-hidden />
+          <StretchVerticalIcon aria-hidden />
         </button>
       </Tooltip>
     </div>
@@ -146,18 +149,20 @@ export function StudioRestoreTray({
     <div className="studio-restore-tray nodrag nowheel" role="group" aria-label="Hidden panels">
       {ids.map((id) => (
         <button
+          tabIndex={0}
           key={id}
           type="button"
           className="studio-restore-tray__chip"
           aria-label={`Bring back ${titleFor(id)}`}
           onClick={() => onRestore(id)}
         >
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           <span>{titleFor(id)}</span>
         </button>
       ))}
       {ids.length > 1 ? (
         <button
+          tabIndex={0}
           type="button"
           className="studio-restore-tray__chip studio-restore-tray__chip--all"
           onClick={onRestoreAll}

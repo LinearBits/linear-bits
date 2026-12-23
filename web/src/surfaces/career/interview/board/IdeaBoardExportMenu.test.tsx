@@ -42,13 +42,13 @@ describe('menuKeyDown', () => {
   it('starts from the last item on ArrowUp and the first on ArrowDown when none has focus', () => {
     render(
       <div role="menu" onKeyDown={menuKeyDown}>
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           One
         </button>
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           Two
         </button>
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           Three
         </button>
       </div>,

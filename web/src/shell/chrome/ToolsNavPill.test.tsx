@@ -1,14 +1,14 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { Compass, Gamepad2, LayoutGrid, ShieldCheck } from 'lucide-react';
+import { CompassIcon, Gamepad2Icon, LayoutGridIcon, ShieldCheckIcon } from 'lucide-react';
 import { ToolsNavPill } from './ToolsNavPill';
 import type { NavItem } from './navItems';
 
 const toolsItem = (overrides: Partial<NavItem> = {}): NavItem => ({
   id: 'tools',
   label: 'More Tools',
-  icon: Compass,
+  icon: CompassIcon,
   skin: 'tools',
   tier: 'secondary',
   active: false,
@@ -21,7 +21,7 @@ const toolsItem = (overrides: Partial<NavItem> = {}): NavItem => ({
       menuGroup: 'Practice & Arcade',
       description: 'Pattern games & drills',
       badge: '02 Rebuild',
-      icon: Gamepad2,
+      icon: Gamepad2Icon,
       active: false,
       onSelect: vi.fn(),
     },
@@ -31,7 +31,7 @@ const toolsItem = (overrides: Partial<NavItem> = {}): NavItem => ({
       menuGroup: 'Rehearse & Reference',
       description: 'Shared board & live rooms',
       badge: '04 Prove',
-      icon: LayoutGrid,
+      icon: LayoutGridIcon,
       active: true,
       onSelect: vi.fn(),
     },
@@ -40,7 +40,7 @@ const toolsItem = (overrides: Partial<NavItem> = {}): NavItem => ({
       label: 'Admin Panel',
       menuGroup: 'Operator',
       badge: 'Admin',
-      icon: ShieldCheck,
+      icon: ShieldCheckIcon,
       active: false,
       onSelect: vi.fn(),
     },
@@ -112,7 +112,9 @@ describe('ToolsNavPill', () => {
     render(
       <>
         <ToolsNavPill item={toolsItem()} />
-        <button type="button">Next control</button>
+        <button tabIndex={0} type="button">
+          Next control
+        </button>
       </>,
     );
     const trigger = screen.getByRole('button', { name: 'More Tools' });

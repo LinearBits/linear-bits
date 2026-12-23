@@ -23,15 +23,15 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  BookOpen,
-  ChevronRight,
-  Crown,
-  Download,
-  Loader2,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Unlock,
+  BookOpenIcon,
+  ChevronRightIcon,
+  CrownIcon,
+  DownloadIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  UnlockIcon,
 } from 'lucide-react';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import {
@@ -250,6 +250,7 @@ function AccessSwitch({
     );
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role="switch"
       aria-checked={isPro}
@@ -392,13 +393,14 @@ const CourseGroup = memo(function CourseGroup({
     >
       <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
         <button
+          tabIndex={0}
           type="button"
           className="flex min-w-0 flex-[1_1_14rem] items-center gap-1.5 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           onClick={handleToggleOpen}
         >
-          <ChevronRight
+          <ChevronRightIcon
             className={cn('h-3.5 w-3.5 shrink-0 text-ink3 transition', open && 'rotate-90')}
             aria-hidden
           />
@@ -433,6 +435,7 @@ const CourseGroup = memo(function CourseGroup({
               aria-label={`${course.title} quick actions`}
             >
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
                 onClick={() => onQuick(course, 'easy-free')}
@@ -440,6 +443,7 @@ const CourseGroup = memo(function CourseGroup({
                 Make Easy problems free
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
                 onClick={() => onQuick(course, 'all-pro')}
@@ -447,6 +451,7 @@ const CourseGroup = memo(function CourseGroup({
                 All problems Pro
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
                 onClick={() => onQuick(course, 'all-free')}
@@ -744,7 +749,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
     <section className="flex min-h-full flex-col gap-2" aria-label="Content access">
       <div className="flex flex-wrap items-center gap-1.5">
         <label className="relative min-w-[12rem] flex-[2_1_14rem]">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -812,7 +817,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
         <InfoButton
           label="About Content access"
           align="end"
-          icon={ShieldCheck}
+          icon={ShieldCheckIcon}
           info={{
             title: 'Content access',
             summary:
@@ -826,6 +831,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           aria-label="Export content access CSV"
@@ -866,16 +872,17 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
               .finally(() => setExporting(false));
           }}
         >
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <DownloadIcon className="h-3.5 w-3.5" /> Export CSV
         </button>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh content access"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
       <StatGrid>
@@ -883,7 +890,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Free problems"
           value={derived.totals.free.toLocaleString()}
           sub={`of ${countLabel(derived.totals.problems, 'problem')}${dirty ? ' after changes' : ''}`}
-          icon={Unlock}
+          icon={UnlockIcon}
           tone="good"
           ring={{
             value: derived.totals.free,
@@ -899,7 +906,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Pro problems"
           value={derived.totals.pro.toLocaleString()}
           sub="own switch, entitlement wall, or a Pro course"
-          icon={Crown}
+          icon={CrownIcon}
           tone="accent"
           info={{
             summary:
@@ -910,7 +917,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Pro courses"
           value={proCourseCount.toLocaleString()}
           sub={`of ${countLabel(data.courses.length, 'course')}`}
-          icon={BookOpen}
+          icon={BookOpenIcon}
           tone="info"
           ring={{
             value: proCourseCount,
@@ -926,7 +933,7 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
           label="Unsaved changes"
           value={changeCount.toLocaleString()}
           sub={dirty ? 'Review & save sends them together' : 'nothing staged'}
-          icon={ShieldCheck}
+          icon={ShieldCheckIcon}
           tone={dirty ? 'warn' : 'neutral'}
           info={{
             summary:
@@ -975,10 +982,11 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
             {countLabel(changeCount, 'change')}
           </span>
           <span className="flex-1" />
-          <button type="button" className={btnCls} onClick={discard}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={discard}>
             Discard
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={primaryBtnCls}
             onClick={() => {
@@ -999,16 +1007,23 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
         width="max-w-lg"
         footer={
           <>
-            <button type="button" className={btnCls} disabled={saving} onClick={closeReview}>
+            <button
+              tabIndex={saving ? -1 : 0}
+              type="button"
+              className={btnCls}
+              disabled={saving}
+              onClick={closeReview}
+            >
               Cancel
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={primaryBtnCls}
               disabled={saving || !reason.trim() || changeLines.length === 0}
               onClick={() => void save()}
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save{' '}
+              {saving ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save{' '}
               {countLabel(changeLines.length, 'change')}
             </button>
           </>

@@ -1,4 +1,11 @@
-import { ArrowUpRight, Blocks, BookOpen, Briefcase, LayoutGrid, X } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  BlocksIcon,
+  BookOpenIcon,
+  BriefcaseIcon,
+  LayoutGridIcon,
+  XIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SidebarControlMenu, useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { useAnchoredPopover } from '@linearbits/design/ui/useAnchoredPopover';
@@ -113,12 +120,13 @@ export function ErpSidebarEntry({
           <div className="app-header-drawer__head">
             <span className="font-semibold">Workspace</span>
             <button
+              tabIndex={0}
               type="button"
               className="app-header-drawer__close"
               onClick={onCloseMobile}
               aria-label="Close workspace navigation"
             >
-              <X className="size-5" aria-hidden="true" />
+              <XIcon className="size-5" aria-hidden="true" />
             </button>
           </div>
           <div className="app-header-drawer__nav">
@@ -196,11 +204,11 @@ const CORE_LAUNCHER_APPS: ReadonlyArray<{
   id: string;
   label: string;
   href: string;
-  icon: typeof BookOpen;
+  icon: typeof BookOpenIcon;
 }> = [
-  { id: 'learn', label: 'Learn', href: '/learn', icon: BookOpen },
-  { id: 'jobs', label: 'Jobs', href: '/jobs', icon: Briefcase },
-  { id: 'apps', label: 'Extensions Hub', href: '/ext', icon: Blocks },
+  { id: 'learn', label: 'Learn', href: '/learn', icon: BookOpenIcon },
+  { id: 'jobs', label: 'Jobs', href: '/jobs', icon: BriefcaseIcon },
+  { id: 'apps', label: 'Extensions Hub', href: '/ext', icon: BlocksIcon },
 ];
 
 const STANDALONE_ACCESS: ExtensionAccessState = {
@@ -283,6 +291,7 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
   return (
     <div className="relative flex shrink-0 items-center">
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -292,7 +301,7 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
         title="Apps"
         className="app-header__icon-btn inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink2 transition hover:border-edge hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
       >
-        <LayoutGrid className="size-5" aria-hidden="true" />
+        <LayoutGridIcon className="size-5" aria-hidden="true" />
       </button>
       {open ? (
         <div
@@ -311,6 +320,7 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
               const Icon = item.icon;
               return (
                 <button
+                  tabIndex={0}
                   key={item.id}
                   type="button"
                   onClick={() => go(item.href)}
@@ -328,6 +338,7 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
               const href = moduleHomePath(mod, { workspaceMode: 'personal' });
               return (
                 <button
+                  tabIndex={0}
                   key={mod.id}
                   type="button"
                   onClick={() => go(href)}
@@ -343,12 +354,13 @@ export function AppLauncherEntry({ onOpen }: { onOpen?: ((href: string) => void)
           </div>
           <div className="mt-2 border-t border-edge/60 pt-2">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => go('/ext')}
               className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
             >
               <span>All Apps &amp; Extensions</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>

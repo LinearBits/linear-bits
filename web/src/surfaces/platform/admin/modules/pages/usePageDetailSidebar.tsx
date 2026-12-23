@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { FileText } from 'lucide-react';
+import { FileTextIcon } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';
@@ -37,7 +37,7 @@ export function usePageDetailSidebar({
       owner: detailOwner,
       title: record.title || 'Untitled page',
       subtitle: `/pages/${record.slug}`,
-      icon: FileText,
+      icon: FileTextIcon,
       badges: (
         <span
           className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${record.published ? 'bg-[color:color-mix(in_srgb,var(--good)_15%,transparent)] text-good' : 'bg-panel2 text-ink3'}`}

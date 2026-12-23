@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowRightIcon, RotateCcwIcon, TrophyIcon } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import { Confetti } from './deckCardChrome';
 
@@ -42,7 +42,7 @@ export function CompleteScreen({
     <div className="mobile-card-shell relative flex flex-1 flex-col items-center justify-center px-6 text-center">
       <Confetti />
       <div className="relative grid h-20 w-20 place-items-center rounded-[2rem] bg-accent text-[var(--accent-contrast)] shadow-theme-lg">
-        <Trophy className="h-9 w-9" />
+        <TrophyIcon className="h-9 w-9" />
       </div>
       <h2 className="relative mt-6 text-[length:var(--fs-2xl)] font-bold tracking-tight text-ink">
         Well done!
@@ -112,23 +112,26 @@ export function CompleteScreen({
       <div className="relative mt-8 flex w-full max-w-[280px] flex-col gap-2.5">
         {onNextCategory && (
           <button
+            tabIndex={0}
             type="button"
             onClick={onNextCategory}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[length:var(--fs-title)] font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:-translate-y-0.5 hover:shadow-theme-md"
           >
             Next: {nextCategoryTitle}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRightIcon className="h-4 w-4" />
           </button>
         )}
         <button
+          tabIndex={0}
           type="button"
           onClick={onRestart}
           className="inline-flex items-center justify-center gap-2 rounded-full border border-edge bg-panel px-5 py-2.5 text-[length:var(--fs)] font-medium text-ink2 hover:text-ink"
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcwIcon className="h-4 w-4" />
           Practice again
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onExit}
           className="inline-flex items-center justify-center rounded-full px-5 py-2 text-[length:var(--fs-sm)] font-medium text-ink3 hover:text-ink"

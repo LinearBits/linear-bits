@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Swords, Trophy, RotateCcw, Flame } from 'lucide-react';
+import { SwordsIcon, TrophyIcon, RotateCcwIcon, FlameIcon } from 'lucide-react';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import { FREE_ROOM_HREF, requestWelcomeDock } from '@/surfaces/account/onboarding/freeRoom';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace/useWorkspace';
@@ -210,7 +210,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
         <div className="duel-header__inner">
           {!embedded ? (
             <div className="duel-brand">
-              <Swords className="w-5 h-5 text-sky-400" />
+              <SwordsIcon className="w-5 h-5 text-sky-400" />
               <h1 className="m-0 text-inherit font-inherit">Dojo Duel</h1>
             </div>
           ) : null}
@@ -226,7 +226,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
           </div>
 
           <div className="duel-streak">
-            <Flame className="w-4 h-4 text-amber-400" />
+            <FlameIcon className="w-4 h-4 text-amber-400" />
             <span>{streak}x Combo</span>
           </div>
         </div>
@@ -297,6 +297,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
 
             <div className="duel-choice-grid">
               <button
+                tabIndex={0}
                 type="button"
                 className="duel-choice-btn duel-choice-btn--a"
                 aria-keyshortcuts="a 1"
@@ -307,6 +308,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
               </button>
 
               <button
+                tabIndex={0}
                 type="button"
                 className="duel-choice-btn duel-choice-btn--b"
                 aria-keyshortcuts="b 2"
@@ -320,7 +322,9 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
         ) : (
           <div className="duel-results">
             <div className="duel-results__hero">
-              <Trophy className={`w-16 h-16 ${playerWon ? 'text-amber-400' : 'text-zinc-500'}`} />
+              <TrophyIcon
+                className={`w-16 h-16 ${playerWon ? 'text-amber-400' : 'text-zinc-500'}`}
+              />
               <h2 className="duel-results__title">
                 {outcome === 'win'
                   ? 'Victory! You Beat the Bot!'
@@ -355,11 +359,12 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
                 </CtaLink>
 
                 <button
+                  tabIndex={0}
                   type="button"
                   className="duel-action-btn duel-action-btn--restart"
                   onClick={handleRestart}
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcwIcon className="w-4 h-4" />
                   <span>Rematch</span>
                 </button>
               </div>

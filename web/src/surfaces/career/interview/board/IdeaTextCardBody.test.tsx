@@ -290,7 +290,9 @@ describe('IdeaTextCardBody — inline editing', () => {
     render(
       <article>
         <div role="toolbar">
-          <button type="button">Card action</button>
+          <button tabIndex={0} type="button">
+            Card action
+          </button>
         </div>
         <IDEA_NODE.Body {...props} />
       </article>,

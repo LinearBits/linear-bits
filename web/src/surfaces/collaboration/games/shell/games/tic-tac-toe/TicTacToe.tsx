@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { EyeIcon } from 'lucide-react';
 import { getArcadeStrings, useGamesLocale } from '../../locale';
 import { useGameRoom } from '../../net/useGameRoom';
 import { useGameChannel } from '../../net/useGameChannel';
@@ -295,7 +295,7 @@ export function TicTacToe() {
       {isSpectator ? (
         <div className="flex justify-center">
           <TurnBadge tone="wait">
-            <Eye aria-hidden="true" className="h-3.5 w-3.5" /> {strings.watching}
+            <EyeIcon aria-hidden="true" className="h-3.5 w-3.5" /> {strings.watching}
           </TurnBadge>
         </div>
       ) : over ? (

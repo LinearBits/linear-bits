@@ -27,6 +27,7 @@ function setup({
     return (
       <MemoryAlphabetLocaleProvider language={language}>
         <button
+          tabIndex={0}
           type="button"
           onClick={(event) => {
             setAnchor(event.currentTarget);
@@ -35,7 +36,9 @@ function setup({
         >
           Open pictures
         </button>
-        <button type="button">Outside</button>
+        <button tabIndex={0} type="button">
+          Outside
+        </button>
         <PegPickerPopover
           peg={peg}
           chosenId={chosenId}

@@ -1,5 +1,5 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
-import { RotateCcw, TriangleAlert } from 'lucide-react';
+import { RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { focusWasLost } from './viewerHooks';
@@ -126,13 +126,13 @@ export class ArticleBoundary extends Component<ArticleBoundaryProps, ArticleBoun
     if (!this.state.error) return this.props.children;
     return (
       <div ref={this.noticeRef} className="article-boundary" role="alert">
-        <TriangleAlert size={18} aria-hidden="true" className="article-boundary__icon" />
+        <TriangleAlertIcon size={18} aria-hidden="true" className="article-boundary__icon" />
         <p>
           <strong>Could not show {this.props.what}.</strong>
           <span>The rest of the page still works.</span>
         </p>
-        <button type="button" onClick={this.retry}>
-          <RotateCcw size={14} aria-hidden="true" />
+        <button tabIndex={0} type="button" onClick={this.retry}>
+          <RotateCcwIcon size={14} aria-hidden="true" />
           Try again
         </button>
       </div>

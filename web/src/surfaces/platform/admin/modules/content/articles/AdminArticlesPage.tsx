@@ -159,6 +159,7 @@ function AdminArticlesContent() {
         <ArticlesLoading />
       ) : error ? (
         <button
+          tabIndex={0}
           ref={retryRef}
           type="button"
           className="yt-btn yt-btn-secondary self-start"

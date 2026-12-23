@@ -478,6 +478,7 @@ function CodeNoteLabel({
   if (!line.why) return <span className="sx-code__note">{label}</span>;
   return (
     <button
+      tabIndex={0}
       type="button"
       className="sx-code__note sx-code__note--why"
       aria-expanded={open}

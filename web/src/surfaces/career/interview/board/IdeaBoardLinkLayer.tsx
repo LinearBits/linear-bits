@@ -12,17 +12,17 @@ import {
   type RefObject,
 } from 'react';
 import {
-  ArrowLeftRight,
-  ArrowRight,
-  Check,
-  Minus,
-  MoveRight,
-  Plus,
-  RotateCcw,
-  SlidersHorizontal,
-  Trash2,
-  Waves,
-  X,
+  ArrowLeftRightIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  MinusIcon,
+  MoveRightIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+  WavesIcon,
+  XIcon,
 } from 'lucide-react';
 import { IDEA_COLOR_OPTIONS } from './IdeaNodeTopPanel';
 import type { Guides, IdeaLinkPath, LinkGeometry, Point } from './ideaBoardGeometry';
@@ -430,6 +430,7 @@ const IdeaLinkLabel = memo(function IdeaLinkLabel({
     >
       {text || weight !== null ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-link-chip"
           data-bare={!text || undefined}
@@ -463,6 +464,7 @@ const IdeaLinkLabel = memo(function IdeaLinkLabel({
         <span className="idea-link-hover">
           {onInsertOnLink ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-link-hover__button"
               data-action="insert"
@@ -472,11 +474,12 @@ const IdeaLinkLabel = memo(function IdeaLinkLabel({
               title="Insert a card here"
               onClick={() => onInsertOnLink(link.id, geo.mid)}
             >
-              <Plus size={12} strokeWidth={2.6} />
+              <PlusIcon size={12} strokeWidth={2.6} />
             </button>
           ) : null}
           {onDeleteLink ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-link-hover__button"
               data-action="delete"
@@ -484,7 +487,7 @@ const IdeaLinkLabel = memo(function IdeaLinkLabel({
               title="Delete connection (undo with ⌘Z)"
               onClick={() => onDeleteLink(link.id)}
             >
-              <X size={12} strokeWidth={2.6} />
+              <XIcon size={12} strokeWidth={2.6} />
             </button>
           ) : null}
         </span>
@@ -632,6 +635,7 @@ function IdeaLinkWeightEditor({
         }}
       />
       <button
+        tabIndex={0}
         type="button"
         title="Clear weight"
         aria-label="Clear weight"
@@ -641,7 +645,7 @@ function IdeaLinkWeightEditor({
           onChange(null);
         }}
       >
-        <X size={12} />
+        <XIcon size={12} />
       </button>
     </span>
   );
@@ -850,6 +854,7 @@ export function IdeaLinkToolbar({
               {!propertiesOpen ? (
                 <>
                   <button
+                    tabIndex={0}
                     type="button"
                     data-testid="quick-cycle-link-path"
                     title={`Route: ${currentPathOpt.label} (click for ${nextPathOpt.label})`}
@@ -859,6 +864,7 @@ export function IdeaLinkToolbar({
                     <PathGlyph d={currentPathOpt.glyph} />
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-link-toolbar__swatch"
                     data-testid="quick-cycle-link-color"
@@ -871,19 +877,21 @@ export function IdeaLinkToolbar({
                 </>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 title="Connection properties"
                 aria-label="Connection properties"
                 aria-expanded={propertiesOpen}
                 onClick={() => setPropertiesOpen((open) => !open)}
               >
-                <SlidersHorizontal size={13} />
+                <SlidersHorizontalIcon size={13} />
               </button>
               <span className="idea-link-toolbar__style-controls" hidden={!propertiesOpen}>
                 <span className="idea-link-toolbar__divider" aria-hidden />
                 <span className="idea-link-toolbar__group" role="group" aria-label="Route">
                   {PATH_OPTIONS.map(({ value, label, glyph }) => (
                     <button
+                      tabIndex={0}
                       key={value}
                       type="button"
                       title={label}
@@ -905,6 +913,7 @@ export function IdeaLinkToolbar({
                   {(['accent', 'ink', 'sky', 'mint', 'rose', 'amber'] as IdeaLinkColor[]).map(
                     (color) => (
                       <button
+                        tabIndex={0}
                         key={color}
                         type="button"
                         className="idea-link-toolbar__swatch"
@@ -920,6 +929,7 @@ export function IdeaLinkToolbar({
                 </span>
                 <span className="idea-link-toolbar__divider" aria-hidden />
                 <button
+                  tabIndex={0}
                   type="button"
                   title={`Line: ${link.dash} (click for ${nextDash})`}
                   aria-label={`Line style ${link.dash}`}
@@ -945,56 +955,61 @@ export function IdeaLinkToolbar({
                   </svg>
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   title={`Arrows: ${link.marker} (click for ${nextMarker})`}
                   aria-label={`Arrowheads ${link.marker}`}
                   onClick={() => restyle({ marker: nextMarker })}
                 >
                   {link.marker === 'both' ? (
-                    <ArrowLeftRight size={13} />
+                    <ArrowLeftRightIcon size={13} />
                   ) : link.marker === 'end' ? (
-                    <ArrowRight size={13} />
+                    <ArrowRightIcon size={13} />
                   ) : (
-                    <Minus size={13} />
+                    <MinusIcon size={13} />
                   )}
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   title={link.animated ? 'Stop flow animation' : 'Animate flow'}
                   aria-label="Animate flow"
                   aria-pressed={link.animated}
                   onClick={() => restyle({ animated: !link.animated })}
                 >
-                  <Waves size={13} />
+                  <WavesIcon size={13} />
                 </button>
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 title="Reverse direction (R)"
                 aria-label="Reverse direction"
                 onClick={reverse}
               >
-                <MoveRight size={13} className="idea-link-toolbar__flip" />
+                <MoveRightIcon size={13} className="idea-link-toolbar__flip" />
               </button>
               <span className="idea-link-toolbar__divider" aria-hidden />
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-link-toolbar__danger"
                 title="Delete connection (Delete · undo with ⌘Z)"
                 aria-label="Delete connection"
                 onClick={remove}
               >
-                <Trash2 size={13} />
+                <Trash2Icon size={13} />
               </button>
             </>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             title="Done (Esc)"
             aria-label="Done editing connection"
             onClick={done}
           >
-            <Check size={13} />
+            <CheckIcon size={13} />
           </button>
         </div>
         {canEdit ? (
@@ -1009,6 +1024,7 @@ export function IdeaLinkToolbar({
                 const tint = meta.preset.color ? LINK_STROKE[meta.preset.color] : undefined;
                 return (
                   <button
+                    tabIndex={0}
                     key={relation}
                     type="button"
                     className="idea-link-toolbar__relation"
@@ -1031,6 +1047,7 @@ export function IdeaLinkToolbar({
             <span className="idea-link-toolbar__divider" aria-hidden />
             <IdeaLinkWeightEditor weight={link.weight} onChange={(weight) => restyle({ weight })} />
             <button
+              tabIndex={0}
               type="button"
               title="Reset connection properties"
               aria-label="Reset connection properties"
@@ -1046,7 +1063,7 @@ export function IdeaLinkToolbar({
                 })
               }
             >
-              <RotateCcw size={13} />
+              <RotateCcwIcon size={13} />
             </button>
           </div>
         ) : null}
@@ -1073,6 +1090,7 @@ export function IdeaLinkEnds({
         const point = end === 'source' ? source : target;
         return (
           <button
+            tabIndex={0}
             key={end}
             type="button"
             className="idea-board__link-end nodrag"

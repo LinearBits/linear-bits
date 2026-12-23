@@ -5,7 +5,7 @@
  * caller, which collects a name and opens a room around it.
  */
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Eye, KeyRound, LayoutGrid, List, Users } from 'lucide-react';
+import { EyeIcon, KeyRoundIcon, LayoutGridIcon, ListIcon, UsersIcon } from 'lucide-react';
 import {
   PageGrid,
   PageSection,
@@ -184,6 +184,7 @@ export function GamesGallery({
               />
               {games.length > 0 && (category !== 'all' || query.trim()) ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={clearFilters}
                   className={cn(
@@ -202,7 +203,7 @@ export function GamesGallery({
                 aria-live="polite"
                 className="erp-num inline-flex min-h-9 items-center gap-1.5 px-1 text-xs font-bold text-ink3"
               >
-                <Users aria-hidden="true" className="h-3.5 w-3.5" />
+                <UsersIcon aria-hidden="true" className="h-3.5 w-3.5" />
                 {t.gallery.gamesCount(games.length)}
               </span>
               <ViewToggle
@@ -210,14 +211,14 @@ export function GamesGallery({
                 value={view}
                 onChange={setView}
                 options={[
-                  { value: 'cards', label: t.gallery.viewCards, icon: LayoutGrid },
-                  { value: 'list', label: t.gallery.viewList, icon: List },
+                  { value: 'cards', label: t.gallery.viewCards, icon: LayoutGridIcon },
+                  { value: 'list', label: t.gallery.viewList, icon: ListIcon },
                 ]}
               />
               <PopupMenu
                 label={t.gallery.display}
                 text={t.gallery.display}
-                icon={<Eye aria-hidden="true" className="size-3.5" />}
+                icon={<EyeIcon aria-hidden="true" className="size-3.5" />}
               >
                 {() => (
                   <div className="flex w-64 flex-col gap-3 p-1.5">
@@ -237,6 +238,7 @@ export function GamesGallery({
                 )}
               </PopupMenu>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onJoinWithCode}
                 className={cn(
@@ -244,7 +246,7 @@ export function GamesGallery({
                   'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-edge bg-panel px-3 text-xs font-semibold text-ink shadow-sm transition hover:bg-panel2 pointer-coarse:min-h-11 motion-reduce:transition-none',
                 )}
               >
-                <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+                <KeyRoundIcon aria-hidden="true" className="h-3.5 w-3.5" />
                 {t.gallery.joinInstead}
               </button>
             </>
@@ -330,6 +332,7 @@ function GalleryRow({
       style={{ borderColor: `${color}33` }}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={onOpen}
         aria-label={`${t.gallery.openCta}: ${meta.title}`}

@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider, type Node, type NodeProps } from '@xyflow/react';
-import { RotateCcw, Trophy } from 'lucide-react';
+import { RotateCcwIcon, TrophyIcon } from 'lucide-react';
 import { cn } from '../../../lib/utils/cn';
 import { useArcadeStrings } from '../../locale';
 import {
@@ -337,6 +337,7 @@ function ConnectFourBoard() {
         controls={
           <>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 commit(freshRound());
@@ -344,7 +345,7 @@ function ConnectFourBoard() {
               }}
               className={TOOL_BTN}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcwIcon className="h-3.5 w-3.5" />
               {t.newMatch}
             </button>
             <MuteToggle muted={muted} onToggle={toggleMute} />
@@ -367,11 +368,12 @@ function ConnectFourBoard() {
         <Confetti active={gs.winner === 0 || gs.winner === 1} />
         {gs.winner !== null ? (
           <WinCard
-            icon={<Trophy />}
+            icon={<TrophyIcon />}
             title={gs.winner === 'draw' ? t.draw : t.takesRound(t.player(gs.winner + 1))}
             subtitle={t.matchScore(gs.scores[0], gs.scores[1])}
           >
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 commit(freshRound(gsRef.current));
@@ -382,6 +384,7 @@ function ConnectFourBoard() {
               {t.nextRound}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 commit(freshRound());

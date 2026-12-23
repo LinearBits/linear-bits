@@ -11,15 +11,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  BadgeCheck,
-  Copy,
-  Eye,
-  EyeOff,
-  ExternalLink,
-  Lock,
-  LockOpen,
-  ShieldCheck,
-  Star,
+  BadgeCheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  ExternalLinkIcon,
+  LockIcon,
+  LockOpenIcon,
+  ShieldCheckIcon,
+  StarIcon,
 } from 'lucide-react';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { getAdminUrl } from '@/lib/adminUrl';
@@ -325,6 +325,7 @@ export function ProblemStaffPanel({
   return (
     <>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className={`operator-content-info__button problem-staff__trigger ${className}`.trim()}
@@ -335,7 +336,7 @@ export function ProblemStaffPanel({
         aria-haspopup="dialog"
         onClick={toggle}
       >
-        <ShieldCheck aria-hidden="true" />
+        <ShieldCheckIcon aria-hidden="true" />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(
@@ -355,7 +356,7 @@ export function ProblemStaffPanel({
               onContextMenu={keepInPanel}
             >
               <header className="problem-staff__header">
-                <ShieldCheck aria-hidden="true" />
+                <ShieldCheckIcon aria-hidden="true" />
                 <div>
                   <strong>Staff controls</strong>
                   <span>Only LinearBits staff see this. Every change is audited.</span>
@@ -369,7 +370,7 @@ export function ProblemStaffPanel({
                 {record ? (
                   <>
                     <p className="problem-staff__status" data-verified={record.verified}>
-                      <BadgeCheck aria-hidden="true" />
+                      <BadgeCheckIcon aria-hidden="true" />
                       {record.verified
                         ? `Verified${verifiedAt ? ` ${verifiedAt}` : ''}${record.verifiedBy ? ` by ${record.verifiedBy}` : ''}`
                         : 'Not verified'}
@@ -388,7 +389,12 @@ export function ProblemStaffPanel({
                     ) : null}
                     {access.canManage ? (
                       <div className="problem-staff__actions">
-                        <button type="button" disabled={!canWrite} onClick={() => verify(true)}>
+                        <button
+                          tabIndex={!canWrite ? -1 : 0}
+                          type="button"
+                          disabled={!canWrite}
+                          onClick={() => verify(true)}
+                        >
                           {busy === 'verify'
                             ? 'Saving…'
                             : record.verified
@@ -396,7 +402,12 @@ export function ProblemStaffPanel({
                               : 'Mark verified'}
                         </button>
                         {record.verified ? (
-                          <button type="button" disabled={!canWrite} onClick={() => verify(false)}>
+                          <button
+                            tabIndex={!canWrite ? -1 : 0}
+                            type="button"
+                            disabled={!canWrite}
+                            onClick={() => verify(false)}
+                          >
                             {busy === 'unverify' ? 'Saving…' : 'Remove verification'}
                           </button>
                         ) : null}
@@ -444,23 +455,25 @@ export function ProblemStaffPanel({
                           </span>
                           {isDefault ? (
                             <span className="problem-staff__chip" data-default="true">
-                              <Star aria-hidden="true" /> Default
+                              <StarIcon aria-hidden="true" /> Default
                             </span>
                           ) : null}
                           {access.canManage && roomStates ? (
                             <span className="problem-staff__room-actions">
                               {published && !isDefault ? (
                                 <button
+                                  tabIndex={0}
                                   type="button"
                                   title={reasonError || 'Make this the platform default'}
                                   aria-label={`Make ${room.name} the platform default`}
                                   disabled={!canWrite || Boolean(reasonError)}
                                   onClick={() => makeDefault(room.id)}
                                 >
-                                  <Star aria-hidden="true" />
+                                  <StarIcon aria-hidden="true" />
                                 </button>
                               ) : null}
                               <button
+                                tabIndex={0}
                                 type="button"
                                 title={reasonError || (published ? 'Unpublish' : 'Publish')}
                                 aria-label={`${published ? 'Unpublish' : 'Publish'} ${room.name}`}
@@ -470,9 +483,9 @@ export function ProblemStaffPanel({
                                 }
                               >
                                 {published ? (
-                                  <EyeOff aria-hidden="true" />
+                                  <EyeOffIcon aria-hidden="true" />
                                 ) : (
-                                  <Eye aria-hidden="true" />
+                                  <EyeIcon aria-hidden="true" />
                                 )}
                               </button>
                             </span>
@@ -498,9 +511,9 @@ export function ProblemStaffPanel({
                     <>
                       <p className="problem-staff__status" data-pro={problemAccess.effectivePro}>
                         {problemAccess.effectivePro ? (
-                          <Lock aria-hidden="true" />
+                          <LockIcon aria-hidden="true" />
                         ) : (
-                          <LockOpen aria-hidden="true" />
+                          <LockOpenIcon aria-hidden="true" />
                         )}
                         {problemAccess.effectivePro
                           ? 'Pro for free accounts'
@@ -518,6 +531,7 @@ export function ProblemStaffPanel({
                       ) : (
                         <div className="problem-staff__actions">
                           <button
+                            tabIndex={0}
                             type="button"
                             title={reasonError || undefined}
                             disabled={!canWrite || Boolean(reasonError)}
@@ -543,13 +557,13 @@ export function ProblemStaffPanel({
               ) : null}
 
               <footer className="problem-staff__footer">
-                <button type="button" onClick={copyId} title="Copy problem ID">
-                  <Copy aria-hidden="true" />
+                <button tabIndex={0} type="button" onClick={copyId} title="Copy problem ID">
+                  <CopyIcon aria-hidden="true" />
                   <code>{itemId}</code>
                   {copied ? <span role="status">Copied</span> : null}
                 </button>
                 <a href={getAdminUrl('content')} target="_blank" rel="noreferrer">
-                  Content Studio <ExternalLink aria-hidden="true" />
+                  Content Studio <ExternalLinkIcon aria-hidden="true" />
                 </a>
               </footer>
             </div>,

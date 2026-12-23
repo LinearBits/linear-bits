@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Bell, Check, Loader2 } from 'lucide-react';
+import { BellIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
 import { cn } from '@admin/lib/cn';
 import type { CsvColumn } from '@admin/lib/csv';
@@ -196,6 +196,7 @@ export function AlertsPanel({ reload, onRetry }: { reload: number; onRetry: () =
             <span className="text-ink3">—</span>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className={cn(btnCls, '!min-h-7 !px-2 !py-0.5')}
               disabled={ackBusy !== null}
@@ -206,9 +207,9 @@ export function AlertsPanel({ reload, onRetry }: { reload: number; onRetry: () =
               }}
             >
               {ackBusy === row.key ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
               ) : (
-                <Check className="h-3 w-3" aria-hidden="true" />
+                <CheckIcon className="h-3 w-3" aria-hidden="true" />
               )}
               Acknowledge
             </button>
@@ -316,7 +317,7 @@ export function AlertsPanel({ reload, onRetry }: { reload: number; onRetry: () =
       <Sheet
         open={open !== null}
         onClose={() => update({ open: null }, false)}
-        icon={Bell}
+        icon={BellIcon}
         title={open ? open.key : 'Alert'}
         {...(open ? { description: `Fired ${open.fire_count} times` } : {})}
       >
@@ -346,12 +347,13 @@ export function AlertsPanel({ reload, onRetry }: { reload: number; onRetry: () =
         ) : null}
         {open && acknowledgements && !alertAcknowledged(open) ? (
           <button
+            tabIndex={0}
             type="button"
             className={cn(btnCls, 'mt-3')}
             disabled={ackBusy !== null}
             onClick={() => void acknowledge(open)}
           >
-            <Check className="h-3.5 w-3.5" aria-hidden="true" /> Acknowledge
+            <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" /> Acknowledge
           </button>
         ) : null}
       </Sheet>

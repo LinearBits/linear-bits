@@ -8,7 +8,7 @@
  * persistent discovery store. Reuses the panel's GroupCard verbatim.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { SearchIcon, SparklesIcon } from 'lucide-react';
 import type { EchoIndex } from '@/lib/echoes';
 import { echoGroupsForLanguage } from '@/lib/echoes/language';
 import { loadEchoIndex, loadedEchoIndex } from '@/content/echoes';
@@ -70,7 +70,7 @@ export function TypeAlongPatternsBrowser() {
     <div className="echo-lib">
       <div className="echo-lib__head">
         <span className="echo-panel__badge">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
         </span>
         <div className="echo-panel__headline">
           <span className="echo-panel__title">Pattern library</span>
@@ -94,7 +94,7 @@ export function TypeAlongPatternsBrowser() {
           </div>
 
           <label className="echo-lib__search">
-            <Search className="h-3.5 w-3.5 text-ink3" aria-hidden />
+            <SearchIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
             <input
               type="search"
               value={query}

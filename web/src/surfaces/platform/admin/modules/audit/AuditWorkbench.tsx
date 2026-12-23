@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Download, RefreshCw, ScrollText, ServerCog, X } from 'lucide-react';
+import { DownloadIcon, RefreshCwIcon, ScrollTextIcon, ServerCogIcon, XIcon } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import { profileCanAccessModule, type AdminModuleId } from '@linearbits/shared/permissions';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -364,7 +364,7 @@ export function AuditWorkbench() {
       data-admin-workbench="audit"
     >
       <ModuleHeader
-        icon={ScrollText}
+        icon={ScrollTextIcon}
         title="Audit log"
         subtitle="Who changed what, and when"
         accent="#60a5fa"
@@ -377,29 +377,31 @@ export function AuditWorkbench() {
           <>
             {canOpen('erp-platform') ? (
               <GuardedLink to="/admin/erp?tab=logs" className={btnCls}>
-                <ServerCog className="h-3.5 w-3.5" aria-hidden="true" />
+                <ServerCogIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 ERP logs
               </GuardedLink>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => setReload((n) => n + 1)}
               disabled={list.status === 'loading'}
             >
-              <RefreshCw
+              <RefreshCwIcon
                 className={cn('h-3.5 w-3.5', list.status === 'loading' && 'animate-spin')}
                 aria-hidden="true"
               />
               Refresh
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => void exportCsv()}
               disabled={exporting || list.total === 0}
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {exporting ? 'Exporting…' : 'Export CSV'}
             </button>
           </>
@@ -479,8 +481,14 @@ export function AuditWorkbench() {
           onChange={(event) => setDrafts((d) => ({ ...d, recordId: event.target.value }))}
           className={cn(inputCls, 'min-h-8 w-32 flex-none font-mono')}
         />
-        <button type="button" className={btnCls} onClick={clearFilters} disabled={!hasFilters}>
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <button
+          tabIndex={!hasFilters ? -1 : 0}
+          type="button"
+          className={btnCls}
+          onClick={clearFilters}
+          disabled={!hasFilters}
+        >
+          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Clear
         </button>
       </div>

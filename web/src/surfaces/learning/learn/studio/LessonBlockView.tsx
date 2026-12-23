@@ -1,5 +1,13 @@
 import { Fragment, Suspense, lazy, memo, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Copy, Eye, EyeOff, ExternalLink, RotateCcw } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  ExternalLinkIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import type { LessonBlock } from '@/content/lessons/types';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -204,11 +212,12 @@ function LessonProblemRef({
   const target = useLiveCatalog().getItem(block.itemId);
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => onOpenProblem(block.itemId)}
       className="mb-4 flex w-full items-center gap-2 rounded-lg border border-edge bg-panel2 px-3 py-2 text-left transition-colors hover:border-accent"
     >
-      <ArrowRight className="h-4 w-4 shrink-0 text-accent" />
+      <ArrowRightIcon className="h-4 w-4 shrink-0 text-accent" />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-ink">
           {target?.title ?? block.itemId}
@@ -296,15 +305,16 @@ function LessonCallout({ block }: { block: Extract<LessonBlock, { kind: 'callout
         {(block.tone === 'remember' || block.tone === 'warn') && block.text.trim() ? (
           <div className="mt-1.5 flex justify-end">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void copy(takeawayText)}
               aria-label={copied ? 'Callout copied' : 'Copy callout takeaway'}
               className="inline-flex items-center gap-1 rounded border border-edge/70 bg-panel/60 px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-medium text-ink3 transition-colors hover:border-accent hover:text-ink"
             >
               {copied ? (
-                <Check className="h-3 w-3 text-good" aria-hidden="true" />
+                <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
               ) : (
-                <Copy className="h-3 w-3" aria-hidden="true" />
+                <CopyIcon className="h-3 w-3" aria-hidden="true" />
               )}
               <span>{copied ? 'Copied' : 'Copy takeaway'}</span>
             </button>
@@ -330,6 +340,7 @@ function LessonSteps({ block }: { block: Extract<LessonBlock, { kind: 'steps' }>
           </span>
           <div className="flex items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setActiveStep((current) => (current === null ? 0 : (current + 1) % steps.length))
@@ -340,12 +351,13 @@ function LessonSteps({ block }: { block: Extract<LessonBlock, { kind: 'steps' }>
             </button>
             {activeStep !== null ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setActiveStep(null)}
                 aria-label="Reset step trace"
                 className="inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-0.5 text-[length:var(--fs-tight,11px)] text-ink3 transition-colors hover:border-accent hover:text-ink"
               >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <RotateCcwIcon className="h-3 w-3" aria-hidden="true" />
                 Reset
               </button>
             ) : null}
@@ -422,6 +434,7 @@ function LessonKeyPoints({ block }: { block: Extract<LessonBlock, { kind: 'keyPo
               </span>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={selfCheck}
               onClick={toggleSelfCheck}
@@ -429,12 +442,12 @@ function LessonKeyPoints({ block }: { block: Extract<LessonBlock, { kind: 'keyPo
             >
               {selfCheck ? (
                 <>
-                  <Eye className="h-3 w-3" aria-hidden="true" />
+                  <EyeIcon className="h-3 w-3" aria-hidden="true" />
                   <span>Show all</span>
                 </>
               ) : (
                 <>
-                  <EyeOff className="h-3 w-3" aria-hidden="true" />
+                  <EyeOffIcon className="h-3 w-3" aria-hidden="true" />
                   <span>Self-check</span>
                 </>
               )}
@@ -449,6 +462,7 @@ function LessonKeyPoints({ block }: { block: Extract<LessonBlock, { kind: 'keyPo
             <li key={i}>
               {isMasked ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => togglePoint(i)}
                   className="rounded bg-panel px-2 py-0.5 text-left text-xs font-medium text-accent underline-offset-2 hover:underline"
@@ -512,15 +526,16 @@ function LessonTable({ block }: { block: Extract<LessonBlock, { kind: 'table' }>
           <span />
         )}
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void copy(tableToMarkdown(rows, block.withHeadings))}
           aria-label={copied ? 'Table copied' : 'Copy table as Markdown'}
           className="inline-flex items-center gap-1 rounded border border-edge bg-panel px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-medium text-ink3 transition-colors hover:border-accent hover:text-ink"
         >
           {copied ? (
-            <Check className="h-3 w-3 text-good" aria-hidden="true" />
+            <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
           ) : (
-            <Copy className="h-3 w-3" aria-hidden="true" />
+            <CopyIcon className="h-3 w-3" aria-hidden="true" />
           )}
           <span>{copied ? 'Copied' : 'Copy table'}</span>
         </button>
@@ -593,7 +608,7 @@ function LessonEmbed({ block }: { block: Extract<LessonBlock, { kind: 'embed' }>
             className="inline-flex items-center gap-1 text-accent hover:underline"
           >
             Open source
-            <ExternalLink className="h-3 w-3" aria-hidden />
+            <ExternalLinkIcon className="h-3 w-3" aria-hidden />
           </a>
         ) : null}
       </figcaption>

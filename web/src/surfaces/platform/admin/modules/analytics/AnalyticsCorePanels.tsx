@@ -1,30 +1,30 @@
 import { useMemo, useState } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  BadgeCheck,
-  BarChart3,
-  CheckCircle2,
-  CircleDashed,
-  DoorOpen,
-  ExternalLink,
-  Eye,
-  Filter,
-  Gauge,
-  Hourglass,
-  ListChecks,
-  LogIn,
-  MousePointerClick,
-  Play,
-  Repeat,
-  Sparkles,
-  Target,
-  Timer,
-  UserCheck,
-  UserMinus,
-  UserPlus,
-  Users,
-  XCircle,
+  ActivityIcon,
+  AlertTriangleIcon,
+  BadgeCheckIcon,
+  BarChart3Icon,
+  CheckCircle2Icon,
+  CircleDashedIcon,
+  DoorOpenIcon,
+  ExternalLinkIcon,
+  EyeIcon,
+  FilterIcon,
+  GaugeIcon,
+  HourglassIcon,
+  ListChecksIcon,
+  LogInIcon,
+  MousePointerClickIcon,
+  PlayIcon,
+  RepeatIcon,
+  SparklesIcon,
+  TargetIcon,
+  TimerIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+  UserPlusIcon,
+  UsersIcon,
+  XCircleIcon,
 } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@admin/lib/cn';
@@ -93,8 +93,8 @@ function problemHref(id: string): string {
 /** "Filter the whole report to this" — the sidebar's main action on a content row. */
 export function FilterButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className={btnCls} onClick={onClick}>
-      <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+    <button tabIndex={0} type="button" className={btnCls} onClick={onClick}>
+      <FilterIcon className="h-3.5 w-3.5" aria-hidden="true" />
       {label}
     </button>
   );
@@ -102,7 +102,12 @@ export function FilterButton({ label, onClick }: { label: string; onClick: () =>
 
 export function IdButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="text-left text-accent hover:underline" onClick={onClick}>
+    <button
+      tabIndex={0}
+      type="button"
+      className="text-left text-accent hover:underline"
+      onClick={onClick}
+    >
       {label}
     </button>
   );
@@ -131,7 +136,7 @@ function problemActions(row: ProblemRow, pickProblem: (id: string) => void) {
     <>
       <FilterButton label="Filter to this problem" onClick={() => pickProblem(row.id)} />
       <a href={problemHref(row.id)} target="_blank" rel="noreferrer" className={btnCls}>
-        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Open problem
       </a>
     </>
@@ -148,13 +153,13 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Registered users"
           value={summary.registeredUsers}
-          icon={Users}
+          icon={UsersIcon}
           detail="Non-test accounts by the period end"
         />
         <Metric
           label="Active users"
           value={summary.activeUsers}
-          icon={Activity}
+          icon={ActivityIcon}
           compare={[summary.activeUsers, summary.previousActiveUsers]}
           trend={daily.map((day) => day.activeUsers)}
           detail={`${summary.consentedActiveUsers.toLocaleString()} with analytics consent`}
@@ -169,7 +174,7 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="New registrations"
           value={summary.newUsers}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="good"
           compare={[summary.newUsers, summary.previousNewUsers]}
           trend={daily.map((day) => day.newUsers)}
@@ -177,21 +182,21 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Returning users"
           value={summary.returningUsers}
-          icon={Repeat}
+          icon={RepeatIcon}
           tone="info"
           ring={{ value: summary.returningUsers, max: summary.activeUsers, label: 'Of active' }}
         />
         <Metric
           label="DAU / WAU / MAU"
           value={summary.dau + ' / ' + summary.wau + ' / ' + summary.mau}
-          icon={Gauge}
+          icon={GaugeIcon}
           ring={{ value: summary.dau, max: summary.mau, label: 'Stickiness, DAU ÷ MAU' }}
           detail="Ring: stickiness (DAU ÷ MAU)"
         />
         <Metric
           label="Observed sessions"
           value={summary.sessions}
-          icon={MousePointerClick}
+          icon={MousePointerClickIcon}
           tone="neutral"
           info={{
             summary: definition(
@@ -204,27 +209,27 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Observed session minutes"
           value={summary.observedSessionMinutes.toFixed(1)}
-          icon={Timer}
+          icon={TimerIcon}
           tone="neutral"
           detail="First to last event; not time on page"
         />
         <Metric
           label="Observed logins"
           value={summary.logins}
-          icon={LogIn}
+          icon={LogInIcon}
           tone="neutral"
           detail="Signed-in consented events"
         />
         <Metric
           label="Code executions"
           value={trends.codeRuns}
-          icon={Play}
+          icon={PlayIcon}
           compare={[trends.codeRuns, trends.previousCodeRuns]}
         />
         <Metric
           label="Verified solves"
           value={trends.verifiedSolves}
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           compare={[trends.verifiedSolves, trends.previousVerifiedSolves]}
           trend={daily.map((day) => day.verifiedSolves)}
@@ -232,14 +237,14 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Memory room visits"
           value={trends.roomVisits}
-          icon={DoorOpen}
+          icon={DoorOpenIcon}
           tone="info"
           compare={[trends.roomVisits, trends.previousRoomVisits]}
         />
         <Metric
           label="Learning feature activations"
           value={trends.featureActivations}
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="info"
           compare={[trends.featureActivations, trends.previousActivations]}
         />
@@ -267,7 +272,7 @@ export function OverviewPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: (row) => words(row.name),
             subtitle: () => 'Activity by action',
-            icon: Activity,
+            icon: ActivityIcon,
             fields: (row) => [
               { label: 'Event name', value: <code className="font-mono">{row.name}</code> },
               { label: 'Action', value: row.action },
@@ -331,7 +336,7 @@ export function UsersPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Period-to-period retention"
           value={retention}
-          icon={UserCheck}
+          icon={UserCheckIcon}
           tone="good"
           ring={{
             value: summary.retainedUsers,
@@ -350,20 +355,20 @@ export function UsersPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Inactive for 30 days"
           value={summary.inactiveUsers30d}
-          icon={UserMinus}
+          icon={UserMinusIcon}
           tone="warn"
           detail="Accounts at least 30 days old with no measured activity in the last 30 days"
         />
         <Metric
           label="Repeated coding practice"
           value={summary.consistentPracticeUsers}
-          icon={Repeat}
+          icon={RepeatIcon}
           detail="Code runs on at least two distinct UTC days in this period"
         />
         <Metric
           label="New learners who returned"
           value={summary.signupReturners}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="good"
           ring={{ value: summary.signupReturners, max: summary.newUsers, label: 'Of new' }}
           detail="Activity at least 24 hours after signup, observed by the period end"
@@ -371,13 +376,13 @@ export function UsersPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Sessions per consented user"
           value={summary.sessionsPerConsentedUser.toFixed(1)}
-          icon={MousePointerClick}
+          icon={MousePointerClickIcon}
           tone="neutral"
         />
         <Metric
           label="Logins per consented user"
           value={summary.loginsPerConsentedUser.toFixed(1)}
-          icon={LogIn}
+          icon={LogInIcon}
           tone="neutral"
         />
       </MetricGrid>
@@ -431,7 +436,7 @@ export function UsersPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: (row) => `Week of ${row.week}`,
             subtitle: (row) => `${row.users.toLocaleString()} signups`,
-            icon: Users,
+            icon: UsersIcon,
             render: (row) => <CohortDetail row={row} />,
           }}
         />
@@ -461,7 +466,7 @@ export function CodingPanel({
   const problemDetail = {
     title: (row: ProblemRow) => row.id,
     subtitle: () => 'Coding problem',
-    icon: BarChart3,
+    icon: BarChart3Icon,
     badges: (row: ProblemRow) => (
       <span className={consoleChrome.badge}>{row.verifiedSolves} verified</span>
     ),
@@ -474,19 +479,19 @@ export function CodingPanel({
         <Metric
           label="Run button uses"
           value={feature(report.features, 'editor_action', 'run').uses}
-          icon={MousePointerClick}
+          icon={MousePointerClickIcon}
           detail="Consented client events; a click may be refused before execution"
         />
         <Metric
           label="Observed code executions"
           value={coding.executions}
-          icon={Play}
+          icon={PlayIcon}
           detail={`${coding.executionsPerActiveUser.toFixed(1)} per active learner · ${coding.uniqueRunners.toLocaleString()} learners ran code`}
         />
         <Metric
           label="Observed accepted runs"
           value={coding.successfulExecutions}
-          icon={CheckCircle2}
+          icon={CheckCircle2Icon}
           tone="good"
           ring={{ value: coding.successfulExecutions, max: coding.executions, label: 'Accepted' }}
           detail="Client-observed output matches; not a verified solve"
@@ -494,28 +499,28 @@ export function CodingPanel({
         <Metric
           label="Observed failed runs"
           value={coding.failedExecutions}
-          icon={XCircle}
+          icon={XCircleIcon}
           tone="warn"
           ring={{ value: coding.failedExecutions, max: coding.executions, label: 'Failed' }}
         />
         <Metric
           label="Runner errors"
           value={coding.runnerErrors}
-          icon={AlertTriangle}
+          icon={AlertTriangleIcon}
           tone="bad"
           detail="Infrastructure or runner failure"
         />
         <Metric
           label="Ungraded executions"
           value={coding.ungradedExecutions}
-          icon={CircleDashed}
+          icon={CircleDashedIcon}
           tone="neutral"
           detail="No accepted or rejected verdict"
         />
         <Metric
           label="Learner-reported graded submissions"
           value={report.problems.reduce((sum, row) => sum + row.attempts, 0)}
-          icon={ListChecks}
+          icon={ListChecksIcon}
           info={{
             summary: definition(
               report,
@@ -527,14 +532,14 @@ export function CodingPanel({
         <Metric
           label="Verified problem solves"
           value={report.problems.reduce((sum, row) => sum + row.verifiedSolves, 0)}
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           detail="Distinct learners per problem with consumed judge evidence"
         />
         <Metric
           label="Opened problem completion"
           value={openerPairs > 0 ? ((completedOpeners / openerPairs) * 100).toFixed(1) + '%' : '—'}
-          icon={Target}
+          icon={TargetIcon}
           tone="info"
           ring={{ value: completedOpeners, max: openerPairs, label: 'Completed' }}
           detail="Openers with a later verified solve in this period"
@@ -542,14 +547,14 @@ export function CodingPanel({
         <Metric
           label="Reported submissions before first solve"
           value={coding.averageReportedAttemptsBeforeFirstSolve.toFixed(1)}
-          icon={Hourglass}
+          icon={HourglassIcon}
           tone="neutral"
           detail="Average among verified learner-problem solves in this period"
         />
         <Metric
           label="Repeated failures without observed success"
           value={coding.repeatWithoutProgressUsers}
-          icon={Repeat}
+          icon={RepeatIcon}
           tone="warn"
           detail="Learners with at least three failed observed runs on one problem"
         />
@@ -660,7 +665,7 @@ export function RoomsPanel({
     () => ({
       title: (row: RoomRow) => row.id,
       subtitle: (row: RoomRow) => (row.sceneId ? `Scene ${row.sceneId}` : 'Memory room'),
-      icon: DoorOpen,
+      icon: DoorOpenIcon,
       fields: (row: RoomRow) => [
         { label: 'Visits per visitor', value: ratio(row.visits, row.uniqueVisitors) },
         { label: 'Interactions per visit', value: ratio(row.interactions, row.visits) },
@@ -745,20 +750,20 @@ export function PlansPanel({
         <Metric
           label="Template card impressions"
           value={totals.views}
-          icon={Eye}
+          icon={EyeIcon}
           detail="Visible cards with analytics consent"
         />
         <Metric
           label="New plan followers"
           value={totals.starts}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="good"
           detail="Server-created template plans in this period"
         />
         <Metric
           label="Active followers"
           value={totals.active}
-          icon={Activity}
+          icon={ActivityIcon}
           tone="info"
           ring={{ value: totals.active, max: totals.followers, label: 'Of followers' }}
           detail="Incomplete plans updated in this period"
@@ -766,7 +771,7 @@ export function PlansPanel({
         <Metric
           label="Fully marked plans"
           value={totals.completed}
-          icon={CheckCircle2}
+          icon={CheckCircle2Icon}
           tone="good"
           detail="Current server snapshot; all items marked complete"
         />
@@ -777,7 +782,7 @@ export function PlansPanel({
               ? ((totals.completed / totals.followers) * 100).toFixed(1) + '%'
               : '—'
           }
-          icon={Target}
+          icon={TargetIcon}
           ring={{ value: totals.completed, max: totals.followers, label: 'Completed' }}
           detail="Fully marked plans divided by current followers"
         />
@@ -829,7 +834,7 @@ export function PlansPanel({
           detail={{
             title: (row: PlanRow) => row.title || row.id,
             subtitle: () => 'Learning template',
-            icon: ListChecks,
+            icon: ListChecksIcon,
             badges: (row: PlanRow) => (
               <span className={consoleChrome.badge}>
                 {row.averageProgressPct.toFixed(0)}% avg progress
@@ -864,20 +869,25 @@ export function SessionPanel({
   return (
     <Section title={title} info={{ summary: note }}>
       <MetricGrid>
-        <Metric label="Created sessions" value={metrics.created} icon={Play} />
+        <Metric label="Created sessions" value={metrics.created} icon={PlayIcon} />
         <Metric
           label="Ended sessions"
           value={metrics.ended}
-          icon={CheckCircle2}
+          icon={CheckCircle2Icon}
           tone="good"
           ring={{ value: metrics.ended, max: metrics.created, label: 'Of created' }}
         />
-        <Metric label="Sessions joined" value={metrics.sessionsJoined} icon={LogIn} tone="info" />
-        <Metric label="Unique participants" value={metrics.uniqueParticipants} icon={Users} />
+        <Metric
+          label="Sessions joined"
+          value={metrics.sessionsJoined}
+          icon={LogInIcon}
+          tone="info"
+        />
+        <Metric label="Unique participants" value={metrics.uniqueParticipants} icon={UsersIcon} />
         <Metric
           label="Sessions with two or more joined"
           value={metrics.sessionsWithTwoOrMore}
-          icon={Users}
+          icon={UsersIcon}
           tone="good"
           ring={{
             value: metrics.sessionsWithTwoOrMore,
@@ -888,14 +898,14 @@ export function SessionPanel({
         <Metric
           label="Repeat participants"
           value={metrics.repeatParticipants}
-          icon={Repeat}
+          icon={RepeatIcon}
           tone="info"
           detail="Joined more than one session in the period"
         />
         <Metric
           label="Average ended duration"
           value={metrics.averageEndedMinutes.toFixed(1) + ' min'}
-          icon={Timer}
+          icon={TimerIcon}
           tone="neutral"
           detail="From creation to ending"
         />

@@ -11,14 +11,14 @@ import {
 import { countLabel } from '@/lib/utils/plural';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  ChevronLeft,
-  ChevronRight,
-  PenLine,
-  Plus,
-  Sparkles,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookOpenCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PenLineIcon,
+  PlusIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import {
   PersonalMemoryCard as SharedPersonalMemoryCard,
@@ -188,7 +188,7 @@ function ProblemMemoryCard({
             data-guide-target="invariant"
           >
             <PencilRing active={guideEnabled && guideStep === 'invariant'} accent={sceneAccent} />
-            <BookOpenCheck size={16} aria-hidden="true" />
+            <BookOpenCheckIcon size={16} aria-hidden="true" />
             <div>
               <strong>Invariant</strong>
               <span>{problem.invariant}</span>
@@ -241,8 +241,8 @@ function ProblemMemoryCard({
         </div>
         <div className="data-memory-card-actions">
           <div className="dp-hub-card__complexity">{problem.complexity}</div>
-          <button type="button" onClick={() => onOpenProblem(problem.id)}>
-            Open in Studio <ArrowRight size={15} />
+          <button tabIndex={0} type="button" onClick={() => onOpenProblem(problem.id)}>
+            Open in Studio <ArrowRightIcon size={15} />
           </button>
           <div
             className="data-memory-card-actions__recall"
@@ -257,6 +257,7 @@ function ProblemMemoryCard({
               ] as const
             ).map(([level, label]) => (
               <button
+                tabIndex={0}
                 key={level}
                 type="button"
                 data-level={level}
@@ -335,6 +336,7 @@ function DataStructureStoryCard({
 
   return (
     <button
+      tabIndex={0}
       type="button"
       className="dp-character-scene-card data-memory-story-card"
       data-accent={family.accent}
@@ -658,8 +660,8 @@ export function DataStructureMemoryHubPage({
         data-testid="data-structure-memory-hub-page"
       >
         <header className="memorize-dp-page__masthead">
-          <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-            <ArrowLeft size={16} /> All experiments
+          <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+            <ArrowLeftIcon size={16} /> All experiments
           </button>
           <div className="memorize-dp-page__title-row">
             <div>
@@ -691,8 +693,8 @@ export function DataStructureMemoryHubPage({
       data-testid="data-structure-memory-hub-page"
     >
       <header className="memorize-dp-page__masthead">
-        <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> All experiments
+        <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon size={16} /> All experiments
         </button>
         <div className="memorize-dp-page__title-row">
           <div>
@@ -707,7 +709,7 @@ export function DataStructureMemoryHubPage({
               role="group"
               aria-label="Memory progress indicators"
             >
-              <Sparkles size={17} aria-hidden="true" />
+              <SparklesIcon size={17} aria-hidden="true" />
               <span>{countLabel(hub.cards.length, 'card')}</span>
               <i aria-hidden="true">·</i>
               <span>{memorySummary.seen} seen</span>
@@ -743,6 +745,7 @@ export function DataStructureMemoryHubPage({
           const stats = familyStats.get(family.id) ?? EMPTY_FAMILY_STATS;
           return (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={active || undefined}
@@ -814,11 +817,12 @@ export function DataStructureMemoryHubPage({
 
         <div className="dp-memory-deck__controls">
           <button
+            tabIndex={0}
             type="button"
             aria-label={`Previous ${spec.shortTitle} memory card`}
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={19} />
+            <ChevronLeftIcon size={19} />
           </button>
           <div
             className="dp-memory-deck__progress"
@@ -831,15 +835,16 @@ export function DataStructureMemoryHubPage({
             <span style={{ width: `${((activeIndex + 1) / deck.length) * 100}%` }} />
           </div>
           <button
+            tabIndex={0}
             type="button"
             aria-label={`Next ${spec.shortTitle} memory card`}
             onClick={() => move(1)}
           >
-            <ChevronRight size={19} />
+            <ChevronRightIcon size={19} />
           </button>
         </div>
         <p className="dp-memory-deck__gesture">
-          <ArrowLeft size={14} /> Swipe, tap, or use arrow keys <ArrowRight size={14} />
+          <ArrowLeftIcon size={14} /> Swipe, tap, or use arrow keys <ArrowRightIcon size={14} />
         </p>
       </section>
 
@@ -854,7 +859,7 @@ export function DataStructureMemoryHubPage({
 
       <form className="dp-memory-composer" onSubmit={addNote}>
         <div className="dp-memory-composer__heading">
-          <Plus size={21} aria-hidden="true" />
+          <PlusIcon size={21} aria-hidden="true" />
           <div>
             <p>{editingNoteId ? 'Refine your memory' : 'Make the canvas yours'}</p>
             <h2>
@@ -897,6 +902,7 @@ export function DataStructureMemoryHubPage({
           <div>
             {editingNoteId ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="data-memory-composer__cancel"
                 onClick={cancelEditNote}
@@ -904,8 +910,8 @@ export function DataStructureMemoryHubPage({
                 Cancel edit
               </button>
             ) : null}
-            <button type="submit">
-              {editingNoteId ? <PenLine size={16} /> : <Plus size={16} />}
+            <button tabIndex={0} type="submit">
+              {editingNoteId ? <PenLineIcon size={16} /> : <PlusIcon size={16} />}
               {editingNoteId ? 'Save changes' : 'Add to deck'}
             </button>
           </div>

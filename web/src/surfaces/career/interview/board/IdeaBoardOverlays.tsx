@@ -630,13 +630,19 @@ export function IdeaBoardOverlays({
             {countLabel(pendingShare.links.length, 'link')}) here?
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-board__pill-btn idea-board__pill-btn--accent"
             onClick={acceptShare}
           >
             Add it
           </button>
-          <button type="button" className="idea-board__pill-btn" onClick={dismissShare}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="idea-board__pill-btn"
+            onClick={dismissShare}
+          >
             Dismiss
           </button>
         </div>

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useBoard } from '@/surfaces/collaboration/board';
-import { MessageSquarePlus, X } from 'lucide-react';
+import { MessageSquarePlusIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -105,6 +105,7 @@ export const CommentLayer = memo(function CommentLayer({
     <>
       {toggleInToolbar ? null : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setPlacing(!placing);
@@ -122,7 +123,7 @@ export const CommentLayer = memo(function CommentLayer({
               : 'bg-panel text-ink2 hover:text-accent',
           )}
         >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <MessageSquarePlusIcon className="h-3.5 w-3.5" />
           {placing ? 'Click canvas…' : 'Comment'}
         </button>
       )}
@@ -156,12 +157,13 @@ export const CommentLayer = memo(function CommentLayer({
             <span className={cn(chromeText.tight, 'font-medium text-ink3')}>New comment</span>
             <Tooltip label="Discard">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setDraft(null)}
                 aria-label="Discard"
                 className="comment-composer__close text-ink3 hover:text-ink"
               >
-                <X className="h-3 w-3" />
+                <XIcon className="h-3 w-3" />
               </button>
             </Tooltip>
           </div>
@@ -186,6 +188,7 @@ export const CommentLayer = memo(function CommentLayer({
           />
           <div className="comment-composer__footer flex justify-end border-t border-edge bg-panel2 px-1.5 py-1">
             <button
+              tabIndex={0}
               type="button"
               onClick={submit}
               disabled={!text.trim()}

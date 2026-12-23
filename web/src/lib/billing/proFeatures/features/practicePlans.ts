@@ -1,10 +1,10 @@
-import { ClipboardList } from 'lucide-react';
+import { ClipboardListIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const practicePlans = defineProFeature({
   id: 'practice-plans',
   group: 'practice',
-  icon: ClipboardList,
+  icon: ClipboardListIcon,
   title: 'Practice plans',
   tagline: 'Follow a curated plan, or build a session around the time you have.',
   entitlement: { kind: 'flag', key: 'plans' },

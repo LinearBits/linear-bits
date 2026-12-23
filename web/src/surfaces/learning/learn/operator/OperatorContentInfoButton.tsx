@@ -1,7 +1,7 @@
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Info } from 'lucide-react';
+import { InfoIcon } from 'lucide-react';
 import {
   adminEmailAllowedForProfile,
   isAdminTier,
@@ -165,6 +165,7 @@ export function OperatorContentInfoButton({
   return (
     <>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className={`operator-content-info__button ${className}`.trim()}
@@ -175,7 +176,7 @@ export function OperatorContentInfoButton({
         title={`Information about ${title}`}
         onClick={onToggle}
       >
-        <Info aria-hidden="true" />
+        <InfoIcon aria-hidden="true" />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(

@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesState, useReactFlow, type OnNodeDrag } from '@xyflow/react';
-import { Shuffle, Wand2 } from 'lucide-react';
+import { ShuffleIcon, Wand2Icon } from 'lucide-react';
 import { cn } from '../../../lib/utils/cn';
 import { useArcadeStrings } from '../../locale';
 import { makeGeometry } from '../catArt';
@@ -343,16 +343,17 @@ export function JigsawBoard({
             />
             <PeekToggle peek={peek} disabled={done} onToggle={() => setPeek((v) => !v)} />
             <button
+              tabIndex={done || solving ? -1 : 0}
               type="button"
               onClick={() => solveIt()}
               disabled={done || solving}
               className={TOOL_BTN}
             >
-              <Wand2 className="h-3.5 w-3.5" />
+              <Wand2Icon className="h-3.5 w-3.5" />
               {t.solve}
             </button>
-            <button type="button" onClick={resetBoard} className={TOOL_BTN}>
-              <Shuffle className="h-3.5 w-3.5" />
+            <button tabIndex={0} type="button" onClick={resetBoard} className={TOOL_BTN}>
+              <ShuffleIcon className="h-3.5 w-3.5" />
               {t.shuffle}
             </button>
             <MuteToggle muted={muted} onToggle={toggleMute} />

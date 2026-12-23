@@ -9,18 +9,18 @@
  * through the React Flow page that happens to display it.
  */
 import {
-  Atom,
-  BookOpen,
-  Braces,
-  Gauge,
-  GitBranch,
-  Languages,
-  Layers3,
-  Network,
-  Regex,
-  ScanText,
-  Sparkles,
-  WholeWord,
+  AtomIcon,
+  BookOpenIcon,
+  BracesIcon,
+  GaugeIcon,
+  GitBranchIcon,
+  LanguagesIcon,
+  Layers3Icon,
+  NetworkIcon,
+  RegexIcon,
+  ScanTextIcon,
+  SparklesIcon,
+  WholeWordIcon,
 } from 'lucide-react';
 
 export type TokenizerId =
@@ -61,7 +61,7 @@ export type TokenizerDefinition = {
   rule: string;
   bestFor: string;
   sample: string;
-  icon: typeof ScanText;
+  icon: typeof ScanTextIcon;
 };
 
 export type Token = {
@@ -100,7 +100,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Keep letters, numbers, and internal dots; split punctuation, @ signs, and hyphens.',
     bestFor: 'General-purpose search fields and mixed prose.',
     sample: 'Please, email john.doe@foo.com by 03-09, re: m37-xq.',
-    icon: ScanText,
+    icon: ScanTextIcon,
   },
   classic: {
     id: 'classic',
@@ -113,7 +113,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Preserve emails and numeric hyphenation while splitting ordinary punctuation.',
     bestFor: 'Legacy indexes that must retain historical analysis behavior.',
     sample: 'Please, email john.doe@foo.com by 03-09, re: m37-xq.',
-    icon: BookOpen,
+    icon: BookOpenIcon,
   },
   keyword: {
     id: 'keyword',
@@ -126,7 +126,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Emit exactly one token spanning the full field.',
     bestFor: 'IDs, exact facets, codes, and values normalized by later filters.',
     sample: 'US-WEST / Enterprise Customer',
-    icon: WholeWord,
+    icon: WholeWordIcon,
   },
   letter: {
     id: 'letter',
@@ -139,7 +139,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Discard digits, punctuation, symbols, and whitespace.',
     bestFor: 'Language text where non-letter characters carry no search meaning.',
     sample: 'Version 2.0 can’t ship before Q4.',
-    icon: Languages,
+    icon: LanguagesIcon,
   },
   whitespace: {
     id: 'whitespace',
@@ -152,7 +152,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Every non-whitespace run becomes one token.',
     bestFor: 'Pre-segmented text and predictable machine-authored values.',
     sample: 'To be, or what?',
-    icon: Braces,
+    icon: BracesIcon,
   },
   ngram: {
     id: 'ngram',
@@ -165,7 +165,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Slide a window across the entire field, including whitespace.',
     bestFor: 'Partial matching, fuzzy recall, and languages without obvious word boundaries.',
     sample: 'bicycle',
-    icon: Layers3,
+    icon: Layers3Icon,
   },
   'edge-ngram': {
     id: 'edge-ngram',
@@ -178,7 +178,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Emit only character windows anchored to the leading edge.',
     bestFor: 'Search-as-you-type and prefix autocomplete.',
     sample: 'babaloo',
-    icon: Gauge,
+    icon: GaugeIcon,
   },
   icu: {
     id: 'icu',
@@ -191,7 +191,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Choose word boundaries using the active writing system.',
     bestFor: 'Multilingual collections and mixed-script content.',
     sample: 'Hello 世界 — مرحبا بالعالم — สวัสดีครับ',
-    icon: Languages,
+    icon: LanguagesIcon,
   },
   'path-hierarchy': {
     id: 'path-hierarchy',
@@ -204,7 +204,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Split on the delimiter, then emit each progressively deeper path.',
     bestFor: 'File systems, category trees, URLs, and breadcrumb facets.',
     sample: 'c:\\usr\\local\\apache',
-    icon: GitBranch,
+    icon: GitBranchIcon,
   },
   pattern: {
     id: 'pattern',
@@ -217,7 +217,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Split wherever the configured expression matches.',
     bestFor: 'Delimited records and domain-specific text formats.',
     sample: 'fee,fie, foe , fum, foo',
-    icon: Regex,
+    icon: RegexIcon,
   },
   'simple-pattern': {
     id: 'simple-pattern',
@@ -230,7 +230,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Match non-whitespace runs with a compact automaton-friendly pattern.',
     bestFor: 'Fast token extraction with a constrained expression syntax.',
     sample: 'fast patterns\tkeep punctuation!',
-    icon: Regex,
+    icon: RegexIcon,
   },
   'simple-pattern-split': {
     id: 'simple-pattern-split',
@@ -243,7 +243,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Greedily match separator sequences and emit the text between them.',
     bestFor: 'High-throughput splitting on a constrained delimiter pattern.',
     sample: 'one  two\tthree\nfour',
-    icon: Regex,
+    icon: RegexIcon,
   },
   'uax29-url-email': {
     id: 'uax29-url-email',
@@ -256,7 +256,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Recognize structured internet values before segmenting the remaining words.',
     bestFor: 'Support tickets, logs, messages, and web-oriented documents.',
     sample: 'Visit https://solr.apache.org/guide or email dev@example.com today.',
-    icon: Network,
+    icon: NetworkIcon,
   },
   bpe: {
     id: 'bpe',
@@ -269,7 +269,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Start with characters, then apply the highest-priority learned merges.',
     bestFor: 'Compact open-vocabulary language-model vocabularies.',
     sample: 'lower lowest newer',
-    icon: GitBranch,
+    icon: GitBranchIcon,
   },
   'byte-level-bpe': {
     id: 'byte-level-bpe',
@@ -282,7 +282,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Preserve spaces as visible prefixes and keep every Unicode value representable.',
     bestFor: 'General-purpose generative models with no unknown token.',
     sample: 'Hello, tokenizer world! 👋',
-    icon: Atom,
+    icon: AtomIcon,
   },
   wordpiece: {
     id: 'wordpiece',
@@ -295,7 +295,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Segment each word left-to-right; prefix non-initial pieces with ##.',
     bestFor: 'BERT-family encoders and controlled subword vocabularies.',
     sample: 'unaffable tokenization models',
-    icon: WholeWord,
+    icon: WholeWordIcon,
   },
   'sentencepiece-unigram': {
     id: 'sentencepiece-unigram',
@@ -308,7 +308,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Mark word starts with ▁ and prefer high-value reusable pieces.',
     bestFor: 'Language-independent tokenization directly from raw text.',
     sample: 'tokenization without pre splitting',
-    icon: Sparkles,
+    icon: SparklesIcon,
   },
   opennlp: {
     id: 'opennlp',
@@ -321,7 +321,7 @@ export const TOKENIZERS: Record<TokenizerId, TokenizerDefinition> = {
     rule: 'Separate words and punctuation while preserving learned constructions.',
     bestFor: 'Pipelines that also use sentence, part-of-speech, or entity models.',
     sample: "Dr. Smith can't attend at 3:30 p.m. today.",
-    icon: Sparkles,
+    icon: SparklesIcon,
   },
 };
 

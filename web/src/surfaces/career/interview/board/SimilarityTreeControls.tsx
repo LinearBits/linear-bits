@@ -7,7 +7,7 @@
  * a card resized, the root moved (the tree follows it).
  */
 import { useEffect, useRef } from 'react';
-import { ListTree, Network } from 'lucide-react';
+import { ListTreeIcon, NetworkIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -34,18 +34,23 @@ import {
 } from './similarityTreeView';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
-const LAYOUTS: readonly { id: TreeLayout; label: string; hint: string; icon: typeof ListTree }[] = [
+const LAYOUTS: readonly {
+  id: TreeLayout;
+  label: string;
+  hint: string;
+  icon: typeof ListTreeIcon;
+}[] = [
   {
     id: 'vertical',
     label: 'Vertical',
     hint: 'Vertical: each level stacked under the card it came from',
-    icon: ListTree,
+    icon: ListTreeIcon,
   },
   {
     id: 'horizontal',
     label: 'Horizontal',
     hint: 'Horizontal: each level a row under the card it came from',
-    icon: Network,
+    icon: NetworkIcon,
   },
 ];
 
@@ -166,6 +171,7 @@ export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi 
         </span>
         {TREE_VIEW_OPTIONS.map(({ id, label, noun, icon: Icon }) => (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             className="idea-tree-switch__option"
@@ -183,6 +189,7 @@ export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi 
       <span className="idea-tree-switch__group" role="group" aria-label="Tree layout">
         {LAYOUTS.map(({ id, label, hint, icon: Icon }) => (
           <button
+            tabIndex={!editable ? -1 : 0}
             key={id}
             type="button"
             className="idea-tree-switch__option"

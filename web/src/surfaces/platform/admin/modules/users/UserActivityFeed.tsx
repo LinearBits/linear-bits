@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, StickyNote } from 'lucide-react';
+import { Loader2Icon, StickyNoteIcon } from 'lucide-react';
 import { stampedTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -120,7 +120,7 @@ function NoteEntry({
       data-activity-kind="note"
     >
       <div className="flex flex-wrap items-center gap-1">
-        <StickyNote className="h-3 w-3 text-warn" aria-hidden="true" />
+        <StickyNoteIcon className="h-3 w-3 text-warn" aria-hidden="true" />
         <span className="font-semibold text-ink2">
           {aboutThisAccount ? 'Staff note' : `Note on ${entry.record_id ?? 'another account'}`}
         </span>
@@ -186,11 +186,16 @@ function NoteComposer({ userId, onAdded }: { userId: string; onAdded: () => void
         <span className="text-[10px] tabular-nums text-ink3">
           {draft.length.toLocaleString()} / {STAFF_NOTE_MAX_LENGTH.toLocaleString()}
         </span>
-        <button type="submit" className={btnCls} disabled={!body || saving}>
+        <button
+          tabIndex={!body || saving ? -1 : 0}
+          type="submit"
+          className={btnCls}
+          disabled={!body || saving}
+        >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <StickyNote className="h-3.5 w-3.5" />
+            <StickyNoteIcon className="h-3.5 w-3.5" />
           )}
           Add note
         </button>

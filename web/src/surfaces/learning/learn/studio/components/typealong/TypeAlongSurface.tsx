@@ -6,7 +6,13 @@
  * (sound, shake, completion). A standalone canvas node keyed by session id.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Keyboard, Radar, StepForward, TextCursorInput } from 'lucide-react';
+import {
+  CheckIcon,
+  KeyboardIcon,
+  RadarIcon,
+  StepForwardIcon,
+  TextCursorInputIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { selectEchoSection, useEchoSelection } from '@/store/patterns/echoSession';
 import { echoReachForText } from '@/content/echoes';
@@ -346,6 +352,7 @@ function SurfaceInner({
         >
           {codeInsightsAllowed && reach > 1 && (
             <button
+              tabIndex={0}
               type="button"
               className="tal-sec__echo nodrag"
               aria-label={`This block appears in ${reach} problems. Show the echoes.`}
@@ -356,7 +363,7 @@ function SurfaceInner({
                 focus();
               }}
             >
-              <Radar className="h-3 w-3" />
+              <RadarIcon className="h-3 w-3" />
               <span className="tal-sec__echo-n">{reach}</span>
             </button>
           )}
@@ -373,6 +380,7 @@ function SurfaceInner({
           )}
           {canPick && showSectionNotes && (
             <button
+              tabIndex={0}
               type="button"
               className="tal-sec__note nodrag"
               aria-pressed={secPicked}
@@ -560,7 +568,7 @@ function SurfaceInner({
             onAnimationEnd={() => setSectionFlash(0)}
           >
             <span className="inline-flex items-center gap-1.5 rounded-full border border-good/40 bg-good-bg/90 px-3 py-1 text-sm font-semibold text-good shadow-lg">
-              <Check className="h-3.5 w-3.5" /> Section complete
+              <CheckIcon className="h-3.5 w-3.5" /> Section complete
             </span>
           </div>
         )}
@@ -569,7 +577,7 @@ function SurfaceInner({
           <div className="tal-scrim absolute inset-0 grid place-items-center bg-panel/50 backdrop-blur-[1.5px]">
             <div className="tal-start" role="note">
               <span className="tal-start__key" aria-hidden>
-                <Keyboard className="h-4 w-4" />
+                <KeyboardIcon className="h-4 w-4" />
               </span>
               <span className="tal-start__title">Start typing</span>
               <span className="tal-start__meta">
@@ -584,6 +592,7 @@ function SurfaceInner({
                 <span className="tal-start__actions">
                   {resumeLine != null && resumeLine > 0 && !range && (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="tal-start__btn tal-start__btn--primary"
                       // Keep focus off the button: focusing the surface's subtree
@@ -595,11 +604,12 @@ function SurfaceInner({
                         focus();
                       }}
                     >
-                      <StepForward className="h-3 w-3" aria-hidden /> Resume at line{' '}
+                      <StepForwardIcon className="h-3 w-3" aria-hidden /> Resume at line{' '}
                       {resumeLine + 1}
                     </button>
                   )}
                   <button
+                    tabIndex={0}
                     type="button"
                     className="tal-start__btn"
                     onMouseDown={(e) => e.preventDefault()}
@@ -609,7 +619,7 @@ function SurfaceInner({
                       focus();
                     }}
                   >
-                    <TextCursorInput className="h-3 w-3" aria-hidden /> Start at a line…
+                    <TextCursorInputIcon className="h-3 w-3" aria-hidden /> Start at a line…
                   </button>
                 </span>
               )}
@@ -620,7 +630,7 @@ function SurfaceInner({
         {!embed && !focused && !state.done && started && !picking && (
           <div className="tal-scrim absolute inset-0 grid place-items-center bg-panel/30 backdrop-blur-[1px]">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-edge/80 bg-panel/95 px-2.5 py-1 text-[length:var(--fs-2xs)] font-semibold text-ink shadow-sm">
-              <Keyboard className="h-3 w-3" /> Click to resume
+              <KeyboardIcon className="h-3 w-3" /> Click to resume
             </div>
           </div>
         )}

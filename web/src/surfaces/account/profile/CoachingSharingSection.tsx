@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, FileLock2, Loader2, RefreshCw, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  FileLock2Icon,
+  Loader2Icon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  UserRoundIcon,
+} from 'lucide-react';
 import type { EligibleEducator, LearnerSharingGrant, CoachingScope } from '@linearbits/shared';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
@@ -109,7 +116,7 @@ function ExistingCoachingShares() {
           to review or revoke it.
         </span>
         <Button variant="ghost" size="xs" onClick={() => setReloadKey((key) => key + 1)}>
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCwIcon className="h-3.5 w-3.5" />
           Retry
         </Button>
       </div>
@@ -135,7 +142,7 @@ function ExistingCoachingShares() {
 
   return (
     <div className="pf-card">
-      <CardHeader icon={UserRound} title="Coaches who can still see your learning" />
+      <CardHeader icon={UserRoundIcon} title="Coaches who can still see your learning" />
       {error ? (
         <p role="alert" className={cn('mt-1 text-bad', chromeText.xs)}>
           {error}
@@ -159,7 +166,7 @@ function ExistingCoachingShares() {
               disabled={busyId !== null}
               onClick={() => void revoke(share.educatorId)}
             >
-              <FileLock2 className="h-3.5 w-3.5" />
+              <FileLock2Icon className="h-3.5 w-3.5" />
               Revoke all access
             </Button>
           </li>
@@ -368,7 +375,7 @@ function CoachingSharingSectionBody() {
     <div className="space-y-4">
       <div className="pf-card">
         <CardHeader
-          icon={ShieldCheck}
+          icon={ShieldCheckIcon}
           title="You control coaching access"
           description="Nothing is shared by default. Choose what each coach may see or do. Your source code, mistakes, personal notes, and reflections are never shared."
           actions={
@@ -379,7 +386,7 @@ function CoachingSharingSectionBody() {
               disabled={viewLoading}
               className="active:scale-95 touch-manipulation transition-transform"
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', viewLoading && 'animate-spin')} />
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', viewLoading && 'animate-spin')} />
               Refresh
             </Button>
           }
@@ -431,14 +438,14 @@ function CoachingSharingSectionBody() {
 
       {viewLoading ? (
         <div role="status" className="pf-card flex items-center gap-2.5 text-ink3">
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--ph,var(--accent))]" />
+          <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph,var(--accent))]" />
           <span className={chromeText.sm}>Loading privacy settings…</span>
         </div>
       ) : null}
 
       {!viewLoading && !viewError && visibleEducators.length === 0 && visibleShares.length === 0 ? (
         <div className="pf-empty">
-          <IconChip icon={FileLock2} size="lg" />
+          <IconChip icon={FileLock2Icon} size="lg" />
           <p className={cn('max-w-sm text-ink3', chromeText.sm)}>
             No eligible coaches are available. Your evidence remains private.
           </p>
@@ -459,7 +466,7 @@ function CoachingSharingSectionBody() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
-                    <IconChip icon={UserRound} />
+                    <IconChip icon={UserRoundIcon} />
                     <div>
                       <p className="pf-card__title">{educator.displayName}</p>
                       <p className="text-xs text-ink3">
@@ -475,12 +482,12 @@ function CoachingSharingSectionBody() {
                   </div>
                   {isShared ? (
                     <span className="pf-pill" data-tone="good">
-                      <CheckCircle2 className="h-3 w-3" />
+                      <CheckCircle2Icon className="h-3 w-3" />
                       Active
                     </span>
                   ) : (
                     <span className="pf-pill" data-tone="muted">
-                      <FileLock2 className="h-3 w-3" />
+                      <FileLock2Icon className="h-3 w-3" />
                       Not shared
                     </span>
                   )}
@@ -527,9 +534,9 @@ function CoachingSharingSectionBody() {
                     className="active:scale-95 touch-manipulation transition-transform shadow-theme-xs"
                   >
                     {busyId === educator.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <ShieldCheckIcon className="h-3.5 w-3.5" />
                     )}
                     {isShared ? 'Save access' : 'Share selected access'}
                   </Button>
@@ -541,7 +548,7 @@ function CoachingSharingSectionBody() {
                       onClick={() => void revoke(educator.id)}
                       className="active:scale-95 touch-manipulation transition-transform"
                     >
-                      <FileLock2 className="h-3.5 w-3.5" />
+                      <FileLock2Icon className="h-3.5 w-3.5" />
                       Revoke all access
                     </Button>
                   ) : null}

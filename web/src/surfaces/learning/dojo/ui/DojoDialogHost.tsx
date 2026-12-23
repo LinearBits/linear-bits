@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useId, useMemo, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Swords, X } from 'lucide-react';
+import { SwordsIcon, XIcon } from 'lucide-react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -70,7 +70,7 @@ function DojoDialogLoading({ restoring = false }: { restoring?: boolean }) {
       tabIndex={-1}
     >
       <div className="grid h-14 w-14 place-items-center rounded-3xl border border-edge bg-panel/80 shadow-theme">
-        <Swords className="h-6 w-6 text-accent" />
+        <SwordsIcon className="h-6 w-6 text-accent" />
       </div>
       <p className="text-sm font-medium text-ink2">
         {restoring ? 'Restoring Game Dojo progress…' : 'Loading dojo…'}
@@ -171,7 +171,7 @@ function DojoDialogBody() {
             </span>
           ) : isolatedProblemDojo ? (
             <span className="dojo-dialog__game-icon" aria-hidden>
-              <Swords className="h-[1.125rem] w-[1.125rem]" />
+              <SwordsIcon className="h-[1.125rem] w-[1.125rem]" />
             </span>
           ) : null}
           <div className="dojo-dialog__identity min-w-0 flex-1">
@@ -221,12 +221,13 @@ function DojoDialogBody() {
             </>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             aria-label="Close dojo"
             onClick={goHome}
             className="dojo-dialog__close grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-edge text-ink3 transition hover:bg-panel2 hover:text-ink sm:h-8 sm:w-8"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </header>
 

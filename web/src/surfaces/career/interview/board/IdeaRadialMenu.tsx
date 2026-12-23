@@ -5,7 +5,7 @@
  * `catalogRadialCategories` builds the board's categories from the catalog.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Star, type LucideIcon } from 'lucide-react';
+import { StarIcon, type LucideIcon } from 'lucide-react';
 import {
   IDEA_CATALOG,
   catalogByCategory,
@@ -463,7 +463,12 @@ export function catalogRadialCategories(
       QUICK_LIMIT,
     );
     if (quick.length)
-      categories.push({ id: 'quick', label: 'Quick picks', icon: Star, items: quick.map(toItem) });
+      categories.push({
+        id: 'quick',
+        label: 'Quick picks',
+        icon: StarIcon,
+        items: quick.map(toItem),
+      });
   }
   const baseGroups =
     !connectable && !filter

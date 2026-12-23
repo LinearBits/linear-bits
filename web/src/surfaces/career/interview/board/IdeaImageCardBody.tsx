@@ -16,24 +16,24 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Captions,
-  Check,
-  ClipboardList,
-  Crop,
-  Download,
-  ImageOff,
-  ImagePlus,
-  ImageUp,
-  Image as ImageIcon,
-  Link as LinkIcon,
-  Link2,
-  Maximize2,
-  PenLine,
-  Ratio,
-  Shrink,
-  StickyNote,
-  Trash2,
-  X,
+  CaptionsIcon,
+  CheckIcon,
+  ClipboardListIcon,
+  CropIcon,
+  DownloadIcon,
+  ImageOffIcon,
+  ImagePlusIcon,
+  ImageUpIcon,
+  ImageIcon as ImageIcon,
+  LinkIcon as LinkIcon,
+  Link2Icon,
+  Maximize2Icon,
+  PenLineIcon,
+  RatioIcon,
+  ShrinkIcon,
+  StickyNoteIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -350,6 +350,7 @@ function ImageLightbox({ note, onClose }: { note: IdeaNote; onClose: () => void 
         </figcaption>
       </figure>
       <button
+        tabIndex={0}
         ref={closeRef}
         type="button"
         className="idea-image-lightbox__close"
@@ -357,7 +358,7 @@ function ImageLightbox({ note, onClose }: { note: IdeaNote; onClose: () => void 
         title="Close (Esc)"
         onClick={onClose}
       >
-        <X size={18} aria-hidden />
+        <XIcon size={18} aria-hidden />
       </button>
     </div>,
     document.body,
@@ -480,6 +481,7 @@ function ImageEditor({ note, board, onUpload, onDone }: ImageEditorProps) {
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className="idea-image__btn"
           disabled={!url.trim() || url.trim() === note.media}
@@ -528,6 +530,7 @@ function ImageEditor({ note, board, onUpload, onDone }: ImageEditorProps) {
             ] as const
           ).map(([value, label]) => (
             <button
+              tabIndex={!hasImage ? -1 : 0}
               key={value}
               type="button"
               aria-pressed={fit === value}
@@ -542,10 +545,17 @@ function ImageEditor({ note, board, onUpload, onDone }: ImageEditorProps) {
             </button>
           ))}
         </div>
-        <button type="button" className="idea-image__btn" onClick={onUpload} title="Upload a file">
-          <ImageUp size={12} aria-hidden /> {hasImage ? 'Replace' : 'Upload'}
+        <button
+          tabIndex={0}
+          type="button"
+          className="idea-image__btn"
+          onClick={onUpload}
+          title="Upload a file"
+        >
+          <ImageUpIcon size={12} aria-hidden /> {hasImage ? 'Replace' : 'Upload'}
         </button>
         <button
+          tabIndex={!hasImage ? -1 : 0}
           type="button"
           className="idea-image__btn idea-image__btn--icon"
           aria-label="Remove image"
@@ -553,11 +563,11 @@ function ImageEditor({ note, board, onUpload, onDone }: ImageEditorProps) {
           disabled={!hasImage}
           onClick={() => removeImage(note.id, board)}
         >
-          <Trash2 size={12} aria-hidden />
+          <Trash2Icon size={12} aria-hidden />
         </button>
         <span className="idea-image__spacer" />
-        <button type="submit" className="idea-image__btn idea-image__btn--primary">
-          <Check size={12} aria-hidden /> Done
+        <button tabIndex={0} type="submit" className="idea-image__btn idea-image__btn--primary">
+          <CheckIcon size={12} aria-hidden /> Done
         </button>
       </div>
       <small className="idea-image__hint">Paste or drop an image onto the card to replace it</small>
@@ -749,6 +759,7 @@ export function IdeaImageCardBody({
             }}
           />
           <button
+            tabIndex={0}
             type="button"
             className="idea-image__view"
             aria-label={`View ${title} full size`}
@@ -758,12 +769,16 @@ export function IdeaImageCardBody({
               openImageLightbox(note.id);
             }}
           >
-            <Maximize2 size={12} aria-hidden />
+            <Maximize2Icon size={12} aria-hidden />
           </button>
         </div>
       ) : (
         <div className="idea-image__empty">
-          {broken ? <ImageOff size={22} aria-hidden /> : <ImagePlus size={22} aria-hidden />}
+          {broken ? (
+            <ImageOffIcon size={22} aria-hidden />
+          ) : (
+            <ImagePlusIcon size={22} aria-hidden />
+          )}
           <span>
             {broken
               ? 'The image could not load.'
@@ -774,22 +789,29 @@ export function IdeaImageCardBody({
           {board.canEdit ? (
             <span className="idea-image__actions">
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-image__btn idea-image__btn--primary"
                 onClick={upload}
               >
-                <ImageUp size={12} aria-hidden /> {broken ? 'Replace' : 'Upload'}
+                <ImageUpIcon size={12} aria-hidden /> {broken ? 'Replace' : 'Upload'}
               </button>
               {broken ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-image__btn"
                   onClick={() => removeImage(note.id, board)}
                 >
-                  <Trash2 size={12} aria-hidden /> Remove
+                  <Trash2Icon size={12} aria-hidden /> Remove
                 </button>
               ) : (
-                <button type="button" className="idea-image__btn" onClick={() => setEditing(true)}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="idea-image__btn"
+                  onClick={() => setEditing(true)}
+                >
                   <LinkIcon size={12} aria-hidden /> Link
                 </button>
               )}
@@ -816,6 +838,7 @@ export function IdeaImageCardBody({
         <p className="idea-image__error idea-image__error--floating" role="alert">
           {error}
           <button
+            tabIndex={0}
             type="button"
             aria-label="Dismiss"
             onClick={(event) => {
@@ -823,7 +846,7 @@ export function IdeaImageCardBody({
               setError('');
             }}
           >
-            <X size={11} aria-hidden />
+            <XIcon size={11} aria-hidden />
           </button>
         </p>
       ) : null}
@@ -863,7 +886,7 @@ function imageActions({
     {
       id: 'upload',
       label: hasImage ? 'Replace image' : 'Upload image',
-      icon: ImageUp,
+      icon: ImageUpIcon,
       group: 'edit',
       primary: true,
       disabled: !board.canEdit,
@@ -877,7 +900,7 @@ function imageActions({
     {
       id: 'view',
       label: 'View full size',
-      icon: Maximize2,
+      icon: Maximize2Icon,
       group: 'edit',
       primary: true,
       disabled: !hasImage,
@@ -886,7 +909,7 @@ function imageActions({
     {
       id: 'annotate',
       label: 'Annotate in a sketch',
-      icon: PenLine,
+      icon: PenLineIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit || !hasImage,
@@ -895,7 +918,7 @@ function imageActions({
     {
       id: 'image-details',
       label: editing ? 'Close image details' : 'Link, caption & alt text',
-      icon: Captions,
+      icon: CaptionsIcon,
       group: 'edit',
       shortcut: 'Enter',
       active: editing,
@@ -905,7 +928,7 @@ function imageActions({
     {
       id: 'fit',
       label: fit === 'cover' ? 'Show the whole image' : 'Fill the card (crop)',
-      icon: fit === 'cover' ? Shrink : Crop,
+      icon: fit === 'cover' ? ShrinkIcon : CropIcon,
       group: 'edit',
       disabled: !board.canEdit || !hasImage,
       run: () => {
@@ -916,7 +939,7 @@ function imageActions({
     {
       id: 'fit-card',
       label: 'Fit card to image',
-      icon: Ratio,
+      icon: RatioIcon,
       group: 'edit',
       disabled: !board.canEdit || !size,
       run: () => fitCardToImage(note, board, env),
@@ -924,7 +947,7 @@ function imageActions({
     {
       id: 'download',
       label: 'Download image',
-      icon: Download,
+      icon: DownloadIcon,
       group: 'share',
       disabled: !hasImage,
       run: () => downloadBoardFile(media, boardFileName(title, mediaExtension(media), 'image')),
@@ -933,7 +956,7 @@ function imageActions({
       // Not 'copy-link': that id is a Studio link, hidden from candidates.
       id: 'copy-image-link',
       label: 'Copy image link',
-      icon: Link2,
+      icon: Link2Icon,
       group: 'share',
       disabled: !isLink(media),
       run: () =>
@@ -944,7 +967,7 @@ function imageActions({
     {
       id: 'agenda',
       label: 'Add to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -955,7 +978,7 @@ function imageActions({
     {
       id: 'retro',
       label: 'Share to retro',
-      icon: StickyNote,
+      icon: StickyNoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -966,7 +989,7 @@ function imageActions({
     {
       id: 'remove',
       label: 'Remove image',
-      icon: ImageOff,
+      icon: ImageOffIcon,
       group: 'edit',
       danger: true,
       disabled: !board.canEdit || !hasImage,

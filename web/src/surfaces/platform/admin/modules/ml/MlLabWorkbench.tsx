@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, FlaskConical, RefreshCw, TestTubeDiagonal } from 'lucide-react';
+import { ActivityIcon, FlaskConicalIcon, RefreshCwIcon, TestTubeDiagonalIcon } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
@@ -17,7 +17,7 @@ const ML_LAB_TABS: readonly AdminTabOption<MlLabTab>[] = [
   {
     id: 'playground',
     label: 'Playground',
-    icon: TestTubeDiagonal,
+    icon: TestTubeDiagonalIcon,
     info: {
       summary: 'Try a rule-based endpoint with its sample payload.',
       points: [
@@ -30,7 +30,7 @@ const ML_LAB_TABS: readonly AdminTabOption<MlLabTab>[] = [
   {
     id: 'anomalies',
     label: 'Anomalies',
-    icon: Activity,
+    icon: ActivityIcon,
     info: {
       summary:
         'Daily signups, attempts, submissions, active learners, client errors and feedback, each checked for unusual days and level shifts.',
@@ -82,7 +82,7 @@ export function MlLabWorkbench() {
       data-admin-workbench="ml"
     >
       <ModuleHeader
-        icon={FlaskConical}
+        icon={FlaskConicalIcon}
         title="ML Lab"
         subtitle="Rule-based tools and anomaly reports"
         accent="#e879f9"
@@ -96,8 +96,13 @@ export function MlLabWorkbench() {
           />
         }
         actions={
-          <button type="button" className={btnCls} onClick={() => setReload((n) => n + 1)}>
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <button
+            tabIndex={0}
+            type="button"
+            className={btnCls}
+            onClick={() => setReload((n) => n + 1)}
+          >
+            <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Refresh
           </button>
         }

@@ -34,6 +34,7 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
           <actual.DndContext {...props} />
           {/* Pointer drags do not run in happy-dom; this replays a drop. */}
           <button
+            tabIndex={0}
             type="button"
             hidden
             aria-label="Simulate drop"

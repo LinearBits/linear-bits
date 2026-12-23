@@ -6,7 +6,14 @@ import {
   type EdgeProps,
   type NodeProps,
 } from '@xyflow/react';
-import { AlertTriangle, Pause, Play, RefreshCw, StepBack, StepForward } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  StepBackIcon,
+  StepForwardIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { PanelPuzzleChrome } from '@/surfaces/collaboration/canvas/nodes/puzzleChrome';
 import type { KahnStep, SortTieBreak } from './topologicalSortData';
@@ -356,6 +363,7 @@ export function SortTransport(props: TransportProps) {
     >
       <div className="sort-transport__mode" aria-label="Tie breaker">
         <button
+          tabIndex={0}
           type="button"
           className={tieBreak === 'alphabetical' ? 'is-active' : undefined}
           aria-pressed={tieBreak === 'alphabetical'}
@@ -364,6 +372,7 @@ export function SortTransport(props: TransportProps) {
           A → Z
         </button>
         <button
+          tabIndex={0}
           type="button"
           className={tieBreak === 'reverse' ? 'is-active' : undefined}
           aria-pressed={tieBreak === 'reverse'}
@@ -373,6 +382,7 @@ export function SortTransport(props: TransportProps) {
         </button>
       </div>
       <button
+        tabIndex={0}
         type="button"
         className="sort-transport__tie-toggle"
         aria-label={`Switch tie breaker to ${tieBreak === 'alphabetical' ? 'reverse alphabetical' : 'alphabetical'}`}
@@ -381,12 +391,13 @@ export function SortTransport(props: TransportProps) {
         {tieBreak === 'alphabetical' ? 'A→Z' : 'Z→A'}
       </button>
       <button
+        tabIndex={0}
         type="button"
         className={cn('sort-transport__cycle', cycleEnabled && 'is-active')}
         aria-pressed={cycleEnabled}
         onClick={onCycle}
       >
-        <AlertTriangle size={13} /> {cycleEnabled ? 'Cycle on' : 'Add cycle'}
+        <AlertTriangleIcon size={13} /> {cycleEnabled ? 'Cycle on' : 'Add cycle'}
       </button>
       <span className="sort-transport__progress" aria-label={`Step ${step + 1} of ${stepCount}`}>
         <i style={{ width: `${((step + 1) / stepCount) * 100}%` }} />
@@ -394,27 +405,35 @@ export function SortTransport(props: TransportProps) {
         <small>/ {String(stepCount).padStart(2, '0')}</small>
       </span>
       <div className="sort-transport__buttons">
-        <button type="button" onClick={onReset} aria-label="Reset topological sort">
-          <RefreshCw size={14} />
-        </button>
-        <button type="button" onClick={onPrevious} disabled={step === 0} aria-label="Previous step">
-          <StepBack size={14} />
+        <button tabIndex={0} type="button" onClick={onReset} aria-label="Reset topological sort">
+          <RefreshCwIcon size={14} />
         </button>
         <button
+          tabIndex={0}
+          type="button"
+          onClick={onPrevious}
+          disabled={step === 0}
+          aria-label="Previous step"
+        >
+          <StepBackIcon size={14} />
+        </button>
+        <button
+          tabIndex={0}
           type="button"
           onClick={onPlay}
           className="is-primary"
           aria-label={playing ? 'Pause animation' : 'Play animation'}
         >
-          {playing ? <Pause size={14} /> : <Play size={14} />}
+          {playing ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onNext}
           disabled={step >= stepCount - 1}
           aria-label="Next step"
         >
-          <StepForward size={14} />
+          <StepForwardIcon size={14} />
         </button>
       </div>
     </div>

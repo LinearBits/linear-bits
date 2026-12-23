@@ -101,6 +101,7 @@ export function QuickReactionBar() {
     >
       {QUICK_EMOJI.map((e) => (
         <button
+          tabIndex={0}
           key={e}
           type="button"
           onClick={() => sendReaction(e)}

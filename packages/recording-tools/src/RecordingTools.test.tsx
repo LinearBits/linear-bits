@@ -14,9 +14,9 @@ vi.mock('lucide-react', async (importOriginal) => {
   const { createElement } = await import('react');
   return {
     ...actual,
-    Highlighter: (props: Parameters<typeof actual.Highlighter>[0]) => {
+    HighlighterIcon: (props: Parameters<typeof actual.HighlighterIcon>[0]) => {
       rootRenders.count += 1;
-      return createElement(actual.Highlighter, props);
+      return createElement(actual.HighlighterIcon, props);
     },
   };
 });

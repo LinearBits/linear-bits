@@ -8,22 +8,22 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Brain,
-  ClipboardCopy,
-  ClipboardList,
-  DoorOpen,
-  Eye,
-  EyeOff,
-  Hourglass,
-  MapPin,
-  Maximize2,
-  NotebookPen,
-  Puzzle,
-  Quote,
-  SquareArrowOutUpRight,
-  Tag,
-  Vote,
-  X,
+  BrainIcon,
+  ClipboardCopyIcon,
+  ClipboardListIcon,
+  DoorOpenIcon,
+  EyeIcon,
+  EyeOffIcon,
+  HourglassIcon,
+  MapPinIcon,
+  Maximize2Icon,
+  NotebookPenIcon,
+  PuzzleIcon,
+  QuoteIcon,
+  SquareArrowOutUpRightIcon,
+  TagIcon,
+  VoteIcon,
+  XIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -162,13 +162,14 @@ function RoomLightbox({
         {caption ? <figcaption>{caption}</figcaption> : null}
       </figure>
       <button
+        tabIndex={0}
         ref={closeRef}
         type="button"
         className="idea-room-lightbox__close"
         aria-label="Close scene"
         onClick={closeLightbox}
       >
-        <X size={16} aria-hidden />
+        <XIcon size={16} aria-hidden />
       </button>
     </div>,
     host,
@@ -181,7 +182,7 @@ function RoomArt({ note, art }: { note: IdeaNote; art: string }) {
   if (failed === art) {
     return (
       <div className="idea-room__art idea-room__art--failed">
-        <DoorOpen size={14} aria-hidden /> Scene art unavailable
+        <DoorOpenIcon size={14} aria-hidden /> Scene art unavailable
       </div>
     );
   }
@@ -196,6 +197,7 @@ function RoomArt({ note, art }: { note: IdeaNote; art: string }) {
         onError={() => setFailed(art)}
       />
       <button
+        tabIndex={0}
         type="button"
         className="idea-room__expand"
         aria-label={`Expand ${title} art`}
@@ -205,7 +207,7 @@ function RoomArt({ note, art }: { note: IdeaNote; art: string }) {
           setLightbox(note.id);
         }}
       >
-        <Maximize2 size={12} aria-hidden />
+        <Maximize2Icon size={12} aria-hidden />
       </button>
     </figure>
   );
@@ -267,12 +269,13 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
     >
       {recall ? (
         <div className="idea-room__drill" role="group" aria-label="Recall drill">
-          <Brain size={16} aria-hidden />
+          <BrainIcon size={16} aria-hidden />
           <p>
             <strong>Recall drill</strong>
             <span>Walk the room from memory: its pattern, its cue, your pegs.</span>
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="idea-room__reveal"
             onClick={(event) => {
@@ -285,14 +288,14 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
               }
             }}
           >
-            <Eye size={12} aria-hidden /> Reveal
+            <EyeIcon size={12} aria-hidden /> Reveal
           </button>
         </div>
       ) : (
         <>
           {hintsHidden ? (
             <p className="idea-room__where">
-              <EyeOff size={10} aria-hidden />
+              <EyeOffIcon size={10} aria-hidden />
               <span>Pattern hidden</span>
             </p>
           ) : (
@@ -300,7 +303,7 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
               {!far && seen && view.art ? <RoomArt note={note} art={view.art} /> : null}
               {place ? (
                 <p className="idea-room__where">
-                  <MapPin size={10} aria-hidden />
+                  <MapPinIcon size={10} aria-hidden />
                   <span>{place}</span>
                 </p>
               ) : null}
@@ -309,7 +312,7 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
                   className="idea-room__cue"
                   title={view.anchor ? `Anchor: ${view.anchor}` : undefined}
                 >
-                  <Quote size={10} aria-hidden />
+                  <QuoteIcon size={10} aria-hidden />
                   <span>{cue}</span>
                 </p>
               ) : null}
@@ -318,7 +321,7 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
           {notesEditor ??
             (far ? null : notes ? (
               <p className="idea-room__notes">
-                <NotebookPen size={11} aria-hidden />
+                <NotebookPenIcon size={11} aria-hidden />
                 <span>{notes}</span>
               </p>
             ) : (
@@ -399,7 +402,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'notes',
       label: note.body.trim() ? 'Edit mnemonic notes' : 'Add mnemonic notes',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       shortcut: 'Enter',
       disabled: !canEdit,
@@ -408,7 +411,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'recall',
       label: recall ? 'End recall drill' : 'Recall drill',
-      icon: Brain,
+      icon: BrainIcon,
       group: 'edit',
       primary: true,
       active: recall,
@@ -420,7 +423,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'expand',
       label: 'Expand scene art',
-      icon: Maximize2,
+      icon: Maximize2Icon,
       group: 'edit',
       disabled: !view.art || recall || hintsHidden,
       run: () => setLightbox(note.id),
@@ -428,7 +431,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'peg',
       label: 'Add peg card',
-      icon: Tag,
+      icon: TagIcon,
       group: 'create',
       primary: true,
       disabled: !canEdit,
@@ -446,7 +449,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         : practice
           ? `Practice: ${practice.title}`
           : 'No practice problem mapped',
-      icon: Puzzle,
+      icon: PuzzleIcon,
       group: 'create',
       disabled: !practice || (!practiceCard && !canEdit),
       run: () => {
@@ -477,7 +480,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'sprint',
       label: `Recall sprint · ${SPRINT_MINUTES} min`,
-      icon: Hourglass,
+      icon: HourglassIcon,
       group: 'session',
       primary: true,
       run: () => {
@@ -495,7 +498,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'quiz',
       label: 'Quiz the room',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -506,7 +509,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'agenda',
       label: 'Add to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -520,7 +523,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'enter',
       label: 'Enter room',
-      icon: SquareArrowOutUpRight,
+      icon: SquareArrowOutUpRightIcon,
       group: 'app',
       run: () => openInNewTab(href),
     });
@@ -529,7 +532,7 @@ function roomActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'copy-cue',
       label: 'Copy recall cue',
-      icon: ClipboardCopy,
+      icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(`${title}: ${cue}`).then((ok) =>
@@ -569,7 +572,7 @@ function RoomSettings({ note, board }: IdeaNodeBodyProps) {
 export const ROOM_NODE: IdeaNodeKindModule = {
   kind: 'room',
   label: 'Memory room',
-  icon: DoorOpen,
+  icon: DoorOpenIcon,
   size: { width: 320, height: 272 },
   minSize: { width: 220, height: 160 },
   Body: RoomBody,

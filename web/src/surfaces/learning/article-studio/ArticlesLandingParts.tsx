@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpenCheck, Clock3, Eye, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, BookOpenCheckIcon, Clock3Icon, EyeIcon, SparklesIcon } from 'lucide-react';
 import { formatArticleDate, partsOutstanding, seriesFor, seriesReadingMinutes } from './catalog';
 import { FINISHED_AT, type ReadingEntry } from './readingHistory';
 import { countOf, formatCount, formatDuration, formatPercent } from './format';
@@ -15,12 +15,12 @@ export function Featured({ article }: { article: ArticleSummary }) {
       <a className="article-landing__feature-art" href={articleHref(article.slug)} tabIndex={-1}>
         {cover ? <img src={cover} alt={article.cover.alt} width={1672} height={941} /> : null}
         <span className="article-landing__feature-flag">
-          <Sparkles size={12} aria-hidden="true" /> Featured
+          <SparklesIcon size={12} aria-hidden="true" /> Featured
         </span>
       </a>
       <div className="article-landing__feature-probe">
         <span className="article-studio__eyebrow">
-          <Eye size={12} aria-hidden="true" /> Infer the scene
+          <EyeIcon size={12} aria-hidden="true" /> Infer the scene
         </span>
         <p>{article.cover.probe}</p>
         {revealed ? (
@@ -28,7 +28,7 @@ export function Featured({ article }: { article: ArticleSummary }) {
             {article.bigIdea}
           </p>
         ) : (
-          <button type="button" onClick={() => setRevealed(true)}>
+          <button tabIndex={0} type="button" onClick={() => setRevealed(true)}>
             Reveal the idea
           </button>
         )}
@@ -49,14 +49,14 @@ export function Featured({ article }: { article: ArticleSummary }) {
         <span className="article-landing__meta">
           <time dateTime={article.date}>{formatArticleDate(article.date)}</time>
           <span>
-            <Clock3 size={13} aria-hidden="true" /> {article.readingMinutes} min
+            <Clock3Icon size={13} aria-hidden="true" /> {article.readingMinutes} min
           </span>
           <span>
-            <BookOpenCheck size={13} aria-hidden="true" /> {countOf(article.sceneCount, 'room')}
+            <BookOpenCheckIcon size={13} aria-hidden="true" /> {countOf(article.sceneCount, 'room')}
           </span>
         </span>
         <a className="article-landing__cta" href={articleHref(article.slug)}>
-          Read the article <ArrowRight size={15} aria-hidden="true" />
+          Read the article <ArrowRightIcon size={15} aria-hidden="true" />
         </a>
       </div>
     </article>
@@ -105,7 +105,7 @@ export function ContinueReading({
                     <i style={{ transform: `scaleX(${entry.progress})` }} />
                   </span>
                 </span>
-                <ArrowRight size={15} aria-hidden="true" />
+                <ArrowRightIcon size={15} aria-hidden="true" />
               </a>
             </li>
           );
@@ -169,7 +169,7 @@ export function SeriesPanel({ series, index }: { series: ArticleShelfSeries; ind
         <div className="article-landing__series-actions">
           {first ? (
             <a className="article-landing__cta" href={articleHref(first.slug)}>
-              Start with Part 1 <ArrowRight size={15} aria-hidden="true" />
+              Start with Part 1 <ArrowRightIcon size={15} aria-hidden="true" />
             </a>
           ) : null}
           <a className="article-landing__ghost" href={libraryHref({ series: series.id })}>

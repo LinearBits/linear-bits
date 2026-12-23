@@ -34,16 +34,16 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Download,
-  Eye,
-  EyeOff,
-  Plus,
-  Trash2,
-  Vote,
-  X,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  DownloadIcon,
+  EyeIcon,
+  EyeOffIcon,
+  PlusIcon,
+  Trash2Icon,
+  VoteIcon,
+  XIcon,
 } from 'lucide-react';
 import { clamp } from '@/lib/utils/clamp';
 import { cn } from '@/lib/utils/cn';
@@ -171,6 +171,7 @@ function RetroRevealTab() {
         <div className="flex items-center gap-2">
           {canControl && (
             <button
+              tabIndex={0}
               type="button"
               className={cn(
                 'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition',
@@ -180,7 +181,7 @@ function RetroRevealTab() {
               )}
               onClick={() => dispatch({ type: 'setBlind', blind: !state.blind })}
             >
-              {state.blind ? <EyeOff size={14} /> : <Eye size={14} />}
+              {state.blind ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
               {state.blind ? 'Blind writing on' : 'Cards revealed'}
             </button>
           )}
@@ -203,6 +204,7 @@ function RetroRevealTab() {
 
           return (
             <button
+              tabIndex={!canControl ? -1 : 0}
               key={phase}
               type="button"
               disabled={!canControl}
@@ -216,7 +218,7 @@ function RetroRevealTab() {
             >
               <div className="flex items-center justify-between text-xs font-bold text-text">
                 <span>{labels[phase]}</span>
-                {isActive && <Check size={14} className="text-accent" />}
+                {isActive && <CheckIcon size={14} className="text-accent" />}
               </div>
               <span className="text-[length:var(--fs-tight)] leading-relaxed text-text-3">
                 {hints[phase]}
@@ -295,7 +297,7 @@ function RetroTallyTab() {
                   <span className="text-text">{card.text}</span>
                 </div>
                 <span className="flex shrink-0 items-center gap-1 rounded bg-accent/20 px-1.5 py-0.5 font-mono font-semibold text-accent">
-                  <Vote size={11} /> {card.votes}
+                  <VoteIcon size={11} /> {card.votes}
                 </span>
               </div>
             ))}
@@ -317,7 +319,7 @@ function RetroExportTab() {
     return () => window.clearTimeout(timer);
   }, [copied]);
   const board = useBoardPush();
-  const Results = board.landed ? Check : TOOLKIT_ICONS.results;
+  const Results = board.landed ? CheckIcon : TOOLKIT_ICONS.results;
 
   const handleAdd = () => {
     if (!newAction.trim()) return;
@@ -351,6 +353,7 @@ function RetroExportTab() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 py-1 text-xs font-medium text-text hover:bg-panel2"
             title="Put the action items and top-voted cards on the board as cards"
@@ -362,11 +365,12 @@ function RetroExportTab() {
             </span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 py-1 text-xs font-medium text-text hover:bg-panel2"
             onClick={handleExportMarkdown}
           >
-            {copied ? <Check size={13} aria-hidden /> : <Download size={13} aria-hidden />}
+            {copied ? <CheckIcon size={13} aria-hidden /> : <DownloadIcon size={13} aria-hidden />}
             {copied ? 'Copied' : 'Copy Markdown'}
           </button>
         </div>
@@ -390,12 +394,13 @@ function RetroExportTab() {
           onKeyDown={(e) => e.key === 'Enter' && !isImeComposing(e) && handleAdd()}
         />
         <button
+          tabIndex={0}
           type="button"
           className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-50"
           disabled={!newAction.trim()}
           onClick={handleAdd}
         >
-          <Plus size={13} /> Add
+          <PlusIcon size={13} /> Add
         </button>
       </div>
 
@@ -427,12 +432,13 @@ function RetroExportTab() {
                     {action.ownerName}
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="text-text-3 hover:text-bad"
                     onClick={() => dispatch({ type: 'removeAction', id: action.id })}
                     aria-label="Remove action item"
                   >
-                    <Trash2 size={13} />
+                    <Trash2Icon size={13} />
                   </button>
                 </div>
               </div>
@@ -751,6 +757,7 @@ export const BoardModeDock = memo(function BoardModeDock({
               </span>
               {mode.id === 'interview' && (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     requestInterviewPanel(activeTab.id as InterviewPanelId, { add: true });
@@ -758,7 +765,7 @@ export const BoardModeDock = memo(function BoardModeDock({
                   className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[length:var(--fs-tight)] font-medium bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 transition-colors shadow-xs"
                   title="Reveal or add this tool card to the canvas"
                 >
-                  <Eye size={12} />
+                  <EyeIcon size={12} />
                   <span>Reveal on canvas</span>
                 </button>
               )}
@@ -766,13 +773,14 @@ export const BoardModeDock = memo(function BoardModeDock({
 
             <div className="flex items-center gap-1">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setCollapsed(true)}
                 className="ml-2 rounded-md p-1 text-text-3 hover:text-text hover:bg-surface-2"
                 aria-label="Close panel"
                 title="Close panel"
               >
-                <X size={15} />
+                <XIcon size={15} />
               </button>
             </div>
           </div>
@@ -798,6 +806,7 @@ export const BoardModeDock = memo(function BoardModeDock({
       <div ref={barRef} className="pinned-dock__console-bar">
         {/* Mode pill: switches mode when the host can, else names it. */}
         <button
+          tabIndex={0}
           ref={modeButtonRef}
           type="button"
           onClick={() => {
@@ -817,7 +826,7 @@ export const BoardModeDock = memo(function BoardModeDock({
           <mode.icon size={13} className="text-accent" />
           <span>{mode.label}</span>
           {onSelectMode ? (
-            <ChevronUp
+            <ChevronUpIcon
               size={11}
               className={cn('text-text-muted transition-transform', modeMenuOpen && 'rotate-180')}
             />
@@ -826,6 +835,7 @@ export const BoardModeDock = memo(function BoardModeDock({
 
         {activeTab ? (
           <button
+            tabIndex={0}
             ref={panelsButtonRef}
             type="button"
             className="pinned-dock__panel-picker"
@@ -844,20 +854,21 @@ export const BoardModeDock = memo(function BoardModeDock({
           >
             <activeTab.icon size={13} className="text-accent" />
             <span>{activeTab.label}</span>
-            {tabs.length > 1 ? <ChevronUp size={11} className="text-text-3" /> : null}
+            {tabs.length > 1 ? <ChevronUpIcon size={11} className="text-text-3" /> : null}
           </button>
         ) : null}
 
         {/* Quick minimize / close toggle */}
         {tabs.length > 1 ? (
           <button
+            tabIndex={0}
             type="button"
             className="pinned-dock__icon-btn ml-1"
             onClick={() => setCollapsed(!minimized)}
             aria-label={minimized ? 'Expand dock' : 'Collapse dock'}
             title={minimized ? 'Expand' : 'Collapse'}
           >
-            {minimized ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {minimized ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
           </button>
         ) : null}
       </div>

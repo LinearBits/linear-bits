@@ -344,7 +344,9 @@ describe('OrbitButton', () => {
     render(
       <div data-testid="host-scrim" onPointerDown={(event) => event.stopPropagation()}>
         <OrbitButton entityType="item" entityId="two-sum-sorted" />
-        <button type="button">Room control</button>
+        <button tabIndex={0} type="button">
+          Room control
+        </button>
       </div>,
     );
     fireEvent.click(await screen.findByRole('button', { name: TRIGGER }));

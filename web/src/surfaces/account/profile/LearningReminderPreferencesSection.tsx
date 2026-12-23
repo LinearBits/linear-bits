@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useRef, useState, useEffect } from 'react';
-import { BellRing, Loader2, Mail } from 'lucide-react';
+import { BellRingIcon, Loader2Icon, MailIcon } from 'lucide-react';
 import {
   getLearningReminderPreferences,
   putLearningReminderPreferences,
@@ -198,7 +198,7 @@ export function LearningReminderPreferencesSection({
       className="pf-card"
     >
       <CardHeader
-        icon={BellRing}
+        icon={BellRingIcon}
         title="Learning reminders"
         titleId="learning-reminders-title"
         description="An unfinished-run nudge, due reviews, weekly progress, and a seven-day inactivity reminder by email."
@@ -210,7 +210,7 @@ export function LearningReminderPreferencesSection({
           aria-live="polite"
           className="pf-inset mt-4 flex items-center gap-2 text-xs text-ink3"
         >
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+          <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
           Loading reminder preferences…
         </p>
       ) : !remindersAvailable ? (
@@ -225,6 +225,7 @@ export function LearningReminderPreferencesSection({
           <span>{viewLoadError}</span>
           {accountId ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void load()}
               className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
@@ -233,6 +234,7 @@ export function LearningReminderPreferencesSection({
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => openAuthDialog({ tab: 'signup', source: 'reminders' })}
               className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
@@ -251,7 +253,7 @@ export function LearningReminderPreferencesSection({
         >
           <ToggleRow
             htmlFor={optedInId}
-            icon={Mail}
+            icon={MailIcon}
             title="Email reminders"
             hint={preferences.optedIn ? 'Reminders are on.' : 'Reminders are off.'}
             input={{
@@ -334,6 +336,7 @@ export function LearningReminderPreferencesSection({
               <DirtyMark show={dirty} />
             </span>
             <button
+              tabIndex={!dirty || saving || readOnly ? -1 : 0}
               type="submit"
               disabled={!dirty || saving || readOnly}
               className={cn(
@@ -342,7 +345,7 @@ export function LearningReminderPreferencesSection({
                 focusRing,
               )}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {saving ? <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {saving ? 'Saving…' : 'Save reminder preferences'}
             </button>
           </div>

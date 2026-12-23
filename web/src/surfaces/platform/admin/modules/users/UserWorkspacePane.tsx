@@ -1,5 +1,5 @@
 import { type RefObject } from 'react';
-import { GraduationCap, ShieldCheck, User } from 'lucide-react';
+import { GraduationCapIcon, ShieldCheckIcon, UserIcon } from 'lucide-react';
 import { type Profile } from '@linearbits/shared/api/types';
 import { type AdminUserDetail } from '@linearbits/shared/api/adminUsersApi';
 import { consoleChrome } from '@admin/shell/console';
@@ -16,7 +16,7 @@ const DETAIL_TABS: readonly AdminTabOption<UserDetailTab>[] = [
   {
     id: 'profile',
     label: 'Profile',
-    icon: User,
+    icon: UserIcon,
     info: {
       summary: 'Who this account is: XP and level, when it joined, its status and its admin role.',
       points: [
@@ -29,7 +29,7 @@ const DETAIL_TABS: readonly AdminTabOption<UserDetailTab>[] = [
   {
     id: 'security',
     label: 'Security & activity',
-    icon: ShieldCheck,
+    icon: ShieldCheckIcon,
     info: {
       summary:
         'Account operations, live sessions and the account’s admin activity feed, newest first.',
@@ -45,7 +45,7 @@ const DETAIL_TABS: readonly AdminTabOption<UserDetailTab>[] = [
   {
     id: 'learning',
     label: 'Learning',
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     info: {
       summary:
         'The account’s learning footprint: progress, effective plan and usage meters, reviews, enrollments, saved items, mail preferences, terms, sign-in providers and referral.',
@@ -109,7 +109,7 @@ export function UserWorkspacePane({
         ) : !detail ? (
           <div className={cn(consoleChrome.empty, 'min-h-56 flex-1')}>
             <span className="grid size-10 place-items-center rounded-full bg-panel text-ink3 shadow-theme-sm">
-              <User className="h-4 w-4" />
+              <UserIcon className="h-4 w-4" />
             </span>
             <p className="font-semibold text-ink2">Select an account</p>
             <p>Profile, security controls, and activity will appear here.</p>

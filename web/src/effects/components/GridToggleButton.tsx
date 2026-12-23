@@ -16,6 +16,7 @@ export function GridToggleButton({
 }: GridToggleButtonProps): React.ReactNode {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       aria-label={label}

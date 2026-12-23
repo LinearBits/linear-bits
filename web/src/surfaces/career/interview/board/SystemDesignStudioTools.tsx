@@ -4,19 +4,19 @@ import { useTransientValue } from '@/hooks/useTransientValue';
 import { countLabel } from '@/lib/utils/plural';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import {
-  AlertTriangle,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  Copy,
-  FileCode2,
-  Flame,
-  Grid,
-  History,
-  Play,
-  Plus,
-  Square,
-  Wand2,
+  AlertTriangleIcon,
+  BookOpenIcon,
+  CheckIcon,
+  CheckCircle2Icon,
+  CopyIcon,
+  FileCode2Icon,
+  FlameIcon,
+  GridIcon,
+  HistoryIcon,
+  PlayIcon,
+  PlusIcon,
+  SquareIcon,
+  Wand2Icon,
 } from 'lucide-react';
 import type {
   SystemCanvasVersionSnapshot,
@@ -178,6 +178,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
             const verSpec = activeTemplate.versions?.find((v) => v.id === verId);
             return (
               <button
+                tabIndex={readOnly ? -1 : 0}
                 key={verId}
                 type="button"
                 className={`idea-sketch__studio-ver-btn${isVerActive ? ' is-active' : ''}`}
@@ -198,17 +199,19 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
       {!readOnly && onSaveVersionSnapshot ? (
         <div className="idea-sketch__studio-group" data-testid="sketch-canvas-versions-group">
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__studio-btn"
             data-testid="sketch-save-version-btn"
             onClick={onSaveVersionSnapshot}
             title="Save a version snapshot of the current architecture canvas"
           >
-            <History size={11} />
+            <HistoryIcon size={11} />
             <span>Snap v{savedVersions.length + 1}</span>
           </button>
           {savedVersions.map((snap) => (
             <button
+              tabIndex={0}
               key={snap.id}
               type="button"
               className={`idea-sketch__studio-ver-btn${activeSavedVersionId === snap.id ? ' is-active' : ''}`}
@@ -225,6 +228,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
       {/* Core Intelligence & Simulation Controls */}
       <div className="idea-sketch__studio-group">
         <button
+          tabIndex={0}
           type="button"
           className={`idea-sketch__studio-btn idea-sketch__studio-btn--thoughts${deepThoughtsOpen ? ' is-active' : ''}`}
           data-testid="sketch-deep-thoughts-btn"
@@ -232,11 +236,12 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
           onClick={onToggleDeepThoughts}
           title="Open Staff+ Deep Thoughts Dossier (Capacity Math, CAP/PACELC, Failure Modes, Probes)"
         >
-          <BookOpen size={11} />
+          <BookOpenIcon size={11} />
           <span>Deep Thoughts</span>
         </button>
 
         <button
+          tabIndex={0}
           type="button"
           className={`idea-sketch__studio-btn${linterOpen ? ' is-active' : ''}${telemetry.findings.some((f) => f.severity === 'critical') ? ' is-warn' : ''}`}
           data-testid="sketch-linter-btn"
@@ -244,7 +249,11 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
           onClick={onToggleLinter}
           title="Run Architecture Health Linter & SPOF Detector"
         >
-          {telemetry.findings.length > 0 ? <AlertTriangle size={11} /> : <CheckCircle2 size={11} />}
+          {telemetry.findings.length > 0 ? (
+            <AlertTriangleIcon size={11} />
+          ) : (
+            <CheckCircle2Icon size={11} />
+          )}
           <span>{telemetry.totalNodes ? `Health ${telemetry.healthScore}%` : 'Health —'}</span>
           {telemetry.findings.length > 0 ? (
             <span className="idea-sketch__studio-pill-count" data-testid="sketch-linter-count">
@@ -254,6 +263,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
         </button>
 
         <button
+          tabIndex={0}
           type="button"
           className={`idea-sketch__studio-btn${trafficSimActive ? ' is-active is-sim' : ''}`}
           data-testid="sketch-traffic-sim-btn"
@@ -261,12 +271,13 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
           onClick={onToggleTrafficSim}
           title="Simulate live packet flow and I/O telemetry pulses across the architecture"
         >
-          {trafficSimActive ? <Square size={10} /> : <Play size={10} />}
+          {trafficSimActive ? <SquareIcon size={10} /> : <PlayIcon size={10} />}
           <span>{trafficSimActive ? 'Live Flow' : 'Traffic'}</span>
         </button>
 
         {onToggleChaosMode ? (
           <button
+            tabIndex={0}
             type="button"
             className={`idea-sketch__studio-btn${chaosModeActive ? ' is-active is-chaos' : ''}`}
             data-testid="sketch-chaos-mode-btn"
@@ -274,7 +285,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
             onClick={onToggleChaosMode}
             title="Chaos Monkey Fault Injection: click any node to simulate outage blast radius"
           >
-            <Flame size={11} />
+            <FlameIcon size={11} />
             <span>Chaos</span>
           </button>
         ) : null}
@@ -285,6 +296,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
         {!readOnly ? (
           <>
             <button
+              tabIndex={0}
               type="button"
               className="idea-sketch__studio-btn"
               data-testid="sketch-autolayout-btn"
@@ -292,41 +304,44 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
               disabled={telemetry.totalNodes === 0}
               title="Auto-organize components into Edge -> Gateway -> Compute -> Storage tiers"
             >
-              <Wand2 size={11} />
+              <Wand2Icon size={11} />
               <span>Tier Layout</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="idea-sketch__studio-btn"
               data-testid="sketch-quick-insert-btn"
               onClick={onOpenQuickInsert}
               title="Quick-insert component or template (/)"
             >
-              <Plus size={11} />
+              <PlusIcon size={11} />
               <span>Add (/)</span>
             </button>
           </>
         ) : null}
 
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__studio-btn"
           data-testid="sketch-grid-mode-btn"
           onClick={onCycleGridMode}
           title={`Canvas backdrop: ${gridMode} (click to cycle)`}
         >
-          <Grid size={11} />
+          <GridIcon size={11} />
           <span>{gridMode}</span>
         </button>
 
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__studio-btn"
           data-testid="sketch-export-mermaid-btn"
           onClick={() => handleCopy('mermaid')}
           title="Copy architecture as Mermaid.js flowchart"
         >
-          {copiedKind === 'mermaid' ? <Check size={11} /> : <FileCode2 size={11} />}
+          {copiedKind === 'mermaid' ? <CheckIcon size={11} /> : <FileCode2Icon size={11} />}
           <span>
             {copiedKind === 'mermaid'
               ? 'Copied!'
@@ -337,13 +352,14 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
         </button>
 
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__studio-btn"
           data-testid="sketch-export-rfc-btn"
           onClick={() => handleCopy('markdown')}
           title="Copy complete Staff+ System Design RFC Markdown"
         >
-          {copiedKind === 'markdown' ? <Check size={11} /> : <Copy size={11} />}
+          {copiedKind === 'markdown' ? <CheckIcon size={11} /> : <CopyIcon size={11} />}
           <span>
             {copiedKind === 'markdown'
               ? 'Copied!'

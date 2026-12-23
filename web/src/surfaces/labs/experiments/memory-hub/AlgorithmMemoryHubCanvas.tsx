@@ -9,16 +9,16 @@ import {
   type PointerEvent,
 } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BrainCircuit,
-  BookOpenCheck,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Plus,
-  Sparkles,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BrainCircuitIcon,
+  BookOpenCheckIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Clock3Icon,
+  PlusIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import {
   PersonalMemoryCard as SharedPersonalMemoryCard,
@@ -259,6 +259,7 @@ function ProblemMemoryCard({
           >
             {MEMORY_PHASES.map((step, index) => (
               <button
+                tabIndex={0}
                 key={step.id}
                 type="button"
                 data-active={phase === step.id || undefined}
@@ -268,7 +269,7 @@ function ProblemMemoryCard({
                 aria-pressed={phase === step.id}
                 onClick={() => onPhaseChange(step.id)}
               >
-                <b>{phase === step.id ? <Sparkles size={12} /> : paddedIndex(index + 1)}</b>
+                <b>{phase === step.id ? <SparklesIcon size={12} /> : paddedIndex(index + 1)}</b>
                 <span>
                   <strong>{step.label}</strong>
                   <small>{step.hint}</small>
@@ -291,7 +292,7 @@ function ProblemMemoryCard({
           )}`}
         >
           <span data-status="band">
-            <BrainCircuit size={14} aria-hidden="true" />
+            <BrainCircuitIcon size={14} aria-hidden="true" />
             <b>{String(band)}</b>
             <small>memory</small>
           </span>
@@ -303,7 +304,7 @@ function ProblemMemoryCard({
             <small>mastery</small>
           </span>
           <span data-status="due">
-            <Clock3 size={14} aria-hidden="true" />
+            <Clock3Icon size={14} aria-hidden="true" />
             <b>{dueLabel(reviewCard?.due)}</b>
             <small>{reviewCard ? countLabel(reviewCard.reps, 'review') : 'unseen'}</small>
           </span>
@@ -312,6 +313,7 @@ function ProblemMemoryCard({
         <div className="dp-hub-card__hero">
           <figure className="dp-hub-card__scene algorithm-memory-card__scene">
             <button
+              tabIndex={0}
               type="button"
               data-revealed={revealed || undefined}
               aria-pressed={revealed}
@@ -347,7 +349,7 @@ function ProblemMemoryCard({
               pointIndex={ALGORITHM_MEMORY_GUIDE_POINTS.cue}
             />
             <div className="dp-hub-card__signature">
-              <BookOpenCheck size={16} aria-hidden="true" />
+              <BookOpenCheckIcon size={16} aria-hidden="true" />
               <div>
                 <strong>Invariant</strong>
                 <AlgorithmMemoryGuidedText
@@ -413,8 +415,8 @@ function ProblemMemoryCard({
           </div>
           <div className="memory-hub-card__handoff">
             <div className="dp-hub-card__complexity">{practiceMeta || family.shortTitle}</div>
-            <button type="button" onClick={() => onOpenProblem(item.id)}>
-              Open in Studio <ArrowRight size={15} />
+            <button tabIndex={0} type="button" onClick={() => onOpenProblem(item.id)}>
+              Open in Studio <ArrowRightIcon size={15} />
             </button>
           </div>
         </footer>
@@ -426,7 +428,7 @@ function ProblemMemoryCard({
           aria-label={`${item.title} recall grade`}
         >
           <div>
-            <span>{rated ? <Check size={15} /> : <BrainCircuit size={15} />}</span>
+            <span>{rated ? <CheckIcon size={15} /> : <BrainCircuitIcon size={15} />}</span>
             <p>
               <strong>
                 {rated ? 'Memory saved' : revealed ? 'How did recall feel?' : 'Recall first'}
@@ -443,6 +445,7 @@ function ProblemMemoryCard({
           <div role="group" aria-label="Spaced review rating">
             {RATING_BUTTONS.map((option) => (
               <button
+                tabIndex={!revealed || rated ? -1 : 0}
                 key={option.label}
                 type="button"
                 disabled={!revealed || rated}
@@ -669,6 +672,7 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
           const count = districtCounts.get(district.id) ?? 0;
           return (
             <button
+              tabIndex={0}
               key={district.id}
               type="button"
               data-active={active || undefined}
@@ -725,18 +729,23 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
         )}
 
         <div className="dp-memory-deck__controls">
-          <button type="button" aria-label="Previous memory card" onClick={() => move(-1)}>
-            <ChevronLeft size={19} />
+          <button
+            tabIndex={0}
+            type="button"
+            aria-label="Previous memory card"
+            onClick={() => move(-1)}
+          >
+            <ChevronLeftIcon size={19} />
           </button>
           <div className="dp-memory-deck__progress" aria-hidden="true">
             <span style={{ width: `${((activeIndex + 1) / deck.length) * 100}%` }} />
           </div>
-          <button type="button" aria-label="Next memory card" onClick={() => move(1)}>
-            <ChevronRight size={19} />
+          <button tabIndex={0} type="button" aria-label="Next memory card" onClick={() => move(1)}>
+            <ChevronRightIcon size={19} />
           </button>
         </div>
         <p className="dp-memory-deck__gesture">
-          <ArrowLeft size={14} /> Swipe, tap, or use arrow keys <ArrowRight size={14} />
+          <ArrowLeftIcon size={14} /> Swipe, tap, or use arrow keys <ArrowRightIcon size={14} />
         </p>
       </section>
 
@@ -756,7 +765,7 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
 
       <form className="dp-memory-composer" onSubmit={addNote}>
         <div className="dp-memory-composer__heading">
-          <Plus size={21} aria-hidden="true" />
+          <PlusIcon size={21} aria-hidden="true" />
           <div>
             <p>Make the canvas yours</p>
             <h2>Add a personal {family.shortTitle} card</h2>
@@ -788,8 +797,8 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
         </div>
         <footer>
           <span aria-live="polite">{saveMessage}</span>
-          <button type="submit">
-            <Plus size={16} /> Add to deck
+          <button tabIndex={0} type="submit">
+            <PlusIcon size={16} /> Add to deck
           </button>
         </footer>
       </form>

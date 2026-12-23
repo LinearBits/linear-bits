@@ -91,6 +91,7 @@ export function VariantSwitcher({
         const active = a.id === activeId;
         return (
           <button
+            tabIndex={0}
             key={a.id}
             type="button"
             title={a.variant}

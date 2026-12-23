@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Pause, Play, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, PauseIcon, PlayIcon, SparklesIcon } from 'lucide-react';
 import { BIGO_CITY_CAST_SUMMARY } from '@/lib/memory/bigOCityCastSummary';
 import { cn } from '@/lib/utils/cn';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
@@ -206,7 +206,7 @@ function ReelCard({
         <div className="lb-reel-card__scrim bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
         <div className="lb-reel-card__top">
           <span className={cn('lb-tint-pill lb-reel-card__tag', plate.tintClass)}>
-            {plate.videoSrc && <Play className="size-2.5 fill-current" aria-hidden="true" />}
+            {plate.videoSrc && <PlayIcon className="size-2.5 fill-current" aria-hidden="true" />}
             {plate.tag}
           </span>
         </div>
@@ -258,7 +258,7 @@ export function WorkShowcaseReel({ viewer }: { readonly viewer: LandingViewerSta
       <div className="lb-landing__container mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-xl">
           <p className="lb-eyebrow">
-            <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+            <SparklesIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Handcrafted gallery</span>
           </p>
           <h2 id="craft-reel-title" className="lb-sechead__title">
@@ -268,6 +268,7 @@ export function WorkShowcaseReel({ viewer }: { readonly viewer: LandingViewerSta
 
         <div className="flex items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={paused}
             onClick={() => setPaused((was) => !was)}
@@ -275,19 +276,19 @@ export function WorkShowcaseReel({ viewer }: { readonly viewer: LandingViewerSta
           >
             {paused ? (
               <>
-                <Play className="size-3.5" aria-hidden="true" />
+                <PlayIcon className="size-3.5" aria-hidden="true" />
                 <span>Play reel</span>
               </>
             ) : (
               <>
-                <Pause className="size-3.5" aria-hidden="true" />
+                <PauseIcon className="size-3.5" aria-hidden="true" />
                 <span>Pause reel</span>
               </>
             )}
           </button>
           <LandingLink href={castHref} className="lb-btn lb-btn--subtle lb-btn--sm">
             <span>Browse all rooms</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
           </LandingLink>
         </div>
       </div>

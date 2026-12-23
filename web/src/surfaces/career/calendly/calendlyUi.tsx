@@ -8,7 +8,7 @@ import {
   type SelectHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { MessagesSquare, X, type LucideIcon } from 'lucide-react';
+import { MessagesSquareIcon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { initialsOf } from '@/lib/utils/initials';
 import { memoizePure, once } from '@/lib/utils/pureMemo';
@@ -524,7 +524,7 @@ export function Segmented<T extends string | number>({
 /** The one badge that marks interview event types, wherever they appear. */
 export function InterviewBadge({ label = 'Interview' }: { label?: string }) {
   return (
-    <CalChip tone="accent" icon={MessagesSquare}>
+    <CalChip tone="accent" icon={MessagesSquareIcon}>
       {label}
     </CalChip>
   );
@@ -699,12 +699,13 @@ export function CalSheet({
             ) : null}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
             className="grid size-9 shrink-0 place-items-center rounded-full text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>

@@ -14,7 +14,7 @@ afterEach(() => {
 function Counter() {
   const [count, setCount] = useState(0);
   return (
-    <button type="button" onClick={() => setCount((c) => c + 1)}>
+    <button tabIndex={0} type="button" onClick={() => setCount((c) => c + 1)}>
       count {count}
     </button>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGridIcon } from 'lucide-react';
 import { useBoard, useBoardStore } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -156,6 +156,7 @@ export function PanelHeaderLayoutMenu({
             const isDrop = dropTarget?.hostId === hostId && dropTarget.slotIndex === slotIndex;
             return (
               <button
+                tabIndex={0}
                 key={slotIndex}
                 type="button"
                 data-layout-slot={slotIndex}
@@ -193,7 +194,7 @@ export function PanelHeaderLayoutMenu({
         title="Layout slots"
         onClick={toggle}
       >
-        <LayoutGrid className={nodeIconGlyph} />
+        <LayoutGridIcon className={nodeIconGlyph} />
       </PanelHeaderAction>
       {typeof document !== 'undefined' && popover ? createPortal(popover, document.body) : null}
     </div>

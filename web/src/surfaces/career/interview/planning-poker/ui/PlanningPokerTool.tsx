@@ -27,21 +27,21 @@ import {
 import { createPortal } from 'react-dom';
 import { trapSheetTab } from './pokerFocusTrap';
 import {
-  Bell,
-  Code2,
-  Eye,
-  Keyboard,
-  LayoutList,
-  Maximize2,
-  MessagesSquare,
-  Minimize2,
-  PanelLeftClose,
-  PanelLeftOpen,
-  StickyNote,
-  Users,
-  Volume2,
-  VolumeX,
-  X,
+  BellIcon,
+  Code2Icon,
+  EyeIcon,
+  KeyboardIcon,
+  LayoutListIcon,
+  Maximize2Icon,
+  MessagesSquareIcon,
+  Minimize2Icon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  StickyNoteIcon,
+  UsersIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
@@ -554,7 +554,7 @@ export function PlanningPokerTool({
 
       {discussInfo ? (
         <div className="flex items-center gap-2 rounded-2xl border border-amber-300/50 bg-amber-50/90 px-3 py-2 shadow-sm gn-fadein dark:border-amber-300/25 dark:bg-amber-500/15">
-          <MessagesSquare className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+          <MessagesSquareIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
           <span className="text-xs font-bold text-amber-900 dark:text-amber-100">
             {discussInfo}
           </span>
@@ -580,7 +580,7 @@ export function PlanningPokerTool({
 
       {vm.spectators.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 px-1">
-          <Eye className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+          <EyeIcon className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
           {vm.spectators.map((s) => (
             <span
               key={s.id}
@@ -622,7 +622,7 @@ export function PlanningPokerTool({
 
       {toastMsg ? (
         <div className="absolute top-14 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-2xl border border-cyan-300/80 bg-white/95 px-4 py-2 text-xs font-black text-slate-800 shadow-2xl backdrop-blur-xl animate-bounce dark:border-cyan-500/30 dark:bg-slate-950/95 dark:text-white">
-          <Bell className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+          <BellIcon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
           <span>{toastMsg}</span>
         </div>
       ) : null}
@@ -642,13 +642,14 @@ export function PlanningPokerTool({
         <header className="z-10 flex min-h-12 items-center gap-2 border-b border-white/50 px-2.5 py-1.5 dark:border-white/10 sm:px-3">
           {!hasBacklogRail && !zenMode ? (
             <button
+              tabIndex={0}
               ref={backlogTriggerRef}
               type="button"
               onClick={() => setShowBacklog(true)}
               aria-label={t.poker.backlog}
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/60 bg-white/70 text-slate-600 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
             >
-              <LayoutList className="h-4 w-4" />
+              <LayoutListIcon className="h-4 w-4" />
               {vm.progress.total > 0 ? (
                 <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-cyan-600 px-1 text-[0.6rem] font-black text-white">
                   {vm.progress.total}
@@ -684,7 +685,7 @@ export function PlanningPokerTool({
             )
           ) : (
             <span className="hidden items-center gap-1 rounded-full bg-slate-950/5 px-2.5 py-1 text-xs font-black text-slate-600 dark:bg-white/10 dark:text-slate-300 sm:inline-flex">
-              <Users className="h-3.5 w-3.5" />
+              <UsersIcon className="h-3.5 w-3.5" />
               {!revealed ? t.poker.waitingVotes(vm.votedCount, vm.seatedCount) : vm.seatedCount}
             </span>
           )}
@@ -692,15 +693,17 @@ export function PlanningPokerTool({
           {/* Quick Tools & Toggles */}
           <div className="flex items-center gap-1">
             <button
+              tabIndex={0}
               type="button"
               onClick={importDsaProblem}
               title="Import current interview challenge into story backlog"
               aria-label="Import Challenge"
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
             >
-              <Code2 className="h-4 w-4" />
+              <Code2Icon className="h-4 w-4" />
             </button>
             <button
+              tabIndex={!vm.activeStory ? -1 : 0}
               type="button"
               onClick={exportStickyToWhiteboard}
               disabled={!vm.activeStory}
@@ -708,9 +711,10 @@ export function PlanningPokerTool({
               aria-label="Add the story to the board"
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
             >
-              <StickyNote className="h-4 w-4" />
+              <StickyNoteIcon className="h-4 w-4" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={toggleAudio}
               title={audioOn ? 'Mute soundscape (M)' : 'Enable soundscape (M)'}
@@ -718,12 +722,13 @@ export function PlanningPokerTool({
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
             >
               {audioOn ? (
-                <Volume2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                <Volume2Icon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
               ) : (
-                <VolumeX className="h-4 w-4" />
+                <VolumeXIcon className="h-4 w-4" />
               )}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setZenMode((v) => !v)}
               title={zenMode ? 'Exit Zen Mode (Z)' : 'Enter Zen Focus Mode (Z)'}
@@ -735,7 +740,11 @@ export function PlanningPokerTool({
                   : 'border-white/60 bg-white/70 text-slate-500 hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200',
               )}
             >
-              {zenMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {zenMode ? (
+                <Minimize2Icon className="h-4 w-4" />
+              ) : (
+                <Maximize2Icon className="h-4 w-4" />
+              )}
             </button>
           </div>
 
@@ -743,6 +752,7 @@ export function PlanningPokerTool({
             <div className="flex items-center gap-1">
               {hasBacklogRail ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setBacklogCollapsed((value) => !value)}
                   aria-label={backlogCollapsed ? t.poker.showBacklog : t.poker.hideBacklog}
@@ -751,20 +761,21 @@ export function PlanningPokerTool({
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
                 >
                   {backlogCollapsed ? (
-                    <PanelLeftOpen className="h-4 w-4 rtl:-scale-x-100" />
+                    <PanelLeftOpenIcon className="h-4 w-4 rtl:-scale-x-100" />
                   ) : (
-                    <PanelLeftClose className="h-4 w-4 rtl:-scale-x-100" />
+                    <PanelLeftCloseIcon className="h-4 w-4 rtl:-scale-x-100" />
                   )}
                 </button>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setShowShortcuts(true)}
                 aria-label={t.poker.shortcutsTitle}
                 title={t.poker.shortcutsHint}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
               >
-                <Keyboard className="h-4 w-4" />
+                <KeyboardIcon className="h-4 w-4" />
               </button>
             </div>
           ) : null}
@@ -802,6 +813,7 @@ export function PlanningPokerTool({
                   <div className="flex items-center gap-1 border-s border-slate-200 ps-2 dark:border-white/10">
                     {vm.cards.slice(0, 7).map((face) => (
                       <button
+                        tabIndex={0}
                         key={face}
                         type="button"
                         onClick={() => (vm.myVote === face ? vm.clearVote() : castVote(face))}
@@ -819,6 +831,7 @@ export function PlanningPokerTool({
                 ) : null}
                 {vm.isHost ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={revealed ? vm.reset : vm.reveal}
                     disabled={!revealed && vm.votedCount === 0}
@@ -828,12 +841,13 @@ export function PlanningPokerTool({
                   </button>
                 ) : null}
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setZenMode(false)}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
                   title="Exit Zen Mode (Z)"
                 >
-                  <Minimize2 className="h-4 w-4" />
+                  <Minimize2Icon className="h-4 w-4" />
                 </button>
               </div>
             ) : null}
@@ -879,13 +893,14 @@ export function PlanningPokerTool({
                     {t.poker.backlog}
                   </span>
                   <button
+                    tabIndex={0}
                     ref={backlogCloseRef}
                     type="button"
                     onClick={() => setShowBacklog(false)}
                     aria-label={t.header.close}
                     className="grid h-11 w-11 place-items-center rounded-2xl border border-white/60 bg-white/70 text-slate-500 dark:border-white/10 dark:bg-white/5"
                   >
-                    <X className="h-4 w-4" />
+                    <XIcon className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="flex min-h-0 flex-1 overflow-hidden">{backlog}</div>

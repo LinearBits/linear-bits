@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRightLeft,
-  BellRing,
-  BriefcaseBusiness,
-  CalendarCheck,
-  Clock,
-  Globe2,
-  MessageSquareReply,
-  MoonStar,
-  Sparkles,
+  ArrowRightLeftIcon,
+  BellRingIcon,
+  BriefcaseBusinessIcon,
+  CalendarCheckIcon,
+  ClockIcon,
+  Globe2Icon,
+  MessageSquareReplyIcon,
+  MoonStarIcon,
+  SparklesIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
@@ -47,13 +47,13 @@ const EVENT_LABELS: Record<string, string> = {
   ai_apply_needs_you: 'AI Apply needs your attention',
 };
 const EVENT_ICONS: Record<string, LucideIcon> = {
-  '*': BellRing,
-  reply: MessageSquareReply,
-  interview: CalendarCheck,
-  stage_change: ArrowRightLeft,
-  job_match: Sparkles,
-  in_progress_reminder: Clock,
-  ai_apply_needs_you: Sparkles,
+  '*': BellRingIcon,
+  reply: MessageSquareReplyIcon,
+  interview: CalendarCheckIcon,
+  stage_change: ArrowRightLeftIcon,
+  job_match: SparklesIcon,
+  in_progress_reminder: ClockIcon,
+  ai_apply_needs_you: SparklesIcon,
 };
 const CHANNEL_LABELS: Record<string, string> = {
   in_app: 'In app',
@@ -221,7 +221,7 @@ export function JobsNotificationPreferencesSection({
     >
       {compact ? (
         <div className="flex min-w-0 items-start gap-2">
-          <BellRing aria-hidden className="mt-0.5 size-3.5 shrink-0 text-ink3" />
+          <BellRingIcon aria-hidden className="mt-0.5 size-3.5 shrink-0 text-ink3" />
           <div className="min-w-0 flex-1">
             <h2
               id={`${ids}-title`}
@@ -236,7 +236,7 @@ export function JobsNotificationPreferencesSection({
         </div>
       ) : (
         <CardHeader
-          icon={BriefcaseBusiness}
+          icon={BriefcaseBusinessIcon}
           title="Job search"
           titleId={`${ids}-title`}
           description="Replies, interview requests, stage changes and new matching roles from Jobs."
@@ -279,7 +279,7 @@ export function JobsNotificationPreferencesSection({
                   className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 py-2 @xs/notices:grid-cols-[auto_minmax(0,1fr)_auto]"
                 >
                   {(() => {
-                    const Icon = EVENT_ICONS[row.event] ?? BellRing;
+                    const Icon = EVENT_ICONS[row.event] ?? BellRingIcon;
                     return (
                       <Icon
                         className={cn('size-4 shrink-0', on ? 'text-[var(--ph-ink)]' : 'text-ink3')}
@@ -329,7 +329,7 @@ export function JobsNotificationPreferencesSection({
             <div className="min-w-0">
               <label className="block">
                 <span className="pf-subhead mb-2 flex items-center gap-1.5">
-                  <Globe2 className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
+                  <Globe2Icon className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
                   Time zone
                 </span>
                 <input
@@ -362,7 +362,7 @@ export function JobsNotificationPreferencesSection({
             </div>
             <fieldset className="min-w-0">
               <legend className="pf-subhead mb-2 flex items-center gap-1.5">
-                <MoonStar className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
+                <MoonStarIcon className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
                 Quiet hours
               </legend>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
@@ -446,6 +446,7 @@ export function JobsNotificationPreferencesSection({
           {error}{' '}
           {!draft ? (
             <button
+              tabIndex={0}
               type="button"
               className="font-semibold underline"
               onClick={() => setReloadKey((key) => key + 1)}

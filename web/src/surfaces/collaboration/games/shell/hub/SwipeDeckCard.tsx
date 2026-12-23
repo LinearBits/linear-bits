@@ -3,7 +3,7 @@
  * it, the tagline (or how to play once flipped), and a thumb-zone action row.
  */
 import type { CSSProperties } from 'react';
-import { Info, Play, Star } from 'lucide-react';
+import { InfoIcon, PlayIcon, StarIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings, type GameLocale } from '../locale';
@@ -112,6 +112,7 @@ export function SwipeDeckCard({
               ) : null}
             </span>
             <button
+              tabIndex={0}
               type="button"
               onClick={onToggleFavorite}
               aria-pressed={favorite}
@@ -122,7 +123,7 @@ export function SwipeDeckCard({
                 favorite ? 'text-amber-300' : 'text-white/80',
               )}
             >
-              <Star aria-hidden="true" className={cn('h-5 w-5', favorite && 'fill-current')} />
+              <StarIcon aria-hidden="true" className={cn('h-5 w-5', favorite && 'fill-current')} />
             </button>
           </div>
 
@@ -176,6 +177,7 @@ export function SwipeDeckCard({
 
         <div className="flex shrink-0 items-center gap-2 border-t border-edge bg-panel2/60 p-3">
           <button
+            tabIndex={0}
             type="button"
             onClick={onFlip}
             aria-expanded={flipped}
@@ -185,10 +187,11 @@ export function SwipeDeckCard({
               'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-2xl border border-edge bg-panel/70 text-ink2 shadow-sm transition active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100',
             )}
           >
-            <Info aria-hidden="true" className="h-4 w-4" />
+            <InfoIcon aria-hidden="true" className="h-4 w-4" />
           </button>
           {canAct ? (
             <button
+              tabIndex={!canOpen ? -1 : 0}
               type="button"
               disabled={!canOpen}
               onClick={onActivate}
@@ -199,7 +202,7 @@ export function SwipeDeckCard({
               )}
               style={{ background: canOpen ? color : 'rgba(148,163,184,0.6)' }}
             >
-              <Play aria-hidden="true" className="h-4 w-4" />
+              <PlayIcon aria-hidden="true" className="h-4 w-4" />
               {isHost ? t.hub.actionStage : t.hub.actionSuggest}
             </button>
           ) : (

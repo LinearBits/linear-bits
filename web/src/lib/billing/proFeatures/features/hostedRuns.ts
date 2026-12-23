@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
@@ -7,7 +7,7 @@ const RUNS = ['hosted run', 'hosted runs'] as const;
 export const hostedRuns = defineProFeature({
   id: 'hosted-runs',
   group: 'code',
-  icon: Play,
+  icon: PlayIcon,
   title: 'Hosted runs',
   tagline: 'Run your code on the hosted judge and save verified results.',
   entitlement: { kind: 'flag', key: 'code_execution' },

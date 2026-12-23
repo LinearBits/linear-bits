@@ -10,7 +10,7 @@ import {
   type KeyboardEvent,
   type WheelEvent,
 } from 'react';
-import { Check, Copy, Loader2, Play, Square, WrapText } from 'lucide-react';
+import { CheckIcon, CopyIcon, Loader2Icon, PlayIcon, SquareIcon, WrapTextIcon } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { ideaBodyLimit } from './ideaBoardDocument';
 import { dropTypedStart, typedStartFor } from './ideaTypedStart';
@@ -77,6 +77,7 @@ function CodeCopyButton({ code }: { code: string }) {
   const { copied, copy } = useCopyFeedback();
   return (
     <button
+      tabIndex={0}
       type="button"
       className="idea-code__copy nodrag nopan"
       data-copied={copied || undefined}
@@ -90,7 +91,7 @@ function CodeCopyButton({ code }: { code: string }) {
         void copy(code);
       }}
     >
-      {copied ? <Check size={11} aria-hidden /> : <Copy size={11} aria-hidden />}
+      {copied ? <CheckIcon size={11} aria-hidden /> : <CopyIcon size={11} aria-hidden />}
       <span>{copied ? 'Copied' : 'Copy'}</span>
     </button>
   );
@@ -375,6 +376,7 @@ export function CodeEditor({
           ))}
         </datalist>
         <button
+          tabIndex={0}
           type="button"
           className="idea-code__tool"
           aria-label="Word wrap"
@@ -385,7 +387,7 @@ export function CodeEditor({
             board.setNoteMeta(note.id, { wrap: wrap ? null : true });
           }}
         >
-          <WrapText size={12} aria-hidden />
+          <WrapTextIcon size={12} aria-hidden />
         </button>
         <span
           className="idea-code__count"
@@ -398,17 +400,19 @@ export function CodeEditor({
         {code.trim().length > 0 && onRun ? (
           running && onCancel ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-code__run-btn idea-code__run-btn--cancel"
               title="Cancel execution"
               aria-label="Cancel execution"
               onClick={onCancel}
             >
-              <Square size={11} fill="currentColor" aria-hidden />
+              <SquareIcon size={11} fill="currentColor" aria-hidden />
               <span>Stop</span>
             </button>
           ) : (
             <button
+              tabIndex={running ? -1 : 0}
               type="button"
               className="idea-code__run-btn"
               title="Run code with Piston"
@@ -417,21 +421,22 @@ export function CodeEditor({
               onClick={onRun}
             >
               {running ? (
-                <Loader2 size={11} className="idea-code__spin" aria-hidden />
+                <Loader2Icon size={11} className="idea-code__spin" aria-hidden />
               ) : (
-                <Play size={11} fill="currentColor" aria-hidden />
+                <PlayIcon size={11} fill="currentColor" aria-hidden />
               )}
               <span>{running ? 'Running…' : 'Run'}</span>
             </button>
           )
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           className="idea-code__done"
           title="Done (Esc · ⌘⏎)"
           onClick={() => finish(true)}
         >
-          <Check size={11} aria-hidden />
+          <CheckIcon size={11} aria-hidden />
           <span>Done</span>
         </button>
       </div>

@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createGamesPortal } from '../ui/gamesPortal';
-import { Keyboard, Settings2, X } from 'lucide-react';
+import { KeyboardIcon, Settings2Icon, XIcon } from 'lucide-react';
 import { chromeText, focusRing, useModuleScreen } from '@linearbits/sdk/ui';
 import { listFocusables } from '@linearbits/shared/ui/focusable';
 import { ToggleSwitch } from '@linearbits/sdk/ui';
@@ -96,6 +96,7 @@ export function SettingsPopover({
   return (
     <div className="relative">
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         title={t.settings.open}
@@ -106,7 +107,7 @@ export function SettingsPopover({
         onClick={() => setOpen((v) => !v)}
         className={cn(ARCADE_ICON_BUTTON, open && 'bg-panel2 text-ink')}
       >
-        <Settings2 aria-hidden="true" className="h-4 w-4" />
+        <Settings2Icon aria-hidden="true" className="h-4 w-4" />
       </button>
 
       {open &&
@@ -128,12 +129,13 @@ export function SettingsPopover({
             <div className="sticky top-0 z-10 mb-1 flex items-center justify-between gap-2 border-b border-edge bg-panel py-2 ps-1">
               <h2 className="text-sm font-semibold text-ink">{t.settings.title}</h2>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={t.header.close}
                 className={ARCADE_ICON_BUTTON}
                 onClick={closeAndRestoreFocus}
               >
-                <X aria-hidden className="size-4" />
+                <XIcon aria-hidden className="size-4" />
               </button>
             </div>
 
@@ -182,6 +184,7 @@ export function SettingsPopover({
 
             {onShowShortcuts ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   // Park focus on the gear so the help dialog can restore it on close.
@@ -194,7 +197,7 @@ export function SettingsPopover({
                   'mt-1 hidden w-full touch-manipulation items-center gap-2 rounded-xl px-2 py-2 text-start text-xs font-bold text-ink2 transition hover:bg-panel2 hover:text-ink motion-reduce:transition-none lg:flex',
                 )}
               >
-                <Keyboard aria-hidden="true" className="h-4 w-4" /> {t.settings.shortcuts}
+                <KeyboardIcon aria-hidden="true" className="h-4 w-4" /> {t.settings.shortcuts}
               </button>
             ) : null}
           </div>,

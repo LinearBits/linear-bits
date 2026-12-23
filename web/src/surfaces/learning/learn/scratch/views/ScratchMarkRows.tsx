@@ -1,4 +1,4 @@
-import { NotebookPen, Search } from 'lucide-react';
+import { NotebookPenIcon, SearchIcon } from 'lucide-react';
 import { difficultyTint } from '@/content/difficultyTint';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveButton';
@@ -20,6 +20,7 @@ export function ScratchMarkRows({
       {rows.map((row) => (
         <li key={row.item.id} className="scratch-page__row">
           <button
+            tabIndex={0}
             type="button"
             className="scratch-page__row-open"
             onClick={() => onOpen(row.item.id)}
@@ -38,12 +39,13 @@ export function ScratchMarkRows({
             ) : null}
             {row.hasNote ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="scratch-page__row-note"
                 aria-label={`Jump to your note for ${markTitle(row.item)}`}
                 onClick={() => onJumpToNote(markTitle(row.item))}
               >
-                <NotebookPen aria-hidden="true" /> note
+                <NotebookPenIcon aria-hidden="true" /> note
               </button>
             ) : null}
             <ProblemTagChips itemId={row.item.id} max={3} />
@@ -76,7 +78,7 @@ export function ScratchMarksToolbar({
   return (
     <div className="scratch-page__toolbar">
       <label className="scratch-page__search-field">
-        <Search aria-hidden="true" />
+        <SearchIcon aria-hidden="true" />
         <input
           type="search"
           className="scratch-page__search"
@@ -105,6 +107,7 @@ export function ScratchMarksToolbar({
       </label>
       <div className="scratch-page__sort" role="group" aria-label="Sort problems">
         <button
+          tabIndex={0}
           type="button"
           className="scratch-page__filter"
           aria-pressed={sort === 'recent'}
@@ -113,6 +116,7 @@ export function ScratchMarksToolbar({
           Recent
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="scratch-page__filter"
           aria-pressed={sort === 'title'}

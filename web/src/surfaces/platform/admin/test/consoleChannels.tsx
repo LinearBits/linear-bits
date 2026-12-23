@@ -120,6 +120,7 @@ export function ConsoleCanvasProbe({
           return (
             <section key={channel.kind} data-testid={`panel-${channel.kind}`}>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Toggle ${channel.kind} panel`}
                 onClick={() => setCollapsed((kinds) => kinds.filter((k) => k !== channel.kind))}
@@ -138,6 +139,7 @@ export function ConsoleCanvasProbe({
         return (
           <section key={channel.kind} data-testid={`panel-${channel.kind}`}>
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Toggle ${channel.kind} panel`}
               onClick={() => setCollapsed((kinds) => [...kinds, channel.kind])}

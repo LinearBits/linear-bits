@@ -1,19 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  X,
-  XSquare,
-  Copy,
-  Pin,
-  PinOff,
-  Pencil,
-  ArrowUp,
-  ArrowDown,
-  Columns2,
-  Columns3,
-  Download,
-  ClipboardCopy,
-  Archive,
-  ArchiveRestore,
+  XIcon,
+  XSquareIcon,
+  CopyIcon,
+  PinIcon,
+  PinOffIcon,
+  PencilIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  Columns2Icon,
+  Columns3Icon,
+  DownloadIcon,
+  ClipboardCopyIcon,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
 } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
@@ -229,7 +229,7 @@ export function ScratchTabContextMenu({
           onStartRename(scratch.id);
         }}
       >
-        <Pencil className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <PencilIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span className="flex-1">Rename</span>
         <kbd className="text-2xs text-ink3 font-mono">F2</kbd>
       </button>
@@ -247,12 +247,12 @@ export function ScratchTabContextMenu({
         >
           {scratch.pinned ? (
             <>
-              <PinOff className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <PinOffIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span className="flex-1">Unpin</span>
             </>
           ) : (
             <>
-              <Pin className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+              <PinIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
               <span className="flex-1">Pin</span>
             </>
           )}
@@ -274,7 +274,7 @@ export function ScratchTabContextMenu({
         }}
       >
         <ProLockGlyph locked={duplicateLocked}>
-          <Copy className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+          <CopyIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         </ProLockGlyph>
         <span className="flex-1">
           Duplicate
@@ -296,7 +296,7 @@ export function ScratchTabContextMenu({
           onClose(true);
         }}
       >
-        <ArrowUp className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <ArrowUpIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span className="flex-1">Move up</span>
         <kbd className="text-2xs text-ink3 font-mono">Alt+↑</kbd>
       </button>
@@ -313,7 +313,7 @@ export function ScratchTabContextMenu({
           onClose(true);
         }}
       >
-        <ArrowDown className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <ArrowDownIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span className="flex-1">Move down</span>
         <kbd className="text-2xs text-ink3 font-mono">Alt+↓</kbd>
       </button>
@@ -335,9 +335,9 @@ export function ScratchTabContextMenu({
           }}
         >
           {pane === 3 ? (
-            <Columns3 className={`h-3.5 w-3.5 ${PANE_ICON[pane - 1]}`} aria-hidden="true" />
+            <Columns3Icon className={`h-3.5 w-3.5 ${PANE_ICON[pane - 1]}`} aria-hidden="true" />
           ) : (
-            <Columns2 className={`h-3.5 w-3.5 ${PANE_ICON[pane - 1]}`} aria-hidden="true" />
+            <Columns2Icon className={`h-3.5 w-3.5 ${PANE_ICON[pane - 1]}`} aria-hidden="true" />
           )}
           <span className="flex-1">
             {pane > getColumnCount() ? `Open in new pane ${pane}` : `Open in pane ${pane}`}
@@ -355,7 +355,7 @@ export function ScratchTabContextMenu({
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={handleCopyContent}
       >
-        <ClipboardCopy className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <ClipboardCopyIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span>Copy content</span>
       </button>
 
@@ -366,7 +366,7 @@ export function ScratchTabContextMenu({
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={handleExport}
       >
-        <Download className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <DownloadIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span>Export scratch file</span>
       </button>
 
@@ -384,9 +384,9 @@ export function ScratchTabContextMenu({
             }}
           >
             {scratch.archived ? (
-              <ArchiveRestore className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+              <ArchiveRestoreIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
             ) : (
-              <Archive className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+              <ArchiveIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
             )}
             <span className="flex-1">{scratch.archived ? 'Restore' : 'Archive'}</span>
           </button>
@@ -410,7 +410,7 @@ export function ScratchTabContextMenu({
           });
         }}
       >
-        <X className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+        <XIcon className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
         <span>Delete scratch</span>
       </button>
 
@@ -435,7 +435,7 @@ export function ScratchTabContextMenu({
           });
         }}
       >
-        <XSquare className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+        <XSquareIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
         <span>Delete other scratches</span>
       </button>
     </div>

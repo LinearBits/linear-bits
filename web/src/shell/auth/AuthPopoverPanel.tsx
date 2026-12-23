@@ -1,19 +1,19 @@
 import { useEffect, useId, useRef } from 'react';
 import {
-  AlertCircle,
-  ArrowRight,
-  AtSign,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  Lock,
-  Mail,
-  MessageCircle,
-  Phone,
-  User,
-  X,
+  AlertCircleIcon,
+  ArrowRightIcon,
+  AtSignIcon,
+  ChevronDownIcon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  Loader2Icon,
+  LockIcon,
+  MailIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+  UserIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { BrandLogo } from '@/shell/BrandLogo';
@@ -125,7 +125,7 @@ export function AuthPopoverPanel({
         shakeError && 'animate-[shake_0.45s_ease-in-out]',
       )}
     >
-      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+      <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{error}</span>
     </p>
   ) : null;
@@ -157,12 +157,13 @@ export function AuthPopoverPanel({
     >
       <div className="auth-popover-panel__inner relative min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onOpenChange(false)}
           className="auth-popover-panel__close absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
           aria-label={s.close}
         >
-          <X className="h-3.5 w-3.5" />
+          <XIcon className="h-3.5 w-3.5" />
         </button>
 
         <div className="auth-popover-panel__hero mb-4 flex flex-col items-start text-start">
@@ -218,11 +219,15 @@ export function AuthPopoverPanel({
               onClick={providersLoading ? undefined : continueWithGoogle}
               aria-disabled={providersLoading || undefined}
               aria-busy={providersLoading || undefined}
+              tabIndex={0}
               {...(moreShown ? {} : { 'data-auth-autofocus': '' })}
               className="auth-google-button inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2.5 rounded-md border border-border-control bg-control px-4 text-[0.875rem] font-semibold text-ink shadow-theme-sm transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99] aria-disabled:cursor-wait aria-disabled:opacity-70"
             >
               {providersLoading ? (
-                <Loader2 className="h-[1.125rem] w-[1.125rem] shrink-0 animate-spin" aria-hidden />
+                <Loader2Icon
+                  className="h-[1.125rem] w-[1.125rem] shrink-0 animate-spin"
+                  aria-hidden
+                />
               ) : (
                 <GoogleMark className="h-[1.125rem] w-[1.125rem] shrink-0" />
               )}
@@ -250,13 +255,14 @@ export function AuthPopoverPanel({
               type="button"
               aria-expanded={moreOpen}
               // Only while the region exists; a dangling id is an ARIA error.
+              tabIndex={0}
               {...(moreOpen ? { 'aria-controls': moreId } : {})}
               data-testid="auth-more-options"
               onClick={() => setMoreOpen(!moreOpen)}
               className="auth-more-toggle mt-0.5 inline-flex items-center justify-center gap-1 self-center rounded-md px-3 py-1 text-xs font-semibold text-ink3 transition hover:bg-panel2 hover:text-ink"
             >
               {moreOpen ? s.fewerOptions : s.moreOptions}
-              <ChevronDown
+              <ChevronDownIcon
                 aria-hidden
                 className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')}
               />
@@ -276,6 +282,7 @@ export function AuthPopoverPanel({
               <div className="mb-2.5 flex flex-col gap-1.5">
                 {githubOn ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={continueWithGitHub}
                     className="auth-provider-button inline-flex min-h-[2.25rem] w-full items-center justify-center gap-2 rounded-md border border-border-control bg-control px-4 text-[0.8125rem] font-semibold text-ink transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99]"
@@ -286,6 +293,7 @@ export function AuthPopoverPanel({
                 ) : null}
                 {walletOn ? (
                   <button
+                    tabIndex={busy ? -1 : 0}
                     type="button"
                     onClick={() => void continueWithWallet()}
                     disabled={busy}
@@ -311,6 +319,7 @@ export function AuthPopoverPanel({
 
             {tab === 'forgot' && forgotSent ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="mt-1 inline-flex min-h-[2.5rem] w-full items-center justify-center gap-1.5 rounded-md border border-edge bg-panel2 px-4 text-[0.8125rem] font-semibold text-ink2 transition hover:border-accent/40 hover:text-accent"
                 onClick={() => switchTab('login')}
@@ -360,9 +369,10 @@ export function AuthPopoverPanel({
                         autoComplete="one-time-code"
                         maxLength={10}
                         required
-                        leading={<KeyRound className="h-4 w-4" />}
+                        leading={<KeyRoundIcon className="h-4 w-4" />}
                       />
                       <button
+                        tabIndex={0}
                         type="button"
                         className="auth-popover-link -mt-1 self-end text-xs font-semibold underline-offset-2 hover:underline"
                         onClick={() => {
@@ -388,7 +398,7 @@ export function AuthPopoverPanel({
                         autoComplete="tel"
                         maxLength={32}
                         required
-                        leading={<Phone className="h-4 w-4" />}
+                        leading={<PhoneIcon className="h-4 w-4" />}
                         footer={<p className="mt-1 text-[0.6875rem] text-ink3">{s.phoneHint}</p>}
                       />
                       {providers.phone.channels.length > 1 ? (
@@ -399,6 +409,7 @@ export function AuthPopoverPanel({
                           <div className="grid grid-cols-2 gap-1.5">
                             {providers.phone.channels.map((channel) => (
                               <button
+                                tabIndex={0}
                                 key={channel}
                                 type="button"
                                 aria-pressed={phoneChannel === channel}
@@ -411,9 +422,9 @@ export function AuthPopoverPanel({
                                 )}
                               >
                                 {channel === 'whatsapp' ? (
-                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  <MessageCircleIcon className="h-3.5 w-3.5" />
                                 ) : (
-                                  <Phone className="h-3.5 w-3.5" />
+                                  <PhoneIcon className="h-3.5 w-3.5" />
                                 )}
                                 {s.channel[channel]}
                               </button>
@@ -435,7 +446,7 @@ export function AuthPopoverPanel({
                           placeholder={s.namePlaceholder}
                           autoComplete="name"
                           required
-                          leading={<User className="h-4 w-4" />}
+                          leading={<UserIcon className="h-4 w-4" />}
                         />
                         <AuthField
                           id={usernameId}
@@ -450,7 +461,7 @@ export function AuthPopoverPanel({
                           maxLength={30}
                           invalid={usernameInvalid}
                           {...(usernameInvalid ? { error: s.invalidUsername } : {})}
-                          leading={<AtSign className="h-4 w-4" />}
+                          leading={<AtSignIcon className="h-4 w-4" />}
                         />
                       </div>
                     ) : null}
@@ -474,9 +485,9 @@ export function AuthPopoverPanel({
                         : {})}
                       leading={
                         tab === 'login' ? (
-                          <AtSign className="h-4 w-4" />
+                          <AtSignIcon className="h-4 w-4" />
                         ) : (
-                          <Mail className="h-4 w-4" />
+                          <MailIcon className="h-4 w-4" />
                         )
                       }
                     />
@@ -496,7 +507,7 @@ export function AuthPopoverPanel({
                         autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
                         maxLength={72}
                         required
-                        leading={<Lock className="h-4 w-4" />}
+                        leading={<LockIcon className="h-4 w-4" />}
                         trailing={
                           <button
                             type="button"
@@ -506,9 +517,9 @@ export function AuthPopoverPanel({
                             aria-label={showPassword ? s.hidePassword : s.showPassword}
                           >
                             {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
+                              <EyeOffIcon className="h-4 w-4" />
                             ) : (
-                              <Eye className="h-4 w-4" />
+                              <EyeIcon className="h-4 w-4" />
                             )}
                           </button>
                         }
@@ -525,6 +536,7 @@ export function AuthPopoverPanel({
                 {tab === 'login' && loginMethod === 'password' ? (
                   <div className="-mt-1 flex justify-end">
                     <button
+                      tabIndex={0}
                       type="button"
                       className="auth-popover-link text-xs font-semibold underline-offset-2 hover:underline"
                       onClick={() => switchTab('forgot')}
@@ -574,6 +586,7 @@ export function AuthPopoverPanel({
                 ) : null}
 
                 <button
+                  tabIndex={!canSubmit ? -1 : 0}
                   type="submit"
                   disabled={!canSubmit}
                   className={cn(
@@ -585,7 +598,7 @@ export function AuthPopoverPanel({
                 >
                   {busy ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2Icon className="h-4 w-4 animate-spin" />
                       {tab === 'forgot'
                         ? s.sendingResetLink
                         : tab === 'login' && loginMethod === 'phone'
@@ -607,7 +620,7 @@ export function AuthPopoverPanel({
                           : tab === 'login'
                             ? s.logIn
                             : s.createAccountCta}
-                      <ArrowRight className="h-4 w-4 opacity-90" />
+                      <ArrowRightIcon className="h-4 w-4 opacity-90" />
                     </>
                   )}
                 </button>
@@ -617,6 +630,7 @@ export function AuthPopoverPanel({
             {tab === 'forgot' && !forgotSent ? (
               <div className="auth-popover-switch mt-2.5 border-t border-border-default pt-2.5 text-center">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="auth-popover-link text-xs font-semibold underline-offset-2 transition-colors hover:underline"
                   onClick={() => switchTab('login')}

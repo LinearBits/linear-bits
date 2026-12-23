@@ -1,4 +1,10 @@
-import { CheckCircle2, Compass, FlaskConical, GitFork, RotateCcw } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  CompassIcon,
+  FlaskConicalIcon,
+  GitForkIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import type { AtlasLabDef } from '@/domain/learn/courseGraphModel';
 import { cn } from '@/lib/utils/cn';
 import { completionPercent } from '@/lib/utils/completionPercent';
@@ -89,6 +95,7 @@ export function CourseAtlasRail({
   const renderDsaMapItem = () => (
     <li key={DSA_ROADMAP_ID}>
       <button
+        tabIndex={0}
         type="button"
         data-testid="atlas-rail-dsa-roadmap"
         aria-current={selectedId === DSA_ROADMAP_ID ? 'true' : undefined}
@@ -96,7 +103,7 @@ export function CourseAtlasRail({
         className="atlas-rail__item"
       >
         <span className="atlas-rail__icon" aria-hidden="true">
-          <Compass size={15} />
+          <CompassIcon size={15} />
         </span>
         <span className="atlas-rail__body">
           <span className="atlas-rail__name">DSA Skill Map</span>
@@ -117,6 +124,7 @@ export function CourseAtlasRail({
   const renderFlowchartItem = () => (
     <li key={PATTERN_FLOWCHART_ID}>
       <button
+        tabIndex={0}
         type="button"
         data-testid="atlas-rail-pattern-flowchart"
         aria-current={selectedId === PATTERN_FLOWCHART_ID ? 'true' : undefined}
@@ -124,7 +132,7 @@ export function CourseAtlasRail({
         className="atlas-rail__item"
       >
         <span className="atlas-rail__icon" aria-hidden="true">
-          <GitFork size={15} />
+          <GitForkIcon size={15} />
         </span>
         <span className="atlas-rail__body">
           <span className="atlas-rail__name">Pattern Flowchart</span>
@@ -141,6 +149,7 @@ export function CourseAtlasRail({
     return (
       <li key={course.id}>
         <button
+          tabIndex={0}
           type="button"
           data-testid={`atlas-rail-course-${course.id}`}
           aria-current={active ? 'true' : undefined}
@@ -167,11 +176,11 @@ export function CourseAtlasRail({
           </span>
           {course.state === 'completed' ? (
             <span className="atlas-rail__trail atlas-rail__trail--done" aria-label="Completed">
-              <CheckCircle2 size={14} aria-hidden="true" />
+              <CheckCircle2Icon size={14} aria-hidden="true" />
             </span>
           ) : course.state === 'review-due' ? (
             <span className="atlas-rail__trail atlas-rail__trail--review" aria-label="Review due">
-              <RotateCcw size={13} aria-hidden="true" />
+              <RotateCcwIcon size={13} aria-hidden="true" />
             </span>
           ) : course.requiredDone > 0 ? (
             <span className="atlas-rail__trail">{pct}%</span>
@@ -209,6 +218,7 @@ export function CourseAtlasRail({
           <div className="atlas-rail__filters" role="group" aria-label="Filter by progress">
             {STATUS_FILTERS.map((filter) => (
               <button
+                tabIndex={0}
                 key={filter.id}
                 type="button"
                 className="atlas-filter-pill"
@@ -280,12 +290,13 @@ export function CourseAtlasRail({
                   {labs.map((lab) => (
                     <li key={lab.id}>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => onOpenLab(lab.id)}
                         className="atlas-rail__item"
                       >
                         <span className="atlas-rail__icon" aria-hidden="true">
-                          <FlaskConical size={15} />
+                          <FlaskConicalIcon size={15} />
                         </span>
                         <span className="atlas-rail__body">
                           <span className="atlas-rail__name">{lab.title}</span>

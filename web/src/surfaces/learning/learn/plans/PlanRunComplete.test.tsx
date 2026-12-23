@@ -94,7 +94,11 @@ vi.mock('@/surfaces/learning/learn/premium/PremiumFeatureUpsell', () => ({
 }));
 
 vi.mock('@/surfaces/career/interview/practice/MockAssessmentStartButton', () => ({
-  MockAssessmentStartButton: () => <button type="button">Start timed assessment</button>,
+  MockAssessmentStartButton: () => (
+    <button tabIndex={0} type="button">
+      Start timed assessment
+    </button>
+  ),
 }));
 
 vi.mock('@linearbits/code-puzzle/assemble/gameUi', () => ({

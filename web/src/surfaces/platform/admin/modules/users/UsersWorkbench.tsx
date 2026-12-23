@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  Loader2,
-  RefreshCw,
-  Users,
-  X,
+  AwardIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  DownloadIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  UsersIcon,
+  XIcon,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { type Profile } from '@linearbits/shared/api/types';
@@ -411,7 +411,7 @@ export function UsersWorkbench() {
     {
       id: 'accounts',
       label: 'Accounts',
-      icon: Users,
+      icon: UsersIcon,
       badge: total.toLocaleString(),
       info: {
         summary:
@@ -430,7 +430,7 @@ export function UsersWorkbench() {
           {
             id: 'credentials' as const,
             label: 'Credential trust',
-            icon: Award,
+            icon: AwardIcon,
             info: {
               summary:
                 'Issued certificates and their signed proof. Inspect a credential and revoke one that is compromised or wrong.',
@@ -471,7 +471,7 @@ export function UsersWorkbench() {
       data-admin-workbench-state={loading ? 'loading' : listError ? 'error' : 'ready'}
     >
       <ModuleHeader
-        icon={Users}
+        icon={UsersIcon}
         title="Accounts"
         subtitle="Users, access, account security, and trust signals"
         tabs={
@@ -487,6 +487,7 @@ export function UsersWorkbench() {
           <>
             {pageTab === 'accounts' ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 disabled={exporting || loading || total === 0}
@@ -494,15 +495,21 @@ export function UsersWorkbench() {
                 onClick={() => void exportFiltered()}
               >
                 {exporting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Download className="h-3.5 w-3.5" />
+                  <DownloadIcon className="h-3.5 w-3.5" />
                 )}
                 Export CSV
               </button>
             ) : null}
-            <button type="button" className={btnCls} disabled={loading} onClick={requestRefresh}>
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+            <button
+              tabIndex={loading ? -1 : 0}
+              type="button"
+              className={btnCls}
+              disabled={loading}
+              onClick={requestRefresh}
+            >
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
             </button>
           </>
         }
@@ -545,22 +552,29 @@ export function UsersWorkbench() {
                     {checked.size.toLocaleString()} selected
                   </span>
                   <button
+                    tabIndex={exporting ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={exporting}
                     onClick={() => void exportChecked()}
                   >
-                    <Download className="h-3.5 w-3.5" /> Export selected
-                  </button>
-                  <button type="button" className={btnCls} onClick={() => void copyCheckedEmails()}>
-                    <Copy className="h-3.5 w-3.5" /> Copy emails
+                    <DownloadIcon className="h-3.5 w-3.5" /> Export selected
                   </button>
                   <button
+                    tabIndex={0}
+                    type="button"
+                    className={btnCls}
+                    onClick={() => void copyCheckedEmails()}
+                  >
+                    <CopyIcon className="h-3.5 w-3.5" /> Copy emails
+                  </button>
+                  <button
+                    tabIndex={0}
                     type="button"
                     className={cn(btnCls, 'ms-auto')}
                     onClick={() => setChecked(new Map())}
                   >
-                    <X className="h-3.5 w-3.5" /> Clear selection
+                    <XIcon className="h-3.5 w-3.5" /> Clear selection
                   </button>
                 </div>
               ) : null}
@@ -601,12 +615,12 @@ export function UsersWorkbench() {
                   onPage={setPage}
                   previous={
                     <>
-                      <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                      <ChevronLeftIcon className="h-3.5 w-3.5" /> Previous
                     </>
                   }
                   next={
                     <>
-                      Next <ChevronRight className="h-3.5 w-3.5" />
+                      Next <ChevronRightIcon className="h-3.5 w-3.5" />
                     </>
                   }
                 />
@@ -642,7 +656,7 @@ export function UsersWorkbench() {
           >
             <div className="mb-3 flex shrink-0 items-center gap-2.5 border-b border-border-default pb-2.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] text-bad">
-                <Award className="h-4 w-4" />
+                <AwardIcon className="h-4 w-4" />
               </span>
               <h2 className="min-w-0 text-sm font-semibold text-ink">Credential trust</h2>
             </div>

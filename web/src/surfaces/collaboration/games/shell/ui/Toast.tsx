@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircleIcon, CheckCircle2Icon, InfoIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
@@ -28,9 +28,9 @@ const TOAST_MS = 2600;
 const MAX_TOASTS = 3;
 
 function ToastIcon({ tone }: { tone: ToastTone }) {
-  if (tone === 'good') return <CheckCircle2 className="h-4 w-4" aria-hidden />;
-  if (tone === 'bad') return <AlertCircle className="h-4 w-4" aria-hidden />;
-  return <Info className="h-4 w-4" aria-hidden />;
+  if (tone === 'good') return <CheckCircle2Icon className="h-4 w-4" aria-hidden />;
+  if (tone === 'bad') return <AlertCircleIcon className="h-4 w-4" aria-hidden />;
+  return <InfoIcon className="h-4 w-4" aria-hidden />;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -72,6 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <ToastIcon tone={toast.tone} />
             <span className="min-w-0 flex-1 wrap-anywhere">{toast.message}</span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => dismiss(toast.id)}
               className={cn(
@@ -80,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
               aria-label={t.toast.dismiss}
             >
-              <X aria-hidden="true" className="h-3 w-3" />
+              <XIcon aria-hidden="true" className="h-3 w-3" />
             </button>
           </div>
         ))}

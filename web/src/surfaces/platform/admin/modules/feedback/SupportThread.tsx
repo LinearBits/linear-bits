@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, MailCheck, Send } from 'lucide-react';
+import { AlertTriangleIcon, MailCheckIcon, SendIcon } from 'lucide-react';
 import { getAdminFeedback, replyToAdminFeedback } from './supportThreadApi';
 import { type AdminFeedbackRecord, type FeedbackReply } from '@linearbits/shared/feedback/types';
 import {
@@ -46,11 +46,11 @@ function ReplyBubble({ reply }: { reply: FeedbackReply }) {
         {fromUs ? reply.authorName || 'Support' : reply.authorName || 'Reporter'}
         <span className="font-normal">· {formatDateTime(reply.createdAt)}</span>
         {fromUs && reply.emailSent ? (
-          <MailCheck className="h-3 w-3 text-good" aria-label="Delivered by email" />
+          <MailCheckIcon className="h-3 w-3 text-good" aria-label="Delivered by email" />
         ) : null}
         {fromUs && reply.emailError ? (
           <span className="inline-flex items-center gap-1 text-bad">
-            <AlertTriangle className="h-3 w-3" aria-hidden="true" /> not delivered
+            <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" /> not delivered
           </span>
         ) : null}
       </p>
@@ -221,7 +221,12 @@ export function SupportThread({
         // failed is the worse outcome.
         <div className="flex flex-wrap items-center gap-2" role="alert">
           <p className="text-xs text-bad">Could not load the conversation.</p>
-          <button type="button" className={btnCls} onClick={() => loadThread(record.id)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className={btnCls}
+            onClick={() => loadThread(record.id)}
+          >
             Retry
           </button>
         </div>
@@ -295,6 +300,7 @@ export function SupportThread({
           <span className="text-[11px] tabular-nums text-ink3">{draft.length} / 8000</span>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           title="Send reply (⌘/Ctrl + Enter)"
           aria-busy={sending}
@@ -302,7 +308,7 @@ export function SupportThread({
           disabled={sending || !canReply || draft.trim().length === 0}
           onClick={() => void send()}
         >
-          <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send reply
+          <SendIcon className="h-3.5 w-3.5" aria-hidden="true" /> Send reply
         </button>
       </div>
     </section>

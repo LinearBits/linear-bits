@@ -1,14 +1,14 @@
 import {
-  ClipboardCheck,
-  ClipboardList,
-  DoorOpen,
-  Download,
-  FileSearch,
-  FileText,
-  HelpCircle,
-  ListChecks,
-  StickyNote,
-  Timer,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  DoorOpenIcon,
+  DownloadIcon,
+  FileSearchIcon,
+  FileTextIcon,
+  HelpCircleIcon,
+  ListChecksIcon,
+  StickyNoteIcon,
+  TimerIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
@@ -56,7 +56,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Room',
     meta: 'Ready',
     color: sessionColor(),
-    Icon: DoorOpen,
+    Icon: DoorOpenIcon,
   },
   {
     id: 'brief',
@@ -64,7 +64,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Brief',
     meta: 'Agenda',
     color: sessionColor(),
-    Icon: ClipboardList,
+    Icon: ClipboardListIcon,
   },
   {
     id: 'resume',
@@ -72,7 +72,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Résumé',
     meta: 'Analyze',
     color: sessionColor(),
-    Icon: FileSearch,
+    Icon: FileSearchIcon,
   },
   {
     id: 'questions',
@@ -80,7 +80,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Questions',
     meta: 'Bank',
     color: sessionColor(),
-    Icon: HelpCircle,
+    Icon: HelpCircleIcon,
   },
   {
     id: 'notes',
@@ -88,7 +88,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Notes',
     meta: 'Private',
     color: notesColor(),
-    Icon: StickyNote,
+    Icon: StickyNoteIcon,
   },
   {
     id: 'export',
@@ -96,7 +96,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Export',
     meta: 'Handoff',
     color: 'var(--warn)',
-    Icon: Download,
+    Icon: DownloadIcon,
   },
   {
     id: 'timeline',
@@ -106,7 +106,7 @@ export const INTERVIEW_SESSION_TABS: InterviewConsoleTab[] = [
     label: 'Timeline',
     meta: 'Log',
     color: 'var(--muted-foreground)',
-    Icon: Timer,
+    Icon: TimerIcon,
   },
 ];
 
@@ -117,7 +117,7 @@ export const INTERVIEW_EVALUATION_TABS: InterviewConsoleTab[] = [
     label: 'Scorecard',
     meta: '5 criteria',
     color: reviewColor(),
-    Icon: ClipboardCheck,
+    Icon: ClipboardCheckIcon,
   },
   {
     id: 'coverage',
@@ -125,7 +125,7 @@ export const INTERVIEW_EVALUATION_TABS: InterviewConsoleTab[] = [
     label: 'Coverage',
     meta: 'Track',
     color: reviewColor(),
-    Icon: ListChecks,
+    Icon: ListChecksIcon,
   },
   {
     id: 'recap',
@@ -133,7 +133,7 @@ export const INTERVIEW_EVALUATION_TABS: InterviewConsoleTab[] = [
     label: 'Recap',
     meta: 'Draft',
     color: reviewColor(),
-    Icon: FileText,
+    Icon: FileTextIcon,
   },
 ];
 

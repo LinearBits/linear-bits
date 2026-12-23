@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Puzzle } from 'lucide-react';
+import { PuzzleIcon } from 'lucide-react';
 import '@/styles/assemble-games.css';
 import { ResizeHandle } from '@/components/shared/ResizablePanels';
 import { useResizeSplit } from '@/lib/hooks/useResizeSplit';
@@ -108,7 +108,7 @@ export function AssembleModes() {
     return (
       <div className="assemble-mode-empty grid min-h-0 flex-1 place-items-center p-4">
         <SourceEmptyState
-          icon={<Puzzle className="h-4 w-4" />}
+          icon={<PuzzleIcon className="h-4 w-4" />}
           title="Nothing to assemble"
           hint="This problem has no source to break into pieces."
         />

@@ -1,4 +1,4 @@
-import { Redo2, Sparkles, Undo2, X } from 'lucide-react';
+import { Redo2Icon, SparklesIcon, Undo2Icon, XIcon } from 'lucide-react';
 
 export function MemorySceneCardCreatorHeader({
   compact,
@@ -28,18 +28,30 @@ export function MemorySceneCardCreatorHeader({
       ) : (
         <div>
           <span>
-            <Sparkles aria-hidden /> Visual memory studio
+            <SparklesIcon aria-hidden /> Visual memory studio
           </span>
           <h2>Build a memory scene</h2>
           <p>Start from a template or arrange your own visual hook.</p>
         </div>
       )}
       <div className="memory-scene-creator__history" aria-label="Scene history">
-        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo">
-          <Undo2 aria-hidden />
+        <button
+          tabIndex={!canUndo ? -1 : 0}
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          aria-label="Undo"
+        >
+          <Undo2Icon aria-hidden />
         </button>
-        <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo">
-          <Redo2 aria-hidden />
+        <button
+          tabIndex={!canRedo ? -1 : 0}
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          aria-label="Redo"
+        >
+          <Redo2Icon aria-hidden />
         </button>
         {compact && onClose ? (
           <button
@@ -47,10 +59,11 @@ export function MemorySceneCardCreatorHeader({
             className="two-sum-personal-cue__close"
             aria-label="Close memory scene"
             aria-expanded="true"
+            tabIndex={0}
             {...(panelId ? { 'aria-controls': panelId } : {})}
             onClick={onClose}
           >
-            <X className="two-sum-personal-cue__close-icon" aria-hidden strokeWidth={2.4} />
+            <XIcon className="two-sum-personal-cue__close-icon" aria-hidden strokeWidth={2.4} />
           </button>
         ) : null}
       </div>

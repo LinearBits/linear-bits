@@ -1,5 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarCheck, ChevronRight, Search, TriangleAlert, X } from 'lucide-react';
+import {
+  CalendarCheckIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 import { ExportMenu } from '@linearbits/design/ui/ExportMenu';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/shared/formControls';
@@ -46,6 +52,7 @@ const BookingRow = memo(function BookingRow({
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         onClick={(e) => onOpen(booking, e.currentTarget)}
         data-testid={`booking-row-${booking.id}`}
@@ -85,7 +92,7 @@ const BookingRow = memo(function BookingRow({
         <span className="hidden w-44 shrink-0 text-right text-xs tabular-nums text-ink2 sm:block">
           {when}
         </span>
-        <ChevronRight
+        <ChevronRightIcon
           aria-hidden
           className="h-4 w-4 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-ink"
         />
@@ -182,7 +189,7 @@ export function BookingsList({
   if (loadError) {
     return (
       <CalEmpty
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load your bookings"
         body="Something went wrong loading your bookings. Check your connection and try again."
         action={
@@ -198,7 +205,7 @@ export function BookingsList({
     return (
       <div className="flex flex-col gap-3">
         <CalEmpty
-          icon={<CalendarCheck />}
+          icon={<CalendarCheckIcon />}
           title="No bookings yet"
           body="When someone reserves a slot from one of your event-type links, it shows up here."
         />
@@ -312,7 +319,7 @@ export function BookingsList({
       {/* Filter and Export Bar */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
-          <Search
+          <SearchIcon
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3"
           />
@@ -332,7 +339,7 @@ export function BookingsList({
               aria-label="Clear search"
               onClick={() => setQuery('')}
             >
-              <X className="h-3.5 w-3.5" />
+              <XIcon className="h-3.5 w-3.5" />
             </Button>
           ) : null}
         </div>
@@ -354,6 +361,7 @@ export function BookingsList({
         className="flex items-center gap-1 overflow-x-auto pb-1"
       >
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'all'}
@@ -368,6 +376,7 @@ export function BookingsList({
           All ({bookings.length})
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'upcoming'}
@@ -382,6 +391,7 @@ export function BookingsList({
           Upcoming ({upcoming.length})
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'completed'}
@@ -396,6 +406,7 @@ export function BookingsList({
           Completed ({completedCount})
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'canceled'}
@@ -413,7 +424,7 @@ export function BookingsList({
 
       {noSearchResults ? (
         <CalEmpty
-          icon={<Search />}
+          icon={<SearchIcon />}
           title="No bookings match your search"
           body="Try a different name, email, or company."
           action={

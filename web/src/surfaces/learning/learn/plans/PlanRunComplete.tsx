@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, CheckCircle2, Lock, LogIn, Printer, RotateCcw, X } from 'lucide-react';
+import {
+  CalendarPlusIcon,
+  CheckCircle2Icon,
+  LockIcon,
+  LogInIcon,
+  PrinterIcon,
+  RotateCcwIcon,
+  XIcon,
+} from 'lucide-react';
 import { ConfettiBurst } from '@linearbits/code-puzzle/assemble/gameUi';
 import { useToast } from '@/shell/ToastProvider';
 import { useCatalog } from '@/content/catalogLive';
@@ -185,17 +193,18 @@ export function PlanRunComplete({
         <ConfettiBurst count={22} />
 
         <button
+          tabIndex={0}
           type="button"
           onClick={onExit}
           className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-lg border border-edge text-ink3 transition hover:bg-panel2 hover:text-ink"
           aria-label="Exit run"
         >
-          <X className="h-3.5 w-3.5" />
+          <XIcon className="h-3.5 w-3.5" />
         </button>
 
         <div className="relative z-10">
           <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-good/15 text-good">
-            <CheckCircle2 className="h-5 w-5" />
+            <CheckCircle2Icon className="h-5 w-5" />
           </div>
           <h3 id="plan-run-complete-title" className="mb-1 font-semibold text-ink">
             {lockedCount > 0 ? 'Run complete' : 'Plan complete'}
@@ -238,18 +247,20 @@ export function PlanRunComplete({
               // already free, it just needs an account. Offering "Restart run"
               // as the only move would send them round the same open problems.
               <button
+                tabIndex={0}
                 type="button"
                 data-plan-complete-primary
                 data-testid="plan-complete-signin"
                 onClick={() => openAuthDialog({ tab: 'signup', source: 'plan-run-complete' })}
                 className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90"
               >
-                <LogIn className="h-3.5 w-3.5" />
+                <LogInIcon className="h-3.5 w-3.5" />
                 Sign in free to unlock {lockedCount} more
               </button>
             ) : null}
             <button
               type="button"
+              tabIndex={0}
               {...(lockedCount > 0 && signInUnlocks ? {} : { 'data-plan-complete-primary': true })}
               onClick={onRestart}
               className={cn(
@@ -259,10 +270,11 @@ export function PlanRunComplete({
                   : 'bg-accent text-[var(--accent-contrast)]',
               )}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcwIcon className="h-3.5 w-3.5" />
               Restart run
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={onExit}
               className="inline-flex min-h-9 items-center justify-center rounded-xl border border-edge px-4 text-sm font-medium text-ink3 transition hover:bg-panel2 hover:text-ink"
@@ -273,7 +285,7 @@ export function PlanRunComplete({
 
           {lockedCount > 0 && !signInUnlocks ? (
             <p className={cn('mt-3 flex items-start gap-1.5 text-ink3', chromeText.xs)}>
-              <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+              <LockIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               {`${countLabel(lockedCount, 'problem')} in this session still locked.`}
             </p>
           ) : null}
@@ -281,12 +293,13 @@ export function PlanRunComplete({
           <div className="mt-4 grid gap-2 border-t border-edge pt-4">
             {printablePacks.allowed ? (
               <button
+                tabIndex={0}
                 type="button"
                 disabled={printing !== null || authorizing || items.length === 0}
                 onClick={() => void handlePrint('problems')}
                 className="inline-flex items-center gap-2 rounded-lg border border-edge px-3 py-2 text-left text-sm font-medium text-ink3 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink disabled:opacity-40"
               >
-                <Printer className="h-3.5 w-3.5 shrink-0" />
+                <PrinterIcon className="h-3.5 w-3.5 shrink-0" />
                 Print practice booklet
               </button>
             ) : printablePacks.loading || !printablePacks.resolved ? (
@@ -307,11 +320,12 @@ export function PlanRunComplete({
               itemIds={itemIds}
             />
             <button
+              tabIndex={0}
               type="button"
               onClick={handleNextSession}
               className="inline-flex items-center gap-2 rounded-lg border border-edge px-3 py-2 text-left text-sm font-medium text-ink3 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink"
             >
-              <CalendarPlus className="h-3.5 w-3.5 shrink-0" />
+              <CalendarPlusIcon className="h-3.5 w-3.5 shrink-0" />
               Build next session
             </button>
           </div>

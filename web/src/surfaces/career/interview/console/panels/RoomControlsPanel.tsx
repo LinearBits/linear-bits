@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy, Download, Lock, RefreshCw } from 'lucide-react';
+import { CheckIcon, CopyIcon, DownloadIcon, LockIcon, RefreshCwIcon } from 'lucide-react';
 import { Notice, Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -177,6 +177,7 @@ export function RoomControlsBody() {
           />
           <Tooltip label={copyState === 'failed' ? 'Copy failed — try again' : 'Copy invite link'}>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void copyInvite()}
               aria-label={
@@ -191,9 +192,9 @@ export function RoomControlsBody() {
               )}
             >
               {copyState === 'copied' ? (
-                <Check className="h-3.5 w-3.5 text-good" />
+                <CheckIcon className="h-3.5 w-3.5 text-good" />
               ) : (
-                <Copy className={cn('h-3.5 w-3.5', copyState === 'failed' && 'text-bad')} />
+                <CopyIcon className={cn('h-3.5 w-3.5', copyState === 'failed' && 'text-bad')} />
               )}
             </button>
           </Tooltip>
@@ -209,6 +210,7 @@ export function RoomControlsBody() {
               onChange={toggleLinkEnabled}
             />
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               onClick={() => void rotate()}
               disabled={busy}
@@ -218,7 +220,7 @@ export function RoomControlsBody() {
                 chromeText.sm,
               )}
             >
-              <RefreshCw className="h-3 w-3" /> Rotate link
+              <RefreshCwIcon className="h-3 w-3" /> Rotate link
             </button>
             {confirmLink ? (
               <div
@@ -236,6 +238,7 @@ export function RoomControlsBody() {
                 </p>
                 <span className="flex gap-1.5">
                   <button
+                    tabIndex={busy ? -1 : 0}
                     type="button"
                     disabled={busy}
                     onClick={() =>
@@ -249,6 +252,7 @@ export function RoomControlsBody() {
                     {confirmLink === 'rotate' ? 'Rotate anyway' : 'Turn off'}
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => setConfirmLink(null)}
                     className={cn('px-2 py-0.5 text-ink2', RADIUS_CTRL)}
@@ -273,7 +277,7 @@ export function RoomControlsBody() {
         <StudioToggle
           label={
             <span className="inline-flex items-center gap-1">
-              <Lock className="h-3 w-3" /> Lock board
+              <LockIcon className="h-3 w-3" /> Lock board
             </span>
           }
           hint="Candidate becomes view-only"
@@ -294,6 +298,7 @@ export function RoomControlsBody() {
       <div className="interview-room-controls__exports flex items-center gap-1.5">
         {BOARD_EXPORT_FORMATS.map(({ id: fmt, label }) => (
           <button
+            tabIndex={!hasBoard ? -1 : 0}
             key={fmt}
             type="button"
             onClick={() => doExport(fmt)}
@@ -309,7 +314,7 @@ export function RoomControlsBody() {
               chromeText.sm,
             )}
           >
-            <Download className="h-3 w-3" /> {label}
+            <DownloadIcon className="h-3 w-3" /> {label}
           </button>
         ))}
       </div>
@@ -329,6 +334,7 @@ export function RoomControlsBody() {
       {sessionId ? (
         <>
           <button
+            tabIndex={busy ? -1 : 0}
             type="button"
             onClick={() => void endOrReopen()}
             disabled={busy}

@@ -1,7 +1,7 @@
 /** Small presentational pieces every toolkit tool shares. */
 import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Radio, Users } from 'lucide-react';
+import { RadioIcon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { initials, peerHue } from './shared';
@@ -72,13 +72,13 @@ export function RoomStrip({ room, hint }: { room: ToolkitRoomFacts; hint?: strin
   if (room.solo) {
     return (
       <p className="tk-note">
-        <Radio size={13} aria-hidden /> {hint ?? 'Solo — go live to bring your team in.'}
+        <RadioIcon size={13} aria-hidden /> {hint ?? 'Solo — go live to bring your team in.'}
       </p>
     );
   }
   return (
     <div className="tk-room-strip" aria-label="In this session">
-      <Users size={13} aria-hidden />
+      <UsersIcon size={13} aria-hidden />
       <span className="tk-room-strip__count">{room.peers.length} in session</span>
       <span className="tk-room-strip__avatars">
         {room.peers.slice(0, 8).map((peer) => (
@@ -104,6 +104,7 @@ export const Btn = forwardRef<
       ref={ref}
       type="button"
       className={cn('tk-btn', variant && `is-${variant}`, size === 'sm' && 'is-sm', className)}
+      tabIndex={0}
       {...rest}
     />
   );

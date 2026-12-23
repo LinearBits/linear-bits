@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Flame, ShieldCheck, Sparkles } from 'lucide-react';
+import { FlameIcon, ShieldCheckIcon, SparklesIcon } from 'lucide-react';
 import {
   activateStreakFreeze,
   getStreakFreezes,
@@ -125,7 +125,7 @@ export function StreakFreezeShieldCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-md border border-edge bg-panel2 text-warn">
-            <ShieldCheck className="h-4 w-4" aria-hidden />
+            <ShieldCheckIcon className="h-4 w-4" aria-hidden />
           </span>
           <div>
             <h3 className="font-semibold text-ink flex items-center gap-1.5">
@@ -149,6 +149,7 @@ export function StreakFreezeShieldCard({
             className="h-7 rounded border border-edge bg-bg px-2 font-mono text-xs text-ink"
           />
           <button
+            tabIndex={0}
             type="button"
             data-testid="activate-streak-shield-btn"
             disabled={busy || available <= 0 || alreadyStudied}
@@ -156,16 +157,17 @@ export function StreakFreezeShieldCard({
             onClick={() => void handleActivate()}
             className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel px-2.5 py-1 font-semibold text-ink transition hover:border-accent/50 disabled:opacity-50"
           >
-            <Flame className="h-3.5 w-3.5 text-warn" aria-hidden />
+            <FlameIcon className="h-3.5 w-3.5 text-warn" aria-hidden />
             {busy ? 'Applying…' : available > 0 ? 'Activate Shield' : '0 shields left this month'}
           </button>
           {!isProAllowance && upgrade ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => upgrade.open({ source: 'streak-shield', planId: 'pro' })}
               className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-semibold text-[var(--accent-contrast)] hover:opacity-90"
             >
-              <Sparkles className="h-3 w-3" aria-hidden />
+              <SparklesIcon className="h-3 w-3" aria-hidden />
               Get 4/mo with Pro
             </button>
           ) : null}

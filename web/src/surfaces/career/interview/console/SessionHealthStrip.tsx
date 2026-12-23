@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Clock3, CloudOff, Loader2, UserPlus, X } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  Clock3Icon,
+  CloudOffIcon,
+  Loader2Icon,
+  UserPlusIcon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -51,7 +58,7 @@ function AgendaPacer() {
           chromeText['2xs'],
         )}
       >
-        <Clock3 className="h-3 w-3" />
+        <Clock3Icon className="h-3 w-3" />
         {progress.active.label}
         <span className="font-mono tabular-nums">
           {progress.overrunMs > 0
@@ -112,7 +119,7 @@ function JoinNotice() {
         chromeText['2xs'],
       )}
     >
-      <UserPlus className="h-3 w-3" />
+      <UserPlusIcon className="h-3 w-3" />
       {notice.label}
     </span>
   );
@@ -167,9 +174,10 @@ function CoverageNudge() {
         chromeText['2xs'],
       )}
     >
-      <AlertTriangle className="h-3 w-3" />
+      <AlertTriangleIcon className="h-3 w-3" />
       {untouched.map((c) => c.category).join(', ')} not covered yet
       <button
+        tabIndex={0}
         type="button"
         aria-label="Dismiss coverage reminder"
         onClick={() => setDismissedFor(sessionKey)}
@@ -177,7 +185,7 @@ function CoverageNudge() {
         // so a 24px target only fits by eating into the pill's own padding.
         className="-my-1 grid size-6 place-items-center rounded-full hover:bg-warn/20"
       >
-        <X className="h-3 w-3" />
+        <XIcon className="h-3 w-3" />
       </button>
     </span>
   );
@@ -278,7 +286,7 @@ export function SessionHealthStrip({ always = false }: { always?: boolean }) {
                   chromeText['2xs'],
                 )}
               >
-                <CloudOff className="h-3 w-3" />
+                <CloudOffIcon className="h-3 w-3" />
                 This session is not saved — local only
               </span>
             </Tooltip>
@@ -290,7 +298,7 @@ export function SessionHealthStrip({ always = false }: { always?: boolean }) {
                 chromeText['2xs'],
               )}
             >
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2Icon className="h-3 w-3 animate-spin" />
               {reconnecting ? `${LIVE_STATUS_LABEL.reconnecting}…` : 'Connecting…'}
             </span>
           ) : null}
@@ -309,7 +317,7 @@ export function SessionHealthStrip({ always = false }: { always?: boolean }) {
                   chromeText['2xs'],
                 )}
               >
-                <CloudOff className="h-3 w-3" />
+                <CloudOffIcon className="h-3 w-3" />
                 {LIVE_STATUS_LABEL.offline}
               </span>
             </Tooltip>

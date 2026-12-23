@@ -1,4 +1,4 @@
-import { Eye, Lock, ShieldCheck } from 'lucide-react';
+import { EyeIcon, LockIcon, ShieldCheckIcon } from 'lucide-react';
 import type { IdeaNodeAction } from './ideaNodeTypes';
 import type { IdeaBoardApi, IdeaBoardLayer } from './useIdeaBoardDocument';
 
@@ -28,7 +28,7 @@ export function layerActions(
     actions.push({
       id: 'layer-share',
       label: 'Share this',
-      icon: Eye,
+      icon: EyeIcon,
       group: 'share',
       disabled: !board.canEdit,
       run: move('shared', `${what} shared — everyone on the board sees it`),
@@ -37,7 +37,7 @@ export function layerActions(
     actions.push({
       id: 'layer-private',
       label: 'Make private',
-      icon: Lock,
+      icon: LockIcon,
       group: 'share',
       disabled: !board.canEdit,
       run: move('private', `${what} is private — only you see it (⌘Z to undo)`),
@@ -47,7 +47,7 @@ export function layerActions(
     actions.push({
       id: 'layer-host',
       label: 'Host only',
-      icon: ShieldCheck,
+      icon: ShieldCheckIcon,
       group: 'share',
       disabled: !board.canEdit,
       run: move('host', `${what} is host only — guests never get it`),

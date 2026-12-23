@@ -1,6 +1,6 @@
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Loader2, Minus, Plus } from 'lucide-react';
+import { BriefcaseBusinessIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -220,7 +220,7 @@ export function CreditSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      icon={BriefcaseBusiness}
+      icon={BriefcaseBusinessIcon}
       title={canAdjust ? 'Adjust Jobs credits' : 'Jobs credits'}
       description={userLabel}
       accent="#fbbf24"
@@ -265,6 +265,7 @@ export function CreditSheet({
             </Field>
             <div className="flex flex-wrap gap-2">
               <button
+                tabIndex={busy ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy}
@@ -274,13 +275,14 @@ export function CreditSheet({
                 }}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Plus className="h-3.5 w-3.5" />
+                  <PlusIcon className="h-3.5 w-3.5" />
                 )}
                 Grant
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 disabled={busy || balanceLoading || balance === null}
@@ -290,9 +292,9 @@ export function CreditSheet({
                 }}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Minus className="h-3.5 w-3.5" />
+                  <MinusIcon className="h-3.5 w-3.5" />
                 )}
                 Deduct
               </button>

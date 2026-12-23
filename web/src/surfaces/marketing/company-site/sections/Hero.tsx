@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Cpu, Sparkles } from 'lucide-react';
+import { ArrowRightIcon, BookOpenIcon, CpuIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
@@ -57,7 +57,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
               <span className="lbx-pill__divider" aria-hidden="true" />
               <span className="lbx-pill__cta">
                 Mock interviews
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </span>
             </LandingLink>
 
@@ -85,18 +85,18 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                     className="lb-btn lb-btn--primary lbx-btn-glow"
                   >
                     <span>{learnPrimaryLabel}</span>
-                    <ArrowRight className="size-4" aria-hidden="true" />
+                    <ArrowRightIcon className="size-4" aria-hidden="true" />
                   </LandingLink>
 
                   {viewer.signedIn ? (
                     <>
                       <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
-                        <BookOpen className="size-4" aria-hidden="true" />
+                        <BookOpenIcon className="size-4" aria-hidden="true" />
                         <span>All Courses</span>
                       </LandingLink>
                       {viewer.canOpenTech && (
                         <LandingLink href="/learn/tech" className="lb-btn lb-btn--ghost">
-                          <Cpu className="size-4" aria-hidden="true" />
+                          <CpuIcon className="size-4" aria-hidden="true" />
                           <span>Tech Prep</span>
                         </LandingLink>
                       )}
@@ -107,7 +107,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                         Explore curriculum
                       </LandingLink>
                       <LandingLink href="/start#room" className="lb-btn lb-btn--subtle">
-                        <Sparkles className="size-4" aria-hidden="true" />
+                        <SparklesIcon className="size-4" aria-hidden="true" />
                         <span>Try a free room</span>
                       </LandingLink>
                     </>

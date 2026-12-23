@@ -1,5 +1,13 @@
 import { Component, Suspense, lazy, useState, type ReactNode } from 'react';
-import { ArrowRight, Box, Compass, DoorOpen, Eye, Layers, Sparkles } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  BoxIcon,
+  CompassIcon,
+  DoorOpenIcon,
+  EyeIcon,
+  LayersIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { BIGO_CITY_CAST_SUMMARY, type BigOCityGuideId } from '@/lib/memory/bigOCityCastSummary';
 import { loadMemoryHubCityStage } from '@/lib/memory/memoryHubHosts';
 import { cn } from '@/lib/utils/cn';
@@ -76,11 +84,11 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
           action={
             <div className="flex flex-wrap items-center gap-2">
               <LandingLink href={memoryHref} className="lb-btn lb-btn--ghost lb-btn--sm">
-                <Compass className="size-3.5" aria-hidden="true" />
+                <CompassIcon className="size-3.5" aria-hidden="true" />
                 <span>Explore BigO City</span>
               </LandingLink>
               <LandingLink href={roomsHref} className="lb-btn lb-btn--primary lb-btn--sm">
-                <DoorOpen className="size-3.5" aria-hidden="true" />
+                <DoorOpenIcon className="size-3.5" aria-hidden="true" />
                 <span>Walk Memory House</span>
               </LandingLink>
             </div>
@@ -138,7 +146,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                     className="h-full w-full object-cover"
                   />
                   <span className="lb-diorama-badge absolute top-2.5 left-2.5">
-                    <Sparkles className="size-3 text-accent" aria-hidden="true" />
+                    <SparklesIcon className="size-3 text-accent" aria-hidden="true" />
                     <span>{activePlate.title}</span>
                   </span>
                 </div>
@@ -212,6 +220,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                     const selected = pickedChoice === choice.label;
                     return (
                       <button
+                        tabIndex={0}
                         key={choice.label}
                         type="button"
                         onClick={() => setPickedChoice(choice.label)}
@@ -249,7 +258,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                  <Layers className="size-3.5" aria-hidden="true" />
+                  <LayersIcon className="size-3.5" aria-hidden="true" />
                   <span>Act III · BigO City Cast</span>
                 </span>
                 {districtCount > 0 && (
@@ -271,6 +280,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                   const selected = guide.id === activeCast.id;
                   return (
                     <button
+                      tabIndex={0}
                       key={guide.id}
                       type="button"
                       aria-pressed={selected}
@@ -358,7 +368,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Open BigO City Field Guide</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
                 href="/learn/memory/alphabet"
@@ -374,7 +384,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                  <Box className="size-3.5" aria-hidden="true" />
+                  <BoxIcon className="size-3.5" aria-hidden="true" />
                   <span>Interactive 3D Memory Palace</span>
                 </span>
                 <span className="font-mono text-xs text-foreground-lighter">
@@ -406,11 +416,12 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                         right in the browser.
                       </p>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setLaunch3D(true)}
                         className="lb-btn lb-btn--primary lb-btn--sm"
                       >
-                        <Eye className="size-3.5" aria-hidden="true" />
+                        <EyeIcon className="size-3.5" aria-hidden="true" />
                         <span>Launch Interactive 3D Room</span>
                       </button>
                     </div>
@@ -451,7 +462,7 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Open Full 3D Rooms Studio</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
                 href={roomsHref}

@@ -13,7 +13,14 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { ArrowDown, ArrowUp, Check, GripVertical, Lock, RotateCcw } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  GripVerticalIcon,
+  LockIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
 import { cn } from '@/lib/utils/cn';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
@@ -72,7 +79,7 @@ export function SolvedBanner({ label }: { label: string }) {
         nodeText.tight,
       )}
     >
-      <Check className="h-4 w-4" /> {label}
+      <CheckIcon className="h-4 w-4" /> {label}
     </div>
   );
 }
@@ -88,13 +95,14 @@ function StepBtn({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       onClick={onClick}
       aria-label={dir === 'up' ? 'Move step up' : 'Move step down'}
       className="assemble-step-btn nodrag grid h-4 w-4 place-items-center rounded text-ink3 transition-colors hover:bg-panel2 hover:text-ink disabled:opacity-30"
     >
-      {dir === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+      {dir === 'up' ? <ArrowUpIcon className="h-3 w-3" /> : <ArrowDownIcon className="h-3 w-3" />}
     </button>
   );
 }
@@ -203,12 +211,12 @@ export function OrderBoard({
                   <span className="assemble-order-status grid w-5 shrink-0 place-items-center text-ink3">
                     {correct ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-good" aria-hidden />
+                        <CheckIcon className="h-3.5 w-3.5 text-good" aria-hidden />
                         <span className="sr-only">In the right place</span>
                       </>
                     ) : (
                       <>
-                        <GripVertical className="h-3.5 w-3.5 opacity-40" aria-hidden />
+                        <GripVerticalIcon className="h-3.5 w-3.5 opacity-40" aria-hidden />
                         <span className="sr-only">Not in place yet</span>
                       </>
                     )}
@@ -261,7 +269,7 @@ function PuzzleBlock({
       <div className="blk-face">
         <div className="assemble-puzzle-block__head mb-1 flex items-center gap-1.5">
           <SortableGrip className="flex shrink-0 cursor-grab">
-            <GripVertical className="h-3 w-3 opacity-70" style={{ color: meta.stroke }} />
+            <GripVerticalIcon className="h-3 w-3 opacity-70" style={{ color: meta.stroke }} />
           </SortableGrip>
           <span
             className={cn('font-mono tabular-nums', nodeText['2xs'])}
@@ -278,26 +286,28 @@ function PuzzleBlock({
           </span>
           <span className="flex-1" />
           {correct ? (
-            <Lock className="h-3 w-3 shrink-0 text-good" />
+            <LockIcon className="h-3 w-3 shrink-0 text-good" />
           ) : (
             <span className="flex items-center gap-0.5">
               <button
+                tabIndex={!onUp ? -1 : 0}
                 type="button"
                 disabled={!onUp}
                 onClick={onUp}
                 className="nodrag blk-step"
                 aria-label="Move up"
               >
-                <ArrowUp className="h-3 w-3" />
+                <ArrowUpIcon className="h-3 w-3" />
               </button>
               <button
+                tabIndex={!onDown ? -1 : 0}
                 type="button"
                 disabled={!onDown}
                 onClick={onDown}
                 className="nodrag blk-step"
                 aria-label="Move down"
               >
-                <ArrowDown className="h-3 w-3" />
+                <ArrowDownIcon className="h-3 w-3" />
               </button>
             </span>
           )}
@@ -411,7 +421,7 @@ function BlocksBoard({
           <Btn
             size="xs"
             variant="ghost"
-            icon={<RotateCcw className="h-3.5 w-3.5" />}
+            icon={<RotateCcwIcon className="h-3.5 w-3.5" />}
             onClick={() => setOrder(scramble(correctIds))}
           >
             Shuffle
@@ -482,6 +492,7 @@ export function BlanksMode() {
           const got = filled[i];
           return (
             <button
+              tabIndex={0}
               key={p.id}
               type="button"
               onClick={() => setSel(i)}
@@ -522,6 +533,7 @@ export function BlanksMode() {
         ) : (
           tray.map((p) => (
             <button
+              tabIndex={0}
               key={p.id}
               type="button"
               onClick={() => place(p.id)}

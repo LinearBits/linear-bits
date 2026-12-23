@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, nodeTextWrap, nodeIconGlyph } from '@linearbits/design/ui/typography';
 import { Label } from '@/components/shared/formControls';
@@ -33,13 +33,14 @@ export function Section({
         <div className="node-section__header flex min-w-0 items-center gap-1.5 py-1.5">
           {collapsible ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
               aria-controls={contentId}
               className="node-section__trigger nodrag flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors hover:opacity-80"
             >
-              <ChevronDown
+              <ChevronDownIcon
                 className={cn(
                   nodeIconGlyph,
                   'shrink-0 text-ink3 transition-transform',
@@ -111,6 +112,7 @@ export function ControlsAccordion({
       )}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={toggle}
         aria-expanded={open}
@@ -129,7 +131,7 @@ export function ControlsAccordion({
         )}
         <span className={cn('min-w-0 flex-1 text-left', nodeTextWrap)}>{title}</span>
         {right}
-        <ChevronDown
+        <ChevronDownIcon
           className={cn(
             'ml-auto shrink-0 transition-transform',
             nodeIconGlyph,

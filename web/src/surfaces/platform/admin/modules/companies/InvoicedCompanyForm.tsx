@@ -127,7 +127,7 @@ export function AddInvoicedCompany({ onAdded }: { onAdded: () => void }) {
         draft={terms}
         onChange={(patch) => setTerms((current) => ({ ...current, ...patch }))}
       />
-      <button type="submit" className={primaryBtnCls} disabled={!ready}>
+      <button tabIndex={!ready ? -1 : 0} type="submit" className={primaryBtnCls} disabled={!ready}>
         Add company
       </button>
       <ConfirmDialog
@@ -181,7 +181,7 @@ export function EditInvoicedCompany({
         draft={terms}
         onChange={(patch) => setTerms((current) => ({ ...current, ...patch }))}
       />
-      <button type="submit" className={primaryBtnCls} disabled={!read}>
+      <button tabIndex={!read ? -1 : 0} type="submit" className={primaryBtnCls} disabled={!read}>
         Save terms
       </button>
       <ConfirmDialog

@@ -175,6 +175,7 @@ export function PasteLanguageSuggestion({
       <MlBadge title="Language detected by a LinearBits machine-learning model" />
       <span role="status">Looks like {suggestion.label} — switch?</span>
       <button
+        tabIndex={0}
         type="button"
         className={actionClassName}
         aria-label={`Switch the language to ${suggestion.label}`}
@@ -183,6 +184,7 @@ export function PasteLanguageSuggestion({
         Switch
       </button>
       <button
+        tabIndex={0}
         type="button"
         className={actionClassName}
         aria-label="Dismiss the language suggestion"

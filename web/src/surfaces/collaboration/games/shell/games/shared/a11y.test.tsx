@@ -20,11 +20,15 @@ function Choices({ open, round }: { open: boolean; round: number }) {
   useReclaimFocus(ref, open, round);
   return (
     <div ref={ref}>
-      <button type="button" disabled>
+      <button tabIndex={-1} type="button" disabled>
         Taken
       </button>
-      <button type="button">Rock</button>
-      <button type="button">Paper</button>
+      <button tabIndex={0} type="button">
+        Rock
+      </button>
+      <button tabIndex={0} type="button">
+        Paper
+      </button>
     </div>
   );
 }

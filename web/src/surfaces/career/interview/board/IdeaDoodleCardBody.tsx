@@ -9,12 +9,12 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  PencilLine,
-  SquareArrowOutUpRight,
-  LogIn,
-  Sparkles,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilLineIcon,
+  SquareArrowOutUpRightIcon,
+  LogInIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -172,6 +172,7 @@ function DoodleSheet({
         </div>
         <nav className="idea-doodle__nav" aria-label="Doodle steps">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Previous step"
             disabled={index === 0}
@@ -180,12 +181,13 @@ function DoodleSheet({
               go(index - 1);
             }}
           >
-            <ChevronLeft size={13} aria-hidden />
+            <ChevronLeftIcon size={13} aria-hidden />
           </button>
           <ol className="idea-doodle__dots">
             {explainer.steps.map((entry, i) => (
               <li key={entry.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   data-tone={entry.tone}
                   aria-current={i === index ? 'step' : undefined}
@@ -203,6 +205,7 @@ function DoodleSheet({
             {index + 1}/{total} · {step.label}
           </span>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Next step"
             disabled={index >= total - 1}
@@ -211,7 +214,7 @@ function DoodleSheet({
               go(index + 1);
             }}
           >
-            <ChevronRight size={13} aria-hidden />
+            <ChevronRightIcon size={13} aria-hidden />
           </button>
         </nav>
       </div>
@@ -286,13 +289,18 @@ function DoodleMethods({
             className="idea-study__status idea-study__locked"
             data-lock={signedIn ? 'plan' : 'sign-in'}
           >
-            {signedIn ? <Sparkles size={12} aria-hidden /> : <LogIn size={12} aria-hidden />}
+            {signedIn ? (
+              <SparklesIcon size={12} aria-hidden />
+            ) : (
+              <LogInIcon size={12} aria-hidden />
+            )}
             <span>{lockedLine(signedIn ? 'plan' : 'sign-in', 'way to solve it')}</span>
           </p>
         ) : (
           <p className="idea-study__status" role="alert">
             These doodles could not load.
             <button
+              tabIndex={0}
               type="button"
               className="idea-study__retry"
               onClick={(event) => {
@@ -326,7 +334,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
     );
   }
   if (!access.read || loaded?.status === 'locked') {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-study__status idea-study__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -337,7 +345,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
   if (far) {
     return (
       <p className="idea-study__status">
-        <PencilLine size={12} aria-hidden /> Doodles
+        <PencilLineIcon size={12} aria-hidden /> Doodles
       </p>
     );
   }
@@ -355,6 +363,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
       <p className="idea-study__status" role="alert">
         The doodles could not load.
         <button
+          tabIndex={0}
           type="button"
           className="idea-study__retry"
           onClick={(event) => {
@@ -397,7 +406,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     {
       id: 'prev',
       label: 'Previous step',
-      icon: ChevronLeft,
+      icon: ChevronLeftIcon,
       group: 'edit',
       primary: true,
       disabled: !board.canEdit || step === 0,
@@ -406,7 +415,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     {
       id: 'next',
       label: 'Next step',
-      icon: ChevronRight,
+      icon: ChevronRightIcon,
       group: 'edit',
       primary: true,
       disabled: !board.canEdit || total === null || step >= last,
@@ -417,7 +426,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
     actions.push({
       id: 'open-doodles',
       label: 'Open the full doodles',
-      icon: SquareArrowOutUpRight,
+      icon: SquareArrowOutUpRightIcon,
       group: 'app',
       run: () => window.open(href, '_blank', 'noopener,noreferrer'),
     });
@@ -427,7 +436,7 @@ function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[
 export const DOODLE_NODE: IdeaNodeKindModule = {
   kind: 'doodle',
   label: 'Doodles',
-  icon: PencilLine,
+  icon: PencilLineIcon,
   size: { width: 440, height: 440 },
   minSize: { width: 300, height: 260 },
   Body: DoodleBody,

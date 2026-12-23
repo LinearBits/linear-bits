@@ -6,7 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { X, ChevronDown, ArrowLeftRight, PanelsTopLeft } from 'lucide-react';
+import { XIcon, ChevronDownIcon, ArrowLeftRightIcon, PanelsTopLeftIcon } from 'lucide-react';
 import {
   useMultiScratchColumnIds,
   useColumnCount,
@@ -33,7 +33,7 @@ const PANE_THEMES = ['scratch-pane--1', 'scratch-pane--2', 'scratch-pane--3'] as
 function EmptyStage() {
   return (
     <div className="scratch-studio__empty" role="status">
-      <PanelsTopLeft aria-hidden="true" />
+      <PanelsTopLeftIcon aria-hidden="true" />
       <p>Pick a pad or a library view from the navigator.</p>
     </div>
   );
@@ -310,6 +310,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                   {/* Switcher dropdown */}
                   <div className="relative" data-scratch-dropdown="true">
                     <button
+                      tabIndex={0}
                       type="button"
                       title={`Show something else in pane ${colIdx + 1}`}
                       aria-label={`Switch tab in pane ${colIdx + 1}`}
@@ -323,7 +324,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                       className="scratch-pane__tool scratch-pane__tool--text"
                     >
                       <span className="scratch-pane__tool-label">Switch</span>
-                      <ChevronDown aria-hidden="true" />
+                      <ChevronDownIcon aria-hidden="true" />
                     </button>
 
                     {activeMenuCol === colIdx ? (
@@ -344,6 +345,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                             const option = resolveScratchTab(id, scratches)!;
                             return (
                               <button
+                                tabIndex={0}
                                 key={id}
                                 type="button"
                                 role="menuitem"
@@ -368,6 +370,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                           </p>
                           {pickPads.map((s) => (
                             <button
+                              tabIndex={0}
                               key={s.id}
                               type="button"
                               role="menuitem"
@@ -394,6 +397,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
 
                   {!isLastCol ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       title={`Swap pane ${colIdx + 1} with pane ${colIdx + 2}`}
                       aria-label={`Swap pane ${colIdx + 1} with pane ${colIdx + 2}`}
@@ -407,11 +411,12 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                       }}
                       className="scratch-pane__tool"
                     >
-                      <ArrowLeftRight aria-hidden="true" />
+                      <ArrowLeftRightIcon aria-hidden="true" />
                     </button>
                   ) : null}
 
                   <button
+                    tabIndex={0}
                     type="button"
                     title={`Close pane ${colIdx + 1}`}
                     aria-label={`Close pane ${colIdx + 1}`}
@@ -421,7 +426,7 @@ export function ScratchMultiColumnStage({ renderTab }: ScratchMultiColumnStagePr
                     }}
                     className="scratch-pane__tool"
                   >
-                    <X aria-hidden="true" />
+                    <XIcon aria-hidden="true" />
                   </button>
                 </div>
               </div>

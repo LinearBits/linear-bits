@@ -3,7 +3,7 @@
  * editor; every other text card edits its Draft document in the full editor.
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { StickyNote } from 'lucide-react';
+import { StickyNoteIcon } from 'lucide-react';
 import { draftRawFromPlainText, isDraftRawEmpty } from '@linearbits/draft-editor/raw';
 import { ConsoleDialog } from '../console/overlays';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -107,7 +107,7 @@ export function RichNoteDialog(props: RichNoteDialogProps) {
     <ConsoleDialog
       open={open}
       onClose={onClose}
-      icon={StickyNote}
+      icon={StickyNoteIcon}
       title={title}
       description={description}
       width="max-w-4xl"

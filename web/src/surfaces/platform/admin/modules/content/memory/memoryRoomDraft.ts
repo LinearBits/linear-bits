@@ -1,4 +1,4 @@
-import { BadgeCheck, ClipboardCheck, EyeOff } from 'lucide-react';
+import { BadgeCheckIcon, ClipboardCheckIcon, EyeOffIcon } from 'lucide-react';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
 import type { AdminMemoryRoomOverride, MemoryRoomPublishStatus } from './memoryRoomsApi';
 
@@ -39,9 +39,9 @@ export const STATUS_TONE: Readonly<Record<MemoryRoomPublishStatus, string>> = {
 };
 
 export const STATUS_ICON = {
-  published: BadgeCheck,
-  in_review: ClipboardCheck,
-  unpublished: EyeOff,
+  published: BadgeCheckIcon,
+  in_review: ClipboardCheckIcon,
+  unpublished: EyeOffIcon,
 } as const;
 
 /** What each transition means for learners — shown on the confirm dialog. */

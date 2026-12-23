@@ -1,11 +1,11 @@
-import { Users } from 'lucide-react';
+import { UsersIcon } from 'lucide-react';
 import { boardCapacity, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
 export const liveBoards = defineProFeature({
   id: 'live-boards',
   group: 'career',
-  icon: Users,
+  icon: UsersIcon,
   title: 'Live boards',
   tagline: 'Practice interviews with other people on a shared canvas.',
   entitlement: { kind: 'allowance', meter: 'interview_boards' },

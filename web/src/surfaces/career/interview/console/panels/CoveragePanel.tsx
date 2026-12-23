@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ListChecks } from 'lucide-react';
+import { ListChecksIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { clamp } from '@/lib/utils/clamp';
 import { chromeText } from '@/shell/chromeUi';
@@ -48,7 +48,7 @@ export function CoverageBody() {
       <StudioEmpty
         title="No questions to track"
         description="Add questions to the bank, then this tracks what you've covered across categories."
-        icon={ListChecks}
+        icon={ListChecksIcon}
       />
     );
   }

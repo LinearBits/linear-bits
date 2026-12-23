@@ -9,7 +9,7 @@
  * this panel edits and never creates.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Coins, Gauge, Loader2, PowerOff, RefreshCw } from 'lucide-react';
+import { CoinsIcon, GaugeIcon, Loader2Icon, PowerOffIcon, RefreshCwIcon } from 'lucide-react';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import {
   btnCls,
@@ -105,7 +105,7 @@ export function TokenPricesPanel() {
         <InfoButton
           label="About Token prices"
           align="end"
-          icon={Coins}
+          icon={CoinsIcon}
           info={{
             title: 'Token prices',
             summary:
@@ -118,13 +118,14 @@ export function TokenPricesPanel() {
           }}
         />
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh token prices"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
       {error ? (
@@ -194,6 +195,7 @@ export function TokenPricesPanel() {
                 ) : null}
                 {canManage && costDirty ? (
                   <button
+                    tabIndex={busy || !costValid ? -1 : 0}
                     type="button"
                     className={btnCls}
                     disabled={busy || !costValid}
@@ -216,7 +218,7 @@ export function TokenPricesPanel() {
                     {row.active ? 'On' : 'Off'}
                   </label>
                 ) : null}
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin text-ink3" /> : null}
+                {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" /> : null}
               </div>
             </li>
           );
@@ -276,7 +278,7 @@ function TokenPriceStats({ rows }: { rows: TokenPrice[] }) {
         label="On the meter"
         value={metered.length.toLocaleString()}
         sub={`of ${countLabel(rows.length, 'priced action')}`}
-        icon={Gauge}
+        icon={GaugeIcon}
         tone="good"
         ring={{ value: metered.length, max: rows.length, label: 'Share of actions metered' }}
         info={{ summary: 'Actions that cost tokens right now.' }}
@@ -289,7 +291,7 @@ function TokenPriceStats({ rows }: { rows: TokenPrice[] }) {
             : '—'
         }
         sub="tokens per metered action"
-        icon={Coins}
+        icon={CoinsIcon}
         tone="accent"
         bars={costs}
         info={{
@@ -300,7 +302,7 @@ function TokenPriceStats({ rows }: { rows: TokenPrice[] }) {
         label="Off the meter"
         value={off.toLocaleString()}
         sub={off ? 'back on pre-token gating' : 'every action is metered'}
-        icon={PowerOff}
+        icon={PowerOffIcon}
         tone={off ? 'warn' : 'neutral'}
         info={{
           summary:

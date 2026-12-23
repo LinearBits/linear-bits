@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, UserX, Loader2 } from 'lucide-react';
+import { CheckIcon, UserXIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { Button } from '@/components/shared/formControls';
@@ -323,9 +323,9 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
               onClick={() => void act(first.profileId, 'approve')}
             >
               {busyIds.has(first.profileId) ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2Icon className="h-3 w-3 animate-spin" />
               ) : (
-                <Check className="h-3 w-3" />
+                <CheckIcon className="h-3 w-3" />
               )}
               Admit
             </Button>
@@ -337,7 +337,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
               className="h-6 px-1.5"
               onClick={() => void act(first.profileId, 'kick')}
             >
-              <UserX className="h-3 w-3" />
+              <UserXIcon className="h-3 w-3" />
               Decline
             </Button>
           </>
@@ -398,9 +398,9 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
                   onClick={() => void act(p.profileId, 'approve')}
                 >
                   {busyIds.has(p.profileId) ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Check className="h-3.5 w-3.5" />
+                    <CheckIcon className="h-3.5 w-3.5" />
                   )}
                   Admit
                 </Button>
@@ -412,7 +412,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
                   className="h-7 px-2 text-bad"
                   onClick={() => void act(p.profileId, 'kick')}
                 >
-                  <UserX className="h-3.5 w-3.5" />
+                  <UserXIcon className="h-3.5 w-3.5" />
                   Kick
                 </Button>
               </span>
@@ -472,7 +472,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
                   className="h-7 px-2 text-bad"
                   onClick={() => setConfirmKickId(p.profileId)}
                 >
-                  <UserX className="h-3.5 w-3.5" />
+                  <UserXIcon className="h-3.5 w-3.5" />
                   Kick
                 </Button>
               )}
@@ -503,7 +503,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
                 className="h-7 px-2"
                 onClick={() => void act(p.profileId, 'approve')}
               >
-                <Check className="h-3.5 w-3.5" />
+                <CheckIcon className="h-3.5 w-3.5" />
                 Admit again
               </Button>
             </li>

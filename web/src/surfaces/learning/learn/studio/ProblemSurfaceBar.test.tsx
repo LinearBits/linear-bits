@@ -73,7 +73,9 @@ vi.mock('@/shell/VariantSwitcher', () => ({
     onSelect: (id: string) => void;
   }) => (
     <div data-testid="variant-switcher" data-surface={props.surface} data-active={props.activeId}>
-      <button onClick={() => props.onSelect('variant-2')}>Switch Variant</button>
+      <button tabIndex={0} onClick={() => props.onSelect('variant-2')}>
+        Switch Variant
+      </button>
     </div>
   ),
 }));

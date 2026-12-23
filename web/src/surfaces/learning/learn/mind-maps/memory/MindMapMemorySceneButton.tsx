@@ -57,6 +57,7 @@ export function MindMapMemorySceneButton({
     <>
       {showTrigger ? (
         <button
+          tabIndex={0}
           type="button"
           className="mind-map-memory-scene-button"
           aria-label={label}

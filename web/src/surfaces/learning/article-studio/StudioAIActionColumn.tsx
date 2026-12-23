@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Wand2 } from 'lucide-react';
+import { Wand2Icon } from 'lucide-react';
 import type { StudioAIAction } from './articleStudioApi';
 
 const ACTION_SECTIONS: readonly {
@@ -89,6 +89,7 @@ export function StudioAIActionColumn({
           <div className="yt-ai-section-label">{label}</div>
           {AI_ACTION_OPTIONS.filter((option) => groups.includes(option.group)).map((opt) => (
             <button
+              tabIndex={0}
               key={opt.id}
               type="button"
               className={`yt-ai-action-card ${selected === opt.id ? 'is-active' : ''}`}
@@ -123,6 +124,7 @@ export function StudioAIActionColumn({
           />
         </label>
         <button
+          tabIndex={generating ? -1 : 0}
           type="button"
           className="yt-btn yt-btn-primary yt-ai-run-btn"
           onClick={onGenerate}
@@ -131,7 +133,7 @@ export function StudioAIActionColumn({
           title="Generate (Ctrl or ⌘ + Enter in the instructions)"
           data-testid="run-openai-generate-btn"
         >
-          <Wand2 size={14} aria-hidden="true" />
+          <Wand2Icon size={14} aria-hidden="true" />
           <span>{generating ? 'Generating…' : 'Generate'}</span>
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheckIcon } from 'lucide-react';
 import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/adminUsersApi';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import {
@@ -73,6 +73,7 @@ function SortHeader({
       className={cn('studio-library-table__th', className)}
     >
       <button
+        tabIndex={0}
         type="button"
         className={cn('studio-library-table__sort', active && 'is-active')}
         onClick={() => onSort(sortKey)}
@@ -299,7 +300,7 @@ export function StudioLibraryTable({
                 onSort={onSort}
                 className="studio-library-table__th--status"
               >
-                <CircleCheck className="h-3 w-3" aria-hidden />
+                <CircleCheckIcon className="h-3 w-3" aria-hidden />
               </SortHeader>
               {isMobile ? null : (
                 <SortHeader

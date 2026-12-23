@@ -885,6 +885,7 @@ function DpCharacterSceneBody({ problemId, title }: DpCharacterSceneProps) {
 
   return (
     <button
+      tabIndex={0}
       className="dp-character-scene-card"
       type="button"
       data-beat={twist ? 'twist' : 'setup'}

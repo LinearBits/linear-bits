@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangleIcon, CheckCircle2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { RADIUS_SHELL } from '@linearbits/design/ui/typography';
 import type { ArticleContractReport } from './articleContractChecks';
@@ -17,9 +17,9 @@ export function ArticleContractBanner({ report }: { report: ArticleContractRepor
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {report.passed ? (
-            <CheckCircle2 size={16} className="text-good" aria-hidden="true" />
+            <CheckCircle2Icon size={16} className="text-good" aria-hidden="true" />
           ) : (
-            <AlertTriangle size={16} className="text-warn" aria-hidden="true" />
+            <AlertTriangleIcon size={16} className="text-warn" aria-hidden="true" />
           )}
           <h2 className="text-sm font-semibold text-ink">
             AUTHORING.md Contract Checklist{' '}
@@ -30,6 +30,7 @@ export function ArticleContractBanner({ report }: { report: ArticleContractRepor
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={pendingOnly}
             onClick={() => setPendingOnly((current) => !current)}
@@ -76,9 +77,9 @@ export function ArticleContractBanner({ report }: { report: ArticleContractRepor
               className={`flex items-center gap-1.5 font-semibold ${check.ok ? 'text-good' : 'text-warn'}`}
             >
               {check.ok ? (
-                <CheckCircle2 size={13} className="shrink-0" aria-hidden="true" />
+                <CheckCircle2Icon size={13} className="shrink-0" aria-hidden="true" />
               ) : (
-                <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                <AlertTriangleIcon size={13} className="shrink-0" aria-hidden="true" />
               )}
               <span>{check.label}</span>
               <span className="sr-only">{check.ok ? '(met)' : '(not met yet)'}</span>

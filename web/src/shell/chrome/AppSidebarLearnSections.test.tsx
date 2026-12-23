@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAppSidebarPrefsForTests } from '@/store/user-prefs/appSidebarPrefs';
 import type { NavItem } from './navItems';
@@ -38,7 +38,7 @@ vi.mock('./AppSidebarReviews', () => ({
 const item = (id: string, label: string): NavItem => ({
   id,
   label,
-  icon: Gamepad2,
+  icon: Gamepad2Icon,
   active: false,
   onSelect: vi.fn(),
 });

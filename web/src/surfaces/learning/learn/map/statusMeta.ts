@@ -1,4 +1,4 @@
-import { Circle, CircleCheckBig, type LucideIcon } from 'lucide-react';
+import { CircleIcon, CircleCheckBigIcon, type LucideIcon } from 'lucide-react';
 import type { ItemKind } from '@/content/types';
 import { lockAriaSuffix, type LockHold } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { LessonMark, ProblemMark } from '@/surfaces/learning/learn/marks/LessonMark';
@@ -27,12 +27,12 @@ export const STATUS_META: Record<MapNodeStatus, StatusMeta> = {
 const KIND_ICON: Record<ItemKind, LucideIcon> = {
   problem: ProblemMark,
   reading: LessonMark,
-  quiz: CircleCheckBig,
+  quiz: CircleCheckBigIcon,
 };
 
 /** Glyph for an item kind — the same on the canvas card and the rail row. */
 export function kindIcon(kind: ItemKind | undefined): LucideIcon {
-  return kind ? (KIND_ICON[kind] ?? Circle) : Circle;
+  return kind ? (KIND_ICON[kind] ?? CircleIcon) : CircleIcon;
 }
 
 /**

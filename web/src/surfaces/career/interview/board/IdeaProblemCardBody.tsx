@@ -10,16 +10,16 @@
  */
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  BookOpenText,
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Clock,
-  EyeOff,
-  LogIn,
-  NotebookPen,
-  Sparkles,
-  Timer,
+  BookOpenTextIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  EyeOffIcon,
+  LogInIcon,
+  NotebookPenIcon,
+  SparklesIcon,
+  TimerIcon,
 } from 'lucide-react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
@@ -80,7 +80,7 @@ function ProblemNotes({ note, board }: Pick<IdeaNodeBodyProps, 'note' | 'board'>
   const notes = note.body.trim();
   return notes ? (
     <p className="idea-problem__notes">
-      <NotebookPen size={11} aria-hidden />
+      <NotebookPenIcon size={11} aria-hidden />
       <span>{notes}</span>
     </p>
   ) : (
@@ -140,7 +140,7 @@ function ProblemFacts({ item, note, blind }: { item: Item; note: IdeaNote; blind
     <ul className="idea-problem__facts" aria-label="Problem facts">
       {blind ? (
         <li className="idea-problem__fact">
-          <EyeOff size={10} aria-hidden /> Pattern hidden
+          <EyeOffIcon size={10} aria-hidden /> Pattern hidden
         </li>
       ) : (
         tags.slice(0, 3).map((tag) => (
@@ -151,12 +151,12 @@ function ProblemFacts({ item, note, blind }: { item: Item; note: IdeaNote; blind
       )}
       {minutes ? (
         <li className="idea-problem__fact" title="Estimated time">
-          <Clock size={10} aria-hidden /> {minutes} min
+          <ClockIcon size={10} aria-hidden /> {minutes} min
         </li>
       ) : null}
       {timed !== null ? (
         <li className="idea-problem__fact idea-problem__fact--live">
-          <Timer size={10} aria-hidden /> Timed · {timed} min
+          <TimerIcon size={10} aria-hidden /> Timed · {timed} min
         </li>
       ) : null}
     </ul>
@@ -275,20 +275,22 @@ function CasesFace({
           {index + 1} of {cases.length}
         </span>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Previous case"
           disabled={cases.length < 2}
           onClick={() => step(-1)}
         >
-          <ChevronLeft size={12} aria-hidden />
+          <ChevronLeftIcon size={12} aria-hidden />
         </button>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Next case"
           disabled={cases.length < 2}
           onClick={() => step(1)}
         >
-          <ChevronRight size={12} aria-hidden />
+          <ChevronRightIcon size={12} aria-hidden />
         </button>
       </div>
       <dl className="idea-problem__io">
@@ -359,7 +361,7 @@ function ProblemFace({ item, ...props }: IdeaNodeBodyProps & { item: Item }) {
   const caseCount = brief?.cases.length ?? 0;
 
   if (!access.read) {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <div className="idea-problem__face">
         <p className="idea-problem__locked" data-lock={access.reason}>
@@ -492,7 +494,7 @@ function ProblemBadge({ note }: IdeaNodeBodyProps) {
           className="idea-node__chip idea-node__chip--good idea-problem__solved"
           title={solvedAt ? `Solved ${solvedAt.toLocaleString()}` : 'Solved'}
         >
-          <CircleCheck size={10} aria-hidden /> {solved}
+          <CircleCheckIcon size={10} aria-hidden /> {solved}
         </span>
       ) : null}
       {level ? (
@@ -631,7 +633,7 @@ function ProblemSettings(props: IdeaNodeBodyProps) {
 export const PROBLEM_NODE: IdeaNodeKindModule = {
   kind: 'problem',
   label: 'Problem',
-  icon: BookOpenText,
+  icon: BookOpenTextIcon,
   size: { width: 360, height: 300 },
   minSize: { width: 240, height: 150 },
   Body: ProblemBody,

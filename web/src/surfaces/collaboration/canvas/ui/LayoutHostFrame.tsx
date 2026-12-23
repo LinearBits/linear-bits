@@ -49,6 +49,7 @@ export function LayoutHostFrame({ hostId, slots }: { hostId: string; slots?: (st
           const isDrop = dropTarget?.hostId === hostId && dropTarget.slotIndex === slotIndex;
           return (
             <button
+              tabIndex={!filled && !selectedPeerId ? -1 : 0}
               key={slotIndex}
               type="button"
               data-layout-slot={slotIndex}

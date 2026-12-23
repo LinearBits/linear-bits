@@ -1,31 +1,31 @@
 import { memo } from 'react';
 import {
-  ArrowRight,
-  Check,
-  Circle,
-  ClipboardList,
-  Copy,
-  Diamond,
-  Eraser,
-  FileCode2,
-  Grid3x3,
-  Highlighter,
-  ImageDown,
-  ImagePlus,
-  Image as ImageIcon,
-  MessageSquare,
-  Minimize2,
-  Minus,
-  MousePointer2,
-  PenLine,
-  Pencil,
-  Square,
-  StickyNote,
-  Timer,
-  Trash2,
-  Type,
-  Undo2,
-  Unlink,
+  ArrowRightIcon,
+  CheckIcon,
+  CircleIcon,
+  ClipboardListIcon,
+  CopyIcon,
+  DiamondIcon,
+  EraserIcon,
+  FileCode2Icon,
+  Grid3x3Icon,
+  HighlighterIcon,
+  ImageDownIcon,
+  ImagePlusIcon,
+  ImageIcon as ImageIcon,
+  MessageSquareIcon,
+  Minimize2Icon,
+  MinusIcon,
+  MousePointer2Icon,
+  PenLineIcon,
+  PencilIcon,
+  SquareIcon,
+  StickyNoteIcon,
+  TimerIcon,
+  Trash2Icon,
+  TypeIcon,
+  Undo2Icon,
+  UnlinkIcon,
 } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
 import { IDEA_STROKE_LIMIT } from '../ideaBoardDocument';
@@ -153,18 +153,19 @@ export interface PenBarProps {
   onToggleCompactBar?: () => void;
 }
 
-export const SKETCH_TOOLS: readonly { tool: SketchTool; label: string; icon: typeof Pencil }[] = [
-  { tool: 'select', label: 'Select (V)', icon: MousePointer2 },
-  { tool: 'pen', label: 'Pen (P)', icon: Pencil },
-  { tool: 'highlight', label: 'Highlighter (H)', icon: Highlighter },
-  { tool: 'rectangle', label: 'Rectangle (R)', icon: Square },
-  { tool: 'diamond', label: 'Diamond (D)', icon: Diamond },
-  { tool: 'ellipse', label: 'Circle (O)', icon: Circle },
-  { tool: 'arrow', label: 'Arrow (A)', icon: ArrowRight },
-  { tool: 'line', label: 'Line (L)', icon: Minus },
-  { tool: 'text', label: 'Text (T)', icon: Type },
-  { tool: 'eraser', label: 'Eraser (E)', icon: Eraser },
-];
+export const SKETCH_TOOLS: readonly { tool: SketchTool; label: string; icon: typeof PencilIcon }[] =
+  [
+    { tool: 'select', label: 'Select (V)', icon: MousePointer2Icon },
+    { tool: 'pen', label: 'Pen (P)', icon: PencilIcon },
+    { tool: 'highlight', label: 'Highlighter (H)', icon: HighlighterIcon },
+    { tool: 'rectangle', label: 'Rectangle (R)', icon: SquareIcon },
+    { tool: 'diamond', label: 'Diamond (D)', icon: DiamondIcon },
+    { tool: 'ellipse', label: 'Circle (O)', icon: CircleIcon },
+    { tool: 'arrow', label: 'Arrow (A)', icon: ArrowRightIcon },
+    { tool: 'line', label: 'Line (L)', icon: MinusIcon },
+    { tool: 'text', label: 'Text (T)', icon: TypeIcon },
+    { tool: 'eraser', label: 'Eraser (E)', icon: EraserIcon },
+  ];
 
 /** Floating pen/shape/size toolbar rendered above a whiteboard card in draw mode. */
 export function PenBar({
@@ -201,6 +202,7 @@ export function PenBar({
     >
       {tools.map(({ tool, label, icon: Icon }) => (
         <button
+          tabIndex={0}
           key={tool}
           type="button"
           className="idea-sketch__btn"
@@ -217,6 +219,7 @@ export function PenBar({
           <span className="idea-sketch__sep" aria-hidden />
           {palette.map((option) => (
             <button
+              tabIndex={0}
               key={option.color}
               type="button"
               className="idea-sketch__swatch"
@@ -237,6 +240,7 @@ export function PenBar({
           <span className="idea-sketch__sep" aria-hidden />
           {SIZE_LABELS.map((label, index) => (
             <button
+              tabIndex={0}
               key={label}
               type="button"
               className="idea-sketch__btn idea-sketch__size"
@@ -256,6 +260,7 @@ export function PenBar({
       <span className="idea-sketch__sep" aria-hidden />
       {onToggleNotesOverview ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__btn idea-sketch__btn--notes"
           aria-label="All node notes"
@@ -264,13 +269,14 @@ export function PenBar({
           data-testid="sketch-notes-overview-btn"
           onClick={onToggleNotesOverview}
         >
-          <MessageSquare size={12} aria-hidden />
+          <MessageSquareIcon size={12} aria-hidden />
           {annotatedNodeCount > 0 ? (
             <span className="idea-sketch__bar-badge">{annotatedNodeCount}</span>
           ) : null}
         </button>
       ) : null}
       <button
+        tabIndex={!canUndo ? -1 : 0}
         type="button"
         className="idea-sketch__btn"
         aria-label="Undo my last stroke (Backspace)"
@@ -278,9 +284,10 @@ export function PenBar({
         disabled={!canUndo}
         onClick={onUndo}
       >
-        <Undo2 size={12} aria-hidden />
+        <Undo2Icon size={12} aria-hidden />
       </button>
       <button
+        tabIndex={!strokeCount ? -1 : 0}
         type="button"
         className="idea-sketch__btn"
         data-confirm={confirmingClear || undefined}
@@ -289,10 +296,11 @@ export function PenBar({
         disabled={!strokeCount}
         onClick={onClear}
       >
-        {confirmingClear ? 'Clear?' : <Trash2 size={12} aria-hidden />}
+        {confirmingClear ? 'Clear?' : <Trash2Icon size={12} aria-hidden />}
       </button>
       {onToggleCompactBar ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__btn"
           aria-label="Toggle compact tools"
@@ -301,17 +309,18 @@ export function PenBar({
           data-testid="sketch-compact-bar-toggle"
           onClick={onToggleCompactBar}
         >
-          <Minimize2 size={11} aria-hidden />
+          <Minimize2Icon size={11} aria-hidden />
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__btn idea-sketch__done"
         aria-label="Done drawing (Esc)"
         title="Done (Esc)"
         onClick={onDone}
       >
-        <Check size={12} aria-hidden />
+        <CheckIcon size={12} aria-hidden />
         Done
       </button>
     </div>
@@ -357,7 +366,7 @@ export function sketchActions({
     {
       id: 'draw',
       label: editing ? 'Done drawing' : 'Draw',
-      icon: editing ? Check : PenLine,
+      icon: editing ? CheckIcon : PenLineIcon,
       group: 'edit',
       primary: true,
       active: editing,
@@ -368,7 +377,7 @@ export function sketchActions({
     {
       id: 'undo-stroke',
       label: 'Undo my last stroke',
-      icon: Undo2,
+      icon: Undo2Icon,
       group: 'edit',
       primary: true,
       shortcut: editing ? '⌫' : undefined,
@@ -382,7 +391,7 @@ export function sketchActions({
           {
             id: 'clear-mine',
             label: 'Clear my strokes',
-            icon: Eraser,
+            icon: EraserIcon,
             group: 'edit' as const,
             disabled: myLastStrokeIndex(note.id, note.strokes) < 0,
             run: () => {
@@ -399,7 +408,7 @@ export function sketchActions({
     {
       id: 'copy-image-card',
       label: 'Copy as image card',
-      icon: ImagePlus,
+      icon: ImagePlusIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit || (empty && !under),
@@ -408,7 +417,7 @@ export function sketchActions({
     {
       id: 'grid',
       label: grid ? 'Hide dot grid' : 'Show dot grid',
-      icon: Grid3x3,
+      icon: Grid3x3Icon,
       group: 'edit',
       active: grid,
       disabled: !board.canEdit,
@@ -422,7 +431,7 @@ export function sketchActions({
       label: armed
         ? `Confirm: clear ${count} ${count === 1 ? 'stroke' : 'strokes'}`
         : 'Clear sketch',
-      icon: Trash2,
+      icon: Trash2Icon,
       group: 'edit',
       danger: true,
       disabled: !board.canEdit || empty,
@@ -439,7 +448,7 @@ export function sketchActions({
     {
       id: 'download-png',
       label: 'Download PNG',
-      icon: ImageDown,
+      icon: ImageDownIcon,
       group: 'share',
       disabled: empty && !under,
       run: () => void downloadSketch(note, env, 'png'),
@@ -447,7 +456,7 @@ export function sketchActions({
     {
       id: 'download-svg',
       label: 'Download SVG',
-      icon: FileCode2,
+      icon: FileCode2Icon,
       group: 'share',
       disabled: empty && !under,
       run: () => void downloadSketch(note, env, 'svg'),
@@ -455,7 +464,7 @@ export function sketchActions({
     {
       id: 'copy-mermaid',
       label: 'Copy Mermaid Flowchart',
-      icon: FileCode2,
+      icon: FileCode2Icon,
       group: 'share',
       disabled: !sysElementsCount,
       run: () => {
@@ -473,7 +482,7 @@ export function sketchActions({
     {
       id: 'copy-rfc-markdown',
       label: 'Copy Staff+ RFC Markdown',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       disabled: !sysElementsCount,
       run: () => {
@@ -497,7 +506,7 @@ export function sketchActions({
     {
       id: 'timebox',
       label: 'Timebox sketching 5 min',
-      icon: Timer,
+      icon: TimerIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -508,7 +517,7 @@ export function sketchActions({
     {
       id: 'agenda',
       label: 'Walk through it (agenda)',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -521,7 +530,7 @@ export function sketchActions({
     {
       id: 'retro',
       label: 'Share to retro',
-      icon: StickyNote,
+      icon: StickyNoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -552,7 +561,7 @@ export function sketchActions({
       {
         id: 'detach-image',
         label: 'Detach from the image',
-        icon: Unlink,
+        icon: UnlinkIcon,
         group: 'edit',
         disabled: !board.canEdit,
         run: () => {
@@ -594,6 +603,7 @@ export function SketchSettings({ note, board }: IdeaNodeBodyProps) {
       <SettingsRow label="Pen colour" hint="Starts the pen here; Mine keeps each person's own">
         <div className="idea-settings__swatches" role="group" aria-label="Default pen colour">
           <button
+            tabIndex={disabled ? -1 : 0}
             type="button"
             className="idea-settings__swatch idea-settings__swatch--auto"
             aria-pressed={penColor === null}
@@ -606,6 +616,7 @@ export function SketchSettings({ note, board }: IdeaNodeBodyProps) {
           </button>
           {SKETCH_PEN_COLORS.map((option) => (
             <button
+              tabIndex={disabled ? -1 : 0}
               key={option.color}
               type="button"
               className="idea-settings__swatch"

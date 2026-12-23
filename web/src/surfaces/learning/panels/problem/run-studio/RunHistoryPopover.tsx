@@ -1,4 +1,4 @@
-import { Check, History, Trash2, TriangleAlert, X } from 'lucide-react';
+import { CheckIcon, HistoryIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { historyVerdictLabel, type RunHistoryEntry } from '@/store/persistence/runHistory';
@@ -7,10 +7,10 @@ import { ToolbarPopover } from '@/components/shared/ToolbarPopover';
 import { countLabel } from '@/lib/utils/plural';
 
 function statusIcon(status: RunHistoryEntry['status']) {
-  if (status === 'passed') return <Check aria-hidden />;
-  if (status === 'failed') return <X aria-hidden />;
-  if (status === 'error') return <TriangleAlert aria-hidden />;
-  return <History aria-hidden />;
+  if (status === 'passed') return <CheckIcon aria-hidden />;
+  if (status === 'failed') return <XIcon aria-hidden />;
+  if (status === 'error') return <TriangleAlertIcon aria-hidden />;
+  return <HistoryIcon aria-hidden />;
 }
 
 /**
@@ -37,7 +37,7 @@ export function RunHistoryPopover({
 
   return (
     <ToolbarPopover
-      icon={<History aria-hidden />}
+      icon={<HistoryIcon aria-hidden />}
       label="Run history"
       shortLabel="History"
       title="Run history · last runs and timings"
@@ -75,12 +75,13 @@ export function RunHistoryPopover({
               </svg>
               <Tooltip label="Clear run history" side="bottom">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="tal-run__hist-clear"
                   aria-label="Clear run history"
                   onClick={onClear}
                 >
-                  <Trash2 aria-hidden />
+                  <Trash2Icon aria-hidden />
                 </button>
               </Tooltip>
             </>

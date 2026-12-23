@@ -1,16 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Sparkles,
-  Check,
-  LayoutGrid,
-  Eye,
-  Minimize2,
-  Monitor,
-  Presentation,
-  Save,
-  Trash2,
-  Bookmark,
+  SparklesIcon,
+  CheckIcon,
+  LayoutGridIcon,
+  EyeIcon,
+  Minimize2Icon,
+  MonitorIcon,
+  PresentationIcon,
+  SaveIcon,
+  Trash2Icon,
+  BookmarkIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -33,11 +33,11 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 const APPLIED_FEEDBACK_MS = 1800;
 
 const PRESET_ICONS: Record<LayoutPreset, React.ReactNode> = {
-  Full: <LayoutGrid className="h-4 w-4" />,
-  TraceFocus: <Eye className="h-4 w-4" />,
-  Minimal: <Minimize2 className="h-4 w-4" />,
-  Theater: <Monitor className="h-4 w-4" />,
-  Demo: <Presentation className="h-4 w-4" />,
+  Full: <LayoutGridIcon className="h-4 w-4" />,
+  TraceFocus: <EyeIcon className="h-4 w-4" />,
+  Minimal: <Minimize2Icon className="h-4 w-4" />,
+  Theater: <MonitorIcon className="h-4 w-4" />,
+  Demo: <PresentationIcon className="h-4 w-4" />,
 };
 
 export function PresetPopover({
@@ -113,6 +113,7 @@ export function PresetPopover({
     <div className="project-preset relative">
       <Tooltip label="Layout presets">
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -124,7 +125,7 @@ export function PresetPopover({
             triggerClassName,
           )}
         >
-          <Sparkles className={dense ? 'h-3 w-3 shrink-0' : 'h-3 w-3'} />
+          <SparklesIcon className={dense ? 'h-3 w-3 shrink-0' : 'h-3 w-3'} />
           {dense && <span className="min-w-0 flex-1 truncate">Layout preset</span>}
         </button>
       </Tooltip>
@@ -148,6 +149,7 @@ export function PresetPopover({
                 const p = LAYOUT_PRESET_META[id];
                 return (
                   <button
+                    tabIndex={0}
                     key={id}
                     type="button"
                     onClick={() => apply(id)}
@@ -188,24 +190,26 @@ export function PresetPopover({
                         className="project-preset__custom flex items-center gap-1 rounded-md border border-edge p-1"
                       >
                         <button
+                          tabIndex={!onApplyCustom ? -1 : 0}
                           type="button"
                           onClick={() => applyCustom(preset)}
                           disabled={!onApplyCustom}
                           className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-panel2 disabled:opacity-50"
                         >
-                          <Bookmark className="h-3.5 w-3.5 shrink-0 text-accent" />
+                          <BookmarkIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
                           <span className={cn('truncate text-ink', chromeText.sm)}>
                             {preset.name}
                           </span>
                         </button>
                         <Tooltip label="Delete saved layout">
                           <button
+                            tabIndex={0}
                             type="button"
                             onClick={() => removeCustom(preset.id)}
                             className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink3 hover:bg-badbg hover:text-bad"
                             aria-label={`Delete ${preset.name}`}
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2Icon className="h-3 w-3" />
                           </button>
                         </Tooltip>
                       </div>
@@ -236,6 +240,7 @@ export function PresetPopover({
                         )}
                       />
                       <button
+                        tabIndex={0}
                         type="button"
                         disabled={!customName.trim()}
                         onClick={handleConfirmSave}
@@ -247,6 +252,7 @@ export function PresetPopover({
                         Save
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setSavingCustom(false)}
                         className={cn(
@@ -259,6 +265,7 @@ export function PresetPopover({
                     </div>
                   ) : (
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={saveCurrent}
                       className={cn(
@@ -267,7 +274,7 @@ export function PresetPopover({
                       )}
                     >
                       <ProLockGlyph locked={saveLocked}>
-                        <Save className="h-3.5 w-3.5" />
+                        <SaveIcon className="h-3.5 w-3.5" />
                       </ProLockGlyph>
                       Save current as…
                     </button>
@@ -285,7 +292,7 @@ export function PresetPopover({
                   chromeText.sm,
                 )}
               >
-                <Check className="h-3.5 w-3.5" />
+                <CheckIcon className="h-3.5 w-3.5" />
                 Applied {applied}
               </div>
             )}

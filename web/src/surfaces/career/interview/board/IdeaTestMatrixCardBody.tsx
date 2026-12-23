@@ -7,7 +7,16 @@
  * a write that would pass the document's value limit is refused with a notice.
  */
 import { memo, useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, Circle, Copy, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  CheckIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CopyIcon,
+  PencilIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
   AlgoButton,
@@ -288,7 +297,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
   if (far) {
     return (
       <AlgoFar
-        icon={ShieldCheck}
+        icon={ShieldCheckIcon}
         title={`${stats.percent}% covered`}
         detail={`${stats.passed} of ${stats.total} cases`}
       />
@@ -387,7 +396,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
         </span>
         <span className="idea-algo__row">
           <AlgoButton
-            icon={copied ? Check : Copy}
+            icon={copied ? CheckIcon : CopyIcon}
             disabled={!tests.length}
             onClick={() => copy(testSuiteText(tests))}
           >
@@ -395,7 +404,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
           </AlgoButton>
           {canEdit ? (
             <AlgoButton
-              icon={Pencil}
+              icon={PencilIcon}
               label={edit ? 'Done editing cases' : 'Edit cases'}
               pressed={edit}
               onClick={toggleEdit}
@@ -418,7 +427,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
         <AlgoEmpty
           action={
             canEdit && !draft ? (
-              <AlgoButton icon={Plus} onClick={() => setDraft(EMPTY_DRAFT)}>
+              <AlgoButton icon={PlusIcon} onClick={() => setDraft(EMPTY_DRAFT)}>
                 Add edge case
               </AlgoButton>
             ) : null
@@ -444,7 +453,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                   onChange={(category) => update(test.id, { category })}
                 />
                 <AlgoButton
-                  icon={Trash2}
+                  icon={Trash2Icon}
                   tone="bad"
                   label={`Delete case ${index + 1}`}
                   onClick={() =>
@@ -478,6 +487,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                 data-checked={test.checked || undefined}
               >
                 <button
+                  tabIndex={!canEdit ? -1 : 0}
                   type="button"
                   role="checkbox"
                   aria-checked={test.checked}
@@ -487,9 +497,9 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                   onClick={() => tick(test)}
                 >
                   {test.checked ? (
-                    <CheckCircle2 size={14} aria-hidden />
+                    <CheckCircle2Icon size={14} aria-hidden />
                   ) : (
-                    <Circle size={14} aria-hidden />
+                    <CircleIcon size={14} aria-hidden />
                   )}
                 </button>
                 <div className="idea-tests__text">
@@ -579,7 +589,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
             </div>
           </form>
         ) : tests.length ? (
-          <AlgoButton icon={Plus} onClick={() => setDraft(EMPTY_DRAFT)}>
+          <AlgoButton icon={PlusIcon} onClick={() => setDraft(EMPTY_DRAFT)}>
             Add edge case
           </AlgoButton>
         ) : null
@@ -601,6 +611,7 @@ function IdeaTestMatrixSettings(props: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Untick all" hint="Start a fresh pass over the same cases">
         <button
+          tabIndex={0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled || stats.passed === 0}
@@ -618,6 +629,7 @@ function IdeaTestMatrixSettings(props: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Starter checklist" hint="Replace the cases with the edge-case presets">
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled}
@@ -641,7 +653,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
     {
       id: 'edit-cases',
       label: edit ? 'Done editing cases' : 'Edit cases',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -652,7 +664,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
     {
       id: 'add-case',
       label: 'Add edge case',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'edit',
       primary: true,
       // The new case's form lives in the full body, not the zoomed-out summary.
@@ -662,7 +674,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
     {
       id: 'copy-suite',
       label: 'Copy test suite',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       primary: true,
       disabled: !tests.length,
@@ -678,7 +690,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
 export const TEST_MATRIX_NODE: IdeaNodeKindModule = {
   kind: 'test-matrix',
   label: 'Test matrix',
-  icon: ShieldCheck,
+  icon: ShieldCheckIcon,
   size: { width: 440, height: 350 },
   minSize: { width: 340, height: 260 },
   Body: IdeaTestMatrixCardBody,

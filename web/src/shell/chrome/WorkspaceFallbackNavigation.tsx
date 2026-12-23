@@ -1,13 +1,14 @@
 import { useNavRegistry } from '@/shell/navRegistryContext';
-import { Moon, Sun } from 'lucide-react';
+import { MoonIcon, SunIcon } from 'lucide-react';
 import { useWorkspaceAppearance } from '@/store/workspace';
 
 export function WorkspaceThemeAction() {
   const { theme, setTheme } = useWorkspaceAppearance();
   const dark = theme === 'dark';
-  const Icon = dark ? Sun : Moon;
+  const Icon = dark ? SunIcon : MoonIcon;
   return (
     <button
+      tabIndex={0}
       type="button"
       className="app-header-drawer__utility"
       onClick={() => setTheme(dark ? 'light' : 'dark')}
@@ -68,7 +69,7 @@ export function WorkspaceFallbackNavigation({ onNavigate }: { onNavigate?: () =>
               {content}
             </a>
           ) : (
-            <button key={item.id} type="button" {...props} onClick={onSelect}>
+            <button key={item.id} type="button" tabIndex={0} {...props} onClick={onSelect}>
               {content}
             </button>
           );

@@ -14,7 +14,16 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
 import { countLabel } from '@/lib/utils/plural';
-import { Bookmark, CircleHelp, Lock, LogIn, Search, Shuffle, Sparkles, X } from 'lucide-react';
+import {
+  BookmarkIcon,
+  CircleHelpIcon,
+  LockIcon,
+  LogInIcon,
+  SearchIcon,
+  ShuffleIcon,
+  SparklesIcon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
@@ -270,9 +279,9 @@ const GridCard = memo(function GridCard({
         <GridRing progress={data.progress} status={status} locked={locked} lockKind={lockKind}>
           {locked ? (
             lockKind === 'sign-in' ? (
-              <LogIn size={9} />
+              <LogInIcon size={9} />
             ) : (
-              <Lock size={9} />
+              <LockIcon size={9} />
             )
           ) : LanguageLogo ? (
             <LanguageLogo className="h-2.5 w-2.5" />
@@ -285,7 +294,7 @@ const GridCard = memo(function GridCard({
         ) : null}
         {data.beacon ? (
           <span className="grid-card__beacon-tag">
-            <Sparkles size={9} /> Up next
+            <SparklesIcon size={9} /> Up next
           </span>
         ) : (
           <span className="grid-card__status" data-status={status}>
@@ -905,7 +914,7 @@ export function CourseGridBoard({
           {chrome ? <div className="course-board__chrome">{chrome}</div> : null}
           <div className="course-board__deck" role="search">
             <div className="course-board__search">
-              <Search size={14} aria-hidden="true" />
+              <SearchIcon size={14} aria-hidden="true" />
               <input
                 ref={searchRef}
                 type="search"
@@ -917,11 +926,12 @@ export function CourseGridBoard({
               {query ? (
                 <Tooltip label="Clear search">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear board search"
                   >
-                    <X size={13} />
+                    <XIcon size={13} />
                   </button>
                 </Tooltip>
               ) : (
@@ -969,6 +979,7 @@ export function CourseGridBoard({
             ) : null}
             <Tooltip label={facets.saved ? 'Show all problems' : 'Only saved problems'}>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'course-board__action course-board__action--saved',
@@ -980,7 +991,7 @@ export function CourseGridBoard({
                 }
                 onClick={() => setFacets((current) => ({ ...current, saved: !current.saved }))}
               >
-                <Bookmark size={13} />
+                <BookmarkIcon size={13} />
                 Saved{facetCounts.saved > 0 ? ` (${facetCounts.saved})` : ''}
               </button>
             </Tooltip>
@@ -1031,37 +1042,40 @@ export function CourseGridBoard({
               </span>
               <Tooltip label="Pick a random card (R)">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="course-board__action"
                   onClick={pickRandom}
                   disabled={shufflePool.length === 0}
                   aria-label="Pick a random card (R)"
                 >
-                  <Shuffle size={13} />
+                  <ShuffleIcon size={13} />
                   Random
                 </button>
               </Tooltip>
               <Tooltip label="Jump to Up next (N)">
                 <button
+                  tabIndex={!graph.beaconNodeId ? -1 : 0}
                   type="button"
                   className="course-board__action course-board__action--next"
                   onClick={jumpToBeacon}
                   disabled={!graph.beaconNodeId}
                   aria-label="Jump to Up next (N)"
                 >
-                  <Sparkles size={13} />
+                  <SparklesIcon size={13} />
                   Next
                 </button>
               </Tooltip>
               <Tooltip label="Keyboard shortcuts (?)">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="course-board__icon-action"
                   onClick={() => setShowShortcuts((visible) => !visible)}
                   aria-expanded={showShortcuts}
                   aria-label="Show board keyboard shortcuts (?)"
                 >
-                  <CircleHelp size={15} />
+                  <CircleHelpIcon size={15} />
                 </button>
               </Tooltip>
             </div>
@@ -1072,6 +1086,7 @@ export function CourseGridBoard({
           <div className="course-board__chips" role="group" aria-label="Active filters">
             {activeChips.map((chip) => (
               <button
+                tabIndex={0}
                 key={chip.key}
                 type="button"
                 className="course-board__chip"
@@ -1079,10 +1094,11 @@ export function CourseGridBoard({
                 aria-label={`Clear ${chip.label}`}
               >
                 {chip.label}
-                <X size={11} aria-hidden="true" />
+                <XIcon size={11} aria-hidden="true" />
               </button>
             ))}
             <button
+              tabIndex={0}
               type="button"
               className="course-board__chip course-board__chip--all"
               onClick={clearExplorer}
@@ -1113,7 +1129,7 @@ export function CourseGridBoard({
             <span>
               <kbd>Esc</kbd> Clear / back
             </span>
-            <button type="button" onClick={() => setShowShortcuts(false)}>
+            <button tabIndex={0} type="button" onClick={() => setShowShortcuts(false)}>
               Close
             </button>
           </div>
@@ -1127,7 +1143,7 @@ export function CourseGridBoard({
             {/* An empty board has nothing to clear — offering the button there
                 promises a fix that would not change anything. */}
             {boardFiltered ? (
-              <button type="button" onClick={clearExplorer}>
+              <button tabIndex={0} type="button" onClick={clearExplorer}>
                 Clear filters
               </button>
             ) : null}

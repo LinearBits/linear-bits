@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AlertTriangle, CloudOff, X } from 'lucide-react';
+import { AlertTriangleIcon, CloudOffIcon, XIcon } from 'lucide-react';
 import { getLastStorageWriteFailure, onStorageWriteFailure } from '@/store/persistence/storage';
 import {
   allSyncs,
@@ -21,7 +21,7 @@ function MaintenanceNotice() {
       role="status"
       className="flex shrink-0 items-center justify-center gap-2 border-b border-warn bg-warnbg px-4 py-1 text-center text-sm text-warn"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <AlertTriangleIcon className="h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>
   );
@@ -50,15 +50,16 @@ function StorageWriteFailureNotice() {
       role="status"
       className="flex shrink-0 items-center justify-center gap-2 border-b border-warn bg-warnbg px-4 py-1 text-center text-sm text-warn"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <AlertTriangleIcon className="h-4 w-4 shrink-0" />
       <span>{message}</span>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss storage warning"
         className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-current opacity-65 transition hover:bg-warn hover:text-warn-foreground hover:opacity-100"
       >
-        <X className="h-3.5 w-3.5" />
+        <XIcon className="h-3.5 w-3.5" />
       </button>
     </div>
   );
@@ -117,9 +118,10 @@ function SyncFailureNotice() {
       role="status"
       className="flex shrink-0 items-center justify-center gap-2 border-b border-warn bg-warnbg px-4 py-1 text-center text-sm text-warn"
     >
-      <CloudOff className="h-4 w-4 shrink-0" />
+      <CloudOffIcon className="h-4 w-4 shrink-0" />
       <span>{message}</span>
       <button
+        tabIndex={0}
         type="button"
         onClick={retry}
         className="shrink-0 rounded-full border border-warn px-2 py-0.5 text-xs font-semibold transition hover:bg-warn hover:text-warn-foreground"

@@ -1,20 +1,20 @@
 import {
-  BookOpenText,
-  Building2,
-  ClipboardList,
-  Crown,
-  Film,
-  FlaskConical,
-  Footprints,
-  Gift,
-  HelpCircle,
-  Info,
-  MessageSquarePlus,
-  Newspaper,
-  Signpost,
-  Sparkles,
-  Tags,
-  User,
+  BookOpenTextIcon,
+  Building2Icon,
+  ClipboardListIcon,
+  CrownIcon,
+  FilmIcon,
+  FlaskConicalIcon,
+  FootprintsIcon,
+  GiftIcon,
+  HelpCircleIcon,
+  InfoIcon,
+  MessageSquarePlusIcon,
+  NewspaperIcon,
+  SignpostIcon,
+  SparklesIcon,
+  TagsIcon,
+  UserIcon,
 } from 'lucide-react';
 import { getCompanyUrl } from '@/lib/appUrls';
 import { requestReferralFocus } from '@/lib/navigation/referralFocus';
@@ -69,7 +69,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     knowledgeItems.push({
       id: 'tech',
       label: 'Full-Stack Hub',
-      icon: BookOpenText,
+      icon: BookOpenTextIcon,
       active: navActive('tech', route === 'tech'),
       onSelect: navSelect('tech', () => enterTech()),
     });
@@ -78,7 +78,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     knowledgeItems.push({
       id: 'experiments',
       label: 'Experiments Lab',
-      icon: FlaskConical,
+      icon: FlaskConicalIcon,
       active: navActive('experiments', route === 'experiments'),
       onSelect: navSelect('experiments', () => enterExperiments()),
     });
@@ -88,7 +88,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     knowledgeItems.push({
       id: 'animation-hub',
       label: 'Animation Hub',
-      icon: Film,
+      icon: FilmIcon,
       active: navActive('animation-hub', route === 'animation-hub'),
       onSelect: navSelect('animation-hub', enterAnimationHub),
     });
@@ -98,7 +98,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     knowledgeItems.push({
       id: 'articles',
       label: 'Articles',
-      icon: Newspaper,
+      icon: NewspaperIcon,
       active: navActive('articles', route === 'articles'),
       onSelect: navSelect('articles', enterArticles),
     });
@@ -110,7 +110,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     {
       id: 'profile',
       label: 'Profile',
-      icon: User,
+      icon: UserIcon,
       active: navActive('profile', route === 'profile'),
       onSelect: navSelect('profile', enterProfile),
     },
@@ -122,7 +122,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       id: 'invite-friends',
       label: 'Invite friends',
       description: 'Share your link — you both get free Pro time',
-      icon: Gift,
+      icon: GiftIcon,
       active: false,
       onSelect: navSelect('profile', () => {
         requestReferralFocus();
@@ -134,7 +134,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     accountItems.push({
       id: 'pro',
       label: 'Pro features',
-      icon: Crown,
+      icon: CrownIcon,
       active: navActive('pro', route === 'pro'),
       onSelect: navSelect('pro', enterPro),
     });
@@ -143,7 +143,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     accountItems.push({
       id: 'pricing',
       label: upgradeable ? `Upgrade to ${upgradePlanName}` : 'Pricing',
-      icon: upgradeable ? Sparkles : Tags,
+      icon: upgradeable ? SparklesIcon : TagsIcon,
       active: navActive('pricing', route === 'pricing'),
       onSelect: navSelect('pricing', enterPricing),
     });
@@ -164,7 +164,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       // named by the same predicate. Labelled "Send feedback" for an operator,
       // it would open a triage form nobody asked for.
       label: feedbackOperator ? 'Report a task' : 'Send feedback',
-      icon: feedbackOperator ? ClipboardList : MessageSquarePlus,
+      icon: feedbackOperator ? ClipboardListIcon : MessageSquarePlusIcon,
       active: false,
       onSelect: () => {
         void import('@linearbits/shared/feedback').then(({ openFeedbackDialog }) => {
@@ -182,7 +182,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     supportItems.push({
       id: 'replay-walkthrough',
       label: 'Replay walkthrough',
-      icon: Footprints,
+      icon: FootprintsIcon,
       active: false,
       onSelect: () => {
         requestLearnTourReplay();
@@ -196,7 +196,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     supportItems.push({
       id: 'page-tour',
       label: 'Tour this page',
-      icon: Signpost,
+      icon: SignpostIcon,
       active: false,
       onSelect: requestPageTour,
     });
@@ -206,21 +206,21 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     {
       id: 'shortcuts',
       label: 'Keyboard shortcuts',
-      icon: HelpCircle,
+      icon: HelpCircleIcon,
       active: false,
       onSelect: openShortcutsHelp,
     },
     {
       id: 'about',
       label: 'About',
-      icon: Info,
+      icon: InfoIcon,
       active: navActive('about', route === 'about'),
       onSelect: navSelect('about', enterAbout),
     },
     {
       id: 'company',
       label: 'Company',
-      icon: Building2,
+      icon: Building2Icon,
       active: false,
       onSelect: () => window.location.assign(companyUrl),
       href: companyUrl,

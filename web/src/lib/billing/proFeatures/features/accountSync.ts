@@ -1,10 +1,10 @@
-import { Cloud } from 'lucide-react';
+import { CloudIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const accountSync = defineProFeature({
   id: 'account-sync',
   group: 'progress',
-  icon: Cloud,
+  icon: CloudIcon,
   title: 'Account sync',
   tagline: 'Your learning saves to your account and is there on every device.',
   entitlement: { kind: 'flag', key: 'personalization' },

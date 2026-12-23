@@ -4,7 +4,7 @@
  * Notes panel reads (tag + beat + active question), so nothing forks.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, Link2, NotebookPen } from 'lucide-react';
+import { CheckIcon, Link2Icon, NotebookPenIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -97,6 +97,7 @@ export function QuickNotePopover() {
     <div className="relative shrink-0">
       <Tooltip label="Quick note — saved to private notes with a timestamp">
         <button
+          tabIndex={0}
           type="button"
           aria-label="Quick note — saved to private notes with a timestamp"
           aria-haspopup="dialog"
@@ -112,7 +113,7 @@ export function QuickNotePopover() {
             savedFlash && 'border-good/50 text-good',
           )}
         >
-          <NotebookPen className="h-3.5 w-3.5" />
+          <NotebookPenIcon className="h-3.5 w-3.5" />
         </button>
       </Tooltip>
       <ConsolePopover
@@ -136,7 +137,7 @@ export function QuickNotePopover() {
                 chromeText['2xs'],
               )}
             >
-              <Link2 className="h-2.5 w-2.5 shrink-0" />
+              <Link2Icon className="h-2.5 w-2.5 shrink-0" />
               <span className="min-w-0 truncate">Links to: {linkTarget.text}</span>
             </span>
           ) : (
@@ -169,6 +170,7 @@ export function QuickNotePopover() {
           <div className="flex items-center gap-1">
             {NOTE_TAGS.map((t) => (
               <button
+                tabIndex={0}
                 key={t.value}
                 type="button"
                 aria-pressed={tag === t.value}
@@ -188,6 +190,7 @@ export function QuickNotePopover() {
             ))}
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={save}
             disabled={!text.trim() || savedFlash}
@@ -202,7 +205,7 @@ export function QuickNotePopover() {
           >
             {savedFlash ? (
               <>
-                <Check className="h-3.5 w-3.5" /> Saved to private notes
+                <CheckIcon className="h-3.5 w-3.5" /> Saved to private notes
               </>
             ) : (
               'Save to private notes'

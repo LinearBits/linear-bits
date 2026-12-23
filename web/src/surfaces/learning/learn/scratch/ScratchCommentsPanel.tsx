@@ -115,7 +115,12 @@ export function ScratchCommentsPanel({
               <p className="scratch-page__comment-body">{comment.body}</p>
               <p className="scratch-page__comment-meta">
                 {open ? (
-                  <button type="button" className="scratch-page__comment-where" onClick={open}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="scratch-page__comment-where"
+                    onClick={open}
+                  >
                     {where}
                   </button>
                 ) : comment.entityType === 'article' ? (

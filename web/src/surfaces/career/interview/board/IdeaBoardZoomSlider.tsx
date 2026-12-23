@@ -3,7 +3,7 @@
  * − / slider / + / fit controls. The slider uses a log scale.
  */
 import type { ReactNode } from 'react';
-import { Maximize, Minus, Plus } from 'lucide-react';
+import { MaximizeIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { shortcutFor } from './IdeaBoardInfoPopover';
 import './idea-board-chrome.css';
 
@@ -67,6 +67,7 @@ export function IdeaBoardZoomSlider({
     >
       {!compact ? (
         <button
+          tabIndex={atMin ? -1 : 0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label="Zoom out"
@@ -74,7 +75,7 @@ export function IdeaBoardZoomSlider({
           disabled={atMin}
           onClick={() => (onStep ? onStep(-1) : onZoom(clamp(zoom / ZOOM_STEP)))}
         >
-          <Minus size={14} aria-hidden />
+          <MinusIcon size={14} aria-hidden />
         </button>
       ) : null}
       {showRange && !compact ? (
@@ -92,6 +93,7 @@ export function IdeaBoardZoomSlider({
       ) : null}
       {!compact ? (
         <button
+          tabIndex={atMax ? -1 : 0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label="Zoom in"
@@ -99,10 +101,11 @@ export function IdeaBoardZoomSlider({
           disabled={atMax}
           onClick={() => (onStep ? onStep(1) : onZoom(clamp(zoom * ZOOM_STEP)))}
         >
-          <Plus size={14} aria-hidden />
+          <PlusIcon size={14} aria-hidden />
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="idea-chrome-zoom__readout"
         aria-label={`Zoom ${percent}. Reset to 100%`}
@@ -113,13 +116,14 @@ export function IdeaBoardZoomSlider({
       </button>
       {!compact ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label="Fit board to screen"
           title={`Fit board (${shortcutFor('Fit board')})`}
           onClick={onFit}
         >
-          <Maximize size={14} aria-hidden />
+          <MaximizeIcon size={14} aria-hidden />
         </button>
       ) : null}
       {children}

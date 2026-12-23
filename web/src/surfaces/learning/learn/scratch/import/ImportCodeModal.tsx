@@ -9,7 +9,16 @@ import {
   type ChangeEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Sparkles, X, Code2, Play, Upload, Trash2, Search, Plus } from 'lucide-react';
+import {
+  SparklesIcon,
+  XIcon,
+  Code2Icon,
+  PlayIcon,
+  UploadIcon,
+  Trash2Icon,
+  SearchIcon,
+  PlusIcon,
+} from 'lucide-react';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { countLabel } from '@/lib/utils/plural';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
@@ -325,7 +334,7 @@ export function ImportCodeModal({
         <header className="scratch-import-header">
           <div className="scratch-import-title-group">
             <div className="scratch-import-icon-wrap">
-              <Sparkles className="h-5 w-5" />
+              <SparklesIcon className="h-5 w-5" />
             </div>
             <div>
               <h2 id="scratch-import-heading" className="scratch-import-heading">
@@ -338,12 +347,13 @@ export function ImportCodeModal({
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
             className="rounded-lg p-1.5 text-ink3 hover:bg-edge hover:text-ink transition-colors"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </header>
 
@@ -354,12 +364,13 @@ export function ImportCodeModal({
           </span>
           {SAMPLE_IMPORT_SNIPPETS.map((snippet) => (
             <button
+              tabIndex={0}
               key={snippet.id}
               type="button"
               onClick={() => handleLoadSample(snippet.id)}
               className="scratch-import-sample-btn"
             >
-              <Code2 className="h-3 w-3 text-accent" />
+              <Code2Icon className="h-3 w-3 text-accent" />
               <span>{snippet.label}</span>
             </button>
           ))}
@@ -414,19 +425,21 @@ export function ImportCodeModal({
                   onChange={handleFileInput}
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   title="Upload source file (.ts, .js, .py, .go)"
                   aria-label="Upload code file"
                   className="flex items-center gap-1 rounded px-2 py-0.5 text-2xs text-ink3 hover:bg-edge hover:text-ink transition-colors"
                 >
-                  <Upload className="h-3 w-3" />
+                  <UploadIcon className="h-3 w-3" />
                   <span className="hidden sm:inline">Upload</span>
                 </button>
 
                 {/* Clear Code */}
                 {code ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       setCode('');
@@ -436,7 +449,7 @@ export function ImportCodeModal({
                     aria-label="Clear code"
                     className="rounded p-1 text-ink3 hover:text-bad hover:bg-edge transition-colors"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2Icon className="h-3 w-3" />
                   </button>
                 ) : null}
               </div>
@@ -470,7 +483,7 @@ export function ImportCodeModal({
                   </span>
                   {currentProblem ? (
                     <span className="scratch-detect-badge bg-accent/15 border border-accent/30 text-accent">
-                      <Sparkles className="h-2.5 w-2.5" />
+                      <SparklesIcon className="h-2.5 w-2.5" />
                       <span>{currentProblem.confidence}% match</span>
                     </span>
                   ) : (
@@ -480,11 +493,12 @@ export function ImportCodeModal({
 
                 {/* Search / Change problem button */}
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setIsSearchingProblem((prev) => !prev)}
                   className="flex items-center gap-1 text-2xs font-medium text-accent hover:underline"
                 >
-                  <Search className="h-2.5 w-2.5" />
+                  <SearchIcon className="h-2.5 w-2.5" />
                   <span>{isSearchingProblem ? 'Done' : 'Change Problem'}</span>
                 </button>
               </div>
@@ -513,6 +527,7 @@ export function ImportCodeModal({
                       .slice(0, 8)
                       .map((stub) => (
                         <button
+                          tabIndex={0}
                           key={stub.id}
                           type="button"
                           onClick={() => {
@@ -596,11 +611,12 @@ export function ImportCodeModal({
                 </div>
 
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setAddingCustomCase((prev) => !prev)}
                   className="flex items-center gap-1 text-2xs font-medium text-accent hover:underline"
                 >
-                  <Plus className="h-2.5 w-2.5" />
+                  <PlusIcon className="h-2.5 w-2.5" />
                   <span>{addingCustomCase ? 'Cancel' : 'Add Case'}</span>
                 </button>
               </div>
@@ -626,6 +642,7 @@ export function ImportCodeModal({
                     className="w-full h-6 rounded border border-edge bg-bg px-2 text-2xs text-ink font-mono outline-none focus:border-accent"
                   />
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={handleAddCustomCase}
                     className="rounded bg-accent px-2 py-0.5 text-2xs font-semibold text-[var(--accent-contrast)] hover:brightness-110"
@@ -687,6 +704,7 @@ export function ImportCodeModal({
                 <span className="text-ink3">Destination:</span>
                 <div className="flex items-center gap-1">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => setDestination('new_tab')}
                     className={`rounded px-2 py-0.5 text-2xs font-medium transition-colors ${
@@ -699,6 +717,7 @@ export function ImportCodeModal({
                   </button>
                   {currentScratchTitle ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setDestination('current_tab')}
                       className={`rounded px-2 py-0.5 text-2xs font-medium transition-colors ${
@@ -729,6 +748,7 @@ export function ImportCodeModal({
 
           <div className="flex items-center gap-2.5 ml-auto">
             <button
+              tabIndex={0}
               type="button"
               onClick={onClose}
               className="rounded-md border border-edge px-3 py-1.5 text-xs font-medium text-ink2 hover:bg-edge hover:text-ink transition-colors"
@@ -737,6 +757,7 @@ export function ImportCodeModal({
             </button>
 
             <button
+              tabIndex={0}
               type="button"
               disabled={!code.trim()}
               onClick={handleConfirmImport}
@@ -746,7 +767,7 @@ export function ImportCodeModal({
                   : 'bg-accent/40 opacity-60 cursor-not-allowed'
               }`}
             >
-              <Play className="h-3.5 w-3.5 fill-current" />
+              <PlayIcon className="h-3.5 w-3.5 fill-current" />
               <span>Import to Scratch</span>
               <kbd className="hidden sm:inline rounded bg-black/20 px-1 py-0.2 text-3xs font-mono">
                 ⌘↵

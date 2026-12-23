@@ -10,17 +10,17 @@ import {
 } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  BookMarked,
-  Boxes,
-  FolderTree,
-  HelpCircle,
-  LibraryBig,
-  ListOrdered,
-  Loader2,
-  Network,
-  PenLine,
-  RefreshCw,
-  Sparkles,
+  BookMarkedIcon,
+  BoxesIcon,
+  FolderTreeIcon,
+  HelpCircleIcon,
+  LibraryBigIcon,
+  ListOrderedIcon,
+  Loader2Icon,
+  NetworkIcon,
+  PenLineIcon,
+  RefreshCwIcon,
+  SparklesIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { pullAdminContentCatalogSummary } from '@linearbits/shared/api/contentApi';
@@ -231,7 +231,7 @@ function AuthoringTips() {
         <code className="text-ink">sources: courseId</code> so it appears in Browse.
       </p>
       <p className="flex items-center gap-1">
-        <PenLine className="h-3 w-3" /> Cmd/Ctrl+S saves the open editor.
+        <PenLineIcon className="h-3 w-3" /> Cmd/Ctrl+S saves the open editor.
       </p>
     </div>
   );
@@ -375,12 +375,12 @@ export function ContentWorkbench() {
   return (
     <div className="admin-workbench-shell admin-content-page bg-bg" data-admin-layout="panels">
       <ModuleHeader
-        icon={FolderTree}
+        icon={FolderTreeIcon}
         title="Content Studio"
         accent="#34d399"
         meta={
           <span className={consoleChrome.badge} role={statsLoading ? 'status' : undefined}>
-            {statsLoading ? <Loader2 className="me-1 inline h-2.5 w-2.5 animate-spin" /> : null}
+            {statsLoading ? <Loader2Icon className="me-1 inline h-2.5 w-2.5 animate-spin" /> : null}
             {statsLabel}
           </span>
         }
@@ -396,6 +396,7 @@ export function ContentWorkbench() {
         actions={
           <>
             <button
+              tabIndex={0}
               ref={guideButtonRef}
               type="button"
               className={btnCls}
@@ -403,9 +404,10 @@ export function ContentWorkbench() {
               aria-expanded={guideOpen}
               onClick={() => setGuideOpen((open) => !open)}
             >
-              <HelpCircle className="h-3.5 w-3.5" /> Authoring guide
+              <HelpCircleIcon className="h-3.5 w-3.5" /> Authoring guide
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => {
@@ -414,7 +416,8 @@ export function ContentWorkbench() {
                 window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
               }}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} />{' '}
+              Refresh
             </button>
           </>
         }
@@ -453,7 +456,7 @@ export function ContentWorkbench() {
                     ],
                     note: 'Writes refresh every open Content Studio view through the catalog refresh event.',
                   }}
-                  icon={FolderTree}
+                  icon={FolderTreeIcon}
                   className="min-h-0 flex-1"
                   bodyClassName="overflow-hidden p-0"
                 >
@@ -472,7 +475,7 @@ export function ContentWorkbench() {
                   id="content-courses"
                   title="Courses"
                   info={COURSES_INFO}
-                  icon={LibraryBig}
+                  icon={LibraryBigIcon}
                   className="min-h-[24rem]"
                 >
                   {deferred(<CoursesPanel onEditCourse={() => selectPage('catalog')} />)}
@@ -498,7 +501,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A successful browse API response is authoritative; the bundled taxonomy is only a fallback when the API is down.',
                     }}
-                    icon={Network}
+                    icon={NetworkIcon}
                     className="min-h-[36rem]"
                   >
                     {deferred(<TaxonomyPanel />)}
@@ -515,7 +518,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A deleted card stays hidden after the enrichment seed runs again.',
                     }}
-                    icon={Sparkles}
+                    icon={SparklesIcon}
                     className="min-h-[36rem]"
                   >
                     {deferred(<PatternsPanel />)}
@@ -532,7 +535,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'Saved as the version-checked site-config field libraryPins, so saving needs Site Config edit. Families are curated in code.',
                     }}
-                    icon={ListOrdered}
+                    icon={ListOrderedIcon}
                     className="min-h-[24rem] lg:col-span-2"
                   >
                     {deferred(<LibraryOrderPanel />)}
@@ -549,7 +552,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A fresh database serves the bundled catalog; the first save copies it into the database, which is authoritative from then on.',
                     }}
-                    icon={Boxes}
+                    icon={BoxesIcon}
                     className="min-h-[36rem] lg:col-span-2"
                   >
                     {deferred(<TechSkillsPanel />)}
@@ -654,7 +657,7 @@ export function ContentWorkbench() {
                   id="content-plan-templates"
                   title="Plan templates"
                   info={PLANS_INFO}
-                  icon={BookMarked}
+                  icon={BookMarkedIcon}
                   className="h-full min-h-0"
                 >
                   {deferred(<PlanTemplatesPanel />)}

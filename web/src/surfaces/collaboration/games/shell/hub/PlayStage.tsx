@@ -4,7 +4,7 @@
  * floating chat. A synchronized 3-2-1 runs before the game mounts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { ConfirmDialog, focusRing } from '@linearbits/sdk/ui';
 import { PanelBoundary } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -84,12 +84,13 @@ export function PlayStage({ game }: { game: GameDef }) {
       <Roster compact />
       {isHost ? (
         <button
+          tabIndex={0}
           type="button"
           aria-haspopup="dialog"
           onClick={() => setConfirmingChange(true)}
           className={cn(focusRing, GLASS_PILL_BUTTON)}
         >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />{' '}
+          <ArrowLeftIcon aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />{' '}
           {t.room.changeGame}
         </button>
       ) : null}

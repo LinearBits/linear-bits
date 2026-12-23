@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Flag, X } from 'lucide-react';
+import { CheckIcon, FlagIcon, XIcon } from 'lucide-react';
 import { markCueAsked, useStudioField } from '../console/studioStore';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
 import { useBoardShareView } from './boardShareView';
@@ -77,7 +77,7 @@ export const QuestionCueDock = memo(function QuestionCueDock({
       {visible ? (
         <>
           <span className="pinned-dock__title">
-            <Flag size={12} aria-hidden /> Question cue
+            <FlagIcon size={12} aria-hidden /> Question cue
           </span>
           <p
             className="pinned-dock__cue"
@@ -88,11 +88,17 @@ export const QuestionCueDock = memo(function QuestionCueDock({
           </p>
           {activeCue?.asked ? <span className="pinned-dock__muted">Asked</span> : null}
           {activeCue && !activeCue.asked ? (
-            <button type="button" className="pinned-dock__btn" onClick={() => markCueAsked()}>
-              <Check size={12} aria-hidden /> Mark asked
+            <button
+              tabIndex={0}
+              type="button"
+              className="pinned-dock__btn"
+              onClick={() => markCueAsked()}
+            >
+              <CheckIcon size={12} aria-hidden /> Mark asked
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className="pinned-dock__btn"
             onClick={() =>
@@ -109,12 +115,13 @@ export const QuestionCueDock = memo(function QuestionCueDock({
             {activeCue ? 'Question bank ↗' : 'Pick from bank ↗'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="pinned-dock__icon-btn"
             onClick={() => setCuePinned(false)}
             aria-label="Unpin Question cue"
           >
-            <X size={13} />
+            <XIcon size={13} />
           </button>
         </>
       ) : null}

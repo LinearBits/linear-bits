@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import type { ReferralMilestone } from '@/platform/api/referralsApi';
 import { cn } from '@/lib/utils/cn';
 import { plural } from '@/lib/utils/plural';
@@ -134,7 +134,9 @@ export function ReferralMilestoneTrack({
               style={{ left: `${x}%` }}
             >
               <span className={cn('block font-semibold', reached ? ACCENT_INK : 'text-ink')}>
-                {reached ? <Check className="mr-0.5 inline h-3 w-3" aria-hidden="true" /> : null}
+                {reached ? (
+                  <CheckIcon className="mr-0.5 inline h-3 w-3" aria-hidden="true" />
+                ) : null}
                 {milestone.referrals} {plural(milestone.referrals, 'friend')}
               </span>
               <span className="block text-ink3">{milestone.reward_label}</span>

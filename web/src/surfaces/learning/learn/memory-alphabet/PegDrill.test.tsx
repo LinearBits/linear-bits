@@ -107,7 +107,7 @@ describe('PegDrill', () => {
     const random = seeded([0.1, 0.4, 0.7, 0.2]);
     const view = render(
       <>
-        <button type="button" role="tab">
+        <button tabIndex={0} type="button" role="tab">
           Drill
         </button>
         <PegDrill choices={choices} random={random} active />
@@ -119,7 +119,7 @@ describe('PegDrill', () => {
     const tab = screen.getByRole('tab', { name: 'Drill' });
     view.rerender(
       <>
-        <button type="button" role="tab">
+        <button tabIndex={0} type="button" role="tab">
           Drill
         </button>
         <PegDrill choices={choices} random={random} active={false} />
@@ -129,7 +129,7 @@ describe('PegDrill', () => {
     // Arrowing onto the Drill tab activates its panel.
     view.rerender(
       <>
-        <button type="button" role="tab">
+        <button tabIndex={0} type="button" role="tab">
           Drill
         </button>
         <PegDrill choices={choices} random={random} active />

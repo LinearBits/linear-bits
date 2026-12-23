@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { CalendarRange, ChevronDown, Loader2, Play, Save, Sparkles } from 'lucide-react';
+import {
+  CalendarRangeIcon,
+  ChevronDownIcon,
+  Loader2Icon,
+  PlayIcon,
+  SaveIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import type { CatalogAccessVerdict } from '@/content/catalogLock';
 import { browseBreadcrumbForItem } from '@/content/browse';
@@ -160,7 +167,7 @@ export function MultiWeekScheduleBuilder({
           <span className={studioChrome.metaLabel}>grind 75 style planner</span>
           <h2 id="multi-week-schedule-title">Multi-week interview schedule</h2>
         </div>
-        <CalendarRange className="h-4 w-4 text-accent" aria-hidden="true" />
+        <CalendarRangeIcon className="h-4 w-4 text-accent" aria-hidden="true" />
       </div>
 
       <div className="studio-surface-card__body space-y-4">
@@ -193,6 +200,7 @@ export function MultiWeekScheduleBuilder({
             <div className="flex flex-wrap gap-1">
               {WEEK_PRESETS.map((preset) => (
                 <button
+                  tabIndex={0}
                   key={preset}
                   type="button"
                   onClick={() => setWeeks(preset)}
@@ -255,6 +263,7 @@ export function MultiWeekScheduleBuilder({
               const active = difficulties.includes(d);
               return (
                 <button
+                  tabIndex={0}
                   key={d}
                   type="button"
                   aria-pressed={active}
@@ -281,6 +290,7 @@ export function MultiWeekScheduleBuilder({
               ] as const
             ).map((opt) => (
               <button
+                tabIndex={0}
                 key={opt.id}
                 type="button"
                 aria-pressed={groupBy === opt.id}
@@ -331,7 +341,7 @@ export function MultiWeekScheduleBuilder({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/6 px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
-              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {schedule.totalProblems} problems across {schedule.weekBuckets.length}{' '}
               {schedule.weekBuckets.length === 1 ? 'week' : 'weeks'}
             </span>
@@ -351,12 +361,13 @@ export function MultiWeekScheduleBuilder({
             </span>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setPreviewExpanded((v) => !v)}
             className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
           >
             <span>{previewExpanded ? 'Hide breakdown' : 'Preview weeks'}</span>
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('h-3.5 w-3.5 transition-transform', previewExpanded && 'rotate-180')}
               aria-hidden="true"
             />
@@ -394,6 +405,7 @@ export function MultiWeekScheduleBuilder({
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             disabled={schedule.totalProblems === 0 || saving}
             onClick={() => void persistSchedule(true)}
@@ -401,20 +413,21 @@ export function MultiWeekScheduleBuilder({
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:opacity-40"
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Create &amp; Start Week 1
           </button>
           <button
+            tabIndex={0}
             type="button"
             disabled={schedule.totalProblems === 0 || saving}
             onClick={() => void persistSchedule(false)}
             data-testid="multi-week-save-btn"
             className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 disabled:opacity-40"
           >
-            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Save schedule
           </button>
         </div>

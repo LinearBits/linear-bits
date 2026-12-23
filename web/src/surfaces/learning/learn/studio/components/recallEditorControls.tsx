@@ -1,24 +1,24 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { EditorView } from '@codemirror/view';
 import {
-  AlignCenterHorizontal,
-  AlignVerticalSpaceAround,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  CircleDot,
-  Hash,
-  Highlighter,
-  Link2,
-  LocateFixed,
-  Minimize2,
-  MousePointer2,
-  Pilcrow,
-  RotateCcw,
-  SplitSquareHorizontal,
-  Target,
-  TextQuote,
-  Timer,
-  WrapText,
+  AlignCenterHorizontalIcon,
+  AlignVerticalSpaceAroundIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  CircleDotIcon,
+  HashIcon,
+  HighlighterIcon,
+  Link2Icon,
+  LocateFixedIcon,
+  Minimize2Icon,
+  MousePointer2Icon,
+  PilcrowIcon,
+  RotateCcwIcon,
+  SplitSquareHorizontalIcon,
+  TargetIcon,
+  TextQuoteIcon,
+  TimerIcon,
+  WrapTextIcon,
 } from 'lucide-react';
 import { alignSelection, autoSelectAndIndent, formatDocument } from '@/lib/editor/codeFormat';
 import { collapseSections, expandSections } from '@/lib/editor/codeFold';
@@ -63,7 +63,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
   return [
     {
       label: 'Format both panes (⌘⇧F)',
-      icon: <TextQuote className={MENU_ICON_CLASS} />,
+      icon: <TextQuoteIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const formatBoth = formatBothRef?.current;
         const view = draftView(ctx);
@@ -73,7 +73,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
     },
     {
       label: 'Auto-select and indent (⌘⇧I)',
-      icon: <AlignVerticalSpaceAround className={MENU_ICON_CLASS} />,
+      icon: <AlignVerticalSpaceAroundIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const view = draftView(ctx);
         if (view) autoSelectAndIndent(view);
@@ -81,7 +81,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
     },
     {
       label: 'Align selection on = (⌘⌥A)',
-      icon: <AlignCenterHorizontal className={MENU_ICON_CLASS} />,
+      icon: <AlignCenterHorizontalIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const view = draftView(ctx);
         if (view) alignSelection(view);
@@ -89,7 +89,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
     },
     {
       label: 'Collapse sections (⌘⌥[)',
-      icon: <ChevronsDownUp className={MENU_ICON_CLASS} />,
+      icon: <ChevronsDownUpIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const foldBoth = foldBothRef?.current;
         const view = draftView(ctx);
@@ -99,7 +99,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
     },
     {
       label: 'Expand all sections (⌘⌥])',
-      icon: <ChevronsUpDown className={MENU_ICON_CLASS} />,
+      icon: <ChevronsUpDownIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const foldBoth = foldBothRef?.current;
         const view = draftView(ctx);
@@ -116,7 +116,7 @@ export function displayMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
   return [
     {
       label: `Line height: ${recallLineHeightLabel(editorPrefs.lineHeight)}`,
-      icon: <AlignVerticalSpaceAround className={MENU_ICON_CLASS} />,
+      icon: <AlignVerticalSpaceAroundIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.lineHeight !== 'normal',
       onClick: () =>
         setEditorPrefs({
@@ -126,7 +126,7 @@ export function displayMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
     {
       label:
         editorPrefs.recallCompact !== false ? 'Spacious editor chrome' : 'Compact editor chrome',
-      icon: <Minimize2 className={MENU_ICON_CLASS} />,
+      icon: <Minimize2Icon className={MENU_ICON_CLASS} />,
       active: editorPrefs.recallCompact !== false,
       onClick: () =>
         setEditorPrefs({ recallCompact: editorPrefs.recallCompact !== false ? false : true }),
@@ -142,37 +142,37 @@ export function diffMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] {
       label: editorPrefs.followTyping
         ? 'Reference follows my typing'
         : 'Reference follows my typing: off',
-      icon: <LocateFixed className={MENU_ICON_CLASS} />,
+      icon: <LocateFixedIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.followTyping,
       onClick: () => setEditorPrefs({ followTyping: !editorPrefs.followTyping }),
     },
     {
       label: editorPrefs.syncScroll ? 'Linked scrolling' : 'Linked scrolling: off',
-      icon: <Link2 className={MENU_ICON_CLASS} />,
+      icon: <Link2Icon className={MENU_ICON_CLASS} />,
       active: editorPrefs.syncScroll,
       onClick: () => setEditorPrefs({ syncScroll: !editorPrefs.syncScroll }),
     },
     {
       label: editorPrefs.linkedCursor ? 'Linked cursor' : 'Linked cursor: off',
-      icon: <MousePointer2 className={MENU_ICON_CLASS} />,
+      icon: <MousePointer2Icon className={MENU_ICON_CLASS} />,
       active: editorPrefs.linkedCursor,
       onClick: () => setEditorPrefs({ linkedCursor: !editorPrefs.linkedCursor }),
     },
     {
       label: editorPrefs.highlightChanges ? 'Hide mismatch highlights' : 'Show mismatch highlights',
-      icon: <Highlighter className={MENU_ICON_CLASS} />,
+      icon: <HighlighterIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.highlightChanges,
       onClick: () => setEditorPrefs({ highlightChanges: !editorPrefs.highlightChanges }),
     },
     {
       label: editorPrefs.lineStatusGutter ? 'Hide line status dots' : 'Show line status dots',
-      icon: <CircleDot className={MENU_ICON_CLASS} />,
+      icon: <CircleDotIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.lineStatusGutter,
       onClick: () => setEditorPrefs({ lineStatusGutter: !editorPrefs.lineStatusGutter }),
     },
     {
       label: editorPrefs.wrap ? 'Disable soft-wrap' : 'Enable soft-wrap',
-      icon: <WrapText className={MENU_ICON_CLASS} />,
+      icon: <WrapTextIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.wrap,
       onClick: () => setEditorPrefs({ wrap: !editorPrefs.wrap }),
     },
@@ -180,7 +180,7 @@ export function diffMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] {
       label: editorPrefs.showLineNumbers
         ? 'Hide reference line numbers'
         : 'Show reference line numbers',
-      icon: <Hash className={MENU_ICON_CLASS} />,
+      icon: <HashIcon className={MENU_ICON_CLASS} />,
       active: editorPrefs.showLineNumbers,
       onClick: () => setEditorPrefs({ showLineNumbers: !editorPrefs.showLineNumbers }),
     },
@@ -188,14 +188,14 @@ export function diffMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] {
       label: editorPrefs.recallIgnoreWhitespace
         ? 'Include whitespace in comparison'
         : 'Ignore whitespace',
-      icon: <Pilcrow className={MENU_ICON_CLASS} />,
+      icon: <PilcrowIcon className={MENU_ICON_CLASS} />,
       active: !editorPrefs.recallIgnoreWhitespace,
       onClick: () =>
         setEditorPrefs({ recallIgnoreWhitespace: !editorPrefs.recallIgnoreWhitespace }),
     },
     {
       label: 'Reset split to 50/50',
-      icon: <SplitSquareHorizontal className={MENU_ICON_CLASS} />,
+      icon: <SplitSquareHorizontalIcon className={MENU_ICON_CLASS} />,
       onClick: () => setEditorPrefs({ splitPct: 50 }),
     },
   ];
@@ -219,7 +219,7 @@ export function sessionMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
     label: editorPrefs.strictRecall
       ? 'Strict recall: on — resets on mistake'
       : 'Strict recall: reset on mistake',
-    icon: <Target className={MENU_ICON_CLASS} />,
+    icon: <TargetIcon className={MENU_ICON_CLASS} />,
     active: editorPrefs.strictRecall,
     onClick: () => setEditorPrefs({ strictRecall: !editorPrefs.strictRecall }),
   });
@@ -227,7 +227,7 @@ export function sessionMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
   if (setTimerRunning) {
     items.push({
       label: timerRunning ? `Stop timer (${timerLabel ?? ''})` : 'Start timer',
-      icon: <Timer className={MENU_ICON_CLASS} />,
+      icon: <TimerIcon className={MENU_ICON_CLASS} />,
       ...(timerRunning ? { active: true } : {}),
       onClick: () => setTimerRunning((r: boolean) => !r),
     });
@@ -236,7 +236,7 @@ export function sessionMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
   if (persistDraft) {
     items.push({
       label: `Clear draft (${CLEAR_DRAFT_CHORD_LABEL})`,
-      icon: <RotateCcw className={MENU_ICON_CLASS} />,
+      icon: <RotateCcwIcon className={MENU_ICON_CLASS} />,
       onClick: () => clearRecallDraft(draftView(ctx), persistDraft, pushToast, currentPersistDraft),
     });
   }

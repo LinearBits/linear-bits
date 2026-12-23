@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import type { Player } from '@/core/usePlayer';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -97,15 +103,17 @@ export function AnimationTransport({
       onKeyDown={onKeyDown}
     >
       <button
+        tabIndex={0}
         type="button"
         className="anim-transport__btn"
         aria-label="Previous step"
         disabled={player.index <= 0}
         onClick={player.prev}
       >
-        <ChevronLeft aria-hidden />
+        <ChevronLeftIcon aria-hidden />
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="anim-transport__btn anim-transport__btn--play"
         aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${noun}`}
@@ -113,31 +121,38 @@ export function AnimationTransport({
         disabled={last === 0}
         onClick={player.togglePlay}
       >
-        {player.isPlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
+        {player.isPlaying ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="anim-transport__btn"
         aria-label="Next step"
         disabled={player.index >= last}
         onClick={player.next}
       >
-        <ChevronRight aria-hidden />
+        <ChevronRightIcon aria-hidden />
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="anim-transport__btn"
         aria-label={`Restart ${noun}`}
         disabled={player.index === 0 && !player.isPlaying}
         onClick={player.reset}
       >
-        <RotateCcw aria-hidden />
+        <RotateCcwIcon aria-hidden />
       </button>
       <div className="anim-transport__pace" role="group" aria-label="Playback pace">
-        <button type="button" aria-pressed={!slow} onClick={() => choosePace('normal')}>
+        <button
+          tabIndex={0}
+          type="button"
+          aria-pressed={!slow}
+          onClick={() => choosePace('normal')}
+        >
           Normal
         </button>
-        <button type="button" aria-pressed={slow} onClick={() => choosePace('slow')}>
+        <button tabIndex={0} type="button" aria-pressed={slow} onClick={() => choosePace('slow')}>
           Slow
         </button>
       </div>

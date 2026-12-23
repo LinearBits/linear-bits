@@ -1,11 +1,11 @@
-import { Timer } from 'lucide-react';
+import { TimerIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
 export const timedAssessments = defineProFeature({
   id: 'timed-assessments',
   group: 'practice',
-  icon: Timer,
+  icon: TimerIcon,
   title: 'Timed assessments',
   tagline: 'Sit a multi-problem mock on one clock, scored by the judge.',
   entitlement: { kind: 'flag', key: 'timed_assessments' },

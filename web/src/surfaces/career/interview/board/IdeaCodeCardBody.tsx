@@ -3,7 +3,14 @@
  * inline source editor (a transparent textarea over highlighted rows).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Code2, EyeOff, LogIn, Pencil, PencilOff, Sparkles } from 'lucide-react';
+import {
+  Code2Icon,
+  EyeOffIcon,
+  LogInIcon,
+  PencilIcon,
+  PencilOffIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import type { RunDenial } from '@/lib/run/runnerTypes';
 import {
   DEFAULT_PROGRAMMING_LANGUAGE,
@@ -176,8 +183,8 @@ function CodeView({
             {time ? <span title={`Time complexity: ${bigO(time)}`}>T {bigO(time)}</span> : null}
             {space ? <span title={`Space complexity: ${bigO(space)}`}>S {bigO(space)}</span> : null}
             {canEdit ? (
-              <button type="button" onClick={() => setEditing(true)}>
-                <Pencil size={12} aria-hidden /> Edit source
+              <button tabIndex={0} type="button" onClick={() => setEditing(true)}>
+                <PencilIcon size={12} aria-hidden /> Edit source
               </button>
             ) : null}
           </div>
@@ -247,6 +254,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
                 >
                   {reference.languages.map((language) => (
                     <button
+                      tabIndex={0}
                       key={language}
                       type="button"
                       aria-pressed={reference.code.lang === language}
@@ -287,7 +295,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
   if (hostHides)
     return (
       <p className="idea-code__empty" data-lock="host">
-        <EyeOff size={12} aria-hidden /> The host hid solutions for this session.
+        <EyeOffIcon size={12} aria-hidden /> The host hid solutions for this session.
       </p>
     );
   if (!itemId) return <p className="idea-code__empty">This solution names no problem.</p>;
@@ -298,7 +306,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
       </p>
     );
   const reason = access.state === 'locked' ? access.reason : 'plan';
-  const Icon = reason === 'sign-in' ? LogIn : Sparkles;
+  const Icon = reason === 'sign-in' ? LogInIcon : SparklesIcon;
   return (
     <p className="idea-code__empty" data-lock={reason}>
       <Icon size={12} aria-hidden /> {lockedLine(reason, 'solution')}
@@ -487,7 +495,7 @@ function CodeBadge(props: IdeaNodeBodyProps) {
           title="Read-only for guests"
           aria-label="Read-only for guests"
         >
-          <PencilOff size={10} aria-hidden />
+          <PencilOffIcon size={10} aria-hidden />
         </span>
       ) : null}
     </>
@@ -510,7 +518,7 @@ function codeSummary(note: IdeaNote): string {
 export const CODE_NODE: IdeaNodeKindModule = {
   kind: 'code',
   label: 'Code',
-  icon: Code2,
+  icon: Code2Icon,
   size: { width: 380, height: 240 },
   minSize: { width: 220, height: 120 },
   Body: IdeaCodeCardBody,

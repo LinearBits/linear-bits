@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -95,6 +95,7 @@ export function NotificationPreferences({
             Notification preferences couldn’t load.
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="mt-2 min-h-11 rounded-lg border border-edge px-3 text-xs font-semibold text-ink transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
             onClick={() => {
@@ -130,6 +131,7 @@ export function NotificationPreferences({
                 </span>
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 role="switch"
                 aria-label={entry.label}
@@ -145,7 +147,7 @@ export function NotificationPreferences({
                 )}
               >
                 <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-panel text-accent shadow-xs">
-                  {enabled ? <Check className="size-2.5" aria-hidden="true" /> : null}
+                  {enabled ? <CheckIcon className="size-2.5" aria-hidden="true" /> : null}
                 </span>
               </button>
             </label>

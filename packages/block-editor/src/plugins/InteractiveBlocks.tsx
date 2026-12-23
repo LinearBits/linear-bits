@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Star, CheckCircle, Clock, Plus, Trash2 } from 'lucide-react';
+import { StarIcon, CheckCircleIcon, ClockIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import type { BlockComponentProps } from '../types';
 import { toLinkUrl } from '../local';
 
@@ -66,6 +66,7 @@ export const ButtonBlock = ({ block, onUpdate }: BlockComponentProps) => {
       <div className="flex items-center gap-1 text-xs">
         {Object.keys(styles).map((s) => (
           <button
+            tabIndex={0}
             key={s}
             onClick={() => onUpdate({ props: { ...block.props, style: s } })}
             className={`px-2.5 py-1 rounded-md capitalize font-medium transition-all ${
@@ -97,6 +98,7 @@ export const RatingBlock = ({ block, onUpdate }: BlockComponentProps) => {
         .fill(null)
         .map((_, i) => (
           <button
+            tabIndex={0}
             key={i}
             type="button"
             aria-label={`Rate ${i + 1} of ${maxRating}`}
@@ -104,7 +106,7 @@ export const RatingBlock = ({ block, onUpdate }: BlockComponentProps) => {
             onClick={() => onUpdate({ props: { ...block.props, rating: i + 1 } })}
             className="p-0.5 hover:scale-110 transition-all active:scale-95"
           >
-            <Star
+            <StarIcon
               className={`w-7 h-7 transition-all ${
                 i < rating
                   ? 'text-yellow-400 fill-yellow-400 drop-shadow-sm'
@@ -172,6 +174,7 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <div key={(step?.id as string) ?? `step-${i}`} className="flex gap-4 group">
             <div className="flex flex-col items-center">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Go to step ${i + 1}`}
                 aria-current={i === currentStep ? 'step' : undefined}
@@ -182,7 +185,7 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
                     : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:scale-105'
                 }`}
               >
-                {i < currentStep ? <CheckCircle className="w-5 h-5" /> : i + 1}
+                {i < currentStep ? <CheckCircleIcon className="w-5 h-5" /> : i + 1}
               </button>
               {i < steps.length - 1 && (
                 <div
@@ -200,12 +203,13 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 />
                 {steps.length > 1 && (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Remove step ${i + 1}`}
                     onClick={() => removeStep(i)}
                     className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2Icon className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -221,10 +225,11 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
         ))}
       </div>
       <button
+        tabIndex={0}
         onClick={addStep}
         className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 mt-2 transition-colors"
       >
-        <Plus className="w-4 h-4" />
+        <PlusIcon className="w-4 h-4" />
         Add Step
       </button>
     </div>
@@ -276,7 +281,7 @@ export const TimelineBlock = ({ block, onUpdate }: BlockComponentProps) => {
         <div key={i} className="relative pb-7 group">
           <div className="absolute start-[-23px] w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-blue-500 shadow-sm" />
           <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-1.5">
-            <Clock className="w-3 h-3" />
+            <ClockIcon className="w-3 h-3" />
             <input
               className="bg-transparent border-none focus:ring-0 text-xs font-medium placeholder:text-slate-300 dark:placeholder:text-slate-600"
               value={(item.date as string) || ''}
@@ -285,12 +290,13 @@ export const TimelineBlock = ({ block, onUpdate }: BlockComponentProps) => {
             />
             {items.length > 1 && (
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Remove timeline item ${i + 1}`}
                 onClick={() => removeItem(i)}
                 className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all ms-auto"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2Icon className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -310,10 +316,11 @@ export const TimelineBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
       ))}
       <button
+        tabIndex={0}
         onClick={addItem}
         className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
       >
-        <Plus className="w-4 h-4" />
+        <PlusIcon className="w-4 h-4" />
         Add Event
       </button>
     </div>

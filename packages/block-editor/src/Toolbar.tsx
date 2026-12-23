@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Bold,
-  Code,
-  GitCompare,
-  Italic,
-  Link as LinkIcon,
-  Strikethrough,
-  Underline,
-  Unlink,
-  X,
+  BoldIcon,
+  CodeIcon,
+  GitCompareIcon,
+  ItalicIcon,
+  LinkIcon as LinkIcon,
+  StrikethroughIcon,
+  UnderlineIcon,
+  UnlinkIcon,
+  XIcon,
 } from 'lucide-react';
 import { toLinkUrl } from './local';
 
@@ -37,6 +37,7 @@ const ToolbarBtn = ({
   tooltip: string;
 }) => (
   <button
+    tabIndex={0}
     type="button"
     title={tooltip}
     aria-label={tooltip}
@@ -56,16 +57,21 @@ const ToolbarBtn = ({
 );
 
 const ACTIONS = [
-  { id: 'bold', icon: Bold, run: () => formatText('bold'), tooltip: 'Bold' },
-  { id: 'italic', icon: Italic, run: () => formatText('italic'), tooltip: 'Italic' },
-  { id: 'underline', icon: Underline, run: () => formatText('underline'), tooltip: 'Underline' },
+  { id: 'bold', icon: BoldIcon, run: () => formatText('bold'), tooltip: 'Bold' },
+  { id: 'italic', icon: ItalicIcon, run: () => formatText('italic'), tooltip: 'Italic' },
+  {
+    id: 'underline',
+    icon: UnderlineIcon,
+    run: () => formatText('underline'),
+    tooltip: 'Underline',
+  },
   {
     id: 'strikethrough',
-    icon: Strikethrough,
+    icon: StrikethroughIcon,
     run: () => formatText('strikeThrough'),
     tooltip: 'Strikethrough',
   },
-  { id: 'code', icon: Code, run: wrapSelectionInCode, tooltip: 'Code' },
+  { id: 'code', icon: CodeIcon, run: wrapSelectionInCode, tooltip: 'Code' },
 ] as const;
 
 interface FloatingToolbarProps {
@@ -152,7 +158,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
     >
       {showReplaceInput ? (
         <div className="flex items-center gap-1.5 px-1">
-          <GitCompare className="h-3.5 w-3.5 text-emerald-400" />
+          <GitCompareIcon className="h-3.5 w-3.5 text-emerald-400" />
           <input
             type="text"
             value={replaceText}
@@ -193,6 +199,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             className="w-36 border-l border-slate-700/60 pl-1.5 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={applyReplace}
             className="px-1.5 text-xs font-semibold text-emerald-400"
@@ -200,6 +207,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             Speculate
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Cancel replacement"
             onClick={() => {
@@ -208,7 +216,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
               setReplaceComment('');
             }}
           >
-            <X className="h-3 w-3" />
+            <XIcon className="h-3 w-3" />
           </button>
         </div>
       ) : showLinkInput ? (
@@ -234,6 +242,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             className="w-48 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={applyLink}
             className="px-1.5 text-xs font-semibold text-blue-400"
@@ -241,6 +250,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             Apply
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Cancel link"
             onClick={() => {
@@ -248,7 +258,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
               setLinkUrl('');
             }}
           >
-            <X className="h-3 w-3" />
+            <XIcon className="h-3 w-3" />
           </button>
         </div>
       ) : (
@@ -263,7 +273,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
           ))}
           <ToolbarBtn
             tooltip="Strike & replace (speculate)"
-            icon={GitCompare}
+            icon={GitCompareIcon}
             onClick={() => {
               const sel = window.getSelection();
               const text = sel?.toString() ?? '';
@@ -283,14 +293,19 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
               setShowLinkInput(true);
             }}
           />
-          <ToolbarBtn tooltip="Remove link" icon={Unlink} onClick={() => formatText('unlink')} />
+          <ToolbarBtn
+            tooltip="Remove link"
+            icon={UnlinkIcon}
+            onClick={() => formatText('unlink')}
+          />
           <button
+            tabIndex={0}
             type="button"
             aria-label="Close toolbar"
             onClick={onClose}
             className="p-1 text-slate-500"
           >
-            <X className="h-3 w-3" />
+            <XIcon className="h-3 w-3" />
           </button>
         </>
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CornerDownLeft, Search, Sparkles } from 'lucide-react';
+import { CornerDownLeftIcon, SearchIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '../../../../shell/chromeUi';
 import { useWorkspaceCanvasAdd } from '@/store/workspace';
@@ -109,7 +109,7 @@ export function CanvasCommandMenu({
           id: `effect:${e.id}`,
           label: e.title,
           hint: 'Playback effect',
-          icon: <Sparkles className="h-3.5 w-3.5 text-accent" />,
+          icon: <SparklesIcon className="h-3.5 w-3.5 text-accent" />,
           keywords: `${e.id} effect playback`,
           onSelect: () => canvasAdd?.onAddEffect?.(e.id, flow),
         }));
@@ -190,7 +190,7 @@ export function CanvasCommandMenu({
             )}
           >
             <div className="flex items-center gap-2 border-b border-border-default px-2.5 py-2">
-              <Search className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+              <SearchIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               <input
                 ref={inputRef}
                 value={query}
@@ -261,6 +261,7 @@ export function CanvasCommandMenu({
                     const i = idx;
                     return (
                       <button
+                        tabIndex={item.disabled ? -1 : 0}
                         key={item.id}
                         type="button"
                         role="option"
@@ -295,7 +296,7 @@ export function CanvasCommandMenu({
                           )}
                         </span>
                         {i === active && (
-                          <CornerDownLeft className="h-3 w-3 shrink-0 text-ink3" aria-hidden />
+                          <CornerDownLeftIcon className="h-3 w-3 shrink-0 text-ink3" aria-hidden />
                         )}
                       </button>
                     );

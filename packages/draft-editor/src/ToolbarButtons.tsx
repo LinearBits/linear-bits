@@ -177,6 +177,7 @@ const LinkButton: React.FC<ToolbarChildrenProps> = (props) => {
   return (
     <div className={theme.buttonWrapper}>
       <button
+        tabIndex={0}
         type="button"
         className={`${theme.button}${hasLink ? ` ${theme.active}` : ''}`}
         // mouseDown-preventDefault keeps the editor selection while clicking.
@@ -266,6 +267,7 @@ export function makeImageButton(addImage: AddImage): React.FC<DraftUIProps> {
     return (
       <div className="dfx-btn-wrap">
         <button
+          tabIndex={0}
           type="button"
           className="dfx-btn"
           onMouseDown={(e) => e.preventDefault()}

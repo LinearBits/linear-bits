@@ -157,7 +157,7 @@ export function CharCell({
     className,
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn('nodrag', cls)}>
+    <button tabIndex={0} type="button" onClick={onClick} className={cn('nodrag', cls)}>
       {children}
     </button>
   ) : (

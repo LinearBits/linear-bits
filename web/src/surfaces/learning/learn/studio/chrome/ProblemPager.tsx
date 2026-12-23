@@ -1,11 +1,11 @@
 import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Circle,
-  Shuffle,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  CircleIcon,
+  ShuffleIcon,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useCatalog } from '@/content/catalogLive';
@@ -75,6 +75,7 @@ function PracticeDoneToggle({ itemId, session }: { itemId: string; session: Gall
   return (
     <Tooltip portal label={done ? 'Done — click to undo' : 'Mark done in this practice set'}>
       <button
+        tabIndex={0}
         type="button"
         className={cn('hub-spine-bar__btn studio-command__pager-done', done && 'is-done')}
         aria-pressed={done}
@@ -82,9 +83,9 @@ function PracticeDoneToggle({ itemId, session }: { itemId: string; session: Gall
         onClick={() => toggleComplete(planItemId)}
       >
         {done ? (
-          <CheckCircle2 className="hub-spine-bar__icon" aria-hidden />
+          <CheckCircle2Icon className="hub-spine-bar__icon" aria-hidden />
         ) : (
-          <Circle className="hub-spine-bar__icon" aria-hidden />
+          <CircleIcon className="hub-spine-bar__icon" aria-hidden />
         )}
       </button>
     </Tooltip>
@@ -171,7 +172,7 @@ export function ProblemPager({
         {practice ? (
           <span className="studio-command__pager-badge is-practice" title={practiceTitle}>
             {practice.shuffled ? (
-              <Shuffle className="studio-command__pager-badge-icon" aria-hidden />
+              <ShuffleIcon className="studio-command__pager-badge-icon" aria-hidden />
             ) : null}
             Practice
           </span>
@@ -206,11 +207,12 @@ export function ProblemPager({
           aria-label={
             pager.first ? `First ${unit}: ${pager.first.title}` : `Already at first ${unit}`
           }
+          tabIndex={0}
           {...keepFocusWhenDisabled(!pager.first, () =>
             openAdjacent(pager.first, openProblem, 'prev'),
           )}
         >
-          <ChevronsLeft className="hub-spine-bar__icon" aria-hidden />
+          <ChevronsLeftIcon className="hub-spine-bar__icon" aria-hidden />
         </button>
       </Tooltip>
       <Tooltip
@@ -221,15 +223,17 @@ export function ProblemPager({
           type="button"
           className="hub-spine-bar__btn hub-spine-bar__btn--step"
           aria-label={pager.prev ? `Previous: ${pager.prev.title} (←)` : `No previous ${unit}`}
+          tabIndex={0}
           {...keepFocusWhenDisabled(!pager.prev, () =>
             openAdjacent(pager.prev, openProblem, 'prev'),
           )}
         >
-          <ChevronLeft className="hub-spine-bar__icon" aria-hidden />
+          <ChevronLeftIcon className="hub-spine-bar__icon" aria-hidden />
         </button>
       </Tooltip>
       {practice ? (
         <button
+          tabIndex={0}
           ref={folioRef}
           type="button"
           className="studio-command__pager-folio is-gallery is-practice"
@@ -259,11 +263,12 @@ export function ProblemPager({
           type="button"
           className="hub-spine-bar__btn hub-spine-bar__btn--step"
           aria-label={pager.next ? `Next: ${pager.next.title} (→)` : `No next ${unit}`}
+          tabIndex={0}
           {...keepFocusWhenDisabled(!pager.next, () =>
             openAdjacent(pager.next, openProblem, 'next'),
           )}
         >
-          <ChevronRight className="hub-spine-bar__icon" aria-hidden />
+          <ChevronRightIcon className="hub-spine-bar__icon" aria-hidden />
         </button>
       </Tooltip>
       <Tooltip
@@ -274,11 +279,12 @@ export function ProblemPager({
           type="button"
           className="hub-spine-bar__btn hub-spine-bar__btn--jump"
           aria-label={pager.last ? `Last ${unit}: ${pager.last.title}` : `Already at last ${unit}`}
+          tabIndex={0}
           {...keepFocusWhenDisabled(!pager.last, () =>
             openAdjacent(pager.last, openProblem, 'next'),
           )}
         >
-          <ChevronsRight className="hub-spine-bar__icon" aria-hidden />
+          <ChevronsRightIcon className="hub-spine-bar__icon" aria-hidden />
         </button>
       </Tooltip>
       {practice && activeItemId ? (

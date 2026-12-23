@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Lock, Route, Trophy } from 'lucide-react';
+import { LockIcon, RouteIcon, TrophyIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { unmetPrereqs } from '@/content/unlock';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -78,7 +78,7 @@ export function PathPanelBody() {
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={<Route className="h-5 w-5" />}
+        icon={<RouteIcon className="h-5 w-5" />}
         title="No learning path yet"
         hint="The required problems appear here in order once the catalog loads."
       />
@@ -117,6 +117,7 @@ export function PathPanelBody() {
           return (
             <li key={row.id} ref={current ? currentRef : undefined}>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'learning-path-row',
@@ -134,9 +135,11 @@ export function PathPanelBody() {
                 <span className={cn('learning-path-row__title min-w-0 flex-1', nodeTextWrap)}>
                   {row.title}
                 </span>
-                {locked && <Lock className={cn(nodeIconGlyph, 'shrink-0 text-ink3')} aria-hidden />}
+                {locked && (
+                  <LockIcon className={cn(nodeIconGlyph, 'shrink-0 text-ink3')} aria-hidden />
+                )}
                 {row.mastered && (
-                  <Trophy className={cn(nodeIconGlyph, 'shrink-0 text-good')} aria-hidden />
+                  <TrophyIcon className={cn(nodeIconGlyph, 'shrink-0 text-good')} aria-hidden />
                 )}
               </button>
             </li>

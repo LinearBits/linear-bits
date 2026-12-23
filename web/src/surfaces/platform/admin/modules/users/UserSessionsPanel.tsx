@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Eye, LogOut, MonitorSmartphone, X } from 'lucide-react';
+import { EyeIcon, LogOutIcon, MonitorSmartphoneIcon, XIcon } from 'lucide-react';
 import { stampedTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -80,10 +80,11 @@ export function UserSessionsPanel({
             type="button"
             className={btnCls}
             disabled={!canRevoke}
+            tabIndex={!canRevoke ? -1 : 0}
             {...(blockedReason ? { title: blockedReason } : {})}
             onClick={onSignOutEverywhere}
           >
-            <LogOut className="h-3.5 w-3.5" /> Force logout
+            <LogOutIcon className="h-3.5 w-3.5" /> Force logout
           </button>
         ) : null}
       </div>
@@ -100,7 +101,10 @@ export function UserSessionsPanel({
               key={session.id}
               className="flex items-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--border)_60%,transparent)] px-2 py-1.5 text-[11px]"
             >
-              <MonitorSmartphone className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+              <MonitorSmartphoneIcon
+                className="h-3.5 w-3.5 shrink-0 text-ink3"
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1 font-semibold text-ink2">
                   <span className="font-mono">{session.id.slice(0, 8)}</span>
@@ -121,7 +125,7 @@ export function UserSessionsPanel({
                         'border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] text-warn',
                       )}
                     >
-                      <Eye className="h-3 w-3" aria-hidden="true" /> view-as
+                      <EyeIcon className="h-3 w-3" aria-hidden="true" /> view-as
                     </span>
                   ) : null}
                 </p>
@@ -136,10 +140,11 @@ export function UserSessionsPanel({
                   className={cn(btnCls, 'min-h-7 px-2')}
                   disabled={!canRevoke}
                   aria-label={`Revoke session ${session.id.slice(0, 8)}`}
+                  tabIndex={!canRevoke ? -1 : 0}
                   {...(blockedReason ? { title: blockedReason } : {})}
                   onClick={() => setPending(session)}
                 >
-                  <X className="h-3 w-3" /> Revoke
+                  <XIcon className="h-3 w-3" /> Revoke
                 </button>
               ) : null}
             </li>

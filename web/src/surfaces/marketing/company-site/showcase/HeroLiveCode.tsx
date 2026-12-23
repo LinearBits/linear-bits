@@ -116,6 +116,7 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
             </span>
             {reduced ? null : (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('lbx-console__toggle', paused && 'is-paused')}
                 aria-pressed={paused}

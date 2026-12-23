@@ -6,7 +6,7 @@
  * edit see the plain type icon.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import { menuKeyDown } from './IdeaNodeActionMenu';
 import { IdeaNodeSizePicker } from './IdeaNodeSizePicker';
 import { allNodeActions } from './ideaNodeCommonActions';
@@ -144,6 +144,7 @@ export function IdeaNodeTypeSwitch({
       }}
     >
       <button
+        tabIndex={0}
         ref={chipRef}
         type="button"
         className="idea-node__kind idea-note-type__chip nodrag"
@@ -163,7 +164,12 @@ export function IdeaNodeTypeSwitch({
       >
         <Icon size={11} strokeWidth={2.2} aria-hidden />
         <span className="idea-note-type__label">{label}</span>
-        <ChevronDown size={10} strokeWidth={2.4} className="idea-note-type__caret" aria-hidden />
+        <ChevronDownIcon
+          size={10}
+          strokeWidth={2.4}
+          className="idea-note-type__caret"
+          aria-hidden
+        />
       </button>
       {open ? (
         <div
@@ -193,6 +199,7 @@ export function IdeaNodeTypeSwitch({
                   const OptionIcon = option.icon;
                   return (
                     <button
+                      tabIndex={!current && (!action || action.disabled) ? -1 : 0}
                       key={option.id}
                       type="button"
                       role="menuitem"
@@ -216,7 +223,7 @@ export function IdeaNodeTypeSwitch({
                         <small>{reason ?? option.hint}</small>
                       </span>
                       {current ? (
-                        <Check
+                        <CheckIcon
                           size={13}
                           strokeWidth={2.6}
                           className="idea-note-type__tick"
@@ -235,6 +242,7 @@ export function IdeaNodeTypeSwitch({
               <div className="idea-note-type__papers" role="group" aria-label="Paper">
                 {NOTE_PAPERS.map((option) => (
                   <button
+                    tabIndex={!canWrite ? -1 : 0}
                     key={option.value}
                     type="button"
                     role="menuitemradio"

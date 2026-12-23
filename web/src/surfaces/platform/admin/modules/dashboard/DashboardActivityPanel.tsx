@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { ExternalLink, ScrollText } from 'lucide-react';
+import { ExternalLinkIcon, ScrollTextIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail } from '@admin/shell/detail/adminDetailContext';
@@ -41,7 +41,7 @@ export function ActivityPanel({
       owner,
       title: row.summary ?? `${actionLabel(row.action)} ${row.resource}`,
       subtitle: `${row.actor_email ?? 'system'} · ${stampedTime(row.created_at)}`,
-      icon: ScrollText,
+      icon: ScrollTextIcon,
       badges: (
         <span className={cn(consoleChrome.badge, actionColor(row.action))}>
           {actionLabel(row.action)}
@@ -74,12 +74,12 @@ export function ActivityPanel({
         <>
           {record ? (
             <GuardedLink to={record} className={btnCls}>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Open record
+              <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" /> Open record
             </GuardedLink>
           ) : null}
           {canOpenAudit ? (
             <GuardedLink to={`/admin/audit?open=${row.id}`} className={cn(btnCls, 'text-accent')}>
-              <ScrollText className="h-3.5 w-3.5" aria-hidden="true" /> Open in Audit log
+              <ScrollTextIcon className="h-3.5 w-3.5" aria-hidden="true" /> Open in Audit log
             </GuardedLink>
           ) : null}
         </>
@@ -163,6 +163,7 @@ export function ActivityPanel({
             >
               {detail ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-current={active ? 'true' : undefined}
                   onClick={() => openRow(index)}
@@ -190,7 +191,7 @@ export function ActivityPanel({
       </ul>
       {canOpenAudit ? (
         <GuardedLink to="/admin/audit" className={cn(btnCls, 'mt-1 text-accent')}>
-          <ScrollText className="h-3 w-3" /> View all operation history
+          <ScrollTextIcon className="h-3 w-3" /> View all operation history
         </GuardedLink>
       ) : null}
     </div>

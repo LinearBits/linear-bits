@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Building2 } from 'lucide-react';
+import { Building2Icon } from 'lucide-react';
 import {
   Admonition,
   Button,
@@ -64,7 +64,7 @@ export function EnterprisePage() {
     <div className="h-full min-h-0 overflow-y-auto overscroll-contain bg-studio">
       <WorkspacePageHeader
         containerSize="default"
-        icon={<Building2 className="size-4" aria-hidden />}
+        icon={<Building2Icon className="size-4" aria-hidden />}
         title="Pro for your company"
         subtitle="One bill for everyone, with a price that stops rising as you grow."
         actions={

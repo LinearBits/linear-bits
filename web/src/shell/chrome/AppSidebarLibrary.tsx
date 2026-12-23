@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { recordEngagement } from '@/lib/analytics/engagement';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { courseLessonLeafCategories } from '@/content/builtInCourseSources';
@@ -54,6 +54,7 @@ function CourseTopics({
         return (
           <TreeNode key={cat.id} depth={1}>
             <button
+              tabIndex={0}
               type="button"
               data-sidebar-destination
               onClick={() => {
@@ -140,6 +141,7 @@ function CourseLessons({
         return (
           <TreeNode key={lesson.id} depth={1}>
             <button
+              tabIndex={0}
               type="button"
               data-sidebar-destination
               onClick={() => {
@@ -160,7 +162,7 @@ function CourseLessons({
               )}
             >
               {done ? (
-                <Check
+                <CheckIcon
                   className="app-sidebar__lesson-done shrink-0"
                   strokeWidth={2.5}
                   aria-hidden
@@ -251,6 +253,7 @@ function TrackRow({
     <>
       <TreeNode depth={0}>
         <button
+          tabIndex={0}
           type="button"
           data-sidebar-destination
           data-active={active ? 'true' : undefined}

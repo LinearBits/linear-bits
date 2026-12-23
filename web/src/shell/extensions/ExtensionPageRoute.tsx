@@ -1,6 +1,6 @@
 import { lazy, useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Route, Routes, useInRouterContext } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogInIcon } from 'lucide-react';
 import { hueForCategory } from '@linearbits/sdk';
 import { ModuleScreenScope, type ModuleScreenInfo } from '@linearbits/sdk/ui';
 import { pageTitle, useDocumentTitle } from '@/hooks/usePageSeo';
@@ -61,11 +61,12 @@ function SignInRequired({ title }: { title: string }) {
         <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
         <p className="text-sm text-ink3">Sign in to open this page.</p>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => openAuthDialog()}
           className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)]"
         >
-          <LogIn className="h-4 w-4" aria-hidden="true" />
+          <LogInIcon className="h-4 w-4" aria-hidden="true" />
           Sign in
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminGate } from '../shell/AdminGate';
 import { AdminRouteGuard } from '../shell/AdminRouteGuard';
@@ -51,7 +51,7 @@ function moduleInfo(mod: AdminModule): AdminInfo {
 function ModuleFallback() {
   return (
     <div className="flex h-full items-center justify-center gap-2 text-sm text-ink3">
-      <Loader2 className="h-4 w-4 animate-spin" />
+      <Loader2Icon className="h-4 w-4 animate-spin" />
       Loading module…
     </div>
   );

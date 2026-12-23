@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, TrendingUp } from 'lucide-react';
+import { ArrowRightIcon, TrendingUpIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import { COMPLEXITY_STAIRS } from './memoryLanguageShowcaseData';
@@ -30,7 +30,7 @@ export function ComplexityStaircase({ memoryHref }: { readonly memoryHref: strin
       <div className="relative z-[1] flex flex-wrap items-center justify-between gap-3 border-b border-border-muted pb-3.5">
         <div>
           <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-            <TrendingUp className="size-3.5" aria-hidden="true" />
+            <TrendingUpIcon className="size-3.5" aria-hidden="true" />
             <span>Act II · The Complexity Staircase</span>
           </p>
           <h3 className="text-base font-bold text-foreground sm:text-lg">
@@ -42,7 +42,7 @@ export function ComplexityStaircase({ memoryHref }: { readonly memoryHref: strin
           className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
         >
           <span>See all Memory Guides</span>
-          <ArrowRight className="size-3.5" aria-hidden="true" />
+          <ArrowRightIcon className="size-3.5" aria-hidden="true" />
         </LandingLink>
       </div>
 
@@ -53,6 +53,7 @@ export function ComplexityStaircase({ memoryHref }: { readonly memoryHref: strin
       >
         {COMPLEXITY_STAIRS.map((tier) => (
           <button
+            tabIndex={0}
             key={tier.id}
             type="button"
             aria-pressed={tier.id === activeStair.id}
@@ -103,6 +104,7 @@ export function ComplexityStaircase({ memoryHref }: { readonly memoryHref: strin
               const pct = COMPLEXITY_HEIGHT_PCT[tier.id] ?? 30;
               return (
                 <button
+                  tabIndex={0}
                   key={`bar-${tier.id}`}
                   type="button"
                   aria-label={`Highlight ${tier.notation}`}

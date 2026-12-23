@@ -1,4 +1,11 @@
-import { Banana, Bot, Mail, createLucideIcon, type IconNode, type LucideIcon } from 'lucide-react';
+import {
+  BananaIcon,
+  BotIcon,
+  MailIcon,
+  createLucideIcon,
+  type IconNode,
+  type LucideIcon,
+} from 'lucide-react';
 
 type Node = IconNode[number];
 const path = (d: string): Node => ['path', { d }];
@@ -136,7 +143,7 @@ export const EXTRA_PEG_GLYPHS = {
     path('M9 6q3-5 6 0l4 9q1 5-7 5t-7-5Z'),
     circle(12, 14, 3.5),
   ]),
-  banana: Banana,
+  banana: BananaIcon,
   boomerang: icon('boomerang', [path('m3 3 9 5 9-5 1 3-10 12L2 6Z'), line('m6 7 6 7 6-7')]),
   cactus: icon('cactus', [
     path(
@@ -166,7 +173,7 @@ export const EXTRA_PEG_GLYPHS = {
     circle(18, 8, 0.5),
     line('M3 10 1 13'),
   ]),
-  envelope: Mail,
+  envelope: MailIcon,
   frog: icon('frog', [
     circle(7, 7, 4),
     circle(17, 7, 4),
@@ -311,7 +318,7 @@ export const EXTRA_PEG_GLYPHS = {
     line('M14 3q-4-4-6 0M8 14q3 4 6 0M9 20v3m5-3v3'),
     circle(16, 7, 0.5),
   ]),
-  robot: Bot,
+  robot: BotIcon,
   raccoon: icon('raccoon', [
     path('M4 9 2 2l7 3h6l7-3-2 7v7l-8 6-8-6Z'),
     path('m4 10 5-2 3 3 3-3 5 2-3 5-5-2-5 2Z'),

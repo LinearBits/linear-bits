@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboardIcon } from 'lucide-react';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -46,13 +46,14 @@ export function AddToBoardButton(props: AddToBoardSlotProps) {
   const label = props.label ?? 'Add to board';
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn('send-to-board', props.className)}
       aria-label={label}
       title={label}
       onClick={() => addToIdeaBoard(props.entity)}
     >
-      <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <LayoutDashboardIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       {!props.compact ? <span>{label}</span> : null}
     </button>
   );

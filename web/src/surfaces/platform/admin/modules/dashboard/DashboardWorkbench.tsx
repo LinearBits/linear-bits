@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  Activity,
-  BookOpen,
-  Bug,
-  LifeBuoy,
-  Loader2,
-  ScrollText,
-  Shield,
-  TrendingUp,
+  ActivityIcon,
+  BookOpenIcon,
+  BugIcon,
+  LifeBuoyIcon,
+  Loader2Icon,
+  ScrollTextIcon,
+  ShieldIcon,
+  TrendingUpIcon,
 } from 'lucide-react';
 import { type SiteConfig } from '@linearbits/shared/api/usersApi';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
@@ -35,29 +35,29 @@ import { LearningEngagementPanel } from './DashboardLearningPanel';
 import { fetchAuditFeed, type AdminMetrics, type AuditRow } from './metricsApi';
 
 export const DASHBOARD_CHANNELS: AdminChannelDef[] = [
-  { kind: 'metrics', label: 'Metrics', icon: TrendingUp, accent: '#34d399', weight: 1.2 },
+  { kind: 'metrics', label: 'Metrics', icon: TrendingUpIcon, accent: '#34d399', weight: 1.2 },
   {
     kind: 'customerops',
     label: 'Customer ops',
-    icon: LifeBuoy,
+    icon: LifeBuoyIcon,
     accent: '#f472b6',
     weight: 1.25,
     fill: true,
   },
-  { kind: 'learning', label: 'Learning', icon: BookOpen, accent: '#2dd4bf', weight: 0.95 },
+  { kind: 'learning', label: 'Learning', icon: BookOpenIcon, accent: '#2dd4bf', weight: 0.95 },
   {
     kind: 'activity',
     label: 'Activity',
-    icon: ScrollText,
+    icon: ScrollTextIcon,
     accent: '#818cf8',
     weight: 1.1,
     fill: true,
   },
-  { kind: 'health', label: 'Health', icon: Shield, accent: '#38bdf8', weight: 0.9 },
+  { kind: 'health', label: 'Health', icon: ShieldIcon, accent: '#38bdf8', weight: 0.9 },
   {
     kind: 'errors',
     label: 'Client errors',
-    icon: Bug,
+    icon: BugIcon,
     accent: '#f87171',
     weight: 1.0,
     fill: true,
@@ -333,6 +333,7 @@ export function DashboardWorkbench() {
         // age reads "just now" before and after a click, so the spinner is the
         // only proof the click did anything.
         <button
+          tabIndex={refreshing ? -1 : 0}
           type="button"
           onClick={refreshNow}
           disabled={refreshing}
@@ -344,9 +345,9 @@ export function DashboardWorkbench() {
           )}
         >
           {refreshing ? (
-            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+            <Loader2Icon className="h-2.5 w-2.5 animate-spin" />
           ) : (
-            <Activity className="h-2.5 w-2.5" />
+            <ActivityIcon className="h-2.5 w-2.5" />
           )}
           {refreshing
             ? 'refreshing'

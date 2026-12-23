@@ -10,7 +10,7 @@
  * simply a form over the panel's draft.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Trash2, type LucideIcon } from 'lucide-react';
+import { Trash2Icon, type LucideIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 const JSON_PRE_CLS = 'max-h-72 overflow-auto p-2 text-[10px] leading-4';
 import { countLabel } from '@/lib/utils/plural';
@@ -240,13 +240,14 @@ export function PlanCycleEditor({
                   </span>
                   {sold ? (
                     <button
+                      tabIndex={busy ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={busy}
                       onClick={() => setPendingRemove(row)}
                       aria-label={`Stop selling ${CYCLE_LABEL[interval].toLowerCase()}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2Icon className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                 </div>
@@ -326,6 +327,7 @@ export function PlanCycleEditor({
                     Active · sellable
                   </label>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(btnCls, 'ml-auto')}
                     disabled={busy || !planId.trim() || cannotActivate || Boolean(priceError)}
@@ -506,6 +508,7 @@ export function CatalogList<T extends object>({
                 const selected = selectedKey === keyOf.get(row);
                 return (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Edit ${getLabel(row)}`}
                     aria-pressed={selected}

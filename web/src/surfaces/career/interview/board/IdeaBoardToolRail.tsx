@@ -20,7 +20,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Info, Layers, PanelRightClose, Pin, Plus, Radio, Sliders, Wrench } from 'lucide-react';
+import {
+  InfoIcon,
+  LayersIcon,
+  PanelRightCloseIcon,
+  PinIcon,
+  PlusIcon,
+  RadioIcon,
+  SlidersIcon,
+  WrenchIcon,
+} from 'lucide-react';
 import type * as Y from 'yjs';
 import { Tooltip } from '@linearbits/design/components';
 import {
@@ -435,18 +444,18 @@ const ToolRailBody = memo(function ToolRailBody({
   const resolvedDockExtras = hoverDock.mode !== 'collapsed' ? getDockExtras?.() : undefined;
   const dockTabs = hasDockExtras
     ? ([
-        { id: 'tools' as const, label: 'Tools', icon: Wrench },
-        { id: 'view' as const, label: 'View', icon: Sliders },
-        { id: 'layers' as const, label: 'Layers', icon: Layers },
-        { id: 'live' as const, label: 'Live', icon: Radio },
-        { id: 'info' as const, label: 'Info', icon: Info },
+        { id: 'tools' as const, label: 'Tools', icon: WrenchIcon },
+        { id: 'view' as const, label: 'View', icon: SlidersIcon },
+        { id: 'layers' as const, label: 'Layers', icon: LayersIcon },
+        { id: 'live' as const, label: 'Live', icon: RadioIcon },
+        { id: 'info' as const, label: 'Info', icon: InfoIcon },
       ] as const)
-    : ([{ id: 'tools' as const, label: 'Tools', icon: Wrench }] as const);
+    : ([{ id: 'tools' as const, label: 'Tools', icon: WrenchIcon }] as const);
 
   const openCommentCount = (collab?.comments ?? []).filter((c) => !c.resolved).length;
   const isLive = Boolean(room?.live || collab?.isCollaborating);
   const unreadTotal = unread.size + openCommentCount;
-  const TriggerIcon = openTool?.icon ?? Wrench;
+  const TriggerIcon = openTool?.icon ?? WrenchIcon;
 
   return (
     <>
@@ -496,6 +505,7 @@ const ToolRailBody = memo(function ToolRailBody({
                   const Icon = tab.icon;
                   return (
                     <button
+                      tabIndex={0}
                       key={tab.id}
                       type="button"
                       role="tab"
@@ -511,6 +521,7 @@ const ToolRailBody = memo(function ToolRailBody({
               </div>
               <Tooltip label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'} side="left">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-board-edge-dock__pin"
                   aria-label={hoverDock.peeking ? 'Pin dock open' : 'Collapse dock'}
@@ -524,9 +535,9 @@ const ToolRailBody = memo(function ToolRailBody({
                   }
                 >
                   {hoverDock.peeking ? (
-                    <Pin size={14} aria-hidden />
+                    <PinIcon size={14} aria-hidden />
                   ) : (
-                    <PanelRightClose size={14} aria-hidden />
+                    <PanelRightCloseIcon size={14} aria-hidden />
                   )}
                 </button>
               </Tooltip>
@@ -566,6 +577,7 @@ const ToolRailBody = memo(function ToolRailBody({
                   })}
                   <Tooltip label="Pin a tool" side="bottom" disabled={!!picking}>
                     <button
+                      tabIndex={0}
                       type="button"
                       className="idea-tool-rail__add"
                       aria-label="Pin a tool"
@@ -577,7 +589,7 @@ const ToolRailBody = memo(function ToolRailBody({
                       }}
                       onKeyDown={onKeyNav}
                     >
-                      <Plus size={15} aria-hidden />
+                      <PlusIcon size={15} aria-hidden />
                     </button>
                   </Tooltip>
                 </div>

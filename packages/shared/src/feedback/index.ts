@@ -1,5 +1,53 @@
-export * from './types';
-export * from './feedbackApi';
+export {
+  FEEDBACK_APPS,
+  FEEDBACK_CAPTURE_STATUSES,
+  FEEDBACK_KINDS,
+  FEEDBACK_PRIORITIES,
+  FEEDBACK_SCREENSHOT_MAX_BYTES,
+  FEEDBACK_SEVERITIES,
+  FEEDBACK_STATUSES,
+  feedbackKindLabel,
+  feedbackPriorityLabel,
+  feedbackSeverityLabel,
+  feedbackStatusLabel,
+  isFeedbackOpen,
+} from './types';
+export type {
+  AdminFeedbackBulkResult,
+  AdminFeedbackListParams,
+  AdminFeedbackPatch,
+  AdminFeedbackRecord,
+  AdminFeedbackStats,
+  FeedbackActivity,
+  FeedbackApp,
+  FeedbackAssignee,
+  FeedbackCaptureStatus,
+  FeedbackClientError,
+  FeedbackDailyCount,
+  FeedbackDiagnostics,
+  FeedbackKind,
+  FeedbackPageContext,
+  FeedbackPriority,
+  FeedbackRecord,
+  FeedbackReply,
+  FeedbackSavedReply,
+  FeedbackScreenshot,
+  FeedbackScreenshotMime,
+  FeedbackSeverity,
+  FeedbackStatus,
+  FeedbackSubmitInput,
+  FeedbackSubmitResult,
+  FeedbackTagCount,
+  FeedbackTarget,
+  FeedbackTargetCount,
+} from './types';
+export {
+  feedbackScreenshotUrl,
+  listMyFeedback,
+  rateMyFeedback,
+  replyToMyFeedback,
+  submitFeedback,
+} from './feedbackApi';
 // adminFeedbackApi is not re-exported: learner code imports this barrel, and
 // the console imports the leaf module directly.
 export {

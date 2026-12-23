@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Landmark, X } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, LandmarkIcon, XIcon } from 'lucide-react';
 import { track, type BlindspotQuestionId } from '@/lib/analytics/track';
 import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
@@ -280,6 +280,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
 
                 return (
                   <button
+                    tabIndex={hasAnswered ? -1 : 0}
                     key={opt.label}
                     ref={idx === 0 ? firstOptionRef : undefined}
                     type="button"
@@ -291,12 +292,12 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                     <span className="blindspot-option__text">{opt.text}</span>
                     {statusClass === 'is-correct' ? (
                       <>
-                        <Check className="size-5 shrink-0" aria-hidden />
+                        <CheckIcon className="size-5 shrink-0" aria-hidden />
                         <span className="sr-only">Correct answer</span>
                       </>
                     ) : statusClass === 'is-wrong' ? (
                       <>
-                        <X className="size-5 shrink-0" aria-hidden />
+                        <XIcon className="size-5 shrink-0" aria-hidden />
                         <span className="sr-only">Incorrect answer</span>
                       </>
                     ) : null}
@@ -308,13 +309,14 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
             {hasAnswered && (
               <div className="blindspot-feedback" aria-live="polite">
                 <div className="blindspot-feedback__room">
-                  <Landmark className="blindspot-room-icon" aria-hidden />
+                  <LandmarkIcon className="blindspot-room-icon" aria-hidden />
                   <strong>{question.roomName} Memory Cue:</strong> {question.spatialCue}
                 </div>
                 <div className="blindspot-feedback__explanation">
                   <strong>Why:</strong> {question.explanation}
                 </div>
                 <button
+                  tabIndex={0}
                   ref={nextRef}
                   type="button"
                   className="blindspot-next-btn"
@@ -325,7 +327,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                       ? 'Next Question'
                       : 'View results'}
                   </span>
-                  <ArrowRight className="size-4 shrink-0" aria-hidden />
+                  <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
                 </button>
               </div>
             )}
@@ -380,9 +382,14 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                   ariaLabel="Try the Two Sum room"
                 >
                   <span>Try the Two Sum room</span>
-                  <ArrowRight className="size-4 shrink-0" aria-hidden />
+                  <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
                 </CtaLink>
-                <button type="button" className="blindspot-cta-restart" onClick={handleRestart}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="blindspot-cta-restart"
+                  onClick={handleRestart}
+                >
                   Retake quiz
                 </button>
               </div>

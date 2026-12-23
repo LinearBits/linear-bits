@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronRight, Eye, EyeOff, type LucideIcon } from 'lucide-react';
+import { ChevronRightIcon, EyeIcon, EyeOffIcon, type LucideIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { cn } from '@admin/lib/cn';
 import { Popover } from '@admin/shell/overlays';
@@ -59,13 +59,14 @@ function AdminInfoBody({ info, icon: Icon }: { info: AdminInfo; icon?: LucideIco
       {info.related && info.related.length > 0 ? (
         <div className="mt-2.5 border-t border-edge pt-2">
           <button
+            tabIndex={0}
             type="button"
             aria-expanded={showRelated}
             aria-controls={relatedId}
             onClick={() => setShowRelated((value) => !value)}
             className="inline-flex items-center gap-1 rounded text-[11px] font-semibold text-ink3 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
           >
-            <ChevronRight
+            <ChevronRightIcon
               className={cn('h-3 w-3 transition-transform', showRelated && 'rotate-90')}
               aria-hidden="true"
             />
@@ -115,10 +116,11 @@ export function InfoButton({
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
-  const Glyph = open ? EyeOff : Eye;
+  const Glyph = open ? EyeOffIcon : EyeIcon;
   return (
     <>
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-label={label}
@@ -168,13 +170,14 @@ export function AdminDisclosure({
   return (
     <div className={cn('admin-disclosure', className)}>
       <button
+        tabIndex={0}
         type="button"
         aria-expanded={open}
         aria-controls={regionId}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-[11px] font-semibold text-ink3 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
       >
-        <ChevronRight
+        <ChevronRightIcon
           className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')}
           aria-hidden="true"
         />

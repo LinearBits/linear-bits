@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuitIcon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { AUTHORED_PROBLEM_DOJO_PLUGIN_IDS } from '@/content/dojo/problem/_generated/problemDojoPluginIds';
 import { markRecallProblemCompleted } from '@/store/persistence/assessments';
@@ -34,12 +34,13 @@ export function ProblemRecallCheck({ item }: { item: Item }) {
   return (
     <>
       <button
+        tabIndex={0}
         type="button"
         onClick={start}
         aria-label="Recall check"
         className="nb-recall-check__trigger"
       >
-        <BrainCircuit size={16} aria-hidden="true" />
+        <BrainCircuitIcon size={16} aria-hidden="true" />
       </button>
       {open ? (
         <RecallCheckDialog
@@ -121,7 +122,7 @@ function RecallCheckDialog({
     <dialog ref={dialog} className="nb-recall-check" aria-labelledby={titleId} onClose={onClose}>
       <header className="nb-recall-check__header">
         <h2 id={titleId}>Recall check</h2>
-        <button type="button" onClick={() => dialog.current?.close()}>
+        <button tabIndex={0} type="button" onClick={() => dialog.current?.close()}>
           Close
         </button>
       </header>
@@ -129,6 +130,7 @@ function RecallCheckDialog({
       {error ? <p role="alert">{error}</p> : null}
       {!check && error ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setError('');
@@ -146,7 +148,12 @@ function RecallCheckDialog({
             {check.progress.completedLevelIds.length + 1} of {check.levels.length}
           </p>
           {level.options.map((option) => (
-            <button type="button" key={option.id} onClick={() => void choose(option.id)}>
+            <button
+              tabIndex={0}
+              type="button"
+              key={option.id}
+              onClick={() => void choose(option.id)}
+            >
               {option.label}
             </button>
           ))}

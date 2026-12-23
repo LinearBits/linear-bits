@@ -1,4 +1,4 @@
-import { NotebookPen, Shapes } from 'lucide-react';
+import { NotebookPenIcon, ShapesIcon } from 'lucide-react';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
@@ -41,6 +41,7 @@ export function ProblemScratchButton({
   if (variant === 'crumb') {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={(event) => {
           event.stopPropagation();
@@ -50,7 +51,7 @@ export function ProblemScratchButton({
         aria-label={title}
         className={cn('problem-brief-guided__toggle overview-book-crumb-bar__scratch', className)}
       >
-        <NotebookPen aria-hidden="true" />
+        <NotebookPenIcon aria-hidden="true" />
         <span className="overview-book-crumb-bar__label">Scratch</span>
       </button>
     );
@@ -59,6 +60,7 @@ export function ProblemScratchButton({
   if (variant === 'header' || iconOnly) {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={handleClick}
         title={title}
@@ -68,7 +70,7 @@ export function ProblemScratchButton({
           className,
         )}
       >
-        <NotebookPen aria-hidden="true" className="h-4 w-4" />
+        <NotebookPenIcon aria-hidden="true" className="h-4 w-4" />
       </button>
     );
   }
@@ -77,6 +79,7 @@ export function ProblemScratchButton({
     return (
       <Tooltip label={title} side="left">
         <button
+          tabIndex={0}
           type="button"
           onClick={handleClick}
           aria-label={title}
@@ -85,7 +88,7 @@ export function ProblemScratchButton({
             className,
           )}
         >
-          <Shapes aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <ShapesIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span className="tal-run__dock-label" aria-hidden="true">
             {label}
           </span>
@@ -97,6 +100,7 @@ export function ProblemScratchButton({
   if (variant === 'public') {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={handleClick}
         title={title}
@@ -105,7 +109,7 @@ export function ProblemScratchButton({
           className,
         )}
       >
-        <NotebookPen aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+        <NotebookPenIcon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         <span>{label}</span>
       </button>
     );
@@ -114,6 +118,7 @@ export function ProblemScratchButton({
   // Masthead variant
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={handleClick}
       title={title}
@@ -123,7 +128,7 @@ export function ProblemScratchButton({
         className,
       )}
     >
-      <NotebookPen aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+      <NotebookPenIcon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
       <span className="hidden sm:inline">{label}</span>
     </button>
   );

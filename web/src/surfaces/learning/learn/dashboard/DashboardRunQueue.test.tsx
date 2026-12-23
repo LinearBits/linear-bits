@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { History, RotateCcw } from 'lucide-react';
+import { HistoryIcon, RotateCcwIcon } from 'lucide-react';
 import {
   DashboardRunQueue,
   freePracticePriceDetail,
@@ -125,7 +125,7 @@ function baseProps() {
 const steps: RunQueueStep[] = [
   {
     id: 'resume',
-    icon: History,
+    icon: HistoryIcon,
     eyebrow: 'Resume',
     title: 'Heap sort',
     done: true,
@@ -133,7 +133,7 @@ const steps: RunQueueStep[] = [
   },
   {
     id: 'mission-review',
-    icon: RotateCcw,
+    icon: RotateCcwIcon,
     eyebrow: 'Review',
     title: 'Review 3 due cards',
     minutes: 10,
@@ -141,7 +141,7 @@ const steps: RunQueueStep[] = [
   },
   {
     id: 'mission-advance',
-    icon: RotateCcw,
+    icon: RotateCcwIcon,
     eyebrow: 'Advance',
     title: 'Two sum II',
     minutes: 15,
@@ -149,7 +149,7 @@ const steps: RunQueueStep[] = [
   },
   {
     id: 'mission-locked',
-    icon: RotateCcw,
+    icon: RotateCcwIcon,
     eyebrow: 'Repair',
     title: 'Nothing to repair',
     locked: true,
@@ -251,7 +251,7 @@ describe('DashboardRunQueue', () => {
     const withheldSteps: RunQueueStep[] = [
       {
         id: 'daily',
-        icon: RotateCcw,
+        icon: RotateCcwIcon,
         eyebrow: 'Daily challenge',
         title: 'LRU cache',
         locked: true,

@@ -1,4 +1,4 @@
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { setDojoMuted, useDojoMuted } from '@/store/dojo/dojoAudio';
 
@@ -8,6 +8,7 @@ export function MuteButton() {
   return (
     <Tooltip label={muted ? 'Unmute sounds' : 'Mute sounds'}>
       <button
+        tabIndex={0}
         type="button"
         aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
         onClick={(event) => {
@@ -17,7 +18,7 @@ export function MuteButton() {
         }}
         className="dojo-tool-btn"
       >
-        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        {muted ? <VolumeXIcon className="h-4 w-4" /> : <Volume2Icon className="h-4 w-4" />}
       </button>
     </Tooltip>
   );

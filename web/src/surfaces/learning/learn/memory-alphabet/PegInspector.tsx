@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  ShuffleIcon,
+  XIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { MemoryAlphabetHook } from '@/store/user-prefs/memoryAlphabetPrefs';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
@@ -248,13 +255,14 @@ export function PegInspector({
           </span>
           <span className="peg-inspector__step">
             <button
+              tabIndex={0}
               type="button"
               className="peg-inspector__step-btn"
               onClick={() => onStep(-1)}
               disabled={position.index <= 0}
               aria-label={locale.inspector.previous}
             >
-              <ChevronLeft className="peg-inspector__step-icon" aria-hidden />
+              <ChevronLeftIcon className="peg-inspector__step-icon" aria-hidden />
             </button>
             <span className="peg-inspector__step-count">
               <span className="sr-only">
@@ -265,13 +273,14 @@ export function PegInspector({
               </span>
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="peg-inspector__step-btn"
               onClick={() => onStep(1)}
               disabled={position.index >= position.total - 1}
               aria-label={locale.inspector.next}
             >
-              <ChevronRight className="peg-inspector__step-icon" aria-hidden />
+              <ChevronRightIcon className="peg-inspector__step-icon" aria-hidden />
             </button>
           </span>
         </header>
@@ -279,13 +288,14 @@ export function PegInspector({
 
       {!compact && (
         <button
+          tabIndex={0}
           type="button"
           className="peg-inspector__shuffle"
           onClick={shuffleOption}
           disabled={!options.some((option) => option.id !== chosen?.id)}
           aria-label={locale.inspector.surpriseLabel(kind, peg.symbol)}
         >
-          <Shuffle className="peg-inspector__shuffle-icon" aria-hidden />
+          <ShuffleIcon className="peg-inspector__shuffle-icon" aria-hidden />
           {locale.inspector.surprise}
         </button>
       )}
@@ -315,12 +325,13 @@ export function PegInspector({
                   </h3>
                 </div>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="peg-inspector__clear"
                   onClick={() => onClear(peg.id)}
                   title={clearLabel}
                 >
-                  <X className="peg-inspector__clear-icon" aria-hidden />
+                  <XIcon className="peg-inspector__clear-icon" aria-hidden />
                   <span className="sr-only">{clearLabel}</span>
                 </button>
               </div>
@@ -366,7 +377,7 @@ export function PegInspector({
           <div className="peg-picker-side">
             <div className="peg-picker-toolbar">
               <label className="peg-picker-search">
-                <Search size={14} aria-hidden />
+                <SearchIcon size={14} aria-hidden />
                 <input
                   type="search"
                   value={query}
@@ -395,13 +406,14 @@ export function PegInspector({
                 ))}
               </select>
               <button
+                tabIndex={0}
                 type="button"
                 className="peg-inspector__shuffle"
                 onClick={shuffleOption}
                 disabled={!options.some((option) => option.id !== chosen?.id)}
                 aria-label={locale.inspector.surpriseLabel(kind, peg.symbol)}
               >
-                <Shuffle className="peg-inspector__shuffle-icon" aria-hidden />
+                <ShuffleIcon className="peg-inspector__shuffle-icon" aria-hidden />
                 {locale.inspector.surprise}
               </button>
               {peg.kind === 'number' ? (
@@ -446,12 +458,13 @@ export function PegInspector({
                   </div>
                   {chosen?.id === preview.id ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="peg-inspector__clear"
                       onClick={() => onClear(peg.id)}
                       title={clearLabel}
                     >
-                      <X className="peg-inspector__clear-icon" aria-hidden />
+                      <XIcon className="peg-inspector__clear-icon" aria-hidden />
                       <span className="sr-only">{clearLabel}</span>
                     </button>
                   ) : null}
@@ -466,13 +479,14 @@ export function PegInspector({
               </p>
             )}
             <button
+              tabIndex={0}
               type="button"
               className="peg-picker-details-toggle"
               aria-expanded={detailsOpen}
               onClick={() => setDetailsOpen((value) => !value)}
             >
               <span>{compact.detailsLabel}</span>
-              <ChevronDown
+              <ChevronDownIcon
                 size={14}
                 aria-hidden
                 className={detailsOpen ? 'peg-picker-details-toggle__open' : undefined}

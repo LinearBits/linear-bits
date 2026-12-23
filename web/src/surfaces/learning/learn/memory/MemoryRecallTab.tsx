@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type KeyboardEvent } from 'react';
-import { BookA, GitBranch } from 'lucide-react';
+import { BookAIcon, GitBranchIcon } from 'lucide-react';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { MemoryAlphabetContent } from '@/surfaces/learning/learn/memory-alphabet/MemoryAlphabetContent';
 import { MindMapsAtlasView } from '@/surfaces/learning/learn/mind-maps/MindMapsAtlasView';
@@ -78,7 +78,7 @@ export function MemoryRecallTab({ view, mapId, onChangeView, onSelectMap }: Memo
               onClick={() => onChangeView('mind-maps')}
               className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium text-ink2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-selected:bg-panel2 aria-selected:text-ink"
             >
-              <GitBranch size={13} aria-hidden="true" />
+              <GitBranchIcon size={13} aria-hidden="true" />
               <span>Mind Maps</span>
             </button>
           ) : null}
@@ -94,7 +94,7 @@ export function MemoryRecallTab({ view, mapId, onChangeView, onSelectMap }: Memo
               onClick={() => onChangeView('alphabet')}
               className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium text-ink2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-selected:bg-panel2 aria-selected:text-ink"
             >
-              <BookA size={13} aria-hidden="true" />
+              <BookAIcon size={13} aria-hidden="true" />
               <span>Memory Alphabet</span>
             </button>
           ) : null}

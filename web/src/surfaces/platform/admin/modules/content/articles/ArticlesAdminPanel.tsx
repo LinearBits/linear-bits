@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
-  Archive,
-  ArchiveRestore,
-  BookOpen,
-  ExternalLink,
-  FilePlus2,
-  PenSquare,
-  Search,
-  Sparkles,
-  Trash2,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  BookOpenIcon,
+  ExternalLinkIcon,
+  FilePlus2Icon,
+  PenSquareIcon,
+  SearchIcon,
+  SparklesIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { ArticleComposer } from '@/surfaces/learning/article-studio/ArticleComposer';
 import {
@@ -125,6 +125,7 @@ export function ArticlesAdminPanel() {
       <div role="alert" className="space-y-2 text-xs text-ink2">
         <p>Could not load the article database. Retry before editing.</p>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           onClick={() => {
@@ -182,18 +183,19 @@ export function ArticlesAdminPanel() {
         </div>
 
         <button
+          tabIndex={0}
           type="button"
           className={primaryBtnCls}
           onClick={() => setComposerState({ open: true, slug: null })}
         >
-          <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <FilePlus2Icon className="h-3.5 w-3.5" aria-hidden="true" />
           New Article in Block Editor
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative flex-1 min-w-[14rem]">
-          <Search
+          <SearchIcon
             className="h-3.5 w-3.5 text-ink3 absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
@@ -223,13 +225,14 @@ export function ArticlesAdminPanel() {
 
         {archivedSlugs.size > 0 || showArchived ? (
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             aria-pressed={showArchived}
             onClick={() => setShowArchived((value) => !value)}
             data-testid="admin-articles-filter-archived"
           >
-            <Archive className="h-3 w-3" aria-hidden="true" />
+            <ArchiveIcon className="h-3 w-3" aria-hidden="true" />
             Archived ({archivedSlugs.size})
           </button>
         ) : null}
@@ -252,7 +255,7 @@ export function ArticlesAdminPanel() {
               <tr>
                 <td colSpan={6} className="p-2">
                   <EmptyState
-                    icon={<Search aria-hidden="true" />}
+                    icon={<SearchIcon aria-hidden="true" />}
                     title={
                       showArchived
                         ? 'No archived articles match these filters'
@@ -316,12 +319,12 @@ export function ArticlesAdminPanel() {
                   <td className="px-3 py-2.5">
                     {isCustom ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[color:color-mix(in_srgb,var(--good)_12%,transparent)] px-2 py-0.5 text-[11px] font-medium text-good">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <SparklesIcon className="h-3 w-3" aria-hidden="true" />
                         Custom Draft
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-panel2 px-2 py-0.5 text-[11px] text-ink3">
-                        <BookOpen className="h-3 w-3" aria-hidden="true" />
+                        <BookOpenIcon className="h-3 w-3" aria-hidden="true" />
                         Catalog
                       </span>
                     )}
@@ -329,11 +332,12 @@ export function ArticlesAdminPanel() {
                   <td className="px-3 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <button
+                        tabIndex={0}
                         type="button"
                         className={btnCls}
                         onClick={() => setComposerState({ open: true, slug: article.slug })}
                       >
-                        <PenSquare className="h-3 w-3" aria-hidden="true" />
+                        <PenSquareIcon className="h-3 w-3" aria-hidden="true" />
                         Edit in Block Editor
                       </button>
                       <a
@@ -341,10 +345,11 @@ export function ArticlesAdminPanel() {
                         className={btnCls}
                         title="Open in Articles Studio"
                       >
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
                         Reader
                       </a>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label={`${isArchived ? 'Restore' : 'Archive'} ${article.title}`}
                         title={isArchived ? 'Restore from the archive' : 'Archive for reference'}
@@ -364,13 +369,14 @@ export function ArticlesAdminPanel() {
                         }}
                       >
                         {isArchived ? (
-                          <ArchiveRestore className="h-3 w-3" aria-hidden="true" />
+                          <ArchiveRestoreIcon className="h-3 w-3" aria-hidden="true" />
                         ) : (
-                          <Archive className="h-3 w-3" aria-hidden="true" />
+                          <ArchiveIcon className="h-3 w-3" aria-hidden="true" />
                         )}
                       </button>
                       {isCustom ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`Delete custom draft ${article.slug}`}
                           className={btnCls}
@@ -378,7 +384,7 @@ export function ArticlesAdminPanel() {
                             setPendingDelete({ slug: article.slug, title: article.title })
                           }
                         >
-                          <Trash2 className="h-3 w-3 text-bad" aria-hidden="true" />
+                          <Trash2Icon className="h-3 w-3 text-bad" aria-hidden="true" />
                         </button>
                       ) : null}
                     </div>

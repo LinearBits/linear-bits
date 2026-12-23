@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Circle, CircleDot, ZoomIn, ZoomOut } from 'lucide-react';
+import { CheckCircle2Icon, CircleIcon, CircleDotIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { FLAGSHIP_SHEETS, flagshipSheetById } from '@/content/flagshipSheets';
@@ -188,6 +188,7 @@ export function SkillRoadmapView({
             </div>
             {recommendedNode ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => selectNode(recommendedNode.id)}
                 className="atlas-btn atlas-btn--primary"
@@ -208,6 +209,7 @@ export function SkillRoadmapView({
               aria-label="Map scope"
             >
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={highlightFocusOnly}
                 onClick={() => setHighlightFocusOnly(true)}
@@ -219,6 +221,7 @@ export function SkillRoadmapView({
                 {focusLabel}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={!highlightFocusOnly}
                 onClick={() => setHighlightFocusOnly(false)}
@@ -239,6 +242,7 @@ export function SkillRoadmapView({
           >
             {SHEET_OPTIONS.map((opt) => (
               <button
+                tabIndex={0}
                 key={opt.id}
                 type="button"
                 role="tab"
@@ -283,28 +287,30 @@ export function SkillRoadmapView({
         <div className="flex items-center gap-1.5">
           <div className="hidden items-center gap-3 pr-2 text-[11px] text-ink3 md:flex">
             <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3 text-good" aria-hidden="true" />
+              <CheckCircle2Icon className="h-3 w-3 text-good" aria-hidden="true" />
               Mastered
             </span>
             <span className="inline-flex items-center gap-1">
-              <CircleDot className="h-3 w-3 text-accent" aria-hidden="true" />
+              <CircleDotIcon className="h-3 w-3 text-accent" aria-hidden="true" />
               Next / Active
             </span>
             <span className="inline-flex items-center gap-1">
-              <Circle className="h-3 w-3 text-ink3" aria-hidden="true" />
+              <CircleIcon className="h-3 w-3 text-ink3" aria-hidden="true" />
               To do
             </span>
           </div>
           <div className="inline-flex items-center rounded-md border border-border-default bg-surface-100">
             <button
+              tabIndex={0}
               type="button"
               aria-label="Zoom out roadmap"
               onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.1).toFixed(2))))}
               className="p-1.5 text-ink2 transition hover:bg-surface-200 hover:text-ink"
             >
-              <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <ZoomOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setZoom(1)}
               className="border-x border-border-muted px-2 py-1 font-mono text-[11px] tabular-nums text-ink2 transition hover:bg-surface-200 hover:text-ink"
@@ -312,12 +318,13 @@ export function SkillRoadmapView({
               {Math.round(zoom * 100)}%
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Zoom in roadmap"
               onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))}
               className="p-1.5 text-ink2 transition hover:bg-surface-200 hover:text-ink"
             >
-              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <ZoomInIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -413,6 +420,7 @@ export function SkillRoadmapView({
 
                 return (
                   <button
+                    tabIndex={0}
                     key={node.id}
                     type="button"
                     data-testid={`roadmap-node-${node.id}`}
@@ -441,7 +449,7 @@ export function SkillRoadmapView({
                         {node.label}
                       </span>
                       {node.status === 'mastered' ? (
-                        <CheckCircle2
+                        <CheckCircle2Icon
                           className="h-3.5 w-3.5 shrink-0 text-good"
                           aria-label="Mastered"
                         />
@@ -450,7 +458,7 @@ export function SkillRoadmapView({
                           Next
                         </span>
                       ) : node.status === 'in-progress' ? (
-                        <CircleDot
+                        <CircleDotIcon
                           className="h-3.5 w-3.5 shrink-0 text-accent"
                           aria-label="In progress"
                         />

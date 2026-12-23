@@ -4,16 +4,16 @@
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Check,
-  Copy,
-  Filter,
-  MessageSquarePlus,
-  Plus,
-  Search,
-  Star,
-  Tag,
-  Trash2,
+  BookOpenIcon,
+  CheckIcon,
+  CopyIcon,
+  FilterIcon,
+  MessageSquarePlusIcon,
+  PlusIcon,
+  SearchIcon,
+  StarIcon,
+  TagIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
 import { countLabel } from '@/lib/utils/plural';
@@ -124,6 +124,7 @@ const QuestionCard = memo(function QuestionCard({
         </div>
         <div className="tk-row" style={{ gap: 4 }}>
           <button
+            tabIndex={0}
             type="button"
             className={`interview-question-bank__copy-btn ${starred ? 'is-starred' : ''}`}
             onClick={() => actions.star(q.id)}
@@ -131,9 +132,10 @@ const QuestionCard = memo(function QuestionCard({
             aria-label={starred ? `Unstar question ${q.id}` : `Star question ${q.id}`}
             title={starred ? 'Starred' : 'Star this question'}
           >
-            <Star size={14} fill={starred ? 'currentColor' : 'none'} />
+            <StarIcon size={14} fill={starred ? 'currentColor' : 'none'} />
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={`interview-question-bank__copy-btn ${askedFlash ? 'is-copied' : ''}`}
             onClick={() => actions.ask(q)}
@@ -144,37 +146,40 @@ const QuestionCard = memo(function QuestionCard({
                 : 'Log this as asked in your session notes'
             }
           >
-            {askedFlash ? <Check size={14} /> : <MessageSquarePlus size={14} />}
+            {askedFlash ? <CheckIcon size={14} /> : <MessageSquarePlusIcon size={14} />}
             <span>{askedFlash ? 'Logged' : 'Ask in session'}</span>
           </button>
           {canSend ? (
             <button
+              tabIndex={0}
               type="button"
               className={`interview-question-bank__copy-btn ${pushed?.added ? 'is-copied' : ''}`}
               onClick={() => actions.push(q)}
               aria-label={`Add question to board: ${q.id}`}
               title="Put this question on the board as a card"
             >
-              {pushed?.added ? <Check size={14} /> : <TOOLKIT_ICONS.results size={14} />}
+              {pushed?.added ? <CheckIcon size={14} /> : <TOOLKIT_ICONS.results size={14} />}
               <span role={pushed ? 'status' : undefined}>
                 {pushed ? pushed.message : 'Add to board'}
               </span>
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className={`interview-question-bank__copy-btn ${copied ? 'is-copied' : ''}`}
             onClick={() => actions.copy(q)}
             aria-label={`Copy question ${q.id}`}
             title="Copy question prompt"
           >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
             <span role={copyFailed ? 'status' : undefined}>
               {copied ? 'Copied' : copyFailed ? 'Could not copy' : 'Copy'}
             </span>
           </button>
           {isCustom ? (
             <button
+              tabIndex={0}
               type="button"
               className="interview-question-bank__copy-btn"
               onClick={() => {
@@ -191,7 +196,7 @@ const QuestionCard = memo(function QuestionCard({
               }
               title={deleteArmed ? 'Click again to delete' : 'Delete your question'}
             >
-              <Trash2 size={14} />
+              <Trash2Icon size={14} />
               {deleteArmed ? <span>Delete?</span> : null}
             </button>
           ) : null}
@@ -202,9 +207,10 @@ const QuestionCard = memo(function QuestionCard({
 
       {q.tags && q.tags.length > 0 && (
         <div className="interview-question-bank__chips">
-          <Tag size={12} className="tag-icon" />
+          <TagIcon size={12} className="tag-icon" />
           {q.tags.map((tag) => (
             <button
+              tabIndex={0}
               type="button"
               key={tag}
               className="interview-question-bank__chip"
@@ -355,7 +361,7 @@ export function InterviewQuestionBank() {
         {embedded ? null : (
           <div className="interview-question-bank__title-group">
             <div className="interview-question-bank__badge">
-              <BookOpen size={14} /> Question bank
+              <BookOpenIcon size={14} /> Question bank
             </div>
             <h3>Curated technical & behavioral prompts</h3>
             <p>
@@ -374,7 +380,7 @@ export function InterviewQuestionBank() {
             aria-expanded={composerOpen}
             onClick={() => setComposerOpen((value) => !value)}
           >
-            <Plus size={14} /> Add question
+            <PlusIcon size={14} /> Add question
           </Btn>
         </div>
       </header>
@@ -430,7 +436,7 @@ export function InterviewQuestionBank() {
 
       <div className="interview-question-bank__filters">
         <div className="interview-question-bank__search-wrap">
-          <Search size={16} className="interview-question-bank__search-icon" />
+          <SearchIcon size={16} className="interview-question-bank__search-icon" />
           <input
             type="search"
             placeholder="Search problems, keywords (e.g. hash-map, cache, distributed)…"
@@ -446,9 +452,10 @@ export function InterviewQuestionBank() {
             role="radiogroup"
             aria-label="Filter by category"
           >
-            <Filter size={14} className="filter-icon" />
+            <FilterIcon size={14} className="filter-icon" />
             {CATEGORIES.map((cat) => (
               <button
+                tabIndex={0}
                 key={cat.id}
                 type="button"
                 role="radio"
@@ -468,6 +475,7 @@ export function InterviewQuestionBank() {
           >
             {difficulties.map((diff) => (
               <button
+                tabIndex={0}
                 key={diff}
                 type="button"
                 role="radio"
@@ -482,14 +490,16 @@ export function InterviewQuestionBank() {
 
           <div className="interview-question-bank__pills" role="group" aria-label="More filters">
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={onlyStarred}
               className={`interview-question-bank__pill ${onlyStarred ? 'is-active' : ''}`}
               onClick={() => setOnlyStarred((value) => !value)}
             >
-              <Star size={12} aria-hidden /> Starred
+              <StarIcon size={12} aria-hidden /> Starred
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={hideAsked}
               className={`interview-question-bank__pill ${hideAsked ? 'is-active' : ''}`}
@@ -506,6 +516,7 @@ export function InterviewQuestionBank() {
           <div className="interview-question-bank__empty">
             <p>No questions matched your search criteria.</p>
             <button
+              tabIndex={0}
               type="button"
               className="interview-question-bank__reset-btn"
               onClick={() => {

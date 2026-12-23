@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { formatKeys } from './IdeaBoardInfoPopover';
 import type { IdeaNodeAction, IdeaNodeActionGroup } from './ideaNodeTypes';
 import './idea-board-menu.css';
@@ -128,6 +128,7 @@ function FoldRow({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       role="menuitem"
       className="idea-menu__item idea-menu__fold-row"
@@ -154,7 +155,7 @@ function FoldRow({
       }}
     >
       <span className="idea-menu__icon">
-        <ChevronRight size={14} className="idea-menu__fold-chevron" aria-hidden />
+        <ChevronRightIcon size={14} className="idea-menu__fold-chevron" aria-hidden />
       </span>
       <span className="idea-menu__text">
         <strong>{label}</strong>
@@ -210,6 +211,7 @@ export function MenuItem({
   const toggle = checked !== undefined;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role={toggle ? 'menuitemcheckbox' : 'menuitem'}
       className="idea-menu__item"

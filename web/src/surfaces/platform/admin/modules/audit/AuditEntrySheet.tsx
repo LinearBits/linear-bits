@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollText } from 'lucide-react';
+import { ScrollTextIcon } from 'lucide-react';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
@@ -86,7 +86,7 @@ export function AuditDiffView({ before, after }: { before: unknown; after: unkno
     return (
       <EmptyState
         layout="inline"
-        icon={<ScrollText aria-hidden="true" />}
+        icon={<ScrollTextIcon aria-hidden="true" />}
         title="No before/after snapshot was stored for this entry."
       />
     );
@@ -225,7 +225,7 @@ export function AuditEntrySheet({
     <Sheet
       open
       onClose={onClose}
-      icon={ScrollText}
+      icon={ScrollTextIcon}
       title={row ? `${row.action} · ${row.resource}` : `Audit entry #${id}`}
       description={row?.summary ?? `Entry #${id}`}
       width="w-[min(96vw,40rem)]"

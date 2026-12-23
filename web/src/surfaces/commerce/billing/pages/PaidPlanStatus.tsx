@@ -25,7 +25,7 @@ export function PaidPlanStatus({
         <strong>{planName} is active on this account</strong>
         <p>{detail}</p>
       </div>
-      <button type="button" onClick={onManage} className="pxp-status__action">
+      <button tabIndex={0} type="button" onClick={onManage} className="pxp-status__action">
         {companyPays ? 'Open billing' : 'Manage billing'}
       </button>
     </div>

@@ -51,10 +51,10 @@ vi.mock('./StudyBoardWorkspace', () => ({
       data-open={open}
       data-pinned={pinned}
     >
-      <button type="button" onClick={onToggle}>
+      <button tabIndex={0} type="button" onClick={onToggle}>
         Collapse Shared Desk
       </button>
-      <button type="button" onClick={onPinToggle}>
+      <button tabIndex={0} type="button" onClick={onPinToggle}>
         Pin Shared Desk
       </button>
       <input aria-label="Draft in study tools" />

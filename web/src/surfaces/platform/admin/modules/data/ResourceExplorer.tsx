@@ -2,21 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { copyText } from '@linearbits/shared/browser/clipboard';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Columns3,
-  Copy,
-  Database,
-  Download,
-  Filter,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  Table2,
-  Trash2,
-  Upload,
-  X,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Columns3Icon,
+  CopyIcon,
+  DatabaseIcon,
+  DownloadIcon,
+  FilterIcon,
+  Loader2Icon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  Table2Icon,
+  Trash2Icon,
+  UploadIcon,
+  XIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { consoleChrome } from '@admin/shell/console';
@@ -588,7 +588,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
   // Keyless resources (composite PKs) cannot resolve a row to a single record.
   const rowsClickable = Boolean(meta?.pk);
   const filtered = Boolean(q) || filters.length > 0;
-  const SelectedResourceIcon = meta ? resourceIcon(meta.icon) : Table2;
+  const SelectedResourceIcon = meta ? resourceIcon(meta.icon) : Table2Icon;
   const mutationMode = meta ? resourceMutationMode(meta) : 'generic_safe';
 
   const from = total ? page * pageSize + 1 : 0;
@@ -604,7 +604,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
         </div>
       ) : (
         <div className={consoleChrome.empty}>
-          <Table2 className="mx-auto mb-1 h-5 w-5 text-ink3" aria-hidden="true" />
+          <Table2Icon className="mx-auto mb-1 h-5 w-5 text-ink3" aria-hidden="true" />
           Select a table to browse its records.
         </div>
       )}
@@ -644,23 +644,29 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
 
           <div className="flex flex-wrap items-center gap-1.5">
             {meta.canCreate ? (
-              <button type="button" className={primaryBtnCls} onClick={openCreate}>
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New record
+              <button tabIndex={0} type="button" className={primaryBtnCls} onClick={openCreate}>
+                <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> New record
               </button>
             ) : null}
             {meta.canImport ? (
-              <button type="button" className={btnCls} onClick={() => setImportOpen(true)}>
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Import data
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => setImportOpen(true)}
+              >
+                <UploadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Import data
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={refresh}
               title="Refresh"
               aria-label="Refresh records"
             >
-              <RefreshCw
+              <RefreshCwIcon
                 className={cn('h-3.5 w-3.5', loading && 'animate-spin')}
                 aria-hidden="true"
               />
@@ -679,7 +685,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
           >
             <label className="relative min-w-[10rem] flex-1 lg:max-w-xl">
               <span className="sr-only">Search {meta.label.toLowerCase()}</span>
-              <Search
+              <SearchIcon
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
                 aria-hidden="true"
               />
@@ -698,22 +704,29 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               />
               {qInput ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="absolute right-0 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink3 transition hover:text-ink"
                   onClick={clearSearch}
                   aria-label="Clear search"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               ) : null}
             </label>
-            <button type="submit" className={btnCls} disabled={searchable.length === 0}>
+            <button
+              tabIndex={0}
+              type="submit"
+              className={btnCls}
+              disabled={searchable.length === 0}
+            >
               Search
             </button>
           </form>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <button
+              tabIndex={0}
               ref={filterButtonRef}
               type="button"
               className={btnCls}
@@ -721,7 +734,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               aria-haspopup="dialog"
               aria-expanded={filtersOpen}
             >
-              <Filter className="h-3.5 w-3.5" aria-hidden="true" /> Filters
+              <FilterIcon className="h-3.5 w-3.5" aria-hidden="true" /> Filters
               {filters.length > 0 ? (
                 <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
                   {filters.length}
@@ -729,6 +742,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               ) : null}
             </button>
             <button
+              tabIndex={0}
               ref={colMenuButtonRef}
               type="button"
               className={btnCls}
@@ -737,7 +751,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               aria-haspopup="dialog"
               aria-expanded={colMenuOpen}
             >
-              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" /> Columns
+              <Columns3Icon className="h-3.5 w-3.5" aria-hidden="true" /> Columns
               {hiddenCols.size > 0 ? (
                 <span className="rounded-full bg-panel2 px-1.5 text-[10px] text-ink3">
                   {hiddenCols.size}
@@ -755,6 +769,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
             />
             {(['csv', 'json'] as const).map((format) => (
               <button
+                tabIndex={0}
                 key={format}
                 type="button"
                 className={btnCls}
@@ -763,9 +778,9 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
                 title={`Export every matching row as ${format.toUpperCase()} (list columns only — large text and JSON columns are omitted)`}
               >
                 {exporting === format ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 {format.toUpperCase()}
               </button>
@@ -781,7 +796,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
                   Exporting {exportProgress.done.toLocaleString()} of{' '}
                   {exportProgress.total.toLocaleString()}
                 </span>
-                <button type="button" className={btnCls} onClick={cancelExport}>
+                <button tabIndex={0} type="button" className={btnCls} onClick={cancelExport}>
                   Cancel export
                 </button>
               </>
@@ -792,6 +807,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
                   {filters.length} active {filters.length === 1 ? 'filter' : 'filters'}
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="font-semibold hover:text-accent"
                   onClick={() => setFilters([])}
@@ -852,19 +868,21 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               All-or-nothing: one row blocked by a foreign key cancels the whole delete.
             </span>
             <button
+              tabIndex={0}
               type="button"
               className={cn(dangerCls, 'ml-auto')}
               onClick={() => setConfirmBulk(true)}
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected
+              <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="grid size-8 place-items-center rounded-lg text-ink3 transition hover:bg-panel hover:text-ink"
               onClick={() => setSelectedRows(new Set())}
               aria-label="Clear selection"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         ) : null}
@@ -876,12 +894,13 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
           >
             <span className="min-w-0 flex-1">{actionError}</span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setActionError('')}
               aria-label="Dismiss error"
               className="grid size-6 shrink-0 place-items-center rounded-md transition hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] hover:text-ink"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         ) : null}
@@ -942,8 +961,8 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
                 pageSize={pageSize}
                 total={total}
                 onPage={setPage}
-                previous={<ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />}
-                next={<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                previous={<ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                next={<ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                 previousName="Previous page"
                 nextName="Next page"
               />
@@ -967,7 +986,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
     <>
       <div className="admin-workbench-shell h-full bg-bg text-ink">
         <ModuleHeader
-          icon={Database}
+          icon={DatabaseIcon}
           title={fixedResource ? (meta?.label ?? 'Records') : 'Database'}
           subtitle={subtitle}
           accent="#818cf8"
@@ -1038,8 +1057,13 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
         >
           {editing ? (
             <div className="mb-2 flex justify-end">
-              <button type="button" className={btnCls} onClick={() => void copyRowJson()}>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy row as JSON
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => void copyRowJson()}
+              >
+                <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" /> Copy row as JSON
               </button>
             </div>
           ) : null}
@@ -1062,7 +1086,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
         <Sheet
           open={importOpen}
           onClose={() => setImportOpen(false)}
-          icon={Upload}
+          icon={UploadIcon}
           title={`Import ${meta.label.toLowerCase()}`}
           description={meta.name}
         >

@@ -11,16 +11,16 @@ import { EditableContent } from '../EditableContent';
 import { readFileAsDataUrl } from '../local';
 import { safeImageSrc } from './embedFrame';
 import {
-  AlertTriangle,
-  AlertCircle,
-  CheckCircle,
-  Info,
-  Image as ImageIcon,
-  Quote,
-  Plus,
-  Trash2,
-  Loader2,
-  User,
+  AlertTriangleIcon,
+  AlertCircleIcon,
+  CheckCircleIcon,
+  InfoIcon,
+  ImageIcon as ImageIcon,
+  QuoteIcon,
+  PlusIcon,
+  Trash2Icon,
+  Loader2Icon,
+  UserIcon,
 } from 'lucide-react';
 
 /**
@@ -39,28 +39,28 @@ export const BannerBlock = ({
     { icon: React.ElementType; bg: string; border: string; text: string; iconColor: string }
   > = {
     info: {
-      icon: Info,
+      icon: InfoIcon,
       bg: 'bg-blue-50 dark:bg-blue-900/20',
       border: 'border-blue-200/50 dark:border-blue-800/50',
       text: 'text-blue-700 dark:text-blue-300',
       iconColor: 'text-blue-500',
     },
     warning: {
-      icon: AlertTriangle,
+      icon: AlertTriangleIcon,
       bg: 'bg-yellow-50 dark:bg-yellow-900/20',
       border: 'border-yellow-200/50 dark:border-yellow-800/50',
       text: 'text-yellow-700 dark:text-yellow-300',
       iconColor: 'text-yellow-500',
     },
     error: {
-      icon: AlertCircle,
+      icon: AlertCircleIcon,
       bg: 'bg-red-50 dark:bg-red-900/20',
       border: 'border-red-200/50 dark:border-red-800/50',
       text: 'text-red-700 dark:text-red-300',
       iconColor: 'text-red-500',
     },
     success: {
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       bg: 'bg-green-50 dark:bg-green-900/20',
       border: 'border-green-200/50 dark:border-green-800/50',
       text: 'text-green-700 dark:text-green-300',
@@ -97,6 +97,7 @@ export const BannerBlock = ({
       <div className="flex gap-1 mt-2 ms-7">
         {Object.keys(types).map((t) => (
           <button
+            tabIndex={0}
             key={t}
             onClick={() => onUpdate({ props: { ...block.props, type: t } })}
             className={`px-2 py-0.5 text-[11px] rounded-md capitalize font-medium transition-all ${
@@ -199,6 +200,7 @@ export const HighlightBlock = ({
       <div className="flex gap-1 mt-2">
         {Object.keys(colors).map((c) => (
           <button
+            tabIndex={0}
             key={c}
             onClick={() => onUpdate({ props: { ...block.props, color: c } })}
             className={`w-4 h-4 rounded-full ${colorDots[c]} transition-all ${color === c ? 'ring-2 ring-offset-2 ring-slate-400 dark:ring-slate-600 scale-110' : 'opacity-50 hover:opacity-100'}`}
@@ -219,7 +221,7 @@ export const TestimonialBlock = ({ block, onUpdate }: BlockComponentProps) => {
       className="my-3 p-5 bg-gradient-to-br from-slate-50/80 to-slate-100/80 dark:from-slate-800/30 dark:to-slate-900/30 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-md"
       contentEditable={false}
     >
-      <Quote className="w-7 h-7 text-slate-300 dark:text-slate-600 mb-3" />
+      <QuoteIcon className="w-7 h-7 text-slate-300 dark:text-slate-600 mb-3" />
       <textarea
         className="w-full text-[17px] italic text-slate-700 dark:text-slate-300 bg-transparent border-none focus:ring-0 resize-none leading-relaxed placeholder:text-slate-300 dark:placeholder:text-slate-600"
         value={(block.props?.quote as string) || ''}
@@ -229,7 +231,7 @@ export const TestimonialBlock = ({ block, onUpdate }: BlockComponentProps) => {
       />
       <div className="flex items-center gap-3 mt-4 pt-3 border-t border-slate-200 dark:border-slate-700/50">
         <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
-          <User className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+          <UserIcon className="w-5 h-5 text-slate-400 dark:text-slate-500" />
         </div>
         <div>
           <input
@@ -294,6 +296,7 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Columns:</span>
         {[2, 3, 4, 5].map((c) => (
           <button
+            tabIndex={0}
             key={c}
             onClick={() => onUpdate({ props: { ...block.props, columns: c } })}
             className={`w-6 h-6 text-xs font-semibold rounded-md transition-all ${
@@ -320,18 +323,19 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
               loading="lazy"
             />
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Remove image ${i + 1}`}
               onClick={() => removeImage(i)}
               className="absolute top-1.5 end-1.5 p-1 bg-red-500/90 backdrop-blur-sm text-white rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-md"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2Icon className="w-3 h-3" />
             </button>
           </div>
         ))}
         <label className="aspect-square border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-all">
           {uploading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            <Loader2Icon className="w-5 h-5 animate-spin text-slate-400" />
           ) : (
             <div className="text-center">
               <ImageIcon className="w-5 h-5 text-slate-400 dark:text-slate-500 mx-auto mb-1" />
@@ -444,6 +448,7 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
                   className="p-3 text-center border-b border-slate-200/50 dark:border-slate-700/50"
                 >
                   <button
+                    tabIndex={0}
                     onClick={() => toggleFeature(ii, fi)}
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${
                       (item.features || []).includes(fi)
@@ -451,7 +456,7 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
                         : 'bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600'
                     }`}
                   >
-                    {(item.features || []).includes(fi) && <CheckCircle className="w-4 h-4" />}
+                    {(item.features || []).includes(fi) && <CheckCircleIcon className="w-4 h-4" />}
                   </button>
                 </TableCell>
               ))}
@@ -460,6 +465,7 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </TableBody>
       </Table>
       <button
+        tabIndex={0}
         onClick={() =>
           onUpdate({
             props: { ...block.props, features: [...features, `Feature ${features.length + 1}`] },
@@ -467,7 +473,7 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
         }
         className="m-3 text-sm text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 flex items-center gap-1.5 font-medium transition-colors"
       >
-        <Plus className="w-4 h-4" />
+        <PlusIcon className="w-4 h-4" />
         Add Feature
       </button>
     </div>

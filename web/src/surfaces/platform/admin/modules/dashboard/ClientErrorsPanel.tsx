@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Bug, ChevronDown, ChevronRight, Download, Loader2, RefreshCw } from 'lucide-react';
+import {
+  BugIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+} from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
@@ -277,7 +284,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
       owner: detailOwner,
       title: group.name || 'Error',
       subtitle: group.message || 'No message captured',
-      icon: Bug,
+      icon: BugIcon,
       badges: (
         <>
           <StatusChip status={status} />
@@ -295,6 +302,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
       ),
       actions: TRIAGE_ACTIONS.filter((action) => action.status !== status).map((action) => (
         <button
+          tabIndex={0}
           key={action.status}
           type="button"
           className={action.status === 'resolved' ? primaryBtnCls : btnCls}
@@ -339,8 +347,8 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
     return (
       <div className={cn(consoleChrome.empty, 'space-y-2 text-bad')} role="alert">
         <p>Client errors unavailable: {error}</p>
-        <button type="button" className={btnCls} onClick={() => load()}>
-          <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry
+        <button tabIndex={0} type="button" className={btnCls} onClick={() => load()}>
+          <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry
         </button>
       </div>
     );
@@ -394,6 +402,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
       <div className="flex flex-wrap items-center gap-1">
         {WINDOWS.map((w) => (
           <button
+            tabIndex={0}
             key={w}
             type="button"
             aria-pressed={w === window}
@@ -426,6 +435,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
           {more ? `top ${listed} of ${remaining}` : countLabel(remaining, 'group')}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           disabled={exporting || loading || groups.length === 0}
@@ -433,19 +443,20 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
           aria-label="Export client errors CSV"
           title="Download the loaded groups as CSV"
         >
-          <Download className="h-3 w-3" aria-hidden="true" /> CSV
+          <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="inline-flex size-8 items-center justify-center rounded-[var(--radius)] border border-border-control bg-control text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           onClick={() => load()}
           aria-label="Refresh client errors"
         >
-          <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
+          <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} />
         </button>
         <InfoButton
           label="About client errors"
-          icon={Bug}
+          icon={BugIcon}
           align="end"
           info={{
             title: 'Client errors',
@@ -520,6 +531,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
         footer={
           <>
             <button
+              tabIndex={triaging ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={triaging}
@@ -528,13 +540,14 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
               Cancel
             </button>
             <button
+              tabIndex={triaging ? -1 : 0}
               type="button"
               className={primaryBtnCls}
               disabled={triaging}
               onClick={() => void confirmTriage()}
             >
               {triaging ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               {pendingTriage
                 ? (TRIAGE_ACTIONS.find((a) => a.status === pendingTriage.status)?.label ?? 'Save')
@@ -563,12 +576,13 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
           paging then appends the new window's fingerprints onto the old ones. */}
       {!stale && more ? (
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={cn(btnCls, 'w-full')}
           disabled={loading}
           onClick={() => load(listed)}
         >
-          {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+          {loading ? <Loader2Icon className="h-3 w-3 animate-spin" /> : null}
           Load more
         </button>
       ) : null}
@@ -626,7 +640,7 @@ function ErrorGroupRow({
     };
   }, [detailAttempt, open, reports, group.fingerprint, window]);
 
-  const Chevron = onOpenDetail ? ChevronRight : open ? ChevronDown : ChevronRight;
+  const Chevron = onOpenDetail ? ChevronRightIcon : open ? ChevronDownIcon : ChevronRightIcon;
   return (
     <li
       className={cn(
@@ -636,6 +650,7 @@ function ErrorGroupRow({
     >
       <button
         type="button"
+        tabIndex={0}
         {...(onOpenDetail
           ? { 'aria-current': active ? ('true' as const) : undefined }
           : { 'aria-expanded': open })}
@@ -679,6 +694,7 @@ function ErrorGroupRow({
             <span className="ml-auto inline-flex flex-wrap gap-1">
               {TRIAGE_ACTIONS.filter((action) => action.status !== status).map((action) => (
                 <button
+                  tabIndex={0}
                   key={action.status}
                   type="button"
                   className={cn(btnCls, '!min-h-7 !px-2 !py-0.5')}
@@ -693,15 +709,16 @@ function ErrorGroupRow({
             <div className="text-[11px] text-ink3" role="alert">
               <p>Detail unavailable: {detailError}</p>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'mt-1')}
                 onClick={() => setDetailAttempt((attempt) => attempt + 1)}
               >
-                <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry detail
+                <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry detail
               </button>
             </div>
           ) : !reports ? (
-            <Loader2
+            <Loader2Icon
               className="h-3 w-3 animate-spin text-ink3"
               role="status"
               aria-label="Loading error reports"
@@ -820,11 +837,12 @@ function ClientErrorDetail({
           <div className="text-[11px] text-ink3" role="alert">
             <p>Detail unavailable: {detailError}</p>
             <button
+              tabIndex={0}
               type="button"
               className={cn(btnCls, 'mt-1')}
               onClick={() => setAttempt((value) => value + 1)}
             >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry detail
+              <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry detail
             </button>
           </div>
         ) : !reports ? (

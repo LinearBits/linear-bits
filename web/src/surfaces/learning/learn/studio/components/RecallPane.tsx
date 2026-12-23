@@ -1,4 +1,4 @@
-import { ScanEye } from 'lucide-react';
+import { ScanEyeIcon } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -49,7 +49,7 @@ export function RecallPane({ className, showTitle }: { className?: string; showT
     return (
       <div className={cn('grid min-h-0 flex-1 place-items-center p-6', className)}>
         <SourceEmptyState
-          icon={<ScanEye className="h-4 w-4" />}
+          icon={<ScanEyeIcon className="h-4 w-4" />}
           title="No source"
           hint="This problem has no solution to recall."
         />

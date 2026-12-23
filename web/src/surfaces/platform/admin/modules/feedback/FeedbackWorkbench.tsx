@@ -13,18 +13,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Activity,
-  ArrowLeft,
-  ClipboardList,
-  Clock,
-  Download,
-  Keyboard,
-  MessageCircle,
-  MessageSquareText,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  X,
+  ActivityIcon,
+  ArrowLeftIcon,
+  ClipboardListIcon,
+  ClockIcon,
+  DownloadIcon,
+  KeyboardIcon,
+  MessageCircleIcon,
+  MessageSquareTextIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+  XIcon,
 } from 'lucide-react';
 import { OperatorReportDialog } from '@linearbits/shared/feedback/OperatorReportDialog';
 import {
@@ -468,12 +468,13 @@ export function FeedbackWorkbench() {
                 <p className="flex items-center gap-1.5 text-xs text-ink2">
                   About <span className="font-semibold text-ink">{targetFilter.label}</span>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="rounded-full p-0.5 text-ink3 hover:text-bad focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
                     aria-label="Stop filtering by what the report is about"
                     onClick={() => setTargetFilter(null)}
                   >
-                    <X className="h-3 w-3" aria-hidden="true" />
+                    <XIcon className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </p>
               ) : null}
@@ -509,6 +510,7 @@ export function FeedbackWorkbench() {
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-edge pt-2">
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   onClick={() => {
@@ -521,6 +523,7 @@ export function FeedbackWorkbench() {
                 {/* The selects above apply as they change; this promotes a typed
                   search and closes the popover. */}
                 <button
+                  tabIndex={0}
                   type="button"
                   className={primaryBtnCls}
                   onClick={() => {
@@ -698,7 +701,7 @@ export function FeedbackWorkbench() {
       data-admin-layout="panels"
     >
       <ModuleHeader
-        icon={MessageSquareText}
+        icon={MessageSquareTextIcon}
         title="Feedback"
         meta={
           <>
@@ -737,6 +740,7 @@ export function FeedbackWorkbench() {
         actions={
           <>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-label="Keyboard shortcuts"
@@ -744,9 +748,10 @@ export function FeedbackWorkbench() {
               title="Keyboard shortcuts (?)"
               onClick={() => setShortcutsOpen(true)}
             >
-              <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+              <KeyboardIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() =>
@@ -755,10 +760,11 @@ export function FeedbackWorkbench() {
               title="File a task into this inbox"
               aria-label="Report a task"
             >
-              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+              <ClipboardListIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden xl:inline">Report a task</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => {
@@ -769,7 +775,7 @@ export function FeedbackWorkbench() {
               aria-label="Refresh inbox and pulse"
               aria-busy={loading}
             >
-              <RefreshCw
+              <RefreshCwIcon
                 className={cn('h-3.5 w-3.5', loading && 'animate-spin')}
                 aria-hidden="true"
               />
@@ -812,7 +818,7 @@ export function FeedbackWorkbench() {
                   >
                     <label className="relative min-w-0 flex-1">
                       <span className="sr-only">Search feedback</span>
-                      <Search
+                      <SearchIcon
                         className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
                         aria-hidden="true"
                       />
@@ -826,12 +832,13 @@ export function FeedbackWorkbench() {
                         onChange={(event) => setSearch(event.target.value)}
                       />
                     </label>
-                    <button type="submit" className={btnCls}>
+                    <button tabIndex={0} type="submit" className={btnCls}>
                       Search
                     </button>
                   </form>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
+                      tabIndex={0}
                       type="button"
                       className={cn(
                         btnCls,
@@ -842,7 +849,7 @@ export function FeedbackWorkbench() {
                       title={`Open reports waiting on us for over ${FEEDBACK_OVERDUE_HOURS} h`}
                       onClick={() => setOverdueOnly(!overdueOnly)}
                     >
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       Overdue
                     </button>
                     <label className="flex min-w-0 max-w-full items-center gap-1.5 text-[11px] text-ink3">
@@ -874,6 +881,7 @@ export function FeedbackWorkbench() {
                       </select>
                     </label>
                     <button
+                      tabIndex={0}
                       ref={filtersButtonRef}
                       type="button"
                       className={btnCls}
@@ -886,7 +894,7 @@ export function FeedbackWorkbench() {
                       }
                       onClick={() => setFiltersOpen((open) => !open)}
                     >
-                      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                      <SlidersHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       Filters
                       {activeFilterCount ? (
                         <span className="rounded-full bg-[color:color-mix(in_srgb,var(--accent)_15%,transparent)] px-1.5 text-[10px] text-accent">
@@ -905,13 +913,14 @@ export function FeedbackWorkbench() {
                       <div data-testid="panel-filters">{renderPanel('filters')}</div>
                     </Popover>
                     <button
+                      tabIndex={exporting ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={exporting}
                       title="Download every report matching the current filters as CSV"
                       onClick={() => void exportCsv()}
                     >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       {exporting ? 'Exporting…' : 'Export CSV'}
                     </button>
                   </div>
@@ -924,7 +933,7 @@ export function FeedbackWorkbench() {
                     >
                       Showing {appliedSummary}
                     </span>
-                    <button type="button" className={btnCls} onClick={clearFilters}>
+                    <button tabIndex={0} type="button" className={btnCls} onClick={clearFilters}>
                       Clear filters
                     </button>
                   </div>
@@ -948,11 +957,12 @@ export function FeedbackWorkbench() {
               <div className="shrink-0 border-b border-edge p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(btnCls, '@min-[50rem]/workbench:hidden')}
                     onClick={returnToInbox}
                   >
-                    <ArrowLeft className="size-3.5" aria-hidden="true" />
+                    <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
                     Back to inbox
                   </button>
                   <h2 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
@@ -998,7 +1008,7 @@ export function FeedbackWorkbench() {
                   </>
                 ) : (
                   <div className={consoleChrome.empty}>
-                    <MessageCircle className="h-5 w-5 text-ink3" aria-hidden="true" />
+                    <MessageCircleIcon className="h-5 w-5 text-ink3" aria-hidden="true" />
                     <p className="text-xs font-semibold text-ink2">Select a report</p>
                     <p className="text-[11px] text-ink3">
                       Open a row for its conversation, workflow, and context.
@@ -1020,7 +1030,7 @@ export function FeedbackWorkbench() {
         >
           <div className="mx-auto max-w-6xl rounded-xl border border-edge bg-panel p-3">
             <div className="mb-3 flex items-center gap-2">
-              <Activity className="h-4 w-4 text-good" aria-hidden="true" />
+              <ActivityIcon className="h-4 w-4 text-good" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-ink">Insights</h2>
               <p className="text-[11px] text-ink3">Every tile filters the inbox.</p>
             </div>
@@ -1042,7 +1052,7 @@ export function FeedbackWorkbench() {
       <Dialog
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
-        icon={Keyboard}
+        icon={KeyboardIcon}
         title="Keyboard shortcuts"
         description="Active on the inbox whenever you are not typing in a field."
       >

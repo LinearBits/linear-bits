@@ -5,7 +5,7 @@
  * obvious next step. Gated behind the 'debrief' feature (default on).
  */
 import { useMemo, useState } from 'react';
-import { BriefcaseBusiness, ClipboardCheck, FileText, Home } from 'lucide-react';
+import { BriefcaseBusinessIcon, ClipboardCheckIcon, FileTextIcon, HomeIcon } from 'lucide-react';
 import { QuickLogMistakeButton } from '@/components/shared/QuickLogMistakeButton';
 import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
 import { SaveDebriefToJobDialog } from './SaveDebriefToJobDialog';
@@ -80,7 +80,7 @@ export function DebriefSummaryBar() {
       <div className="pointer-events-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-theme border border-border bg-card px-3 py-2 shadow-theme-md">
         <span className="flex min-w-0 items-center gap-2">
           <span className="grid size-7 shrink-0 place-items-center rounded-theme bg-primary/10 text-primary">
-            <ClipboardCheck className="h-3.5 w-3.5" />
+            <ClipboardCheckIcon className="h-3.5 w-3.5" />
           </span>
           <span className="grid min-w-0 gap-0.5 leading-none">
             <span className={cn('font-semibold text-ink', chromeText.sm)}>Debrief</span>
@@ -136,22 +136,29 @@ export function DebriefSummaryBar() {
             label="Log mistake"
             onSubmit={createMistakeJournalEntry}
           />
-          <button type="button" onClick={() => setSyncDialogOpen(true)} className={ACTION_BTN}>
-            <BriefcaseBusiness className="h-3 w-3" />
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={() => setSyncDialogOpen(true)}
+            className={ACTION_BTN}
+          >
+            <BriefcaseBusinessIcon className="h-3 w-3" />
             Save to Job Tracker
           </button>
           <Tooltip label="Open the recap card to copy or download the debrief">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => requestInterviewPanel('recap')}
               aria-label="Export — open the recap card to copy or download the debrief"
               className={ACTION_BTN}
             >
-              <FileText className="h-3 w-3" />
+              <FileTextIcon className="h-3 w-3" />
               Export
             </button>
           </Tooltip>
           <button
+            tabIndex={0}
             type="button"
             onClick={finish}
             data-testid="debrief-finish"
@@ -160,7 +167,7 @@ export function DebriefSummaryBar() {
               chromeText.xs,
             )}
           >
-            <Home className="h-3 w-3" />
+            <HomeIcon className="h-3 w-3" />
             Finish debrief
           </button>
         </div>

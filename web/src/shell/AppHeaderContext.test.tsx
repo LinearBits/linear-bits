@@ -19,7 +19,9 @@ function Page({ title }: { title: string }) {
   useAppHeader({ title });
   return (
     <AppHeaderActions>
-      <button type="button">Page action</button>
+      <button tabIndex={0} type="button">
+        Page action
+      </button>
     </AppHeaderActions>
   );
 }

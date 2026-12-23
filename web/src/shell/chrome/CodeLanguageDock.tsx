@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { microCodingLogoByLanguage } from '@/content/microCodingLogos';
 import { cn } from '@/lib/utils/cn';
 import { resolveLanguageMeta } from '@/lib/editor/languageCatalog';
@@ -41,6 +41,7 @@ export function CodeLanguageDock({
       <div className="code-lang-dock__langs" role="group" aria-label="Language">
         {languages.map((candidate) => (
           <button
+            tabIndex={0}
             key={candidate}
             type="button"
             aria-pressed={sameLang(candidate, lang)}
@@ -50,7 +51,7 @@ export function CodeLanguageDock({
           >
             <LanguageMark lang={candidate} />
             {lockedLanguages.includes(candidate) ? (
-              <Lock className="code-lang-dock__lock" aria-hidden="true" />
+              <LockIcon className="code-lang-dock__lock" aria-hidden="true" />
             ) : null}
           </button>
         ))}

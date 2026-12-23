@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
@@ -580,7 +580,7 @@ export function ScratchWorkspace({
         <div className="scratch-ws__toast" role="status" aria-live="polite">
           {toast ? (
             <span key={toast.id} className="scratch-ws__toast-body">
-              <Check aria-hidden="true" />
+              <CheckIcon aria-hidden="true" />
               {toast.text}
             </span>
           ) : null}

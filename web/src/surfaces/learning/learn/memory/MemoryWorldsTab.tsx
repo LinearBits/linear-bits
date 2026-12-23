@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Box, Building2, Castle, Compass, Sparkles } from 'lucide-react';
+import { BoxIcon, Building2Icon, CastleIcon, CompassIcon, SparklesIcon } from 'lucide-react';
 import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
@@ -156,6 +156,7 @@ function WorldsBody({
           aria-label="Filter worlds"
         >
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={filter === 'all'}
             onClick={() => setFilter('all')}
@@ -165,6 +166,7 @@ function WorldsBody({
           </button>
           {studioEnabled ? (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={filter === '3d'}
               onClick={() => setFilter('3d')}
@@ -175,6 +177,7 @@ function WorldsBody({
           ) : null}
           {worlds2DCount > 0 ? (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={filter === '2d'}
               onClick={() => setFilter('2d')}
@@ -189,7 +192,7 @@ function WorldsBody({
       {filter !== '2d' && studioEnabled ? (
         <div className="grid gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
-            <Box size={14} aria-hidden="true" />
+            <BoxIcon size={14} aria-hidden="true" />
             <span>3D Interactive Worlds &amp; BigO City</span>
           </div>
           <ul
@@ -199,6 +202,7 @@ function WorldsBody({
             {cityList.map((world) => (
               <li key={world.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onSelectWorld(world.id, '3d')}
                   className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
@@ -216,7 +220,7 @@ function WorldsBody({
                     <div className="grid gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
-                          <Building2 size={13} aria-hidden="true" />
+                          <Building2Icon size={13} aria-hidden="true" />
                           {world.eyebrow}
                         </span>
                         <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
@@ -233,7 +237,7 @@ function WorldsBody({
                     <div className="flex items-center justify-between text-xs text-ink-3">
                       <span>{countLabel(world.roomCount, 'district')}</span>
                       <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                        <Compass size={12} aria-hidden="true" />
+                        <CompassIcon size={12} aria-hidden="true" />
                         Explore 3D City
                       </span>
                     </div>
@@ -245,6 +249,7 @@ function WorldsBody({
             {studio3DCards.map((world, idx) => (
               <li key={world.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onSelectWorld(world.id, '3d')}
                   className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
@@ -262,7 +267,7 @@ function WorldsBody({
                     <div className="grid gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
-                          <Box size={13} aria-hidden="true" />
+                          <BoxIcon size={13} aria-hidden="true" />
                           {world.eyebrow}
                         </span>
                         <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
@@ -279,7 +284,7 @@ function WorldsBody({
                     <div className="flex items-center justify-between text-xs text-ink-3">
                       <span>{countLabel(world.roomCount, 'room')}</span>
                       <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                        <Sparkles size={12} aria-hidden="true" />
+                        <SparklesIcon size={12} aria-hidden="true" />
                         Open 3D Rooms
                       </span>
                     </div>
@@ -294,7 +299,7 @@ function WorldsBody({
       {filter !== '3d' && palaceCards.length > 0 ? (
         <div className="grid gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
-            <Castle size={14} aria-hidden="true" />
+            <CastleIcon size={14} aria-hidden="true" />
             <span>2D Walkable Memory Palaces</span>
           </div>
           <ul
@@ -308,6 +313,7 @@ function WorldsBody({
               return (
                 <li key={palace.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onSelectWorld(palace.id, '2d')}
                     className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
@@ -325,7 +331,7 @@ function WorldsBody({
                       <div className="grid gap-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
-                            <Castle size={13} aria-hidden="true" />
+                            <CastleIcon size={13} aria-hidden="true" />
                             {isLast ? 'Last visited' : palace.eyebrow}
                           </span>
                           <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">

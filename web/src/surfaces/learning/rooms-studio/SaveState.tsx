@@ -47,7 +47,7 @@ function SaveStatusLine({
       {isSaveError(status) ? (
         <>
           {' '}
-          <button type="button" className="rooms-studio__save-cta" onClick={onRetry}>
+          <button tabIndex={0} type="button" className="rooms-studio__save-cta" onClick={onRetry}>
             Try again
           </button>
         </>

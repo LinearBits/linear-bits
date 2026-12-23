@@ -1,16 +1,16 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 import {
-  EyeOff,
-  Gauge,
-  GripVertical,
-  Keyboard,
-  Lightbulb,
-  ListTree,
-  Lock,
-  Trophy,
-  Workflow,
-  Zap,
+  EyeOffIcon,
+  GaugeIcon,
+  GripVerticalIcon,
+  KeyboardIcon,
+  LightbulbIcon,
+  ListTreeIcon,
+  LockIcon,
+  TrophyIcon,
+  WorkflowIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
@@ -317,7 +317,7 @@ function TypeAlongPaneLiveReady({
       </span>
       {prefs.blind && (
         <span className="inline-flex items-center gap-1">
-          <EyeOff className="h-3 w-3" /> blind mode — recall from memory
+          <EyeOffIcon className="h-3 w-3" /> blind mode — recall from memory
         </span>
       )}
     </>
@@ -384,9 +384,9 @@ function TypeAlongPaneLiveReady({
   const railTab: TypeAlongRailTab = prefs.railTab;
 
   const railTabs: { id: TypeAlongRailTab; label: string; icon: LucideIcon }[] = [
-    { id: 'map', label: 'Map', icon: ListTree },
-    { id: 'explain', label: 'Explain', icon: Lightbulb },
-    { id: 'concepts', label: 'Concepts', icon: Workflow },
+    { id: 'map', label: 'Map', icon: ListTreeIcon },
+    { id: 'explain', label: 'Explain', icon: LightbulbIcon },
+    { id: 'concepts', label: 'Concepts', icon: WorkflowIcon },
   ];
 
   return (
@@ -422,12 +422,12 @@ function TypeAlongPaneLiveReady({
 
           <div className="ml-auto flex items-center gap-2.5 tabular-nums text-ink3">
             <span className="inline-flex items-center gap-1" title="Words per minute (typed chars)">
-              <Gauge className="h-3 w-3" />
+              <GaugeIcon className="h-3 w-3" />
               <span className="text-ink">{liveWpmNode}</span> wpm
             </span>
             {state.combo >= 3 && (
               <span className="tal-combo-count inline-flex items-center gap-0.5 text-accent">
-                <Zap className="h-3 w-3" />
+                <ZapIcon className="h-3 w-3" />
                 {state.combo}
               </span>
             )}
@@ -440,7 +440,7 @@ function TypeAlongPaneLiveReady({
             </span>
             {best && (
               <span className="hidden items-center gap-1 md:inline-flex" title="Your best WPM">
-                <Trophy className="h-3 w-3 text-good" />
+                <TrophyIcon className="h-3 w-3 text-good" />
                 {best.wpm}
                 {runAcc.startedAt != null && !summary && vsBestNode}
               </span>
@@ -547,7 +547,7 @@ function TypeAlongPaneLiveReady({
               {!focused && !state.done && !picking && (
                 <div className="tal-scrim absolute inset-0 grid place-items-center bg-panel/40 backdrop-blur-[1px]">
                   <div className="flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1.5 text-xs text-ink shadow-sm">
-                    <Keyboard className="h-3.5 w-3.5" /> Click here, then start typing
+                    <KeyboardIcon className="h-3.5 w-3.5" /> Click here, then start typing
                   </div>
                 </div>
               )}
@@ -606,7 +606,7 @@ function TypeAlongPaneLiveReady({
               onPointerUp={onRailResizeUp}
               onPointerCancel={onRailResizeUp}
             >
-              <GripVertical className="h-4 w-4" />
+              <GripVerticalIcon className="h-4 w-4" />
             </div>
 
             {!hideChromeStats && (
@@ -618,7 +618,7 @@ function TypeAlongPaneLiveReady({
                   </div>
                   <div className="tal-rail__stat" title="Words per minute (typed chars)">
                     <span className="tal-rail__stat-value inline-flex items-center gap-1">
-                      <Gauge className="h-3.5 w-3.5 text-ink3" />
+                      <GaugeIcon className="h-3.5 w-3.5 text-ink3" />
                       {liveWpmNode}
                     </span>
                     <span className="tal-rail__stat-label">wpm</span>
@@ -645,7 +645,7 @@ function TypeAlongPaneLiveReady({
                   {state.combo >= 3 && (
                     <div className="tal-rail__stat">
                       <span className="tal-rail__stat-value inline-flex items-center gap-1 text-accent">
-                        <Zap className="h-3.5 w-3.5" />
+                        <ZapIcon className="h-3.5 w-3.5" />
                         {state.combo}
                       </span>
                       <span className="tal-rail__stat-label">combo</span>
@@ -654,7 +654,7 @@ function TypeAlongPaneLiveReady({
                   {best && (
                     <div className="tal-rail__stat" title="Your best WPM">
                       <span className="tal-rail__stat-value inline-flex items-center gap-1">
-                        <Trophy className="h-3.5 w-3.5 text-good" />
+                        <TrophyIcon className="h-3.5 w-3.5 text-good" />
                         {best.wpm}
                         {runAcc.startedAt != null && !summary && vsBestNode}
                       </span>
@@ -672,6 +672,7 @@ function TypeAlongPaneLiveReady({
                 const TabIcon = t.icon;
                 return (
                   <button
+                    tabIndex={0}
                     key={t.id}
                     type="button"
                     role="tab"
@@ -697,7 +698,9 @@ function TypeAlongPaneLiveReady({
                   >
                     <TabIcon className="h-3.5 w-3.5" />
                     {t.label}
-                    {!codeInsights.allowed ? <Lock className="h-3 w-3" aria-hidden="true" /> : null}
+                    {!codeInsights.allowed ? (
+                      <LockIcon className="h-3 w-3" aria-hidden="true" />
+                    ) : null}
                   </button>
                 );
               })}
@@ -729,6 +732,7 @@ function TypeAlongPaneLiveReady({
                     {codeInsights.planName}.
                   </p>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="mt-2 font-semibold text-accent underline"
                     onClick={codeInsights.requestAccess}

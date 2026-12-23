@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ListOrdered } from 'lucide-react';
+import { ListOrderedIcon } from 'lucide-react';
 import { EmptyState } from '@linearbits/design/components';
 import { useCanvasFrame } from '@/lib/canvas/canvasContext';
 import { useWorkspaceAppearance } from '@/store/workspace';
@@ -11,7 +11,7 @@ export function ReplayContent({ columns = 2 }: { columns?: number }) {
   if (!tweaks.caption && !tweaks.moveLog) {
     return (
       <EmptyState
-        icon={<ListOrdered className="h-5 w-5" />}
+        icon={<ListOrderedIcon className="h-5 w-5" />}
         title="Replay hidden"
         hint="Enable captions or moves in Controls."
       />

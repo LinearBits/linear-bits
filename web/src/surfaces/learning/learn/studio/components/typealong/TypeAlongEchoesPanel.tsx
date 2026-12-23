@@ -14,7 +14,7 @@
  * The heavy index is lazy-loaded the first time this section mounts.
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Radar } from 'lucide-react';
+import { ArrowUpRightIcon, RadarIcon } from 'lucide-react';
 import type { EchoGroup, EchoIndex } from '@/lib/echoes';
 import { echoGroupsForLanguage } from '@/lib/echoes/language';
 import { echoesForText, loadEchoIndex, loadedEchoIndex } from '@/content/echoes';
@@ -109,7 +109,7 @@ export const GroupCard = memo(function GroupCard({
   return (
     <div className="echo-group">
       <div className="echo-group__head">
-        <Radar className="h-3.5 w-3.5 text-accent" aria-hidden />
+        <RadarIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
         <span className="echo-group__title">{group.label}</span>
         {freshOnMount && <span className="echo-group__new">New!</span>}
         {/* Count the rows actually listed (currentId excluded) so it agrees with the
@@ -137,7 +137,7 @@ export const GroupCard = memo(function GroupCard({
                 {m.difficulty.slice(0, 1)}
               </span>
               <span className="echo-member__name">{m.title}</span>
-              <ArrowUpRight className="h-3 w-3 opacity-60" aria-hidden />
+              <ArrowUpRightIcon className="h-3 w-3 opacity-60" aria-hidden />
             </a>
             <pre className="echo-member__snippet">{m.snippet}</pre>
           </li>
@@ -145,6 +145,7 @@ export const GroupCard = memo(function GroupCard({
       </ul>
       {members.length > 6 && (
         <button
+          tabIndex={0}
           type="button"
           className="echo-group__more"
           onClick={() => {
@@ -278,7 +279,7 @@ function EchoesInner({
 
       {discovered > 0 && (
         <div className="echo-panel__foot" aria-label="Echo groups you've opened across problems">
-          <Radar className="h-3 w-3 text-accent" aria-hidden />
+          <RadarIcon className="h-3 w-3 text-accent" aria-hidden />
           <span>
             {discovered} pattern{discovered === 1 ? '' : 's'} connected
           </span>

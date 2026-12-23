@@ -341,6 +341,7 @@ function PatternMetaPopover({
           aria-label={chipLabel}
           aria-expanded={open}
           aria-haspopup="dialog"
+          tabIndex={0}
           {...(open ? { 'aria-controls': panelId } : {})}
           onClick={(e) => {
             e.stopPropagation();
@@ -390,6 +391,7 @@ function PatternMetaPopover({
                   const selected = previewId === lessonId;
                   return (
                     <button
+                      tabIndex={!patternHasDetails ? -1 : 0}
                       key={`${pattern.id}-${idx}`}
                       type="button"
                       className={cn(
@@ -493,6 +495,7 @@ function MethodMetaPopover({ variant }: { variant: CodeVariant }) {
         aria-label={`Selected method: ${label}`}
         aria-expanded={open}
         aria-haspopup="dialog"
+        tabIndex={0}
         {...(open ? { 'aria-controls': panelId } : {})}
         onClick={() => (pinned ? close() : pinAndFocus())}
       >
@@ -580,6 +583,7 @@ function DifficultyMetaPopover({
         aria-label={`Difficulty ${difficulty}`}
         aria-expanded={open}
         aria-haspopup="dialog"
+        tabIndex={0}
         {...(open ? { 'aria-controls': panelId } : {})}
         onClick={() => (pinned ? close() : pinAndFocus())}
       >
@@ -678,6 +682,7 @@ function ComplexityMetaPopover({
         aria-label={`${scopedLabel} ${value}`}
         aria-expanded={open}
         aria-haspopup="dialog"
+        tabIndex={0}
         {...(open ? { 'aria-controls': panelId } : {})}
         onClick={() => (pinned ? close() : pinAndFocus())}
       >

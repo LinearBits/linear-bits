@@ -1,5 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { CircleHelp, Eye, FileText, Keyboard, ListTree, Save, X } from 'lucide-react';
+import {
+  CircleHelpIcon,
+  EyeIcon,
+  FileTextIcon,
+  KeyboardIcon,
+  ListTreeIcon,
+  SaveIcon,
+  XIcon,
+} from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { Popover } from '@admin/shell/overlays';
@@ -10,18 +18,18 @@ const WORKFLOW = [
     title: 'Choose a page',
     detail:
       'Filter the library by live or draft, then open a page. A live page is locked until you unpublish it.',
-    icon: ListTree,
+    icon: ListTreeIcon,
   },
   {
     title: 'Save the draft',
     detail: 'Review the inline preview and save before publishing.',
-    icon: Save,
+    icon: SaveIcon,
   },
   {
     title: 'Publish when ready',
     detail:
       'Publishing makes the latest saved version public. To edit it again, unpublish first — the page stays offline until you republish.',
-    icon: Eye,
+    icon: EyeIcon,
   },
 ] as const;
 
@@ -36,9 +44,10 @@ export function PagesWorkbench() {
   const helpButton = (
     <>
       <span className="hidden items-center gap-1 text-[11px] text-ink3 md:inline-flex">
-        <Keyboard className="h-3.5 w-3.5" aria-hidden="true" /> ⌘/Ctrl+S saves
+        <KeyboardIcon className="h-3.5 w-3.5" aria-hidden="true" /> ⌘/Ctrl+S saves
       </span>
       <button
+        tabIndex={0}
         ref={helpButtonRef}
         type="button"
         aria-haspopup="dialog"
@@ -46,7 +55,7 @@ export function PagesWorkbench() {
         onClick={() => setHelpOpen((open) => !open)}
         className={btnCls}
       >
-        <CircleHelp className="h-3.5 w-3.5 text-accent" /> Publishing help
+        <CircleHelpIcon className="h-3.5 w-3.5 text-accent" /> Publishing help
       </button>
     </>
   );
@@ -54,7 +63,7 @@ export function PagesWorkbench() {
   return (
     <div className="admin-workbench-shell relative bg-bg" data-admin-layout="panels">
       <ModuleHeader
-        icon={FileText}
+        icon={FileTextIcon}
         title="Pages & Docs"
         subtitle="Block pages, drafts, and publishing"
         accent="#fb7185"
@@ -70,12 +79,13 @@ export function PagesWorkbench() {
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-ink">Publishing workflow</p>
           <button
+            tabIndex={0}
             type="button"
             aria-label="Close publishing help"
             onClick={closeHelp}
             className="grid size-8 shrink-0 place-items-center rounded-lg text-ink3 transition hover:bg-panel2 hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </div>
         <ol className="mt-2 space-y-1.5">

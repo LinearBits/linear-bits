@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BarChart3, CheckCircle2 } from 'lucide-react';
+import { BarChart3Icon, CheckCircle2Icon } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import type { ProgressData } from '@/store/persistence';
 import { computeDifficultyDistribution } from './analyticsData';
@@ -28,7 +28,7 @@ export function DifficultyDistributionWidget({ catalog, progress }: DifficultyDi
     <div className="da-card" role="region" aria-label="Difficulty Distribution Breakdown">
       <div className="da-head">
         <span className="da-title">
-          <BarChart3 size={16} className="text-teal-400" aria-hidden="true" />
+          <BarChart3Icon size={16} className="text-teal-400" aria-hidden="true" />
           Difficulty Distribution
         </span>
         <span className="da-badge">{totalSolved} Solved Total</span>
@@ -84,7 +84,7 @@ export function DifficultyDistributionWidget({ catalog, progress }: DifficultyDi
 
       <div className="flex items-center justify-between text-xs pt-1 border-t border-edge text-ink3">
         <span className="flex items-center gap-1">
-          <CheckCircle2 size={12} className="text-teal-400" />
+          <CheckCircle2Icon size={12} className="text-teal-400" />
           FAANG Quota: 60% Medium focus
         </span>
         <span className="font-mono text-ink2">

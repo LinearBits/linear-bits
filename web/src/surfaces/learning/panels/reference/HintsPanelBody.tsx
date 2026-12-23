@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lightbulb } from 'lucide-react';
+import { LightbulbIcon } from 'lucide-react';
 import { buildHintLadder, rememberRevealedHints, revealedHintCount } from './hintLadder';
 
 import {
@@ -31,7 +31,7 @@ export function HintsPanelBody() {
   if (hints.length === 0) {
     return (
       <EmptyState
-        icon={<Lightbulb className="h-5 w-5" />}
+        icon={<LightbulbIcon className="h-5 w-5" />}
         title="No hints yet"
         hint="This problem's tags have no hint cards."
       />

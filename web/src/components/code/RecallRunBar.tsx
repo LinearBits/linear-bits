@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Lightbulb,
-  Loader2,
-  Play,
-  TriangleAlert,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CopyIcon,
+  LightbulbIcon,
+  Loader2Icon,
+  PlayIcon,
+  TriangleAlertIcon,
 } from 'lucide-react';
 import { writeClipboardText } from '@linearbits/shared/browser/clipboard';
 import {
@@ -109,6 +109,7 @@ function RecallRunOutput({
     >
       {copyText ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             void writeClipboardText(copyText)
@@ -118,13 +119,17 @@ function RecallRunOutput({
           aria-label={copied ? 'Copied output' : 'Copy output'}
           className="float-right ml-2 inline-flex items-center gap-1 rounded border border-edge/70 bg-panel2/70 px-1.5 py-0.5 text-[10px] font-sans text-ink3 transition hover:text-ink"
         >
-          {copied ? <Check className="h-2.5 w-2.5 text-good" /> : <Copy className="h-2.5 w-2.5" />}
+          {copied ? (
+            <CheckIcon className="h-2.5 w-2.5 text-good" />
+          ) : (
+            <CopyIcon className="h-2.5 w-2.5" />
+          )}
           {copied ? 'Copied' : 'Copy'}
         </button>
       ) : null}
       {warning && (
         <p className="mb-1 flex items-start gap-1 text-warn">
-          <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" />
+          <TriangleAlertIcon className="mt-0.5 h-3 w-3 shrink-0" />
           {warning}
         </p>
       )}
@@ -226,7 +231,7 @@ export function RecallRunBar({
       : result
         ? `${Math.round(result.timeMs)}ms`
         : '';
-  const playGlyph = <Play className="h-3 w-3" />;
+  const playGlyph = <PlayIcon className="h-3 w-3" />;
   const runLabel = `Run your attempt (⌘⏎)${runLock?.srSuffix ?? ''}`;
 
   const output = !outputOpen ? null : prepError ? (
@@ -248,6 +253,7 @@ export function RecallRunBar({
       >
         <Tooltip label={canRun ? 'Run your attempt (⌘⏎)' : blockedReason}>
           <button
+            tabIndex={!canRun || running ? -1 : 0}
             type="button"
             className={cn(BAR_BTN, nodeText['2xs'], 'shrink-0 font-medium')}
             disabled={!canRun || running}
@@ -257,7 +263,7 @@ export function RecallRunBar({
             onClick={triggerRun}
           >
             {running ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2Icon className="h-3 w-3 animate-spin" />
             ) : runLock ? (
               runLock.wrapGlyph(playGlyph)
             ) : (
@@ -271,6 +277,7 @@ export function RecallRunBar({
             label={`${result.engine === 'worker' ? 'Ran in-browser' : 'Ran on the code runner'} — ${formattedTime}`}
           >
             <button
+              tabIndex={0}
               type="button"
               className={cn(BAR_BTN, nodeText['2xs'], 'shrink-0 font-mono tabular-nums')}
               aria-label={`${exitLabel} — ${result.engine === 'worker' ? 'ran in-browser' : 'ran on the code runner'} in ${formattedTime}`}
@@ -280,7 +287,11 @@ export function RecallRunBar({
               <span className={cn(result.ok ? 'text-good' : 'text-bad', 'font-medium')}>
                 {exitLabel}
               </span>
-              {outputOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
+              {outputOpen ? (
+                <ChevronDownIcon className="h-3 w-3" />
+              ) : (
+                <ChevronUpIcon className="h-3 w-3" />
+              )}
             </button>
           </Tooltip>
         )}
@@ -330,13 +341,14 @@ export function RecallRunBar({
         {onHint && (
           <Tooltip label="Ghost the next reference line under your cursor (⌘⌥H)">
             <button
+              tabIndex={!hintAvailable ? -1 : 0}
               type="button"
               className={cn(BAR_BTN, nodeText['2xs'], 'shrink-0')}
               disabled={!hintAvailable}
               aria-label="Hint — ghost the next reference line under your cursor (⌘⌥H)"
               onClick={onHint}
             >
-              <Lightbulb className="h-3 w-3" />
+              <LightbulbIcon className="h-3 w-3" />
               {!compact && 'Hint'}
             </button>
           </Tooltip>

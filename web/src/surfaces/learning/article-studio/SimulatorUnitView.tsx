@@ -1,5 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, Cpu, Layers, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import {
+  BookOpenIcon,
+  CheckIcon,
+  CpuIcon,
+  LayersIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SparklesIcon,
+  XIcon,
+} from 'lucide-react';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 import { ArticleBoundary } from './ArticleBoundary';
 import { articleHref } from './shared';
@@ -76,7 +85,7 @@ export function SimulatorStackPicker({
         <header className="as-sim-stack__head">
           <div>
             <span className="article-studio__eyebrow">
-              <Layers size={13} aria-hidden="true" /> Topic Simulator Stack ·{' '}
+              <LayersIcon size={13} aria-hidden="true" /> Topic Simulator Stack ·{' '}
               {countOf(SIMULATOR_STACK.length, 'Unit')}
             </span>
             <h3>Browse & Choose an Interactive Simulator</h3>
@@ -86,18 +95,19 @@ export function SimulatorStackPicker({
             </p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="as-sim-stack__close"
             onClick={onClose}
             aria-label="Close simulator stack"
           >
-            <X size={18} aria-hidden="true" />
+            <XIcon size={18} aria-hidden="true" />
           </button>
         </header>
 
         <div className="as-sim-stack__controls">
           <label className="as-sim-stack__search">
-            <Search size={15} aria-hidden="true" />
+            <SearchIcon size={15} aria-hidden="true" />
             <input
               ref={searchRef}
               type="search"
@@ -114,6 +124,7 @@ export function SimulatorStackPicker({
           >
             {CATEGORIES.map((cat) => (
               <button
+                tabIndex={0}
                 key={cat}
                 type="button"
                 aria-pressed={category === cat}
@@ -148,6 +159,7 @@ export function SimulatorStackPicker({
                   : 'No simulator matches this category.'}
               </p>
               <button
+                tabIndex={0}
                 type="button"
                 className="as-sim-stack__choose"
                 onClick={() => {
@@ -172,11 +184,12 @@ export function SimulatorStackPicker({
                 <p>{item.subtitle}</p>
                 <div className="as-sim-stack__meta">
                   <a href={articleHref(item.articleSlug)}>
-                    <BookOpen size={12} aria-hidden="true" /> {item.articleTitle}
+                    <BookOpenIcon size={12} aria-hidden="true" /> {item.articleTitle}
                   </a>
                 </div>
                 <div className="as-sim-stack__actions">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="as-sim-stack__choose"
                     aria-label={`Select ${item.title}`}
@@ -190,9 +203,9 @@ export function SimulatorStackPicker({
                     }}
                   >
                     {selected ? (
-                      <Check size={14} aria-hidden="true" />
+                      <CheckIcon size={14} aria-hidden="true" />
                     ) : (
-                      <Sparkles size={14} aria-hidden="true" />
+                      <SparklesIcon size={14} aria-hidden="true" />
                     )}
                     <span>
                       {onSelect
@@ -273,7 +286,7 @@ export function SimulatorUnitView({
         <div className="as-sim__title-wrap">
           <div className="as-sim__badges">
             <span className="as-sim__badge">
-              <Cpu size={12} aria-hidden="true" /> Interactive Simulator
+              <CpuIcon size={12} aria-hidden="true" /> Interactive Simulator
             </span>
             <span className="as-sim__cat">{spec.category}</span>
             <code className="as-sim__formula-pill">{spec.formula}</code>
@@ -284,21 +297,23 @@ export function SimulatorUnitView({
 
         <div className="as-sim__toolbar" data-print="hide">
           <button
+            tabIndex={0}
             type="button"
             className="as-sim__btn"
             onClick={() => setStackOpen(true)}
             title={`Browse all ${countOf(SIMULATOR_STACK.length, 'topic simulator')} in the Simulator Stack`}
           >
-            <Layers size={14} aria-hidden="true" />
+            <LayersIcon size={14} aria-hidden="true" />
             <span>Stack ({SIMULATOR_STACK.length})</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="as-sim__btn"
             onClick={resetDefaults}
             title="Reset parameters to default"
           >
-            <RotateCcw size={14} aria-hidden="true" />
+            <RotateCcwIcon size={14} aria-hidden="true" />
             <span className="sr-only">Reset</span>
           </button>
           {surface !== 'canvas' ? (
@@ -308,7 +323,7 @@ export function SimulatorUnitView({
             />
           ) : (
             <a className="as-sim__btn" href={articleHref(spec.articleSlug)}>
-              <BookOpen size={14} aria-hidden="true" />
+              <BookOpenIcon size={14} aria-hidden="true" />
               <span>Article</span>
             </a>
           )}

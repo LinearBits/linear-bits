@@ -1,15 +1,15 @@
 import {
-  ArrowLeft,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Crown,
-  FlipVertical2,
-  Lightbulb,
-  RotateCcw,
-  Sparkles,
-  Target,
-  Trophy,
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CrownIcon,
+  FlipVertical2Icon,
+  LightbulbIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  TargetIcon,
+  TrophyIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
@@ -356,8 +356,8 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
   return (
     <div className="chess-puzzle-page" data-testid="chess-puzzle-page">
       <header className="chess-puzzle-page__masthead">
-        <button className="chess-puzzle-page__back" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> All experiments
+        <button tabIndex={0} className="chess-puzzle-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon size={16} /> All experiments
         </button>
         <div className="chess-puzzle-page__title-row">
           <div>
@@ -368,7 +368,7 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
             </span>
           </div>
           <div className="chess-puzzle-page__origin">
-            <Crown size={17} aria-hidden="true" />
+            <CrownIcon size={17} aria-hidden="true" />
             <span>Original LinearBits studies</span>
           </div>
         </div>
@@ -376,7 +376,7 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
 
       <section className="chess-puzzle-page__primer" aria-label="Chess puzzle method">
         <div className="chess-puzzle-page__primer-lead">
-          <Target size={19} aria-hidden="true" />
+          <TargetIcon size={19} aria-hidden="true" />
           <div>
             <span>Use a forcing-move scan</span>
             <strong>Checks → captures → threats</strong>
@@ -414,7 +414,7 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
           <strong>{progress.bestStreak}</strong>
         </div>
         <div className="chess-puzzle-page__metrics-note">
-          <Sparkles size={15} aria-hidden="true" /> Offline progress stays on this device.
+          <SparklesIcon size={15} aria-hidden="true" /> Offline progress stays on this device.
         </div>
       </section>
 
@@ -424,6 +424,7 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
           const solved = progress.completedPuzzleIds.includes(study.id);
           return (
             <button
+              tabIndex={0}
               key={study.id}
               type="button"
               data-active={active || undefined}
@@ -433,7 +434,7 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
             >
               <b>{String(index + 1).padStart(2, '0')}</b>
               <span>{study.motif}</span>
-              {solved ? <Check size={13} aria-hidden="true" /> : null}
+              {solved ? <CheckIcon size={13} aria-hidden="true" /> : null}
             </button>
           );
         })}
@@ -534,47 +535,59 @@ export function ChessPuzzlePage({ onBack }: ChessPuzzlePageProps) {
             aria-live="polite"
           >
             {feedback.tone === 'complete' ? (
-              <Trophy size={18} aria-hidden="true" />
+              <TrophyIcon size={18} aria-hidden="true" />
             ) : (
-              <Target size={18} aria-hidden="true" />
+              <TargetIcon size={18} aria-hidden="true" />
             )}
             <p>{feedback.text}</p>
           </section>
 
           <section className="chess-puzzle-page__hint" aria-label="Progressive hint">
             <div>
-              <Lightbulb size={17} aria-hidden="true" />
+              <LightbulbIcon size={17} aria-hidden="true" />
               <span>Progressive hint</span>
             </div>
             <p>{revealedHint ?? 'Keep the board clear. Ask what each forcing move changes.'}</p>
-            <button type="button" onClick={revealHint} disabled={isSolved}>
+            <button
+              tabIndex={isSolved ? -1 : 0}
+              type="button"
+              onClick={revealHint}
+              disabled={isSolved}
+            >
               {hintIndex >= puzzle.hints.length ? 'Reveal destination' : 'Reveal next hint'}
             </button>
           </section>
 
           <div className="chess-puzzle-page__controls">
-            <button type="button" onClick={resetPuzzle} aria-label="Reset puzzle">
-              <RotateCcw size={15} /> Reset
+            <button tabIndex={0} type="button" onClick={resetPuzzle} aria-label="Reset puzzle">
+              <RotateCcwIcon size={15} /> Reset
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setChessPuzzleOrientation(nextOrientation(progress.orientation))}
               aria-label="Flip chessboard"
             >
-              <FlipVertical2 size={15} /> Flip
+              <FlipVertical2Icon size={15} /> Flip
             </button>
           </div>
 
           <div className="chess-puzzle-page__pager">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => navigatePuzzle(-1)}
               aria-label="Previous chess puzzle"
             >
-              <ChevronLeft size={17} /> Previous
+              <ChevronLeftIcon size={17} /> Previous
             </button>
-            <button type="button" onClick={() => navigatePuzzle(1)} aria-label="Next chess puzzle">
-              Next <ChevronRight size={17} />
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => navigatePuzzle(1)}
+              aria-label="Next chess puzzle"
+            >
+              Next <ChevronRightIcon size={17} />
             </button>
           </div>
         </aside>

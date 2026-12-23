@@ -12,17 +12,17 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import {
-  Binary,
-  GitBranch,
-  Network,
-  Pause,
-  Play,
-  RotateCcw,
-  Sparkles,
-  StepBack,
-  StepForward,
-  Table2,
-  Waypoints,
+  BinaryIcon,
+  GitBranchIcon,
+  NetworkIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  StepBackIcon,
+  StepForwardIcon,
+  Table2Icon,
+  WaypointsIcon,
 } from 'lucide-react';
 import {
   buildAlgorithmScene,
@@ -175,11 +175,11 @@ function MiniAlgorithmCanvas({
 }
 
 const ICONS = {
-  heap: GitBranch,
-  'shortest-path': Network,
-  'dynamic-programming': Table2,
-  'duplicate-missing': Binary,
-  'floyd-duplicate': Waypoints,
+  heap: GitBranchIcon,
+  'shortest-path': NetworkIcon,
+  'dynamic-programming': Table2Icon,
+  'duplicate-missing': BinaryIcon,
+  'floyd-duplicate': WaypointsIcon,
 };
 
 export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
@@ -228,7 +228,7 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
         <MiniAlgorithmCanvas kind={data.kind} step={step} sampleIndex={sampleIndex} />
         <div className="algorithm-console-card__readout algorithm-card-canvas-readout">
           <span>
-            <Sparkles size={11} /> {scene.status}
+            <SparklesIcon size={11} /> {scene.status}
           </span>
           <strong>{scene.result}</strong>
         </div>
@@ -239,6 +239,7 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           <div className="algorithm-card-samples nodrag" aria-label="Sample input">
             {samples.map((sample, index) => (
               <button
+                tabIndex={0}
                 key={sample.id}
                 type="button"
                 className={index === sampleIndex ? 'is-active' : undefined}
@@ -272,6 +273,7 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           {String(step + 1).padStart(2, '0')} / {String(frameCount).padStart(2, '0')}
         </span>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setPlaying(false);
@@ -279,9 +281,10 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           }}
           aria-label={`Previous step for ${data.title}`}
         >
-          <StepBack size={12} />
+          <StepBackIcon size={12} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             if (playing) {
@@ -297,9 +300,10 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           }}
           aria-label={playing ? `Pause ${data.title}` : `Play ${data.title}`}
         >
-          {playing ? <Pause size={12} /> : <Play size={12} />}
+          {playing ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setPlaying(false);
@@ -307,9 +311,10 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           }}
           aria-label={`Step ${data.title}`}
         >
-          <StepForward size={12} />
+          <StepForwardIcon size={12} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setPlaying(false);
@@ -317,7 +322,7 @@ export function AlgorithmCardNode({ data }: NodeProps<AlgorithmFlowNode>) {
           }}
           aria-label={`Reset ${data.title}`}
         >
-          <RotateCcw size={12} />
+          <RotateCcwIcon size={12} />
         </button>
       </footer>
     </article>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Award, Crown, ShieldCheck } from 'lucide-react';
+import { AwardIcon, CrownIcon, ShieldCheckIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
@@ -147,7 +147,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
     <div className="cert-hub bg-studio">
       <WorkspacePageHeader
         containerSize="large"
-        icon={<Award className="h-4 w-4" aria-hidden />}
+        icon={<AwardIcon className="h-4 w-4" aria-hidden />}
         title="Certifications"
         subtitle={
           !signedIn
@@ -159,11 +159,12 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
         actions={
           !signedIn ? (
             <button
+              tabIndex={0}
               type="button"
               className="cert-card__cta cert-hub__hero-cta"
               onClick={() => openAuthDialog({ tab: 'signup', source: 'certifications-hero' })}
             >
-              <ShieldCheck className="h-4 w-4" aria-hidden />
+              <ShieldCheckIcon className="h-4 w-4" aria-hidden />
               Sign in to earn certificates
             </button>
           ) : null
@@ -220,7 +221,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
         {claimedPhase === 'error' ? (
           <p role="status" className="cert-hub__notice">
             We could not load your claimed awards, so this ladder may read low.
-            <button type="button" onClick={reload} className="cert-hub__notice-action">
+            <button tabIndex={0} type="button" onClick={reload} className="cert-hub__notice-action">
               Retry
             </button>
           </p>
@@ -228,7 +229,12 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
         {standingFailed ? (
           <p role="status" className="cert-hub__notice">
             We could not load your verified progress.
-            <button type="button" onClick={reloadStanding} className="cert-hub__notice-action">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={reloadStanding}
+              className="cert-hub__notice-action"
+            >
               Retry verified progress
             </button>
           </p>
@@ -244,7 +250,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
         ) : claimedCount === statuses.length ? (
           <section className="cert-spotlight cert-spotlight--done">
             <p className="cert-spotlight__eyebrow">
-              <Crown className="h-3.5 w-3.5" aria-hidden />
+              <CrownIcon className="h-3.5 w-3.5" aria-hidden />
               Ladder complete
             </p>
             <h2 className="cert-spotlight__title">Every track is claimed.</h2>
@@ -298,6 +304,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
             <p className="cert-tracks__empty">
               Nothing here yet.{' '}
               <button
+                tabIndex={0}
                 type="button"
                 className="cert-hub__notice-action"
                 onClick={() => setFilter('all')}

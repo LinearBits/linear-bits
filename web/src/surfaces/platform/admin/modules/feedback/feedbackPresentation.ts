@@ -9,12 +9,12 @@
  * and red in the other.
  */
 import {
-  BarChart3,
-  History,
-  Inbox,
-  MessageCircle,
-  MonitorSmartphone,
-  Workflow,
+  BarChart3Icon,
+  HistoryIcon,
+  InboxIcon,
+  MessageCircleIcon,
+  MonitorSmartphoneIcon,
+  WorkflowIcon,
 } from 'lucide-react';
 import {
   isFeedbackOpen,
@@ -118,7 +118,7 @@ export const PAGE_TABS: readonly AdminTabOption<FeedbackPageTab>[] = [
   {
     id: 'inbox',
     label: 'Inbox',
-    icon: Inbox,
+    icon: InboxIcon,
     info: {
       summary:
         'Every bug, idea and question learners and staff file, 50 to a page, with the open report in the workspace beside the list.',
@@ -135,7 +135,7 @@ export const PAGE_TABS: readonly AdminTabOption<FeedbackPageTab>[] = [
   {
     id: 'insights',
     label: 'Insights',
-    icon: BarChart3,
+    icon: BarChart3Icon,
     info: {
       summary:
         'Queue health at a glance: open and recent counts, reporter satisfaction, the 14-day filing trend, and where the work comes from.',
@@ -152,7 +152,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'conversation',
     label: 'Conversation',
-    icon: MessageCircle,
+    icon: MessageCircleIcon,
     info: {
       summary:
         'What the reporter wrote, their satisfaction rating, and the support thread with them.',
@@ -165,7 +165,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'workflow',
     label: 'Workflow',
-    icon: Workflow,
+    icon: WorkflowIcon,
     info: {
       summary:
         'Triage fields for this report: status, priority, kind, severity, owner, internal note, the resolution the reporter sees, and duplicates.',
@@ -180,7 +180,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'activity',
     label: 'Activity',
-    icon: History,
+    icon: HistoryIcon,
     info: {
       summary:
         'The report’s audit trail, oldest first: filing, each triage change with before and after values, merges, replies and the reporter’s rating.',
@@ -190,7 +190,7 @@ export const DETAIL_TABS: readonly AdminTabOption<FeedbackDetailTab>[] = [
   {
     id: 'context',
     label: 'Context',
-    icon: MonitorSmartphone,
+    icon: MonitorSmartphoneIcon,
     info: {
       summary:
         'What the reporter’s browser captured when they filed: the screenshot, page, viewport, environment, user agent and the client errors just before the report.',

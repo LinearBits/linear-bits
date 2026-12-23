@@ -15,12 +15,16 @@ const canvas = vi.hoisted(() => ({
 vi.mock('@/surfaces/collaboration/canvas', () => ({
   useCanvasStatic: () => ({ item: canvas.item }),
   Btn: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
+    <button tabIndex={0} {...props}>
+      {children}
+    </button>
   ),
   EmptyState: () => null,
   Hint: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Option: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
+    <button tabIndex={0} {...props}>
+      {children}
+    </button>
   ),
   Section: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));

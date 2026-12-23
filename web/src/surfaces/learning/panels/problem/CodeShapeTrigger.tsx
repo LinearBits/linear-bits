@@ -1,4 +1,4 @@
-import { Box, Lock } from 'lucide-react';
+import { BoxIcon, LockIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import './CodeShapeExperiment.css';
 
@@ -24,6 +24,7 @@ export function CodeShapeTrigger({
       side="bottom"
     >
       <button
+        tabIndex={0}
         type="button"
         className="tal-snippet__tog code-shape-trigger"
         aria-label={locked ? `Visualize code in 3D with ${planName}` : 'Visualize code in 3D'}
@@ -31,9 +32,9 @@ export function CodeShapeTrigger({
         aria-expanded={expanded}
         onClick={onOpen}
       >
-        <Box aria-hidden />
+        <BoxIcon aria-hidden />
         <span>3D Shape</span>
-        {locked ? <Lock aria-hidden="true" /> : null}
+        {locked ? <LockIcon aria-hidden="true" /> : null}
       </button>
     </Tooltip>
   );

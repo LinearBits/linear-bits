@@ -1,22 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
-  ChevronDown,
-  ChevronRight,
-  Columns2,
-  Columns3,
-  Copy,
-  Download,
-  Maximize2,
-  Minimize2,
-  MoreHorizontal,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pin,
-  PinOff,
-  RotateCcw,
-  Sparkles,
-  Square,
-  Upload,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  Columns2Icon,
+  Columns3Icon,
+  CopyIcon,
+  DownloadIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  MoreHorizontalIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PinIcon,
+  PinOffIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  SquareIcon,
+  UploadIcon,
 } from 'lucide-react';
 import {
   confirmGuestScratchScope,
@@ -52,9 +52,9 @@ import { firstMenuItem, onMenuArrowKeys } from './menuKeys';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
 const LAYOUTS = [
-  { count: 1, label: 'Single pane', icon: Square },
-  { count: 2, label: 'Two panes', icon: Columns2 },
-  { count: 3, label: 'Three panes', icon: Columns3 },
+  { count: 1, label: 'Single pane', icon: SquareIcon },
+  { count: 2, label: 'Two panes', icon: Columns2Icon },
+  { count: 3, label: 'Three panes', icon: Columns3Icon },
 ] as const;
 
 function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElement | null }) {
@@ -178,6 +178,7 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
       }}
     >
       <button
+        tabIndex={0}
         type="button"
         role="menuitem"
         className={itemClass}
@@ -187,12 +188,13 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
           openImport();
         }}
       >
-        <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+        <SparklesIcon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         <span className="flex-1">Import code</span>
         <kbd className="font-mono text-2xs text-ink3">⌘I</kbd>
       </button>
       <div className="my-1 border-t border-edge/50" />
       <button
+        tabIndex={0}
         type="button"
         role="menuitem"
         aria-label={`Export all scratches as backup JSON${backupLocked ? PRO_LOCK_SR_SUFFIX : ''}`}
@@ -200,18 +202,19 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
         onClick={exportBackup}
       >
         <ProLockGlyph locked={backupLocked}>
-          <Download aria-hidden="true" className="h-3.5 w-3.5 text-ink3" />
+          <DownloadIcon aria-hidden="true" className="h-3.5 w-3.5 text-ink3" />
         </ProLockGlyph>
         <span className="flex-1">Export backup</span>
       </button>
       <button
+        tabIndex={0}
         type="button"
         role="menuitem"
         aria-label="Import scratches from backup JSON"
         className={itemClass}
         onClick={() => fileInputRef.current?.click()}
       >
-        <Upload aria-hidden="true" className="h-3.5 w-3.5 text-ink3" />
+        <UploadIcon aria-hidden="true" className="h-3.5 w-3.5 text-ink3" />
         <span className="flex-1">Restore from backup</span>
       </button>
       <input
@@ -262,6 +265,7 @@ export function ScratchWorkspaceBar({
   return (
     <div className="scratch-ws__bar" {...tourAnchor(TOUR_ANCHORS.scratchBar)}>
       <button
+        tabIndex={0}
         type="button"
         className="scratch-ws__bar-btn"
         aria-label={navOpen ? 'Hide navigator' : 'Show navigator'}
@@ -270,11 +274,16 @@ export function ScratchWorkspaceBar({
         title={navOpen ? 'Hide navigator' : 'Show navigator'}
         onClick={onToggleNav}
       >
-        {navOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+        {navOpen ? (
+          <PanelLeftCloseIcon aria-hidden="true" />
+        ) : (
+          <PanelLeftOpenIcon aria-hidden="true" />
+        )}
       </button>
 
       {tab && compact ? (
         <button
+          tabIndex={0}
           type="button"
           className="scratch-ws__crumb scratch-ws__crumb--switch"
           aria-label={`${scratchTabTitle(tab)} — switch to another tab`}
@@ -289,14 +298,14 @@ export function ScratchWorkspaceBar({
               {pane + 1}
             </span>
           ) : null}
-          <ChevronDown aria-hidden="true" className="scratch-ws__crumb-sep" />
+          <ChevronDownIcon aria-hidden="true" className="scratch-ws__crumb-sep" />
         </button>
       ) : tab ? (
         <p className="scratch-ws__crumb">
           <span className="scratch-ws__crumb-group">
             {tab.kind === 'view' ? 'Library' : SCRATCH_TYPE_LABEL[tab.scratch.type]}
           </span>
-          <ChevronRight aria-hidden="true" className="scratch-ws__crumb-sep" />
+          <ChevronRightIcon aria-hidden="true" className="scratch-ws__crumb-sep" />
           <ScratchTabIcon tab={tab} />
           <span className="scratch-ws__crumb-title">{scratchTabTitle(tab)}</span>
           {columnCount > 1 ? (
@@ -314,6 +323,7 @@ export function ScratchWorkspaceBar({
           <span className="scratch-ws__bar-group">
             {pad.id !== DEFAULT_SCRATCH_NOTE_ID ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="scratch-ws__bar-btn"
                 title={pad.pinned ? 'Unpin scratch' : 'Pin scratch'}
@@ -322,13 +332,14 @@ export function ScratchWorkspaceBar({
                 onClick={() => pinScratch(pad.id, !pad.pinned)}
               >
                 {pad.pinned ? (
-                  <PinOff aria-hidden="true" className="text-accent" />
+                  <PinOffIcon aria-hidden="true" className="text-accent" />
                 ) : (
-                  <Pin aria-hidden="true" />
+                  <PinIcon aria-hidden="true" />
                 )}
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={cn('scratch-ws__bar-btn', duplicateLocked && PRO_LOCK_HOST)}
               title="Duplicate scratch"
@@ -339,7 +350,7 @@ export function ScratchWorkspaceBar({
                 else if (duplicateScratch(pad.id, { pane })) setFocusedPane(pane);
               }}
             >
-              <Copy aria-hidden="true" />
+              <CopyIcon aria-hidden="true" />
               {duplicateLocked ? <ProLockBadge /> : null}
             </button>
           </span>
@@ -352,6 +363,7 @@ export function ScratchWorkspaceBar({
         >
           {LAYOUTS.map(({ count, label, icon: Icon }) => (
             <button
+              tabIndex={0}
               key={count}
               type="button"
               title={label}
@@ -365,18 +377,20 @@ export function ScratchWorkspaceBar({
         </span>
         {columnCount > 1 ? (
           <button
+            tabIndex={0}
             type="button"
             className="scratch-ws__bar-btn scratch-ws__bar-btn--wide-only"
             title="Equalize pane widths"
             aria-label="Equalize pane widths"
             onClick={resetColumnWidths}
           >
-            <RotateCcw aria-hidden="true" />
+            <RotateCcwIcon aria-hidden="true" />
           </button>
         ) : null}
 
         {variant === 'page' ? (
           <button
+            tabIndex={0}
             type="button"
             className="scratch-ws__bar-btn"
             title={studioFocus ? 'Exit focus mode' : 'Focus mode: hide the page header'}
@@ -384,7 +398,11 @@ export function ScratchWorkspaceBar({
             aria-pressed={studioFocus}
             onClick={toggleStudioFocus}
           >
-            {studioFocus ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+            {studioFocus ? (
+              <Minimize2Icon aria-hidden="true" />
+            ) : (
+              <Maximize2Icon aria-hidden="true" />
+            )}
           </button>
         ) : null}
 
@@ -396,10 +414,11 @@ export function ScratchWorkspaceBar({
           aria-haspopup="menu"
           aria-expanded={moreOpen}
           title="Import code, backups"
+          tabIndex={0}
           {...tourAnchor(TOUR_ANCHORS.scratchMore)}
           onClick={() => setMoreOpen((prev) => !prev)}
         >
-          <MoreHorizontal aria-hidden="true" />
+          <MoreHorizontalIcon aria-hidden="true" />
         </button>
         {moreOpen ? (
           <BackupMenu anchor={moreRef.current} onClose={() => setMoreOpen(false)} />

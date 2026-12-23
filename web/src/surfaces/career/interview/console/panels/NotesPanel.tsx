@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FileText, Flag, Plus, ShieldAlert, Star } from 'lucide-react';
+import { FileTextIcon, FlagIcon, PlusIcon, ShieldAlertIcon, StarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL, RADIUS_SHELL } from '@/components/shared/nodeui';
@@ -25,11 +25,11 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 import { blocksJsonFromPlain, plainTextFromBlocks } from '@linearbits/block-editor/serialize';
 import { RichNoteDialog } from '../../board/RichNoteDialog';
 
-const TAG_ICON: Record<NoteTag, typeof Flag> = {
-  note: FileText,
-  strength: Star,
-  concern: ShieldAlert,
-  flag: Flag,
+const TAG_ICON: Record<NoteTag, typeof FlagIcon> = {
+  note: FileTextIcon,
+  strength: StarIcon,
+  concern: ShieldAlertIcon,
+  flag: FlagIcon,
 };
 
 const TAG_TONE: Record<NoteTag, string> = {
@@ -81,6 +81,7 @@ export function NotesBody() {
   );
   const scratchPreview = (
     <button
+      tabIndex={0}
       type="button"
       onClick={openScratch}
       className={cn(
@@ -134,6 +135,7 @@ export function NotesBody() {
           </span>
         </span>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => removeEntry(e.id)}
           aria-label="Delete note"
@@ -168,7 +170,7 @@ export function NotesBody() {
           <StudioEmpty
             title="No notes yet"
             description="Jot private observations during the session."
-            icon={FileText}
+            icon={FileTextIcon}
             className="py-3"
           />
         ) : null}
@@ -217,6 +219,7 @@ export function NotesBody() {
           )}
         />
         <button
+          tabIndex={0}
           type="button"
           onClick={addEntry}
           disabled={!entryText.trim()}
@@ -226,7 +229,7 @@ export function NotesBody() {
             RADIUS_CTRL,
           )}
         >
-          <Plus className="h-3.5 w-3.5" />
+          <PlusIcon className="h-3.5 w-3.5" />
         </button>
       </div>
 
@@ -243,6 +246,7 @@ export function NotesBody() {
             ] as const
           ).map(([label, value]) => (
             <button
+              tabIndex={0}
               key={label}
               type="button"
               aria-pressed={groupByQuestion === value}
@@ -264,7 +268,7 @@ export function NotesBody() {
         <StudioEmpty
           title="No timestamped notes"
           description="Tagged notes anchor to the current timeline beat and the active question."
-          icon={FileText}
+          icon={FileTextIcon}
           className="py-3"
         />
       ) : groupByQuestion && threadsEnabled ? (

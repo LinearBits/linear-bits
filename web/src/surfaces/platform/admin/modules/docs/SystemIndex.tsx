@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Boxes, Code2, Server } from 'lucide-react';
+import { ArrowRightIcon, BoxesIcon, Code2Icon, ServerIcon } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { Dialog } from '@admin/shell/overlays';
 import { SYSTEM_COMPONENTS, type ComponentGroup, type DocId } from './docsContent';
 import { SourcePath } from './SourcePath';
 
 const GROUPS: readonly ComponentGroup[] = ['Clients', 'Learning systems', 'Platform services'];
-const GROUP_ICONS = { Clients: Code2, 'Learning systems': Boxes, 'Platform services': Server };
+const GROUP_ICONS = {
+  Clients: Code2Icon,
+  'Learning systems': BoxesIcon,
+  'Platform services': ServerIcon,
+};
 
 export function SystemIndex({ jump }: { jump: (id: DocId) => void }) {
   const [params, setParams] = useSearchParams();
@@ -61,6 +65,7 @@ export function SystemIndex({ jump }: { jump: (id: DocId) => void }) {
       >
         {visible.map((component) => (
           <button
+            tabIndex={0}
             key={component.id}
             type="button"
             onClick={() => setComponent(component.id)}
@@ -68,7 +73,7 @@ export function SystemIndex({ jump }: { jump: (id: DocId) => void }) {
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">{component.title}</span>
-              <ArrowRight
+              <ArrowRightIcon
                 className="h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
@@ -87,9 +92,14 @@ export function SystemIndex({ jump }: { jump: (id: DocId) => void }) {
         width="max-w-2xl"
         footer={
           selected ? (
-            <button type="button" onClick={() => jump(selected.chapter)} className="docs-text-link">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => jump(selected.chapter)}
+              className="docs-text-link"
+            >
               Read {selected.chapter === 'ml' ? 'ML architecture' : 'related chapter'}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null
         }

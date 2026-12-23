@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { Button } from '@linearbits/design/ui/formControls';
 import { ToggleGroup, ToggleGroupItem } from '@linearbits/design/ui/ToggleGroup';
 import type { TechSkillDef } from '@/content/techSkills.data';
@@ -99,6 +99,7 @@ export function PrepHome({
         <div className="prep-tracks" role="group" aria-label="Interview type">
           {tracks.map((track) => (
             <button
+              tabIndex={0}
               key={track.id}
               type="button"
               aria-pressed={activeTrack === track.id}
@@ -117,6 +118,7 @@ export function PrepHome({
             return (
               <li key={skill.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="prep-topics__open"
                   onClick={() => onOpenSkill(skill.id)}
@@ -129,13 +131,14 @@ export function PrepHome({
                 </button>
                 <RecallBar counts={counts} />
                 <button
+                  tabIndex={0}
                   type="button"
                   className="prep-topics__remove"
                   aria-label={`Remove ${skill.name}`}
                   disabled={topics.length === 1}
                   onClick={() => setPicked(topicIds.filter((id) => id !== skill.id))}
                 >
-                  <X className="size-4" aria-hidden />
+                  <XIcon className="size-4" aria-hidden />
                 </button>
               </li>
             );

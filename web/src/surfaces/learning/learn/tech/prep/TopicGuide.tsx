@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Play, TriangleAlert } from 'lucide-react';
+import { CheckIcon, CopyIcon, PlayIcon, TriangleAlertIcon } from 'lucide-react';
 import {
   guideQuestionId,
   type TechGuide,
@@ -47,23 +47,25 @@ function GuideExample({ skill, example }: { skill: TechSkillDef; example: TechGu
         <span className="topic-example__actions">
           {runnable ? (
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Run ${example.title} in Scratch`}
               onClick={() => openTopicScratch(skill, example)}
             >
-              <Play className="size-3.5" aria-hidden />
+              <PlayIcon className="size-3.5" aria-hidden />
               Run
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             aria-label={`Copy ${example.title}`}
             onClick={() => copy(example.code)}
           >
             {copied ? (
-              <Check className="size-3.5" aria-hidden />
+              <CheckIcon className="size-3.5" aria-hidden />
             ) : (
-              <Copy className="size-3.5" aria-hidden />
+              <CopyIcon className="size-3.5" aria-hidden />
             )}
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -141,7 +143,7 @@ function GuideConcept({
       ) : null}
       {concept.example ? <GuideExample skill={skill} example={concept.example} /> : null}
       <p className="topic-trap">
-        <TriangleAlert className="size-4" aria-hidden />
+        <TriangleAlertIcon className="size-4" aria-hidden />
         <span>
           <strong>Common mistake.</strong> <InlineText text={concept.trap} />
         </span>

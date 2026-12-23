@@ -4,7 +4,7 @@
  * do. Also applies the host's saved share settings to a room that starts
  * without any.
  */
-import { Eye, MessageSquare, MonitorUp, X } from 'lucide-react';
+import { EyeIcon, MessageSquareIcon, MonitorUpIcon, XIcon } from 'lucide-react';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { GUEST_ACCESS_SELF, boardLockedFor, boardSharePolicyOf } from './boardSharePolicy';
 import { setAudiencePreview, setScreenSafe, useBoardShareView } from './boardShareView';
@@ -31,36 +31,38 @@ export function BoardShareStatus() {
       {limited ? (
         <span className="idea-share-status__pill" data-mode="access" data-access={limited}>
           {limited === 'comment' ? (
-            <MessageSquare size={13} aria-hidden />
+            <MessageSquareIcon size={13} aria-hidden />
           ) : (
-            <Eye size={13} aria-hidden />
+            <EyeIcon size={13} aria-hidden />
           )}
           {GUEST_ACCESS_SELF[limited]}
         </span>
       ) : null}
       {audiencePreview ? (
         <span className="idea-share-status__pill" data-mode="audience">
-          <Eye size={13} aria-hidden />
+          <EyeIcon size={13} aria-hidden />
           Audience view — what guests see
           <button
+            tabIndex={0}
             type="button"
             aria-label="Leave audience view"
             onClick={() => setAudiencePreview(false)}
           >
-            <X size={12} aria-hidden />
+            <XIcon size={12} aria-hidden />
           </button>
         </span>
       ) : null}
       {screenSafe ? (
         <span className="idea-share-status__pill" data-mode="safe">
-          <MonitorUp size={13} aria-hidden />
+          <MonitorUpIcon size={13} aria-hidden />
           Screen-share safe
           <button
+            tabIndex={0}
             type="button"
             aria-label="Turn off screen-share safe"
             onClick={() => setScreenSafe(false)}
           >
-            <X size={12} aria-hidden />
+            <XIcon size={12} aria-hidden />
           </button>
         </span>
       ) : null}

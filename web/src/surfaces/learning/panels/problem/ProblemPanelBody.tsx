@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Code2, FileText, Layers } from 'lucide-react';
+import { Code2Icon, FileTextIcon, LayersIcon } from 'lucide-react';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
@@ -235,7 +235,7 @@ function ExamplesBranch({
         className="problem-tree-node--examples"
         label="Test Cases"
         depth={depth}
-        icon={Layers}
+        icon={LayersIcon}
         defaultOpen
         last={last}
         activePath
@@ -333,7 +333,7 @@ function ReferenceBranch({ code, lang, itemId }: { code: string; lang: string; i
       id="reference"
       label="Reference"
       depth={0}
-      icon={Code2}
+      icon={Code2Icon}
       defaultOpen
       last
       leaf={
@@ -396,6 +396,7 @@ function ProblemPanelBodyAllowed(props: ProblemPanelBodyProps) {
     const retryButton =
       brief === null ? (
         <button
+          tabIndex={0}
           type="button"
           className="m-auto rounded-md border border-edge px-3 py-2 text-[length:var(--fs-sm)] text-ink2"
           onClick={retry}
@@ -617,7 +618,7 @@ function LoadedProblemPanelBody({
                     id="brief"
                     label="Brief"
                     depth={0}
-                    icon={FileText}
+                    icon={FileTextIcon}
                     defaultOpen
                     last={!hasExamples}
                     leaf={
@@ -674,7 +675,7 @@ function LoadedProblemPanelBody({
               id="brief"
               label="Brief"
               depth={0}
-              icon={FileText}
+              icon={FileTextIcon}
               defaultOpen
               last={!referenceCode}
               leaf={

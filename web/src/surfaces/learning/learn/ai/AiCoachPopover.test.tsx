@@ -28,16 +28,22 @@ vi.mock('./AiCoachPanel', () => ({
         data-compact={compact}
         data-inline-answer={inlineAnswer}
       >
-        <button type="button">Quiz me</button>
+        <button tabIndex={0} type="button">
+          Quiz me
+        </button>
         <label>
           Note
           <input value={note} onChange={(event) => setNote(event.target.value)} />
         </label>
         <details>
           <summary>More ways to learn</summary>
-          <button type="button">Folded action</button>
+          <button tabIndex={0} type="button">
+            Folded action
+          </button>
         </details>
-        <button type="button">Privacy</button>
+        <button tabIndex={0} type="button">
+          Privacy
+        </button>
       </div>
     );
   },

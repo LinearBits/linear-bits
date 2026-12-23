@@ -1,10 +1,10 @@
-import { Briefcase } from 'lucide-react';
+import { BriefcaseIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const aiApply = defineProFeature({
   id: 'ai-apply',
   group: 'career',
-  icon: Briefcase,
+  icon: BriefcaseIcon,
   title: 'AI Apply',
   tagline: 'Pick the jobs. AI Apply fills in and submits each application.',
   entitlement: { kind: 'flag', key: 'auto_apply' },

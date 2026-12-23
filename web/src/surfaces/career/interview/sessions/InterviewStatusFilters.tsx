@@ -23,6 +23,7 @@ export function InterviewStatusFilters({
           const active = filter === item.id;
           return (
             <button
+              tabIndex={0}
               key={item.id}
               type="button"
               onClick={() => onChange(item.id)}

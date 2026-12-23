@@ -9,17 +9,17 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
-  Bug,
-  Check,
-  ClipboardList,
-  Copy,
-  ExternalLink,
-  HelpCircle,
-  Lightbulb,
-  ListChecks,
-  Loader2,
-  Sparkles,
-  UserCheck,
+  BugIcon,
+  CheckIcon,
+  ClipboardListIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  HelpCircleIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  Loader2Icon,
+  SparklesIcon,
+  UserCheckIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { writeClipboardText } from '../browser/clipboard';
@@ -112,35 +112,35 @@ const TYPE_OPTIONS: readonly TypeOption[] = [
   {
     id: 'bug',
     label: 'Bug',
-    icon: Bug,
+    icon: BugIcon,
     tone: '#f87171',
     placeholder: 'What breaks, where, and what should happen instead.',
   },
   {
     id: 'improvement',
     label: 'Improvement',
-    icon: Sparkles,
+    icon: SparklesIcon,
     tone: '#38bdf8',
     placeholder: 'What works but works badly, and what better looks like.',
   },
   {
     id: 'idea',
     label: 'Idea',
-    icon: Lightbulb,
+    icon: LightbulbIcon,
     tone: '#fbbf24',
     placeholder: 'What we cannot do today that we should be able to.',
   },
   {
     id: 'other',
     label: 'Chore',
-    icon: ListChecks,
+    icon: ListChecksIcon,
     tone: '#94a3b8',
     placeholder: 'The maintenance work — what needs doing and why now.',
   },
   {
     id: 'question',
     label: 'Question',
-    icon: HelpCircle,
+    icon: HelpCircleIcon,
     tone: '#a78bfa',
     placeholder: 'What needs deciding, and who by.',
   },
@@ -463,7 +463,7 @@ export function OperatorReportDialog({
       capturing={capture.capturing}
       closeLabel="Close task report"
       onKeyDown={onFormKeyDown}
-      mark={filed ? <Check size={15} /> : <ClipboardList size={15} />}
+      mark={filed ? <CheckIcon size={15} /> : <ClipboardListIcon size={15} />}
       headerAside={
         filed ? null : (
           <span className="lb-fb-queue" data-internal={draft.internal ? 'true' : undefined}>
@@ -475,7 +475,7 @@ export function OperatorReportDialog({
       {filed ? (
         <div className="lb-fb-success">
           <span className="lb-fb-success__mark" aria-hidden="true">
-            <Check size={24} />
+            <CheckIcon size={24} />
           </span>
           <p>
             Filed as {draft.internal ? 'a team task' : 'customer feedback'}
@@ -485,20 +485,21 @@ export function OperatorReportDialog({
           <span className="lb-fb-reference">
             {filed.reference}
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void copyReference()}
               aria-label={copied ? 'Reference copied' : 'Copy reference'}
               title={copied ? 'Copied' : 'Copy reference'}
             >
               {copied ? (
-                <Check size={13} aria-hidden="true" />
+                <CheckIcon size={13} aria-hidden="true" />
               ) : (
-                <Copy size={13} aria-hidden="true" />
+                <CopyIcon size={13} aria-hidden="true" />
               )}
             </button>
           </span>
           <div className="lb-fb-success__actions">
-            <button type="button" className="lb-fb-btn" onClick={() => setFiled(null)}>
+            <button tabIndex={0} type="button" className="lb-fb-btn" onClick={() => setFiled(null)}>
               File another
             </button>
             {inboxUrl ? (
@@ -508,10 +509,11 @@ export function OperatorReportDialog({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink size={13} aria-hidden="true" /> Open in inbox
+                <ExternalLinkIcon size={13} aria-hidden="true" /> Open in inbox
               </a>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary"
               onClick={onClose}
@@ -588,7 +590,12 @@ export function OperatorReportDialog({
               />
               <div className="lb-fb-compose__tools">
                 {draft.kind === 'bug' ? (
-                  <button type="button" className="lb-fb-link" onClick={insertTemplate}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="lb-fb-link"
+                    onClick={insertTemplate}
+                  >
                     Insert repro template
                   </button>
                 ) : (
@@ -686,7 +693,7 @@ export function OperatorReportDialog({
                     onChange={(event) => update({ assignToMe: event.target.checked })}
                   />
                   <span>
-                    <UserCheck size={13} aria-hidden="true" className="lb-fb-check__icon" />
+                    <UserCheckIcon size={13} aria-hidden="true" className="lb-fb-check__icon" />
                     Assign it to me
                     {accountEmail ? (
                       <span className="lb-fb-identity__email">
@@ -730,6 +737,7 @@ export function OperatorReportDialog({
           <footer className="lb-fb-footer">
             <span className="lb-fb-footer__hint">
               <button
+                tabIndex={0}
                 type="button"
                 className="lb-fb-link"
                 onClick={() => {
@@ -745,10 +753,11 @@ export function OperatorReportDialog({
                 <kbd>Enter</kbd>
               </span>
             </span>
-            <button type="button" className="lb-fb-btn" onClick={onClose}>
+            <button tabIndex={0} type="button" className="lb-fb-btn" onClick={onClose}>
               Cancel
             </button>
             <button
+              tabIndex={sending || capture.capturing ? -1 : 0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary"
               onClick={() => void file()}
@@ -756,7 +765,7 @@ export function OperatorReportDialog({
             >
               {sending ? (
                 <>
-                  <Loader2 size={14} className="lb-fb-spin" aria-hidden="true" /> Filing…
+                  <Loader2Icon size={14} className="lb-fb-spin" aria-hidden="true" /> Filing…
                 </>
               ) : (
                 'File task'

@@ -224,6 +224,7 @@ export function ScribbleExplainerButton({
     <>
       <Tooltip label="Explain it with doodles" side="bottom" className="shrink-0" disabled={open}>
         <button
+          tabIndex={0}
           type="button"
           className={
             variant === 'tool'

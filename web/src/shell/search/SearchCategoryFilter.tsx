@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import type { SearchHitKind, SearchSection } from '@/lib/search';
 import { cn } from '@/lib/utils/cn';
@@ -90,12 +90,13 @@ export function SearchCategoryFilter({
     return (
       <div className="flex shrink-0 items-center gap-2 border-b border-edge bg-panel2/40 px-3 py-1">
         <button
+          tabIndex={0}
           type="button"
           aria-label={`Search all categories. Current filter: ${scopes[selected]}`}
           onClick={() => onSelect('all')}
           className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink hover:bg-panel2 focus-visible:outline-2 pointer-coarse:min-h-11"
         >
-          <ArrowLeft aria-hidden="true" className="size-3.5 rtl:rotate-180" />
+          <ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:rotate-180" />
           {scopes[selected]}
         </button>
         <span className="text-xs text-ink3 tabular-nums">
@@ -117,6 +118,7 @@ export function SearchCategoryFilter({
         if (!count) return null;
         return (
           <button
+            tabIndex={0}
             key={scope}
             type="button"
             onClick={() => onSelect(scope)}

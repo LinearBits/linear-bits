@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import type { Difficulty } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
@@ -70,6 +70,7 @@ export const LibraryProgressStrip = memo(function LibraryProgressStrip({
             const pressed = activeDifficulty === difficulty;
             return (
               <button
+                tabIndex={0}
                 key={difficulty}
                 type="button"
                 className={cn(
@@ -98,7 +99,7 @@ export const LibraryProgressStrip = memo(function LibraryProgressStrip({
       ) : null}
       {showGames && games.total > 0 ? (
         <p className="studio-library-progress__games">
-          <Gamepad2 className="h-3.5 w-3.5" aria-hidden />
+          <Gamepad2Icon className="h-3.5 w-3.5" aria-hidden />
           <span>
             {games.levelsCleared}/{games.levelsTotal} game levels
           </span>

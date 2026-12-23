@@ -1,9 +1,9 @@
 import {
-  AlertTriangle,
-  Loader2,
-  Monitor,
-  RefreshCw,
-  Smartphone,
+  AlertTriangleIcon,
+  Loader2Icon,
+  MonitorIcon,
+  RefreshCwIcon,
+  SmartphoneIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -50,7 +50,7 @@ export function TemplatePreview({
         role="status"
         className="flex h-full items-center justify-center gap-2 text-xs text-ink3"
       >
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
         Rendering {title}…
       </div>
     );
@@ -62,11 +62,11 @@ export function TemplatePreview({
         role="alert"
         className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center"
       >
-        <AlertTriangle className="h-5 w-5 text-bad" aria-hidden="true" />
+        <AlertTriangleIcon className="h-5 w-5 text-bad" aria-hidden="true" />
         <p className="text-xs text-ink2">Could not render this preview.</p>
         <p className="text-[11px] text-ink3">{error}</p>
-        <button type="button" className={btnCls} onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+          <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Try again
         </button>
       </div>
@@ -80,8 +80,8 @@ export function TemplatePreview({
     return (
       <div className={cn(consoleChrome.empty, 'h-full')}>
         <span>Nothing rendered for {title} yet.</span>
-        <button type="button" className={btnCls} onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+          <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Render it
         </button>
       </div>
@@ -96,13 +96,13 @@ export function TemplatePreview({
           <WidthButton
             active={width === 'desktop'}
             label="Desktop width"
-            icon={Monitor}
+            icon={MonitorIcon}
             onClick={() => onWidthChange('desktop')}
           />
           <WidthButton
             active={width === 'mobile'}
             label="Phone width"
-            icon={Smartphone}
+            icon={SmartphoneIcon}
             onClick={() => onWidthChange('mobile')}
           />
         </div>
@@ -139,6 +139,7 @@ function WidthButton({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={active}
       aria-label={label}

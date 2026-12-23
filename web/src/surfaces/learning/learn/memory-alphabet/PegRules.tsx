@@ -1,13 +1,13 @@
 import {
-  ArrowRight,
-  BadgeCheck,
-  Brain,
-  Film,
-  Link2,
-  Repeat2,
-  Sparkles,
-  Target,
-  Zap,
+  ArrowRightIcon,
+  BadgeCheckIcon,
+  BrainIcon,
+  FilmIcon,
+  Link2Icon,
+  Repeat2Icon,
+  SparklesIcon,
+  TargetIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
@@ -31,7 +31,7 @@ export interface PegRulesProps {
 
 type ReadinessStage = 'start' | 'unlock' | 'practice' | 'complete';
 
-const RULE_ICONS: readonly LucideIcon[] = [Link2, Zap, Film, Sparkles, Repeat2];
+const RULE_ICONS: readonly LucideIcon[] = [Link2Icon, ZapIcon, FilmIcon, SparklesIcon, Repeat2Icon];
 
 const ROOT_STYLE = {
   display: 'grid',
@@ -84,12 +84,13 @@ export function PegRules({ chosenCount, readyPictureCount, onAction }: PegRulesP
         : stage === 'practice'
           ? locale.rules.cue.practice(pictures)
           : locale.rules.cue.complete;
-  const StageIcon = stage === 'complete' ? BadgeCheck : stage === 'practice' ? Brain : Target;
+  const StageIcon =
+    stage === 'complete' ? BadgeCheckIcon : stage === 'practice' ? BrainIcon : TargetIcon;
   const progress = locale.rules.progress(chosen, MEMORY_ALPHABET_PEG_COUNT);
   const actionContent = (
     <>
       <span style={TEXT_WRAP_STYLE}>{cue.action}</span>
-      <ArrowRight
+      <ArrowRightIcon
         aria-hidden
         style={{ inlineSize: '0.9rem', blockSize: '0.9rem', flex: '0 0 auto' }}
       />
@@ -161,6 +162,7 @@ export function PegRules({ chosenCount, readyPictureCount, onAction }: PegRulesP
           </div>
           {onAction ? (
             <button
+              tabIndex={0}
               type="button"
               className="peg-rules__action mas-button mas-button--primary"
               onClick={onAction}

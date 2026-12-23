@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Box } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import BlockEditor from './BlockEditor';
@@ -302,7 +302,7 @@ describe('BlockEditor core', () => {
         type: COUNTED,
         label: 'Counted',
         desc: 'Counts its renders',
-        icon: Box,
+        icon: BoxIcon,
         category: 'Data & Layout',
         Renderer: () => {
           renders += 1;
@@ -353,7 +353,7 @@ describe('BlockEditor core', () => {
           type: SCOPED,
           label: 'Scoped Test',
           desc: 'Only in its scope',
-          icon: Box,
+          icon: BoxIcon,
           category: 'Data & Layout',
           scope: 'scoped-test',
           markdownShortcut: '%%',
@@ -363,7 +363,7 @@ describe('BlockEditor core', () => {
           type: DUPLICATED,
           label: 'Duplicated Test',
           desc: 'Drops its address on copy',
-          icon: Box,
+          icon: BoxIcon,
           category: 'Data & Layout',
           duplicateProps: ({ stop: _stop, ...rest }) => rest,
           Renderer: () => <div>duplicated</div>,
@@ -372,7 +372,7 @@ describe('BlockEditor core', () => {
           type: SEEDED,
           label: 'Seeded Test',
           desc: 'Has default props',
-          icon: Box,
+          icon: BoxIcon,
           category: 'Data & Layout',
           props: seededDefaults,
           Renderer: () => <div>seeded</div>,
@@ -476,7 +476,7 @@ describe('BlockEditor core', () => {
 
     it('keeps a re-registered block type when the earlier registration is disposed', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const plugin = { type: 'override-test-block', desc: '', icon: Box, category: 'Basic' };
+      const plugin = { type: 'override-test-block', desc: '', icon: BoxIcon, category: 'Basic' };
       const first = blockRegistry.register({ ...plugin, label: 'First' });
       const second = blockRegistry.register({ ...plugin, label: 'Second' });
       first.dispose();

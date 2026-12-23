@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Gauge, Loader2, RefreshCw, Save } from 'lucide-react';
+import {
+  BriefcaseBusinessIcon,
+  GaugeIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SaveIcon,
+} from 'lucide-react';
 import { type Profile } from '@linearbits/shared/api/types';
 import {
   clearAdminUserBilling,
@@ -311,21 +317,23 @@ export function UserBillingPanel({
   const walletButtons = (
     <>
       <button
+        tabIndex={saving ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={saving}
         onClick={() => setCreditsOpen(true)}
       >
-        <BriefcaseBusiness className="h-3.5 w-3.5" />{' '}
+        <BriefcaseBusinessIcon className="h-3.5 w-3.5" />{' '}
         {canEditBilling ? 'Adjust Jobs credits' : 'Jobs credits'}
       </button>
       <button
+        tabIndex={saving ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={saving}
         onClick={() => setTokensOpen(true)}
       >
-        <Gauge className="h-3.5 w-3.5" /> Learn tokens
+        <GaugeIcon className="h-3.5 w-3.5" /> Learn tokens
       </button>
     </>
   );
@@ -403,6 +411,7 @@ export function UserBillingPanel({
         <div className="flex flex-wrap gap-1.5">
           {COMP_DURATION_MONTHS.map((months) => (
             <button
+              tabIndex={saving || !canEditBilling ? -1 : 0}
               key={months}
               type="button"
               className={btnCls}
@@ -428,6 +437,7 @@ export function UserBillingPanel({
       {canEditBilling ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <button
+            tabIndex={saving || !billingDirty || draftNeedsOwner ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={saving || !billingDirty || draftNeedsOwner}
@@ -435,14 +445,15 @@ export function UserBillingPanel({
             onClick={() => setSaveOpen(true)}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             Save billing
           </button>
           {billingDirty ? <UnsavedPill /> : null}
           <button
+            tabIndex={saving || stripeIsBilling ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={saving || stripeIsBilling}
@@ -463,13 +474,14 @@ export function UserBillingPanel({
               in the one case it exists for: a webhook that never landed, so
               nothing is on file to re-sync from. */}
           <button
+            tabIndex={resyncing || saving ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={resyncing || saving}
             onClick={() => void resync()}
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', resyncing && 'animate-spin')} /> Re-sync from
-            Stripe
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', resyncing && 'animate-spin')} /> Re-sync
+            from Stripe
           </button>
         </div>
       ) : (

@@ -9,7 +9,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { BookOpen, CheckCircle2, CircleAlert, Clock3, RefreshCw } from 'lucide-react';
+import {
+  BookOpenIcon,
+  CheckCircle2Icon,
+  CircleAlertIcon,
+  Clock3Icon,
+  RefreshCwIcon,
+} from 'lucide-react';
 import type { Item } from '@/content/types';
 import type { LessonDef } from '@/content/lessons/types';
 import { catalog, catalogCacheKey } from '@/content/catalogStore';
@@ -132,7 +138,7 @@ function LessonGuideAside({
       <div className="lesson-guide__flare" aria-hidden="true" />
       <div className="lesson-guide__header">
         <span className="lesson-guide__icon">
-          <BookOpen aria-hidden="true" />
+          <BookOpenIcon aria-hidden="true" />
         </span>
         <div>
           <span>Guided lesson</span>
@@ -140,14 +146,14 @@ function LessonGuideAside({
             {done ? 'Complete' : typeAlongPending ? 'Type along to finish' : 'Ready when you are'}
           </strong>
         </div>
-        {done ? <CheckCircle2 className="lesson-guide__done" aria-hidden="true" /> : null}
+        {done ? <CheckCircle2Icon className="lesson-guide__done" aria-hidden="true" /> : null}
         <OrbitButton entityType="item" entityId={itemId} title={title} variant="chip" />
       </div>
 
       <div className="lesson-guide__meta" aria-label="Lesson details">
         {minutes ? (
           <span>
-            <Clock3 aria-hidden="true" /> {minutes} min
+            <Clock3Icon aria-hidden="true" /> {minutes} min
           </span>
         ) : null}
         {tags.map((tag) => (
@@ -209,7 +215,7 @@ function LessonGuideAside({
       {coach}
 
       <div className="lesson-guide__finish">
-        <CheckCircle2 aria-hidden="true" />
+        <CheckCircle2Icon aria-hidden="true" />
         <p>
           <strong>
             {done ? 'Lesson captured' : typeAlongPending ? 'One step left' : 'Close the loop'}
@@ -781,16 +787,17 @@ function LessonState({
         role={failed || locked ? 'alert' : 'status'}
         {...(!failed && !locked ? { 'aria-live': 'polite' as const } : {})}
       >
-        <CircleAlert aria-hidden="true" />
+        <CircleAlertIcon aria-hidden="true" />
         <h1>{title}</h1>
         <p>{detail}</p>
         <div className="lesson-state__actions">
-          <button type="button" onClick={onDone}>
+          <button tabIndex={0} type="button" onClick={onDone}>
             Back to learning
           </button>
           {locked ? (
             askSignIn ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openAuthDialog({ tab: 'signup', source: 'locked-lesson' })}
                 className="lesson-state__primary"
@@ -798,17 +805,27 @@ function LessonState({
                 Sign in free
               </button>
             ) : planWaiting ? null : planUnread ? (
-              <button type="button" onClick={onRecheckPlan} className="lesson-state__primary">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={onRecheckPlan}
+                className="lesson-state__primary"
+              >
                 Check again
               </button>
             ) : (
-              <button type="button" onClick={onUnlock} className="lesson-state__primary">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={onUnlock}
+                className="lesson-state__primary"
+              >
                 Unlock with {lockPlanLabel(unlock)}
               </button>
             )
           ) : failed ? (
-            <button type="button" onClick={onRetry} className="lesson-state__primary">
-              <RefreshCw aria-hidden="true" />
+            <button tabIndex={0} type="button" onClick={onRetry} className="lesson-state__primary">
+              <RefreshCwIcon aria-hidden="true" />
               Try again
             </button>
           ) : null}

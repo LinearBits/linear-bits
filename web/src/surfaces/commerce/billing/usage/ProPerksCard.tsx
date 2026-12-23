@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
 import { useProRelease } from '@/hooks/useProRelease';
@@ -65,6 +65,7 @@ export function ProPerksCard({ className }: { className?: string }) {
             Pro Active
           </span>
           <button
+            tabIndex={0}
             type="button"
             onClick={toggle}
             aria-expanded={open}
@@ -72,7 +73,7 @@ export function ProPerksCard({ className }: { className?: string }) {
             aria-label={open ? 'Collapse Pro perks' : 'Expand Pro perks'}
             className="grid size-7 place-items-center rounded-md border border-border-control bg-control text-foreground-lighter hover:border-border-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
           >
-            <ChevronDown
+            <ChevronDownIcon
               className={cn(
                 'size-3.5 transition-transform motion-reduce:transition-none',
                 !open && '-rotate-90',

@@ -8,15 +8,15 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  AlignEndHorizontal,
-  AlignEndVertical,
-  AlignHorizontalDistributeCenter,
-  AlignStartHorizontal,
-  AlignStartVertical,
-  AlignVerticalDistributeCenter,
-  LayoutGrid,
+  AlignCenterHorizontalIcon,
+  AlignCenterVerticalIcon,
+  AlignEndHorizontalIcon,
+  AlignEndVerticalIcon,
+  AlignHorizontalDistributeCenterIcon,
+  AlignStartHorizontalIcon,
+  AlignStartVerticalIcon,
+  AlignVerticalDistributeCenterIcon,
+  LayoutGridIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { Point, Rect } from './ideaBoardGeometry';
@@ -47,7 +47,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align left',
     keys: '⌥A',
     code: 'KeyA',
-    icon: AlignStartVertical,
+    icon: AlignStartVerticalIcon,
     run: align('left'),
     min: 2,
     group: 'align',
@@ -57,7 +57,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align center',
     keys: '⌥H',
     code: 'KeyH',
-    icon: AlignCenterVertical,
+    icon: AlignCenterVerticalIcon,
     run: align('center'),
     min: 2,
     group: 'align',
@@ -67,7 +67,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align right',
     keys: '⌥D',
     code: 'KeyD',
-    icon: AlignEndVertical,
+    icon: AlignEndVerticalIcon,
     run: align('right'),
     min: 2,
     group: 'align',
@@ -77,7 +77,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align top',
     keys: '⌥W',
     code: 'KeyW',
-    icon: AlignStartHorizontal,
+    icon: AlignStartHorizontalIcon,
     run: align('top'),
     min: 2,
     group: 'align',
@@ -87,7 +87,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align middle',
     keys: '⌥V',
     code: 'KeyV',
-    icon: AlignCenterHorizontal,
+    icon: AlignCenterHorizontalIcon,
     run: align('middle'),
     min: 2,
     group: 'align',
@@ -97,7 +97,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Align bottom',
     keys: '⌥S',
     code: 'KeyS',
-    icon: AlignEndHorizontal,
+    icon: AlignEndHorizontalIcon,
     run: align('bottom'),
     min: 2,
     group: 'align',
@@ -108,7 +108,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     keys: '⌥⇧H',
     code: 'KeyH',
     shift: true,
-    icon: AlignHorizontalDistributeCenter,
+    icon: AlignHorizontalDistributeCenterIcon,
     run: (items) => distributeRects(items, 'x'),
     min: 3,
     group: 'distribute',
@@ -119,7 +119,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     keys: '⌥⇧V',
     code: 'KeyV',
     shift: true,
-    icon: AlignVerticalDistributeCenter,
+    icon: AlignVerticalDistributeCenterIcon,
     run: (items) => distributeRects(items, 'y'),
     min: 3,
     group: 'distribute',
@@ -129,7 +129,7 @@ const ARRANGE_TOOLS: readonly Tool[] = [
     label: 'Tidy up',
     keys: '⌥T',
     code: 'KeyT',
-    icon: LayoutGrid,
+    icon: LayoutGridIcon,
     run: (items) => tidyRects(items),
     min: 2,
     group: 'tidy',
@@ -225,6 +225,7 @@ export function IdeaBoardArrangeMenu({
   return (
     <span className="idea-arrange" ref={rootRef}>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         title="Align, distribute, tidy up"
@@ -233,7 +234,7 @@ export function IdeaBoardArrangeMenu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <AlignStartVertical size={13} />
+        <AlignStartVerticalIcon size={13} />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(

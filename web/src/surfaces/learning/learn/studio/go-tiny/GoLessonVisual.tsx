@@ -1,17 +1,17 @@
 import { useId, type ComponentType, type SVGProps } from 'react';
 import {
-  Binary,
-  Brackets,
-  GitBranch,
-  ListStart,
-  Map,
-  Network,
-  Search,
-  Share2,
-  Table2,
-  Trees,
-  Variable,
-  Workflow,
+  BinaryIcon,
+  BracketsIcon,
+  GitBranchIcon,
+  ListStartIcon,
+  MapIcon,
+  NetworkIcon,
+  SearchIcon,
+  Share2Icon,
+  Table2Icon,
+  TreesIcon,
+  VariableIcon,
+  WorkflowIcon,
 } from 'lucide-react';
 import { MicroCodingLogoMark } from '@/content/microCodingLogos';
 import { cn } from '@/lib/utils/cn';
@@ -77,7 +77,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Value → type → operation',
     caption: 'A value becomes useful when its type makes valid operations explicit.',
     focusNodeId: 'type',
-    icon: Variable,
+    icon: VariableIcon,
     nodes: [
       { id: 'value', label: '42', x: 48, y: 74, shape: 'circle' },
       { id: 'type', label: 'int', x: 176, y: 74, shape: 'pill' },
@@ -93,7 +93,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Indexed storage + visible positions',
     caption: 'An indexed container keeps ordered values and supports scans, updates, and growth.',
     focusNodeId: 'two',
-    icon: Brackets,
+    icon: BracketsIcon,
     nodes: [
       { id: 'zero', label: '[0]', x: 44, y: 82, shape: 'rect' },
       { id: 'one', label: '[1]', x: 128, y: 82, shape: 'rect' },
@@ -111,7 +111,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Key → lookup → value or membership',
     caption: 'A keyed container maps a lookup key to stored state or a membership answer.',
     focusNodeId: 'bucket',
-    icon: Map,
+    icon: MapIcon,
     nodes: [
       { id: 'key', label: 'key', x: 44, y: 74, shape: 'pill' },
       { id: 'bucket', label: 'table', x: 164, y: 74, shape: 'diamond' },
@@ -129,7 +129,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Test → choose → repeat',
     caption: 'Control flow narrows the next valid step, then loops while the invariant holds.',
     focusNodeId: 'test',
-    icon: GitBranch,
+    icon: GitBranchIcon,
     nodes: [
       { id: 'test', label: 'condition', x: 62, y: 74, shape: 'diamond' },
       { id: 'yes', label: 'true', x: 206, y: 40, shape: 'pill' },
@@ -148,7 +148,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Arguments → frames → return',
     caption: 'Each call owns a frame; a base case starts the return path.',
     focusNodeId: 'base',
-    icon: Workflow,
+    icon: WorkflowIcon,
     nodes: [
       { id: 'input', label: 'solve(n)', x: 48, y: 48, shape: 'pill' },
       { id: 'call', label: 'n − 1', x: 152, y: 74, shape: 'rect' },
@@ -166,7 +166,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Reference → node → next',
     caption: 'References connect shared nodes; an empty reference ends the chain.',
     focusNodeId: 'node-a',
-    icon: Share2,
+    icon: Share2Icon,
     nodes: [
       { id: 'head', label: 'head', x: 38, y: 74, shape: 'pill' },
       { id: 'node-a', label: 'value · next', x: 148, y: 74, shape: 'rect' },
@@ -185,7 +185,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     caption:
       'A linear container becomes a stack or queue through disciplined end and front operations.',
     focusNodeId: 'b',
-    icon: ListStart,
+    icon: ListStartIcon,
     nodes: [
       { id: 'push', label: 'push', x: 42, y: 42, shape: 'pill' },
       { id: 'a', label: 'A', x: 112, y: 84, shape: 'rect' },
@@ -205,7 +205,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Order → probe → shrink',
     caption: 'Ordering creates a monotonic boundary that each comparison can cut in half.',
     focusNodeId: 'mid',
-    icon: Search,
+    icon: SearchIcon,
     nodes: [
       { id: 'low', label: 'low', x: 48, y: 92, shape: 'rect' },
       { id: 'mid', label: 'mid', x: 154, y: 52, shape: 'diamond' },
@@ -224,7 +224,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     caption:
       'Tree-shaped parents keep the next priority or component representative cheap to find.',
     focusNodeId: 'root',
-    icon: Trees,
+    icon: TreesIcon,
     nodes: [
       { id: 'root', label: 'root', x: 180, y: 34, shape: 'circle' },
       { id: 'left', label: 'child', x: 92, y: 104, shape: 'circle' },
@@ -242,7 +242,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Seed → frontier → visited',
     caption: 'Traversal repeatedly moves nodes from a frontier into the visited region.',
     focusNodeId: 'frontier-a',
-    icon: Network,
+    icon: NetworkIcon,
     nodes: [
       { id: 'start', label: 'start', x: 48, y: 76, shape: 'circle' },
       { id: 'frontier-a', label: 'frontier', x: 158, y: 40, shape: 'pill' },
@@ -261,7 +261,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'State → choice → reuse or undo',
     caption: 'Name the state once, then either cache its answer or undo the explored choice.',
     focusNodeId: 'choice',
-    icon: Table2,
+    icon: Table2Icon,
     nodes: [
       { id: 'state', label: 'state', x: 46, y: 74, shape: 'rect' },
       { id: 'choice', label: 'choose', x: 160, y: 42, shape: 'diamond' },
@@ -282,7 +282,7 @@ const TOPIC_VISUALS: Record<GoLessonVisualTopicId, TopicVisual> = {
     kicker: 'Representation → transform → result',
     caption: 'Bits, bytes, characters, and wide numbers make the stored representation explicit.',
     focusNodeId: 'transform',
-    icon: Binary,
+    icon: BinaryIcon,
     nodes: [
       { id: 'input', label: 'input', x: 42, y: 74, shape: 'pill' },
       { id: 'bits', label: '0101', x: 140, y: 74, shape: 'rect' },

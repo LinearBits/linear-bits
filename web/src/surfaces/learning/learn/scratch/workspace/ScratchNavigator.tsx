@@ -9,14 +9,14 @@ import {
 } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import {
-  Archive,
-  ArchiveRestore,
-  Columns2,
-  MoreHorizontal,
-  Pin,
-  Search,
-  Sparkles,
-  X,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  Columns2Icon,
+  MoreHorizontalIcon,
+  PinIcon,
+  SearchIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import {
@@ -208,7 +208,7 @@ function NavRow({
           tabIndex={tabIndex}
           onClick={onOpenToSide}
         >
-          <Columns2 aria-hidden="true" />
+          <Columns2Icon aria-hidden="true" />
         </button>
         {actions}
       </span>
@@ -465,7 +465,7 @@ export function ScratchNavigator({
     <nav id={id} className="scratch-nav" aria-label="Scratch navigator" data-scratch-nav>
       <div className="scratch-nav__top">
         <label className="scratch-nav__search">
-          <Search aria-hidden="true" />
+          <SearchIcon aria-hidden="true" />
           <input
             ref={searchRef}
             type="search"
@@ -539,18 +539,20 @@ export function ScratchNavigator({
               Pads
             </p>
             <button
+              tabIndex={0}
               type="button"
               className="scratch-nav__import"
               onClick={openImport}
               title="Import code from a coding site, GitHub, or the clipboard (⌘I)"
             >
-              <Sparkles aria-hidden="true" />
+              <SparklesIcon aria-hidden="true" />
               Import Code
             </button>
           </div>
           <div className="scratch-nav__types" role="group" aria-label="Show scratch types">
             {TYPE_FILTERS.map(({ key, label }) => (
               <button
+                tabIndex={0}
                 key={key}
                 type="button"
                 className="scratch-nav__type"
@@ -563,6 +565,7 @@ export function ScratchNavigator({
             ))}
             {typeCounts.archived > 0 || typeFilter === 'archived' ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="scratch-nav__type"
                 aria-pressed={typeFilter === 'archived'}
@@ -584,6 +587,7 @@ export function ScratchNavigator({
                   : (TYPE_FILTERS.find((f) => f.key === typeFilter)?.none ?? 'No pads yet.')}
               {needle || typeFilter !== 'all' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     setQuery('');
@@ -665,7 +669,7 @@ export function ScratchNavigator({
                           }
                           meta={
                             scratch.pinned ? (
-                              <Pin className="scratch-nav__pin" aria-label="Pinned" />
+                              <PinIcon className="scratch-nav__pin" aria-label="Pinned" />
                             ) : null
                           }
                           pane={pane}
@@ -717,7 +721,7 @@ export function ScratchNavigator({
                                   else openOptions(scratch, event.currentTarget);
                                 }}
                               >
-                                <MoreHorizontal aria-hidden="true" />
+                                <MoreHorizontalIcon aria-hidden="true" />
                               </button>
                               {archivable ? (
                                 <button
@@ -734,9 +738,9 @@ export function ScratchNavigator({
                                   data-testid={`archive-scratch-${scratch.id}`}
                                 >
                                   {scratch.archived ? (
-                                    <ArchiveRestore aria-hidden="true" />
+                                    <ArchiveRestoreIcon aria-hidden="true" />
                                   ) : (
-                                    <Archive aria-hidden="true" />
+                                    <ArchiveIcon aria-hidden="true" />
                                   )}
                                 </button>
                               ) : null}
@@ -749,7 +753,7 @@ export function ScratchNavigator({
                                   tabIndex={tabIndexFor(scratch.id)}
                                   onClick={() => void removePad(scratch)}
                                 >
-                                  <X aria-hidden="true" />
+                                  <XIcon aria-hidden="true" />
                                 </button>
                               ) : null}
                             </>
@@ -768,6 +772,7 @@ export function ScratchNavigator({
       <footer className="scratch-nav__foot">
         {recoverableLegacyCount > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className="scratch-nav__recover"
             onClick={() => void handleRecoverLegacy()}

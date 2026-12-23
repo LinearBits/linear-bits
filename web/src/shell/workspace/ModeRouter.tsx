@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeftIcon, HomeIcon } from 'lucide-react';
 import type { Frame, Player, ProblemPlugin } from '@/core';
 import type { Item } from '@/content';
 import { CatalogItemGate } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -135,9 +135,9 @@ export function ModeRouter(props: ModeRouterProps) {
           actionLabel={returnsToCatalog ? 'Back to catalog' : 'Go home'}
           actionIcon={
             returnsToCatalog ? (
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeftIcon className="h-3.5 w-3.5" />
             ) : (
-              <Home className="h-3.5 w-3.5" />
+              <HomeIcon className="h-3.5 w-3.5" />
             )
           }
           onAction={returnsToCatalog ? props.backToBrowse : props.goHome}

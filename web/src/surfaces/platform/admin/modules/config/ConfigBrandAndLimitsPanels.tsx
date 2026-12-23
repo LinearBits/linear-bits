@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -104,12 +104,13 @@ export function RuntimeLimitsPanel({
         </p>
         {hasOverride && !readOnly ? (
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             disabled={saving}
             className={cn(btnCls, 'text-[11px]')}
             onClick={onResetAll}
           >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <RotateCcwIcon className="h-3 w-3" aria-hidden="true" />
             Reset defaults
           </button>
         ) : null}

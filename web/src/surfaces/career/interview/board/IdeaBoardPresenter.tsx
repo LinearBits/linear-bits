@@ -13,15 +13,15 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  EyeOff,
-  LayoutGrid,
-  Maximize,
-  Minimize,
-  MonitorPlay,
-  MousePointer2,
-  X,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EyeOffIcon,
+  LayoutGridIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  MonitorPlayIcon,
+  MousePointer2Icon,
+  XIcon,
 } from 'lucide-react';
 import {
   enterFullscreen,
@@ -202,6 +202,7 @@ function OverviewGrid({
         {slides.map((entry, at) => (
           <li key={entry.id}>
             <button
+              tabIndex={0}
               type="button"
               aria-current={at === index ? 'step' : undefined}
               aria-label={`Slide ${at + 1}: ${entry.title}`}
@@ -584,6 +585,7 @@ export function IdeaBoardPresenter({
       {laser ? <LaserLayer stageRef={stageRef} /> : null}
       {blackout ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-present__blackout"
           aria-label="Show the board again"
@@ -596,6 +598,7 @@ export function IdeaBoardPresenter({
       </div>
       {zoomed ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-present__unzoom nodrag"
           onClick={() => onZoom?.(null)}
@@ -661,13 +664,14 @@ export function IdeaBoardPresenter({
         onPointerLeave={() => setHoverBar(false)}
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={() => go(index - 1)}
           disabled={index === 0}
           aria-label="Previous slide"
           title="Previous (←)"
         >
-          <ChevronLeft size={18} />
+          <ChevronLeftIcon size={18} />
         </button>
         {hint ? (
           <span className="idea-present__hint" aria-hidden="true">
@@ -677,6 +681,7 @@ export function IdeaBoardPresenter({
         ) : null}
         <span ref={whereRef} className="idea-present__where">
           <button
+            tabIndex={0}
             ref={slideButtonRef}
             type="button"
             className="idea-present__slide-btn"
@@ -702,6 +707,7 @@ export function IdeaBoardPresenter({
               {slides.map((entry, at) => (
                 <li key={entry.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-current={at === index ? 'step' : undefined}
                     onClick={() => {
@@ -724,16 +730,18 @@ export function IdeaBoardPresenter({
           ) : null}
         </span>
         <button
+          tabIndex={index === last ? -1 : 0}
           type="button"
           onClick={() => go(index + 1)}
           disabled={index === last}
           aria-label="Next slide"
           title="Next (→ or Space)"
         >
-          <ChevronRight size={18} />
+          <ChevronRightIcon size={18} />
         </button>
         <span className="idea-present__divider" aria-hidden="true" />
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setGridOpen((open) => !open);
@@ -743,36 +751,40 @@ export function IdeaBoardPresenter({
           aria-label="All slides grid"
           title={`All slides (${shortcutFor('All slides')})`}
         >
-          <LayoutGrid size={16} />
+          <LayoutGridIcon size={16} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setConsoleOpen((open) => !open)}
           aria-pressed={consoleOpen}
           aria-label="Presenter view"
           title={`Presenter view: notes, next slide, timer (${shortcutFor('Presenter view')})`}
         >
-          <MonitorPlay size={16} />
+          <MonitorPlayIcon size={16} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setLaser((on) => !on)}
           aria-pressed={laser}
           aria-label="Laser pointer"
           title={`Laser pointer (${shortcutFor('Laser pointer')})`}
         >
-          <MousePointer2 size={16} />
+          <MousePointer2Icon size={16} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setBlackout((on) => !on)}
           aria-pressed={blackout}
           aria-label="Blank screen"
           title={`Blank the screen (${shortcutFor('Blank screen')})`}
         >
-          <EyeOff size={16} />
+          <EyeOffIcon size={16} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={toggleFullscreen}
           aria-pressed={fullscreen}
@@ -784,16 +796,17 @@ export function IdeaBoardPresenter({
               : 'Full screen isn’t allowed here — the board fills the window instead'
           }
         >
-          {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+          {fullscreen ? <MinimizeIcon size={16} /> : <MaximizeIcon size={16} />}
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-present__end"
           onClick={onExit}
           aria-label="End presentation"
           title="End (Esc)"
         >
-          <X size={16} /> <span className="idea-present__end-label">End</span>
+          <XIcon size={16} /> <span className="idea-present__end-label">End</span>
         </button>
       </div>
       {consoleOpen ? (

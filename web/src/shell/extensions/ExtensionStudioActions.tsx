@@ -1,6 +1,6 @@
 import { lazy, useEffect, useId, useRef, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { canAccessExtension } from '@/lib/extensions/access';
 import {
   getExtensionModuleAccess,
@@ -79,6 +79,7 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
         const isOpen = active?.action.id === action.id;
         return (
           <button
+            tabIndex={0}
             key={action.id}
             type="button"
             aria-expanded={isOpen}
@@ -118,12 +119,13 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
                     </h2>
                   </div>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label="Close extension panel"
                     onClick={() => closeOverlay('extdrawer')}
                     className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-bg text-ink3 hover:text-ink"
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    <XIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-y-auto p-4">

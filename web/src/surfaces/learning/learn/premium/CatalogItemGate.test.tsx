@@ -257,7 +257,9 @@ vi.mock('@/shell/auth/ProductAuthGate', () => ({
       </ul>
       {previewFailureState.render ? (
         <>
-          <button type="button">Sign in free</button>
+          <button tabIndex={0} type="button">
+            Sign in free
+          </button>
           {preview}
         </>
       ) : null}

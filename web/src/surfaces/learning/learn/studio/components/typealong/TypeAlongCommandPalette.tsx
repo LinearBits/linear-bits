@@ -6,7 +6,7 @@
  * command on Enter. Mounted only when the commandPalette pref is on.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownLeft, Search } from 'lucide-react';
+import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
 import { cn } from '@/lib/utils/cn';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -334,7 +334,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
     >
       <div className="tal-cmdk__panel" ref={panelRef} onKeyDown={onKeyDown}>
         <div className="tal-cmdk__search">
-          <Search className="h-4 w-4 text-ink3" aria-hidden />
+          <SearchIcon className="h-4 w-4 text-ink3" aria-hidden />
           <input
             ref={inputRef}
             className="tal-cmdk__input"
@@ -364,6 +364,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
           ) : (
             filtered.map((c, i) => (
               <button
+                tabIndex={0}
                 key={c.id}
                 id={`tal-cmdk-opt-${i}`}
                 type="button"
@@ -375,7 +376,9 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
               >
                 <span className="tal-cmdk__opt-label">{c.label}</span>
                 {c.hint && <span className="tal-cmdk__opt-hint">{c.hint}</span>}
-                {i === activeSel && <CornerDownLeft className="h-3 w-3 text-ink3" aria-hidden />}
+                {i === activeSel && (
+                  <CornerDownLeftIcon className="h-3 w-3 text-ink3" aria-hidden />
+                )}
               </button>
             ))
           )}

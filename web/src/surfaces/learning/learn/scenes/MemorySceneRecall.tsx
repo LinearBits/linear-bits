@@ -10,13 +10,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Brain,
-  Check,
-  Image as ImageIcon,
-  Images,
-  Lock,
-  MousePointerClick,
-  TriangleAlert,
+  BrainIcon,
+  CheckIcon,
+  ImageIcon as ImageIcon,
+  ImagesIcon,
+  LockIcon,
+  MousePointerClickIcon,
+  TriangleAlertIcon,
 } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -172,7 +172,7 @@ function PeekBody({
           <em>{entry.problem.mnemonic}</em>
         </span>
         <span className="msr-peek__hint">
-          <MousePointerClick aria-hidden="true" />
+          <MousePointerClickIcon aria-hidden="true" />
           <span className="sr-only">Click the brain for problem notes</span>
         </span>
       </>
@@ -204,7 +204,7 @@ function PeekBody({
         <em>{entry.problem.mnemonic}</em>
       </span>
       <span className="msr-peek__hint">
-        <MousePointerClick aria-hidden="true" />
+        <MousePointerClickIcon aria-hidden="true" />
         <span className="sr-only">Click the brain for the full scene</span>
       </span>
     </>
@@ -300,7 +300,7 @@ function RecallDialog({
           style={{ padding: 0, border: 0, background: 'transparent' }}
         >
           <span className="msr-dialog__mark" aria-hidden="true">
-            <Brain />
+            <BrainIcon />
           </span>
           <div className="msr-dialog__identity">
             <small>{shown?.eyebrow ?? 'Memory scene'}</small>
@@ -340,7 +340,7 @@ function RecallDialog({
             </ol>
             <p className="msr-dialog__trap">
               <strong className="msr-dialog__chrome-icon" title="Trap">
-                <TriangleAlert aria-hidden="true" />
+                <TriangleAlertIcon aria-hidden="true" />
                 <span className="sr-only">Trap</span>
               </strong>{' '}
               {entry.problem.pitfall}
@@ -377,7 +377,7 @@ function RecallDialog({
             <div className="scene-book__sample-picker">
               <div className="scene-book__sample-label">
                 <span className="msr-dialog__chrome-icon" title="Choose your memory scene">
-                  <Images aria-hidden="true" />
+                  <ImagesIcon aria-hidden="true" />
                   <span className="sr-only">Choose your memory scene</span>
                 </span>
                 <small aria-label={countLabel(entry.samples.length, 'sample')}>
@@ -390,6 +390,7 @@ function RecallDialog({
                   const locked = sceneLocked(candidate);
                   return (
                     <button
+                      tabIndex={0}
                       key={candidate.id}
                       type="button"
                       className="scene-book__sample"
@@ -407,9 +408,9 @@ function RecallDialog({
                       </Suspense>
                       <span>{candidate.title}</span>
                       {locked ? (
-                        <Lock aria-hidden="true" />
+                        <LockIcon aria-hidden="true" />
                       ) : active ? (
-                        <Check aria-hidden="true" />
+                        <CheckIcon aria-hidden="true" />
                       ) : null}
                     </button>
                   );
@@ -437,7 +438,7 @@ function RecallDialog({
 
             <p className="msr-dialog__trap">
               <strong className="msr-dialog__chrome-icon" title="Trap">
-                <TriangleAlert aria-hidden="true" />
+                <TriangleAlertIcon aria-hidden="true" />
                 <span className="sr-only">Trap</span>
               </strong>{' '}
               {entry.problem.pitfall}
@@ -662,6 +663,7 @@ export function MemorySceneRecallButton({
   return (
     <>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className={cn('msr-trigger', `msr-trigger--${variant}`, className)}
@@ -687,7 +689,7 @@ export function MemorySceneRecallButton({
         }}
         onBlur={scheduleClose}
       >
-        <Brain aria-hidden="true" />
+        <BrainIcon aria-hidden="true" />
       </button>
 
       {peek && !dialogOpen && typeof document !== 'undefined'

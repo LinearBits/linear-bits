@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Library } from 'lucide-react';
+import { LibraryIcon } from 'lucide-react';
 import type { EncyclopediaEntryName } from '@/content/encyclopediaLessonLinks';
 import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
@@ -56,7 +56,7 @@ export function LessonEncyclopediaChips({
       className={cn('flex flex-wrap items-center gap-1.5 text-xs text-ink3', className)}
       aria-label="In the Tech Encyclopedia"
     >
-      <Library className="size-3.5" aria-hidden="true" />
+      <LibraryIcon className="size-3.5" aria-hidden="true" />
       {entries.map((entry) => {
         const href = `${pagePath('tech')}/${encodeURIComponent(entry.id)}`;
         const liveSkill = skillById.get(entry.id);

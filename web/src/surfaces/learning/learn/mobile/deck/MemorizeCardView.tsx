@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ContentMark } from '@/components/shared/ContentMark';
-import { ArrowRight, Brain, TriangleAlert } from 'lucide-react';
+import { ArrowRightIcon, BrainIcon, TriangleAlertIcon } from 'lucide-react';
 import { loadSceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneRecallLoader';
 import { openingScene, readableScenes } from '@/surfaces/learning/learn/scenes/sceneLock';
 import type { SceneBookEntry, SceneSample } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
@@ -115,7 +115,7 @@ export function MemorizeCardView({
           </div>
           <div className="mobile-memorize-copy mt-2.5">
             <p className="mobile-memorize-mnemonic">
-              <Brain className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <BrainIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 <strong>{entry.problem.mnemonic}</strong>
                 <span className="mobile-memorize-complexity">
@@ -129,7 +129,7 @@ export function MemorizeCardView({
               ))}
             </ol>
             <p className="mobile-memorize-trap">
-              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <TriangleAlertIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {entry.problem.pitfall}
             </p>
           </div>
@@ -150,7 +150,7 @@ export function MemorizeCardView({
       <div className="mt-auto flex shrink-0 flex-col gap-2 pb-1 pt-3" data-noswipe>
         <DeckCta onClick={onContinue} background={tint} className="shrink-0">
           Continue
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRightIcon className="h-4 w-4" />
         </DeckCta>
         {onOpenStudio && <OpenStudioLink onClick={onOpenStudio} className="mb-1" />}
       </div>

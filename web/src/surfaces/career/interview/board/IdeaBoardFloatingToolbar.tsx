@@ -1,23 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowDownFromLine,
-  ArrowRightFromLine,
-  BookOpenText,
-  ChevronsLeft,
-  ChevronsRight,
-  Eraser,
-  Hand,
-  Lasso,
-  Link2,
-  MousePointer2,
-  Redo2,
-  Search,
-  Shrink,
-  Spline,
-  Undo2,
-  Wand2,
-  Workflow,
-  Zap,
+  ArrowDownFromLineIcon,
+  ArrowRightFromLineIcon,
+  BookOpenTextIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  EraserIcon,
+  HandIcon,
+  LassoIcon,
+  Link2Icon,
+  MousePointer2Icon,
+  Redo2Icon,
+  SearchIcon,
+  ShrinkIcon,
+  SplineIcon,
+  Undo2Icon,
+  Wand2Icon,
+  WorkflowIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
@@ -63,7 +63,7 @@ const MODES: readonly {
     id: 'select',
     label: 'Select mode',
     hint: 'Select and move cards',
-    icon: MousePointer2,
+    icon: MousePointer2Icon,
     edits: false,
     toggles: false,
   },
@@ -71,7 +71,7 @@ const MODES: readonly {
     id: 'pan',
     label: 'Pan canvas mode',
     hint: 'Pan canvas, or hold Space',
-    icon: Hand,
+    icon: HandIcon,
     edits: false,
     toggles: false,
   },
@@ -79,7 +79,7 @@ const MODES: readonly {
     id: 'connect',
     label: 'Connect mode',
     hint: 'Connect cards',
-    icon: Spline,
+    icon: SplineIcon,
     edits: true,
     toggles: true,
   },
@@ -87,7 +87,7 @@ const MODES: readonly {
     id: 'lasso',
     label: 'Lasso select mode',
     hint: 'Lasso select cards',
-    icon: Lasso,
+    icon: LassoIcon,
     edits: false,
     toggles: true,
   },
@@ -95,7 +95,7 @@ const MODES: readonly {
     id: 'eraser',
     label: 'Eraser mode',
     hint: 'Erase cards and links',
-    icon: Eraser,
+    icon: EraserIcon,
     edits: true,
     toggles: true,
   },
@@ -103,7 +103,7 @@ const MODES: readonly {
     id: 'laser',
     label: 'Laser pointer mode',
     hint: 'Present live',
-    icon: Zap,
+    icon: ZapIcon,
     edits: false,
     toggles: true,
   },
@@ -148,6 +148,7 @@ function RailButton({
         aria-pressed={rest['aria-haspopup'] ? undefined : active}
         disabled={disabled}
         onClick={onClick}
+        tabIndex={disabled ? -1 : 0}
         {...rest}
       >
         {children}
@@ -301,7 +302,7 @@ function IdeaBoardFloatingToolbarView({
             disabled={!canEdit || !onImportProblem}
             onClick={onImportProblem}
           >
-            <BookOpenText size={16} />
+            <BookOpenTextIcon size={16} />
           </RailButton>
           <RailButton
             label="Search components"
@@ -310,7 +311,7 @@ function IdeaBoardFloatingToolbarView({
             disabled={!canBrowse || !onToggleComponents}
             onClick={onToggleComponents}
           >
-            <Search size={16} />
+            <SearchIcon size={16} />
           </RailButton>
           {!collapsed ? (
             <div className="idea-rail__anchor" {...menu.hover('arrange', canEdit)}>
@@ -326,7 +327,7 @@ function IdeaBoardFloatingToolbarView({
                   menu.toggle('arrange');
                 }}
               >
-                <Workflow size={16} />
+                <WorkflowIcon size={16} />
               </RailButton>
               {arrangeOpen ? (
                 <div
@@ -338,13 +339,13 @@ function IdeaBoardFloatingToolbarView({
                   {onAutoLayout ? (
                     <>
                       <MenuItem
-                        icon={<ArrowRightFromLine size={14} />}
+                        icon={<ArrowRightFromLineIcon size={14} />}
                         label="Auto-layout left to right"
                         disabled={!hasContent}
                         onSelect={pick(() => onAutoLayout('LR'))}
                       />
                       <MenuItem
-                        icon={<ArrowDownFromLine size={14} />}
+                        icon={<ArrowDownFromLineIcon size={14} />}
                         label="Auto-layout top to bottom"
                         disabled={!hasContent}
                         onSelect={pick(() => onAutoLayout('TB'))}
@@ -353,14 +354,14 @@ function IdeaBoardFloatingToolbarView({
                   ) : null}
                   {onSpread ? (
                     <MenuItem
-                      icon={<Shrink size={14} />}
+                      icon={<ShrinkIcon size={14} />}
                       label="Spread overlapping cards"
                       disabled={!hasContent}
                       onSelect={pick(onSpread)}
                     />
                   ) : null}
                   <MenuItem
-                    icon={<Wand2 size={14} />}
+                    icon={<Wand2Icon size={14} />}
                     label="Tidy into sections"
                     disabled={!hasContent}
                     onSelect={pick(onOrganize)}
@@ -376,7 +377,7 @@ function IdeaBoardFloatingToolbarView({
               active
               onClick={onCancelConnect}
             >
-              <Link2 size={16} className="animate-pulse" />
+              <Link2Icon size={16} className="animate-pulse" />
             </RailButton>
           ) : null}
         </div>
@@ -388,7 +389,7 @@ function IdeaBoardFloatingToolbarView({
             disabled={!canUndo}
             onClick={onUndo}
           >
-            <Undo2 size={15} />
+            <Undo2Icon size={15} />
           </RailButton>
           {!collapsed ? (
             <RailButton
@@ -397,11 +398,12 @@ function IdeaBoardFloatingToolbarView({
               disabled={!canRedo}
               onClick={onRedo}
             >
-              <Redo2 size={15} />
+              <Redo2Icon size={15} />
             </RailButton>
           ) : null}
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="idea-rail__collapse"
           aria-label={collapsed ? 'Expand tool rail' : 'Collapse tool rail'}
@@ -409,7 +411,7 @@ function IdeaBoardFloatingToolbarView({
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
         >
-          {collapsed ? <ChevronsRight size={13} /> : <ChevronsLeft size={13} />}
+          {collapsed ? <ChevronsRightIcon size={13} /> : <ChevronsLeftIcon size={13} />}
         </button>
       </section>
     </div>

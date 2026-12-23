@@ -86,7 +86,9 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
     children,
     ...props
   }: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) => (
-    <button {...props}>{children}</button>
+    <button tabIndex={0} {...props}>
+      {children}
+    </button>
   ),
 }));
 

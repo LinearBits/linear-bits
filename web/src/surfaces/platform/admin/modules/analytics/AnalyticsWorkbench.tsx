@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, RefreshCw } from 'lucide-react';
+import { BarChart3Icon, RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { btnCls, ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -133,7 +133,7 @@ export function AnalyticsWorkbench() {
       data-admin-workbench="analytics"
     >
       <ModuleHeader
-        icon={BarChart3}
+        icon={BarChart3Icon}
         title="Product Analytics"
         subtitle="Learning behavior and feature adoption"
         accent="#38bdf8"
@@ -160,12 +160,13 @@ export function AnalyticsWorkbench() {
               <option value="custom">Custom</option>
             </select>
             <button
+              tabIndex={loading ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={loading}
               onClick={() => setReload((n) => n + 1)}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh
             </button>
           </>
@@ -214,11 +215,12 @@ export function AnalyticsWorkbench() {
               />
             </label>
           ))}
-          <button type="submit" className={btnCls}>
+          <button tabIndex={0} type="submit" className={btnCls}>
             Apply filters
           </button>
           {(draft.problem || draft.pattern || draft.plan) && (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => {

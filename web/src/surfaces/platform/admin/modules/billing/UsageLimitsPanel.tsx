@@ -13,15 +13,15 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Download,
-  Gauge,
-  Infinity as InfinityIcon,
-  Loader2,
-  Plus,
-  PowerOff,
-  RefreshCw,
-  Search,
-  ShieldCheck,
+  DownloadIcon,
+  GaugeIcon,
+  InfinityIcon as InfinityIcon,
+  Loader2Icon,
+  PlusIcon,
+  PowerOffIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
@@ -335,6 +335,7 @@ function UsageLimitCard({
                 ))}
               </select>
               <button
+                tabIndex={busy || !offerToAdd ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy || !offerToAdd}
@@ -346,13 +347,14 @@ function UsageLimitCard({
                   setOfferToAdd('');
                 }}
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                <PlusIcon className="h-3.5 w-3.5" /> Add
               </button>
             </span>
           ) : null}
           <span className="flex-1" />
           {dirty ? (
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={busy}
@@ -362,6 +364,7 @@ function UsageLimitCard({
             </button>
           ) : null}
           <button
+            tabIndex={busy || !dirty || !valid ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={busy || !dirty || !valid}
@@ -374,7 +377,7 @@ function UsageLimitCard({
             }
             onClick={onSave}
           >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save
+            {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save
           </button>
         </div>
       ) : null}
@@ -517,7 +520,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
     <section className="space-y-2" aria-label="Usage limits">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-[12rem] flex-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -550,7 +553,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
         <InfoButton
           label="About Usage limits"
           align="end"
-          icon={Gauge}
+          icon={GaugeIcon}
           info={{
             title: 'Usage limits',
             summary:
@@ -564,6 +567,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
           }}
         />
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           aria-label="Export usage limits CSV"
@@ -591,16 +595,17 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
               .finally(() => setExporting(false));
           }}
         >
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <DownloadIcon className="h-3.5 w-3.5" /> Export CSV
         </button>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           aria-label="Refresh usage limits"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
       {rows.length > 0 ? (
@@ -609,7 +614,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
             label="Meters"
             value={rows.length.toLocaleString()}
             sub="metered entitlements in the catalog"
-            icon={Gauge}
+            icon={GaugeIcon}
             tone="accent"
             info={{
               summary:
@@ -620,7 +625,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
             label="Enforced here"
             value={learnRows.length.toLocaleString()}
             sub={`${otherRows.length} read by other services`}
-            icon={ShieldCheck}
+            icon={ShieldCheckIcon}
             tone="good"
             ring={{
               value: learnRows.length,
@@ -647,7 +652,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
             label="Switched off"
             value={offCount.toLocaleString()}
             sub={offCount ? 'their surfaces fall back to the plan gate' : 'every meter is live'}
-            icon={PowerOff}
+            icon={PowerOffIcon}
             tone={offCount ? 'warn' : 'neutral'}
             info={{
               summary:
@@ -698,6 +703,7 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
         footer={
           <>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={Boolean(savingKey)}
@@ -706,12 +712,13 @@ export function UsageLimitsPanel({ onSaved }: { onSaved?: () => void } = {}) {
               Cancel
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={primaryBtnCls}
               disabled={Boolean(savingKey) || !reason.trim()}
               onClick={() => void save()}
             >
-              {savingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save limit
+              {savingKey ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Save limit
             </button>
           </>
         }

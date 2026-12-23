@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Send,
-  SlidersHorizontal,
+  AlertTriangleIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SendIcon,
+  SlidersHorizontalIcon,
 } from 'lucide-react';
 import { FEATURE_FLAG_GROUP_LABELS, type FeatureFlagGroup } from '@/lib/featureFlags';
 import { useQueryParam, useQueryText } from '@linearbits/sdk/ui';
@@ -198,7 +198,7 @@ export function FlagsWorkbench() {
       ) : null}
       <div className="flex gap-1.5">
         <label className="relative min-w-0 flex-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden="true"
           />
@@ -212,6 +212,7 @@ export function FlagsWorkbench() {
           />
         </label>
         <button
+          tabIndex={0}
           ref={filtersButtonRef}
           type="button"
           className={cn(btnCls, 'shrink-0')}
@@ -219,7 +220,7 @@ export function FlagsWorkbench() {
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((open) => !open)}
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <SlidersHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Filters{filterCount > 0 ? ` (${filterCount})` : ''}
         </button>
       </div>
@@ -296,6 +297,7 @@ export function FlagsWorkbench() {
           </div>
           <div className="flex items-center justify-between gap-2 border-t border-edge pt-2.5">
             <button
+              tabIndex={!filtersActive ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={!filtersActive}
@@ -303,7 +305,7 @@ export function FlagsWorkbench() {
             >
               Clear filters
             </button>
-            <button type="submit" className={primaryBtnCls}>
+            <button tabIndex={0} type="submit" className={primaryBtnCls}>
               Done
             </button>
           </div>
@@ -313,6 +315,7 @@ export function FlagsWorkbench() {
         <p className="flex flex-wrap items-center gap-2 text-[11px] text-ink3" role="status">
           Showing {visible.length} of {rows.length} flags
           <button
+            tabIndex={0}
             type="button"
             className="font-semibold text-accent hover:underline"
             onClick={clearFilters}
@@ -333,6 +336,7 @@ export function FlagsWorkbench() {
                 <span className="flex items-center gap-2">
                   <span className="text-[10px] text-ink3">{section.rows.length} shown</span>
                   <button
+                    tabIndex={lockReason !== undefined ? -1 : 0}
                     type="button"
                     className={cn(btnCls, 'text-[11px]')}
                     disabled={lockReason !== undefined}
@@ -416,7 +420,12 @@ export function FlagsWorkbench() {
                 placeholder="Why is this changing?"
               />
             </Field>
-            <button type="submit" className="sr-only" disabled={!model.canPublish}>
+            <button
+              tabIndex={!model.canPublish ? -1 : 0}
+              type="submit"
+              className="sr-only"
+              disabled={!model.canPublish}
+            >
               Review staged feature flag changes
             </button>
           </>
@@ -465,6 +474,7 @@ export function FlagsWorkbench() {
         barExtra={
           <>
             <button
+              tabIndex={!model.canPublish ? -1 : 0}
               type="button"
               className={primaryBtnCls}
               disabled={!model.canPublish}
@@ -480,13 +490,14 @@ export function FlagsWorkbench() {
               }
             >
               {model.saving ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
               ) : (
-                <Send className="h-3 w-3" aria-hidden="true" />
+                <SendIcon className="h-3 w-3" aria-hidden="true" />
               )}
               Publish{model.staged.length > 0 ? ` (${model.staged.length})` : ''}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={
@@ -499,15 +510,16 @@ export function FlagsWorkbench() {
               }
               title="Re-read the published flags"
             >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" /> Refresh
+              <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Refresh
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={model.saving || model.staged.length === 0}
               onClick={() => setDiscardConfirmOpen(true)}
             >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" /> Discard
+              <RotateCcwIcon className="h-3 w-3" aria-hidden="true" /> Discard
             </button>
           </>
         }
@@ -523,12 +535,13 @@ export function FlagsWorkbench() {
       <Dialog
         open={confirmOpen}
         onClose={model.saving ? () => undefined : () => setConfirmOpen(false)}
-        icon={AlertTriangle}
+        icon={AlertTriangleIcon}
         title="Publish these flag changes?"
         description={`${countLabel(model.staged.length, 'change')} take effect for every visitor`}
         footer={
           <>
             <button
+              tabIndex={model.saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={model.saving}
@@ -537,6 +550,7 @@ export function FlagsWorkbench() {
               Cancel
             </button>
             <button
+              tabIndex={!model.canPublish ? -1 : 0}
               type="button"
               className={dangerCls}
               // The same gate as the bar button, not just `saving`: the dialog
@@ -554,9 +568,9 @@ export function FlagsWorkbench() {
               }}
             >
               {model.saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Publish
             </button>

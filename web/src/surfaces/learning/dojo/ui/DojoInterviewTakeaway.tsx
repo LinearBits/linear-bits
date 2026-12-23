@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Lightbulb } from 'lucide-react';
+import { CheckIcon, CopyIcon, LightbulbIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { copyText } from '@/platform/clipboard';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
@@ -57,6 +57,7 @@ export function DojoInterviewTakeaway({
     >
       <div className="flex items-center justify-between gap-2">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             playDojoClick();
@@ -65,7 +66,7 @@ export function DojoInterviewTakeaway({
           className="flex items-center gap-2 text-left"
         >
           <span className="text-accent">
-            <Lightbulb className="h-3.5 w-3.5" aria-hidden />
+            <LightbulbIcon className="h-3.5 w-3.5" aria-hidden />
           </span>
           <div>
             <p className="text-2xs text-ink3">Interview takeaway</p>
@@ -73,6 +74,7 @@ export function DojoInterviewTakeaway({
           </div>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={handleCopy}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-2.5 text-2xs font-semibold text-ink2 transition hover:bg-panel hover:text-ink"
@@ -80,12 +82,12 @@ export function DojoInterviewTakeaway({
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-good" />
+              <CheckIcon className="h-3 w-3 text-good" />
               <span className="text-good font-bold">Copied</span>
             </>
           ) : (
             <>
-              <Copy className="h-3 w-3 text-ink3" />
+              <CopyIcon className="h-3 w-3 text-ink3" />
               <span>Copy script</span>
             </>
           )}
@@ -129,6 +131,7 @@ export function DojoInterviewTakeaway({
       </div>
 
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           playDojoClick();

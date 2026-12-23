@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  BookOpenCheck,
-  CheckCircle2,
-  CircleDashed,
-  GraduationCap,
-  RefreshCw,
-  Rocket,
-  ShieldAlert,
+  AlertTriangleIcon,
+  BookOpenCheckIcon,
+  CheckCircle2Icon,
+  CircleDashedIcon,
+  GraduationCapIcon,
+  RefreshCwIcon,
+  RocketIcon,
+  ShieldAlertIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { publishItem } from '@linearbits/shared/api/contentApi';
@@ -52,9 +52,9 @@ function StatusBadge({ status }: { status: ContentValidationResult['status'] }) 
   return (
     <span className={cn(consoleChrome.badge, 'w-fit gap-1', statusStyle(status))}>
       {status === 'healthy' ? (
-        <BookOpenCheck className="h-3 w-3" />
+        <BookOpenCheckIcon className="h-3 w-3" />
       ) : (
-        <CircleDashed className="h-3 w-3" />
+        <CircleDashedIcon className="h-3 w-3" />
       )}
       {status.replaceAll('_', ' ')}
     </span>
@@ -240,7 +240,7 @@ export function CourseHealthPanel() {
           <h2 className="text-sm font-semibold text-ink">Course health</h2>
           <InfoButton
             label="About Course health"
-            icon={GraduationCap}
+            icon={GraduationCapIcon}
             info={{
               title: 'Course health',
               summary:
@@ -257,17 +257,24 @@ export function CourseHealthPanel() {
         <div className="flex flex-wrap items-center gap-1.5">
           {canEdit && draftItemIds.length > 0 ? (
             <button
+              tabIndex={loading ? -1 : 0}
               type="button"
               className={btnCls}
               onClick={() => setConfirmPublish(true)}
               disabled={loading}
             >
-              <Rocket className="h-3.5 w-3.5" />
+              <RocketIcon className="h-3.5 w-3.5" />
               Publish {draftItemIds.length} draft{draftItemIds.length === 1 ? '' : 's'}
             </button>
           ) : null}
-          <button type="button" className={btnCls} onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          <button
+            tabIndex={loading ? -1 : 0}
+            type="button"
+            className={btnCls}
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             Refresh
           </button>
         </div>
@@ -278,7 +285,7 @@ export function CourseHealthPanel() {
           role="alert"
           className="flex items-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-3 py-2 text-xs text-bad"
         >
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <ShieldAlertIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {error}
         </div>
       ) : null}
@@ -299,7 +306,7 @@ export function CourseHealthPanel() {
         <>
           <StatGrid className="md:grid-cols-3 xl:grid-cols-3">
             <StatCard
-              icon={CheckCircle2}
+              icon={CheckCircle2Icon}
               label="Release-ready"
               value={totals.healthy}
               tone="good"
@@ -308,7 +315,7 @@ export function CourseHealthPanel() {
               info={{ summary: 'Courses that meet the whole learning contract with no issues.' }}
             />
             <StatCard
-              icon={AlertTriangle}
+              icon={AlertTriangleIcon}
               label="Authoring warnings"
               value={totals.warnings}
               tone={totals.warnings > 0 ? 'warn' : 'good'}
@@ -323,7 +330,7 @@ export function CourseHealthPanel() {
               }}
             />
             <StatCard
-              icon={ShieldAlert}
+              icon={ShieldAlertIcon}
               label="Blocked courses"
               value={totals.blocked}
               tone={totals.blocked > 0 ? 'bad' : 'good'}
@@ -345,7 +352,7 @@ export function CourseHealthPanel() {
             className="flex-none rounded-lg border border-edge bg-panel"
             focusable={false}
             detail={{
-              icon: GraduationCap,
+              icon: GraduationCapIcon,
               title: (row) => row.course.title,
               subtitle: (row) => row.course.id,
               badges: (row) => <StatusBadge status={row.result.status} />,

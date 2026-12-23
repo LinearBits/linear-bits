@@ -56,6 +56,7 @@ vi.mock('./AuthPopover', () => ({
   }) =>
     open ? (
       <button
+        tabIndex={0}
         type="button"
         data-testid="auth-popover-open"
         data-tab={initialTab}
@@ -75,7 +76,7 @@ vi.mock('./AuthPopover', () => ({
     open ? (
       <div data-testid="account-menu-open">
         {onRequestSignIn ? (
-          <button type="button" onClick={onRequestSignIn}>
+          <button tabIndex={0} type="button" onClick={onRequestSignIn}>
             Menu sign in
           </button>
         ) : null}

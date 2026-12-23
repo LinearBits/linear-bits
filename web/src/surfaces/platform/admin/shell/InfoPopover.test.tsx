@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { Users } from 'lucide-react';
+import { UsersIcon } from 'lucide-react';
 import { AdminTabs } from './AdminTabs';
 import { AdminDisclosure, InfoButton } from './InfoPopover';
 import { StatCard } from './StatCard';
@@ -106,7 +106,7 @@ describe('StatCard', () => {
         label="Signups"
         value="1,204"
         sub="Last 30 days"
-        icon={Users}
+        icon={UsersIcon}
         trend={[1, 4, 2, 8]}
         delta={{ value: 12, label: 'vs prior' }}
       />,
@@ -122,7 +122,7 @@ describe('StatCard', () => {
         <StatCard
           label="Past due"
           value="3"
-          icon={Users}
+          icon={UsersIcon}
           alarm
           to="/billing"
           info={{ summary: 'Subscriptions whose last charge failed.' }}
@@ -137,7 +137,9 @@ describe('StatCard', () => {
   });
 
   it('draws a ring for a ratio', () => {
-    render(<StatCard label="Conversion" value="25%" icon={Users} ring={{ value: 1, max: 4 }} />);
+    render(
+      <StatCard label="Conversion" value="25%" icon={UsersIcon} ring={{ value: 1, max: 4 }} />,
+    );
     expect(screen.getByRole('img', { name: 'Conversion: 25%' })).toBeTruthy();
   });
 });

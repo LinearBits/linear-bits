@@ -1,7 +1,7 @@
 import './DataStructureTopicIntroDialog.css';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { PauseIcon, PlayIcon } from 'lucide-react';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { useMemoryRoomZoom } from '@/lib/memory/useMemoryRoomZoom';
 import { MemoryRoomDialogShell } from '@/surfaces/learning/learn/memory-room/MemoryRoomDialogShell';
@@ -225,6 +225,7 @@ export function DataStructureTopicIntroDialog({
         <div className="data-structure-topic-intro__media">
           {canPlayVideo ? (
             <button
+              tabIndex={0}
               type="button"
               className="data-structure-topic-intro__media-toggle"
               aria-label={playing ? `Pause ${mediaLabel}` : `Play ${mediaLabel}`}
@@ -258,7 +259,7 @@ export function DataStructureTopicIntroDialog({
                 data-state={playing ? 'playing' : 'idle'}
                 aria-hidden
               >
-                {playing ? <Pause /> : <Play />}
+                {playing ? <PauseIcon /> : <PlayIcon />}
               </span>
             </button>
           ) : imageFailed ? (
@@ -275,6 +276,7 @@ export function DataStructureTopicIntroDialog({
           {canPlayVideo || imageFailed ? null : <ContentMark />}
           {canRetry ? (
             <button
+              tabIndex={0}
               type="button"
               className="data-structure-topic-intro__retry"
               onClick={retryMedia}

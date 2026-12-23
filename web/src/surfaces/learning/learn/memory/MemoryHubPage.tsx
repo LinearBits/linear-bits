@@ -1,5 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpenText, Box, Brain, Code2, DoorOpen, GitBranch } from 'lucide-react';
+import {
+  BookOpenTextIcon,
+  BoxIcon,
+  BrainIcon,
+  Code2Icon,
+  DoorOpenIcon,
+  GitBranchIcon,
+} from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { ContentMark } from '@/components/shared/ContentMark';
@@ -57,12 +64,12 @@ const LazyCodeToPattern = lazy(() =>
   import('./CodeToPatternTool').then((m) => ({ default: m.CodeToPatternTool })),
 );
 
-const TAB_ICONS: Readonly<Record<MemoryHubTab, typeof BookOpenText>> = {
-  grammar: BookOpenText,
-  rooms: DoorOpen,
-  worlds: Box,
-  recall: GitBranch,
-  'code-to-pattern': Code2,
+const TAB_ICONS: Readonly<Record<MemoryHubTab, typeof BookOpenTextIcon>> = {
+  grammar: BookOpenTextIcon,
+  rooms: DoorOpenIcon,
+  worlds: BoxIcon,
+  recall: GitBranchIcon,
+  'code-to-pattern': Code2Icon,
 };
 
 function readLocation(): MemoryHubLocation {
@@ -307,7 +314,7 @@ export function MemoryHubPage() {
       data-pattern-verse={patternVerseEnabled ? 'on' : 'off'}
     >
       <WorkspacePageHeader
-        icon={<Brain />}
+        icon={<BrainIcon />}
         title="Memory System"
         subtitle={activeTabMeta.description}
         tabs={hubTabs}

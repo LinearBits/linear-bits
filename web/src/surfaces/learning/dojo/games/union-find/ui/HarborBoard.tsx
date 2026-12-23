@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { rootOf, type UfOp } from '../engine/dsu';
 import { useBridgeBoard } from '../BridgeGameProvider';
@@ -54,7 +54,7 @@ export function OpQueue() {
               done && 'harbor-board__op-chip--done',
             )}
           >
-            {done ? <Check className="h-3 w-3 shrink-0 text-good" aria-label="done" /> : null}
+            {done ? <CheckIcon className="h-3 w-3 shrink-0 text-good" aria-label="done" /> : null}
             {opLabel(op, k)}
           </span>
         );

@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BookOpenCheck, Database, Grid3X3, Sparkles } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  BookOpenCheckIcon,
+  DatabaseIcon,
+  Grid3X3Icon,
+  SparklesIcon,
+} from 'lucide-react';
 import { paddedIndex } from '../hub/PersonalMemoryCard';
 import { getItemsForCategory } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
@@ -112,8 +118,8 @@ export function MemoryHubPage({
   return (
     <div className="memorize-dp-page memory-hub-page" data-testid="memory-hub-page">
       <header className="memorize-dp-page__masthead">
-        <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> All experiments
+        <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon size={16} /> All experiments
         </button>
         <div className="memorize-dp-page__title-row">
           <div>
@@ -122,7 +128,7 @@ export function MemoryHubPage({
             <span>{pageDescription}</span>
           </div>
           <div className="memorize-dp-page__signal">
-            <Sparkles size={17} aria-hidden="true" />
+            <SparklesIcon size={17} aria-hidden="true" />
             <span>
               {activeFamily
                 ? `${activeAlgorithmItems.length} canonical ${cardWord(activeAlgorithmItems.length)} · ${countLabel(activeFamily.districts.length, 'district')}`
@@ -134,17 +140,18 @@ export function MemoryHubPage({
 
       <nav className="memory-hub-family-index" aria-label="Choose a memory hub">
         <button
+          tabIndex={0}
           type="button"
           data-active={!activeFamily || undefined}
           data-accent="blue"
           onClick={() => openFamily('arrays')}
         >
-          <Grid3X3 size={17} aria-hidden="true" />
+          <Grid3X3Icon size={17} aria-hidden="true" />
           <span>Arrays</span>
           <small>29 cards</small>
         </button>
-        <button type="button" data-accent="violet" onClick={openDp}>
-          <Database size={17} aria-hidden="true" />
+        <button tabIndex={0} type="button" data-accent="violet" onClick={openDp}>
+          <DatabaseIcon size={17} aria-hidden="true" />
           <span>Dynamic Programming</span>
           <small>16 cards</small>
         </button>
@@ -153,6 +160,7 @@ export function MemoryHubPage({
           const cardCount = familyCounts.get(family.id) ?? 0;
           return (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={active || undefined}
@@ -170,7 +178,7 @@ export function MemoryHubPage({
 
       <section className="dp-primer" aria-label={`${pageTitle} recall sequence`}>
         <div className="dp-primer__intro">
-          <BookOpenCheck size={20} aria-hidden="true" />
+          <BookOpenCheckIcon size={20} aria-hidden="true" />
           <div>
             <span>One rhythm for every card</span>
             <strong>{ritual.rhythm}</strong>

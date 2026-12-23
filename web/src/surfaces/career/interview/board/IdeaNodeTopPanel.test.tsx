@@ -14,7 +14,7 @@ function DockedEditor({ id }: { id: string }) {
   const dock = useFormatDock(id);
   useLayoutEffect(() => claimFormatDock(id), [id]);
   const bar = (
-    <button type="button" aria-label="Bold">
+    <button tabIndex={0} type="button" aria-label="Bold">
       B
     </button>
   );

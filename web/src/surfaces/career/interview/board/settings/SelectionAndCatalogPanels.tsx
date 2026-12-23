@@ -1,6 +1,6 @@
 import { countLabel } from '@/lib/utils/plural';
 import { draftRawFromPlainText } from '@linearbits/draft-editor/raw';
-import { PanelRight, Pin, PinOff, SquareDashedMousePointer } from 'lucide-react';
+import { PanelRightIcon, PinIcon, PinOffIcon, SquareDashedMousePointerIcon } from 'lucide-react';
 import { TOOLKIT_CATALOG, type ToolkitToolId } from '../../toolkit/toolkitCatalog';
 import {
   pinTool,
@@ -320,12 +320,13 @@ export function KindPanel({
       >
         <div className="idea-settings__inline">
           <button
+            tabIndex={!ofKind.length || !onSelectCards ? -1 : 0}
             type="button"
             className="idea-settings__btn"
             disabled={!ofKind.length || !onSelectCards}
             onClick={() => onSelectCards?.(ofKind.map((note) => note.id))}
           >
-            <SquareDashedMousePointer size={12} aria-hidden />
+            <SquareDashedMousePointerIcon size={12} aria-hidden />
             Select all
           </button>
         </div>
@@ -386,20 +387,22 @@ export function ToolPanel({ tool }: { tool: ToolkitToolId }) {
           </SettingsRow>
           <div className="idea-settings__foot">
             <button
+              tabIndex={0}
               type="button"
               className="idea-settings__btn"
               onClick={() => requestToolPanel(tool)}
             >
-              <PanelRight size={12} aria-hidden />
+              <PanelRightIcon size={12} aria-hidden />
               Open panel
             </button>
             {forEveryone && !personal ? null : (
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-settings__btn"
                 onClick={() => (pinned ? unpinTool(tool) : requestToolPanel(tool, { pin: true }))}
               >
-                {pinned ? <PinOff size={12} aria-hidden /> : <Pin size={12} aria-hidden />}
+                {pinned ? <PinOffIcon size={12} aria-hidden /> : <PinIcon size={12} aria-hidden />}
                 {pinned ? 'Unpin' : 'Pin and open'}
               </button>
             )}

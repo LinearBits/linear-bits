@@ -6,7 +6,7 @@
  * guide column beside the code — see TypeAlongSessionCanvas.)
  */
 import { useCallback, useRef, useState } from 'react';
-import { ChevronDown, ListTree, Lock, Radar, Workflow } from 'lucide-react';
+import { ChevronDownIcon, ListTreeIcon, LockIcon, RadarIcon, WorkflowIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useDismissOnOutside } from '../../hooks/useDismissOnOutside';
@@ -75,6 +75,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
           }
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'tal-codemenus__btn',
@@ -86,10 +87,10 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
               codeInsights.allowed ? 'Sections' : `Sections with ${codeInsights.planName}`
             }
           >
-            <ListTree className="h-3.5 w-3.5" />
+            <ListTreeIcon className="h-3.5 w-3.5" />
             <span>Sections</span>
-            {!codeInsights.allowed ? <Lock className="h-3 w-3" aria-hidden /> : null}
-            <ChevronDown className="tal-codemenus__caret h-3 w-3" aria-hidden />
+            {!codeInsights.allowed ? <LockIcon className="h-3 w-3" aria-hidden /> : null}
+            <ChevronDownIcon className="tal-codemenus__caret h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
         <Tooltip
@@ -100,6 +101,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
           }
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'tal-codemenus__btn',
@@ -111,10 +113,10 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
               codeInsights.allowed ? 'Concepts' : `Concepts with ${codeInsights.planName}`
             }
           >
-            <Workflow className="h-3.5 w-3.5" />
+            <WorkflowIcon className="h-3.5 w-3.5" />
             <span>Concepts</span>
-            {!codeInsights.allowed ? <Lock className="h-3 w-3" aria-hidden /> : null}
-            <ChevronDown className="tal-codemenus__caret h-3 w-3" aria-hidden />
+            {!codeInsights.allowed ? <LockIcon className="h-3 w-3" aria-hidden /> : null}
+            <ChevronDownIcon className="tal-codemenus__caret h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
         <Tooltip
@@ -125,6 +127,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
           }
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'tal-codemenus__btn',
@@ -138,10 +141,10 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
                 : `Pattern library with ${codeInsights.planName}`
             }
           >
-            <Radar className="h-3.5 w-3.5" />
+            <RadarIcon className="h-3.5 w-3.5" />
             <span>Library</span>
-            {!codeInsights.allowed ? <Lock className="h-3 w-3" aria-hidden /> : null}
-            <ChevronDown className="tal-codemenus__caret h-3 w-3" aria-hidden />
+            {!codeInsights.allowed ? <LockIcon className="h-3 w-3" aria-hidden /> : null}
+            <ChevronDownIcon className="tal-codemenus__caret h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
       </div>

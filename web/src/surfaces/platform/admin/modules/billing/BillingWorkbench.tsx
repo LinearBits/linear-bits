@@ -9,18 +9,18 @@ import {
   type SetStateAction,
 } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  Coins,
-  CreditCard,
-  Download,
-  Hourglass,
-  Package,
-  PiggyBank,
-  ReceiptText,
-  RefreshCw,
-  UserRound,
-  Users,
+  ActivityIcon,
+  AlertTriangleIcon,
+  CoinsIcon,
+  CreditCardIcon,
+  DownloadIcon,
+  HourglassIcon,
+  PackageIcon,
+  PiggyBankIcon,
+  ReceiptTextIcon,
+  RefreshCwIcon,
+  UserRoundIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { fetchBillingCatalog } from '@linearbits/shared/api/billingApi';
@@ -97,11 +97,11 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const CHANNELS: AdminChannelDef[] = [
-  { kind: 'money', label: 'Money', icon: PiggyBank, accent: '#34d399', weight: 0.8 },
+  { kind: 'money', label: 'Money', icon: PiggyBankIcon, accent: '#34d399', weight: 0.8 },
   {
     kind: 'subscribers',
     label: 'Subscribers',
-    icon: Users,
+    icon: UsersIcon,
     accent: '#fbbf24',
     weight: 1.2,
     fill: true,
@@ -109,16 +109,23 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'override',
     label: 'Override',
-    icon: CreditCard,
+    icon: CreditCardIcon,
     accent: '#34d399',
     weight: 1.1,
     fill: true,
   },
-  { kind: 'catalog', label: 'Catalog', icon: Package, accent: '#38bdf8', weight: 0.9, fill: true },
+  {
+    kind: 'catalog',
+    label: 'Catalog',
+    icon: PackageIcon,
+    accent: '#38bdf8',
+    weight: 0.9,
+    fill: true,
+  },
   {
     kind: 'pastdue',
     label: 'Past due',
-    icon: AlertTriangle,
+    icon: AlertTriangleIcon,
     accent: '#f87171',
     weight: 0.8,
     fill: true,
@@ -126,16 +133,16 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'refunds',
     label: 'Refunds',
-    icon: ReceiptText,
+    icon: ReceiptTextIcon,
     accent: '#fb923c',
     weight: 1.1,
     fill: true,
   },
-  { kind: 'events', label: 'Events', icon: Activity, accent: '#a78bfa', weight: 1, fill: true },
+  { kind: 'events', label: 'Events', icon: ActivityIcon, accent: '#a78bfa', weight: 1, fill: true },
   {
     kind: 'unified',
     label: 'Unified Ledger',
-    icon: ReceiptText,
+    icon: ReceiptTextIcon,
     accent: '#22c55e',
     weight: 1.2,
     fill: true,
@@ -401,6 +408,7 @@ export function BillingWorkbench() {
         // the subscriber in Override and their record in the sidebar, once.
         cell: (u) => (
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'block w-full max-w-[18rem] rounded text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
@@ -433,7 +441,7 @@ export function BillingWorkbench() {
   // record itself opens in the details sidebar beside it.
   const subscriberDetail = useMemo<AdminTableDetail<Profile>>(
     () => ({
-      icon: CreditCard,
+      icon: CreditCardIcon,
       title: (u) => u.email ?? u.display_name,
       subtitle: (u) => (u.email && u.display_name ? u.display_name : 'Subscriber'),
       badges: (u) => (
@@ -485,7 +493,7 @@ export function BillingWorkbench() {
           <CopyTextButton label="Copy ID" text={u.id} />
           {canListUsers ? (
             <GuardedLink to={`/admin/users?open=${encodeURIComponent(u.id)}`} className={btnCls}>
-              <UserRound className="h-3.5 w-3.5" aria-hidden="true" /> Open in Accounts
+              <UserRoundIcon className="h-3.5 w-3.5" aria-hidden="true" /> Open in Accounts
             </GuardedLink>
           ) : null}
         </>
@@ -523,13 +531,14 @@ export function BillingWorkbench() {
                     : '0 subscribers'}
                 </p>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   disabled={exporting || loading || total === 0}
                   onClick={() => void exportSubscribers()}
                   aria-label="Export subscribers CSV"
                 >
-                  <Download className="h-3 w-3" aria-hidden="true" /> CSV
+                  <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
                 </button>
               </div>
               {loading ? (
@@ -659,12 +668,13 @@ export function BillingWorkbench() {
           {/* Every other panel here owns a Refresh; the subscriber list's only
               re-fire was a filter change, which is not discoverable as a retry. */}
           <button
+            tabIndex={loading || !canListUsers ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={loading || !canListUsers}
             onClick={() => void load()}
           >
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+            <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
           </button>
         </>
       }
@@ -739,12 +749,13 @@ function SubscriberFilters({
         </Field>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <button type="submit" className={primaryBtnCls}>
+        <button tabIndex={0} type="submit" className={primaryBtnCls}>
           Search
         </button>
         {/* The one revenue-ops question asked every day, so it is one
             click rather than two inside the Status select. */}
         <button
+          tabIndex={0}
           type="button"
           className={cn(
             btnCls,
@@ -776,8 +787,15 @@ function RefreshButton({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={btnCls} aria-label={label} disabled={busy} onClick={onClick}>
-      <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} /> Refresh
+    <button
+      tabIndex={busy ? -1 : 0}
+      type="button"
+      className={btnCls}
+      aria-label={label}
+      disabled={busy}
+      onClick={onClick}
+    >
+      <RefreshCwIcon className={cn('h-3.5 w-3.5', busy && 'animate-spin')} /> Refresh
     </button>
   );
 }
@@ -854,7 +872,7 @@ function MoneyTiles({ ops }: { ops: NonNullable<AdminMetrics['ops']> }) {
           value={formatMoney(revenue.mrrCents)}
           sub={mrr.sub}
           alarm={mrr.alarm}
-          icon={PiggyBank}
+          icon={PiggyBankIcon}
           tone="good"
           info={{
             summary:
@@ -870,7 +888,7 @@ function MoneyTiles({ ops }: { ops: NonNullable<AdminMetrics['ops']> }) {
               ? `${revenue.trialEndingIn3d} convert within 3d`
               : `${conversion}% convert · ${revenue.trialEndingIn3d} within 3d`
           }
-          icon={Hourglass}
+          icon={HourglassIcon}
           tone="accent"
           {...(conversion == null
             ? {}
@@ -886,7 +904,7 @@ function MoneyTiles({ ops }: { ops: NonNullable<AdminMetrics['ops']> }) {
           value={revenue.pastDue.toLocaleString()}
           sub="renewal failing — card needs updating"
           alarm={revenue.pastDue > 0}
-          icon={AlertTriangle}
+          icon={AlertTriangleIcon}
           tone="warn"
           info={{
             summary:
@@ -903,7 +921,7 @@ function MoneyTiles({ ops }: { ops: NonNullable<AdminMetrics['ops']> }) {
               ? `Refund ledger unavailable · ${revenue.canceled30d} canceled`
               : `${refunds.count30d} refunds${nonUsdRefundNote(refunds.nonUsdCount30d)} · ${revenue.canceled30d} canceled`
           }
-          icon={ReceiptText}
+          icon={ReceiptTextIcon}
           tone="neutral"
           info={{
             summary:
@@ -979,7 +997,7 @@ function PlansPanel() {
     rows: plans,
     keyOf: (p) => p.id,
     build: (p) => ({
-      icon: Package,
+      icon: PackageIcon,
       title: p.name,
       subtitle: `${formatMoney(p.price_cents, { currency: p.currency || 'usd' })}/${p.interval} · public catalog`,
       badges: p.highlight ? <span className={consoleChrome.badge}>highlighted</span> : undefined,
@@ -1092,7 +1110,7 @@ function CreditsPanel() {
     rows: packs,
     keyOf: (p) => p.id,
     build: (p) => ({
-      icon: Coins,
+      icon: CoinsIcon,
       title: p.title || p.id,
       subtitle: `${formatMoney(p.price_cents, { currency: 'usd' })} · credit pack`,
       body: (

@@ -1,12 +1,12 @@
 import {
-  CalendarClock,
-  CheckCircle2,
-  ClipboardCheck,
-  Code2,
-  Link2,
-  LogIn,
-  Sparkles,
-  Video,
+  CalendarClockIcon,
+  CheckCircle2Icon,
+  ClipboardCheckIcon,
+  Code2Icon,
+  Link2Icon,
+  LogInIcon,
+  SparklesIcon,
+  VideoIcon,
 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { PhaseChip } from './InterviewPhaseChip';
@@ -177,7 +177,7 @@ const INTERVIEW_STUDIO_FEATURES = [
     badge: 'Real-time studio',
     description:
       'Pair in a synchronized code editor with multi-language execution beside an infinite system-design whiteboard.',
-    icon: Code2,
+    icon: Code2Icon,
     Art: LiveCanvasFeatureSvg,
   },
   {
@@ -186,7 +186,7 @@ const INTERVIEW_STUDIO_FEATURES = [
     badge: '1-click invite',
     description:
       'Share a unique room link for every loop. Candidates join in the browser with no account or install required.',
-    icon: Link2,
+    icon: Link2Icon,
     Art: InviteLinkFeatureSvg,
   },
   {
@@ -195,7 +195,7 @@ const INTERVIEW_STUDIO_FEATURES = [
     badge: 'Decision-ready',
     description:
       'Capture timestamped notes, code snapshots, and multi-axis rubric scores so every debrief is backed by evidence.',
-    icon: ClipboardCheck,
+    icon: ClipboardCheckIcon,
     Art: RubricSignalFeatureSvg,
   },
   {
@@ -204,7 +204,7 @@ const INTERVIEW_STUDIO_FEATURES = [
     badge: 'Automated prep',
     description:
       'Connect your shareable booking links so confirmed interview slots automatically provision a ready-to-open room.',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     Art: ScheduleSyncFeatureSvg,
   },
 ] as const;
@@ -379,7 +379,7 @@ export function GuestInterviewsShowcase({
             }
           >
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accentbg px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap studio-accent-ink">
-              <Video className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <VideoIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {compact ? 'Interview studio' : 'Interview Studio · Account Workspace'}
             </span>
             <div>
@@ -414,7 +414,7 @@ export function GuestInterviewsShowcase({
                   key={pill}
                   className="inline-flex items-center gap-1 rounded-full border border-edge bg-bg px-2 py-0.5 text-[11px] font-medium text-ink2"
                 >
-                  <CheckCircle2 className="h-3 w-3 text-good" aria-hidden />
+                  <CheckCircle2Icon className="h-3 w-3 text-good" aria-hidden />
                   {pill}
                 </span>
               ))}
@@ -423,7 +423,7 @@ export function GuestInterviewsShowcase({
             {!compact ? (
               <div className="pt-1">
                 <Button variant="primary" size="md" onClick={onSignIn}>
-                  <LogIn className="h-4 w-4" />
+                  <LogInIcon className="h-4 w-4" />
                   Sign in free
                 </Button>
               </div>
@@ -451,7 +451,7 @@ export function GuestInterviewsShowcase({
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 studio-accent-ink" aria-hidden />
+            <SparklesIcon className="h-3.5 w-3.5 studio-accent-ink" aria-hidden />
             <h3 className="text-xs font-semibold text-ink2">
               {compact
                 ? 'Sample sessions & debrief'

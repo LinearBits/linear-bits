@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { Btn, chromeText, cn } from './base';
 import { oldestRead } from './format';
 import { Timestamp } from './Timestamp';
@@ -83,7 +83,7 @@ export function RefreshButton({
       disabled={disabled}
       aria-busy={loading}
       icon={
-        <RefreshCw
+        <RefreshCwIcon
           className={cn('size-3.5', loading && 'animate-spin motion-reduce:animate-none')}
         />
       }

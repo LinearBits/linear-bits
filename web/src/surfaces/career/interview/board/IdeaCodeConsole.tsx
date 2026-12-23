@@ -1,4 +1,4 @@
-import { FlaskConical, Play, Square, Terminal, X } from 'lucide-react';
+import { FlaskConicalIcon, PlayIcon, SquareIcon, TerminalIcon, XIcon } from 'lucide-react';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import type { IdeaNote } from './ideaBoardDocument';
 import { EXPECTED_LIMIT, STDIN_LIMIT, type StoredRun } from './ideaCodeCardHelpers';
@@ -73,6 +73,7 @@ export function CodeRunConsole({
       <div className="idea-code__console-bar">
         <div className="idea-code__console-tabs" role="tablist" aria-label="Run console">
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'output'}
@@ -80,7 +81,7 @@ export function CodeRunConsole({
             onClick={() => setConsoleTab('output')}
             title="View execution output"
           >
-            <Terminal size={10} aria-hidden />
+            <TerminalIcon size={10} aria-hidden />
             <span>Output</span>
             <span
               className={`idea-code__console-badge ${lastRun.ok ? 'idea-code__console-badge--ok' : 'idea-code__console-badge--err'}`}
@@ -90,6 +91,7 @@ export function CodeRunConsole({
             <span className="idea-code__console-stat">{lastRun.timeMs}ms</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'stdin'}
@@ -103,6 +105,7 @@ export function CodeRunConsole({
             ) : null}
           </button>
           <button
+            tabIndex={0}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'tests'}
@@ -110,7 +113,7 @@ export function CodeRunConsole({
             onClick={() => setConsoleTab('tests')}
             title="Verify expected output diff"
           >
-            <FlaskConical size={10} aria-hidden />
+            <FlaskConicalIcon size={10} aria-hidden />
             <span>Tests</span>
             {verdict === true ? (
               <span className="idea-code__console-pill-pass">PASS</span>
@@ -122,16 +125,18 @@ export function CodeRunConsole({
         <div className="idea-code__console-actions">
           {running ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-code__console-btn idea-code__console-btn--cancel"
               title="Cancel execution"
               aria-label="Cancel execution"
               onClick={handleCancelRun}
             >
-              <Square size={10} fill="currentColor" aria-hidden />
+              <SquareIcon size={10} fill="currentColor" aria-hidden />
             </button>
           ) : (
             <button
+              tabIndex={!canRun ? -1 : 0}
               type="button"
               className="idea-code__console-btn"
               title={board.canEdit ? 'Re-run code' : 'Only editors can run the code'}
@@ -141,17 +146,18 @@ export function CodeRunConsole({
                 void handleRun();
               }}
             >
-              <Play size={10} fill="currentColor" aria-hidden />
+              <PlayIcon size={10} fill="currentColor" aria-hidden />
             </button>
           )}
           <button
+            tabIndex={0}
             type="button"
             className="idea-code__console-btn"
             title="Close console"
             aria-label="Close console"
             onClick={() => setDismissedRun(lastRunRaw)}
           >
-            <X size={10} aria-hidden />
+            <XIcon size={10} aria-hidden />
           </button>
         </div>
       </div>

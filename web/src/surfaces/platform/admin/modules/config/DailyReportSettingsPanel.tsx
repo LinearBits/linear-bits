@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BarChart3,
-  Clock3,
-  Loader2,
-  Mail,
-  Plus,
-  RefreshCw,
-  Save,
-  Send,
-  ShieldCheck,
-  Trash2,
-  Users,
+  BarChart3Icon,
+  Clock3Icon,
+  Loader2Icon,
+  MailIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  SendIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+  UsersIcon,
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import {
@@ -415,7 +415,7 @@ export function DailyReportSettingsPanel() {
         aria-label="Platform owner access required"
         className="flex items-start gap-2 rounded-xl border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] p-3"
       >
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+        <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
         <div className="space-y-0.5">
           <p className="text-sm font-semibold text-ink">Platform owner only</p>
           <p className="text-[11px] text-ink3">
@@ -448,7 +448,7 @@ export function DailyReportSettingsPanel() {
           <div className="rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3">
             <p className={consoleChrome.metaLabel}>Delivery</p>
             <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <Clock3 className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />{' '}
+              <Clock3Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />{' '}
               {statusLabel}
             </p>
             <p
@@ -558,7 +558,7 @@ export function DailyReportSettingsPanel() {
             <div className="flex items-center justify-between gap-2">
               <p className={consoleChrome.metaLabel}>Recipients</p>
               <span className="inline-flex items-center gap-1 text-[11px] text-ink3">
-                <Users className="h-3 w-3" aria-hidden="true" /> {draft.recipients.length}/
+                <UsersIcon className="h-3 w-3" aria-hidden="true" /> {draft.recipients.length}/
                 {MAX_RECIPIENTS}
               </span>
             </div>
@@ -569,12 +569,13 @@ export function DailyReportSettingsPanel() {
                   className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] py-0.5 pl-2.5 pr-0.5"
                 >
                   <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink2">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                    <MailIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                     <span className="truncate" title={recipient}>
                       {recipient}
                     </span>
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="grid size-8 shrink-0 place-items-center rounded-lg text-ink3 transition hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] hover:text-bad disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={`Remove recipient ${recipient}`}
@@ -592,7 +593,7 @@ export function DailyReportSettingsPanel() {
                       }));
                     }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -638,20 +639,21 @@ export function DailyReportSettingsPanel() {
                 />
               </Field>
               <button
+                tabIndex={recipientLimitReached ? -1 : 0}
                 type="button"
                 className={cn(btnCls, 'mt-5 shrink-0')}
                 disabled={recipientLimitReached}
                 title={recipientLimitReached ? 'A daily report can have at most 20 recipients' : ''}
                 onClick={addRecipient}
               >
-                <Plus className="h-3 w-3" aria-hidden="true" /> Add
+                <PlusIcon className="h-3 w-3" aria-hidden="true" /> Add
               </button>
             </div>
           </div>
         </fieldset>
 
         <p className="flex items-start gap-1.5 text-[11px] text-ink3">
-          <BarChart3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <BarChart3Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
           <span>Covers {REPORT_SECTIONS.join('; ').toLowerCase()}.</span>
         </p>
 
@@ -664,11 +666,17 @@ export function DailyReportSettingsPanel() {
               These settings changed elsewhere. Your draft is kept; reload the latest settings
               before saving again.
             </p>
-            <button type="button" className={btnCls} onClick={() => void load()} disabled={loading}>
+            <button
+              tabIndex={loading ? -1 : 0}
+              type="button"
+              className={btnCls}
+              onClick={() => void load()}
+              disabled={loading}
+            >
               {loading ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <RefreshCwIcon className="h-3 w-3" aria-hidden="true" />
               )}
               Discard draft and reload
             </button>
@@ -681,15 +689,21 @@ export function DailyReportSettingsPanel() {
         ) : null}
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
-          <button type="submit" className={primaryBtnCls} disabled={!canSave}>
+          <button
+            tabIndex={!canSave ? -1 : 0}
+            type="submit"
+            className={primaryBtnCls}
+            disabled={!canSave}
+          >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Save report settings
           </button>
           <button
+            tabIndex={sendDisabled ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={sendDisabled}
@@ -697,9 +711,9 @@ export function DailyReportSettingsPanel() {
             onClick={() => setSendConfirmOpen(true)}
           >
             {sending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Send now
           </button>

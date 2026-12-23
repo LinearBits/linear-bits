@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Users } from 'lucide-react';
+import { AlertTriangleIcon, UsersIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { InfoButton } from '@admin/shell/InfoPopover';
@@ -178,7 +178,7 @@ export function PastDueQueuePanel({
 
   const detail = useMemo<AdminTableDetail<PastDueRow>>(
     () => ({
-      icon: AlertTriangle,
+      icon: AlertTriangleIcon,
       title: customerLabel,
       subtitle: (row) => `${row.days_overdue} day${row.days_overdue === 1 ? '' : 's'} overdue`,
       badges: (row) => (
@@ -257,7 +257,7 @@ export function PastDueQueuePanel({
         <RefreshIcon label="Refresh past-due queue" busy={loading} onClick={() => void load()} />
         <InfoButton
           label="About the past-due queue"
-          icon={AlertTriangle}
+          icon={AlertTriangleIcon}
           align="end"
           info={{
             title: 'Past due',
@@ -357,7 +357,7 @@ export function PayingTrend() {
   };
   if (!series) {
     return (
-      <StatCard label="Paying accounts" value="" loading icon={Users} tone="good" info={info} />
+      <StatCard label="Paying accounts" value="" loading icon={UsersIcon} tone="good" info={info} />
     );
   }
   const values = series.points.map((p) => p.paying);
@@ -368,7 +368,7 @@ export function PayingTrend() {
       label="Paying accounts"
       value={series.current.toLocaleString()}
       sub={`Active subscriptions over the last ${series.days} days`}
-      icon={Users}
+      icon={UsersIcon}
       tone="good"
       delta={{ value: change, label: `${series.days}d` }}
       info={info}

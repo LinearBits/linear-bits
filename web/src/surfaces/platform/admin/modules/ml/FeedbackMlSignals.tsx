@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GitMerge, X } from 'lucide-react';
+import { GitMergeIcon, XIcon } from 'lucide-react';
 import { isFeedbackOpen, type AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
 import { Chip } from '@admin/modules/feedback/feedbackChip';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
@@ -228,11 +228,12 @@ export function FeedbackPossibleDuplicate({
       className="space-y-1 rounded-lg border border-dashed border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_30%,transparent)] px-2.5 py-1.5 text-xs"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <GitMerge className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+        <GitMergeIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
         <span className="text-ink2">
           Possible duplicate of{' '}
           {onOpen ? (
             <button
+              tabIndex={0}
               type="button"
               className="rounded font-mono font-semibold text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
               aria-label={`Open ${match.reference}`}
@@ -252,6 +253,7 @@ export function FeedbackPossibleDuplicate({
               turns canMerge off for the duration. */}
           {onMerge && (canMerge || busy) ? (
             <button
+              tabIndex={busy || !canMerge ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={busy || !canMerge}
@@ -262,13 +264,14 @@ export function FeedbackPossibleDuplicate({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className="rounded-full p-1 text-ink3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
             aria-label="Dismiss the duplicate suggestion"
             title="Not a duplicate"
             onClick={() => setDismissed((prev) => new Set(prev).add(`${record.id}:${match.id}`))}
           >
-            <X className="h-3 w-3" aria-hidden="true" />
+            <XIcon className="h-3 w-3" aria-hidden="true" />
           </button>
         </span>
       </div>

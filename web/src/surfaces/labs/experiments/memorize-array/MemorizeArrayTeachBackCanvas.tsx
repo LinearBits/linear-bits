@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Brain, Check, Eye, EyeOff } from 'lucide-react';
+import { BrainIcon, CheckIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { scheduleReflectionReview } from '@/store/persistence/srs';
 import type { ArrayMemoryProblemId } from '@/content/memorizeArrayData';
 import { MemorySceneSvg } from '@/surfaces/learning/learn/memory-scenes/MemorySceneSvg';
@@ -46,18 +46,19 @@ export function TeachBackCanvas(props: MemorizeArrayCanvasesProps) {
                   </div>
                 </header>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenChecks((current) => toggledSet(current, prompt.id))}
                 >
-                  {open ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {open ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
                   {open ? 'Hide checklist' : 'Reveal checklist'}
                 </button>
                 {open ? (
                   <ul>
                     {prompt.checklist.map((item) => (
                       <li key={item}>
-                        <Check size={13} /> {item}
+                        <CheckIcon size={13} /> {item}
                       </li>
                     ))}
                   </ul>
@@ -68,7 +69,7 @@ export function TeachBackCanvas(props: MemorizeArrayCanvasesProps) {
         </section>
         <aside className="memory-teach-notebook">
           <div className="memory-teach-notebook__title">
-            <Brain size={18} />
+            <BrainIcon size={18} />
             <div>
               <p>Private notebook</p>
               <h2>{problem.memory.title}</h2>
@@ -91,6 +92,7 @@ export function TeachBackCanvas(props: MemorizeArrayCanvasesProps) {
             <div>
               {[1, 2, 3, 4, 5].map((confidence) => (
                 <button
+                  tabIndex={alreadyRated ? -1 : 0}
                   key={confidence}
                   type="button"
                   disabled={alreadyRated}
@@ -107,7 +109,7 @@ export function TeachBackCanvas(props: MemorizeArrayCanvasesProps) {
             </div>
             {alreadyRated ? (
               <small>
-                <Check size={13} /> Confidence saved to FSRS.
+                <CheckIcon size={13} /> Confidence saved to FSRS.
               </small>
             ) : null}
           </section>

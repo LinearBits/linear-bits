@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { subscribeViewportRaf } from '@/lib/performance/animationFrameScheduler';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDownIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { CompanyAvatar, companyLogoUrl } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { microCodingLogo } from '@/content/microCodingLogos';
@@ -98,6 +98,7 @@ function Segment({
   const countId = useId();
   return (
     <button
+      tabIndex={0}
       type="button"
       className="studio-gallery-rail__segment"
       aria-pressed={pressed}
@@ -127,6 +128,7 @@ function DifficultyTile({
   const countId = useId();
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn('studio-gallery-rail__tile', `is-${difficulty.toLowerCase()}`)}
       data-empty={count === 0 ? 'true' : undefined}
@@ -348,6 +350,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         {...tourAnchor(TOUR_ANCHORS.libraryFilters)}
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={toggleCollapsed}
           data-rail-toggle
@@ -355,7 +358,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
           aria-label={activeCount > 0 ? `Expand filters, ${activeCount} active` : 'Expand filters'}
           title="Show filters"
         >
-          <PanelLeftOpen className="h-4 w-4" aria-hidden />
+          <PanelLeftOpenIcon className="h-4 w-4" aria-hidden />
           {activeCount > 0 ? (
             <span className="studio-gallery-rail__badge is-floating" aria-hidden>
               {activeCount}
@@ -383,6 +386,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
       <div className="studio-gallery-rail__head">
         {compact ? (
           <button
+            tabIndex={0}
             ref={sheetToggleRef}
             type="button"
             className="studio-gallery-rail__title is-toggle"
@@ -393,7 +397,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             <LibraryFilterGlyph id="filters" className="studio-gallery-rail__title-glyph" />
             Filters
             <ActiveBadge count={activeCount} />
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('studio-gallery-rail__caret', sheetOpen && 'is-open')}
               aria-hidden
             />
@@ -407,6 +411,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         )}
         {canReset ? (
           <button
+            tabIndex={0}
             type="button"
             className="studio-gallery-rail__reset"
             onClick={() => {
@@ -422,6 +427,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
         ) : null}
         {onToggleCollapsed && !compact ? (
           <button
+            tabIndex={0}
             type="button"
             className="studio-gallery-rail__icon-btn"
             onClick={toggleCollapsed}
@@ -429,7 +435,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             aria-label="Collapse filters"
             title="Hide filters"
           >
-            <PanelLeftClose className="h-3.5 w-3.5" aria-hidden />
+            <PanelLeftCloseIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -536,6 +542,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
             glyph="course"
             action={
               <button
+                tabIndex={0}
                 type="button"
                 className="studio-gallery-rail__link"
                 onClick={() => (trackId ? enterCourseMap(trackId) : enterCourseMap())}
@@ -559,6 +566,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                     return (
                       <div key={course.id} className="studio-gallery-rail__branch">
                         <button
+                          tabIndex={0}
                           type="button"
                           className="studio-gallery-rail__option is-course"
                           aria-pressed={active && !categoryId}
@@ -567,7 +575,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                         >
                           <CourseMark course={course} />
                           <span className="studio-gallery-rail__option-label">{course.title}</span>
-                          <ChevronDown
+                          <ChevronDownIcon
                             className={cn('studio-gallery-rail__caret', open && 'is-open')}
                             aria-hidden
                           />
@@ -576,6 +584,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                           <div className="studio-gallery-rail__children">
                             {topics.map((topic) => (
                               <button
+                                tabIndex={0}
                                 key={topic.id}
                                 type="button"
                                 className="studio-gallery-rail__option is-topic"
@@ -635,6 +644,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
                   </div>
                   {!companySearch && companyList.hidden > 0 ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="studio-gallery-rail__more"
                       aria-expanded={allCompanies}
@@ -674,6 +684,7 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
 
           {compact ? (
             <button
+              tabIndex={0}
               type="button"
               className="studio-gallery-rail__done"
               onClick={() => closeSheet(true)}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { History, Loader2, Trash2 } from 'lucide-react';
+import { HistoryIcon, Loader2Icon, Trash2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -71,7 +71,7 @@ export function SavedAiCoachDataSection() {
     <div className="profile-app">
       <section className="pf-card" aria-label="Saved AI Coach data" aria-busy={deleting}>
         <CardHeader
-          icon={History}
+          icon={HistoryIcon}
           title="Saved AI Coach answers"
           description="Delete saved Coach answers from your account and Coach highlights in this browser. Your manual circles and learning progress stay."
         />
@@ -85,6 +85,7 @@ export function SavedAiCoachDataSection() {
             actions={
               <>
                 <button
+                  tabIndex={deleting ? -1 : 0}
                   type="button"
                   className={quietBtn}
                   disabled={deleting}
@@ -96,6 +97,7 @@ export function SavedAiCoachDataSection() {
                   Cancel
                 </button>
                 <button
+                  tabIndex={deleting ? -1 : 0}
                   type="button"
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-[var(--pf-radius-ctl)] border border-bad/40 bg-bad/10 px-3 py-1.5 text-xs font-semibold text-bad transition hover:bg-bad/20 disabled:opacity-50',
@@ -105,9 +107,9 @@ export function SavedAiCoachDataSection() {
                   onClick={() => void deleteAll()}
                 >
                   {deleting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   ) : (
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    <Trash2Icon className="h-3.5 w-3.5" aria-hidden />
                   )}
                   Confirm deletion
                 </button>
@@ -116,6 +118,7 @@ export function SavedAiCoachDataSection() {
           />
         ) : (
           <button
+            tabIndex={0}
             type="button"
             className={cn(quietBtn, 'mt-4')}
             onClick={() => {
@@ -124,7 +127,7 @@ export function SavedAiCoachDataSection() {
               setError('');
             }}
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            <Trash2Icon className="h-3.5 w-3.5" aria-hidden />
             Delete saved answers
           </button>
         )}

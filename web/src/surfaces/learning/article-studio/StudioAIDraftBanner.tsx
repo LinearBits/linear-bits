@@ -37,6 +37,7 @@ export function StudioAIDraftBanner({
         </div>
         <div className="yt-ai-draft-actions">
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             className="yt-btn yt-btn-primary yt-btn-sm"
             disabled={saving}
@@ -47,6 +48,7 @@ export function StudioAIDraftBanner({
             Save as Review Article &amp; Open Composer
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="yt-btn yt-btn-secondary yt-btn-sm"
             onClick={copyMarkdown}
@@ -59,7 +61,7 @@ export function StudioAIDraftBanner({
                 : 'Copy failed: select the preview text'}
           </button>
           {onDismiss ? (
-            <button type="button" className="yt-btn yt-btn-sm" onClick={onDismiss}>
+            <button tabIndex={0} type="button" className="yt-btn yt-btn-sm" onClick={onDismiss}>
               Dismiss
             </button>
           ) : null}

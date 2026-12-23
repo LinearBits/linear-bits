@@ -6,7 +6,7 @@
  * refuses it the way the grant-rule editor does.
  */
 import { useState } from 'react';
-import { Plus, Shield, Trash2 } from 'lucide-react';
+import { PlusIcon, ShieldIcon, Trash2Icon } from 'lucide-react';
 import { deleteAdminPaywall, upsertAdminPaywall } from '@linearbits/shared/billing/adminApi';
 import { type BillingPaywall } from '@linearbits/shared/billing/types';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -86,7 +86,7 @@ export function PaywallsPanel({ model }: { model: BillingCatalogModel }) {
       <Panel title="Paywalls" dirty={dirty} onFocus={() => setFocusedKind('paywalls')}>
         <CatalogList
           label="Paywalls"
-          icon={Shield}
+          icon={ShieldIcon}
           rows={paywalls}
           selectedKey={selectedId == null ? null : String(selectedId)}
           getKey={(row) => String(row.id)}
@@ -104,6 +104,7 @@ export function PaywallsPanel({ model }: { model: BillingCatalogModel }) {
           }}
         />
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           className={btnCls}
           disabled={busy}
@@ -114,7 +115,7 @@ export function PaywallsPanel({ model }: { model: BillingCatalogModel }) {
             });
           }}
         >
-          <Plus className="h-3.5 w-3.5" /> New paywall
+          <PlusIcon className="h-3.5 w-3.5" /> New paywall
         </button>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
           <Field label="ID" hint="A paywall is keyed by ref type + ref ID, not by this id.">
@@ -173,6 +174,7 @@ export function PaywallsPanel({ model }: { model: BillingCatalogModel }) {
         ) : null}
         <div className="flex flex-wrap gap-2">
           <button
+            tabIndex={busy || !valid ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={busy || !valid}
@@ -181,12 +183,13 @@ export function PaywallsPanel({ model }: { model: BillingCatalogModel }) {
             Save paywall
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={dangerCls}
             disabled={busy || selectedId == null}
             onClick={() => setPendingDelete(selectedId)}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Delete selected
+            <Trash2Icon className="h-3.5 w-3.5" /> Delete selected
           </button>
         </div>
       </Panel>

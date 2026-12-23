@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText, ChromeLabel } from './chromeUi';
@@ -58,6 +58,7 @@ export function MobileDrawer({
       aria-label={label}
     >
       <button
+        tabIndex={0}
         type="button"
         aria-label="Close"
         onClick={onClose}
@@ -113,6 +114,7 @@ export function SidebarSection({
       )}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={onToggle}
         aria-expanded={open}
@@ -140,7 +142,7 @@ export function SidebarSection({
           ) : (
             badge
           ))}
-        <ChevronDown
+        <ChevronDownIcon
           className={cn(
             'sidebar-section__chevron ml-auto h-3 w-3 shrink-0 transition-transform',
             !open && '-rotate-90',
@@ -177,6 +179,7 @@ export function SidebarTabBar<T extends string>({
     <div className="sidebar-tab-bar flex shrink-0 border-b border-edge">
       {tabs.map((t) => (
         <button
+          tabIndex={0}
           key={t.id}
           type="button"
           onClick={() => onTab(t.id)}

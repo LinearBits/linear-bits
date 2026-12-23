@@ -8,7 +8,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Loader2 } from 'lucide-react';
+import { BellIcon, Loader2Icon } from 'lucide-react';
 import { NotificationInboxHeader } from './NotificationInboxHeader';
 import { NotificationItemRow } from './NotificationItemRow';
 import { NotificationSourceTabs } from './NotificationSourceTabs';
@@ -396,6 +396,7 @@ export function NotificationCenter({
   return (
     <div ref={rootRef} className="relative">
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -406,7 +407,7 @@ export function NotificationCenter({
         aria-haspopup="dialog"
         title="Notifications"
       >
-        <Bell className="size-5" aria-hidden="true" />
+        <BellIcon className="size-5" aria-hidden="true" />
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
@@ -467,6 +468,7 @@ export function NotificationCenter({
                       panelId={activityId}
                     />
                     <button
+                      tabIndex={0}
                       ref={unreadToggleRef}
                       type="button"
                       aria-pressed={unreadOnly}
@@ -509,6 +511,7 @@ export function NotificationCenter({
                             : 'Notifications couldn’t load.'}
                         </p>
                         <button
+                          tabIndex={0}
                           type="button"
                           className={RECOVERY_BUTTON}
                           onClick={() => {
@@ -525,7 +528,7 @@ export function NotificationCenter({
                         role="status"
                         className="flex items-center justify-center gap-2 py-8 text-xs text-ink3"
                       >
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         Loading activity…
                       </div>
                     ) : inboxFailed && items.length === 0 ? null : items.length === 0 ? (

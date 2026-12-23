@@ -7,7 +7,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { X, type LucideIcon } from 'lucide-react';
+import { XIcon, type LucideIcon } from 'lucide-react';
 import { ShadowScrollArea } from '@linearbits/design/ui/ChromePolish';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -154,12 +154,13 @@ function OverlayHeader({ icon: Icon, title, description, titleId, onClose }: Ove
         ) : null}
       </div>
       <button
+        tabIndex={0}
         type="button"
         onClick={onClose}
         aria-label={`Close ${title}`}
         className="grid size-7 shrink-0 place-items-center rounded-[var(--studio-control,6px)] text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
       >
-        <X className="h-3.5 w-3.5" />
+        <XIcon className="h-3.5 w-3.5" />
       </button>
     </header>
   );

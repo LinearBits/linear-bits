@@ -1,13 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookMarked,
-  CheckCircle2,
-  ChevronDown,
-  Circle,
-  CloudUpload,
-  Loader2,
-  Play,
-  XCircle,
+  BookMarkedIcon,
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  CircleIcon,
+  CloudUploadIcon,
+  Loader2Icon,
+  PlayIcon,
+  XCircleIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -89,6 +89,7 @@ const ItemRow = memo(function ItemRow({
         className="shrink-0"
       >
         <button
+          tabIndex={unavailable || catalogPending || lock?.locked ? -1 : 0}
           type="button"
           onClick={onToggle}
           disabled={unavailable || catalogPending || lock?.locked}
@@ -107,9 +108,9 @@ const ItemRow = memo(function ItemRow({
           }
         >
           {completed ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-good" />
+            <CheckCircle2Icon className="h-3.5 w-3.5 text-good" />
           ) : (
-            <Circle className="h-3.5 w-3.5" />
+            <CircleIcon className="h-3.5 w-3.5" />
           )}
         </button>
       </Tooltip>
@@ -131,6 +132,7 @@ const ItemRow = memo(function ItemRow({
         />
       ) : null}
       <button
+        tabIndex={unavailable || catalogPending ? -1 : 0}
         type="button"
         onClick={() => {
           if (lock?.locked) {
@@ -241,7 +243,7 @@ function TrayBody({
       {/* Header */}
       <div className="plan-tray-head flex h-12 shrink-0 items-center gap-2 border-b border-edge bg-panel/40 px-3">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-2xl bg-accent text-[var(--accent-contrast)] shadow-theme-sm">
-          <BookMarked className="h-3.5 w-3.5" />
+          <BookMarkedIcon className="h-3.5 w-3.5" />
         </span>
         <div
           className={cn(
@@ -253,6 +255,7 @@ function TrayBody({
         </div>
         <Tooltip label={collapseLabel} side="left" className="shrink-0">
           <button
+            tabIndex={0}
             type="button"
             onClick={onCollapse}
             className="plan-tray-head__close rounded-full p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
@@ -276,16 +279,17 @@ function TrayBody({
             ? 'No problems in plan'
             : `${reachable.completed} / ${reachable.total} done`}
         </span>
-        {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+        {saving && <Loader2Icon className="h-3 w-3 animate-spin" />}
         {!saving && itemIds.length > 0 && (
           <Tooltip label="Save now" side="left" className="ml-auto">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void save()}
               className="rounded-full p-1 text-accent transition hover:bg-accentbg"
               aria-label="Save now"
             >
-              <CloudUpload className="h-3.5 w-3.5" />
+              <CloudUploadIcon className="h-3.5 w-3.5" />
             </button>
           </Tooltip>
         )}
@@ -333,12 +337,13 @@ function TrayBody({
       {/* Footer */}
       <div className="plan-tray-footer flex flex-col gap-2 border-t border-edge p-2.5">
         <button
+          tabIndex={!canStart ? -1 : 0}
           type="button"
           onClick={() => void handleStartRun()}
           disabled={!canStart}
           className="plan-tray-start flex w-full items-center justify-center gap-1.5 rounded-full bg-accent py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:-translate-y-0.5 hover:opacity-90 hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-40"
         >
-          <Play className="h-3.5 w-3.5" />
+          <PlayIcon className="h-3.5 w-3.5" />
           {itemIds.length > 0 && !canStart
             ? catalogLoading
               ? 'Checking plan problems'
@@ -350,7 +355,7 @@ function TrayBody({
   );
 }
 
-type ReactIcon = typeof XCircle;
+type ReactIcon = typeof XCircleIcon;
 
 // ─── Tray shell (responsive) ─────────────────────────────────────────────────────
 
@@ -409,13 +414,14 @@ export function PlanTray() {
           {mobileOpen ? (
             <TrayBody
               onCollapse={closeSheet}
-              collapseIcon={ChevronDown}
+              collapseIcon={ChevronDownIcon}
               collapseLabel="Collapse plan"
               onOpenItem={openPlanItem}
             />
           ) : (
             <div className="plan-tray-mobile-pill flex items-center gap-2 px-4 py-3">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 className="flex flex-1 items-center gap-2 text-left"
@@ -423,7 +429,7 @@ export function PlanTray() {
                 aria-label="Expand plan tray"
                 aria-expanded={false}
               >
-                <BookMarked className="h-4 w-4 shrink-0 text-accent" />
+                <BookMarkedIcon className="h-4 w-4 shrink-0 text-accent" />
                 <span className={cn('flex-1 truncate font-semibold text-ink', chromeText.sm)}>
                   {activePlan.title}
                 </span>
@@ -433,12 +439,13 @@ export function PlanTray() {
               </button>
               <Tooltip label="Close plan" side="left" className="shrink-0">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => closePlan()}
                   className="rounded-full p-1 text-ink3 hover:bg-panel2 hover:text-ink"
                   aria-label="Close plan"
                 >
-                  <XCircle className="h-4 w-4" />
+                  <XCircleIcon className="h-4 w-4" />
                 </button>
               </Tooltip>
             </div>
@@ -453,7 +460,7 @@ export function PlanTray() {
     <div className="plan-tray-desktop flex w-64 shrink-0 flex-col border-l border-edge bg-[var(--surface-glass)] backdrop-blur-xl">
       <TrayBody
         onCollapse={closePlan}
-        collapseIcon={XCircle}
+        collapseIcon={XCircleIcon}
         collapseLabel="Close plan"
         onOpenItem={openPlanItem}
       />

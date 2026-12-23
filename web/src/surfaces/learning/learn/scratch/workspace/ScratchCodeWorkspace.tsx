@@ -9,16 +9,16 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
-  BookmarkPlus,
-  Bug,
-  Check,
-  Copy,
-  Lightbulb,
-  Play,
-  RotateCcw,
-  Square,
-  Trash2,
-  Zap,
+  BookmarkPlusIcon,
+  BugIcon,
+  CheckIcon,
+  CopyIcon,
+  LightbulbIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SquareIcon,
+  Trash2Icon,
+  ZapIcon,
 } from 'lucide-react';
 import { nodeText } from '@linearbits/design/ui/typography';
 import {
@@ -471,7 +471,12 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
       {session.debugError ? (
         <p className={cn('tal-run__message tal-run__message--warn', nodeText['2xs'])} role="status">
           {session.debugError}{' '}
-          <button type="button" className="underline" onClick={() => session.setDebugError(null)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="underline"
+            onClick={() => session.setDebugError(null)}
+          >
             Dismiss
           </button>
         </p>
@@ -507,6 +512,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
           <div className="tal-run__launch">
             {running ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'tal-run__btn inline-flex items-center gap-1.5 font-semibold',
@@ -516,11 +522,12 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
                 aria-label="Stop the run"
                 onClick={session.stopRun}
               >
-                <Square className="h-3 w-3 fill-current" aria-hidden />
+                <SquareIcon className="h-3 w-3 fill-current" aria-hidden />
                 Stop
               </button>
             ) : (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'tal-run__btn inline-flex items-center gap-1.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-40',
@@ -533,7 +540,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
                 onClick={runSelected}
               >
                 <ProLockGlyph locked={meter.runLocked}>
-                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
+                  <PlayIcon className="h-3.5 w-3.5 fill-current" aria-hidden />
                 </ProLockGlyph>
                 Run
                 <kbd>⌘↵</kbd>
@@ -550,6 +557,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
             )}
             {debugOffered && !running ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'tal-run__btn inline-flex items-center gap-1 font-semibold transition disabled:opacity-40',
@@ -561,7 +569,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
                 onClick={runDebug}
               >
                 <ProLockGlyph locked={meter.debugLocked}>
-                  <Bug className="h-3 w-3" aria-hidden />
+                  <BugIcon className="h-3 w-3" aria-hidden />
                 </ProLockGlyph>
                 Debug
               </button>
@@ -614,17 +622,19 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
             )}
             {!chargesSandbox && runnable ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
                 aria-pressed={storage.prefs.autoRun}
                 title="Re-run a moment after you stop typing (browser languages only)"
                 onClick={() => storage.savePrefs({ autoRun: !storage.prefs.autoRun })}
               >
-                <Zap className="h-3 w-3" aria-hidden />
+                <ZapIcon className="h-3 w-3" aria-hidden />
                 Auto
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
               aria-label="Save a restore point"
@@ -632,7 +642,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
               disabled={!draft.trim()}
               onClick={saveSnapshot}
             >
-              <BookmarkPlus className="h-3 w-3" aria-hidden />
+              <BookmarkPlusIcon className="h-3 w-3" aria-hidden />
               <span className="hidden sm:inline">Save point</span>
             </button>
             {snapshots.length ? (
@@ -661,16 +671,22 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
               lastRunMs={result?.timeMs ?? storage.history[0]?.timeMs}
             />
             <button
+              tabIndex={0}
               type="button"
               className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
               aria-label={codeCopied ? 'Copied' : 'Copy code to clipboard'}
               onClick={() => void copyCode(draft)}
             >
-              {codeCopied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
+              {codeCopied ? (
+                <CheckIcon className="h-3 w-3 text-good" />
+              ) : (
+                <CopyIcon className="h-3 w-3" />
+              )}
               <span className="hidden sm:inline">{codeCopied ? 'Copied' : 'Copy'}</span>
             </button>
             {snippet ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
                 aria-label="Reset to the lesson's code"
@@ -678,18 +694,19 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
                 disabled={draft === snippet.source && storage.stdin === (snippet.stdin ?? '')}
                 onClick={resetDraft}
               >
-                <RotateCcw className="h-3 w-3" aria-hidden />
+                <RotateCcwIcon className="h-3 w-3" aria-hidden />
                 <span className="hidden sm:inline">Reset</span>
               </button>
             ) : (
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('tal-run__ctrl inline-flex items-center gap-1', nodeText['2xs'])}
                 aria-label="Clear editor code"
                 title="Clear editor code"
                 onClick={() => replaceDraft('', 'Cleared the editor.')}
               >
-                <Trash2 className="h-3 w-3" aria-hidden />
+                <Trash2Icon className="h-3 w-3" aria-hidden />
               </button>
             )}
           </div>
@@ -698,7 +715,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
 
       {snippet?.challenge ? (
         <p className={cn('scratch-run__goal', nodeText.xs)}>
-          <Lightbulb className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <LightbulbIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{snippet.challenge}</span>
         </p>
       ) : null}

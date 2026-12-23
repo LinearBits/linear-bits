@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Film } from 'lucide-react';
+import { FilmIcon } from 'lucide-react';
 import { useCanvasFrame, useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import { useDesignHybridHidesTransport } from '@/shell/design/designHybridState';
 import { AnimationTransport } from './AnimationTransport';
@@ -17,7 +17,7 @@ export function ProblemAnimationBranch({ depth = 0, last }: { depth?: number; la
       id="animation"
       label="Animation"
       depth={depth}
-      icon={Film}
+      icon={FilmIcon}
       defaultOpen
       last={last}
       leaf={<ProblemAnimation />}

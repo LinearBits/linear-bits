@@ -1,1 +1,1 @@
-export * from '@linearbits/shared/ui/Pager';
+export { Pager } from '@linearbits/shared/ui/Pager';

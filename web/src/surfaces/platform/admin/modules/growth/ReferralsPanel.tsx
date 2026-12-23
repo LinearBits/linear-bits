@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Undo2, UserPlus, UserRound } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  Undo2Icon,
+  UserPlusIcon,
+  UserRoundIcon,
+} from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -63,7 +70,7 @@ function PersonLink({ id, email, canOpen }: { id: string; email: string; canOpen
       to={`/admin/users?open=${encodeURIComponent(id)}`}
       className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
     >
-      <UserRound className="h-3 w-3" aria-hidden="true" />
+      <UserRoundIcon className="h-3 w-3" aria-hidden="true" />
       {email || id}
     </GuardedLink>
   ) : (
@@ -257,7 +264,7 @@ export function ReferralsPanel({
     () => ({
       title: (c) => c.claimant_email || 'Referral claim',
       subtitle: (c) => (c.referrer_email ? `Referred by ${c.referrer_email}` : 'Referral claim'),
-      icon: UserPlus,
+      icon: UserPlusIcon,
       badges: (c) => (
         <>
           <ClaimStatusChip status={c.status} />
@@ -343,13 +350,14 @@ export function ReferralsPanel({
         const ended = Boolean(c.granted_until) && Date.parse(c.granted_until) <= Date.now();
         return (
           <button
+            tabIndex={ended ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={ended}
             title={ended ? 'The friend’s referral access has already ended' : undefined}
             onClick={() => setPendingRevoke(c)}
           >
-            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Revoke
+            <Undo2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Revoke
           </button>
         );
       },
@@ -400,7 +408,7 @@ export function ReferralsPanel({
               placeholder="Friend or referrer email, or code"
             />
           </Field>
-          <button type="submit" className={btnCls}>
+          <button tabIndex={0} type="submit" className={btnCls}>
             Search
           </button>
         </form>
@@ -418,13 +426,14 @@ export function ReferralsPanel({
           </select>
         </Field>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           disabled={exporting || state.status === 'loading' || total === 0}
           onClick={() => void exportClaims()}
           aria-label="Export referrals CSV"
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> CSV
         </button>
       </div>
       {state.status === 'error' ? (
@@ -458,12 +467,12 @@ export function ReferralsPanel({
             onPage={setPage}
             previous={
               <>
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /> Previous
+                <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden="true" /> Previous
               </>
             }
             next={
               <>
-                Next <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                Next <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </>
             }
           />

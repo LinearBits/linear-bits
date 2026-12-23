@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Ban, CheckCircle2, Loader2, Trophy, UserRound } from 'lucide-react';
+import { BanIcon, CheckCircle2Icon, Loader2Icon, TrophyIcon, UserRoundIcon } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -242,7 +242,7 @@ export function ReferrersPanel({
     () => ({
       title: (r) => r.display_name || r.email,
       subtitle: (r) => `#${r.rank} · code ${r.code}`,
-      icon: Trophy,
+      icon: TrophyIcon,
       badges: (r) =>
         r.code_disabled ? (
           <Chip tone="bad">Code disabled</Chip>
@@ -261,7 +261,7 @@ export function ReferrersPanel({
                     to={`/admin/users?open=${encodeURIComponent(r.profile_id)}`}
                     className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                   >
-                    <UserRound className="h-3 w-3" aria-hidden="true" /> {r.email}
+                    <UserRoundIcon className="h-3 w-3" aria-hidden="true" /> {r.email}
                   </GuardedLink>
                 ) : (
                   r.email
@@ -297,12 +297,17 @@ export function ReferrersPanel({
       ),
       actions: (r) =>
         r.code_disabled ? (
-          <button type="button" className={btnCls} onClick={() => setPendingEnable(r)}>
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Enable code
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => setPendingEnable(r)}>
+            <CheckCircle2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Enable code
           </button>
         ) : (
-          <button type="button" className={dangerCls} onClick={() => setPendingDisable(r)}>
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" /> Disable code
+          <button
+            tabIndex={0}
+            type="button"
+            className={dangerCls}
+            onClick={() => setPendingDisable(r)}
+          >
+            <BanIcon className="h-3.5 w-3.5" aria-hidden="true" /> Disable code
           </button>
         ),
     }),
@@ -421,16 +426,28 @@ function DisableCodeDialog({
     <Dialog
       open={open}
       onClose={busy ? () => undefined : onClose}
-      icon={Ban}
+      icon={BanIcon}
       title={`Disable ${referrer?.code ?? 'code'}?`}
       description="New claims on this link are refused as if the code did not exist. Rewards already owed are still paid, and the member’s page shows the code as disabled."
       footer={
         <>
-          <button type="button" className={btnCls} onClick={onClose} disabled={busy}>
+          <button
+            tabIndex={busy ? -1 : 0}
+            type="button"
+            className={btnCls}
+            onClick={onClose}
+            disabled={busy}
+          >
             Cancel
           </button>
-          <button type="submit" form={formId} className={dangerCls} disabled={busy}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+          <button
+            tabIndex={busy ? -1 : 0}
+            type="submit"
+            form={formId}
+            className={dangerCls}
+            disabled={busy}
+          >
+            {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
             Disable code
           </button>
         </>

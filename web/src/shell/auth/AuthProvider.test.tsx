@@ -95,7 +95,7 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
   }) => (
     <>
       <output data-testid="billing-auth-verified">{authVerified === false ? 'no' : 'yes'}</output>
-      <button type="button" onClick={onAccountMismatch}>
+      <button tabIndex={0} type="button" onClick={onAccountMismatch}>
         billing account mismatch
       </button>
       {children}
@@ -168,10 +168,11 @@ function Probe() {
       <output data-testid="sign-out-error">{signOutError}</output>
       <output data-testid="reset-result">{resetResult}</output>
       <output data-testid="forgot-result">{forgotResult}</output>
-      <button type="button" onClick={() => void auth.refreshProfile()}>
+      <button tabIndex={0} type="button" onClick={() => void auth.refreshProfile()}>
         refresh profile
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           void auth.updateMyProfile({ display_name: 'Nope' }).then((res) => {
@@ -181,10 +182,11 @@ function Probe() {
       >
         rename
       </button>
-      <button type="button" onClick={() => void auth.signInPassword('sam', 'secret')}>
+      <button tabIndex={0} type="button" onClick={() => void auth.signInPassword('sam', 'secret')}>
         password login
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() =>
           void auth
@@ -195,12 +197,14 @@ function Probe() {
         forgot password
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void auth.signUpEmail('sam@example.com', 'long-enough-password', 'Sam')}
       >
         password signup
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() =>
           void auth
@@ -210,22 +214,32 @@ function Probe() {
       >
         reset password
       </button>
-      <button type="button" onClick={() => void auth.startPhoneOtp('+15551234567', 'whatsapp')}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => void auth.startPhoneOtp('+15551234567', 'whatsapp')}
+      >
         start phone
       </button>
-      <button type="button" onClick={() => void auth.verifyPhoneOtp('challenge-1', '123456')}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => void auth.verifyPhoneOtp('challenge-1', '123456')}
+      >
         verify phone
       </button>
-      <button type="button" onClick={() => void auth.ensureSignedIn()}>
+      <button tabIndex={0} type="button" onClick={() => void auth.ensureSignedIn()}>
         ensure guest
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void auth.signOut().then((result) => setSignOutError(result.error ?? ''))}
       >
         sign out
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() =>
           void auth.signOut({ force: true }).then((result) => setSignOutError(result.error ?? 'ok'))
@@ -233,10 +247,11 @@ function Probe() {
       >
         force sign out
       </button>
-      <button type="button" onClick={() => auth.completeAccountClosure('profile-1')}>
+      <button tabIndex={0} type="button" onClick={() => auth.completeAccountClosure('profile-1')}>
         complete account closure
       </button>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           void auth.ensureSignedInAccount().then((id) => setAccountId(id ?? ''));

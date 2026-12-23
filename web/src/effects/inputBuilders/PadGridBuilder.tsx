@@ -53,6 +53,7 @@ export function PadGridBuilder({
                   const playhead = playheadCol === ci;
                   return (
                     <button
+                      tabIndex={0}
                       key={ci}
                       type="button"
                       onClick={(e) => onCell(ri, ci, e.shiftKey)}
@@ -101,6 +102,7 @@ export function PadGridBuilder({
       <div className="input-builder-preset-row flex flex-wrap gap-1">
         {EUCLIDEAN_PRESETS.map((p) => (
           <button
+            tabIndex={0}
             key={p.label}
             type="button"
             className={cn(

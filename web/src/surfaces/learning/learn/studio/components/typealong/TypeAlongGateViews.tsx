@@ -1,4 +1,4 @@
-import { ScanEye } from 'lucide-react';
+import { ScanEyeIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useSharedTick } from '@/surfaces/career/interview/useSharedTick';
@@ -52,7 +52,7 @@ export function TypeAlongNoSource({ className }: { className: string | undefined
   return (
     <div className={cn('grid min-h-0 flex-1 place-items-center p-6', className)}>
       <SourceEmptyState
-        icon={<ScanEye className="h-4 w-4" />}
+        icon={<ScanEyeIcon className="h-4 w-4" />}
         title="No source"
         hint="This problem has no solution to type along with."
       />

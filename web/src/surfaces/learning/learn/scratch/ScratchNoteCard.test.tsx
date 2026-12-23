@@ -68,10 +68,14 @@ vi.mock('@linearbits/block-editor', async () => {
           value={blocks.plainTextFromNoteBlocks(value)}
           onChange={(event) => onChange(blocks.blocksJsonFromMarkdown(event.target.value))}
         />
-        <button type="button" onClick={() => (editorAnswer.last = onChange(IMAGE_ONLY))}>
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => (editorAnswer.last = onChange(IMAGE_ONLY))}
+        >
           Attach only
         </button>
-        <button type="button" onClick={() => (editorAnswer.last = onChange(TOO_BIG))}>
+        <button tabIndex={0} type="button" onClick={() => (editorAnswer.last = onChange(TOO_BIG))}>
           Attach too big
         </button>
       </>

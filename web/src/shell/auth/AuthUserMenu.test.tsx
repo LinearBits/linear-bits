@@ -4,7 +4,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
-import { BookOpen, HelpCircle, Info, Library, Tags, User } from 'lucide-react';
+import {
+  BookOpenIcon,
+  HelpCircleIcon,
+  InfoIcon,
+  LibraryIcon,
+  TagsIcon,
+  UserIcon,
+} from 'lucide-react';
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
@@ -94,7 +101,7 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
   }),
 }));
 
-const navItem = (id: string, label: string, icon: typeof Library, onSelect = vi.fn()) => ({
+const navItem = (id: string, label: string, icon: typeof LibraryIcon, onSelect = vi.fn()) => ({
   id,
   label,
   icon,
@@ -107,24 +114,24 @@ vi.mock('@/shell/navRegistryContext', () => ({
     primary: [
       // The header's split pill: Problems lives in its menu, not as a pill.
       {
-        ...navItem('courses', 'Courses', Library),
+        ...navItem('courses', 'Courses', LibraryIcon),
         menu: [
-          { ...navItem('course-map', 'Courses', Library), sameAsParent: true },
-          navItem('library', 'Problems', Library),
+          { ...navItem('course-map', 'Courses', LibraryIcon), sameAsParent: true },
+          navItem('library', 'Problems', LibraryIcon),
         ],
       },
-      navItem('my-learning', 'My Learning', Library),
+      navItem('my-learning', 'My Learning', LibraryIcon),
     ],
     sidebar: [],
     groups: [
-      { id: 'practice', label: 'Practice', items: [navItem('scenes', 'Scene Book', BookOpen)] },
+      { id: 'practice', label: 'Practice', items: [navItem('scenes', 'Scene Book', BookOpenIcon)] },
       {
         id: 'account',
         label: 'Account',
         items: [
-          navItem('profile', 'Profile', User),
+          navItem('profile', 'Profile', UserIcon),
           ...(mocks.featureFlags.billing
-            ? [navItem('pricing', 'Pricing', Tags, mocks.enterPricing)]
+            ? [navItem('pricing', 'Pricing', TagsIcon, mocks.enterPricing)]
             : []),
         ],
       },
@@ -132,8 +139,8 @@ vi.mock('@/shell/navRegistryContext', () => ({
         id: 'support',
         label: 'Help & support',
         items: [
-          navItem('about', 'About', Info, mocks.enterAbout),
-          navItem('shortcuts', 'Keyboard shortcuts', HelpCircle),
+          navItem('about', 'About', InfoIcon, mocks.enterAbout),
+          navItem('shortcuts', 'Keyboard shortcuts', HelpCircleIcon),
         ],
       },
     ],
@@ -395,7 +402,7 @@ describe('AuthUserMenu account destinations', () => {
     const anchorRef = createRef<HTMLButtonElement>();
     render(
       <>
-        <button type="button" ref={anchorRef}>
+        <button tabIndex={0} type="button" ref={anchorRef}>
           Open account
         </button>
         <AuthUserMenu open onClose={() => {}} anchorRef={anchorRef} />

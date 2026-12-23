@@ -110,7 +110,13 @@ export function GraphBoardDefs({ ids, nodeRadius }: { ids: GraphBoardIds; nodeRa
   );
 }
 
-export function GraphEdgeLayer({ edges, edgeGlowId }: { edges: ComputedEdge[]; edgeGlowId: string }) {
+export function GraphEdgeLayer({
+  edges,
+  edgeGlowId,
+}: {
+  edges: ComputedEdge[];
+  edgeGlowId: string;
+}) {
   return (
     <>
       {edges.map((edge) => (

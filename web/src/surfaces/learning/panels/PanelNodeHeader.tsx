@@ -1,22 +1,22 @@
 import { lazy, memo, Suspense, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import {
-  ChevronsDownUp,
-  Crosshair,
-  FileQuestion,
-  FileText,
-  Keyboard,
-  Lock,
-  LockOpen,
-  Maximize2,
-  Minimize2,
-  Move,
-  Palette,
-  PanelRightOpen,
-  Puzzle,
-  RotateCcw,
-  Trash2,
-  TrendingUp,
-  X,
+  ChevronsDownUpIcon,
+  CrosshairIcon,
+  FileQuestionIcon,
+  FileTextIcon,
+  KeyboardIcon,
+  LockIcon,
+  LockOpenIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  MoveIcon,
+  PaletteIcon,
+  PanelRightOpenIcon,
+  PuzzleIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  TrendingUpIcon,
+  XIcon,
 } from 'lucide-react';
 import {
   ACCENTS,
@@ -139,7 +139,7 @@ const PanelTraceAction = lazy(async () => {
     return useMemo(
       () => (
         <NodeHeaderAction variant="toggle" title="Preview trace" onClick={onClick}>
-          <FileText className={nodeIconGlyph} />
+          <FileTextIcon className={nodeIconGlyph} />
         </NodeHeaderAction>
       ),
       [onClick],
@@ -156,7 +156,7 @@ function headerKindIcon(kind: string | undefined, interview: boolean): ReactNode
       return <Icon className={nodeIconGlyph} />;
     }
   }
-  return panelKindIcon(kind ?? '') ?? <FileQuestion className={nodeIconGlyph} />;
+  return panelKindIcon(kind ?? '') ?? <FileQuestionIcon className={nodeIconGlyph} />;
 }
 
 /** Console-mode sharing hint after the title (design: "· shared" / "· private"). */
@@ -423,9 +423,9 @@ export function PanelNodeHeader({
     id: 'maximize',
     title: maximized ? 'Restore studio grid' : 'Expand to full canvas',
     icon: maximized ? (
-      <Minimize2 className={nodeIconGlyph} />
+      <Minimize2Icon className={nodeIconGlyph} />
     ) : (
-      <Maximize2 className={nodeIconGlyph} />
+      <Maximize2Icon className={nodeIconGlyph} />
     ),
     onClick: toggleMaximize,
     active: maximized,
@@ -439,16 +439,16 @@ export function PanelNodeHeader({
           {
             id: 'reset-layout',
             title: 'Reset layout',
-            icon: <RotateCcw className={nodeIconGlyph} />,
+            icon: <RotateCcwIcon className={nodeIconGlyph} />,
             onClick: canvasTools.onResetLayout,
           },
           {
             id: 'toggle-layout',
             title: canvasTools.layoutUnlocked ? 'Lock layout' : 'Unlock arrange',
             icon: canvasTools.layoutUnlocked ? (
-              <Move className={nodeIconGlyph} />
+              <MoveIcon className={nodeIconGlyph} />
             ) : (
-              <Lock className={nodeIconGlyph} />
+              <LockIcon className={nodeIconGlyph} />
             ),
             onClick: canvasTools.onToggleLayout,
             active: canvasTools.layoutUnlocked,
@@ -462,7 +462,7 @@ export function PanelNodeHeader({
   const removeAction: NodeAction = {
     id: 'remove',
     title: 'Delete panel',
-    icon: <Trash2 className={nodeIconGlyph} />,
+    icon: <Trash2Icon className={nodeIconGlyph} />,
     onClick: remove,
     danger: true,
     disabled: locked,
@@ -475,7 +475,7 @@ export function PanelNodeHeader({
       ? {
           id: 'hide',
           title: 'Hide from board',
-          icon: <X className={nodeIconGlyph} />,
+          icon: <XIcon className={nodeIconGlyph} />,
           onClick: () => hidePanel(id),
           danger: true,
         }
@@ -486,7 +486,7 @@ export function PanelNodeHeader({
         {
           id: 'restore',
           title: 'Restore panel',
-          icon: <ChevronsDownUp className={nodeIconGlyph} />,
+          icon: <ChevronsDownUpIcon className={nodeIconGlyph} />,
           onClick: minimize,
         },
         // Interview keeps delete visible when collapsed so docked panels can
@@ -502,7 +502,7 @@ export function PanelNodeHeader({
           {
             id: 'minimize',
             title: 'Collapse panel',
-            icon: <ChevronsDownUp className={nodeIconGlyph} />,
+            icon: <ChevronsDownUpIcon className={nodeIconGlyph} />,
             onClick: minimize,
           },
           removeAction,
@@ -515,7 +515,7 @@ export function PanelNodeHeader({
                   {
                     id: 'bigo',
                     title: showBigO ? 'Hide Big-O cost' : 'Show Big-O cost',
-                    icon: <TrendingUp className={nodeIconGlyph} />,
+                    icon: <TrendingUpIcon className={nodeIconGlyph} />,
                     onClick: onToggleBigO,
                     active: showBigO,
                   },
@@ -526,7 +526,7 @@ export function PanelNodeHeader({
                   {
                     id: 'side',
                     title: sideOpen ? `Hide ${sideLabel} panel` : `Show ${sideLabel} panel`,
-                    icon: <PanelRightOpen className={nodeIconGlyph} />,
+                    icon: <PanelRightOpenIcon className={nodeIconGlyph} />,
                     onClick: onToggleSide,
                     active: sideOpen,
                   },
@@ -539,7 +539,7 @@ export function PanelNodeHeader({
                     // Both this and "Add Recall panel" spawn a panel titled
                     // "Build" — the menu named two things that are one thing.
                     title: 'Add Build panel · structure',
-                    icon: <Puzzle className={nodeIconGlyph} />,
+                    icon: <PuzzleIcon className={nodeIconGlyph} />,
                     // Node ids stay `reassemble`/`recall` for distinct spawn/focus;
                     // layoutWiring canonicalizes data.kind → build + initialBuildMode.
                     onClick: () => spawnConnectedPanel('reassemble', id),
@@ -548,7 +548,7 @@ export function PanelNodeHeader({
                   {
                     id: 'add-recall',
                     title: 'Add Build panel · recall',
-                    icon: <Keyboard className={nodeIconGlyph} />,
+                    icon: <KeyboardIcon className={nodeIconGlyph} />,
                     onClick: () => spawnConnectedPanel('recall', id),
                     disabled: !hasCode,
                   },
@@ -557,22 +557,22 @@ export function PanelNodeHeader({
             {
               id: 'focus',
               title: 'Focus panel',
-              icon: <Crosshair className={nodeIconGlyph} />,
+              icon: <CrosshairIcon className={nodeIconGlyph} />,
               onClick: focus,
             },
             {
               id: 'accent',
               title: 'Cycle accent',
-              icon: <Palette className={nodeIconGlyph} />,
+              icon: <PaletteIcon className={nodeIconGlyph} />,
               onClick: cycleAccent,
             },
             {
               id: 'lock',
               title: locked ? 'Unlock panel' : 'Lock panel',
               icon: locked ? (
-                <LockOpen className={nodeIconGlyph} />
+                <LockOpenIcon className={nodeIconGlyph} />
               ) : (
-                <Lock className={nodeIconGlyph} />
+                <LockIcon className={nodeIconGlyph} />
               ),
               onClick: toggleLock,
               active: locked,
@@ -580,7 +580,7 @@ export function PanelNodeHeader({
             {
               id: 'minimize',
               title: 'Minimize panel',
-              icon: <ChevronsDownUp className={nodeIconGlyph} />,
+              icon: <ChevronsDownUpIcon className={nodeIconGlyph} />,
               onClick: minimize,
             },
             removeAction,
@@ -626,7 +626,7 @@ export function PanelNodeHeader({
               density={density}
               className="panel-node-header__icon panel-node-header__icon--catalog shrink-0 self-stretch"
             >
-              <FileText className={nodeIconGlyph} aria-hidden />
+              <FileTextIcon className={nodeIconGlyph} aria-hidden />
             </PanelHeaderIcon>
             <div className="panel-node-header__catalog-copy flex min-w-0 flex-1 flex-col gap-px">
               <NodeHeaderTitle density={density} className={titleClassName}>

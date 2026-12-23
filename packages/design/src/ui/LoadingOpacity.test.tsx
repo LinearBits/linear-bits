@@ -10,7 +10,9 @@ describe('LoadingOpacity', () => {
   it('dims and marks busy while loading, and restores afterwards', () => {
     const { rerender } = render(
       <LoadingOpacity loading data-testid="wrap">
-        <button type="button">Row</button>
+        <button tabIndex={0} type="button">
+          Row
+        </button>
       </LoadingOpacity>,
     );
     const wrap = screen.getByTestId('wrap');
@@ -20,7 +22,9 @@ describe('LoadingOpacity', () => {
     expect(wrap.hasAttribute('inert')).toBe(false);
     rerender(
       <LoadingOpacity loading={false} data-testid="wrap">
-        <button type="button">Row</button>
+        <button tabIndex={0} type="button">
+          Row
+        </button>
       </LoadingOpacity>,
     );
     expect(wrap.getAttribute('aria-busy')).toBeNull();

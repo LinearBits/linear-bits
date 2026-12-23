@@ -1,4 +1,4 @@
-import { Lock, LogIn, Sparkles } from 'lucide-react';
+import { LockIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { FEATURE_LABELS, planDisplayName, type FeatureKey } from '@/platform';
@@ -139,6 +139,7 @@ export function PremiumFeatureUpsell({
       >
         <p>Your token balance could not be read just now. Nothing was spent.</p>
         <button
+          tabIndex={0}
           type="button"
           className="rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink"
           onClick={() => void refreshTokens()}
@@ -161,7 +162,7 @@ export function PremiumFeatureUpsell({
       {!compact && (
         <>
           <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+            <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
             {spendable && offer.cost !== null ? `${title} — ${tokenCount(offer.cost)}` : title}
           </p>
           <p className="text-[length:var(--fs-xs)] text-ink3">
@@ -181,6 +182,7 @@ export function PremiumFeatureUpsell({
         />
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         aria-label={
           guest
@@ -221,9 +223,9 @@ export function PremiumFeatureUpsell({
         )}
       >
         {guest ? (
-          <LogIn className="h-3.5 w-3.5" aria-hidden />
+          <LogInIcon className="h-3.5 w-3.5" aria-hidden />
         ) : spendable ? null : (
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
         )}
         {guest
           ? 'Sign in free'

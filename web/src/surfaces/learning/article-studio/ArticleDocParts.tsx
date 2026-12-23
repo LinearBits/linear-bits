@@ -2,15 +2,15 @@ import { useRef, type ReactNode } from 'react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { copyText } from '@/platform/clipboard';
 import {
-  Check,
-  FlaskConical,
-  KeyRound,
-  Lightbulb,
-  Link2,
-  ListChecks,
-  NotebookPen,
-  ShieldAlert,
-  X,
+  CheckIcon,
+  FlaskConicalIcon,
+  KeyRoundIcon,
+  LightbulbIcon,
+  Link2Icon,
+  ListChecksIcon,
+  NotebookPenIcon,
+  ShieldAlertIcon,
+  XIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -53,12 +53,12 @@ export function Html({ html }: { html: string }) {
 }
 
 const CALLOUT_ICONS: Readonly<Record<ArticleCalloutTone, LucideIcon>> = {
-  key: KeyRound,
-  summary: ListChecks,
-  try: Lightbulb,
-  myth: ShieldAlert,
-  evidence: FlaskConical,
-  note: NotebookPen,
+  key: KeyRoundIcon,
+  summary: ListChecksIcon,
+  try: LightbulbIcon,
+  myth: ShieldAlertIcon,
+  evidence: FlaskConicalIcon,
+  note: NotebookPenIcon,
 };
 
 const CALLOUT_LABELS: Readonly<Record<ArticleCalloutTone, string>> = {
@@ -74,6 +74,7 @@ export function HeadingAnchor({ id, label }: { id: string; label: string }) {
   const [copied, flashCopied] = useFlash(1600);
   return (
     <button
+      tabIndex={0}
       type="button"
       className="article-doc__anchor"
       aria-label={copied ? `Link to “${label}” copied` : `Copy link to “${label}”`}
@@ -85,7 +86,11 @@ export function HeadingAnchor({ id, label }: { id: string; label: string }) {
         });
       }}
     >
-      {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+      {copied ? (
+        <CheckIcon size={15} aria-hidden="true" />
+      ) : (
+        <Link2Icon size={15} aria-hidden="true" />
+      )}
     </button>
   );
 }
@@ -118,6 +123,7 @@ export function Figure({ block }: { block: ArticleDocBlock }) {
   return (
     <figure className="article-doc__figure">
       <button
+        tabIndex={0}
         type="button"
         className="article-doc__figure-zoom"
         onClick={() => dialogRef.current?.showModal()}
@@ -135,12 +141,13 @@ export function Figure({ block }: { block: ArticleDocBlock }) {
         }}
       >
         <button
+          tabIndex={0}
           type="button"
           className="article-doc__lightbox-close"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close"
         >
-          <X size={18} aria-hidden="true" />
+          <XIcon size={18} aria-hidden="true" />
         </button>
         <img src={src} alt={alt} loading="lazy" decoding="async" />
         {caption ? <p>{caption}</p> : null}

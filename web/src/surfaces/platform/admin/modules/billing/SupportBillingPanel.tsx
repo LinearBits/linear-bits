@@ -1,6 +1,13 @@
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Ban, CalendarPlus, Loader2, Receipt, Undo2 } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  BanIcon,
+  CalendarPlusIcon,
+  Loader2Icon,
+  ReceiptIcon,
+  Undo2Icon,
+} from 'lucide-react';
 import { safeExternalBillingUrl } from '@linearbits/shared/billing/helpers';
 import { btnCls, dangerCls, Field, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
@@ -249,7 +256,7 @@ export function SupportBillingPanel({
   const paymentDetail = (p: AdminPayment): DetailRowSpec => {
     const chargeRefunds = refunds.filter((r) => r.stripe_charge_id === p.charge_id);
     return {
-      icon: Receipt,
+      icon: ReceiptIcon,
       title: money(p.amount_cents, p.currency),
       subtitle: `Charge · ${stampedTime(p.created_at) || shortDate(p.created_at)}`,
       badges: (
@@ -318,12 +325,13 @@ export function SupportBillingPanel({
           <ReceiptLink url={p.receipt_url} />
           {p.refundable_cents > 0 ? (
             <button
+              tabIndex={busy ? -1 : 0}
               type="button"
               className={dangerCls}
               disabled={busy}
               onClick={() => requestRefundRef.current(p)}
             >
-              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Refund
+              <Undo2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Refund
             </button>
           ) : null}
         </>
@@ -401,15 +409,16 @@ export function SupportBillingPanel({
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
-          <Receipt className="h-4 w-4" aria-hidden="true" /> Payments &amp; refunds
+          <ReceiptIcon className="h-4 w-4" aria-hidden="true" /> Payments &amp; refunds
         </h3>
         <button
+          tabIndex={loading || busy ? -1 : 0}
           type="button"
           className={btnCls}
           disabled={loading || busy}
           onClick={() => void load()}
         >
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Refresh
+          {loading ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null} Refresh
         </button>
       </header>
 
@@ -465,7 +474,7 @@ export function SupportBillingPanel({
           className="flex items-start gap-1.5 rounded-xl border border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] p-2 text-xs text-bad"
           role="alert"
         >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {error || amountError}
         </p>
       ) : null}
@@ -510,12 +519,13 @@ export function SupportBillingPanel({
                 <ReceiptLink url={p.receipt_url} />
                 {p.refundable_cents > 0 ? (
                   <button
+                    tabIndex={busy ? -1 : 0}
                     type="button"
                     className={dangerCls}
                     disabled={busy}
                     onClick={() => requestRefund(p)}
                   >
-                    <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Refund
+                    <Undo2Icon className="h-3.5 w-3.5" aria-hidden="true" /> Refund
                   </button>
                 ) : (
                   <span className="text-ink3">fully refunded</span>
@@ -559,24 +569,27 @@ export function SupportBillingPanel({
             <div className="flex flex-wrap items-center gap-1.5">
               {cancelPending === true ? null : (
                 <button
+                  tabIndex={busy ? -1 : 0}
                   type="button"
                   className={btnCls}
                   disabled={busy}
                   onClick={() => setCancelMode('period_end')}
                 >
-                  <Ban className="h-3.5 w-3.5" aria-hidden="true" /> Cancel at period end
+                  <BanIcon className="h-3.5 w-3.5" aria-hidden="true" /> Cancel at period end
                 </button>
               )}
               <button
+                tabIndex={busy ? -1 : 0}
                 type="button"
                 className={dangerCls}
                 disabled={busy}
                 onClick={() => setCancelMode('immediate')}
               >
-                <Ban className="h-3.5 w-3.5" aria-hidden="true" /> Cancel immediately
+                <BanIcon className="h-3.5 w-3.5" aria-hidden="true" /> Cancel immediately
               </button>
               {cancelPending === false ? null : (
                 <button
+                  tabIndex={busy ? -1 : 0}
                   type="button"
                   className={btnCls}
                   disabled={busy}
@@ -612,12 +625,13 @@ export function SupportBillingPanel({
                 </select>
               </label>
               <button
+                tabIndex={busy ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={busy}
                 onClick={() => setConfirmTrial(true)}
               >
-                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Extend trial
+                <CalendarPlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Extend trial
               </button>
             </div>
           ) : null}

@@ -21,24 +21,24 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import {
-  Braces,
-  ChevronDown,
-  ChevronRight,
-  CircleStop,
-  FlaskConical,
-  Focus,
-  Gauge,
-  Layers3,
-  Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pause,
-  Play,
-  Route,
-  ScanText,
-  Sparkles,
-  StepForward,
-  X,
+  BracesIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CircleStopIcon,
+  FlaskConicalIcon,
+  FocusIcon,
+  GaugeIcon,
+  Layers3Icon,
+  NetworkIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PauseIcon,
+  PlayIcon,
+  RouteIcon,
+  ScanTextIcon,
+  SparklesIcon,
+  StepForwardIcon,
+  XIcon,
 } from 'lucide-react';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { ExperimentsChromeStrip } from '../ExperimentsChromeStrip';
@@ -156,13 +156,14 @@ function LibraryPanel({
   if (collapsed) {
     return (
       <button
+        tabIndex={0}
         type="button"
         className="experiment-library-open"
         onClick={onToggle}
         aria-label="Open experiment library"
       >
-        <FlaskConical />
-        <PanelLeftOpen />
+        <FlaskConicalIcon />
+        <PanelLeftOpenIcon />
       </button>
     );
   }
@@ -171,19 +172,20 @@ function LibraryPanel({
     <aside className="experiment-node experiment-library-node" aria-label="Experiment library">
       <div className="experiment-library-brand">
         <span className="experiment-library-mark" aria-hidden="true">
-          <FlaskConical />
+          <FlaskConicalIcon />
         </span>
         <span>
           <span className="experiment-overline">Workspace</span>
           <strong>Experiment Project</strong>
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="experiment-library-close"
           onClick={onToggle}
           aria-label="Collapse experiment library"
         >
-          <PanelLeftClose />
+          <PanelLeftCloseIcon />
         </button>
       </div>
 
@@ -195,26 +197,28 @@ function LibraryPanel({
 
       <nav className="experiment-tree nowheel nodrag" aria-label="Experiment tree">
         <button
+          tabIndex={0}
           type="button"
           className="experiment-tree-row experiment-tree-root"
           onClick={() => setTreeOpen((open) => !open)}
           aria-expanded={treeOpen}
         >
-          {treeOpen ? <ChevronDown /> : <ChevronRight />}
-          <FlaskConical />
+          {treeOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
+          <FlaskConicalIcon />
           <span>Experiments</span>
         </button>
 
         {treeOpen ? (
           <div className="experiment-tree-branch">
             <button
+              tabIndex={0}
               type="button"
               className="experiment-tree-row experiment-tree-category"
               onClick={() => setTokenizersOpen((open) => !open)}
               aria-expanded={tokenizersOpen}
             >
-              {tokenizersOpen ? <ChevronDown /> : <ChevronRight />}
-              <ScanText />
+              {tokenizersOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
+              <ScanTextIcon />
               <span>Tokenizers</span>
               <span className="experiment-count">{Object.keys(TOKENIZERS).length}</span>
             </button>
@@ -226,12 +230,13 @@ function LibraryPanel({
                   return (
                     <section key={group.id} className="experiment-tree-group">
                       <button
+                        tabIndex={0}
                         type="button"
                         className="experiment-tree-row experiment-tree-group-button"
                         onClick={() => toggleGroup(group.id)}
                         aria-expanded={open}
                       >
-                        {open ? <ChevronDown /> : <ChevronRight />}
+                        {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
                         <span>
                           <strong>{group.label}</strong>
                           <small>{group.eyebrow}</small>
@@ -245,6 +250,7 @@ function LibraryPanel({
                             const selected = selectedId === id;
                             return (
                               <button
+                                tabIndex={0}
                                 key={id}
                                 type="button"
                                 className="experiment-tree-item"
@@ -270,7 +276,7 @@ function LibraryPanel({
       </nav>
 
       <div className="experiment-library-footer">
-        <Network aria-hidden="true" />
+        <NetworkIcon aria-hidden="true" />
         <span>
           Select a tokenizer
           <small>The graph rebuilds instantly.</small>
@@ -285,7 +291,7 @@ function InputNode({ data }: NodeProps<InputFlowNode>) {
     <section className="experiment-node experiment-input-node">
       <div className="experiment-node-heading">
         <span className="experiment-node-icon experiment-node-icon-blue">
-          <Braces />
+          <BracesIcon />
         </span>
         <span>
           <span className="experiment-overline">01 · Source</span>
@@ -330,7 +336,7 @@ function InputNode({ data }: NodeProps<InputFlowNode>) {
           <span>{data.value.length} chars</span>
           <span>editable</span>
         </div>
-        <button type="button" onClick={data.onLoadSample}>
+        <button tabIndex={0} type="button" onClick={data.onLoadSample}>
           Reset sample
         </button>
       </div>
@@ -419,13 +425,14 @@ function EngineControls({ data }: { data: EngineNodeData }) {
           />
         </label>
         <button
+          tabIndex={0}
           type="button"
           className="experiment-toggle"
           data-active={params.reverse ? 'true' : 'false'}
           aria-pressed={params.reverse}
           onClick={() => onParams({ reverse: !params.reverse })}
         >
-          <Route />
+          <RouteIcon />
           Reverse
         </button>
       </div>
@@ -444,7 +451,7 @@ function EngineControls({ data }: { data: EngineNodeData }) {
   }
   return (
     <div className="experiment-no-controls">
-      <CircleStop />
+      <CircleStopIcon />
       Deterministic defaults · no parameters required
     </div>
   );
@@ -488,9 +495,9 @@ function EngineNode({ data }: NodeProps<EngineFlowNode>) {
       <div className="experiment-processor-tree">
         <details open className="experiment-tree-section">
           <summary className="nodrag">
-            <ChevronRight className="experiment-tree-caret" />
+            <ChevronRightIcon className="experiment-tree-caret" />
             <span className="experiment-tree-section-icon experiment-tree-icon-violet">
-              <Gauge />
+              <GaugeIcon />
             </span>
             <span>Tokenizer settings</span>
             <span className="experiment-section-chip">editable</span>
@@ -501,9 +508,9 @@ function EngineNode({ data }: NodeProps<EngineFlowNode>) {
         </details>
         <details open className="experiment-tree-section">
           <summary className="nodrag">
-            <ChevronRight className="experiment-tree-caret" />
+            <ChevronRightIcon className="experiment-tree-caret" />
             <span className="experiment-tree-section-icon experiment-tree-icon-blue">
-              <Braces />
+              <BracesIcon />
             </span>
             <span>Implementation</span>
             <code>{data.definition.factory}</code>
@@ -518,9 +525,9 @@ function EngineNode({ data }: NodeProps<EngineFlowNode>) {
         </details>
         <details open className="experiment-tree-section">
           <summary className="nodrag">
-            <ChevronRight className="experiment-tree-caret" />
+            <ChevronRightIcon className="experiment-tree-caret" />
             <span className="experiment-tree-section-icon experiment-tree-icon-amber">
-              <Focus />
+              <FocusIcon />
             </span>
             <span>Live probe</span>
             <span className="experiment-section-chip">click output</span>
@@ -551,9 +558,9 @@ function EngineNode({ data }: NodeProps<EngineFlowNode>) {
         </details>
         <details open className="experiment-tree-section">
           <summary className="nodrag">
-            <ChevronRight className="experiment-tree-caret" />
+            <ChevronRightIcon className="experiment-tree-caret" />
             <span className="experiment-tree-section-icon experiment-tree-icon-pink">
-              <Sparkles />
+              <SparklesIcon />
             </span>
             <span>{data.definition.family}</span>
             <span className="experiment-section-chip">why it exists</span>
@@ -568,7 +575,7 @@ function EngineNode({ data }: NodeProps<EngineFlowNode>) {
               <span>{data.definition.source}</span>
               {data.definition.source === 'Apache Solr' ? (
                 <a href={SOLR_TOKENIZER_REFERENCE} target="_blank" rel="noreferrer">
-                  Reference <ChevronRight />
+                  Reference <ChevronRightIcon />
                 </a>
               ) : (
                 <span>Educational approximation</span>
@@ -601,7 +608,7 @@ function TokenStreamNode({ data }: NodeProps<TokenStreamFlowNode>) {
       />
       <div className="experiment-node-heading">
         <span className="experiment-node-icon experiment-node-icon-green">
-          <Layers3 />
+          <Layers3Icon />
         </span>
         <span>
           <span className="experiment-overline">03 · Output</span>
@@ -618,6 +625,7 @@ function TokenStreamNode({ data }: NodeProps<TokenStreamFlowNode>) {
         <div className="experiment-token-cloud nowheel" role="list" aria-label="Generated tokens">
           {data.tokens.map((token, index) => (
             <button
+              tabIndex={0}
               type="button"
               key={`${token.start}-${token.end}-${token.text}-${index}`}
               className="experiment-token"
@@ -635,7 +643,7 @@ function TokenStreamNode({ data }: NodeProps<TokenStreamFlowNode>) {
         </div>
       ) : (
         <div className="experiment-empty-output">
-          <ScanText />
+          <ScanTextIcon />
           Add text to generate a token stream.
         </div>
       )}
@@ -683,12 +691,13 @@ function CurvedEdge({
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)` }}
         >
           <button
+            tabIndex={0}
             type="button"
             className="experiment-edge-remove"
             aria-label={`Remove ${data?.label ?? 'connection'} edge`}
             onClick={() => data?.onRemove?.(id)}
           >
-            <X />
+            <XIcon />
           </button>
         </div>
       </EdgeLabelRenderer>
@@ -763,18 +772,19 @@ function FlowToolbar({
         className="experiment-toolbar-project-strip"
       />
       <span className="experiment-toolbar-separator" aria-hidden="true" />
-      <button type="button" onClick={onToggle} disabled={total === 0}>
-        {playing ? <Pause /> : <Play />}
+      <button tabIndex={0} type="button" onClick={onToggle} disabled={total === 0}>
+        {playing ? <PauseIcon /> : <PlayIcon />}
         {playing ? 'Pause' : 'Run'}
       </button>
-      <button type="button" onClick={onStep} disabled={total === 0}>
-        <StepForward />
+      <button tabIndex={0} type="button" onClick={onStep} disabled={total === 0}>
+        <StepForwardIcon />
         Step
       </button>
       <span className="experiment-toolbar-progress">
         <span>{total ? current + 1 : 0}</span> / {total}
       </span>
       <button
+        tabIndex={0}
         type="button"
         onClick={() =>
           void fitView({
@@ -784,7 +794,7 @@ function FlowToolbar({
           })
         }
       >
-        <Focus />
+        <FocusIcon />
         Fit flow
       </button>
     </Panel>

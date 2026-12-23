@@ -110,6 +110,7 @@ export function NotebookQuizDialog({
             </div>
 
             <button
+              tabIndex={0}
               className="nb-quiz-dialog__close"
               onClick={onClose}
               type="button"

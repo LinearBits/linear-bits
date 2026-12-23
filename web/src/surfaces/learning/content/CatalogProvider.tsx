@@ -758,6 +758,7 @@ export function CatalogProvider({
                 : 'Could not refresh the live catalog. Showing the bundled snapshot.'}
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="inline-flex min-h-6 shrink-0 items-center underline"
               onClick={() => void refresh()}

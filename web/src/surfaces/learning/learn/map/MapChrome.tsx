@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 
 export interface MapChromeProps {
   onBack: () => void;
@@ -15,8 +15,8 @@ export interface MapChromeProps {
 export function MapChrome({ onBack, backLabel, meta, title, icon, trailing }: MapChromeProps) {
   return (
     <div className="map-chrome border-border-default bg-studio">
-      <button type="button" className="map-chrome__back" onClick={onBack}>
-        <ArrowLeft size={13} />
+      <button tabIndex={0} type="button" className="map-chrome__back" onClick={onBack}>
+        <ArrowLeftIcon size={13} />
         {backLabel}
       </button>
       <span className="map-chrome__divider" aria-hidden="true" />

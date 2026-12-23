@@ -7,7 +7,7 @@
  * Every prop it takes is therefore a value or a stable callback.
  */
 import { memo, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import {
   FEEDBACK_PRIORITIES,
@@ -306,12 +306,13 @@ function InboxPanelView({
           </label>
           {canDelete ? (
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={dangerCls}
               disabled={saving}
               onClick={() => setConfirmBulkDelete(true)}
             >
-              <Trash2 className="h-3.5 w-3.5" /> Delete
+              <Trash2Icon className="h-3.5 w-3.5" /> Delete
             </button>
           ) : null}
         </div>
@@ -325,14 +326,14 @@ function InboxPanelView({
           {mineOnly ? (
             <>
               Nothing in this queue is assigned to you.
-              <button type="button" className={btnCls} onClick={onShowAll}>
+              <button tabIndex={0} type="button" className={btnCls} onClick={onShowAll}>
                 Show all
               </button>
             </>
           ) : filterSummary ? (
             <>
               <p>No reports match {filterSummary}.</p>
-              <button type="button" className={btnCls} onClick={onClearFilters}>
+              <button tabIndex={0} type="button" className={btnCls} onClick={onClearFilters}>
                 Clear filters
               </button>
             </>
@@ -422,6 +423,7 @@ function InboxPanelView({
                     ) : null}
                     <td className="max-w-[19rem] px-2 py-1.5 align-top @max-[48rem]/reports:flex-[1_0_calc(100%-1.75rem)]">
                       <button
+                        tabIndex={0}
                         type="button"
                         className="block w-full min-w-0 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
                         aria-label={`Open ${row.reference}: ${row.subject || row.message}`}

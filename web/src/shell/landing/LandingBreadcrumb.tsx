@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
 
@@ -40,7 +40,7 @@ export function LandingBreadcrumb({ level, crumbs, subNav, onNavigate }: Landing
                 return (
                   <li key={`${crumb.label}-${index}`} className="lb-wayfinding__item">
                     {index > 0 && (
-                      <ChevronRight
+                      <ChevronRightIcon
                         className="lb-wayfinding__sep size-3.5 shrink-0"
                         aria-hidden="true"
                       />

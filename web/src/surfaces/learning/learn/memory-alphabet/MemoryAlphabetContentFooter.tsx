@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from 'react';
-import { Download, Printer, Upload } from 'lucide-react';
+import { DownloadIcon, PrinterIcon, UploadIcon } from 'lucide-react';
 import type { StudioText } from './memoryAlphabetContentModel';
 
 interface MemoryAlphabetContentFooterProps {
@@ -33,22 +33,33 @@ export function MemoryAlphabetContentFooter({
         <p>{canSave ? t.privacy : requiresPro ? t.proNotice : t.guestDetail}</p>
       </div>
       <div className="mas-footer-actions">
-        <button className="mas-button" disabled={disabled} onClick={onDownload}>
-          <Download aria-hidden />
+        <button
+          tabIndex={disabled ? -1 : 0}
+          className="mas-button"
+          disabled={disabled}
+          onClick={onDownload}
+        >
+          <DownloadIcon aria-hidden />
           {t.backup}
         </button>
         <button
+          tabIndex={disabled ? -1 : 0}
           className="mas-button"
           disabled={disabled}
           onClick={() => {
             if (onBeforeRestore()) fileRef.current?.click();
           }}
         >
-          <Upload aria-hidden />
+          <UploadIcon aria-hidden />
           {t.restore}
         </button>
-        <button className="mas-button" disabled={disabled} onClick={onPrint}>
-          <Printer aria-hidden />
+        <button
+          tabIndex={disabled ? -1 : 0}
+          className="mas-button"
+          disabled={disabled}
+          onClick={onPrint}
+        >
+          <PrinterIcon aria-hidden />
           {t.print}
         </button>
         <input

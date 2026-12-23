@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2Icon, PlusIcon } from 'lucide-react';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { applyMutationResult } from '@admin/lib/mutationResult';
 import { useToast } from '@admin/shell/ToastProvider';
@@ -210,6 +210,7 @@ export function ContentCreatePanel() {
       <div className="grid grid-cols-3 gap-1" role="group" aria-label="Content type to create">
         {(['course', 'topic', 'item'] as const).map((m) => (
           <button
+            tabIndex={busy ? -1 : 0}
             key={m}
             type="button"
             className={btnCls}
@@ -231,6 +232,7 @@ export function ContentCreatePanel() {
         <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-bad">
           Couldn't load courses.
           <button
+            tabIndex={0}
             type="button"
             className="font-semibold underline underline-offset-2"
             onClick={() => {
@@ -334,6 +336,7 @@ export function ContentCreatePanel() {
           {kind === 'reading' ? (
             <div className="space-y-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 aria-pressed={composeWithBlockEditor}
@@ -363,11 +366,12 @@ export function ContentCreatePanel() {
         </>
       ) : null}
       <button
+        tabIndex={busy || (needsCatalog && (catalogLoading || catalogError)) ? -1 : 0}
         type="submit"
         className={primaryBtnCls}
         disabled={busy || (needsCatalog && (catalogLoading || catalogError))}
       >
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+        {busy ? <Loader2Icon className="h-3 w-3 animate-spin" /> : <PlusIcon className="h-3 w-3" />}
         Create {mode}
       </button>
       {note ? (

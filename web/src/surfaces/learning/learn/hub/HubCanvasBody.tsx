@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import {
   RuntimeErrorFallback,
   WorkspaceLoadingFallback,
@@ -360,7 +360,7 @@ function ProblemHubStage({
             selectInput={setInputId}
             firstInputId={plugin?.inputs[0]?.id}
             fallbackActionLabel="Back to learning"
-            fallbackActionIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+            fallbackActionIcon={<ArrowLeftIcon className="h-3.5 w-3.5" />}
             onFallbackAction={backToBrowse}
           />
         ) : null}

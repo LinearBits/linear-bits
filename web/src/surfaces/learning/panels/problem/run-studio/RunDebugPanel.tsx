@@ -1,17 +1,17 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import {
-  Bug,
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  Filter,
-  Loader2,
-  Pause,
-  Play,
-  TriangleAlert,
-  X,
+  BugIcon,
+  ChevronFirstIcon,
+  ChevronLastIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleIcon,
+  FilterIcon,
+  Loader2Icon,
+  PauseIcon,
+  PlayIcon,
+  TriangleAlertIcon,
+  XIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { cn } from '@/lib/utils/cn';
@@ -57,6 +57,7 @@ const DebugStepRow = memo(function DebugStepRow({
   return (
     <li>
       <button
+        tabIndex={0}
         type="button"
         className="tal-run__debug-step"
         data-active={active}
@@ -67,6 +68,7 @@ const DebugStepRow = memo(function DebugStepRow({
       </button>
       <Tooltip label={filterLabel}>
         <button
+          tabIndex={0}
           type="button"
           className="tal-run__debug-step-line"
           aria-pressed={filtered}
@@ -194,7 +196,7 @@ export const RunDebugPanel = memo(function RunDebugPanel({
         {!embedded ? (
           <>
             <span className={cn('tal-run__debug-title', nodeText['2xs'])}>
-              <Bug className="h-3.5 w-3.5" aria-hidden />
+              <BugIcon className="h-3.5 w-3.5" aria-hidden />
               Debug
             </span>
             <label className="tal-run__debug-case">
@@ -225,7 +227,7 @@ export const RunDebugPanel = memo(function RunDebugPanel({
         >
           {status === 'recording' ? (
             <>
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Recording…
+              <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden /> Recording…
             </>
           ) : status === 'ready' ? (
             `${countLabel(steps.length, 'step')}${truncated ? ' · capped' : ''}`
@@ -245,16 +247,18 @@ export const RunDebugPanel = memo(function RunDebugPanel({
               leave a permanently disabled button and no path back. */}
           {status === 'recording' ? (
             <button
+              tabIndex={0}
               type="button"
               className="tal-run__debug-record"
               aria-label="Stop waiting for this recording"
               onClick={cancel}
             >
-              <X className="h-3 w-3" aria-hidden />
+              <XIcon className="h-3 w-3" aria-hidden />
               Cancel
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="tal-run__debug-record"
               aria-label={`Run the selected case and record every step${
@@ -263,13 +267,13 @@ export const RunDebugPanel = memo(function RunDebugPanel({
               onClick={record}
             >
               <ProLockGlyph locked={recordLocked}>
-                <Circle className="h-3 w-3 fill-current" aria-hidden />
+                <CircleIcon className="h-3 w-3 fill-current" aria-hidden />
               </ProLockGlyph>
               {status === 'ready' || status === 'stale' ? 'Re-record' : 'Record trace'}
             </button>
           )}
-          <button type="button" aria-label="Exit debug mode" onClick={onExit}>
-            <X className="h-3.5 w-3.5" aria-hidden />
+          <button tabIndex={0} type="button" aria-label="Exit debug mode" onClick={onExit}>
+            <XIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
       </div>
@@ -278,45 +282,50 @@ export const RunDebugPanel = memo(function RunDebugPanel({
         <div className="tal-run__debug-transport" aria-label="Step controls">
           <div className="tal-run__debug-buttons">
             <button
+              tabIndex={0}
               type="button"
               aria-label="First step (Home)"
               disabled={visibleIndices.length === 0}
               onClick={() => jumpToEdge('first')}
             >
-              <ChevronFirst aria-hidden />
+              <ChevronFirstIcon aria-hidden />
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Previous step (←)"
               disabled={visibleIndices.length === 0}
               onClick={() => stepBy(-1)}
             >
-              <ChevronLeft aria-hidden />
+              <ChevronLeftIcon aria-hidden />
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="tal-run__debug-play"
               aria-label={playing ? 'Pause (Space)' : 'Autoplay steps (Space)'}
               disabled={visibleIndices.length === 0}
               onClick={() => setPlaying(!playing)}
             >
-              {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+              {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Next step (→)"
               disabled={visibleIndices.length === 0}
               onClick={() => stepBy(1)}
             >
-              <ChevronRight aria-hidden />
+              <ChevronRightIcon aria-hidden />
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Last step (End)"
               disabled={visibleIndices.length === 0}
               onClick={() => jumpToEdge('last')}
             >
-              <ChevronLast aria-hidden />
+              <ChevronLastIcon aria-hidden />
             </button>
           </div>
           <input
@@ -356,13 +365,14 @@ export const RunDebugPanel = memo(function RunDebugPanel({
           {lineFilter != null ? (
             <Tooltip label="Show every step again">
               <button
+                tabIndex={0}
                 type="button"
                 className="tal-run__debug-filter"
                 aria-label={`Clear line ${lineFilter} filter — show every step again`}
                 onClick={() => setLineFilter(null)}
               >
-                <Filter aria-hidden />L{lineFilter}
-                <X aria-hidden />
+                <FilterIcon aria-hidden />L{lineFilter}
+                <XIcon aria-hidden />
               </button>
             </Tooltip>
           ) : null}
@@ -373,9 +383,9 @@ export const RunDebugPanel = memo(function RunDebugPanel({
         {status === 'idle' || status === 'recording' ? (
           <div className="tal-run__debug-empty">
             {status === 'recording' ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              <Loader2Icon className="h-5 w-5 animate-spin" aria-hidden />
             ) : (
-              <Bug className="h-5 w-5" aria-hidden />
+              <BugIcon className="h-5 w-5" aria-hidden />
             )}
             {status === 'recording'
               ? 'Running your code with tracing…'
@@ -383,7 +393,7 @@ export const RunDebugPanel = memo(function RunDebugPanel({
           </div>
         ) : status === 'error' ? (
           <div className="tal-run__debug-empty tal-run__debug-empty--bad" role="alert">
-            <TriangleAlert className="h-5 w-5" aria-hidden />
+            <TriangleAlertIcon className="h-5 w-5" aria-hidden />
             <span>{error}</span>
           </div>
         ) : (
@@ -430,7 +440,7 @@ export const RunDebugPanel = memo(function RunDebugPanel({
               )}
               {truncated ? (
                 <p className="tal-run__debug-note">
-                  <TriangleAlert className="h-3 w-3" aria-hidden />
+                  <TriangleAlertIcon className="h-3 w-3" aria-hidden />
                   Trace capped — later steps were not recorded.
                 </p>
               ) : null}

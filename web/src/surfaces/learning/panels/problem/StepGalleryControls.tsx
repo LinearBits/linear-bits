@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 
 const CHIP_STEP_CAP = 5;
 
@@ -23,13 +23,14 @@ export function StepGalleryControls({
   return (
     <div className="two-sum-steps__controls" role="group" aria-label="Step gallery">
       <button
+        tabIndex={0}
         type="button"
         className="two-sum-steps__nav nowheel nodrag"
         aria-label="Previous step"
         disabled={index <= 0}
         onClick={() => onChange(index - 1)}
       >
-        <ChevronLeft className="two-sum-steps__nav-icon" aria-hidden />
+        <ChevronLeftIcon className="two-sum-steps__nav-icon" aria-hidden />
       </button>
 
       {useChips ? (
@@ -42,6 +43,7 @@ export function StepGalleryControls({
             const active = step === index;
             return (
               <button
+                tabIndex={0}
                 key={step}
                 type="button"
                 className="two-sum-steps__chip nowheel nodrag"
@@ -79,13 +81,14 @@ export function StepGalleryControls({
       )}
 
       <button
+        tabIndex={0}
         type="button"
         className="two-sum-steps__nav nowheel nodrag"
         aria-label="Next step"
         disabled={index >= total - 1}
         onClick={() => onChange(index + 1)}
       >
-        <ChevronRight className="two-sum-steps__nav-icon" aria-hidden />
+        <ChevronRightIcon className="two-sum-steps__nav-icon" aria-hidden />
       </button>
     </div>
   );

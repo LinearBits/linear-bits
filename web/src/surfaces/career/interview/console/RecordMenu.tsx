@@ -4,7 +4,16 @@
  * beat timeline underneath, so markers, notes, and audio share one clock.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Download, Flag, Mic, Pause, Play, Square, Trash2 } from 'lucide-react';
+import {
+  CircleIcon,
+  DownloadIcon,
+  FlagIcon,
+  MicIcon,
+  PauseIcon,
+  PlayIcon,
+  SquareIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -139,6 +148,7 @@ function SavedTakeAudio({
   if (!url) {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void ensureTakeUrl(id)}
         className={cn(ACTION, 'w-full', chromeText.xs)}
@@ -366,6 +376,7 @@ export function RecordMenu() {
   return (
     <div className="relative flex shrink-0 items-center gap-1">
       <button
+        tabIndex={0}
         type="button"
         data-testid="studio-record-button"
         aria-label={
@@ -388,7 +399,7 @@ export function RecordMenu() {
           rec.status === 'paused' && 'border-warn/50 text-warn',
         )}
       >
-        <Circle
+        <CircleIcon
           className={cn(
             'h-2.5 w-2.5',
             anyRecording && 'fill-current',
@@ -407,12 +418,13 @@ export function RecordMenu() {
       {anyRecording ? (
         <Tooltip label="Drop a marker">
           <button
+            tabIndex={0}
             type="button"
             aria-label="Drop a timeline marker"
             onClick={dropMarker}
             className="grid h-7 w-7 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
           >
-            <Flag className="h-3 w-3" />
+            <FlagIcon className="h-3 w-3" />
           </button>
         </Tooltip>
       ) : null}
@@ -454,25 +466,33 @@ export function RecordMenu() {
               <div className="flex items-center gap-1.5">
                 {rec.status === 'recording' ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={pauseAudioRecording}
                     className={cn(ACTION, chromeText.xs)}
                   >
-                    <Pause className="h-3.5 w-3.5" /> Pause
+                    <PauseIcon className="h-3.5 w-3.5" /> Pause
                   </button>
                 ) : (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={resumeAudioRecording}
                     className={cn(ACTION, chromeText.xs)}
                   >
-                    <Play className="h-3.5 w-3.5" /> Resume
+                    <PlayIcon className="h-3.5 w-3.5" /> Resume
                   </button>
                 )}
-                <button type="button" onClick={dropMarker} className={cn(ACTION, chromeText.xs)}>
-                  <Flag className="h-3.5 w-3.5" /> Marker
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={dropMarker}
+                  className={cn(ACTION, chromeText.xs)}
+                >
+                  <FlagIcon className="h-3.5 w-3.5" /> Marker
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={stopAudioRecording}
                   className={cn(
@@ -480,7 +500,7 @@ export function RecordMenu() {
                     chromeText.xs,
                   )}
                 >
-                  <Square className="h-3 w-3 fill-current" /> Stop
+                  <SquareIcon className="h-3 w-3 fill-current" /> Stop
                 </button>
               </div>
             </>
@@ -507,6 +527,7 @@ export function RecordMenu() {
                     </select>
                   ) : null}
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       if (recordingBudgetBlocked) return;
@@ -522,7 +543,7 @@ export function RecordMenu() {
                       chromeText.sm,
                     )}
                   >
-                    <Mic className="h-3.5 w-3.5" />
+                    <MicIcon className="h-3.5 w-3.5" />
                     {rec.status === 'requesting'
                       ? 'Requesting microphone…'
                       : failedTakes.length > 0
@@ -548,6 +569,7 @@ export function RecordMenu() {
                       </p>
                       <span className="flex gap-1.5">
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => {
                             if (liveRoom) consentConfirmedRooms.add(liveRoom);
@@ -558,6 +580,7 @@ export function RecordMenu() {
                           I’ve told them — record
                         </button>
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => setConsentPending(false)}
                           className="rounded-theme px-2 py-0.5 text-ink2"
@@ -573,6 +596,7 @@ export function RecordMenu() {
                   as two different actions for one thing. */}
               {!beatsRecording ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     startRecording();
@@ -580,7 +604,7 @@ export function RecordMenu() {
                   }}
                   className={cn(ACTION, 'w-full', chromeText.xs)}
                 >
-                  <Flag className="h-3.5 w-3.5" />
+                  <FlagIcon className="h-3.5 w-3.5" />
                   Beats only — no audio
                 </button>
               ) : null}
@@ -592,8 +616,13 @@ export function RecordMenu() {
           )}
 
           {beatsOnly ? (
-            <button type="button" onClick={stopAll} className={cn(ACTION, 'w-full', chromeText.xs)}>
-              <Square className="h-3 w-3" /> Stop the beat timeline
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={stopAll}
+              className={cn(ACTION, 'w-full', chromeText.xs)}
+            >
+              <SquareIcon className="h-3 w-3" /> Stop the beat timeline
             </button>
           ) : null}
 
@@ -631,10 +660,11 @@ export function RecordMenu() {
                   download={takeFilename(brief?.candidate, rec.take.mimeType, rec.take.endedAt)}
                   className={cn(ACTION, chromeText.xs)}
                 >
-                  <Download className="h-3.5 w-3.5" /> Download
+                  <DownloadIcon className="h-3.5 w-3.5" /> Download
                 </a>
                 <Tooltip label="Discard take">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={discardTake}
                     aria-label="Discard take"
@@ -642,7 +672,7 @@ export function RecordMenu() {
                       'grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad',
                     )}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2Icon className="h-3.5 w-3.5" />
                   </button>
                 </Tooltip>
               </div>
@@ -672,6 +702,7 @@ export function RecordMenu() {
                   <FailedTakeAudio id={take.id} url={take.url} />
                   <div className="flex items-center gap-1.5">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => void retryTake(take.id)}
                       className={cn(ACTION, chromeText.xs)}
@@ -694,16 +725,17 @@ export function RecordMenu() {
                       }}
                       className={cn(ACTION, chromeText.xs)}
                     >
-                      <Download className="h-3.5 w-3.5" /> Download
+                      <DownloadIcon className="h-3.5 w-3.5" /> Download
                     </a>
                     <Tooltip label="Discard unsaved take">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => discardUnsavedTake(take.id)}
                         aria-label="Discard unsaved take"
                         className="grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2Icon className="h-3.5 w-3.5" />
                       </button>
                     </Tooltip>
                   </div>
@@ -771,16 +803,17 @@ export function RecordMenu() {
                         }}
                         className={cn(ACTION, chromeText.xs)}
                       >
-                        <Download className="h-3.5 w-3.5" /> Download
+                        <DownloadIcon className="h-3.5 w-3.5" /> Download
                       </a>
                       <Tooltip label="Delete take">
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => void removeSavedTake(t.id)}
                           aria-label="Delete take"
                           className="grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2Icon className="h-3.5 w-3.5" />
                         </button>
                       </Tooltip>
                     </div>
@@ -789,6 +822,7 @@ export function RecordMenu() {
               </ul>
               {hasMoreSavedTakes ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => void loadMoreRecordingTakes()}
                   className={cn(ACTION, 'w-full', chromeText.xs)}

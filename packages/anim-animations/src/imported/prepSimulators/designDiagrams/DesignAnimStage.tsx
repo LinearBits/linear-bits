@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { cn } from '@linear-anim/runtime';
 import { getDesignAnimation } from './animations/registry';
 import './animations/design-anim-stage.css';
@@ -260,6 +266,7 @@ export function DesignAnimStage({
       <div className="design-anim-controls nodrag nopan">
         <div className="design-anim-controls__playback">
           <button
+            tabIndex={0}
             type="button"
             className={cn('design-anim-controls__btn', playing ? 'is-playing' : 'is-stopped')}
             onClick={() => setPlaying((p) => !p)}
@@ -268,40 +275,43 @@ export function DesignAnimStage({
             aria-pressed={playing}
           >
             {playing ? (
-              <Pause className="design-anim-controls__icon" aria-hidden />
+              <PauseIcon className="design-anim-controls__icon" aria-hidden />
             ) : (
-              <Play className="design-anim-controls__icon" aria-hidden />
+              <PlayIcon className="design-anim-controls__icon" aria-hidden />
             )}
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             className="design-anim-controls__btn"
             onClick={handlePrevStep}
             title="Previous step"
             aria-label="Previous step"
           >
-            <ChevronLeft className="design-anim-controls__icon" aria-hidden />
+            <ChevronLeftIcon className="design-anim-controls__icon" aria-hidden />
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             className="design-anim-controls__btn"
             onClick={handleNextStep}
             title="Next step"
             aria-label="Next step"
           >
-            <ChevronRight className="design-anim-controls__icon" aria-hidden />
+            <ChevronRightIcon className="design-anim-controls__icon" aria-hidden />
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             className="design-anim-controls__btn"
             onClick={handleReplay}
             title="Restart animation"
             aria-label="Restart animation"
           >
-            <RotateCcw className="design-anim-controls__icon" aria-hidden />
+            <RotateCcwIcon className="design-anim-controls__icon" aria-hidden />
           </button>
         </div>
 
@@ -309,6 +319,7 @@ export function DesignAnimStage({
         <div className="design-anim-controls__stepper" role="group" aria-label="Animation steps">
           {STEPS.map((s) => (
             <button
+              tabIndex={0}
               key={s}
               type="button"
               className={cn(

@@ -10,7 +10,14 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { Archive, ArchiveRestore, Loader2, RefreshCw, Save, Trash2 } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 
 // `w-full` is part of the token: a select or input left at its intrinsic width
@@ -125,35 +132,48 @@ export function ActionBar({
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border-default pt-2.5">
       {onSave ? (
         <button
+          tabIndex={saving || dirty === false ? -1 : 0}
           type="button"
           className={primaryBtnCls}
           disabled={saving || dirty === false}
           onClick={onSave}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Save className="h-3.5 w-3.5" />
+            <SaveIcon className="h-3.5 w-3.5" />
           )}
           Save
         </button>
       ) : null}
       {onArchive ? (
-        <button type="button" className={btnCls} disabled={saving} onClick={onArchive}>
+        <button
+          tabIndex={saving ? -1 : 0}
+          type="button"
+          className={btnCls}
+          disabled={saving}
+          onClick={onArchive}
+        >
           {archived ? (
             <>
-              <ArchiveRestore className="h-3.5 w-3.5" /> Unarchive
+              <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Unarchive
             </>
           ) : (
             <>
-              <Archive className="h-3.5 w-3.5" /> Archive
+              <ArchiveIcon className="h-3.5 w-3.5" /> Archive
             </>
           )}
         </button>
       ) : null}
       {onDelete ? (
-        <button type="button" className={dangerCls} disabled={saving} onClick={onDelete}>
-          <Trash2 className="h-3.5 w-3.5" /> Delete
+        <button
+          tabIndex={saving ? -1 : 0}
+          type="button"
+          className={dangerCls}
+          disabled={saving}
+          onClick={onDelete}
+        >
+          <Trash2Icon className="h-3.5 w-3.5" /> Delete
         </button>
       ) : null}
       {dirty ? <UnsavedPill /> : null}
@@ -214,6 +234,7 @@ export function Pager({
   return (
     <div className={className}>
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={disabled || page === 0}
@@ -224,6 +245,7 @@ export function Pager({
       </button>
       {children}
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={disabled || (page + 1) * pageSize >= total}
@@ -246,7 +268,7 @@ export function LoadingLine({
 }) {
   return (
     <Tag role="status" className="flex items-center gap-2 text-xs text-ink3">
-      <Loader2 className="h-3.5 w-3.5 animate-spin" /> {children}
+      <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> {children}
     </Tag>
   );
 }
@@ -271,8 +293,8 @@ export function ErrorRetry({
         className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border-destructive bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-3 py-2 text-xs text-bad"
       >
         <span>{message}</span>
-        <button type="button" className={btnCls} onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
+        <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+          <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
         </button>
       </div>
     );
@@ -280,8 +302,8 @@ export function ErrorRetry({
   return (
     <div role="alert" className="space-y-2">
       <p className="text-xs text-bad">{message}</p>
-      <button type="button" className={btnCls} onClick={onRetry}>
-        <RefreshCw className="h-3.5 w-3.5" /> Retry
+      <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+        <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
       </button>
     </div>
   );

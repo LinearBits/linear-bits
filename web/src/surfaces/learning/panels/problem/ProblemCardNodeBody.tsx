@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
-  ChevronDown,
-  Code2,
-  Copy,
-  ExternalLink,
-  FileText,
-  ListChecks,
-  Play,
+  CheckIcon,
+  ChevronDownIcon,
+  Code2Icon,
+  CopyIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  ListChecksIcon,
+  PlayIcon,
 } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogLive';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
@@ -171,7 +171,7 @@ export function ProblemCardNodeBody({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+                <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
               </div>
               {currentItem?.difficulty && <Chip tone={diffTone}>{currentItem.difficulty}</Chip>}
             </div>
@@ -195,7 +195,7 @@ export function ProblemCardNodeBody({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+              <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
             </div>
           </div>
           {currentItem?.difficulty && <Chip tone={diffTone}>{currentItem.difficulty}</Chip>}
@@ -216,13 +216,14 @@ export function ProblemCardNodeBody({
         </div>
         {currentItem && (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => enterProblemInMode(currentItem.id, 'learn')}
             className="flex items-center gap-1 text-xs font-medium text-accent transition hover:underline"
             title="Open in Full Study Studio"
           >
             <span>Open Solver</span>
-            <ExternalLink size={12} />
+            <ExternalLinkIcon size={12} />
           </button>
         )}
       </div>
@@ -230,6 +231,7 @@ export function ProblemCardNodeBody({
       {/* Navigation Tabs */}
       <div className="nodrag flex border-b border-edge bg-panel2/20 px-3">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('statement')}
           className={cn(
@@ -239,10 +241,11 @@ export function ProblemCardNodeBody({
               : 'border-transparent text-ink3 hover:text-ink',
           )}
         >
-          <FileText size={13} />
+          <FileTextIcon size={13} />
           <span>Statement</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('code')}
           className={cn(
@@ -252,10 +255,11 @@ export function ProblemCardNodeBody({
               : 'border-transparent text-ink3 hover:text-ink',
           )}
         >
-          <Code2 size={13} />
+          <Code2Icon size={13} />
           <span>Starter Code</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('cases')}
           className={cn(
@@ -265,7 +269,7 @@ export function ProblemCardNodeBody({
               : 'border-transparent text-ink3 hover:text-ink',
           )}
         >
-          <ListChecks size={13} />
+          <ListChecksIcon size={13} />
           <span>Test Cases</span>
         </button>
       </div>
@@ -342,6 +346,7 @@ export function ProblemCardNodeBody({
               <div className="flex gap-1">
                 {(['typescript', 'python', 'javascript'] as const).map((lang) => (
                   <button
+                    tabIndex={0}
                     key={lang}
                     type="button"
                     onClick={() => setSelectedLang(lang)}
@@ -357,11 +362,12 @@ export function ProblemCardNodeBody({
                 ))}
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onCopyCode}
                 className="flex items-center gap-1.5 rounded-md border border-edge bg-panel2 px-2.5 py-1 text-xs font-medium text-ink2 transition hover:text-ink hover:border-accent"
               >
-                {copied ? <Check size={12} className="text-good" /> : <Copy size={12} />}
+                {copied ? <CheckIcon size={12} className="text-good" /> : <CopyIcon size={12} />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
@@ -392,13 +398,14 @@ export function ProblemCardNodeBody({
                 <span>Runner Verification</span>
               </span>
               <button
+                tabIndex={!currentItem ? -1 : 0}
                 type="button"
                 onClick={onRunInStudio}
                 disabled={!currentItem}
                 className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-indigo-500/20 transition hover:brightness-110 active:scale-95 disabled:opacity-50"
                 title="Run your solution against these cases in the studio"
               >
-                <Play size={12} fill="currentColor" />
+                <PlayIcon size={12} fill="currentColor" />
                 <span>Open in Studio</span>
               </button>
             </div>

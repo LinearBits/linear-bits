@@ -1,4 +1,10 @@
-import { ArrowLeft, CheckCircle2, ChevronRight, OctagonAlert, TriangleAlert } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  OctagonAlertIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { BoundCategory, BoundLimitsAnalysis } from '@/lib/problem/boundLimitsMeta';
 import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
@@ -147,10 +153,10 @@ export function ProblemBoundPopoverContent({
   const CategoryIcon = CATEGORY_ICONS[analysis.category];
   const BannerIcon =
     analysis.smartBanner?.tone === 'good'
-      ? CheckCircle2
+      ? CheckCircle2Icon
       : analysis.smartBanner?.tone === 'bad'
-        ? OctagonAlert
-        : TriangleAlert;
+        ? OctagonAlertIcon
+        : TriangleAlertIcon;
 
   const headerSub = compactHeaderSub(analysis);
   const bannerText = conciseBannerText(analysis);
@@ -214,6 +220,7 @@ export function ProblemBoundPopoverContent({
               const isActive = spec.lang === activeLang;
               return (
                 <button
+                  tabIndex={0}
                   key={spec.lang}
                   type="button"
                   className={cn(
@@ -231,7 +238,7 @@ export function ProblemBoundPopoverContent({
                       <LanguageSvgIcon lang={spec.lang} />
                       <span>{spec.label}</span>
                     </span>
-                    <ChevronRight className="problem-bound-quick-pill__chev" aria-hidden />
+                    <ChevronRightIcon className="problem-bound-quick-pill__chev" aria-hidden />
                   </span>
                   <span className="problem-bound-quick-pill__badge" data-fit={spec.fitStatus}>
                     {compactLangBadge(spec.fitBadge)}
@@ -260,6 +267,7 @@ export function ProblemBoundPopoverContent({
           >
             <div className="problem-bound-detail__bar">
               <button
+                tabIndex={0}
                 type="button"
                 className="problem-bound-back"
                 onClick={() => {
@@ -267,7 +275,7 @@ export function ProblemBoundPopoverContent({
                   onInteractPin?.();
                 }}
               >
-                <ArrowLeft className="problem-bound-back__icon" aria-hidden />
+                <ArrowLeftIcon className="problem-bound-back__icon" aria-hidden />
                 <span>Overview</span>
               </button>
 
@@ -278,6 +286,7 @@ export function ProblemBoundPopoverContent({
               >
                 {orderedLanguages.map((spec) => (
                   <button
+                    tabIndex={0}
                     key={spec.lang}
                     type="button"
                     role="tab"

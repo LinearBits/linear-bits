@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Image } from 'lucide-react';
+import { ImageIcon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import type { ProblemStudioMemory } from '../problemStudioMemory';
 import { buildAsideWidgets, languageKeyForSampleCode } from './builtins';
@@ -37,7 +37,7 @@ vi.mock('@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet'
       <pre data-testid="snippet">{code}</pre>
       {dock ? <div className="tal-snippet__run-dock">{dock}</div> : null}
       {onOpenRunPage ? (
-        <button type="button" onClick={onOpenRunPage}>
+        <button tabIndex={0} type="button" onClick={onOpenRunPage}>
           Open Run workspace
         </button>
       ) : null}
@@ -60,7 +60,7 @@ vi.mock('./ProblemMemoryWidgets', () => ({
           {
             id: 'memory-scene',
             title: 'Complement ledger',
-            icon: Image,
+            icon: ImageIcon,
             order: -40,
             description: 'Memory scene',
             body: <div data-testid="memory-scene" />,

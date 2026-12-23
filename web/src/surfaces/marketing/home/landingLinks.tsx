@@ -55,7 +55,7 @@ export function DocLink({
     );
   }
   return (
-    <button type="button" className="lp-doclink" onClick={onClick}>
+    <button tabIndex={0} type="button" className="lp-doclink" onClick={onClick}>
       {children}
     </button>
   );

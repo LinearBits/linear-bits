@@ -1,5 +1,11 @@
 import { useId, useState } from 'react';
-import { Brain, Calendar, CheckCircle2, ChevronDown, Flame } from 'lucide-react';
+import {
+  BrainIcon,
+  CalendarIcon,
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  FlameIcon,
+} from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import type { weekActivityDays } from '../dashboard/progressSignals';
@@ -55,7 +61,7 @@ export function AnalyticsOverview({
       <div className="analytics-overview__metrics">
         <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
           <div className="analytics-overview__label heading-meta">
-            <Flame aria-hidden size={15} />
+            <FlameIcon aria-hidden size={15} />
             <span>Day Streak</span>
           </div>
           <strong className="tabular-nums">
@@ -66,6 +72,7 @@ export function AnalyticsOverview({
           </span>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="analytics-page__stat-card bg-surface-100 tabular-nums"
           aria-expanded={expanded}
@@ -73,19 +80,19 @@ export function AnalyticsOverview({
           onClick={() => setExpanded((open) => !open)}
         >
           <span className="analytics-overview__label heading-meta">
-            <Calendar aria-hidden size={15} />
+            <CalendarIcon aria-hidden size={15} />
             <span>Week Activity</span>
           </span>
           <strong className="tabular-nums">
             {weekDone} / {weeklyGoal} <span>{plural(weeklyGoal, 'goal')}</span>
           </strong>
           <span className="analytics-overview__toggle">
-            {expanded ? 'Hide' : 'Show'} daily detail <ChevronDown aria-hidden size={14} />
+            {expanded ? 'Hide' : 'Show'} daily detail <ChevronDownIcon aria-hidden size={14} />
           </span>
         </button>
         <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
           <div className="analytics-overview__label heading-meta">
-            <CheckCircle2 aria-hidden size={15} />
+            <CheckCircle2Icon aria-hidden size={15} />
             <span>Problems Solved</span>
           </div>
           <strong className="tabular-nums">
@@ -95,7 +102,7 @@ export function AnalyticsOverview({
         </div>
         <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
           <div className="analytics-overview__label heading-meta">
-            <Brain aria-hidden size={15} />
+            <BrainIcon aria-hidden size={15} />
             <span>SRS Retention</span>
           </div>
           <strong className="tabular-nums">

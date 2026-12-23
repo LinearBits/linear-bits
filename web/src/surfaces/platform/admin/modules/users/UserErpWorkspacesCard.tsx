@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, MailOpen } from 'lucide-react';
+import { Building2Icon, MailOpenIcon } from 'lucide-react';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -101,7 +101,10 @@ export function UserErpWorkspacesCard({
               key={w.tenantId}
               className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink2"
             >
-              <Building2 aria-hidden="true" className="h-3 w-3 shrink-0 self-center text-ink3" />
+              <Building2Icon
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 self-center text-ink3"
+              />
               <GuardedLink
                 to={`/admin/erp?tab=tenants&q=${encodeURIComponent(w.tenantName)}`}
                 className={LINK_CLS}
@@ -131,7 +134,7 @@ export function UserErpWorkspacesCard({
               key={i.invitationId}
               className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink3"
             >
-              <MailOpen aria-hidden="true" className="h-3 w-3 shrink-0 self-center" />
+              <MailOpenIcon aria-hidden="true" className="h-3 w-3 shrink-0 self-center" />
               <span>
                 Invited to{' '}
                 <span className="font-medium text-ink2">

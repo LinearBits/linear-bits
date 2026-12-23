@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Columns2, FileText, Network } from 'lucide-react';
+import { Columns2Icon, FileTextIcon, NetworkIcon } from 'lucide-react';
 import { ProblemPanelBody } from '../problem/ProblemPanelBody';
 import { VizPanelBody } from '../visualize/VizPanelBody';
 import {
@@ -133,7 +133,7 @@ export function WorkbenchPanelBody({
     >
       <WorkbenchPiece role="problem" joints={joints.problem}>
         <aside className="workbench-card workbench-card--problem">
-          <WorkbenchCardHeader label="Problem" icon={<FileText />} />
+          <WorkbenchCardHeader label="Problem" icon={<FileTextIcon />} />
           <div className="workbench-card__body workbench-card__body--scroll">
             <ProblemPanelBody briefArt="illustration" />
           </div>
@@ -142,7 +142,7 @@ export function WorkbenchPanelBody({
       <div className="workbench-stage">
         <WorkbenchPiece role="stage" joints={joints.stage}>
           <section className="workbench-card workbench-card--stage" aria-label="Visualizer">
-            <WorkbenchCardHeader label="Visualizer" icon={<Network />} />
+            <WorkbenchCardHeader label="Visualizer" icon={<NetworkIcon />} />
             <div className="workbench-card__body workbench-section-body workbench-section-body--visualizer nowheel">
               <VizPanelBody
                 {...(showBigO !== undefined ? { showBigO } : {})}
@@ -159,7 +159,7 @@ export function WorkbenchPanelBody({
           <section className="workbench-card workbench-card--code" aria-label="Code Studio">
             <WorkbenchCardHeader
               label="Code Studio"
-              icon={<Columns2 />}
+              icon={<Columns2Icon />}
               toolbar={<CodeStudioToolbar />}
             />
             <div className="workbench-card__body workbench-section-body workbench-section-body--studio nowheel">

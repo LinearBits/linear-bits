@@ -1,15 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  Lock,
-  LockOpen,
-  LogOut,
-  Monitor,
-  Navigation,
-  Settings2,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+  LockOpenIcon,
+  LogOutIcon,
+  MonitorIcon,
+  NavigationIcon,
+  Settings2Icon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -216,6 +216,7 @@ export function SessionActions({
           }
         >
           <button
+            tabIndex={0}
             type="button"
             onClick={() => void copyInvite()}
             aria-label={
@@ -239,9 +240,9 @@ export function SessionActions({
             </span>
             <b className="tracking-[0.14em] text-ink">{collab.room}</b>
             {copyState === 'copied' ? (
-              <Check className="h-3 w-3 text-good" />
+              <CheckIcon className="h-3 w-3 text-good" />
             ) : (
-              <Copy
+              <CopyIcon
                 className={cn(
                   'h-3 w-3',
                   copyState === 'failed' ? 'text-bad' : 'text-muted-foreground',
@@ -256,24 +257,30 @@ export function SessionActions({
         <>
           <Tooltip label={locked ? 'Unlock board' : 'Lock board'}>
             <button
+              tabIndex={0}
               type="button"
               aria-label={locked ? 'Unlock board' : 'Lock board'}
               aria-pressed={locked}
               onClick={toggleLock}
               className={cn(BTN, locked && 'bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn')}
             >
-              {locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
+              {locked ? (
+                <LockIcon className="h-3.5 w-3.5" />
+              ) : (
+                <LockOpenIcon className="h-3.5 w-3.5" />
+              )}
             </button>
           </Tooltip>
           <Tooltip label={following ? 'Stop follow me' : 'Follow me'}>
             <button
+              tabIndex={0}
               type="button"
               aria-label={following ? 'Stop follow me' : 'Follow me'}
               aria-pressed={following}
               onClick={toggleFollow}
               className={cn(BTN, following && 'bg-muted text-primary')}
             >
-              <Navigation className="h-3.5 w-3.5" />
+              <NavigationIcon className="h-3.5 w-3.5" />
             </button>
           </Tooltip>
           {interview ? (
@@ -286,6 +293,7 @@ export function SessionActions({
                 }
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label={
                     studio.stageMode
@@ -296,13 +304,14 @@ export function SessionActions({
                   onClick={toggleStage}
                   className={cn(BTN, studio.stageMode && 'bg-muted text-primary')}
                 >
-                  <Monitor className="h-3.5 w-3.5" />
+                  <MonitorIcon className="h-3.5 w-3.5" />
                 </button>
               </Tooltip>
 
               <div className="relative">
                 <Tooltip label="Candidate permissions">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label="Candidate permissions"
                     aria-expanded={permsOpen}
@@ -310,7 +319,7 @@ export function SessionActions({
                     onClick={() => setPermsOpen((o) => !o)}
                     className={cn(BTN, permsOpen && 'bg-muted text-ink')}
                   >
-                    <Settings2 className="h-3.5 w-3.5" />
+                    <Settings2Icon className="h-3.5 w-3.5" />
                   </button>
                 </Tooltip>
                 <ConsolePopover
@@ -324,7 +333,7 @@ export function SessionActions({
                     <div className="interview-toggle flex items-center justify-between gap-2 py-0.5">
                       <span id={boardAccessId} className={cn('text-ink2', chromeText.sm)}>
                         <span className="inline-flex items-center gap-1.5">
-                          <Eye className="h-3 w-3 text-muted-foreground" /> Board
+                          <EyeIcon className="h-3 w-3 text-muted-foreground" /> Board
                         </span>
                       </span>
                       <span
@@ -334,6 +343,7 @@ export function SessionActions({
                       >
                         {GUEST_ACCESS_OPTIONS.map((option) => (
                           <button
+                            tabIndex={0}
                             key={option.id}
                             type="button"
                             role="radio"
@@ -358,9 +368,9 @@ export function SessionActions({
                     </p>
                     {(
                       [
-                        ['guestCanEditCode', 'Edit code', Eye],
-                        ['hideHints', 'Hide hints', EyeOff],
-                        ['hideSolutions', 'Hide solutions', EyeOff],
+                        ['guestCanEditCode', 'Edit code', EyeIcon],
+                        ['hideHints', 'Hide hints', EyeOffIcon],
+                        ['hideSolutions', 'Hide solutions', EyeOffIcon],
                       ] as const
                     ).map(([key, label, Icon]) => {
                       const on = perms[key];
@@ -387,6 +397,7 @@ export function SessionActions({
                 </span>
               ) : null}
               <button
+                tabIndex={ending ? -1 : 0}
                 type="button"
                 aria-label="End interview"
                 aria-haspopup={confirmEnd ? 'dialog' : undefined}
@@ -398,7 +409,7 @@ export function SessionActions({
                   chromeText.xs,
                 )}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOutIcon className="h-3.5 w-3.5" />
                 {!compact && <span>{ending ? 'Ending…' : 'End'}</span>}
               </button>
               {confirmEnd ? <EndInterviewDialog /> : null}
@@ -412,7 +423,7 @@ export function SessionActions({
             chromeText.xs,
           )}
         >
-          <Navigation className="h-3 w-3" />
+          <NavigationIcon className="h-3 w-3" />
           Following
         </span>
       ) : locked ? (
@@ -422,7 +433,7 @@ export function SessionActions({
             chromeText.xs,
           )}
         >
-          <Lock className="h-3 w-3" />
+          <LockIcon className="h-3 w-3" />
           Board locked
         </span>
       ) : null}

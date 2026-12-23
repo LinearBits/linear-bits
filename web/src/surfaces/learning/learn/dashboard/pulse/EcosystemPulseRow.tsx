@@ -1,15 +1,15 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  BadgeCheck,
-  CalendarCheck,
-  CalendarClock,
-  Check,
-  Copy,
-  LayoutGrid,
-  Plus,
-  Radio,
-  Sparkles,
+  ArrowRightIcon,
+  BadgeCheckIcon,
+  CalendarCheckIcon,
+  CalendarClockIcon,
+  CheckIcon,
+  CopyIcon,
+  LayoutGridIcon,
+  PlusIcon,
+  RadioIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { countLabel } from '@/lib/utils/plural';
@@ -127,13 +127,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-accent">
-                  <LayoutGrid className="h-4 w-4" />
+                  <LayoutGridIcon className="h-4 w-4" />
                 </span>
                 <span>Collaboration</span>
               </span>
               {liveRoomCount > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-0.5 text-2xs font-semibold text-good">
-                  <Radio className="h-2.5 w-2.5 animate-pulse" />
+                  <RadioIcon className="h-2.5 w-2.5 animate-pulse" />
                   <span>{liveRoomCount} live now</span>
                 </span>
               ) : (
@@ -170,6 +170,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
                   className="h-7 w-full rounded-md border border-edge bg-bg px-2 text-xs text-ink placeholder:text-ink3 focus:border-accent focus:outline-none"
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={handleCreateBoard}
                   className="h-7 shrink-0 rounded-md bg-accent px-2.5 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
@@ -188,13 +189,14 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
           <div className="mt-4 flex items-center justify-between border-t border-edge/40 pt-3">
             {!boardPromptOpen && onCreateStudyBoard && (
               <button
+                tabIndex={0}
                 ref={newBoardRef}
                 type="button"
                 onClick={() => (boardLocked ? boardPlan.prompt() : setBoardPromptOpen(true))}
                 className="inline-flex items-center gap-1 text-xs font-medium text-accent transition-colors hover:text-accent/80"
               >
                 <ProLockGlyph locked={boardLocked}>
-                  <Plus className="h-3.5 w-3.5" />
+                  <PlusIcon className="h-3.5 w-3.5" />
                 </ProLockGlyph>
                 <span>
                   New Board
@@ -203,12 +205,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
               </button>
             )}
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectTab('collaboration')}
               className="inline-flex items-center gap-1 text-xs font-medium text-ink3 transition-colors hover:text-ink ml-auto"
             >
               <span>View all</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRightIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -219,13 +222,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-good/10 text-good">
-                  <CalendarClock className="h-4 w-4" />
+                  <CalendarClockIcon className="h-4 w-4" />
                 </span>
                 <span>Scheduling</span>
               </span>
               {upcomingBookingCount > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold text-accent">
-                  <CalendarCheck className="h-2.5 w-2.5" />
+                  <CalendarCheckIcon className="h-2.5 w-2.5" />
                   <span>{upcomingBookingCount} booked</span>
                 </span>
               ) : (
@@ -243,6 +246,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
 
           <div className="mt-4 flex items-center justify-between border-t border-edge/40 pt-3">
             <button
+              tabIndex={bookingToken === undefined ? -1 : 0}
               type="button"
               onClick={handleCopyBookingLink}
               disabled={bookingToken === undefined}
@@ -255,13 +259,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-good" />
+                  <CheckIcon className="h-3.5 w-3.5 text-good" />
                   <span className="text-good font-semibold">Link Copied!</span>
                 </>
               ) : bookingToken === null ? (
                 <>
                   <ProLockGlyph locked={bookingLocked}>
-                    <Plus className="h-3.5 w-3.5 text-ink3" />
+                    <PlusIcon className="h-3.5 w-3.5 text-ink3" />
                   </ProLockGlyph>
                   <span>
                     Set Up Booking Link
@@ -271,7 +275,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
               ) : (
                 <>
                   <ProLockGlyph locked={bookingLocked}>
-                    <Copy className="h-3.5 w-3.5 text-ink3" />
+                    <CopyIcon className="h-3.5 w-3.5 text-ink3" />
                   </ProLockGlyph>
                   <span>
                     Copy Booking Link
@@ -281,12 +285,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
               )}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectTab('scheduling')}
               className="inline-flex items-center gap-1 text-xs font-medium text-ink3 transition-colors hover:text-ink"
             >
               <span>Manage</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRightIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -297,13 +302,13 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <span className="flex h-7 w-7 items-center justify-center rounded-md border border-edge bg-panel2 text-warn">
-                  <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                  <BadgeCheckIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span>Certifications</span>
               </span>
               {eligibleCertCount > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <SparklesIcon className="h-3 w-3" aria-hidden="true" />
                   <span>{eligibleCertCount} ready to claim</span>
                 </span>
               ) : claimedCertCount > 0 ? (
@@ -325,20 +330,22 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
 
           <div className="mt-4 flex items-center justify-between border-t border-edge/40 pt-3">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectTab('certifications')}
               className="inline-flex items-center gap-1 text-xs font-medium text-accent transition-colors hover:text-accent/80"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <SparklesIcon className="h-3.5 w-3.5" />
               <span>{eligibleCertCount > 0 ? 'Claim Award' : 'View Tracks'}</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectTab('certifications')}
               className="inline-flex items-center gap-1 text-xs font-medium text-ink3 transition-colors hover:text-ink"
             >
               <span>Explore</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRightIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

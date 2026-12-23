@@ -17,15 +17,15 @@ import {
   type SetStateAction,
 } from 'react';
 import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Clock3,
-  Copy,
-  Download,
-  Spline,
-  X,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  Clock3Icon,
+  CopyIcon,
+  DownloadIcon,
+  SplineIcon,
+  XIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import type { IdeaNote, IdeaSection, IdeaStatus } from './ideaBoardDocument';
@@ -427,6 +427,7 @@ function OutlinePanel({
         <div className="idea-chrome-tabs" role="tablist" aria-label="Outline view">
           {(['outline', 'markdown'] as const).map((value) => (
             <button
+              tabIndex={0}
               key={value}
               type="button"
               role="tab"
@@ -446,6 +447,7 @@ function OutlinePanel({
           <div className="idea-chrome-chips" role="group" aria-label="Filter cards">
             {FILTERS.map((option) => (
               <button
+                tabIndex={0}
                 key={option.value}
                 type="button"
                 className="idea-chrome-chip"
@@ -460,16 +462,22 @@ function OutlinePanel({
           </div>
         ) : (
           <div className="idea-chrome-outline__md-actions">
-            <button type="button" className="idea-chrome-chip" onClick={() => void copyMarkdown()}>
-              {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+            <button
+              tabIndex={0}
+              type="button"
+              className="idea-chrome-chip"
+              onClick={() => void copyMarkdown()}
+            >
+              {copied ? <CheckIcon size={13} aria-hidden /> : <CopyIcon size={13} aria-hidden />}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="idea-chrome-chip"
               onClick={() => downloadBoardMarkdown(title || 'board', markdown)}
             >
-              <Download size={13} aria-hidden />
+              <DownloadIcon size={13} aria-hidden />
               Download
             </button>
           </div>
@@ -480,21 +488,27 @@ function OutlinePanel({
           {totalMinutes ? ` · ${totalMinutes} min` : ''}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label={minimised ? 'Expand outline' : 'Minimize outline'}
           aria-expanded={!minimised}
           onClick={() => setMinimised((value) => !value)}
         >
-          {minimised ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
+          {minimised ? (
+            <ChevronUpIcon size={15} aria-hidden />
+          ) : (
+            <ChevronDownIcon size={15} aria-hidden />
+          )}
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-icon-btn"
           aria-label="Close outline"
           onClick={onClose}
         >
-          <X size={15} aria-hidden />
+          <XIcon size={15} aria-hidden />
         </button>
       </div>
       {minimised ? null : tab === 'outline' ? (
@@ -512,6 +526,7 @@ function OutlinePanel({
               return (
                 <div key={group.id} className="idea-chrome-outline__group">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="idea-chrome-outline__group-head"
                     aria-expanded={!isFolded}
@@ -520,9 +535,9 @@ function OutlinePanel({
                     onClick={() => toggleGroup(group.id)}
                   >
                     {isFolded ? (
-                      <ChevronRight size={13} aria-hidden />
+                      <ChevronRightIcon size={13} aria-hidden />
                     ) : (
-                      <ChevronDown size={13} aria-hidden />
+                      <ChevronDownIcon size={13} aria-hidden />
                     )}
                     <span className="idea-chrome-outline__swatch" aria-hidden />
                     <strong>{group.title}</strong>
@@ -543,6 +558,7 @@ function OutlinePanel({
                         return (
                           <li key={note.id}>
                             <button
+                              tabIndex={0}
                               type="button"
                               className="idea-chrome-outline__row"
                               data-outline-row={note.id}
@@ -575,7 +591,7 @@ function OutlinePanel({
                               ) : null}
                               {minutesValue ? (
                                 <span className="idea-chrome-outline__meta">
-                                  <Clock3 size={11} aria-hidden />
+                                  <Clock3Icon size={11} aria-hidden />
                                   {minutesValue} min
                                 </span>
                               ) : null}
@@ -584,7 +600,7 @@ function OutlinePanel({
                                   className="idea-chrome-outline__meta"
                                   title={`${links?.in ?? 0} in · ${links?.out ?? 0} out`}
                                 >
-                                  <Spline size={11} aria-hidden />
+                                  <SplineIcon size={11} aria-hidden />
                                   {linkTotal}
                                   <span className="sr-only">
                                     {linkTotal === 1 ? ' link' : ' links'}

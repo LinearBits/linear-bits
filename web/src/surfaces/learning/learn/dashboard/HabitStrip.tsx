@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Flame, Play } from 'lucide-react';
+import { BellRingIcon, FlameIcon, PlayIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import {
   refreshLearningStreak,
@@ -111,7 +111,7 @@ export function HabitStrip() {
   return (
     <ul className="learn-card__habit" aria-label="Your habit">
       <li data-testid="habit-streak">
-        <Flame aria-hidden />
+        <FlameIcon aria-hidden />
         {streak > 0
           ? `${streak}-day streak${freezeSummary && freezeSummary.dates.length > 0 ? ' (freeze-protected)' : ''}`
           : summary
@@ -123,6 +123,7 @@ export function HabitStrip() {
       {freezeSummary ? (
         <li data-testid="habit-freeze">
           <button
+            tabIndex={0}
             type="button"
             className="learn-card__habit-toggle"
             disabled={freezing || freezeSummary.tokensAvailable <= 0}
@@ -158,7 +159,7 @@ export function HabitStrip() {
       ) : null}
       {runs ? (
         <li data-testid="habit-runs">
-          <Play aria-hidden />
+          <PlayIcon aria-hidden />
           {runs}
         </li>
       ) : null}
@@ -166,6 +167,7 @@ export function HabitStrip() {
         <li>
           {readUnavailable ? (
             <button
+              tabIndex={0}
               type="button"
               className="learn-card__habit-toggle"
               onClick={() => {
@@ -173,18 +175,19 @@ export function HabitStrip() {
                 setReadAttempt((attempt) => attempt + 1);
               }}
             >
-              <BellRing aria-hidden />
+              <BellRingIcon aria-hidden />
               Reminders unavailable — retry
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="learn-card__habit-toggle"
               aria-pressed={current?.optedIn === true}
               disabled={saving || current === null}
               onClick={() => void toggleReminders()}
             >
-              <BellRing aria-hidden />
+              <BellRingIcon aria-hidden />
               {current?.optedIn ? 'Reminders on' : 'Remind me'}
             </button>
           )}

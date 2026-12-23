@@ -1,16 +1,16 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity,
-  AlertTriangle,
-  Download,
-  Loader2,
-  MoreHorizontal,
-  Search,
-  ShieldCheck,
-  UserCog,
-  UserPlus,
-  Users,
+  ActivityIcon,
+  AlertTriangleIcon,
+  DownloadIcon,
+  Loader2Icon,
+  MoreHorizontalIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  UserCogIcon,
+  UserPlusIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
@@ -61,6 +61,7 @@ function ExportTeamCsvButton({ admins }: { admins: readonly AdminAccessRow[] }) 
   };
   return (
     <button
+      tabIndex={0}
       type="button"
       className={btnCls}
       disabled={exporting || admins.length === 0}
@@ -68,7 +69,7 @@ function ExportTeamCsvButton({ admins }: { admins: readonly AdminAccessRow[] }) 
       aria-label="Export team CSV"
       title="Export the console team as CSV"
     >
-      <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+      <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
     </button>
   );
 }
@@ -91,7 +92,7 @@ export function AccessTeamTable({
   if (admins.length === 0) {
     return (
       <div className={cn(consoleChrome.empty, 'm-3 min-h-64')}>
-        <Users className="h-5 w-5 text-ink3" aria-hidden="true" />
+        <UsersIcon className="h-5 w-5 text-ink3" aria-hidden="true" />
         <p>No accounts hold a console role.</p>
       </div>
     );
@@ -148,6 +149,7 @@ export function AccessTeamTable({
               >
                 <td className="max-w-[20rem] px-3 py-1.5">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onSelect(row.id)}
                     aria-current={active ? 'true' : undefined}
@@ -190,9 +192,9 @@ export function AccessTeamTable({
                     )}
                   >
                     {offDomain ? (
-                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                      <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
                     ) : (
-                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      <ShieldCheckIcon className="h-3 w-3" aria-hidden="true" />
                     )}
                     {offDomain ? 'Outside policy' : 'Allowed'}
                   </span>
@@ -246,6 +248,7 @@ function TeamRowMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="inline-grid size-8 place-items-center rounded-lg border border-transparent text-ink3 outline-none transition hover:border-edge hover:bg-panel2 hover:text-ink focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
@@ -254,7 +257,7 @@ function TeamRowMenu({
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
       >
-        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        <MoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -264,8 +267,14 @@ function TeamRowMenu({
         label={`Actions for ${accessIdentity(row)}`}
         className="w-52"
       >
-        <button type="button" role="menuitem" className={itemClass} onClick={() => select(onEdit)}>
-          <UserCog className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Edit permissions
+        <button
+          tabIndex={0}
+          type="button"
+          role="menuitem"
+          className={itemClass}
+          onClick={() => select(onEdit)}
+        >
+          <UserCogIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Edit permissions
         </button>
         {row.email ? (
           <Link
@@ -274,7 +283,7 @@ function TeamRowMenu({
             className={itemClass}
             onClick={() => onOpenChange(false)}
           >
-            <Activity className="h-3.5 w-3.5 text-ink3" aria-hidden="true" /> Activity
+            <ActivityIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" /> Activity
           </Link>
         ) : null}
       </Popover>
@@ -311,6 +320,7 @@ export function AddTeammatePopover({
   return (
     <>
       <button
+        tabIndex={model.saving ? -1 : 0}
         ref={triggerRef}
         type="button"
         className={primaryBtnCls}
@@ -319,7 +329,7 @@ export function AddTeammatePopover({
         aria-expanded={open}
         onClick={onRequestOpen}
       >
-        <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Add teammate
+        <UserPlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Add teammate
       </button>
       <Popover
         open={open}
@@ -339,7 +349,7 @@ export function AddTeammatePopover({
           Search accounts
         </label>
         <span className="relative mt-1 block">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden="true"
           />
@@ -355,7 +365,7 @@ export function AddTeammatePopover({
         </span>
         {model.searching ? (
           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink3" role="status">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Searching…
+            <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" /> Searching…
           </p>
         ) : null}
         {model.searchError ? (
@@ -392,6 +402,7 @@ export function AddTeammatePopover({
                 </span>
               </span>
               <button
+                tabIndex={!candidate.eligible || pending === candidate.id ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={!candidate.eligible || pending === candidate.id}
@@ -399,9 +410,9 @@ export function AddTeammatePopover({
                 onClick={() => setConfirmTarget(candidate)}
               >
                 {pending === candidate.id ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
                 ) : (
-                  <UserPlus className="h-3 w-3" aria-hidden="true" />
+                  <UserPlusIcon className="h-3 w-3" aria-hidden="true" />
                 )}{' '}
                 Add as admin
               </button>

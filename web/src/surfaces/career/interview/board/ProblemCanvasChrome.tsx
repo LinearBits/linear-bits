@@ -6,21 +6,21 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft,
-  Check,
-  CloudOff,
-  Copy,
-  HardDrive,
-  Loader2,
-  LogIn,
-  LogOut,
-  NotebookTabs,
-  Radio,
-  RotateCcw,
-  Undo2,
-  UserPlus,
-  UsersRound,
-  XOctagon,
+  ArrowLeftIcon,
+  CheckIcon,
+  CloudOffIcon,
+  CopyIcon,
+  HardDriveIcon,
+  Loader2Icon,
+  LogInIcon,
+  LogOutIcon,
+  NotebookTabsIcon,
+  RadioIcon,
+  RotateCcwIcon,
+  Undo2Icon,
+  UserPlusIcon,
+  UsersRoundIcon,
+  XOctagonIcon,
 } from 'lucide-react';
 import { useCatalogItem } from '@/content/catalogStore';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -58,12 +58,12 @@ function studyCanvasTitle(problemTitle: string): string {
 function SaveStatus({ sync }: { sync: ProblemCanvasSync }) {
   const Icon =
     sync.status === 'saving' || sync.status === 'loading'
-      ? Loader2
+      ? Loader2Icon
       : sync.status === 'saved'
-        ? Check
+        ? CheckIcon
         : sync.status === 'device'
-          ? HardDrive
-          : CloudOff;
+          ? HardDriveIcon
+          : CloudOffIcon;
   return (
     <span className="problem-canvas-bar__save" role="status" data-status={sync.status}>
       <Icon
@@ -76,12 +76,13 @@ function SaveStatus({ sync }: { sync: ProblemCanvasSync }) {
       <span>{SAVE_LABEL[sync.status]}</span>
       {sync.signIn ? (
         <button
+          tabIndex={0}
           type="button"
           className="problem-canvas-bar__link"
           aria-label="Sign in for free sync"
           onClick={sync.signIn}
         >
-          <LogIn size={14} aria-hidden />
+          <LogInIcon size={14} aria-hidden />
           <span>Sign in for free sync</span>
         </button>
       ) : null}
@@ -146,6 +147,7 @@ function ConfirmButton({
   return (
     <div ref={wrap} className="problem-canvas-bar__reset">
       <button
+        tabIndex={disabled ? -1 : 0}
         ref={trigger}
         type="button"
         className="problem-canvas-bar__btn"
@@ -170,6 +172,7 @@ function ConfirmButton({
           </p>
           <div>
             <button
+              tabIndex={0}
               type="button"
               className="problem-canvas-bar__btn problem-canvas-bar__btn--danger"
               onClick={() => {
@@ -180,6 +183,7 @@ function ConfirmButton({
               {confirm}
             </button>
             <button
+              tabIndex={0}
               ref={keep}
               type="button"
               className="problem-canvas-bar__btn"
@@ -208,12 +212,12 @@ function ResetButton({ onReset, disabled }: { onReset: () => void; disabled: boo
       detail="Every card, note and drawing on it is replaced by the starting layout. You can take it back for a few seconds."
       confirm={
         <>
-          <RotateCcw size={14} aria-hidden /> Reset canvas
+          <RotateCcwIcon size={14} aria-hidden /> Reset canvas
         </>
       }
       onConfirm={onReset}
     >
-      <RotateCcw size={15} aria-hidden /> <span>Reset</span>
+      <RotateCcwIcon size={15} aria-hidden /> <span>Reset</span>
     </ConfirmButton>
   );
 }
@@ -282,6 +286,7 @@ function LiveControls({ title }: { title: string }) {
     return (
       <>
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           className="problem-canvas-bar__btn problem-canvas-bar__btn--primary"
           onClick={() => void goLive()}
@@ -290,9 +295,9 @@ function LiveControls({ title }: { title: string }) {
           title="Study together"
         >
           {busy ? (
-            <Loader2 size={15} className="animate-spin" aria-hidden />
+            <Loader2Icon size={15} className="animate-spin" aria-hidden />
           ) : (
-            <UserPlus size={15} aria-hidden />
+            <UserPlusIcon size={15} aria-hidden />
           )}
           <span>Study together</span>
         </button>
@@ -307,11 +312,11 @@ function LiveControls({ title }: { title: string }) {
   return (
     <>
       <span className="problem-canvas-bar__live" role="status">
-        <Radio size={13} aria-hidden />
+        <RadioIcon size={13} aria-hidden />
         <span>{synced ? (status === 'connected' ? 'Live' : 'Reconnecting') : 'Connecting'}</span>
       </span>
       <span className="problem-canvas-bar__people">
-        <UsersRound size={14} aria-hidden /> <span aria-hidden>{people}</span>
+        <UsersRoundIcon size={14} aria-hidden /> <span aria-hidden>{people}</span>
         <span className="sr-only">
           {people} {people === 1 ? 'person' : 'people'} studying
         </span>
@@ -324,6 +329,7 @@ function LiveControls({ title }: { title: string }) {
       {collab.isHost ? (
         <>
           <button
+            tabIndex={!inviteUrl ? -1 : 0}
             type="button"
             className="problem-canvas-bar__btn problem-canvas-bar__btn--primary"
             disabled={!inviteUrl}
@@ -339,7 +345,7 @@ function LiveControls({ title }: { title: string }) {
               })
             }
           >
-            {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+            {copied ? <CheckIcon size={15} aria-hidden /> : <CopyIcon size={15} aria-hidden />}
             <span>{copied ? 'Copied' : 'Copy invite'}</span>
           </button>
           <ConfirmButton
@@ -351,7 +357,7 @@ function LiveControls({ title }: { title: string }) {
             detail="Every participant leaves the study room. Your canvas keeps what the group added."
             confirm={
               <>
-                <XOctagon size={14} aria-hidden /> End for everyone
+                <XOctagonIcon size={14} aria-hidden /> End for everyone
               </>
             }
             onConfirm={() => {
@@ -364,7 +370,7 @@ function LiveControls({ title }: { title: string }) {
                 .finally(() => setBusy(false));
             }}
           >
-            <XOctagon size={15} aria-hidden /> <span>End session</span>
+            <XOctagonIcon size={15} aria-hidden /> <span>End session</span>
           </ConfirmButton>
           {error ? (
             <span role="alert" className="problem-canvas-bar__error">
@@ -374,13 +380,14 @@ function LiveControls({ title }: { title: string }) {
         </>
       ) : (
         <button
+          tabIndex={0}
           type="button"
           className="problem-canvas-bar__btn"
           onClick={() => collab.leaveSession()}
           aria-label="Leave session"
           title="Leave session"
         >
-          <LogOut size={15} aria-hidden /> <span>Leave</span>
+          <LogOutIcon size={15} aria-hidden /> <span>Leave</span>
         </button>
       )}
     </>
@@ -424,10 +431,10 @@ export function ProblemCanvasChrome({
           href={problemStudioUrl(itemId)}
           aria-label={`Back to ${title}`}
         >
-          <ArrowLeft size={17} aria-hidden />
+          <ArrowLeftIcon size={17} aria-hidden />
         </a>
         <span className="problem-canvas-bar__mark" aria-hidden>
-          <NotebookTabs size={18} />
+          <NotebookTabsIcon size={18} />
         </span>
         <div className="problem-canvas-bar__identity">
           <span className="problem-canvas-bar__eyebrow">Study canvas</span>
@@ -452,7 +459,7 @@ export function ProblemCanvasChrome({
         ) : null}
         {joining ? (
           <span className="problem-canvas-bar__live" role="status">
-            <Loader2 size={13} className="animate-spin" aria-hidden />
+            <Loader2Icon size={13} className="animate-spin" aria-hidden />
             <span>Joining the study room…</span>
           </span>
         ) : (
@@ -460,13 +467,14 @@ export function ProblemCanvasChrome({
         )}
         {onUndoReset ? (
           <button
+            tabIndex={0}
             type="button"
             className="problem-canvas-bar__btn problem-canvas-bar__btn--undo"
             onClick={onUndoReset}
             aria-label="Undo reset"
             title="Undo reset"
           >
-            <Undo2 size={15} aria-hidden /> <span>Undo reset</span>
+            <Undo2Icon size={15} aria-hidden /> <span>Undo reset</span>
           </button>
         ) : (
           <ResetButton onReset={onReset} disabled={collab.isCollaborating || joining} />

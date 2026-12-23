@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Activity,
-  Bot,
-  KeyRound,
-  Loader2,
-  Plus,
-  Server,
-  ShieldCheck,
-  Terminal,
+  ActivityIcon,
+  BotIcon,
+  KeyRoundIcon,
+  Loader2Icon,
+  PlusIcon,
+  ServerIcon,
+  ShieldCheckIcon,
+  TerminalIcon,
 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import {
@@ -130,7 +130,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   if (loading && !overview) {
     return (
       <section className="pf-card flex items-center gap-2 text-sm text-ink2" aria-label="MCP Hub">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Loader2Icon className="size-4 animate-spin" aria-hidden />
         Loading MCP Hub…
       </section>
     );
@@ -156,7 +156,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-75 text-ink">
-            <Bot className="size-5" aria-hidden />
+            <BotIcon className="size-5" aria-hidden />
           </span>
           <div>
             <h3 className="pf-card__title heading-subSection">LinearBits MCP Hub</h3>
@@ -174,20 +174,21 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
         >
           {(
             [
-              { id: 'connect', label: 'Connect & Tokens', icon: KeyRound },
+              { id: 'connect', label: 'Connect & Tokens', icon: KeyRoundIcon },
               {
                 id: 'servers',
                 label: `External Servers (${overview.externalServers.length})`,
-                icon: Server,
+                icon: ServerIcon,
               },
-              { id: 'playground', label: 'Playground', icon: Terminal },
-              { id: 'audit', label: 'Audit Log', icon: Activity },
+              { id: 'playground', label: 'Playground', icon: TerminalIcon },
+              { id: 'audit', label: 'Audit Log', icon: ActivityIcon },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
               <button
+                tabIndex={0}
                 key={item.id}
                 type="button"
                 role="tab"
@@ -246,7 +247,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                         <span>{app.clientName}</span>
                         {app.clientKind === 'cimd' ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-brand-200/40 px-2 py-0.5 text-[10px] text-good">
-                            <ShieldCheck className="size-3" aria-hidden />
+                            <ShieldCheckIcon className="size-3" aria-hidden />
                             CIMD
                           </span>
                         ) : null}
@@ -315,7 +316,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     <option value={0}>No expiry</option>
                   </select>
                   <Button type="submit" variant="primary" loading={patSaving}>
-                    <Plus className="size-3.5" aria-hidden />
+                    <PlusIcon className="size-3.5" aria-hidden />
                     Create token
                   </Button>
                 </div>

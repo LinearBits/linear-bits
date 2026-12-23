@@ -15,7 +15,13 @@
  * A switch is one undo step. A card still wearing its old type's default
  * title takes the new type's (a "KPI" turned North star reads "North star").
  */
-import { ClipboardCheck, Compass, Gauge, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import {
+  ClipboardCheckIcon,
+  CompassIcon,
+  GaugeIcon,
+  SlidersHorizontalIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { IdeaKind, IdeaNote, IdeaNoteMetaPatch } from './ideaBoardDocument';
 import { candidatePolicy } from './ideaBoardViewer';
@@ -275,18 +281,18 @@ const TOOLS_FAMILY: NodeFamily = {
 const TIER_INFO: Record<MetricTier, { icon: LucideIcon; hint: string; titles: readonly string[] }> =
   {
     input: {
-      icon: SlidersHorizontal,
+      icon: SlidersHorizontalIcon,
       hint: 'A lever the team moves directly',
       titles: ['Input metric'],
     },
-    kpi: { icon: Gauge, hint: 'A key result fed by input metrics', titles: ['KPI'] },
+    kpi: { icon: GaugeIcon, hint: 'A key result fed by input metrics', titles: ['KPI'] },
     'north-star': {
-      icon: Compass,
+      icon: CompassIcon,
       hint: 'The one number everything ladders to',
       titles: ['North star'],
     },
     criterion: {
-      icon: ClipboardCheck,
+      icon: ClipboardCheckIcon,
       hint: 'One scored rubric criterion',
       titles: ['Criterion', 'Scorecard criterion'],
     },

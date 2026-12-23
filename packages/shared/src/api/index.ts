@@ -1,15 +1,268 @@
-export * from './types';
-export * from './learningContracts';
-export * from './config';
-export * from './appLinks';
-export * from './productApps';
-export * from './request';
-export * from './sessionSignal';
-export * from './client';
-export * from './contentApi';
-export * from './coachingApi';
-export * from './credentialsApi';
-export * from './walletAuthApi';
-export * from './usersApi';
-export * from './companyApi';
-export * from './billingApi';
+export type {
+  ApiContentCheckpoint,
+  ApiContentChoice,
+  ApiContentCourse,
+  ApiContentItem,
+  ApiContentItemRevision,
+  ApiContentPatternQuest,
+  ApiContentProblem,
+  ApiContentQuestion,
+  ApiContentSolution,
+  ApiContentSolutionMeta,
+  ApiContentTopic,
+  ApiContentUnlockHint,
+  ApiProblemAnimation,
+  ContentWireArrays,
+  ContentWriteResult,
+  OptionalOnRead,
+  PlanId,
+  Profile,
+  ProfileId,
+  Without,
+} from './types';
+export {
+  LEARNING_AI_POLICY_VERSION,
+  LEARNING_CONTRACT_VERSION,
+  STATISTICAL_PERSONALIZATION_POLICY,
+} from './learningContracts';
+export type {
+  Assignment,
+  CoachingNote,
+  CoachingScope,
+  ContentValidationCode,
+  ContentValidationIssue,
+  ContentValidationResult,
+  CurriculumRole,
+  EducatorLearner,
+  EducatorLearnerDetail,
+  EligibleEducator,
+  LearnerSharingGrant,
+  LearnerSnapshot,
+  LearningAICitation,
+  LearningAIConfirmedTool,
+  LearningAIHistoryEntry,
+  LearningAIHistoryResponse,
+  LearningAIMode,
+  LearningAIPendingToolConfirmation,
+  LearningAIRequest,
+  LearningAIResponse,
+  LearningAIToolStep,
+  LearningContractVersion,
+  LearningEvaluationMetric,
+  LearningEvent,
+  LearningEventSource,
+  LearningEvidence,
+  LearningRecommendation,
+  LearningWireParity,
+  RecommendationFeedback,
+  RecommendationReasonCode,
+  SessionCandidate,
+  SessionDraft,
+  SessionDraftItem,
+  SessionItemProgress,
+  SessionReasonCode,
+  SessionRequest,
+  SessionSignals,
+  SessionWarning,
+  SimilarItem,
+  SkillMastery,
+  SkillMasteryResponse,
+  StatisticalPersonalizationPolicy,
+  TopicInsight,
+} from './learningContracts';
+export {
+  LEARN_PAD_PUBLIC_ORIGIN,
+  RETIRED_APP_HOSTS,
+  UNUSABLE_PUBLIC_API_HOSTS,
+  adminAppUrl,
+  animationsAppUrl,
+  apiServerHttpBase,
+  companyAppUrl,
+  gamesAppUrl,
+  hasConfiguredApiServer,
+  hostsLearnPadOnThisOrigin,
+  knownAppOrigins,
+  linearJobAppUrl,
+  memoryAppUrl,
+  publicAppUrl,
+} from './config';
+export {
+  absoluteVerifyUrl,
+  appendFromParam,
+  padStudioProblemUrl,
+  readSafeReturnUrl,
+  verifyPathForSlug,
+} from './appLinks';
+export { PRODUCT_APPS, otherProductApps, productApp, productAppHomeUrl } from './productApps';
+export type { ProductApp, ProductAppId } from './productApps';
+export {
+  EMPTY_RESPONSE_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+  REQUEST_TIMEOUT_MS,
+  SERVER_ERROR_MESSAGE,
+  apiUrl,
+  hasRequiredKeys,
+  isServerFailureStatus,
+  parseJsonText,
+  readJson,
+  requestAbortScope,
+  requestSignal,
+  timeoutSignal,
+} from './request';
+export {
+  publishSessionUnauthorized,
+  resetSessionSignalForTests,
+  subscribeSessionUnauthorized,
+} from './sessionSignal';
+export {
+  isArcadeConfigured,
+  platformAuthRequest,
+  platformFetch,
+  platformFetchStatus,
+  requireDocument,
+  requireWriteDocument,
+  resetPlatformConfiguredCache,
+} from './client';
+export type { FetchResult } from './client';
+export {
+  archiveBrowseCategory,
+  archiveCourse,
+  archiveItem,
+  archivePatternCard,
+  archiveProblem,
+  archiveQuestion,
+  archiveTopic,
+  createBrowseCategory,
+  createBrowseTrack,
+  createCourse,
+  createItem,
+  createPatternCard,
+  createProblem,
+  createQuestion,
+  createTopic,
+  deleteBrowseCategory,
+  deleteBrowseTrack,
+  deleteCourse,
+  deleteItem,
+  deletePatternCard,
+  deleteProblem,
+  deleteQuestion,
+  deleteTopic,
+  importContentRows,
+  publishItem,
+  pullAdminContentBrowse,
+  pullAdminContentCatalog,
+  pullAdminContentCatalogSummary,
+  pullAdminContentItem,
+  pullAdminContentItemRevisions,
+  pullAdminContentPatterns,
+  pullAdminContentProblem,
+  pullContentBrowse,
+  pullContentCatalog,
+  pullContentItem,
+  pullContentPatternQuests,
+  pullContentPatterns,
+  reorderItem,
+  unarchiveBrowseCategory,
+  unarchiveCourse,
+  unarchiveItem,
+  unarchivePatternCard,
+  unarchiveProblem,
+  unarchiveQuestion,
+  unarchiveTopic,
+  unpublishItem,
+  updateBrowseCategory,
+  updateBrowseTrack,
+  updateCourse,
+  updateItem,
+  updatePatternCard,
+  updateProblem,
+  updateQuestion,
+  updateTopic,
+} from './contentApi';
+export type {
+  ApiBrowseCategory,
+  ApiBrowseTaxonomy,
+  ApiBrowseTrack,
+  ApiContentCatalogSummary,
+  ApiPatternCard,
+} from './contentApi';
+export {
+  MAX_COACHING_PAGES,
+  createCoachingNote,
+  createEducatorAssignment,
+  deleteCoachingNote,
+  pullCoachingShares,
+  pullEducatorLearner,
+  pullEducatorLearners,
+  pullLearnerAssignments,
+  updateEducatorAssignment,
+} from './coachingApi';
+export type { AssignmentInput } from './coachingApi';
+export {
+  claimCertification,
+  fetchCertificationStanding,
+  fetchPublicCredential,
+  issueProblemCredential,
+  issueTrackCredential,
+  listCredentials,
+  revokeCredential,
+  rotateCredentialSlug,
+} from './credentialsApi';
+export type {
+  CertificationEvidence,
+  Credential,
+  CredentialAnchor,
+  PublicCredential,
+} from './credentialsApi';
+export { signInWithEthereum, walletAvailable } from './walletAuthApi';
+export { getPublicPage } from './usersApi';
+export type {
+  JobsBoardSort,
+  JobsBoardView,
+  PageCreateInput,
+  PageRecord,
+  PageUpdateInput,
+  SiteAnnouncement,
+  SiteAnnouncementTone,
+  SiteConfig,
+  SiteFreeAccessConfig,
+  SiteFreeAccessRules,
+  SiteJobsConfig,
+} from './usersApi';
+export { fetchCompanyOverview, submitCompanyContact } from './companyApi';
+export type {
+  CompanyOverview,
+  CompanyServiceSummary,
+  ContactInput,
+  ContactResult,
+} from './companyApi';
+export {
+  addBillingAddon,
+  effectivePlanId,
+  entitlementsFor,
+  fetchBillingCatalog,
+  fetchBillingMe,
+  fetchBillingPurchases,
+  fetchBillingUsage,
+  fetchCreditPacks,
+  hasFeature,
+  minPlanForFeature,
+  normalizePlanId,
+  openBillingPortal,
+  planDisplayName,
+  removeBillingAddon,
+  startCheckout,
+  startCreditPackCheckout,
+  startOfferCheckout,
+} from './billingApi';
+export type {
+  BillingCatalog,
+  BillingMe,
+  BillingOffer,
+  BillingPlan,
+  CheckoutSession,
+  CreditPack,
+  EntitlementKey,
+  FeatureKey,
+} from './billingApi';

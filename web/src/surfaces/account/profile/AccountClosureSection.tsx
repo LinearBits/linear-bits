@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, Download, Loader2, Trash2 } from 'lucide-react';
+import { AlertTriangleIcon, DownloadIcon, Loader2Icon, Trash2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { IconChip } from '@/components/shared/profileUi';
@@ -228,7 +228,7 @@ export function AccountClosureSection() {
       <div className="pf-cq-grid-sm grid items-start gap-4">
         <div className="pf-card">
           <div className="pf-card__head">
-            <IconChip icon={Download} />
+            <IconChip icon={DownloadIcon} />
             <div className="min-w-0 flex-1">
               <h3 className="pf-card__title">Export your data</h3>
               <p className="pf-card__desc">
@@ -238,15 +238,16 @@ export function AccountClosureSection() {
             </div>
           </div>
           <button
+            tabIndex={exporting ? -1 : 0}
             type="button"
             className={cn(btn, 'mt-4')}
             disabled={exporting}
             onClick={() => void runExport()}
           >
             {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="h-4 w-4" aria-hidden="true" />
+              <DownloadIcon className="h-4 w-4" aria-hidden="true" />
             )}
             Download my data
           </button>
@@ -263,7 +264,7 @@ export function AccountClosureSection() {
 
         <div className="pf-card" data-tone="danger" data-hue="rose">
           <div className="pf-card__head">
-            <IconChip icon={AlertTriangle} />
+            <IconChip icon={AlertTriangleIcon} />
             <div className="min-w-0 flex-1">
               <h3 className="pf-card__title">Close your account</h3>
               <p className="pf-card__desc">
@@ -285,8 +286,13 @@ export function AccountClosureSection() {
               close it for you.
             </p>
           ) : !open ? (
-            <button type="button" className={cn(btn, 'mt-4')} onClick={() => setOpen(true)}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" /> Close my account
+            <button
+              tabIndex={0}
+              type="button"
+              className={cn(btn, 'mt-4')}
+              onClick={() => setOpen(true)}
+            >
+              <Trash2Icon className="h-4 w-4" aria-hidden="true" /> Close my account
             </button>
           ) : (
             <div className="mt-4 space-y-3">
@@ -312,6 +318,7 @@ export function AccountClosureSection() {
                           />
                         </label>
                         <button
+                          tabIndex={0}
                           type="button"
                           className={btn}
                           disabled={reauthBusy || closing || password === ''}
@@ -322,6 +329,7 @@ export function AccountClosureSection() {
                       </div>
                       {googleReauth ? (
                         <button
+                          tabIndex={reauthBusy || closing ? -1 : 0}
                           type="button"
                           className={btn}
                           disabled={reauthBusy || closing}
@@ -332,6 +340,7 @@ export function AccountClosureSection() {
                       ) : null}
                       {githubReauth ? (
                         <button
+                          tabIndex={reauthBusy || closing ? -1 : 0}
                           type="button"
                           className={btn}
                           disabled={reauthBusy || closing}
@@ -357,6 +366,7 @@ export function AccountClosureSection() {
                           />
                         </label>
                         <button
+                          tabIndex={0}
                           type="button"
                           className={btn}
                           disabled={reauthBusy || closing || phone.trim() === ''}
@@ -379,6 +389,7 @@ export function AccountClosureSection() {
                           />
                         </label>
                         <button
+                          tabIndex={0}
                           type="button"
                           className={btn}
                           disabled={reauthBusy || closing || otpCode.trim() === ''}
@@ -391,6 +402,7 @@ export function AccountClosureSection() {
                   ) : null}
                   {emailless && walletReauth ? (
                     <button
+                      tabIndex={reauthBusy || closing ? -1 : 0}
                       type="button"
                       className={btn}
                       disabled={reauthBusy || closing}
@@ -400,7 +412,7 @@ export function AccountClosureSection() {
                     </button>
                   ) : null}
                   {reauthBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-ink3" aria-hidden="true" />
+                    <Loader2Icon className="h-4 w-4 animate-spin text-ink3" aria-hidden="true" />
                   ) : null}
                   {reauthError ? (
                     <p role="alert" className="text-xs text-bad">
@@ -450,6 +462,7 @@ export function AccountClosureSection() {
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  tabIndex={!confirmMatches || closing ? -1 : 0}
                   type="button"
                   className={cn(
                     'inline-flex max-w-full items-center gap-2 whitespace-normal rounded-[var(--pf-radius-ctl)] border border-bad/40 text-start pointer-coarse:min-h-11 bg-bad/10 px-3 py-2 text-sm font-semibold text-bad shadow-theme-xs transition hover:bg-bad/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation',
@@ -458,10 +471,13 @@ export function AccountClosureSection() {
                   disabled={!confirmMatches || closing}
                   onClick={() => void runClose()}
                 >
-                  {closing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                  {closing ? (
+                    <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : null}
                   Permanently close my account
                 </button>
                 <button
+                  tabIndex={closing ? -1 : 0}
                   type="button"
                   className={btn}
                   disabled={closing}

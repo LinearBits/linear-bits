@@ -1,15 +1,15 @@
 import {
-  ChevronDown,
-  Eye,
-  KeyRound,
-  Loader2,
-  Lock,
-  LogIn,
-  LogOut,
-  MessageCircle,
-  Phone,
-  Shield,
-  ShieldOff,
+  ChevronDownIcon,
+  EyeIcon,
+  KeyRoundIcon,
+  Loader2Icon,
+  LockIcon,
+  LogInIcon,
+  LogOutIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+  ShieldIcon,
+  ShieldOffIcon,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -186,7 +186,7 @@ function LoginForm({
                 : 'border-transparent text-foreground-light hover:border-border-stronger hover:text-ink',
             )}
           >
-            <Lock className="h-3.5 w-3.5" /> Password
+            <LockIcon className="h-3.5 w-3.5" /> Password
           </button>
           <button
             ref={phoneTabRef}
@@ -205,7 +205,7 @@ function LoginForm({
                 : 'border-transparent text-foreground-light hover:border-border-stronger hover:text-ink',
             )}
           >
-            <Phone className="h-3.5 w-3.5" /> Phone
+            <PhoneIcon className="h-3.5 w-3.5" /> Phone
           </button>
         </div>
       ) : null}
@@ -230,7 +230,7 @@ function LoginForm({
                   Verification code
                 </span>
                 <span className="relative block">
-                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
+                  <KeyRoundIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
                   <input
                     className={cn(GATE_INPUT_CLS, 'pl-9 pr-3')}
                     type="text"
@@ -246,6 +246,7 @@ function LoginForm({
                 </span>
               </label>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setChallenge(null);
@@ -264,7 +265,7 @@ function LoginForm({
                   Phone number
                 </span>
                 <span className="relative block">
-                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
+                  <PhoneIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
                   <input
                     className={cn(GATE_INPUT_CLS, 'pl-9 pr-3')}
                     type="tel"
@@ -289,6 +290,7 @@ function LoginForm({
                   <div className="grid grid-cols-2 gap-2">
                     {phoneChannels.map((item) => (
                       <button
+                        tabIndex={0}
                         key={item}
                         type="button"
                         aria-pressed={channel === item}
@@ -301,9 +303,9 @@ function LoginForm({
                         )}
                       >
                         {item === 'whatsapp' ? (
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <MessageCircleIcon className="h-3.5 w-3.5" />
                         ) : (
-                          <Phone className="h-3.5 w-3.5" />
+                          <PhoneIcon className="h-3.5 w-3.5" />
                         )}
                         {item === 'whatsapp' ? 'WhatsApp' : 'Text message'}
                       </button>
@@ -362,6 +364,7 @@ function LoginForm({
         </p>
       ) : null}
       <button
+        tabIndex={submitting ? -1 : 0}
         type="submit"
         disabled={submitting}
         aria-busy={submitting}
@@ -400,21 +403,23 @@ function AdminSignIn(props: Parameters<typeof LoginForm>[0]) {
   return (
     <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
       <div className="space-y-1.5 text-center">
-        <Shield className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
+        <ShieldIcon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
         <h1 className="heading-title text-ink">LinearBits Admin</h1>
         <p className="text-sm text-foreground-light">
           Sign in with your LinearBits account. The console opens for accounts with admin access.
         </p>
       </div>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => openAuthDialog({ tab: 'login', source: 'admin' })}
         className={cn(GATE_PRIMARY_BTN_CLS, 'inline-flex items-center justify-center gap-2')}
       >
-        <LogIn className="h-4 w-4" aria-hidden="true" />
+        <LogInIcon className="h-4 w-4" aria-hidden="true" />
         Sign in with LinearBits
       </button>
       <button
+        tabIndex={0}
         type="button"
         aria-expanded={showFallback}
         aria-controls={showFallback ? FALLBACK_FORM_ID : undefined}
@@ -422,7 +427,7 @@ function AdminSignIn(props: Parameters<typeof LoginForm>[0]) {
         className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border-control bg-control px-4 py-2 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
       >
         Use password or phone
-        <ChevronDown
+        <ChevronDownIcon
           className={cn('h-3.5 w-3.5 transition-transform', showFallback && 'rotate-180')}
           aria-hidden="true"
         />
@@ -471,7 +476,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="grid h-full place-items-center bg-studio text-ink">
-        <Loader2 className="h-8 w-8 animate-spin text-accent" aria-label="Loading" />
+        <Loader2Icon className="h-8 w-8 animate-spin text-accent" aria-label="Loading" />
       </div>
     );
   }
@@ -480,7 +485,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
         <div className="w-full max-w-md space-y-3 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
-          <Shield className="mx-auto h-9 w-9 text-foreground-lighter" />
+          <ShieldIcon className="mx-auto h-9 w-9 text-foreground-lighter" />
           <h1 className="heading-section text-ink">Backend unavailable</h1>
           <p className="text-sm text-foreground-light">
             Set <code className="font-mono text-ink">VITE_API_SERVER_URL</code> and ensure the
@@ -499,7 +504,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
         <div className="w-full max-w-md space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
-          <ShieldOff className="mx-auto h-9 w-9 text-warn" />
+          <ShieldOffIcon className="mx-auto h-9 w-9 text-warn" />
           <h1 className="heading-section text-ink">Admin API unreachable</h1>
           <p className="text-sm text-foreground-light">
             The LinearBits API did not answer, so this console cannot tell whether you are signed
@@ -507,6 +512,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
           </p>
           <div className="flex flex-col items-center gap-2">
             <button
+              tabIndex={sessionRetrying ? -1 : 0}
               type="button"
               disabled={sessionRetrying}
               aria-busy={sessionRetrying}
@@ -540,7 +546,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid h-full place-items-center overflow-y-auto bg-studio p-4 text-ink sm:p-8">
         <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-warning bg-surface-100 p-6 text-center shadow-theme-md">
-          <Eye className="mx-auto h-8 w-8 text-warn" />
+          <EyeIcon className="mx-auto h-8 w-8 text-warn" />
           <h1 className="heading-section text-ink">Viewing as another user</h1>
           <p className="text-sm text-foreground-light">
             This session is viewing the app as{' '}
@@ -563,6 +569,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
             </p>
           ) : null}
           <button
+            tabIndex={stoppingImpersonation ? -1 : 0}
             type="button"
             disabled={stoppingImpersonation}
             aria-busy={stoppingImpersonation}
@@ -591,7 +598,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid h-full place-items-center overflow-y-auto bg-studio p-4 text-ink sm:p-8">
         <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 text-center shadow-theme-md">
-          <ShieldOff className="mx-auto h-8 w-8 text-warn" />
+          <ShieldOffIcon className="mx-auto h-8 w-8 text-warn" />
           <h1 className="heading-section text-ink">Access denied</h1>
           <p className="text-sm text-foreground-light">
             Signed in as{' '}
@@ -603,11 +610,12 @@ export function AdminGate({ children }: { children: ReactNode }) {
               Go to LinearBits
             </a>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void signOut()}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] border border-border-muted bg-surface-75 px-4 py-2 text-sm font-medium text-foreground-light transition-colors hover:bg-surface-200 hover:text-ink"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOutIcon className="h-4 w-4" />
               Sign out
             </button>
           </div>
@@ -629,6 +637,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
                   : 'Session cookie was blocked or expired. Retry after allowing cookies.'}
               </p>
               <button
+                tabIndex={sessionRetrying ? -1 : 0}
                 type="button"
                 disabled={sessionRetrying}
                 onClick={() => {

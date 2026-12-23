@@ -8,7 +8,7 @@
  * who's browsing what.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useReducedMotion } from '../../lib/utils/useMediaQuery';
@@ -189,18 +189,20 @@ export function SwipeDeck({
       {/* Position + arrows. */}
       <div className="flex items-center justify-center gap-2 px-4 pb-1">
         <button
+          tabIndex={0}
           type="button"
           aria-label={t.hub.deckPrev}
           onClick={() => step(-1)}
           disabled={activeIndex <= 0}
           className={DECK_NAV_BUTTON}
         >
-          <ChevronLeft aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <ChevronLeftIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         </button>
 
         <div className="flex items-center" role="group" aria-label={position}>
           {games.map((game, i) => (
             <button
+              tabIndex={0}
               key={game.id}
               type="button"
               aria-label={localizedGameMeta(game, locale).title}
@@ -226,13 +228,14 @@ export function SwipeDeck({
         </span>
 
         <button
+          tabIndex={0}
           type="button"
           aria-label={t.hub.deckNext}
           onClick={() => step(1)}
           disabled={activeIndex >= games.length - 1}
           className={DECK_NAV_BUTTON}
         >
-          <ChevronRight aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <ChevronRightIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         </button>
       </div>
     </div>

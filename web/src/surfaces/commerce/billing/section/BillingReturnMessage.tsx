@@ -9,6 +9,7 @@ export function BillingReturnMessage({ message }: { message: string }) {
       <span>{message}</span>
       {message === learnErrors.billing.checkoutUnconfirmed ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void recheck()}
           className="rounded-xl border border-edge bg-panel px-2.5 py-1 text-xs font-semibold text-ink hover:border-accent"

@@ -107,7 +107,7 @@ vi.mock('@/content/taxonomyLive', () => ({
 }));
 vi.mock('@/content/patternsLive', () => ({ setLivePatterns: vi.fn() }));
 
-import { Code2 } from 'lucide-react';
+import { Code2Icon } from 'lucide-react';
 import {
   getLiveCatalog,
   resetLiveCatalogForTests,
@@ -653,7 +653,8 @@ describe('CatalogProvider bootstrap', () => {
     // A pack problem whose icon comes from its tags alone, not its title.
     const pack = Object.values(PACK_PROBLEM_META).find(
       (meta) =>
-        problemIconFor({ title: meta.title, tags: [] }) === Code2 && problemIconFor(meta) !== Code2,
+        problemIconFor({ title: meta.title, tags: [] }) === Code2Icon &&
+        problemIconFor(meta) !== Code2Icon,
     );
     if (!pack) throw new Error('expected an installed pack problem with a tag-derived icon');
     mocks.catalogFromApi.mockImplementation(catalogFromApi);

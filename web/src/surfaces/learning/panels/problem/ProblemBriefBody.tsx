@@ -1,12 +1,12 @@
 import {
-  Braces,
-  Briefcase,
-  TriangleAlert,
-  ListChecks,
-  NotebookTabs,
-  Ruler,
-  Sigma,
-  Target,
+  BracesIcon,
+  BriefcaseIcon,
+  TriangleAlertIcon,
+  ListChecksIcon,
+  NotebookTabsIcon,
+  RulerIcon,
+  SigmaIcon,
+  TargetIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
@@ -35,13 +35,13 @@ import { RecipeRecallMiniCanvas } from './RecipeRecallMiniCanvas';
 import { useSelectedAlternativeVariant } from './useSelectedAlternativeVariant';
 
 const POINT_ICONS: Readonly<Record<ProblemBriefPointKind, LucideIcon>> = {
-  description: Target,
-  constraints: Ruler,
-  notes: NotebookTabs,
-  equation: Sigma,
-  recipe: ListChecks,
-  pitfall: TriangleAlert,
-  applications: Briefcase,
+  description: TargetIcon,
+  constraints: RulerIcon,
+  notes: NotebookTabsIcon,
+  equation: SigmaIcon,
+  recipe: ListChecksIcon,
+  pitfall: TriangleAlertIcon,
+  applications: BriefcaseIcon,
 };
 
 function constraintItems(point: ProblemBriefPoint): string[] {
@@ -504,6 +504,7 @@ function PrettyToggle({
   return (
     <Tooltip label={pretty ? `Show ${kind} on one line` : `Pretty-print ${kind}`} side="left">
       <button
+        tabIndex={0}
         type="button"
         className={cn('example-io-node__tool nodrag nopan', pretty && 'example-io-node__tool--on')}
         aria-label={`Pretty-print ${kind}`}
@@ -514,7 +515,7 @@ function PrettyToggle({
           onToggle();
         }}
       >
-        <Braces className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
+        <BracesIcon className="example-io-node__copy-icon" strokeWidth={2.4} aria-hidden />
       </button>
     </Tooltip>
   );
