@@ -100,6 +100,9 @@ func (h platformMCP) profileTools(_ context.Context, p *jobcontract.Profile) []m
 					ProfileByID(context.Context, string) (*identitykit.Profile, error)
 				}); ok {
 					if full, err := loader.ProfileByID(rCtx, idProfile.ID); err == nil && full != nil {
+						if full.IsAnonymous || full.AccountStatus == "suspended" {
+							return nil, mcp.UserError("Sign in required.")
+						}
 						if full.EmailVerifiedAt == nil {
 							full.EmailVerifiedAt = idProfile.EmailVerifiedAt
 						}
