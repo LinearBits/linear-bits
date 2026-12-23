@@ -375,8 +375,7 @@ to its own `public.ext_<module>*` tables.
 `extension_account_storage` is exported and erased with the account. Erasure clears
 `kernel.users.pad_profile_id` and deactivates ERP login access without deleting ERP accounting,
 HR, payroll or audit ledgers; export reads workspace memberships through the same link. Tables
-that hold only public aggregates (`linear_job.jobtrace_salary_insight_snapshots`, the
-`jobtrace_board_employers` view, `public.analytics_telemetry_logs`, `public.analytics_alert_rules`)
+that hold only public aggregates (the `jobtrace_board_employers` view, `public.analytics_telemetry_logs`, `public.analytics_alert_rules`)
 and short-lived codes and tokens are neither exported nor part of a person's erasure.
 An erased learner's community comments (`orbit_comments`) are exported first, then unlinked, taken
 down and their words overwritten with `[erased]`; the rows stay so thread counts and the moderation
