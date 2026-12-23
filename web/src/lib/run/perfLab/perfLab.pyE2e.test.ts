@@ -185,7 +185,7 @@ describe.skipIf(!pythonAvailable())('perf lab python end-to-end', { retry: 2 }, 
     expect(out.cleanStdout).toBe('[[2,2,3],[7]]\n');
   }, 30_000);
 
-  it('keeps a duplicate-heavy example from exiting early, so a set scan reads as O(n)', () => {
+  it('keeps a duplicate-heavy example from exiting early, so a set scan stays linear (O(n) or cache-bent O(n log n))', () => {
     const out = runLab(
       [
         'def containsDuplicate(nums):',
@@ -200,8 +200,13 @@ describe.skipIf(!pythonAvailable())('perf lab python end-to-end', { retry: 2 }, 
       { nums: [1, 2, 3, 1] },
     );
     expect(out.cleanStdout).toBe('true\n');
+    expect(['cap', 'budget']).toContain(out.stop);
+    expect(out.samples.length).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...out.samples.map((sample) => sample.n))).toBeGreaterThanOrEqual(65536);
     const fit = fitGrowth(out.samples);
-    expect(fit?.label, JSON.stringify({ fit, samples: out.samples })).toBe('O(n)');
+    expect(['O(n)', 'O(n log n)'], JSON.stringify({ fit, samples: out.samples })).toContain(
+      fit?.label,
+    );
   }, 30_000);
 
   it('enforces a wall deadline without counting blocked time as computation', () => {

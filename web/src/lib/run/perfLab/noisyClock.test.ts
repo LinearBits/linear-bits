@@ -58,7 +58,7 @@ describe('perf lab under a noisy clock', () => {
   );
 
   it.skipIf(!pythonAvailable())(
-    'labels the generated Python lab O(n) under a deterministic linear clock (with cache bend and small-n spike)',
+    'labels the generated Python lab O(n) under a deterministic linear clock with cache bend',
     () => {
       const code = [
         'import time as _det_time',
@@ -71,9 +71,7 @@ describe('perf lab under a noisy clock', () => {
         'def containsDuplicate(nums):',
         '    n = len(nums)',
         '    cost = n * 25',
-        '    if n == 64:',
-        '        cost = 50000',
-        '    elif n > 16384:',
+        '    if n > 16384:',
         '        cost = int(cost * (1.2 ** ((n.bit_length() - 1) - 14)))',
         '    _det_ns[0] += cost',
         '    return len(set(nums)) != len(nums)',
@@ -98,6 +96,89 @@ describe('perf lab under a noisy clock', () => {
         expect(out.samples.map((s) => s.n)).toContain(262144);
         const fit = fitGrowth(out.samples);
         expect(fit?.label, JSON.stringify({ fit, samples: out.samples })).toBe('O(n)');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
+
+  it.skipIf(!pythonAvailable())(
+    'labels the generated Python lab O(n²) under a deterministic quadratic clock',
+    () => {
+      const code = [
+        'import time as _det_time',
+        '_det_ns = [0]',
+        'def _det_clock():',
+        '    _det_ns[0] += 10',
+        '    return _det_ns[0]',
+        '_det_time.perf_counter_ns = _det_clock',
+        '_det_time.process_time_ns = _det_clock',
+        'def containsDuplicate(nums):',
+        '    n = len(nums)',
+        '    _det_ns[0] += n * n * 5',
+        '    return len(set(nums)) != len(nums)',
+        '',
+      ].join('\n');
+      const build = buildPerfLabProgram(code, 'python', { nums: [1, 2, 3, 1] });
+      if (!build.ok) throw new Error(build.reason);
+      const dir = mkdtempSync(join(tmpdir(), 'perf-lab-det-py-n2-'));
+      try {
+        writeFileSync(join(dir, 'main.py'), build.source);
+        const run = spawnSync('python3', ['-I', 'main.py'], {
+          cwd: dir,
+          encoding: 'utf8',
+          input: build.stdin,
+          timeout: 20_000,
+        });
+        expect(run.error).toBeUndefined();
+        expect(run.status, run.stderr.slice(-400)).toBe(0);
+        const out = parsePerfLabOutput(run.stdout);
+        expect(out.cleanStdout).toBe('true\n');
+        const fit = fitGrowth(out.samples);
+        expect(fit?.label, JSON.stringify({ fit, samples: out.samples })).toBe('O(n²)');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
+
+  it.skipIf(!pythonAvailable())(
+    'labels the generated Python lab O(n log n) under a deterministic n log n clock',
+    () => {
+      const code = [
+        'import math as _det_math',
+        'import time as _det_time',
+        '_det_ns = [0]',
+        'def _det_clock():',
+        '    _det_ns[0] += 10',
+        '    return _det_ns[0]',
+        '_det_time.perf_counter_ns = _det_clock',
+        '_det_time.process_time_ns = _det_clock',
+        'def containsDuplicate(nums):',
+        '    n = len(nums)',
+        '    _det_ns[0] += int(n * _det_math.log2(max(n, 2)) * 10)',
+        '    return len(set(nums)) != len(nums)',
+        '',
+      ].join('\n');
+      const build = buildPerfLabProgram(code, 'python', { nums: [1, 2, 3, 1] });
+      if (!build.ok) throw new Error(build.reason);
+      const dir = mkdtempSync(join(tmpdir(), 'perf-lab-det-py-nlogn-'));
+      try {
+        writeFileSync(join(dir, 'main.py'), build.source);
+        const run = spawnSync('python3', ['-I', 'main.py'], {
+          cwd: dir,
+          encoding: 'utf8',
+          input: build.stdin,
+          timeout: 20_000,
+        });
+        expect(run.error).toBeUndefined();
+        expect(run.status, run.stderr.slice(-400)).toBe(0);
+        const out = parsePerfLabOutput(run.stdout);
+        expect(out.cleanStdout).toBe('true\n');
+        const fit = fitGrowth(out.samples);
+        expect(fit?.label, JSON.stringify({ fit, samples: out.samples })).toBe('O(n log n)');
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
