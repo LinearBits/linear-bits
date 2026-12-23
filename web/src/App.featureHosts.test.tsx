@@ -127,7 +127,14 @@ describe('AppFrame feature-flagged hosts', () => {
     for (const id of chrome) expect(await screen.findByTestId(id)).toBeTruthy();
     cleanup();
     dojoUrlSync.mockClear();
-    for (const path of ['/erp/book/abc', '/erp/book/manage', '/erp/shared', '/erp/my/abc']) {
+    for (const path of [
+      '/erp/book/abc',
+      '/erp/book/manage',
+      '/erp/shared',
+      '/erp/my/abc',
+      '/erp/order/abc',
+      '/erp/order/status',
+    ]) {
       window.history.replaceState(null, '', path);
       await renderFrame();
       for (const id of [...chrome, 'feedback']) expect(screen.queryByTestId(id)).toBeNull();
