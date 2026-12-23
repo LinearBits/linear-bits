@@ -295,6 +295,7 @@ owners:
     - public.bank_sign_offs
     - public.bank_statement_matches
     - public.batch_stock
+    - public.booking_pages
     - public.card_settlement_lines
     - public.credit_refund_allocations
     - public.fund_transfers

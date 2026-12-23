@@ -53,6 +53,7 @@ const ERP_PUBLIC_OR_GUEST_PREFIXES = [
   '/erp/accept-invite',
   '/erp/onboarding',
   '/erp/customer-signup',
+  '/erp/book',
 ] as const;
 
 /** Dense ERP canvas / studio builders where the sidebar hides to 0px + header slide-over drawer. */
