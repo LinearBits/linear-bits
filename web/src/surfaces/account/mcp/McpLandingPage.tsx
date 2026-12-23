@@ -11,6 +11,7 @@ import { McpClientSetup } from './McpClientSetup';
 import { DEFAULT_MCP_SCOPE_CATALOG, LINEAR_MCP_REPO_URL } from './mcpPermissions';
 
 const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly string[] }> = [
+  { scope: 'profile:read', tools: ['get_my_profile'] },
   {
     scope: 'learn:read',
     tools: [
@@ -42,7 +43,18 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
     ],
   },
   { scope: 'workspace:write', tools: ['create_canvas', 'append_canvas_note'] },
-  { scope: 'erp:read', tools: ['list_erp_workspaces', 'search_erp'] },
+  {
+    scope: 'erp:read',
+    tools: [
+      'list_erp_workspaces',
+      'search_erp',
+      'list_erp_entities',
+      'describe_erp_entity',
+      'list_erp_records',
+      'get_erp_record',
+    ],
+  },
+  { scope: 'erp:write', tools: ['create_erp_record', 'update_erp_record'] },
   {
     scope: 'jobs:read',
     tools: [
@@ -60,11 +72,28 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
       'get_resume',
       'list_cover_letters',
       'list_answers',
+      'list_contacts',
+      'get_contact',
+      'list_application_timeline',
+      'list_application_reminders',
     ],
   },
   {
     scope: 'jobs:write',
-    tools: ['save_job', 'decide_match', 'set_autopilot', 'update_application_note'],
+    tools: [
+      'save_job',
+      'decide_match',
+      'set_autopilot',
+      'update_application_note',
+      'create_application',
+      'update_application',
+      'log_follow_up',
+      'create_contact',
+      'update_contact',
+      'log_contact_touch',
+      'create_application_timeline_event',
+      'create_application_reminder',
+    ],
   },
 ];
 

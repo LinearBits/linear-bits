@@ -392,7 +392,7 @@ func normalizeScopes(raw string, supported []string) (string, bool) {
 	if len(out) == 0 {
 		return defaultScope()
 	}
-	for _, writeScope := range []string{ScopeJobsWrite, ScopeLearnWrite, ScopeWorkspaceWrite} {
+	for _, writeScope := range []string{ScopeJobsWrite, ScopeLearnWrite, ScopeWorkspaceWrite, ScopeERPWrite} {
 		readScope := strings.TrimSuffix(writeScope, ":write") + ":read"
 		if slices.Contains(out, writeScope) && slices.Contains(supported, readScope) && !slices.Contains(out, readScope) {
 			out = append([]string{readScope}, out...)
