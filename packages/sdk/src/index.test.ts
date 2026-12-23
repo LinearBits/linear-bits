@@ -44,7 +44,7 @@ describe('@linearbits/sdk unified module contract', () => {
       id: 'loyalty',
       title: 'Loyalty',
       description: 'Points programs.',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       category: 'Customers',
     } as const;
     const load = async () => ({ default: () => null });
