@@ -7,6 +7,7 @@
  * Consent Mode v2 fail-closed guarantees.
  */
 import { apiUrl } from '@linearbits/shared/api';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 export type AnalyticsProviderKey =
   'gtm' | 'ga4' | 'posthog' | 'first_party_engagement' | 'structured_logging';
@@ -71,13 +72,26 @@ function cloneDefaults(): Record<AnalyticsProviderKey, AnalyticsProviderRuntimeC
   };
 }
 
-let activeConfigs: Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig> = cloneDefaults();
-let inflightFetch: Promise<Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig>> | null =
-  null;
-const listeners = new Set<() => void>();
+interface AnalyticsRuntimeConfigState {
+  activeConfigs: Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig>;
+  inflightFetch: Promise<Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig>> | null;
+  listeners: Set<() => void>;
+}
 
-function notifyListeners(): void {
-  for (const listener of listeners) listener();
+const ANALYTICS_RUNTIME_CONFIG_TOKEN = createRuntimeToken<AnalyticsRuntimeConfigState>(
+  'lib/analytics/runtimeConfig',
+);
+
+function configState(runtime: AppRuntime): AnalyticsRuntimeConfigState {
+  return runtime.get(ANALYTICS_RUNTIME_CONFIG_TOKEN, () => ({
+    activeConfigs: cloneDefaults(),
+    inflightFetch: null,
+    listeners: new Set(),
+  }));
+}
+
+function notifyListeners(state: AnalyticsRuntimeConfigState): void {
+  for (const listener of [...state.listeners]) listener();
 }
 
 function sanitizeConfig(
@@ -103,100 +117,121 @@ function sanitizeConfig(
   };
 }
 
-export function applyAnalyticsRuntimeConfigPayload(payload: AnalyticsConfigPayload | null): void {
+export function applyAnalyticsRuntimeConfigPayload(
+  payload: AnalyticsConfigPayload | null,
+  runtime?: AppRuntime,
+): void {
   const providers = payload?.providers;
-  if (!providers) return;
+  if (!providers || !runtime) return;
+  const state = configState(runtime);
   const next = cloneDefaults();
   (Object.keys(DEFAULT_CONFIGS) as AnalyticsProviderKey[]).forEach((key) => {
     if (providers[key]) {
       next[key] = sanitizeConfig(key, providers[key]);
     }
   });
-  activeConfigs = next;
-  notifyListeners();
+  state.activeConfigs = next;
+  notifyListeners(state);
 }
 
 /** Updates one analytics provider in place without resetting unrelated providers back to defaults. */
 export function patchAnalyticsProviderConfig(
   provider: AnalyticsProviderKey,
   raw: Partial<AnalyticsProviderRuntimeConfig> | null | undefined,
+  runtime?: AppRuntime,
 ): void {
-  if (!raw || !Object.prototype.hasOwnProperty.call(DEFAULT_CONFIGS, provider)) return;
-  activeConfigs = {
-    ...activeConfigs,
-    [provider]: sanitizeConfig(provider, { ...activeConfigs[provider], ...raw }),
+  if (!runtime || !raw || !Object.prototype.hasOwnProperty.call(DEFAULT_CONFIGS, provider)) return;
+  const state = configState(runtime);
+  state.activeConfigs = {
+    ...state.activeConfigs,
+    [provider]: sanitizeConfig(provider, { ...state.activeConfigs[provider], ...raw }),
   };
-  notifyListeners();
+  notifyListeners(state);
 }
 
 export async function loadAnalyticsRuntimeConfig(
   force = false,
+  runtime?: AppRuntime,
 ): Promise<Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig>> {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') {
-    return activeConfigs;
+  if (!runtime || typeof window === 'undefined' || typeof fetch !== 'function') {
+    return runtime ? configState(runtime).activeConfigs : cloneDefaults();
   }
-  if (!force && inflightFetch) return inflightFetch;
+  const state = configState(runtime);
+  if (!force && state.inflightFetch) return state.inflightFetch;
   const url = apiUrl('/api/analytics/config');
-  inflightFetch = fetch(url, { credentials: 'omit' })
+  state.inflightFetch = fetch(url, { credentials: 'omit' })
     .then(async (res) => {
-      if (!res.ok) return activeConfigs;
+      if (!res.ok) return state.activeConfigs;
       const payload = (await res.json()) as AnalyticsConfigPayload;
-      applyAnalyticsRuntimeConfigPayload(payload);
-      return activeConfigs;
+      applyAnalyticsRuntimeConfigPayload(payload, runtime);
+      return state.activeConfigs;
     })
-    .catch(() => activeConfigs)
+    .catch(() => state.activeConfigs)
     .finally(() => {
-      inflightFetch = null;
+      state.inflightFetch = null;
     });
-  return inflightFetch;
+  return state.inflightFetch;
 }
 
 export function getAnalyticsProviderConfig(
   provider: AnalyticsProviderKey,
+  runtime?: AppRuntime,
 ): AnalyticsProviderRuntimeConfig {
-  return activeConfigs[provider] ?? DEFAULT_CONFIGS[provider];
+  if (!runtime) return DEFAULT_CONFIGS[provider];
+  return configState(runtime).activeConfigs[provider] ?? DEFAULT_CONFIGS[provider];
 }
 
-export function isProviderEnabled(provider: AnalyticsProviderKey): boolean {
-  return getAnalyticsProviderConfig(provider).enabled;
+export function isProviderEnabled(provider: AnalyticsProviderKey, runtime?: AppRuntime): boolean {
+  return getAnalyticsProviderConfig(provider, runtime).enabled;
 }
 
-export function isProviderDebugMode(provider: AnalyticsProviderKey): boolean {
-  return getAnalyticsProviderConfig(provider).debug_mode;
+export function isProviderDebugMode(provider: AnalyticsProviderKey, runtime?: AppRuntime): boolean {
+  return getAnalyticsProviderConfig(provider, runtime).debug_mode;
 }
 
 export function shouldDispatchToProvider(
   provider: AnalyticsProviderKey,
   roll: number = Math.random(),
+  runtime?: AppRuntime,
 ): boolean {
-  const cfg = getAnalyticsProviderConfig(provider);
+  const cfg = getAnalyticsProviderConfig(provider, runtime);
   if (!cfg.enabled || cfg.sample_rate <= 0) return false;
   if (cfg.sample_rate >= 1) return true;
   return roll < cfg.sample_rate;
 }
 
-export function subscribeAnalyticsRuntimeConfig(listener: () => void): () => void {
-  listeners.add(listener);
+export function subscribeAnalyticsRuntimeConfig(
+  listener: () => void,
+  runtime?: AppRuntime,
+): () => void {
+  if (!runtime) return () => {};
+  const state = configState(runtime);
+  state.listeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    state.listeners.delete(listener);
   };
 }
 
 export function setAnalyticsRuntimeConfigForTests(
   overrides: Partial<Record<AnalyticsProviderKey, Partial<AnalyticsProviderRuntimeConfig>>>,
+  runtime?: AppRuntime,
 ): void {
+  if (!runtime) return;
+  const state = configState(runtime);
   const next = cloneDefaults();
   (Object.keys(DEFAULT_CONFIGS) as AnalyticsProviderKey[]).forEach((key) => {
     if (overrides[key]) {
       next[key] = sanitizeConfig(key, overrides[key]);
     }
   });
-  activeConfigs = next;
-  notifyListeners();
+  state.activeConfigs = next;
+  notifyListeners(state);
 }
 
-export function resetAnalyticsRuntimeConfigForTests(): void {
-  activeConfigs = cloneDefaults();
-  inflightFetch = null;
-  notifyListeners();
+export function resetAnalyticsRuntimeConfigForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = configState(runtime);
+  state.activeConfigs = cloneDefaults();
+  state.inflightFetch = null;
+  notifyListeners(state);
 }

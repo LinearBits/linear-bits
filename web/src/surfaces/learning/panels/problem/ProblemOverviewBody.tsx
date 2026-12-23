@@ -140,9 +140,10 @@ function ConceptReadOverview() {
 
 /** Learn Understand — Brief + Test Cases | Illustrate + Remember. */
 function AnimatedOverviewBody({ coach }: { coach?: ReactNode }) {
+  const runtime = useAppRuntime();
   const { item } = useCanvasStatic();
   const [appearance] = useBookAppearancePrefs();
-  const notebookSkin = isNotebookProblemSkinItem(item.id);
+  const notebookSkin = isNotebookProblemSkinItem(item.id, runtime);
   const pagesRef = useRef<HTMLDivElement>(null);
   const { flip, freezeSrc, clearTurn } = useBookPageTurn({
     itemId: item.id,

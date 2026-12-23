@@ -1,15 +1,16 @@
 /** URL helpers for products that share this deployment (same origin). */
 import { companyAppUrl, gamesAppUrl } from '@linearbits/shared/api/config';
-import { siteExtensionFlags } from '@/lib/extensions/siteFlags';
+import { createSiteExtensionFlags } from '@/lib/extensions/siteFlags';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 /** Whether the `/erp` app is open on this site (the route table gates it on `erp`). */
-export function isErpAppEnabled(): boolean {
-  return siteExtensionFlags.isFlagEnabled('erp');
+export function isErpAppEnabled(runtime?: AppRuntime): boolean {
+  return createSiteExtensionFlags(runtime).isFlagEnabled('erp');
 }
 
 /** Whether the arcade (`/games`) is open on this site. */
-export function isGamesEnabled(): boolean {
-  return siteExtensionFlags.isFlagEnabled('games');
+export function isGamesEnabled(runtime?: AppRuntime): boolean {
+  return createSiteExtensionFlags(runtime).isFlagEnabled('games');
 }
 
 /**

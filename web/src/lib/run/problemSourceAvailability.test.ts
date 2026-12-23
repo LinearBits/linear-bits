@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const hasRunnerVerifiedProblemSource = vi.hoisted(() => vi.fn<(id: string) => Promise<boolean>>());
 const runnerVariantSupportLoaded = vi.hoisted(() => vi.fn(() => true));
@@ -16,8 +17,11 @@ import {
 } from './problemSourceAvailability';
 
 describe('problemSourceAvailability', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
-    resetProblemSourceAvailabilityForTests();
+    runtime = createTestRuntime();
+    resetProblemSourceAvailabilityForTests(runtime);
     hasRunnerVerifiedProblemSource.mockReset();
     runnerVariantSupportLoaded.mockReset();
     runnerVariantSupportLoaded.mockReturnValue(true);
@@ -26,28 +30,28 @@ describe('problemSourceAvailability', () => {
   it('resolves and caches verified source availability', async () => {
     hasRunnerVerifiedProblemSource.mockResolvedValue(true);
 
-    expect(getProblemSourceAvailability('two-sum')).toBe('unknown');
-    await expect(resolveProblemSourceAvailability('two-sum')).resolves.toBe(true);
-    expect(getProblemSourceAvailability('two-sum')).toBe('available');
-    await expect(resolveProblemSourceAvailability('two-sum')).resolves.toBe(true);
+    expect(getProblemSourceAvailability('two-sum', runtime)).toBe('unknown');
+    await expect(resolveProblemSourceAvailability('two-sum', runtime)).resolves.toBe(true);
+    expect(getProblemSourceAvailability('two-sum', runtime)).toBe('available');
+    await expect(resolveProblemSourceAvailability('two-sum', runtime)).resolves.toBe(true);
     expect(hasRunnerVerifiedProblemSource).toHaveBeenCalledOnce();
   });
 
   it('opens an installed animation without promoting it to the hosted runner', async () => {
     const installedProblem = 'ext-go-invoice-in-cents';
-    expect(getProblemSourceAvailability(installedProblem)).toBe('available');
-    await expect(resolveProblemSourceAvailability(installedProblem)).resolves.toBe(true);
+    expect(getProblemSourceAvailability(installedProblem, runtime)).toBe('available');
+    await expect(resolveProblemSourceAvailability(installedProblem, runtime)).resolves.toBe(true);
     expect(hasRunnerVerifiedProblemSource).not.toHaveBeenCalled();
   });
 
   it('deduplicates checks and fails closed when support cannot load', async () => {
     hasRunnerVerifiedProblemSource.mockRejectedValue(new Error('support unavailable'));
 
-    const first = resolveProblemSourceAvailability('missing-source');
-    const second = resolveProblemSourceAvailability('missing-source');
+    const first = resolveProblemSourceAvailability('missing-source', runtime);
+    const second = resolveProblemSourceAvailability('missing-source', runtime);
     await expect(first).resolves.toBe(false);
     await expect(second).resolves.toBe(false);
-    expect(getProblemSourceAvailability('missing-source')).toBe('unknown');
+    expect(getProblemSourceAvailability('missing-source', runtime)).toBe('unknown');
     expect(hasRunnerVerifiedProblemSource).toHaveBeenCalledOnce();
   });
 
@@ -71,7 +75,7 @@ describe('problemSourceAvailability', () => {
     runnerVariantSupportLoaded.mockReturnValue(false);
     hasRunnerVerifiedProblemSource.mockResolvedValue(false);
 
-    await expect(resolveProblemSourceAvailability('two-sum-sorted')).resolves.toBe(false);
-    expect(getProblemSourceAvailability('two-sum-sorted')).toBe('unknown');
+    await expect(resolveProblemSourceAvailability('two-sum-sorted', runtime)).resolves.toBe(false);
+    expect(getProblemSourceAvailability('two-sum-sorted', runtime)).toBe('unknown');
   });
 });

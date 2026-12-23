@@ -14,6 +14,7 @@ import {
   type AnalyticsProviderKey,
 } from '@/lib/analytics/runtimeConfig';
 import { getTelemetrySnapshot, subscribeTelemetryLog } from '@/lib/analytics/telemetryLog';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import { cn } from '@admin/lib/cn';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -59,13 +60,15 @@ type IntegrationsPayload = {
 };
 
 export function IntegrationsAndLoggingPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canManage = useAdminModulePermission('analytics', 'manage');
-  const clientTelemetry = useSyncExternalStore(
-    subscribeTelemetryLog,
-    getTelemetrySnapshot,
-    getTelemetrySnapshot,
+  const subscribeTelemetry = useCallback(
+    (listener: () => void) => subscribeTelemetryLog(listener, runtime),
+    [runtime],
   );
+  const getTelemetry = useCallback(() => getTelemetrySnapshot(runtime), [runtime]);
+  const clientTelemetry = useSyncExternalStore(subscribeTelemetry, getTelemetry, getTelemetry);
   const [data, setData] = useState<IntegrationsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -154,7 +157,7 @@ export function IntegrationsAndLoggingPanel() {
         return;
       }
       if (res.data) {
-        patchAnalyticsProviderConfig(p.provider as AnalyticsProviderKey, res.data);
+        patchAnalyticsProviderConfig(p.provider as AnalyticsProviderKey, res.data, runtime);
       }
       toast(`${p.display_name} updated.`, 'good');
       void load();

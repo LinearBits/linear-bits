@@ -9,6 +9,7 @@
 export type BriefTextToken =
   { kind: 'word' | 'phrase'; text: string; index: number } | { kind: 'gap'; text: string };
 
+import { memoizePure } from '@/lib/utils/pureMemo';
 import {
   ACTION_TERMS,
   alnumRunLength,
@@ -81,22 +82,10 @@ const TOKENIZE_CACHE_MAX = 128;
  * the guided renderer tokenizes the same paragraphs again; results are shared,
  * read-only, and evicted oldest-first.
  */
-const tokenizeCache = new Map<string, readonly BriefTextToken[]>();
-
-/**
- * Split prose into clickable words / phrases + gaps (whitespace / punctuation).
- * Phrases are matched greedily and consume multiple word-ish runs as one token.
- */
-export function tokenizeBriefText(text: string): readonly BriefTextToken[] {
-  const hit = tokenizeCache.get(text);
-  if (hit) return hit;
-  const tokens = tokenizeUncached(text);
-  tokenizeCache.set(text, tokens);
-  if (tokenizeCache.size > TOKENIZE_CACHE_MAX) {
-    tokenizeCache.delete(tokenizeCache.keys().next().value!);
-  }
-  return tokens;
-}
+export const tokenizeBriefText: (text: string) => readonly BriefTextToken[] = memoizePure(
+  tokenizeUncached,
+  TOKENIZE_CACHE_MAX,
+);
 
 function tokenizeUncached(text: string): BriefTextToken[] {
   const out: BriefTextToken[] = [];

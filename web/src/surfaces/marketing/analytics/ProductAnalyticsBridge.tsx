@@ -6,6 +6,7 @@ import { setAnalyticsIdentity, setAnalyticsSurface } from '@/lib/analytics/posth
 import { getAnalyticsSurface, isReplaySafeSurface } from '@/lib/analytics/surfaces';
 import { track } from '@/lib/analytics/track';
 import { getConsent, subscribeConsent } from '@/lib/consent/consentStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { effectivePlanId } from '@/platform/api/billingApi';
 import { useAuth } from '@/platform/session/authContext';
@@ -19,6 +20,7 @@ function analyticsPlan(planId: string | undefined): 'free' | 'starter' | 'pro' {
 }
 
 export function ProductAnalyticsBridge() {
+  const runtime = useAppRuntime();
   const { route, hubPage } = useWorkspaceNavigation();
   const cmsSlug = useCmsPageSlug();
   const { impersonating, isAnonymous, loading, profile } = useAuth();
@@ -33,8 +35,8 @@ export function ProductAnalyticsBridge() {
   const billingUnread = entitlements?.meError === true || planPayloadUnread(entitlements);
 
   useLayoutEffect(() => {
-    setAnalyticsSurface(surface, replaySafe);
-  }, [replaySafe, surface]);
+    setAnalyticsSurface(surface, replaySafe, runtime);
+  }, [replaySafe, runtime, surface]);
 
   useLayoutEffect(() => {
     if (loading) return;
@@ -59,13 +61,16 @@ export function ProductAnalyticsBridge() {
         ? billedPlan
         : profilePlan
       : (billedPlan ?? profilePlan);
-    setAnalyticsIdentity({
-      accountType: staff ? 'admin' : 'learner',
-      impersonating,
-      isAnonymous,
-      plan: analyticsPlan(planId),
-      profileId: profile?.id ?? null,
-    });
+    setAnalyticsIdentity(
+      {
+        accountType: staff ? 'admin' : 'learner',
+        impersonating,
+        isAnonymous,
+        plan: analyticsPlan(planId),
+        profileId: profile?.id ?? null,
+      },
+      runtime,
+    );
   }, [
     billedPlan,
     billingUnread,
@@ -76,12 +81,13 @@ export function ProductAnalyticsBridge() {
     profile?.id,
     profile?.plan_id,
     profile?.subscription_status,
+    runtime,
     staff,
   ]);
 
   useEffect(() => {
-    if (!loading && consent?.analytics) track('screen_view', { surface });
-  }, [consent?.analytics, loading, surface]);
+    if (!loading && consent?.analytics) track('screen_view', { surface }, runtime);
+  }, [consent?.analytics, loading, runtime, surface]);
 
   return null;
 }

@@ -1,6 +1,7 @@
 import { isExtensionLanguageEnabled } from '@/lib/editor/languageCatalog';
 import { emitPlatformEvent } from '@/lib/extensions/events';
 import { getInstalledLanguageAdapter } from '@/lib/extensions/installedLanguages';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { runJsInWorker } from './jsWorkerRunner';
 import { runOnPiston } from './pistonRunner';
 import type { RunRequest, RunResult } from './runnerTypes';
@@ -11,16 +12,16 @@ const DEFAULT_SCRATCH_TIMEOUT_MS = 5_000;
 const MAX_SCRATCH_TIMEOUT_MS = 15_000;
 
 /** The scratch runner of an installed extension language whose module is on. */
-function activeScratchRunner(lang: string) {
+function activeScratchRunner(lang: string, runtime?: AppRuntime) {
   const adapter = getInstalledLanguageAdapter(lang);
   if (typeof adapter?.executeScratch !== 'function') return null;
-  if (!isExtensionLanguageEnabled(lang)) return null;
+  if (!isExtensionLanguageEnabled(lang, runtime)) return null;
   return adapter;
 }
 
 /** True when an installed, switched-on extension supplies a local unverified scratch runner for `lang`. */
-export function hasExtensionScratchRunner(lang?: string | null): boolean {
-  return Boolean(lang && activeScratchRunner(lang));
+export function hasExtensionScratchRunner(lang?: string | null, runtime?: AppRuntime): boolean {
+  return Boolean(lang && activeScratchRunner(lang, runtime));
 }
 
 async function runExtensionScratch(
@@ -109,9 +110,9 @@ async function runExtensionScratch(
  * when no built-in worker/Piston engine owns the language AND `meterProblemId`
  * is unset (unverified scratch / practice only — never attested problem runs).
  */
-export async function runCode(request: RunRequest): Promise<RunResult> {
+export async function runCode(request: RunRequest, runtime?: AppRuntime): Promise<RunResult> {
   const engine = runEngineFor(request.lang);
-  if (!isCodeRunnerEnabled()) {
+  if (!isCodeRunnerEnabled(runtime)) {
     return {
       ok: false,
       stdout: '',
@@ -122,11 +123,11 @@ export async function runCode(request: RunRequest): Promise<RunResult> {
       error: CODE_RUNNER_PAUSED_MESSAGE,
     };
   }
-  if (engine === 'worker') return runJsInWorker(request);
+  if (engine === 'worker') return runJsInWorker(request, runtime);
   if (engine === 'piston') return runOnPiston(request);
 
   if (!request.meterProblemId && request.lang) {
-    const adapter = activeScratchRunner(request.lang);
+    const adapter = activeScratchRunner(request.lang, runtime);
     if (adapter?.executeScratch) {
       return runExtensionScratch(adapter.id, adapter.executeScratch, request);
     }

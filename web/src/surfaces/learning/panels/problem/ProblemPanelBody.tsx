@@ -157,6 +157,7 @@ function LoadedProblemPanelBody({
   briefArt,
   loadedBrief,
 }: ProblemPanelBodyProps & { loadedBrief: ProblemBrief }) {
+  const runtime = useAppRuntime();
   const { item, plugin, inputFrameCounts, inputId } = useCanvasStatic();
   const analyticsPattern = item.tags.find((id) => getTag(id).kind === 'pattern');
   useEffect(() => {
@@ -244,7 +245,7 @@ function LoadedProblemPanelBody({
           try {
             // A verdict reads the recording once; cloning and caching every sample
             // here is what the player's cache is for, not this pass.
-            return plugin.verdict(peekPluginFrames(plugin, value))?.label;
+            return plugin.verdict(peekPluginFrames(plugin, value, runtime))?.label;
           } catch (error) {
             if (import.meta.env.DEV) console.warn('[problem] plugin.verdict failed', error);
             reportCrash(error, { where: 'problem-verdict', extra: { plugin: plugin.meta.id } });
@@ -252,7 +253,7 @@ function LoadedProblemPanelBody({
           }
         },
       ),
-    [plugin, practiceAllowed, problemBrief.cases, inputFrameCounts],
+    [plugin, practiceAllowed, problemBrief.cases, inputFrameCounts, runtime],
   );
 
   const hasStatements = problemBrief.statements.length > 0;
@@ -355,7 +356,9 @@ function LoadedProblemPanelBody({
             {...tourAnchor(TOUR_ANCHORS.problemAside)}
           >
             <AsideWidgetDeck key={item.id} widgets={asideWidgets} />
-            {isNotebookProblemSkinItem(item.id) ? <NotebookAsideComments item={item} /> : null}
+            {isNotebookProblemSkinItem(item.id, runtime) ? (
+              <NotebookAsideComments item={item} />
+            ) : null}
           </div>
         </div>
       </div>

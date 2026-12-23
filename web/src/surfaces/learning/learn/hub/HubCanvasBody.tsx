@@ -211,7 +211,7 @@ function ProblemHubStage({
     if (leaveOverview) return;
     const sourceId = item.pluginId?.trim() || item.id;
     const presentNodeIds = studioSpineIds({
-      hasSource: getProblemSourceAvailability(sourceId) !== 'unavailable',
+      hasSource: getProblemSourceAvailability(sourceId, runtime) !== 'unavailable',
       hasPieces: false,
     });
     const openStage = (stage: string) => {

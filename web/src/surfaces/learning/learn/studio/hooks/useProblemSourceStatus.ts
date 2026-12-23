@@ -1,5 +1,6 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { queryClient } from '@/platform/api/query/queryClient';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import {
   getProblemSourceAvailability,
@@ -20,8 +21,9 @@ export type ProblemSourceStatus = ProblemSourceAvailability | 'failed';
 
 /** Bump `retryKey` to probe again after `failed`. */
 export function useProblemSourceStatus(itemId: string, retryKey = 0): ProblemSourceStatus {
+  const runtime = useAppRuntime();
   const identity = useAccountIdentity();
-  const cached = getProblemSourceAvailability(itemId);
+  const cached = getProblemSourceAvailability(itemId, runtime);
   const shouldProbe = cached === 'unknown' && Boolean(itemId.trim());
 
   const query = useQuery<ProblemSourceStatus>(
@@ -29,8 +31,8 @@ export function useProblemSourceStatus(itemId: string, retryKey = 0): ProblemSou
       queryKey: [identity, 'learning', 'problem-source-status', itemId, retryKey],
       queryFn: shouldProbe
         ? async () => {
-            await resolveProblemSourceAvailability(itemId);
-            const confirmed = getProblemSourceAvailability(itemId);
+            await resolveProblemSourceAvailability(itemId, runtime);
+            const confirmed = getProblemSourceAvailability(itemId, runtime);
             if (confirmed === 'unknown') {
               throw new Error('problem-source-unknown');
             }

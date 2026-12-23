@@ -568,7 +568,7 @@ export function PricingPage() {
             {...(mindMapsEnabled ? { onOpenMindMaps: () => enterMindMaps() } : {})}
             {...(certsEnabled ? { onOpenCertifications: enterCertifications } : {})}
             {...(dojoEnabled ? { onOpenDojo: () => enterDojo() } : {})}
-            {...(isExperimentsEnabled() ? { onOpenExperiment: enterExperiments } : {})}
+            {...(isExperimentsEnabled(runtime) ? { onOpenExperiment: enterExperiments } : {})}
             showLearn={learnEnabled}
             showPlans={plansEnabled}
             showInterview={interviewEnabled && interviewCanvasEnabled}

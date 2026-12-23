@@ -3,6 +3,7 @@
  */
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   SANDBOX_FRAME_DOCUMENT,
   WORKER_OUTPUT_LIMIT,
@@ -26,9 +27,12 @@ class HangingWorker {
   }
 }
 
+let testRuntime = createTestRuntime();
+
 beforeEach(() => {
   HangingWorker.instances = [];
-  setJsWorkerHostForTests(directWorkerHost);
+  testRuntime = createTestRuntime();
+  setJsWorkerHostForTests(directWorkerHost, testRuntime);
   vi.stubGlobal('Worker', HangingWorker);
   vi.stubGlobal(
     'URL',
@@ -40,7 +44,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setJsWorkerHostForTests(null);
+  setJsWorkerHostForTests(null, testRuntime);
+  testRuntime.dispose();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
@@ -98,11 +103,14 @@ describe('runJsInWorker abort', () => {
     const controller = new AbortController();
     controller.abort();
 
-    const result = await runJsInWorker({
-      code: '1 + 1',
-      lang: 'javascript',
-      signal: controller.signal,
-    });
+    const result = await runJsInWorker(
+      {
+        code: '1 + 1',
+        lang: 'javascript',
+        signal: controller.signal,
+      },
+      testRuntime,
+    );
 
     expect(result.ok).toBe(false);
     expect(result.error).toBe('Run canceled');
@@ -111,12 +119,15 @@ describe('runJsInWorker abort', () => {
 
   it('returns Run canceled when the caller aborts an in-flight worker', async () => {
     const controller = new AbortController();
-    const resultPromise = runJsInWorker({
-      code: 'while (true) {}',
-      lang: 'javascript',
-      signal: controller.signal,
-      timeoutMs: 30_000,
-    });
+    const resultPromise = runJsInWorker(
+      {
+        code: 'while (true) {}',
+        lang: 'javascript',
+        signal: controller.signal,
+        timeoutMs: 30_000,
+      },
+      testRuntime,
+    );
 
     await vi.waitFor(() => {
       expect(HangingWorker.instances.length).toBeGreaterThan(0);

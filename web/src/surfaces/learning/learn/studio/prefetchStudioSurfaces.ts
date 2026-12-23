@@ -74,11 +74,8 @@ const checkpointSurface = memoImport<CheckpointSurfaceMod>(
 const studioProblemCanvas = memoImport<StudioProblemCanvasMod>(() =>
   Promise.all([
     import('@/styles/ensureWorkspaceCss').then((module) => module.ensureCanvasFlowCssLoaded()),
-    import('@/surfaces/learning/panels/registerPanelNode').then((module) =>
-      module.ensurePanelNodeRegistered(),
-    ),
     import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas'),
-  ]).then(([, , canvas]) => canvas),
+  ]).then(([, canvas]) => canvas),
 );
 const studioProblemBook = memoImport<StudioProblemBookMod>(
   () => import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook'),

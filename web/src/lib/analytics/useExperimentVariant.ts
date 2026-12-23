@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
@@ -41,11 +41,12 @@ function paintReadyResolution<K extends ExperimentKey>(
   scope: string,
   canEvaluate: boolean,
   control: ExperimentVariant<K>,
+  runtime?: ReturnType<typeof useAppRuntime>,
 ): Resolution<K> {
   if (!canEvaluate) {
     return { assigned: false, scope, settled: true, variant: control };
   }
-  const peeked = peekExperimentVariant(key);
+  const peeked = peekExperimentVariant(key, runtime);
   return {
     assigned: peeked != null,
     scope,
@@ -75,25 +76,29 @@ export function useExperimentAssignment<K extends ExperimentKey>(
   key: K,
   eligible: boolean,
 ): ExperimentAssignment<K> {
+  const runtime = useAppRuntime();
   const control = EXPERIMENT_VARIANTS[key][0] as ExperimentVariant<K>;
-  const consent = useSyncExternalStore(subscribeConsent, getConsent, () => null);
-  const contextVersion = useSyncExternalStore(
-    subscribeExperimentContext,
-    getExperimentContextVersion,
-    () => 0,
+  const getConsentSnapshot = useCallback(() => getConsent(runtime), [runtime]);
+  const subscribeExp = useCallback(
+    (listener: () => void) => subscribeExperimentContext(listener, runtime),
+    [runtime],
   );
+  const getExpVersion = useCallback(() => getExperimentContextVersion(runtime), [runtime]);
+  const consent = useSyncExternalStore(subscribeConsent, getConsentSnapshot, () => null);
+  const contextVersion = useSyncExternalStore(subscribeExp, getExpVersion, () => 0);
   const canEvaluate = eligible && consent?.analytics === true;
   const scope = consentScope(consent?.analytics ? consent.ts : 0, contextVersion);
   const [resolution, setResolution] = useState<Resolution<K>>(() => {
-    const initialConsent = getConsent();
+    const initialConsent = getConsent(runtime);
     return paintReadyResolution(
       key,
       consentScope(
         initialConsent?.analytics ? initialConsent.ts : 0,
-        getExperimentContextVersion(),
+        getExperimentContextVersion(runtime),
       ),
       eligible && initialConsent?.analytics === true,
       control,
+      runtime,
     );
   });
   const currentResolution = useMemo<Resolution<K>>(() => {
@@ -104,14 +109,13 @@ export function useExperimentAssignment<K extends ExperimentKey>(
     return { assigned: false, scope, settled: true, variant: resolution.variant };
   }, [canEvaluate, control, resolution, scope]);
 
-  const runtime = useAppRuntime();
   const variantQuery = useQuery(
     {
       queryKey: ['experiment-variant', key, scope],
       queryFn: async ({ signal }) => {
-        const nextResolution = await resolveExperimentVariant(key);
+        const nextResolution = await resolveExperimentVariant(key, runtime);
         if (!signal.aborted && nextResolution.assigned) {
-          rememberExperimentVariant(key, nextResolution.variant);
+          rememberExperimentVariant(key, nextResolution.variant, runtime);
         }
         return nextResolution;
       },
@@ -129,9 +133,9 @@ export function useExperimentAssignment<K extends ExperimentKey>(
 
     setResolution((previous) => {
       if (previous.assigned) return { ...previous, scope, settled: true };
-      return paintReadyResolution(key, scope, true, control);
+      return paintReadyResolution(key, scope, true, control, runtime);
     });
-  }, [canEvaluate, control, key, scope]);
+  }, [canEvaluate, control, key, runtime, scope]);
 
   useEffect(() => {
     const nextResolution = variantQuery.data;
@@ -141,8 +145,8 @@ export function useExperimentAssignment<K extends ExperimentKey>(
 
   useEffect(() => {
     if (!canEvaluate || !currentResolution.assigned) return;
-    captureExperimentExposure(key, currentResolution.variant);
-  }, [canEvaluate, currentResolution.assigned, currentResolution.variant, key, scope]);
+    captureExperimentExposure(key, currentResolution.variant, runtime);
+  }, [canEvaluate, currentResolution.assigned, currentResolution.variant, key, runtime, scope]);
 
   return canEvaluate
     ? { variant: currentResolution.variant, settled: currentResolution.settled }

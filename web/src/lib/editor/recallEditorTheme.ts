@@ -1,5 +1,6 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { memoizePure } from '@/lib/utils/pureMemo';
 import { cursorScrollMarginExtension } from './cursorScroll';
 import {
   clampRecallFontSize,
@@ -20,18 +21,19 @@ export {
 
 // EditorView.theme mints a new StyleModule per call and style-mod never unmounts
 // one, so rebuilding per mount/font click grew the document stylesheet forever.
-const recallFontThemeCache = new Map<string, Extension>();
+const memoizedRecallFontTheme = memoizePure<string, Extension>((key) => {
+  const [sizeText, lineHeight] = key.split('|');
+  return defineRecallFontTheme(
+    Number(sizeText),
+    RECALL_LINE_HEIGHTS[lineHeight as RecallLineHeight],
+  );
+});
 
 /** Live font size + uniform line height for recall merge editors. */
 export function buildRecallFontTheme(fontSize: number, lineHeight: RecallLineHeight): Extension {
   const safeLineHeight = isRecallLineHeight(lineHeight) ? lineHeight : 'normal';
   const size = clampRecallFontSize(fontSize);
-  const key = `${size}|${safeLineHeight}`;
-  const cached = recallFontThemeCache.get(key);
-  if (cached) return cached;
-  const theme = defineRecallFontTheme(size, RECALL_LINE_HEIGHTS[safeLineHeight]);
-  recallFontThemeCache.set(key, theme);
-  return theme;
+  return memoizedRecallFontTheme(`${size}|${safeLineHeight}`);
 }
 
 function defineRecallFontTheme(size: number, lh: string): Extension {

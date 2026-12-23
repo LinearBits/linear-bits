@@ -165,6 +165,8 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
 import { AuthUserMenu } from './AuthUserMenu';
 import { useAuth } from '@/platform/session/authContext';
 import { setHeaderNavHidden } from '@/lib/chrome/unifiedRail';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { resolveProfileOriginMode } from '@/lib/navigation/productMode';
 
 function renderMenu(open: boolean, props: Partial<Parameters<typeof AuthUserMenu>[0]> = {}) {
@@ -313,15 +315,21 @@ describe('AuthUserMenu account destinations', () => {
   });
 
   it('lists every header destination, menu rows included, while a rail hides the pills', () => {
-    setHeaderNavHidden(true);
+    const runtime = createTestRuntime();
+    setHeaderNavHidden(true, runtime);
     try {
-      renderMenu(true);
+      const anchorRef = createRef<HTMLElement>();
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <AuthUserMenu open onClose={() => {}} anchorRef={anchorRef} />
+        </RuntimeProvider>,
+      );
       openSubmenu('Study tools');
       expect(screen.getByRole('button', { name: 'My Learning' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Courses' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Problems' })).toBeTruthy();
     } finally {
-      setHeaderNavHidden(false);
+      setHeaderNavHidden(false, runtime);
     }
   });
 

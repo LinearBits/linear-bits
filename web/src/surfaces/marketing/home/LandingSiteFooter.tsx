@@ -454,7 +454,12 @@ export function LandingSiteFooter({
             </FooterGuideLink>
           </li>
           <li>
-            <button tabIndex={0} type="button" onClick={reopenConsent} className="lp-footer__link">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => reopenConsent()}
+              className="lp-footer__link"
+            >
               Cookie settings
             </button>
           </li>

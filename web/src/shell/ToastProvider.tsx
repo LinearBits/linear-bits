@@ -292,8 +292,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [toasts, release]);
 
   useEffect(() => {
-    setAppToastPush(push);
-    return () => setAppToastPush(null);
+    const stop = setAppToastPush(push);
+    return () => {
+      stop?.();
+      setAppToastPush(null);
+    };
   }, [push]);
 
   useEffect(() => {

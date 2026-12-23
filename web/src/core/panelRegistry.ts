@@ -1,3 +1,4 @@
+import { randomId } from '@linearbits/shared';
 import type { CanvasMode } from './types';
 import { initialBuildModeFor, resolvePanelKind } from './panelAliases';
 import type { PanelConfigEntry } from './panelExtensionTypes';
@@ -314,16 +315,13 @@ export const SIDEBAR_ONLY_PANELS = new Set(
   panelConfigs.filter((p) => p.sidebarOnly).map((p) => p.id),
 );
 
-let panelCounter = 0;
-
 /** Factory for dynamically spawned panels (drag-from-sidebar). */
 export function createPanelByType(kind: string, position: { x: number; y: number }) {
   const rawKind = normalizePanelId(kind) || 'panel';
   const panelKind = resolvePanelKind(rawKind) || rawKind;
   const buildMode = initialBuildModeFor(rawKind);
-  panelCounter += 1;
   return {
-    id: `${panelKind}-${panelCounter}-${Date.now().toString(36)}`,
+    id: `${panelKind}-${randomId().slice(0, 8)}-${Date.now().toString(36)}`,
     type: 'panel' as const,
     position: safePosition(position),
     data: {

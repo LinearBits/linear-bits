@@ -1,14 +1,20 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
- * Shared, lazily-created Web Audio context with the Safari `webkitAudioContext`
- * fallback. One AudioContext per document is the recommended pattern, so every
- * in-app sound source (games cues in utils/audio, per-frame tones in
- * useSoundCues) draws from this single instance.
+ * Per-runtime, lazily-created Web Audio context with the Safari
+ * `webkitAudioContext` fallback. One AudioContext per runtime is the
+ * recommended pattern, so every in-app sound source (games cues in
+ * utils/audio, per-frame tones in useSoundCues) draws from this instance.
  *
  * Returns null where Web Audio is unavailable (SSR, older browsers, or a
  * construction failure), so callers can no-op safely.
  */
-let ctx: AudioContext | null = null;
-let idleCloseTimer: ReturnType<typeof setTimeout> | null = null;
+interface AudioRuntimeState {
+  ctx: AudioContext | null;
+  idleCloseTimer: ReturnType<typeof setTimeout> | null;
+}
+
+const AUDIO_RUNTIME_TOKEN = createRuntimeToken<AudioRuntimeState>('webAudio');
 const AUDIO_IDLE_MS = 30_000;
 
 type WebAudioWindow = Window &
@@ -16,46 +22,80 @@ type WebAudioWindow = Window &
     webkitAudioContext?: typeof AudioContext;
   };
 
-export function getAudioContext(): AudioContext | null {
+function audioState(runtime?: AppRuntime): AudioRuntimeState | null {
+  if (!runtime) return null;
+  return runtime.get(AUDIO_RUNTIME_TOKEN, () => ({
+    ctx: null,
+    idleCloseTimer: null,
+  }));
+}
+
+function createAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
+  const audioWindow = window as WebAudioWindow;
+  const Ctor = audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
+  if (!Ctor) return null;
+  return new Ctor();
+}
+
+export function getAudioContext(runtime?: AppRuntime): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const state = audioState(runtime);
   try {
-    const audioWindow = window as WebAudioWindow;
-    const Ctor = audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
-    if (!Ctor) return null;
-    if (!ctx || ctx.state === 'closed') ctx = new Ctor();
+    if (!state) {
+      const transient = createAudioContext();
+      if (transient?.state === 'suspended') void transient.resume().catch(() => undefined);
+      return transient;
+    }
+    if (!state.ctx || state.ctx.state === 'closed') state.ctx = createAudioContext();
+    if (!state.ctx) return null;
     // Browsers start the context suspended until a user gesture, and nothing else
     // resumed it — so every tone was scheduled into a context that never ran and
     // the app was simply silent. Callers reach here from real interactions
     // (keystrokes, game events), which is exactly when resuming is allowed.
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-    return ctx;
+    if (state.ctx.state === 'suspended') void state.ctx.resume().catch(() => undefined);
+    return state.ctx;
   } catch {
-    ctx = null;
+    if (state) state.ctx = null;
     return null;
   }
 }
 
 /** Park the shared audio clock; the next tone resumes it. */
-export function suspendAudioContext(): void {
-  if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined);
+export function suspendAudioContext(runtime?: AppRuntime): void {
+  const state = audioState(runtime);
+  if (state?.ctx?.state === 'running') void state.ctx.suspend().catch(() => undefined);
 }
 
 /** Close the shared context once nothing has played for a while. */
-export function closeAudioWhenIdle(audioContext: AudioContext, noteEndsInMs: number): void {
-  if (idleCloseTimer !== null) clearTimeout(idleCloseTimer);
-  idleCloseTimer = setTimeout(
-    () => {
-      idleCloseTimer = null;
-      if (ctx !== audioContext) return;
-      ctx = null;
+export function closeAudioWhenIdle(
+  audioContext: AudioContext,
+  noteEndsInMs: number,
+  runtime?: AppRuntime,
+): void {
+  const state = audioState(runtime);
+  const waitMs = Math.max(AUDIO_IDLE_MS, noteEndsInMs + 1_000);
+  if (!state) {
+    setTimeout(() => {
       try {
         void audioContext.close().catch(() => undefined);
       } catch {
         // Closing is best-effort; a later tone can create a fresh context.
       }
-    },
-    Math.max(AUDIO_IDLE_MS, noteEndsInMs + 1_000),
-  );
+    }, waitMs);
+    return;
+  }
+  if (state.idleCloseTimer !== null) clearTimeout(state.idleCloseTimer);
+  state.idleCloseTimer = setTimeout(() => {
+    state.idleCloseTimer = null;
+    if (state.ctx !== audioContext) return;
+    state.ctx = null;
+    try {
+      void audioContext.close().catch(() => undefined);
+    } catch {
+      // Closing is best-effort; a later tone can create a fresh context.
+    }
+  }, waitMs);
 }
 
 export function playOneShotTone({
@@ -65,6 +105,7 @@ export function playOneShotTone({
   peak,
   delayMs = 0,
   releaseMs = 20,
+  runtime,
 }: {
   frequency: number;
   durationMs: number;
@@ -72,8 +113,9 @@ export function playOneShotTone({
   peak: number;
   delayMs?: number;
   releaseMs?: number;
+  runtime?: AppRuntime;
 }): void {
-  const audioContext = getAudioContext();
+  const audioContext = getAudioContext(runtime);
   if (!audioContext) return;
 
   let oscillator: OscillatorNode | undefined;
@@ -101,5 +143,5 @@ export function playOneShotTone({
     oscillator?.disconnect();
     gain?.disconnect();
   }
-  closeAudioWhenIdle(audioContext, delayMs + durationMs + releaseMs);
+  closeAudioWhenIdle(audioContext, delayMs + durationMs + releaseMs, runtime);
 }

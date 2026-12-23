@@ -756,12 +756,16 @@ describe('feature flag invariants', () => {
       [
         'notebook lesson skin',
         'notebook_skin',
-        () => isNotebookSkinLesson(FIRST_NOTEBOOK_LESSON_ID),
+        () => isNotebookSkinLesson(FIRST_NOTEBOOK_LESSON_ID, runtime),
       ],
-      ['notebook problem skin', 'notebook_skin', () => isNotebookProblemSkinItem(ANY_PROBLEM_ID)],
+      [
+        'notebook problem skin',
+        'notebook_skin',
+        () => isNotebookProblemSkinItem(ANY_PROBLEM_ID, runtime),
+      ],
       ['trusted-run attestation', 'run_attestation', isRunAttestationEnabled],
-      ['experiments lab', 'experiments', isExperimentsEnabled],
-      ['code execution', 'code_runner', isCodeRunnerEnabled],
+      ['experiments lab', 'experiments', () => isExperimentsEnabled(runtime)],
+      ['code execution', 'code_runner', () => isCodeRunnerEnabled(runtime)],
       ['referral claim', 'referrals', () => isReferralsEnabled(runtime)],
     ];
     const configOf = (isOn: (key: FeatureFlagKey) => boolean) => ({

@@ -1,38 +1,16 @@
 import '@/surfaces/learning/learn/orbit/orbit.css';
 
-import { Suspense, useCallback } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { WaypointsIcon } from 'lucide-react';
 import { DialogChunkFallback, Tooltip } from '@linearbits/design/components';
 import { ensureSimilarProblemsIndex } from '@/content/similarProblems';
 import { recordEngagement } from '@/lib/analytics/engagement';
 import type { Item } from '@/content/types';
 import { closeOverlay, openOverlay, useOverlayClaim } from '@/lib/navigation/overlayRoute';
-import { preloadableLazy } from '@/shell/preloadableLazy';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { hasProblemSimilarDialog, loadProblemSimilarDialog } from '@/lib/memory/memoryRoomHost';
 import { useSimilarProblemsOffered } from './useSimilarDialogNeighbours';
-
-// The dialog walks memory rooms side by side, so it lives in the Memory
-// Language suite and routing registers it (`@/lib/memory/memoryRoomHost`); the
-// registered loader is memoized, so the hover warm-up and the dialog share one
-// import. Waiting for the similarity index alongside the dialog chunk prevents
-// opening the modal on an empty or tag-fallback list and refreshing it a
-// moment later when the generated index lands.
-const ProblemSimilarDialog = preloadableLazy(() =>
-  Promise.all([loadProblemSimilarDialog(), ensureSimilarProblemsIndex()]).then(([m]) => m.default),
-);
-
-/**
- * Warm what the first open needs — the dialog chunk and the generated
- * similarity index — from hover or focus, so the click that follows paints a
- * full list. Neither is touched merely because a problem page rendered: the
- * index is a six-figure-byte chunk and the kinship pass walks the whole
- * catalog, which every problem open used to pay just to decide whether to
- * show this button.
- */
-function warmSimilar(): void {
-  void ProblemSimilarDialog.preload();
-}
 
 /**
  * The masthead trigger for "problems like this one" — absent when the dialog
@@ -54,11 +32,27 @@ export function ProblemSimilarButton({
   caption?: string;
   className?: string;
 }>) {
+  const runtime = useAppRuntime();
   const offered = useSimilarProblemsOffered(item);
   const open = useOverlayClaim('similar', offered ? item.id : null);
   const close = useCallback(() => closeOverlay('similar'), []);
+  const ProblemSimilarDialog = useMemo(
+    () =>
+      lazy(() =>
+        Promise.all([loadProblemSimilarDialog(runtime), ensureSimilarProblemsIndex(runtime)]).then(
+          ([m]) => m,
+        ),
+      ),
+    [runtime],
+  );
+  const warmSimilar = useCallback(() => {
+    void Promise.all([
+      loadProblemSimilarDialog(runtime),
+      ensureSimilarProblemsIndex(runtime),
+    ]).catch(() => undefined);
+  }, [runtime]);
   const label = `Similar problems to ${item.title}`;
-  if (!offered || !hasProblemSimilarDialog()) return null;
+  if (!offered || !hasProblemSimilarDialog(runtime)) return null;
 
   return (
     <>

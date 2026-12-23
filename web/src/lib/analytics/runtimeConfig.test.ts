@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   applyAnalyticsRuntimeConfigPayload,
   getAnalyticsProviderConfig,
@@ -18,48 +19,57 @@ vi.mock('./posthogClient', () => ({
 }));
 
 describe('analytics runtimeConfig enforcement', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
-    resetConsentForTests();
-    resetTelemetryLogForTests();
-    resetAnalyticsRuntimeConfigForTests();
+    runtime = createTestRuntime();
+    resetConsentForTests(runtime);
+    resetTelemetryLogForTests(runtime);
+    resetAnalyticsRuntimeConfigForTests(runtime);
     (window as Window & { dataLayer?: unknown[] }).dataLayer = [];
-    setConsent(true);
+    setConsent(true, runtime);
   });
 
   afterEach(() => {
-    resetAnalyticsRuntimeConfigForTests();
-    resetTelemetryLogForTests();
-    resetConsentForTests();
+    resetAnalyticsRuntimeConfigForTests(runtime);
+    resetTelemetryLogForTests(runtime);
+    resetConsentForTests(runtime);
   });
 
   it('applies clamped payload settings from /api/analytics/config', () => {
-    applyAnalyticsRuntimeConfigPayload({
-      providers: {
-        gtm: { enabled: false, sample_rate: 1.5, debug_mode: true },
-        ga4: { enabled: true, sample_rate: 0.25 },
+    applyAnalyticsRuntimeConfigPayload(
+      {
+        providers: {
+          gtm: { enabled: false, sample_rate: 1.5, debug_mode: true },
+          ga4: { enabled: true, sample_rate: 0.25 },
+        },
       },
-    });
-    expect(getAnalyticsProviderConfig('gtm')).toMatchObject({
+      runtime,
+    );
+    expect(getAnalyticsProviderConfig('gtm', runtime)).toMatchObject({
       enabled: false,
       sample_rate: 1,
       debug_mode: true,
     });
-    expect(getAnalyticsProviderConfig('ga4')).toMatchObject({
+    expect(getAnalyticsProviderConfig('ga4', runtime)).toMatchObject({
       enabled: true,
       sample_rate: 0.25,
     });
   });
 
   it('suppresses dataLayer push when gtm is disabled while still tracking enabled sinks', () => {
-    setAnalyticsRuntimeConfigForTests({
-      gtm: { enabled: false },
-      posthog: { enabled: true },
-      first_party_engagement: { enabled: true },
-    });
-    track('screen_view', { surface: 'pricing' });
+    setAnalyticsRuntimeConfigForTests(
+      {
+        gtm: { enabled: false },
+        posthog: { enabled: true },
+        first_party_engagement: { enabled: true },
+      },
+      runtime,
+    );
+    track('screen_view', { surface: 'pricing' }, runtime);
     const dl = (window as Window & { dataLayer?: unknown[] }).dataLayer ?? [];
     expect(dl).toEqual([]);
-    const snap = getTelemetrySnapshot();
+    const snap = getTelemetrySnapshot(runtime);
     expect(snap.entries[0]?.sinks).toMatchObject({
       gtm: false,
       posthog: true,
@@ -68,24 +78,31 @@ describe('analytics runtimeConfig enforcement', () => {
   });
 
   it('records dropped_disabled when all sinks are turned off', () => {
-    setAnalyticsRuntimeConfigForTests({
-      gtm: { enabled: false },
-      posthog: { enabled: false },
-      first_party_engagement: { enabled: false },
-    });
-    track('paywall_view', { feature: 'printable_packs' });
-    const snap = getTelemetrySnapshot();
+    setAnalyticsRuntimeConfigForTests(
+      {
+        gtm: { enabled: false },
+        posthog: { enabled: false },
+        first_party_engagement: { enabled: false },
+      },
+      runtime,
+    );
+    track('paywall_view', { feature: 'printable_packs' }, runtime);
+    const snap = getTelemetrySnapshot(runtime);
     expect(snap.entries[0]?.status).toBe('dropped_disabled');
     expect(snap.entries[0]?.params).toEqual({});
   });
 
   it('gates GA4 ecommerce view_item_list and select_item on ga4 runtime config', () => {
-    trackGa4Ecommerce('view_item_list', {
-      item_list_id: 'pricing_plans',
-      item_list_name: 'Pricing Plans',
-      currency: 'USD',
-      items: [{ item_id: 'pro', item_name: 'LinearBits Pro', price: 24 }],
-    });
+    trackGa4Ecommerce(
+      'view_item_list',
+      {
+        item_list_id: 'pricing_plans',
+        item_list_name: 'Pricing Plans',
+        currency: 'USD',
+        items: [{ item_id: 'pro', item_name: 'LinearBits Pro', price: 24 }],
+      },
+      runtime,
+    );
     let dl = (window as Window & { dataLayer?: unknown[] }).dataLayer ?? [];
     expect(dl).toHaveLength(2);
     expect(dl[1]).toMatchObject({
@@ -97,38 +114,45 @@ describe('analytics runtimeConfig enforcement', () => {
     });
 
     (window as Window & { dataLayer?: unknown[] }).dataLayer = [];
-    setAnalyticsRuntimeConfigForTests({ ga4: { enabled: false } });
-    trackGa4Ecommerce('select_item', {
-      currency: 'USD',
-      items: [{ item_id: 'pro', item_name: 'LinearBits Pro', price: 24 }],
-    });
+    setAnalyticsRuntimeConfigForTests({ ga4: { enabled: false } }, runtime);
+    trackGa4Ecommerce(
+      'select_item',
+      {
+        currency: 'USD',
+        items: [{ item_id: 'pro', item_name: 'LinearBits Pro', price: 24 }],
+      },
+      runtime,
+    );
     dl = (window as Window & { dataLayer?: unknown[] }).dataLayer ?? [];
     expect(dl).toEqual([]);
-    expect(getTelemetrySnapshot().entries[0]?.status).toBe('dropped_disabled');
+    expect(getTelemetrySnapshot(runtime).entries[0]?.status).toBe('dropped_disabled');
   });
 
   it('patches a single provider without resetting other providers back to defaults (F046)', () => {
-    applyAnalyticsRuntimeConfigPayload({
-      providers: {
-        gtm: { enabled: false, sample_rate: 0.2, debug_mode: true },
-        posthog: { enabled: false, sample_rate: 0.5 },
-        ga4: { enabled: true, sample_rate: 0.75 },
+    applyAnalyticsRuntimeConfigPayload(
+      {
+        providers: {
+          gtm: { enabled: false, sample_rate: 0.2, debug_mode: true },
+          posthog: { enabled: false, sample_rate: 0.5 },
+          ga4: { enabled: true, sample_rate: 0.75 },
+        },
       },
-    });
+      runtime,
+    );
 
-    patchAnalyticsProviderConfig('ga4', { enabled: false, debug_mode: true });
+    patchAnalyticsProviderConfig('ga4', { enabled: false, debug_mode: true }, runtime);
 
-    expect(getAnalyticsProviderConfig('ga4')).toMatchObject({
+    expect(getAnalyticsProviderConfig('ga4', runtime)).toMatchObject({
       enabled: false,
       sample_rate: 0.75,
       debug_mode: true,
     });
-    expect(getAnalyticsProviderConfig('gtm')).toMatchObject({
+    expect(getAnalyticsProviderConfig('gtm', runtime)).toMatchObject({
       enabled: false,
       sample_rate: 0.2,
       debug_mode: true,
     });
-    expect(getAnalyticsProviderConfig('posthog')).toMatchObject({
+    expect(getAnalyticsProviderConfig('posthog', runtime)).toMatchObject({
       enabled: false,
       sample_rate: 0.5,
     });

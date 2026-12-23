@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { setHeaderNavHidden, setUnifiedRailVisible } from '@/lib/chrome/unifiedRail';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 interface UseAppDrawerBehaviorArgs {
   pathname: string;
@@ -26,6 +27,7 @@ export function useAppDrawerBehavior({
   menuOpen,
   setMenuOpen,
 }: UseAppDrawerBehaviorArgs): void {
+  const runtime = useAppRuntime();
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;
 
@@ -76,13 +78,16 @@ export function useAppDrawerBehavior({
   }, [mobile, setMenuOpen, sidebarHidden]);
 
   // Layout effects: Jobs and the account menu read these on their first paint.
-  useLayoutEffect(() => setUnifiedRailVisible(unifiedRailVisible), [unifiedRailVisible]);
-  useLayoutEffect(() => setHeaderNavHidden(headerNavHidden), [headerNavHidden]);
+  useLayoutEffect(
+    () => setUnifiedRailVisible(unifiedRailVisible, runtime),
+    [runtime, unifiedRailVisible],
+  );
+  useLayoutEffect(() => setHeaderNavHidden(headerNavHidden, runtime), [headerNavHidden, runtime]);
   useLayoutEffect(
     () => () => {
-      setUnifiedRailVisible(false);
-      setHeaderNavHidden(false);
+      setUnifiedRailVisible(false, runtime);
+      setHeaderNavHidden(false, runtime);
     },
-    [],
+    [runtime],
   );
 }

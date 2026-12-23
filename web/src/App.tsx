@@ -11,7 +11,9 @@ import {
   useAccountBoundaryKey,
   useOnLandingAlias,
 } from '@/shell/appFrameNavigation';
-import './shell/registerShellSurfaceSlots';
+import { registerShellSurfaceHosts } from './shell/registerShellSurfaceSlots';
+import { registerMemoryLanguageHosts } from './shell/routing/registerMemoryLanguageHosts';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { AuthProvider } from '@/shell/auth/AuthProvider';
 import { EmbeddedCheckoutProvider } from '@/surfaces/commerce/billing/checkout/EmbeddedCheckoutProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -507,6 +509,9 @@ function PersonalizationPrefsScope({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const runtime = useAppRuntime();
+  registerShellSurfaceHosts(runtime);
+  registerMemoryLanguageHosts(runtime);
   return (
     <AuthProvider>
       <SiteConfigProvider>

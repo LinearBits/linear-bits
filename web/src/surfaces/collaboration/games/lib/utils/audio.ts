@@ -174,7 +174,7 @@ export function playCue(runtime: AppRuntime, cue: SoundCue): void {
   if (soundStateOf(runtime).muted) return;
   const notes = CUES[cue];
   if (!notes) return;
-  const audio = getAudioContext();
+  const audio = getAudioContext(runtime);
   if (!audio) return;
   try {
     if (audio.state === 'suspended') void audio.resume();

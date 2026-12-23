@@ -50,14 +50,14 @@ if (typeof window !== 'undefined' && new URLSearchParams(window.location.search)
     .then(({ scheduleReferralVisit }) => scheduleReferralVisit())
     .catch(() => undefined);
 }
-void loadAnalyticsRuntimeConfig();
-initProductAnalytics();
 // Apply theme/cb/preset from URL or local defaults before the first React paint.
 applyStoredAppearanceBeforePaint();
 
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
 const runtime = createAppRuntime();
+void loadAnalyticsRuntimeConfig(false, runtime);
+initProductAnalytics(runtime);
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
 // Stripe return must not reuse the pre-checkout copy from the HTTP cache.
 noteCheckoutReturn(undefined, runtime);

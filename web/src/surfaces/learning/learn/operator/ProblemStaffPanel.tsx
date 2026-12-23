@@ -22,6 +22,7 @@ import {
   StarIcon,
 } from 'lucide-react';
 import { canonicalItemId } from '@/lib/content/itemAliases';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getAdminUrl } from '@/lib/adminUrl';
 import { copyText } from '@/platform/clipboard';
 import {
@@ -132,6 +133,7 @@ export function ProblemStaffPanel({
   access,
   className = '',
 }: Readonly<{ target: ProblemStaffTarget; access: OperatorAccess; className?: string }>) {
+  const runtime = useAppRuntime();
   const { itemId, title, pluginId, courseId } = target;
   // Verification belongs to the problem, so a legacy alias id reads the same record.
   const verificationKey = canonicalItemId(itemId);
@@ -166,9 +168,9 @@ export function ProblemStaffPanel({
   // first room). A staff read refreshes the mirror these rules consult.
   const learnerDefaultId = useMemo(() => {
     void overlays;
-    const offered = applyMemoryRoomOverrides(itemId, allRooms);
+    const offered = applyMemoryRoomOverrides(itemId, allRooms, runtime);
     return resolveEntitledProblemMemoryRoom(offered, undefined)?.id ?? null;
-  }, [allRooms, itemId, overlays]);
+  }, [allRooms, itemId, overlays, runtime]);
 
   // Bumped when the page moves to another problem, so a response for the old
   // one (a read, or a write's follow-up read) can never land in this panel.
@@ -207,7 +209,7 @@ export function ProblemStaffPanel({
     );
     if (allRooms.length > 0) {
       setRooms({ state: 'loading' });
-      void readStaffRoomStates(itemId).then(
+      void readStaffRoomStates(itemId, runtime).then(
         (value) => {
           if (live()) setRooms({ state: 'ready', value });
         },
@@ -229,7 +231,7 @@ export function ProblemStaffPanel({
         },
       );
     }
-  }, [access.isOwner, allRooms.length, itemId, pluginId, verificationKey]);
+  }, [access.isOwner, allRooms.length, itemId, pluginId, runtime, verificationKey]);
 
   const toggle = () => {
     if (open) {
@@ -270,11 +272,15 @@ export function ProblemStaffPanel({
   const verify = (verified: boolean) =>
     run(verified ? 'verify' : 'unverify', async () => {
       if (!record) return () => undefined;
-      const value = await saveProblemVerification(verificationKey, {
-        verified,
-        note: reviewNote.trim(),
-        expectedVersion: record.version,
-      });
+      const value = await saveProblemVerification(
+        verificationKey,
+        {
+          verified,
+          note: reviewNote.trim(),
+          expectedVersion: record.version,
+        },
+        runtime,
+      );
       return () => setVerification({ state: 'ready', value });
     });
 
@@ -440,7 +446,7 @@ export function ProblemStaffPanel({
                       const state = roomStates?.get(room.id);
                       const status: MemoryRoomPublishStatus =
                         state?.publishStatus ??
-                        memoryRoomOverride(itemId, room.id)?.publishStatus ??
+                        memoryRoomOverride(itemId, room.id, runtime)?.publishStatus ??
                         'published';
                       const isDefault = status === 'published' && learnerDefaultId === room.id;
                       const published = status === 'published';

@@ -21,12 +21,12 @@ const MEMORY_ROOM_MIRRORS_TOKEN =
  * mode here is swallowed and simply leaves rooms un-overridden — the safe
  * default. `setMemoryRoomOverrides` re-derives `hidden` from `publishStatus`.
  */
-export async function loadMemoryRoomOverrides(): Promise<void> {
+export async function loadMemoryRoomOverrides(runtime?: AppRuntime): Promise<void> {
   try {
     const res = await platformFetchResult<OverridesResponse>('/api/memory-room-overrides');
     if (!res.ok || !res.data) return;
     const rows = Array.isArray(res.data.overrides) ? res.data.overrides : [];
-    setMemoryRoomOverrides(rows);
+    setMemoryRoomOverrides(rows, runtime);
   } catch {
     // Network/parse failure: leave the map exactly as it was (empty on first
     // boot) — rooms render un-overridden, which is the safe default.
@@ -40,6 +40,6 @@ export function ensureMemoryRoomMirrorsLoaded(runtime?: AppRuntime): void {
     if (state.started) return;
     state.started = true;
   }
-  void loadMemoryRoomOverrides();
-  void loadMemoryRoomAnnotations();
+  void loadMemoryRoomOverrides(runtime);
+  void loadMemoryRoomAnnotations(runtime);
 }

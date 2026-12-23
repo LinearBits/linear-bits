@@ -46,7 +46,10 @@ export function ensureProblemVerificationsLoaded(runtime?: AppRuntime): void {
       return;
     }
     tracker.state = 'loaded';
-    setProblemVerifications(Array.isArray(res.data.verifications) ? res.data.verifications : []);
+    setProblemVerifications(
+      Array.isArray(res.data.verifications) ? res.data.verifications : [],
+      runtime,
+    );
   }, failed);
 }
 

@@ -50,13 +50,14 @@ export function resolveWorkspaceRuntimeItem(
 export function recordWorkspaceFrames(
   plugin: ProblemPlugin<any, any> | null | undefined,
   input: unknown,
+  runtime?: import('@/lib/runtime/appRuntimeTypes').AppRuntime,
 ): WorkspaceFrameResult {
   if (!plugin) return { frames: [], runtimeError: null };
   if (input == null && !plugin.meta.static) return { frames: [], runtimeError: null };
 
   try {
     // recordBoundedFrames throws a TypeError naming the plugin for non-array output.
-    const frames = recordPluginFrames(plugin, input);
+    const frames = recordPluginFrames(plugin, input, runtime);
     if (frames.length === 0)
       return { frames: [], runtimeError: 'The preview did not return any frames.' };
     return { frames, runtimeError: null };
@@ -163,11 +164,11 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
   } | null>(null);
   useEffect(() => {
     if (!recordingActive) {
-      clearPluginFrameCache();
+      clearPluginFrameCache(runtime);
       return;
     }
-    return () => clearPluginFrameCache();
-  }, [recordingActive]);
+    return () => clearPluginFrameCache(runtime);
+  }, [recordingActive, runtime]);
 
   useEffect(() => {
     if (!recordingActive || !plugin) {
@@ -178,7 +179,7 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     const inputAtStart = effectiveValue;
     // Yield so the two-column page paints before a long recorder pass.
     const timer = window.setTimeout(() => {
-      const result = recordWorkspaceFrames(pluginAtStart, inputAtStart);
+      const result = recordWorkspaceFrames(pluginAtStart, inputAtStart, runtime);
       setRecorded({
         plugin: pluginAtStart,
         input: inputAtStart,
@@ -189,7 +190,7 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [recordingActive, plugin, effectiveValue]);
+  }, [recordingActive, plugin, effectiveValue, runtime]);
   const recordingSettled =
     recordingActive &&
     recorded != null &&

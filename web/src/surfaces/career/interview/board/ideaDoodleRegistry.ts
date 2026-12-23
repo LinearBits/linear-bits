@@ -43,7 +43,7 @@ function loadDoodleRegistry(runtime?: AppRuntime): Promise<DoodleRegistry> {
   if (!runtime) return loadScribbleExplainers();
   const store = storeOf(runtime);
   if (store.registry) return store.registry;
-  const pending = loadScribbleExplainers();
+  const pending = loadScribbleExplainers(runtime);
   store.registry = pending;
   // A failed chunk load (offline, a deploy in between) must not stick for the session.
   pending.catch(() => {
@@ -61,7 +61,7 @@ export function loadDoodleModules(runtime?: AppRuntime): Promise<DoodleModules> 
   }
   const store = storeOf(runtime);
   if (store.modules) return store.modules;
-  const pending = Promise.all([loadDoodleRegistry(runtime), loadScribbleLayout()]).then(
+  const pending = Promise.all([loadDoodleRegistry(runtime), loadScribbleLayout(runtime)]).then(
     ([registry, layout]) => ({ registry, layout }),
   );
   store.modules = pending;

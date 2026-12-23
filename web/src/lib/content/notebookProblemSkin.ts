@@ -1,12 +1,25 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * Kill switch for the Big Fat Notebook problem-book skin. Mirrors the
- * `notebook_skin` site-config flag: SiteConfigProvider publishes it here so
- * non-React callers keep a synchronous read.
+ * `notebook_skin` site-config flag: SiteConfigProvider publishes it onto
+ * `AppRuntime` so non-React callers keep a synchronous read.
  */
-let notebookProblemSkinEnabled = true;
+interface NotebookProblemSkinState {
+  enabled: boolean;
+}
 
-export function setNotebookProblemSkinEnabled(enabled: boolean): void {
-  notebookProblemSkinEnabled = enabled;
+const NOTEBOOK_PROBLEM_SKIN_TOKEN = createRuntimeToken<NotebookProblemSkinState>(
+  'lib/content/notebookProblemSkin',
+);
+
+function skinState(runtime: AppRuntime): NotebookProblemSkinState {
+  return runtime.get(NOTEBOOK_PROBLEM_SKIN_TOKEN, () => ({ enabled: true }));
+}
+
+export function setNotebookProblemSkinEnabled(enabled: boolean, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  skinState(runtime).enabled = enabled;
 }
 
 /**
@@ -16,10 +29,7 @@ export function setNotebookProblemSkinEnabled(enabled: boolean): void {
  */
 export const NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS: ReadonlySet<string> = new Set<string>([]);
 
-export function isNotebookProblemSkinItem(itemId: string): boolean {
-  return (
-    notebookProblemSkinEnabled &&
-    itemId.trim().length > 0 &&
-    !NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS.has(itemId)
-  );
+export function isNotebookProblemSkinItem(itemId: string, runtime?: AppRuntime): boolean {
+  const enabled = runtime ? skinState(runtime).enabled : true;
+  return enabled && itemId.trim().length > 0 && !NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS.has(itemId);
 }

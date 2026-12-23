@@ -1,6 +1,7 @@
 import type { PostHog } from 'posthog-js';
 
 import { analyticsAllowed, subscribeConsent } from '../consent/consentStore';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   getAnalyticsProviderConfig,
   isProviderDebugMode,
@@ -43,34 +44,70 @@ type QueuedEvent = {
 type PostHogLoader = () => Promise<PostHog>;
 
 const MAX_QUEUED_EVENTS = 100;
-const experimentContextListeners = new Set<() => void>();
+const defaultLoader: PostHogLoader = async () => (await import('posthog-js')).default;
 
-let client: PostHog | null = null;
-let clientPromise: Promise<PostHog | null> | null = null;
-let unsubscribeConsent: (() => void) | null = null;
-let loader: PostHogLoader = async () => (await import('posthog-js')).default;
-let runtimeConfigOverride: RuntimeConfig | null | undefined;
-let loadGeneration = 0;
-let captureSuppressed = true;
-let replayAllowed = false;
-let semanticSurface: AnalyticsSurface | 'unknown' = 'unknown';
-let desiredIdentity: AnalyticsIdentity | null = null;
-let appliedIdentityId: string | null = null;
-let appliedIdentityProperties = '';
-let queuedEvents: QueuedEvent[] = [];
-let experimentContextVersion = 0;
-
-// Env values never change within a session; every capture re-parsed two URLs.
-let runtimeConfigFromEnv: RuntimeConfig | null | undefined;
-
-function readRuntimeConfig(): RuntimeConfig | null {
-  if (runtimeConfigOverride !== undefined) return runtimeConfigOverride;
-  if (runtimeConfigFromEnv === undefined) runtimeConfigFromEnv = readRuntimeConfigFromEnv();
-  return runtimeConfigFromEnv;
+interface PostHogClientState {
+  experimentContextListeners: Set<() => void>;
+  client: PostHog | null;
+  clientPromise: Promise<PostHog | null> | null;
+  unsubscribeConsent: (() => void) | null;
+  loader: PostHogLoader;
+  runtimeConfigOverride: RuntimeConfig | null | undefined;
+  loadGeneration: number;
+  captureSuppressed: boolean;
+  replayAllowed: boolean;
+  semanticSurface: AnalyticsSurface | 'unknown';
+  desiredIdentity: AnalyticsIdentity | null;
+  appliedIdentityId: string | null;
+  appliedIdentityProperties: string;
+  queuedEvents: QueuedEvent[];
+  experimentContextVersion: number;
+  // Env values never change within a session; every capture re-parsed two URLs.
+  runtimeConfigFromEnv: RuntimeConfig | null | undefined;
 }
 
-function currentUrl(): string {
-  return safeCurrentUrl(semanticSurface);
+const POSTHOG_CLIENT_TOKEN = createRuntimeToken<PostHogClientState>('lib/analytics/posthogClient');
+
+function posthogState(runtime: AppRuntime): PostHogClientState {
+  return runtime.get(POSTHOG_CLIENT_TOKEN, (rt) => {
+    const state: PostHogClientState = {
+      experimentContextListeners: new Set(),
+      client: null,
+      clientPromise: null,
+      unsubscribeConsent: null,
+      loader: defaultLoader,
+      runtimeConfigOverride: undefined,
+      loadGeneration: 0,
+      captureSuppressed: true,
+      replayAllowed: false,
+      semanticSurface: 'unknown',
+      desiredIdentity: null,
+      appliedIdentityId: null,
+      appliedIdentityProperties: '',
+      queuedEvents: [],
+      experimentContextVersion: 0,
+      runtimeConfigFromEnv: undefined,
+    };
+    rt.onAccountReset(() => {
+      stopAndReset(state);
+      state.desiredIdentity = null;
+      state.captureSuppressed = true;
+      invalidateExperimentContext(state);
+    });
+    return state;
+  });
+}
+
+function readRuntimeConfig(state: PostHogClientState): RuntimeConfig | null {
+  if (state.runtimeConfigOverride !== undefined) return state.runtimeConfigOverride;
+  if (state.runtimeConfigFromEnv === undefined) {
+    state.runtimeConfigFromEnv = readRuntimeConfigFromEnv();
+  }
+  return state.runtimeConfigFromEnv;
+}
+
+function currentUrl(state: PostHogClientState): string {
+  return safeCurrentUrl(state.semanticSurface);
 }
 
 function identifiedProfileId(identity: AnalyticsIdentity | null): string | null {
@@ -90,213 +127,258 @@ function experimentIdentityScope(identity: AnalyticsIdentity | null): string {
   return identity.profileId ? `profile:${identity.profileId}` : 'unresolved';
 }
 
-function invalidateExperimentContext(): void {
-  experimentContextVersion += 1;
-  for (const listener of experimentContextListeners) listener();
+function invalidateExperimentContext(state: PostHogClientState): void {
+  state.experimentContextVersion += 1;
+  for (const listener of [...state.experimentContextListeners]) listener();
 }
 
-function resetClientIdentity(activeClient: PostHog): void {
+function resetClientIdentity(state: PostHogClientState, activeClient: PostHog): void {
   activeClient.opt_out_capturing();
   activeClient.stopSessionRecording();
   activeClient.reset(true);
-  appliedIdentityId = null;
-  appliedIdentityProperties = '';
+  state.appliedIdentityId = null;
+  state.appliedIdentityProperties = '';
 }
 
-function applyIdentity(activeClient: PostHog): void {
-  const nextId = identifiedProfileId(desiredIdentity);
-  const nextProperties = desiredIdentity
-    ? `${desiredIdentity.plan}:${desiredIdentity.accountType}`
+function applyIdentity(
+  state: PostHogClientState,
+  runtime: AppRuntime,
+  activeClient: PostHog,
+): void {
+  const nextId = identifiedProfileId(state.desiredIdentity);
+  const nextProperties = state.desiredIdentity
+    ? `${state.desiredIdentity.plan}:${state.desiredIdentity.accountType}`
     : '';
-  if (nextId === appliedIdentityId && nextProperties === appliedIdentityProperties) return;
+  if (nextId === state.appliedIdentityId && nextProperties === state.appliedIdentityProperties)
+    return;
 
-  if (nextId !== appliedIdentityId) {
-    resetClientIdentity(activeClient);
-    if (!analyticsAllowed() || captureSuppressed) {
+  if (nextId !== state.appliedIdentityId) {
+    resetClientIdentity(state, activeClient);
+    if (!analyticsAllowed(runtime) || state.captureSuppressed) {
       activeClient.opt_out_capturing();
       return;
     }
     activeClient.opt_in_capturing({ captureEventName: false });
   }
 
-  if (nextId && desiredIdentity) {
+  if (nextId && state.desiredIdentity) {
     activeClient.identify(nextId, {
-      account_type: desiredIdentity.accountType,
-      plan: desiredIdentity.plan,
+      account_type: state.desiredIdentity.accountType,
+      plan: state.desiredIdentity.plan,
     });
   }
-  appliedIdentityId = nextId;
-  appliedIdentityProperties = nextProperties;
+  state.appliedIdentityId = nextId;
+  state.appliedIdentityProperties = nextProperties;
 }
 
-function syncReplay(activeClient: PostHog): void {
-  if (analyticsAllowed() && !captureSuppressed && replayAllowed) {
+function syncReplay(state: PostHogClientState, runtime: AppRuntime, activeClient: PostHog): void {
+  if (analyticsAllowed(runtime) && !state.captureSuppressed && state.replayAllowed) {
     activeClient.startSessionRecording();
   } else {
     activeClient.stopSessionRecording();
   }
 }
 
-function flushQueue(activeClient: PostHog): void {
-  if (!analyticsAllowed() || captureSuppressed) {
-    queuedEvents = [];
+function flushQueue(state: PostHogClientState, runtime: AppRuntime, activeClient: PostHog): void {
+  if (!analyticsAllowed(runtime) || state.captureSuppressed) {
+    state.queuedEvents = [];
     return;
   }
-  const events = queuedEvents;
-  queuedEvents = [];
+  const events = state.queuedEvents;
+  state.queuedEvents = [];
   for (const { event, params } of events) activeClient.capture(event, params);
 }
 
-async function loadClient(): Promise<PostHog | null> {
-  if (client) return client;
-  if (clientPromise) return clientPromise;
-  const config = readRuntimeConfig();
-  if (!config || !analyticsAllowed() || captureSuppressed) return null;
+async function loadClient(state: PostHogClientState, runtime: AppRuntime): Promise<PostHog | null> {
+  if (state.client) return state.client;
+  if (state.clientPromise) return state.clientPromise;
+  const config = readRuntimeConfig(state);
+  if (!config || !analyticsAllowed(runtime) || state.captureSuppressed) return null;
 
-  const generation = loadGeneration;
-  clientPromise = loader()
+  const generation = state.loadGeneration;
+  state.clientPromise = state
+    .loader()
     .then((loadedClient) => {
-      if (generation !== loadGeneration || !analyticsAllowed() || captureSuppressed) return null;
+      if (
+        generation !== state.loadGeneration ||
+        !analyticsAllowed(runtime) ||
+        state.captureSuppressed
+      )
+        return null;
       const initialized =
-        loadedClient.init(config.token, buildPostHogConfig(config, currentUrl)) ?? loadedClient;
-      client = initialized;
+        loadedClient.init(
+          config.token,
+          buildPostHogConfig(config, () => currentUrl(state)),
+        ) ?? loadedClient;
+      state.client = initialized;
       initialized.opt_in_capturing({ captureEventName: false });
-      applyIdentity(initialized);
+      applyIdentity(state, runtime, initialized);
       initialized.reloadFeatureFlags();
-      syncReplay(initialized);
-      flushQueue(initialized);
+      syncReplay(state, runtime, initialized);
+      flushQueue(state, runtime, initialized);
       return initialized;
     })
     .catch(() => {
-      queuedEvents = [];
+      state.queuedEvents = [];
       return null;
     })
     .finally(() => {
-      clientPromise = null;
-      if (generation !== loadGeneration && analyticsAllowed() && !captureSuppressed) {
-        void loadClient();
+      state.clientPromise = null;
+      if (
+        generation !== state.loadGeneration &&
+        analyticsAllowed(runtime) &&
+        !state.captureSuppressed
+      ) {
+        void loadClient(state, runtime);
       }
     });
-  return clientPromise;
+  return state.clientPromise;
 }
 
-function stopAndReset(): void {
-  loadGeneration += 1;
-  queuedEvents = [];
-  appliedIdentityId = null;
-  appliedIdentityProperties = '';
-  if (!client) return;
-  client.set_config({ advanced_disable_flags: true });
-  client.opt_out_capturing();
-  client.stopSessionRecording();
-  client.reset(true);
-  client.opt_out_capturing();
+function stopAndReset(state: PostHogClientState): void {
+  state.loadGeneration += 1;
+  state.queuedEvents = [];
+  state.appliedIdentityId = null;
+  state.appliedIdentityProperties = '';
+  if (!state.client) return;
+  state.client.set_config({ advanced_disable_flags: true });
+  state.client.opt_out_capturing();
+  state.client.stopSessionRecording();
+  state.client.reset(true);
+  state.client.opt_out_capturing();
 }
 
-function syncConsent(): void {
-  const phRuntime = getAnalyticsProviderConfig('posthog');
-  if (!analyticsAllowed() || !phRuntime.enabled || phRuntime.sample_rate <= 0) {
+function syncConsent(state: PostHogClientState, runtime: AppRuntime): void {
+  const phRuntime = getAnalyticsProviderConfig('posthog', runtime);
+  if (!analyticsAllowed(runtime) || !phRuntime.enabled || phRuntime.sample_rate <= 0) {
     clearRememberedExperimentVariants();
-    stopAndReset();
+    stopAndReset(state);
     return;
   }
-  if (captureSuppressed) {
-    stopAndReset();
+  if (state.captureSuppressed) {
+    stopAndReset(state);
     return;
   }
-  if (client) {
-    client.set_config({ advanced_disable_flags: false });
-    client.opt_in_capturing({ captureEventName: false });
-    if (typeof (client as PostHog & { debug?: (enabled?: boolean) => void }).debug === 'function') {
-      (client as PostHog & { debug: (enabled?: boolean) => void }).debug(
-        isProviderDebugMode('posthog'),
+  if (state.client) {
+    state.client.set_config({ advanced_disable_flags: false });
+    state.client.opt_in_capturing({ captureEventName: false });
+    if (
+      typeof (state.client as PostHog & { debug?: (enabled?: boolean) => void }).debug ===
+      'function'
+    ) {
+      (state.client as PostHog & { debug: (enabled?: boolean) => void }).debug(
+        isProviderDebugMode('posthog', runtime),
       );
     }
-    applyIdentity(client);
-    client.reloadFeatureFlags();
-    syncReplay(client);
-    flushQueue(client);
+    applyIdentity(state, runtime, state.client);
+    state.client.reloadFeatureFlags();
+    syncReplay(state, runtime, state.client);
+    flushQueue(state, runtime, state.client);
     return;
   }
-  void loadClient();
+  void loadClient(state, runtime);
 }
 
-export function initProductAnalytics(): () => void {
-  if (unsubscribeConsent) return unsubscribeConsent;
-  const stopConsent = subscribeConsent(syncConsent);
-  const stopRuntime = subscribeAnalyticsRuntimeConfig(syncConsent);
-  unsubscribeConsent = () => {
+export function initProductAnalytics(runtime?: AppRuntime): () => void {
+  if (!runtime) return () => {};
+  const state = posthogState(runtime);
+  if (state.unsubscribeConsent) return state.unsubscribeConsent;
+  const onSync = () => syncConsent(state, runtime);
+  const stopConsent = subscribeConsent(onSync);
+  const stopRuntime = subscribeAnalyticsRuntimeConfig(onSync, runtime);
+  state.unsubscribeConsent = () => {
     stopConsent();
     stopRuntime();
   };
-  syncConsent();
+  onSync();
   return () => {
-    unsubscribeConsent?.();
-    unsubscribeConsent = null;
+    state.unsubscribeConsent?.();
+    state.unsubscribeConsent = null;
   };
 }
 
-export function capturePostHogEvent(event: AnalyticsEvent, params: AnalyticsParams): void {
-  const phRuntime = getAnalyticsProviderConfig('posthog');
+export function capturePostHogEvent(
+  event: AnalyticsEvent,
+  params: AnalyticsParams,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = posthogState(runtime);
+  const phRuntime = getAnalyticsProviderConfig('posthog', runtime);
   if (
-    !analyticsAllowed() ||
-    captureSuppressed ||
+    !analyticsAllowed(runtime) ||
+    state.captureSuppressed ||
     !phRuntime.enabled ||
     phRuntime.sample_rate <= 0 ||
-    !readRuntimeConfig()
+    !readRuntimeConfig(state)
   )
     return;
-  if (client) {
-    client.capture(event, params);
+  if (state.client) {
+    state.client.capture(event, params);
     return;
   }
-  if (queuedEvents.length < MAX_QUEUED_EVENTS) queuedEvents.push({ event, params });
-  void loadClient();
+  if (state.queuedEvents.length < MAX_QUEUED_EVENTS) state.queuedEvents.push({ event, params });
+  void loadClient(state, runtime);
 }
 
-export function setAnalyticsIdentity(identity: AnalyticsIdentity | null): void {
+export function setAnalyticsIdentity(
+  identity: AnalyticsIdentity | null,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = posthogState(runtime);
   const contextChanged =
-    experimentIdentityScope(desiredIdentity) !== experimentIdentityScope(identity);
-  const wasSuppressed = captureSuppressed;
-  desiredIdentity = identity;
-  captureSuppressed = shouldSuppressCapture(identity);
-  if (contextChanged) invalidateExperimentContext();
+    experimentIdentityScope(state.desiredIdentity) !== experimentIdentityScope(identity);
+  const wasSuppressed = state.captureSuppressed;
+  state.desiredIdentity = identity;
+  state.captureSuppressed = shouldSuppressCapture(identity);
+  if (contextChanged) invalidateExperimentContext(state);
 
-  if (captureSuppressed) {
-    stopAndReset();
+  if (state.captureSuppressed) {
+    stopAndReset(state);
     return;
   }
   if (wasSuppressed) {
-    syncConsent();
+    syncConsent(state, runtime);
     return;
   }
-  if (client) {
-    applyIdentity(client);
-    syncReplay(client);
+  if (state.client) {
+    applyIdentity(state, runtime, state.client);
+    syncReplay(state, runtime, state.client);
   }
 }
 
-export function setAnalyticsSurface(surface: AnalyticsSurface, allowReplay: boolean): void {
-  semanticSurface = surface;
-  replayAllowed = allowReplay;
-  if (client) syncReplay(client);
+export function setAnalyticsSurface(
+  surface: AnalyticsSurface,
+  allowReplay: boolean,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = posthogState(runtime);
+  state.semanticSurface = surface;
+  state.replayAllowed = allowReplay;
+  if (state.client) syncReplay(state, runtime, state.client);
 }
 
 export async function resolveExperimentVariant<K extends ExperimentKey>(
   key: K,
+  runtime?: AppRuntime,
 ): Promise<ExperimentResolution<K>> {
   const control = EXPERIMENT_VARIANTS[key][0] as ExperimentVariant<K>;
   const fallback = { assigned: false, variant: control };
-  if (!analyticsAllowed() || captureSuppressed || !readRuntimeConfig()) return fallback;
+  if (!runtime) return fallback;
+  const state = posthogState(runtime);
+  if (!analyticsAllowed(runtime) || state.captureSuppressed || !readRuntimeConfig(state))
+    return fallback;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const activeClient = await Promise.race([
-    loadClient(),
+    loadClient(state, runtime),
     new Promise<null>((resolve) => {
       timeoutId = setTimeout(() => resolve(null), FLAG_TIMEOUT_MS);
     }),
   ]);
   if (timeoutId) clearTimeout(timeoutId);
-  if (!activeClient || !analyticsAllowed() || captureSuppressed) return fallback;
+  if (!activeClient || !analyticsAllowed(runtime) || state.captureSuppressed) return fallback;
 
   return new Promise((resolve) => {
     let settled = false;
@@ -312,7 +394,7 @@ export async function resolveExperimentVariant<K extends ExperimentKey>(
     let stopListening: () => void;
     try {
       stopListening = activeClient.onFeatureFlags((_flags, _variants, details) => {
-        if (details?.errorsLoading || !analyticsAllowed() || captureSuppressed) {
+        if (details?.errorsLoading || !analyticsAllowed(runtime) || state.captureSuppressed) {
           finish(fallback);
           return;
         }
@@ -341,44 +423,55 @@ export async function resolveExperimentVariant<K extends ExperimentKey>(
 export function captureExperimentExposure<K extends ExperimentKey>(
   key: K,
   variant: ExperimentVariant<K>,
+  runtime?: AppRuntime,
 ): void {
-  if (!client || !analyticsAllowed() || captureSuppressed) return;
-  const current = client.getFeatureFlag(key, { fresh: true, send_event: false });
+  if (!runtime) return;
+  const state = posthogState(runtime);
+  if (!state.client || !analyticsAllowed(runtime) || state.captureSuppressed) return;
+  const current = state.client.getFeatureFlag(key, { fresh: true, send_event: false });
   if (!isKnownVariant(key, current) || current !== variant) return;
-  client.getFeatureFlag(key, { fresh: true, send_event: true });
+  state.client.getFeatureFlag(key, { fresh: true, send_event: true });
 }
 
-export function getExperimentContextVersion(): number {
-  return experimentContextVersion;
+export function getExperimentContextVersion(runtime?: AppRuntime): number {
+  if (!runtime) return 0;
+  return posthogState(runtime).experimentContextVersion;
 }
 
-export function subscribeExperimentContext(listener: () => void): () => void {
-  experimentContextListeners.add(listener);
-  return () => experimentContextListeners.delete(listener);
+export function subscribeExperimentContext(listener: () => void, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => {};
+  const state = posthogState(runtime);
+  state.experimentContextListeners.add(listener);
+  return () => state.experimentContextListeners.delete(listener);
 }
 
-export function resetProductAnalyticsForTests(): void {
-  unsubscribeConsent?.();
-  unsubscribeConsent = null;
+export function resetProductAnalyticsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = posthogState(runtime);
+  state.unsubscribeConsent?.();
+  state.unsubscribeConsent = null;
   clearRememberedExperimentVariants();
-  stopAndReset();
-  client = null;
-  clientPromise = null;
-  runtimeConfigOverride = undefined;
-  loader = async () => (await import('posthog-js')).default;
-  captureSuppressed = true;
-  replayAllowed = false;
-  semanticSurface = 'unknown';
-  desiredIdentity = null;
-  experimentContextVersion = 0;
-  experimentContextListeners.clear();
+  stopAndReset(state);
+  state.client = null;
+  state.clientPromise = null;
+  state.runtimeConfigOverride = undefined;
+  state.loader = defaultLoader;
+  state.captureSuppressed = true;
+  state.replayAllowed = false;
+  state.semanticSurface = 'unknown';
+  state.desiredIdentity = null;
+  state.experimentContextVersion = 0;
+  state.experimentContextListeners.clear();
 }
 
 export function setPostHogTestRuntime(
   config: RuntimeConfig | null,
   testLoader?: PostHogLoader,
+  runtime?: AppRuntime,
 ): void {
-  runtimeConfigOverride = config;
-  captureSuppressed = false;
-  if (testLoader) loader = testLoader;
+  if (!runtime) return;
+  const state = posthogState(runtime);
+  state.runtimeConfigOverride = config;
+  state.captureSuppressed = false;
+  if (testLoader) state.loader = testLoader;
 }

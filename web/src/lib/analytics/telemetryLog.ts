@@ -6,6 +6,7 @@
  * `dropped_no_consent` status are counted/logged — parameters are never retained.
  */
 import { analyticsAllowed, getConsent } from '@/lib/consent/consentStore';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 export type TelemetryStatus = 'sent' | 'dropped_no_consent' | 'dropped_disabled' | 'queued';
 
@@ -39,14 +40,29 @@ export type TelemetrySnapshot = {
 };
 
 const MAX_ENTRIES = 150;
-let seq = 0;
-const entries: TelemetryLogEntry[] = [];
-const counts = { total: 0, sent: 0, droppedNoConsent: 0, queued: 0 };
-const listeners = new Set<() => void>();
-let cachedSnapshot: TelemetrySnapshot | null = null;
 
-function consentStateValue(): 'unset' | 'granted' | 'denied' {
-  const consent = getConsent();
+interface TelemetryLogState {
+  seq: number;
+  entries: TelemetryLogEntry[];
+  counts: { total: number; sent: number; droppedNoConsent: number; queued: number };
+  listeners: Set<() => void>;
+  cachedSnapshot: TelemetrySnapshot | null;
+}
+
+const TELEMETRY_LOG_TOKEN = createRuntimeToken<TelemetryLogState>('lib/analytics/telemetryLog');
+
+function telemetryState(runtime: AppRuntime): TelemetryLogState {
+  return runtime.get(TELEMETRY_LOG_TOKEN, () => ({
+    seq: 0,
+    entries: [],
+    counts: { total: 0, sent: 0, droppedNoConsent: 0, queued: 0 },
+    listeners: new Set(),
+    cachedSnapshot: null,
+  }));
+}
+
+function consentStateValue(runtime?: AppRuntime): 'unset' | 'granted' | 'denied' {
+  const consent = getConsent(runtime);
   if (!consent) return 'unset';
   return consent.analytics ? 'granted' : 'denied';
 }
@@ -57,19 +73,26 @@ function isGtmPresent(): boolean {
   return Boolean(w.google_tag_manager) || Array.isArray(w.dataLayer);
 }
 
-function buildSnapshot(): TelemetrySnapshot {
+const EMPTY_SNAPSHOT: TelemetrySnapshot = {
+  entries: [],
+  counts: { total: 0, sent: 0, droppedNoConsent: 0, queued: 0 },
+  consentState: 'unset',
+  gtmPresent: false,
+};
+
+function buildSnapshot(state: TelemetryLogState, runtime: AppRuntime): TelemetrySnapshot {
   return {
-    entries: [...entries],
-    counts: { ...counts },
-    consentState: consentStateValue(),
+    entries: [...state.entries],
+    counts: { ...state.counts },
+    consentState: consentStateValue(runtime),
     gtmPresent: isGtmPresent(),
   };
 }
 
-function emit(): void {
+function emit(state: TelemetryLogState): void {
   // Built on read: only the admin log panel reads it, and every tracked event lands here.
-  cachedSnapshot = null;
-  for (const listener of listeners) listener();
+  state.cachedSnapshot = null;
+  for (const listener of [...state.listeners]) listener();
 }
 
 export function recordTelemetryEntry(
@@ -77,53 +100,68 @@ export function recordTelemetryEntry(
   status: TelemetryStatus,
   sinks: TelemetrySinks,
   params: Record<string, string> = {},
+  runtime?: AppRuntime,
 ): void {
-  seq += 1;
-  counts.total += 1;
-  if (status === 'sent') counts.sent += 1;
+  if (!runtime) return;
+  const state = telemetryState(runtime);
+  state.seq += 1;
+  state.counts.total += 1;
+  if (status === 'sent') state.counts.sent += 1;
   else if (status === 'dropped_no_consent' || status === 'dropped_disabled')
-    counts.droppedNoConsent += 1;
-  else counts.queued += 1;
+    state.counts.droppedNoConsent += 1;
+  else state.counts.queued += 1;
 
   // Never store parameters when consent is absent.
   const safeParams =
-    status === 'dropped_no_consent' || status === 'dropped_disabled' || !analyticsAllowed()
+    status === 'dropped_no_consent' || status === 'dropped_disabled' || !analyticsAllowed(runtime)
       ? {}
       : { ...params };
-  entries.unshift({
-    id: seq,
+  state.entries.unshift({
+    id: state.seq,
     ts: new Date().toISOString(),
     event,
     status,
     sinks,
     params: safeParams,
   });
-  if (entries.length > MAX_ENTRIES) {
-    entries.length = MAX_ENTRIES;
+  if (state.entries.length > MAX_ENTRIES) {
+    state.entries.length = MAX_ENTRIES;
   }
-  emit();
+  emit(state);
 }
 
-export function getTelemetrySnapshot(): TelemetrySnapshot {
-  if (!cachedSnapshot) {
-    cachedSnapshot = buildSnapshot();
+export function getTelemetrySnapshot(runtime?: AppRuntime): TelemetrySnapshot {
+  if (!runtime) {
+    return {
+      ...EMPTY_SNAPSHOT,
+      consentState: consentStateValue(),
+      gtmPresent: isGtmPresent(),
+    };
   }
-  return cachedSnapshot;
+  const state = telemetryState(runtime);
+  if (!state.cachedSnapshot) {
+    state.cachedSnapshot = buildSnapshot(state, runtime);
+  }
+  return state.cachedSnapshot;
 }
 
-export function subscribeTelemetryLog(listener: () => void): () => void {
-  listeners.add(listener);
+export function subscribeTelemetryLog(listener: () => void, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => {};
+  const state = telemetryState(runtime);
+  state.listeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    state.listeners.delete(listener);
   };
 }
 
-export function resetTelemetryLogForTests(): void {
-  seq = 0;
-  entries.length = 0;
-  counts.total = 0;
-  counts.sent = 0;
-  counts.droppedNoConsent = 0;
-  counts.queued = 0;
-  cachedSnapshot = null;
+export function resetTelemetryLogForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = telemetryState(runtime);
+  state.seq = 0;
+  state.entries.length = 0;
+  state.counts.total = 0;
+  state.counts.sent = 0;
+  state.counts.droppedNoConsent = 0;
+  state.counts.queued = 0;
+  state.cachedSnapshot = null;
 }

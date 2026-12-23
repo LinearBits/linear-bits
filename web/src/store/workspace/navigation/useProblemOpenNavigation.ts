@@ -100,6 +100,7 @@ export function useProblemOpenNavigation({
   setRoute: (route: AppRoute) => void;
   showProblemSourceNotice: (itemId: string, itemTitle: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const problemOpenRequestRef = useRef(0);
   const lastProblemOpenAt = useRef(Number.NEGATIVE_INFINITY);
   const burstWarmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -208,14 +209,14 @@ export function useProblemOpenNavigation({
       if (item.kind !== 'problem') return finish(replace);
 
       const sourceId = problemSourceLookupId(item);
-      const source = getProblemSourceAvailability(sourceId);
+      const source = getProblemSourceAvailability(sourceId, runtime);
       if (source === 'available') return finish(replace);
       if (source === 'unavailable') {
         showProblemSourceNotice(itemId, item.title);
         return false;
       }
 
-      void resolveProblemSourceAvailability(sourceId).then((available) => {
+      void resolveProblemSourceAvailability(sourceId, runtime).then((available) => {
         if (problemOpenRequestRef.current !== requestId) return;
         if (
           requestedAtUrl !== null &&
@@ -226,7 +227,7 @@ export function useProblemOpenNavigation({
           return;
         }
         if (!available) {
-          if (getProblemSourceAvailability(sourceId) === 'unavailable') {
+          if (getProblemSourceAvailability(sourceId, runtime) === 'unavailable') {
             showProblemSourceNotice(itemId, item.title);
           } else {
             finish();
@@ -237,7 +238,7 @@ export function useProblemOpenNavigation({
       });
       return false;
     },
-    [commitProblemOpen, showProblemSourceNotice],
+    [commitProblemOpen, runtime, showProblemSourceNotice],
   );
 
   const openProblem = useCallback(
@@ -370,7 +371,6 @@ export function useProblemOpenNavigation({
     ],
   );
 
-  const runtime = useAppRuntime();
   const focusedProblemItem = useMemo(() => {
     void catalogGeneration;
     if (!problemFocused || mode !== 'learn') return undefined;
@@ -381,12 +381,12 @@ export function useProblemOpenNavigation({
     ? problemSourceLookupId(focusedProblemItem)
     : undefined;
   const focusedSourceAvailability = focusedSourceId
-    ? getProblemSourceAvailability(focusedSourceId)
+    ? getProblemSourceAvailability(focusedSourceId, runtime)
     : undefined;
   const sourceCheckQuery = useQuery<boolean>(
     {
       queryKey: ['problem-source-availability', focusedSourceId ?? null, catalogGeneration],
-      queryFn: () => resolveProblemSourceAvailability(focusedSourceId!),
+      queryFn: () => resolveProblemSourceAvailability(focusedSourceId!, runtime),
       enabled: Boolean(focusedSourceId && focusedSourceAvailability === 'unknown'),
       staleTime: 0,
       gcTime: 0,
@@ -403,7 +403,7 @@ export function useProblemOpenNavigation({
     }
     if (
       sourceCheckQuery.data !== false ||
-      getProblemSourceAvailability(focusedSourceId) !== 'unavailable' ||
+      getProblemSourceAvailability(focusedSourceId, runtime) !== 'unavailable' ||
       !problemFocusedRef.current ||
       modeRef.current !== 'learn' ||
       activeItemIdRef.current !== activeItemId
@@ -420,6 +420,7 @@ export function useProblemOpenNavigation({
     modeRef,
     problemFocusedRef,
     reportProblemSourceUnavailable,
+    runtime,
     sourceCheckQuery.data,
   ]);
 

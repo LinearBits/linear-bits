@@ -6,6 +6,9 @@ import { catalog } from '@/content';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { staticCatalog } from '@/content/staticCatalog';
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { clearPluginFrameCache, recordPluginFrames } from '@/lib/canvas/pluginRecordCache';
 import { prefetchContentProblemBrief } from '@/platform/api/contentBodyCache';
 import {
@@ -156,28 +159,32 @@ describe('useWorkspaceRuntime variant resolution', () => {
   });
 
   it('releases recorded frames on browse and clears cached frames on unmount', async () => {
+    const runtime = createTestRuntime();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
     const item = catalog.items.find((candidate) => candidate.pluginId === 'binary-search')!;
     const { result, rerender, unmount } = renderHook(
       ({ focused }) => useWorkspaceRuntime(item.id, undefined, focused),
-      { initialProps: { focused: true } },
+      { initialProps: { focused: true }, wrapper },
     );
 
     await waitFor(() => expect(result.current.frames).toHaveLength(1));
     const plugin = result.current.plugin!;
     const record = vi.spyOn(plugin, 'record');
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).not.toHaveBeenCalled();
 
     rerender({ focused: false });
     expect(result.current.frames).toHaveLength(0);
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).toHaveBeenCalledTimes(1);
 
     rerender({ focused: true });
     await waitFor(() => expect(result.current.frames).toHaveLength(1));
     unmount();
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).toHaveBeenCalledTimes(2);
+    clearPluginFrameCache(runtime);
   });
 
   it('keeps a deep-linked animation in the share URL while its lookup resolves', async () => {

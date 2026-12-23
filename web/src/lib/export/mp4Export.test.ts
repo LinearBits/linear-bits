@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   downloadMp4Blob,
   exportRunAsMp4,
@@ -26,6 +27,7 @@ afterEach(() => {
 
 describe('MP4 capability and temporary resources', () => {
   it('memoizes capability detection without creating a canvas or capture track', () => {
+    const runtime = createTestRuntime();
     const create = vi.spyOn(document, 'createElement');
     const supported = vi.fn(() => true);
     vi.stubGlobal('MediaRecorder', { isTypeSupported: supported });
@@ -34,10 +36,11 @@ describe('MP4 capability and temporary resources', () => {
       value: vi.fn(),
     });
 
-    expect(isMp4ExportAvailable()).toBe(true);
-    expect(isMp4ExportAvailable()).toBe(true);
+    expect(isMp4ExportAvailable(runtime)).toBe(true);
+    expect(isMp4ExportAvailable(runtime)).toBe(true);
     expect(create).not.toHaveBeenCalled();
     expect(supported).toHaveBeenCalledTimes(1);
+    resetMp4AvailabilityForTests(runtime);
   });
 
   it('revokes a download URL even when the synthetic click fails', () => {

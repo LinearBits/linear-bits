@@ -33,6 +33,7 @@ import {
   type MapRootView,
 } from '@/lib/navigation/learnMapRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { DataStructureTopicIntroDialog } from '@/surfaces/learning/learn/data-structures/DataStructureTopicIntroDialog';
@@ -134,6 +135,7 @@ function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
  * (the syllabus) at /learn/map/{courseId}. Opening an item goes to the studio.
  */
 export function LearnMapPage() {
+  const runtime = useAppRuntime();
   const { catalog, source, loading, error, refresh } = useCatalog();
   const { health } = useBackendStatus();
   const inputs = useMapGraphInputs();
@@ -152,7 +154,7 @@ export function LearnMapPage() {
   const [rootView, setRootView] = useState<MapRootView>(readMapRootView);
   const tracks = useContentTracks();
   const { categories } = useLiveTaxonomy();
-  const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled());
+  const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled(runtime));
   const course = typeof courseId === 'string' ? catalog.getCourse(courseId) : undefined;
   // Learner-facing, a browse track is the course and catalog courses are its
   // topics. Only a track with two or more topics gets a course page; a
@@ -510,7 +512,7 @@ export function LearnMapPage() {
             courses={catalog.courses}
             inputs={inputs}
             initialView={rootView}
-            labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
+            labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
             onViewChange={selectRootView}
             onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
             onOpenItem={onOpenItem}

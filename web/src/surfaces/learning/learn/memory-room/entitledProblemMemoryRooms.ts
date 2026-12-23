@@ -402,11 +402,12 @@ function resolvePublicRooms(
 export function applyMemoryRoomOverrides(
   itemId: string,
   rooms: readonly ProblemMemoryRoom[],
+  runtime?: import('@/lib/runtime/appRuntimeTypes').AppRuntime,
 ): ProblemMemoryRoom[] {
   // Overrides are still read live on every call, just once per room instead of
   // twice per comparison — the sort was doing most of its work in lookups.
   const entries = rooms.map((room, index) => {
-    const override = memoryRoomOverride(itemId, room.id);
+    const override = memoryRoomOverride(itemId, room.id, runtime);
     return {
       room,
       index,

@@ -42,6 +42,7 @@ export function ErpSidebarEntry({
   fallbackNavigation?: ReactNode;
   onFallbackSearch?: (() => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   const mobile = useIsMobile();
   const tablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
   const localBehavior = useState<SidebarBehavior>('expandable');
@@ -74,9 +75,9 @@ export function ErpSidebarEntry({
   });
 
   useEffect(() => {
-    setUnifiedRailCollapsed(!open && collapsed);
-    return () => setUnifiedRailCollapsed(false);
-  }, [open, collapsed]);
+    setUnifiedRailCollapsed(!open && collapsed, runtime);
+    return () => setUnifiedRailCollapsed(false, runtime);
+  }, [open, collapsed, runtime]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

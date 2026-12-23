@@ -14,6 +14,7 @@ import { useWorkspaceChrome } from '@/store/workspace';
 import { useCanvasFrame, useCanvasStatic } from '../CanvasContext';
 import { captureElementPng, exportRunSnapshot } from '@/lib/export';
 import { decodeExportBitmap } from '@/lib/export/gifSnapshot';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   downloadMp4Blob,
   exportRunAsMp4,
@@ -148,9 +149,10 @@ export function TransportBar({
     }
   }, [item.title, player.index]);
 
+  const runtime = useAppRuntime();
   const onExportMp4 = useCallback(async () => {
     setExportError(null);
-    if (!isMp4ExportAvailable()) {
+    if (!isMp4ExportAvailable(runtime)) {
       setExportError('Video export needs MediaRecorder — use GIF instead.');
       return;
     }
@@ -189,6 +191,7 @@ export function TransportBar({
         fps: 6,
         signal: controller.signal,
         closeFrames: true,
+        runtime,
       });
       downloadMp4Blob(blob, `${slug}-run`);
     } catch (err) {
@@ -202,7 +205,7 @@ export function TransportBar({
         player.goTo(start);
       }
     }
-  }, [frames.length, item.title, player]);
+  }, [frames.length, item.title, player, runtime]);
 
   const hybridHidesTransport = useDesignHybridHidesTransport(plugin.meta.designHybrid);
   if (plugin.meta.static || hybridHidesTransport) return null;
@@ -393,7 +396,7 @@ export function TransportBar({
       variant="solid"
       onClick={() => void onExportMp4()}
       title={
-        isMp4ExportAvailable()
+        isMp4ExportAvailable(runtime)
           ? 'Export run as video (WebM/MP4)'
           : 'Video export unavailable — MediaRecorder missing'
       }

@@ -36,12 +36,12 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
   {
     flag: 'notebook_skin',
     label: 'notebook lesson skin',
-    publish: (enabled) => setNotebookSkinEnabled(enabled),
+    publish: (enabled, runtime) => setNotebookSkinEnabled(enabled, runtime),
   },
   {
     flag: 'notebook_skin',
     label: 'notebook problem skin',
-    publish: (enabled) => setNotebookProblemSkinEnabled(enabled),
+    publish: (enabled, runtime) => setNotebookProblemSkinEnabled(enabled, runtime),
   },
   {
     flag: 'run_attestation',
@@ -51,12 +51,12 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
   {
     flag: 'experiments',
     label: 'experiments lab',
-    publish: (enabled) => setExperimentsEnabled(enabled),
+    publish: (enabled, runtime) => setExperimentsEnabled(enabled, runtime),
   },
   {
     flag: 'code_runner',
     label: 'code execution',
-    publish: (enabled) => setCodeRunnerEnabled(enabled),
+    publish: (enabled, runtime) => setCodeRunnerEnabled(enabled, runtime),
   },
   {
     flag: 'referrals',
@@ -83,5 +83,5 @@ export function publishFlagMirrors(
   }
   // Extension module switches (pack flags and core module switches) for the
   // scratch runner and editor language list.
-  publishExtensionFlagConfig(config, configTrusted);
+  publishExtensionFlagConfig(config, configTrusted, runtime);
 }

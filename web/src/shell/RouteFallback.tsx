@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isNotebookLessonIdHint, itemKindHint } from '@/content/itemKindHint';
 import { isNotebookSkinLesson } from '@/lib/content/notebookSkin';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { ItemKind } from '@/content/types';
 
 /**
@@ -22,17 +23,22 @@ const VARIANT_LABELS: Record<RouteFallbackVariant, string> = {
 };
 
 /** Problems and notebook lessons are two-page spreads; other lessons have a rail. */
-export function routeFallbackVariantForItem(item: { id: string; kind: ItemKind }) {
+export function routeFallbackVariantForItem(
+  item: { id: string; kind: ItemKind },
+  runtime?: AppRuntime,
+) {
   if (item.kind === 'quiz') return 'checkpoint' as const;
   if (item.kind === 'problem') return 'studio' as const;
   // Every lesson is a notebook book unless the `notebook_skin` switch is off.
-  if (isNotebookLessonIdHint(item.id) && isNotebookSkinLesson(item.id)) return 'studio' as const;
+  if (isNotebookLessonIdHint(item.id) && isNotebookSkinLesson(item.id, runtime))
+    return 'studio' as const;
   return 'lesson' as const;
 }
 
 export function routeFallbackVariantFromLocation(
   pathname: string,
   search = '',
+  runtime?: AppRuntime,
 ): RouteFallbackVariant {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/learn') return 'dashboard';
@@ -46,7 +52,8 @@ export function routeFallbackVariantFromLocation(
     const params = new URLSearchParams(search);
     const itemId = params.get('item')?.trim();
     // The catalog has not loaded yet, so the id stands in for the item's kind.
-    if (itemId) return routeFallbackVariantForItem({ id: itemId, kind: itemKindHint(itemId) });
+    if (itemId)
+      return routeFallbackVariantForItem({ id: itemId, kind: itemKindHint(itemId) }, runtime);
     return params.get('focus') === 'problem' ? 'studio' : 'library';
   }
   return 'page';

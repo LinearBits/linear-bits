@@ -3,7 +3,8 @@ import {
   installedLanguageAdapters,
   isInstalledLanguageEnabled,
 } from '@/lib/extensions/installedLanguages';
-import { siteExtensionFlags } from '@/lib/extensions/siteFlags';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createSiteExtensionFlags } from '@/lib/extensions/siteFlags';
 import { normalizeRunLang } from '@/lib/run/runnerTypes';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { BUILTIN_EDITOR_LANGUAGES } from './languageCatalogIds';
@@ -237,16 +238,16 @@ export function resolveLanguageStarterTemplate(lang?: string | null): string | n
 }
 
 /** True when the pack owning language `id` (if any) is enabled under current site flags. */
-export function isExtensionLanguageEnabled(id: string): boolean {
-  return isInstalledLanguageEnabled(id, siteExtensionFlags.isFlagEnabled);
+export function isExtensionLanguageEnabled(id: string, runtime?: AppRuntime): boolean {
+  return isInstalledLanguageEnabled(id, createSiteExtensionFlags(runtime).isFlagEnabled);
 }
 
 /** All built-in editor language metas, plus those of extension modules that are on. */
-export function getAllEditorLanguageMetas(): LanguageMeta[] {
+export function getAllEditorLanguageMetas(runtime?: AppRuntime): LanguageMeta[] {
   return [
     ...Object.values(CATALOG),
     ...installedLanguageAdapters
-      .filter((adapter) => isExtensionLanguageEnabled(adapter.id))
+      .filter((adapter) => isExtensionLanguageEnabled(adapter.id, runtime))
       .map((adapter) => resolveLanguageMeta(adapter.id)),
   ];
 }

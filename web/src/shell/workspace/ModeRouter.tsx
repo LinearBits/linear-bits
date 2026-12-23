@@ -15,15 +15,20 @@ import {
   WorkspaceUnavailableFallback,
 } from './RuntimeErrorFallback';
 
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
+
 const ProblemPage = lazy(() => import('./ProblemPlayStage'));
-const CanvasStage = lazy(async () => {
-  const [stage, registry] = await Promise.all([
-    import('@/surfaces/collaboration/canvas/CanvasStage'),
-    import('@/surfaces/learning/panels/registerPanelNode'),
-  ]);
-  registry.ensurePanelNodeRegistered();
-  return { default: stage.CanvasStage };
-});
+const LazyCanvasStage = lazy(() =>
+  import('@/surfaces/collaboration/canvas/CanvasStage').then((stage) => ({
+    default: stage.CanvasStage,
+  })),
+);
+function CanvasStage(props: Parameters<typeof LazyCanvasStage>[0]) {
+  const runtime = useAppRuntime();
+  ensurePanelNodeRegistered(runtime);
+  return <LazyCanvasStage {...props} />;
+}
 // The collaboration board draws its own cards: no React Flow panel nodes, so
 // no panel-node registry (CanvasStage registers it for the canvases that do).
 const InterviewBoardStage = lazy(

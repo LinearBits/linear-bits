@@ -54,6 +54,7 @@ import {
 } from './LessonGuideAside';
 import { courseReadingItems } from '@/store/study/pagerItems';
 import { isNotebookSkinLesson } from '@/lib/content/notebookSkin';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { NOTEBOOK_SKIN_LESSON_IDS } from './notebook/notebookSkinLessonIds';
 import { BOOK_PAGE_LESSON_IDS } from './lessonBookLayout';
 import type { LessonBookViewProps } from './LessonBookView';
@@ -78,6 +79,7 @@ function LessonCoachEntry({ item }: { item: Item }) {
 
 /** Renders a `kind:'reading'` lesson — no plugin, no frame. */
 export function LessonSurface({ item }: { item: Item }) {
+  const runtime = useAppRuntime();
   const { backToBrowse, enterCourseMap, openProblem, enterStore } = useWorkspaceNavigation();
   const coachAvailable = useAiCoachAvailable();
   // Memoized blocks need a callback that keeps its identity across navigation re-renders.
@@ -287,7 +289,7 @@ export function LessonSurface({ item }: { item: Item }) {
       : undefined;
   const microLanguage = microCodingLanguageLabel(microCourseId);
   const isMicroCodingLesson = microCourseId !== undefined;
-  const notebookSkin = isNotebookSkinLesson(item.id);
+  const notebookSkin = isNotebookSkinLesson(item.id, runtime);
   /** Lesson books read as one numbered sequence ("Lesson 3 of 7") through their course. */
   const isSequencedLessonCourse =
     notebookSkin || isMicroCodingLesson || course?.id === 'algorithm-patterns';
