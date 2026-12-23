@@ -167,6 +167,10 @@ test('ERP code behind the shared shell gets its own chunk, apart from the ERP sc
     const { coreChunkNameForId } = createErpSuiteViteHelpers(modules, undefined, modules);
     assert.equal(coreChunkNameForId(path.join(app, 'kit/entity.ts')), 'erp-shell-core');
     assert.equal(coreChunkNameForId(path.join(app, 'components/EntityTablePage.tsx')), 'erp-core');
+    assert.equal(
+      coreChunkNameForId(path.join(app, 'components/ShareLinkButton.tsx')),
+      'erp-records',
+    );
     assert.deepEqual([...readErpShellFiles(path.join(root, 'missing'))], []);
   } finally {
     rmSync(root, { recursive: true, force: true });
