@@ -374,6 +374,49 @@ export interface ModulePage {
   readonly load?: (() => Promise<LazyComponentModule>) | undefined;
 }
 
+/** What a module's code receives on another module's record page. */
+export interface RecordExtensionProps {
+  /** The backend entity name, e.g. `Customer`. */
+  readonly entity: string;
+  readonly recordId: string;
+  readonly record: EntityRecord;
+  /** Call after changing something the page shows, so it reads the record again. */
+  readonly onChanged: () => void;
+}
+
+/** An action also gets the way to close itself. */
+export interface RecordActionProps extends RecordExtensionProps {
+  readonly onClose: () => void;
+}
+
+interface RecordExtensionBase {
+  readonly id: string;
+  /** The backend entity whose record pages show it, e.g. `Customer`. */
+  readonly entity: string;
+  /** The panel's heading, the tab's name or the button's words. */
+  readonly title: string;
+  readonly icon?: LucideIcon | undefined;
+  /** ERP `resource:action` permission; omitted = anyone who can open the record. */
+  readonly permission?: string | undefined;
+  /** Backend module codes it needs beyond its module's. Any one enabled is enough. */
+  readonly backendModules?: readonly string[] | undefined;
+}
+
+/** A panel or a tab: its component fills a titled place the page provides. */
+export interface RecordViewExtension extends RecordExtensionBase {
+  readonly slot: 'panel' | 'tab';
+  readonly load: () => Promise<LazyComponentModule<RecordExtensionProps>>;
+}
+
+/** A button on the record. Its component (a sheet or a dialog) mounts when pressed. */
+export interface RecordActionExtension extends RecordExtensionBase {
+  readonly slot: 'action';
+  readonly load: () => Promise<LazyComponentModule<RecordActionProps>>;
+}
+
+/** Something a module adds to the record pages of another module. */
+export type RecordExtension = RecordViewExtension | RecordActionExtension;
+
 /** Command registered into the unified `⌘K` Command & Search Palette. */
 export interface ModuleCommand {
   readonly id: string;
@@ -578,6 +621,8 @@ export interface PlatformModule {
   readonly access?: ModuleAccess | undefined;
   readonly pages?: readonly ModulePage[] | undefined;
   readonly entities?: readonly EntitySurface[] | undefined;
+  /** Panels, tabs and actions this module adds to other modules' record pages. */
+  readonly recordExtensions?: readonly RecordExtension[] | undefined;
   readonly commands?: readonly ModuleCommand[] | undefined;
   readonly searchProviders?: readonly ModuleSearchProvider[] | undefined;
   readonly studioActions?: readonly ModuleStudioAction[] | undefined;
@@ -597,6 +642,29 @@ export interface ModuleValidationResult {
 }
 
 const ID_RE = /^[a-z][a-z0-9-]*$/;
+
+const RECORD_SLOTS: ReadonlySet<string> = new Set(['panel', 'tab', 'action']);
+
+function recordExtensionErrors(module: PlatformModule): readonly string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const own = new Set(module.entities?.map((surface) => surface.entity));
+  for (const extension of module.recordExtensions ?? []) {
+    const name = `Module "${module.id}" record extension "${extension.id}"`;
+    if (!ID_RE.test(extension.id)) errors.push(`${name} must have a lowercase kebab-case id`);
+    if (ids.has(extension.id)) errors.push(`${name} is declared twice`);
+    ids.add(extension.id);
+    if (!RECORD_SLOTS.has(extension.slot)) {
+      errors.push(`${name} names an unknown slot "${String(extension.slot)}"`);
+    }
+    if (!extension.title.trim()) errors.push(`${name} needs a title`);
+    if (!extension.entity.trim()) errors.push(`${name} must name an entity`);
+    if (own.has(extension.entity)) {
+      errors.push(`${name} extends the module's own "${extension.entity}"; build it into the page`);
+    }
+  }
+  return errors;
+}
 
 /** Returns every manifest validation error (empty when valid). */
 export function validateModule(module: PlatformModule): ModuleValidationResult {
@@ -619,6 +687,7 @@ export function validateModule(module: PlatformModule): ModuleValidationResult {
   const hasContributions =
     pages.length > 0 ||
     entities.length > 0 ||
+    (module.recordExtensions?.length ?? 0) > 0 ||
     (module.commands?.length ?? 0) > 0 ||
     (module.searchProviders?.length ?? 0) > 0 ||
     (module.studioActions?.length ?? 0) > 0 ||
@@ -647,6 +716,7 @@ export function validateModule(module: PlatformModule): ModuleValidationResult {
     }
     seenPaths.add(surface.id);
   }
+  errors.push(...recordExtensionErrors(module));
   return { ok: errors.length === 0, errors };
 }
 
