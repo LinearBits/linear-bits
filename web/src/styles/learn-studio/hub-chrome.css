@@ -914,11 +914,21 @@
   min-height: 1.35rem;
 }
 
-/* Catalog trail sits on the desk above the book, not on the paper. */
+/* Catalog trail is the top strip of the same sheet as the problem. */
 .learning-studio-canvas__flow
   .panel-node--studio[data-panel-kind='overview']
   .overview-book-shell__before {
-  padding: 0.08rem 0.1rem 0.18rem;
+  padding: 0.18rem 0.4rem;
+  border-radius: 0.55rem 0.55rem 0 0;
+  background: color-mix(in srgb, rgb(var(--hl)) 10%, var(--book-paper));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-shell__before
+  + .overview-book-spread {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 .overview-book-crumb-bar {

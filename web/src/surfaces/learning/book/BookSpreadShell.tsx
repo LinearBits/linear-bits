@@ -70,7 +70,11 @@ export function BookSpreadShell({
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
       {...(ariaLabelledBy ? { 'aria-labelledby': ariaLabelledBy } : {})}
     >
-      {before != null ? <div className="overview-book-shell__before">{before}</div> : null}
+      {before != null ? (
+        <div className="overview-book-shell__before" data-book-theme={theme}>
+          {before}
+        </div>
+      ) : null}
       {breadcrumb != null ? (
         <nav
           aria-label="Book breadcrumbs"

@@ -7,7 +7,7 @@ import { BriefGuidedToggle } from './BriefGuidedToggle';
 import { ProblemCanvasMenu } from './ProblemCanvasMenu';
 
 /**
- * Catalog trail on the desk, with the workspaces (Scratch, the Canvas split
+ * Catalog trail on the top strip of the page, with the workspaces (Scratch, the Canvas split
  * menu) and the reading tools (Guide, appearance) pinned to the right.
  */
 export function ProblemBookCrumbBar({ itemId, item }: { itemId: string; item?: Item }) {
