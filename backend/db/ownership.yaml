@@ -224,6 +224,7 @@ owners:
     - public.learning_sync_tombstones
     - public.learning_xp_events
     - public.lesson_reads
+    - public.memory_house_tours
     - public.memory_room_annotations
     - public.memory_room_assets
     - public.memory_room_choices
@@ -282,7 +283,6 @@ owners:
   # platform plumbing (remaining non-Pad/non-domain tables)
   platform/database:
     - public.linearml_news_impression_features # written by ml/services/news/src/linearml_news/rank/impressions.py
-    - public.memory_house_tours
     - public.seed_runs
   platform/featureflags:
     - public.feature_flag_overrides

@@ -15,14 +15,20 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
+	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learndrip"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/orbit"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
+	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
@@ -40,6 +46,8 @@ import (
 //     board, the interview session and the profile's room code that name it.
 //   - calendly before identity: booking notices are found through the
 //     appointments whose booker identity then unlinks.
+//   - orbit before audit: community moderation audit rows reference the
+//     comment's author inside JSON, cleared independently of orbit_comments.
 func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy.Registry, error) {
 	boardGuards := []string{interview.SessionRoomClaimGuardSQL("cb.room_code")}
 	sessionGuards := []string{collab.BoardRoomClaimGuardSQL("s.room_code")}
@@ -64,6 +72,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		voiceclone.PrivacyPlan(),
 		jobs,
 		learning.PrivacyPlan(),
+		prep.PrivacyPlan(),
 		problemcanvas.PrivacyPlan(),
 		orbit.PrivacyPlan(),
 		reminders.PrivacyPlan(),
@@ -79,6 +88,14 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		clienterror.PrivacyPlan(),
 		engagement.PrivacyPlan(),
 		feedback.PrivacyPlan(),
+		notifications.PrivacyPlan(),
+		audit.PrivacyPlan(),
+		featureflags.PrivacyPlan(),
+		notificationemail.PrivacyPlan(),
+		opsalert.PrivacyPlan(),
+		aispendPrivacyPlan(),
+		extkitPrivacyPlan(),
+		erpPrivacyPlan(),
 		identity,
 	}
 	registry := privacy.NewRegistry()

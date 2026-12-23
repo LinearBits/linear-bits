@@ -10,6 +10,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
@@ -88,7 +89,8 @@ values ($1::uuid, $2, now() - interval '92 days', now() - interval '91 days', de
 
 	plan := testPrivacyPlan(t)
 	s := NewSweeper(database.NewDB(pool), func(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
-		return profile.PurgeAbandonedGuests(ctx, db.Pool(), plan, admin.GuestPurgeFailureStore{}, cutoff, limit)
+		return profile.PurgeAbandonedGuests(ctx, db.Pool(), plan, admin.GuestPurgeFailureStore{}, cutoff, limit,
+			profile.WithGuestAuthExclusionSQL(auth.AbandonedGuestAuthExclusionSQL))
 	})
 	s.pause = func(context.Context, time.Duration) {}
 	s.Pass(ctx)
@@ -171,7 +173,8 @@ values ($1::uuid, 'google', 'retention-' || gen_random_uuid()::text)`, old), fal
 		// An erased account is an anonymous, suspended row kept on purpose.
 		{seed("tombstone", "", old), false},
 	}
-	if _, err := profile.PurgeAbandonedGuests(ctx, pool, testPrivacyPlan(t), admin.GuestPurgeFailureStore{}, time.Now().Add(-90*24*time.Hour), 100); err != nil {
+	if _, err := profile.PurgeAbandonedGuests(ctx, pool, testPrivacyPlan(t), admin.GuestPurgeFailureStore{}, time.Now().Add(-90*24*time.Hour), 100,
+		profile.WithGuestAuthExclusionSQL(auth.AbandonedGuestAuthExclusionSQL)); err != nil {
 		t.Fatal(err)
 	}
 	for i, c := range cases {

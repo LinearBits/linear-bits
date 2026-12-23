@@ -30,8 +30,8 @@ placements.
   (`prep_plans`, `plan_templates`, `plan_template_items`) belong to `domains/learning/prep`,
   auth exchange/OAuth/OTP tables belong to `domains/identity/auth`, voice jobs belong to
   `domains/career/voiceclone`, `quiz_choices`/`story_regions` belong to `domains/learning/content`,
-  and learner progress/notes/drafts/enrollments/study-groups/memory-decay/study-events tables
-  belong to `domains/learning/learning`.
+  and learner progress/notes/drafts/enrollments/study-groups/memory-decay/memory-house-tours/study-events
+  tables belong to `domains/learning/learning`.
 
 - `linear_job` belongs to the Jobs vertical (`../linear-job/backend`, `github.com/LinearBits/linear-job`,
   injected via `-tags jobs_embedded` through `backend/shared/jobcontract`) serving Learn's

@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -259,5 +260,6 @@ func (s *Service) purgeAbandonedGuests(ctx context.Context, db *database.DB, cut
 	if err != nil {
 		return 0, err
 	}
-	return profile.PurgeAbandonedGuests(ctx, bypass, s.privacyPlan, admin.GuestPurgeFailureStore{}, cutoff, limit)
+	return profile.PurgeAbandonedGuests(ctx, bypass, s.privacyPlan, admin.GuestPurgeFailureStore{}, cutoff, limit,
+		profile.WithGuestAuthExclusionSQL(auth.AbandonedGuestAuthExclusionSQL))
 }

@@ -77,6 +77,18 @@ func PrivacyPlan() privacy.Plan {
 			// operator, and only that operator's address goes with it: memory_scene_
 			// overrides carries two bylines, and erasing the author must not blank the
 			// editor's.
+			{Table: "public.problem_memory_cards", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.study_events", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.memory_house_tours", Column: "profile_id", Action: privacy.ErasureDelete},
+			// Memory-room and scene edits are operator authoring. The content is the
+			// product's, not the operator's, so it stays; the byline does not.
+			{
+				Table: "public.memory_room_annotations", Column: "updated_by_profile_id", Action: privacy.ErasureScrub,
+				SQL: `update public.memory_room_annotations
+   set updated_by_profile_id = null, updated_by_email = null
+ where updated_by_profile_id = $1`,
+				Reason: "Authored product content with an operator byline; updated_by_email is a direct identifier.",
+			},
 			{
 				Table: "public.memory_room_overrides", Column: "updated_by_profile_id", Action: privacy.ErasureScrub,
 				SQL: `update public.memory_room_overrides
@@ -356,6 +368,13 @@ func PrivacyPlan() privacy.Plan {
                 order by joined_at desc`,
 			},
 			{
+				Key: "memory_cards", Table: "public.problem_memory_cards",
+				SQL: `select problem_id, personal_title, personal_body, personal_updated_at,
+                     created_at, updated_at
+                from public.problem_memory_cards where profile_id = $1
+                order by updated_at desc`,
+			},
+			{
 				Key: "study_lists", Table: "public.learner_study_lists",
 				SQL: `select l.title, l.description, l.color, l.created_at, l.updated_at,
 		                     coalesce((
@@ -388,6 +407,8 @@ func PrivacyPlan() privacy.Plan {
 			"public.learning_sync_tombstones":       "Sync bookkeeping: when a note, draft, read or memory cue was deleted, so devices drop their copy; nothing authored remains.",
 			"public.learning_assignments":           "A coaching relationship with another person, who has their own export.",
 			"public.learning_coaching_shares":         "An access grant between two people.",
+			"public.study_events":                     "High-volume telemetry behind learning_progress and xp_events; the aggregates are exported instead.",
+			"public.memory_house_tours":               "Position in a guided sequence.",
 		},
 	}
 }

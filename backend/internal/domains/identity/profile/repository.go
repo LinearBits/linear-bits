@@ -52,6 +52,7 @@ type Repository struct {
 	legacyJobsPrivacy  *LegacyJobsPrivacy
 	platformAISettings PlatformAISettingsRepository
 	preScrubEmailHooks []PreScrubEmailHook
+	ownershipPorts
 }
 
 // RepositoryOption configures optional Repository dependencies at construction time.

@@ -38,30 +38,16 @@ func PrivacyPlan() privacy.Plan {
 		RoomDocOwnedSQL:   PersonalOwnedRoomDocSQL,
 		ErasureRules: slices.Concat(
 			erasureIdentityRules,
-			erasureVoiceRules,
 			erasureFilesRules,
 			erasureLearningRules,
 			erasureDocumentRules,
-			erasureCalendarRules,
-			erasureGamesRules,
-			erasureBillingRules,
 			erasureSupportRules,
-			erasureAuthoringRules,
 		),
 		ExportQueries: slices.Concat(
 			exportLearningStudyQueries,
 			exportFilesQueries,
-			exportCalendarQueries,
-			exportLearningActivityQueries,
-			exportBillingQueries,
-			exportLearningGroupAndMailQueries,
-			exportGamesQueries,
 		),
-		ExportExempt: mergeExportExempt(
-			exportIdentityExempt,
-			exportVoiceExempt,
-			exportLearningExempt,
-		),
+		ExportExempt: exportIdentityExempt,
 	}
 }
 
@@ -137,10 +123,38 @@ const abandonedGuestWhere = `p.is_anonymous
    and p.email is null and p.password_hash is null and p.username is null
    and p.registered_at is null and p.stripe_customer_id is null
    and not p.is_admin and not p.is_test
-   and p.created_at < $1 and p.updated_at < $1
-   and not exists (select 1 from public.auth_identities i where i.profile_id = p.id)
-   and not exists (select 1 from public.auth_native_exchange_codes c
-                    where c.profile_id = p.id and c.created_at >= $1)`
+   and p.created_at < $1 and p.updated_at < $1`
+
+// GuestPurgeOption configures PurgeAbandonedGuests with domain-owned filters.
+type GuestPurgeOption func(*guestPurgeConfig)
+
+type guestPurgeConfig struct {
+	extraPredicates []string
+}
+
+// WithGuestAuthExclusionSQL appends a domain-owned SQL predicate (cutoff $1,
+// profile alias p) preventing purge of profiles linked to auth identities or
+// recent native exchange codes.
+func WithGuestAuthExclusionSQL(predicate string) GuestPurgeOption {
+	return func(c *guestPurgeConfig) {
+		if p := strings.TrimSpace(predicate); p != "" {
+			c.extraPredicates = append(c.extraPredicates, p)
+		}
+	}
+}
+
+func buildAbandonedGuestWhere(opts []GuestPurgeOption) string {
+	var cfg guestPurgeConfig
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&cfg)
+		}
+	}
+	if len(cfg.extraPredicates) == 0 {
+		return abandonedGuestWhere
+	}
+	return abandonedGuestWhere + "\n   " + strings.Join(cfg.extraPredicates, "\n   ")
+}
 
 // guestPurgeDB is the slice of the pool PurgeAbandonedGuests needs.
 type guestPurgeDB interface {
@@ -164,7 +178,8 @@ const (
 // after being listed is left alone. A guest that fails is recorded through
 // failures and the batch goes on; only a batch in which every guest failed, or
 // a failure the ledger cannot record, returns an error.
-func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Registry, failures GuestPurgeFailures, cutoff time.Time, limit int) (int64, error) {
+func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Registry, failures GuestPurgeFailures, cutoff time.Time, limit int, opts ...GuestPurgeOption) (int64, error) {
+	where := buildAbandonedGuestWhere(opts)
 	var skipIDs []pgtype.UUID
 	if failures != nil {
 		var err error
@@ -176,7 +191,7 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 	if skipIDs == nil {
 		skipIDs = []pgtype.UUID{}
 	}
-	rows, err := db.Query(ctx, `select p.id from public.profiles p where `+abandonedGuestWhere+`
+	rows, err := db.Query(ctx, `select p.id from public.profiles p where `+where+`
    and not (p.id = any($3::uuid[]))
  order by p.created_at limit $2`, cutoff, limit, skipIDs)
 	if err != nil {
@@ -190,7 +205,7 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 	var failed []string
 	var firstErr error
 	for _, id := range ids {
-		ok, err := purgeAbandonedGuest(ctx, db, plan, id, cutoff)
+		ok, err := purgeAbandonedGuest(ctx, db, plan, where, id, cutoff)
 		if err == nil {
 			if ok {
 				purged++
@@ -217,14 +232,14 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 	return purged, nil
 }
 
-func purgeAbandonedGuest(ctx context.Context, db guestPurgeDB, plan *privacy.Registry, id pgtype.UUID, cutoff time.Time) (bool, error) {
+func purgeAbandonedGuest(ctx context.Context, db guestPurgeDB, plan *privacy.Registry, where string, id pgtype.UUID, cutoff time.Time) (bool, error) {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	var locked int
-	err = tx.QueryRow(ctx, `select 1 from public.profiles p where p.id = $2 and `+abandonedGuestWhere+`
+	err = tx.QueryRow(ctx, `select 1 from public.profiles p where p.id = $2 and `+where+`
  for update of p`, cutoff, id).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
