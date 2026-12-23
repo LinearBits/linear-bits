@@ -50,13 +50,14 @@ type Repository struct {
 	clientErrorMetrics ClientErrorMetricsPort
 	billing            BillingPort
 	// batch is set on the copy a readTogether read runs on.
-	batch       database.DBTX
-	recallDojos recallDojoCatalogState
-	sceneBook   sceneBookCache
+	batch database.DBTX
+	// Shared with those copies, so a catalog is read once.
+	recallDojos *recallDojoCatalogState
+	sceneBook   *sceneBookCache
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
-	r := &Repository{db: db, q: sqlcgen.New(db.Pool())}
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool()), recallDojos: &recallDojoCatalogState{}, sceneBook: &sceneBookCache{}}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(r)

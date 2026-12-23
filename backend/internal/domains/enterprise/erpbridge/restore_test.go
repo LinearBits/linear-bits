@@ -36,8 +36,7 @@ func TestDeletedWorkspacesAreListedAndRestoredByTheirOwner(t *testing.T) {
 	until := time.Date(2027, 1, 20, 0, 0, 0, 0, time.UTC)
 	member := verifiedMember(false)
 	serve := func(rt RuntimePort, impersonating bool, method, path, body string) *httptest.ResponseRecorder {
-		h := NewHandler(rt, nil, stubSessions{profile: member, impersonating: impersonating})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: member, impersonating: impersonating}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()

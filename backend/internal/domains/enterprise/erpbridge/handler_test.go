@@ -559,8 +559,7 @@ func TestHostRoutesCarryTheSignInIntoTheWorkspace(t *testing.T) {
 	at := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
 	want := erp.SignIn{Method: erp.SignInPassword, At: at}
 	rt := &stubRuntime{presence: []erp.PersonWorkspace{{WorkspaceSummary: erp.WorkspaceSummary{TenantID: tenantID, Role: "owner", ERPUserID: "user-1"}}}}
-	h := NewHandler(rt, nil, signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInPassword})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(rt, nil, signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInPassword}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 
 	if _, err := h.SearchWorkspaceEntities(context.Background(), "p", "ada@example.com", tenantID, "acme", 5); err != nil || rt.checkedSignIn != want {
 		t.Fatalf("search carried %+v (%v), want %+v", rt.checkedSignIn, err, want)
