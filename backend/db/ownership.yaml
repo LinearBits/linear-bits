@@ -310,6 +310,8 @@ owners:
     - public.payroll_payments
     - public.pos_ephemeral_kv
     - public.product_components
+    - public.product_warehouse_settings
+    - public.purchase_requests
     - public.revenue_schedule_lines
     - public.sales_deliveries
     - public.seed_metadata
