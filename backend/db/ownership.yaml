@@ -302,6 +302,7 @@ owners:
     - public.employee_loans
     - public.fund_transfers
     - public.http_idempotency_keys
+    - public.import_rows
     - public.job_runs
     - public.opening_balances
     - public.payroll_paid_days

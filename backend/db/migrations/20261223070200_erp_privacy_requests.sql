@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS customer_consents (
     recorded_at     timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT customer_consents_kind_check CHECK (kind IN ('marketing', 'data_processing')),
     CONSTRAINT customer_consents_source_check CHECK (source IN ('in_person', 'paper', 'phone', 'message', 'website', 'not_stated')),
-    CONSTRAINT customer_consents_customer_fkey FOREIGN KEY (tenant_id, company_id, customer_id) REFERENCES customers (tenant_id, company_id, id)
+    CONSTRAINT customer_consents_customer_fkey FOREIGN KEY (tenant_id, company_id, customer_id) REFERENCES customers (tenant_id, company_id, id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS customer_consents_customer_idx ON customer_consents (tenant_id, company_id, customer_id, recorded_at DESC);
