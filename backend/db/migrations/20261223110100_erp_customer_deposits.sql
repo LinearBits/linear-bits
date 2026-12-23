@@ -15,8 +15,8 @@
 --
 -- Sales orders and quotations get what they ask for before the work starts, an
 -- amount or a percentage. sales_orders.payment_status had no writer: finance
--- keeps it from here on, and the orders there are get the status their
--- invoices give them.
+-- keeps it from here on. An order the release before this one still makes gets
+-- the default, and 20261223920100 fills in the orders there are.
 --
 -- An allocation of a deposit to a sales invoice becomes valid
 -- (invoice_allocation_validate_source); the rest of that function is as it was.
@@ -90,25 +90,9 @@ BEGIN
             'AND (deposit_amount IS NULL OR deposit_amount > 0) AND (deposit_percent IS NULL OR deposit_amount IS NULL))',
             document, document || '_deposit_check');
     END LOOP;
+    ALTER TABLE sales_orders ALTER COLUMN payment_status SET DEFAULT 'unpaid';
 END
 $erp$;
-
--- Migrations run as an owner that bypasses row-level security.
-UPDATE sales_orders o
-SET payment_status = CASE
-        WHEN paid.amount >= o.total - 0.00005 AND o.total > 0 THEN 'paid'
-        WHEN paid.amount > 0 THEN 'partially_paid'
-        ELSE 'unpaid' END
-FROM (
-    SELECT s.id, COALESCE(SUM(i.amount_paid), 0) AS amount
-    FROM sales_orders s
-    LEFT JOIN invoices i
-      ON i.tenant_id = s.tenant_id AND i.company_id = s.company_id AND i.sales_order_id = s.id
-     AND i.deleted_at IS NULL AND i.status IN ('sent', 'partially_paid', 'paid', 'overdue')
-     AND COALESCE(i.invoice_type, 'sales') = 'sales'
-    GROUP BY s.id
-) paid
-WHERE paid.id = o.id AND o.payment_status IS NULL;
 
 CREATE OR REPLACE FUNCTION public.invoice_allocation_validate_source(allocation_id text) RETURNS void
     LANGUAGE plpgsql
