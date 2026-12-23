@@ -13,6 +13,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
@@ -189,6 +191,8 @@ func openJobsSubsystem(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
+	learningRepo *learning.Repository,
+	credentialRepo *credential.Repository,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiClient *llm.Client,
@@ -210,8 +214,10 @@ func openJobsSubsystem(
 	}
 
 	var pool *pgxpool.Pool
+	var studyEvents studyEventCounter
 	if db != nil {
 		pool = db.Pool()
+		studyEvents = db
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
 	deps := jobcontract.Deps{
@@ -219,6 +225,9 @@ func openJobsSubsystem(
 		Pool:                  pool,
 		Auth:                  newJobsAuthAdapter(authSvc),
 		Profiles:              newJobsProfileStoreAdapter(profileRepo),
+		ProfileLookup:         newJobsProfileLookupAdapter(profileRepo),
+		UserFiles:             newJobsUserFileStoreAdapter(profileRepo),
+		LearningEvidence:      newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
 		Entitlements:          newJobsEntitlementAdapter(entEngine),
 		Mail:                  mailSvc,
 		AI:                    aiClient,

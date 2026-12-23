@@ -235,6 +235,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		cfg,
 		identity.authSvc,
 		identity.profileRepo,
+		learnBundle.learningRepo,
+		credential.NewRepository(db),
 		identity.entEngine,
 		mailSvc,
 		identity.aiGuard,

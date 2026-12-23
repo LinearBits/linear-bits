@@ -21,6 +21,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -49,6 +51,8 @@ func openCollabAndCareer(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
+	learningRepo *learning.Repository,
+	credentialRepo *credential.Repository,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiGuard *aispend.Guard,
@@ -136,6 +140,8 @@ func openCollabAndCareer(
 		cfg,
 		authSvc,
 		profileRepo,
+		learningRepo,
+		credentialRepo,
 		entEngine,
 		mailSvc,
 		meteredOpenAIClient(aiGuard, "jobs-ai"),

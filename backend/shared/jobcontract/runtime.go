@@ -68,6 +68,9 @@ type Deps struct {
 	Pool                  *pgxpool.Pool
 	Auth                  Authenticator
 	Profiles              ProfileStore
+	ProfileLookup         ProfileLookup
+	UserFiles             UserFileStore
+	LearningEvidence      LearningEvidenceReader
 	Entitlements          EntitlementEngine
 	Mail                  *mail.Service
 	AI                    *llm.Client
