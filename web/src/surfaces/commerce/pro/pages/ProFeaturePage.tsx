@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRightIcon, ChevronRightIcon } from 'lucide-react';
 import { PageContainer, WorkspacePageHeader } from '@linearbits/design';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
@@ -165,7 +165,10 @@ export function ProFeaturePage({ feature }: { feature: ProFeature<ProFeatureId> 
                         className={cn(focusRing, LINK_CLS, 'inline-flex items-center gap-1.5')}
                       >
                         {entry.label}
-                        <ArrowRight className="size-3.5 text-ink3 rtl:-scale-x-100" aria-hidden />
+                        <ArrowRightIcon
+                          className="size-3.5 text-ink3 rtl:-scale-x-100"
+                          aria-hidden
+                        />
                       </a>
                     </li>
                   ))}
@@ -185,7 +188,10 @@ export function ProFeaturePage({ feature }: { feature: ProFeature<ProFeatureId> 
                       )}
                     >
                       {other.title}
-                      <ChevronRight className="size-3.5 text-ink3 rtl:-scale-x-100" aria-hidden />
+                      <ChevronRightIcon
+                        className="size-3.5 text-ink3 rtl:-scale-x-100"
+                        aria-hidden
+                      />
                     </a>
                   </li>
                 ))}

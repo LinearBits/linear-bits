@@ -8,7 +8,15 @@
  * the cue and invariant only, with no copy or insert.
  */
 import { memo, useState } from 'react';
-import { Check, Code2, Copy, FilePlus2, Search, Sparkles, Target } from 'lucide-react';
+import {
+  CheckIcon,
+  Code2Icon,
+  CopyIcon,
+  FilePlus2Icon,
+  SearchIcon,
+  SparklesIcon,
+  TargetIcon,
+} from 'lucide-react';
 import {
   AlgoButton,
   AlgoEmpty,
@@ -227,7 +235,7 @@ const IdeaPatternCardBody = memo(function IdeaPatternCardBody(props: IdeaNodeBod
   const hidden = hidesSolutions(env);
   const canEdit = board.canEdit;
 
-  if (far) return <AlgoFar icon={Target} title={pattern.name} detail={pattern.timeSpace} />;
+  if (far) return <AlgoFar icon={TargetIcon} title={pattern.name} detail={pattern.timeSpace} />;
 
   const matches = searchPatterns(search);
   // The current pick stays listed while a search hides it, so the select never shows a stale value.
@@ -250,7 +258,7 @@ const IdeaPatternCardBody = memo(function IdeaPatternCardBody(props: IdeaNodeBod
           onChange={choose}
         />
         <label className="idea-algo__search">
-          <Search size={11} aria-hidden />
+          <SearchIcon size={11} aria-hidden />
           <input
             type="search"
             aria-label="Search patterns"
@@ -284,7 +292,7 @@ const IdeaPatternCardBody = memo(function IdeaPatternCardBody(props: IdeaNodeBod
       <section className="idea-algo__panel" aria-label={pattern.name}>
         <div className="idea-algo__kicker">
           <span>
-            <Sparkles size={11} aria-hidden /> {pattern.category}
+            <SparklesIcon size={11} aria-hidden /> {pattern.category}
           </span>
           <span className="idea-algo__mono">{pattern.timeSpace}</span>
         </div>
@@ -309,14 +317,17 @@ const IdeaPatternCardBody = memo(function IdeaPatternCardBody(props: IdeaNodeBod
         <section className="idea-algo__code" aria-label="Code template">
           <div className="idea-algo__kicker">
             <span>
-              <Code2 size={11} aria-hidden /> Template
+              <Code2Icon size={11} aria-hidden /> Template
             </span>
             <span className="idea-algo__row">
-              <AlgoButton icon={copied ? Check : Copy} onClick={() => copy(pattern.template)}>
+              <AlgoButton
+                icon={copied ? CheckIcon : CopyIcon}
+                onClick={() => copy(pattern.template)}
+              >
                 {copied ? 'Copied' : 'Copy'}
               </AlgoButton>
               {canEdit ? (
-                <AlgoButton icon={FilePlus2} onClick={() => insertTemplate(props)}>
+                <AlgoButton icon={FilePlus2Icon} onClick={() => insertTemplate(props)}>
                   Insert as code card
                 </AlgoButton>
               ) : null}
@@ -346,7 +357,7 @@ function IdeaPatternSettings({ note, board }: IdeaNodeBodyProps) {
 export const PATTERN_ARCHETYPE_NODE: IdeaNodeKindModule = {
   kind: 'pattern-archetype',
   label: 'Pattern',
-  icon: Target,
+  icon: TargetIcon,
   size: { width: 440, height: 360 },
   minSize: { width: 340, height: 260 },
   Body: IdeaPatternCardBody,
@@ -363,7 +374,7 @@ export const PATTERN_ARCHETYPE_NODE: IdeaNodeKindModule = {
           {
             id: 'pattern-insert-code',
             label: 'Insert as code card',
-            icon: FilePlus2,
+            icon: FilePlus2Icon,
             group: 'create',
             primary: true,
             disabled: !props.board.canEdit,

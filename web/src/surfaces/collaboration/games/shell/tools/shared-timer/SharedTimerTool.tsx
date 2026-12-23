@@ -4,7 +4,7 @@
  * remaining time locally so the ring stays in sync without a per-tick broadcast.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, Timer } from 'lucide-react';
+import { PauseIcon, PlayIcon, RotateCcwIcon, TimerIcon } from 'lucide-react';
 import { PageToolbar } from '@linearbits/sdk/ui';
 import { usePageKeys } from '@linearbits/sdk/ui';
 import { useArcadeStrings, useGamesLocale } from '../../locale';
@@ -83,7 +83,7 @@ export function SharedTimerTool() {
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-[var(--erp-section-gap,1.5rem)] p-[var(--hpad,1.5rem)]">
       <div className="flex flex-col items-center gap-2 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/30 bg-warnbg px-3 py-1 text-xs font-black uppercase tracking-wide text-warn">
-          <Timer aria-hidden="true" className="h-3.5 w-3.5" />
+          <TimerIcon aria-hidden="true" className="h-3.5 w-3.5" />
           {t.tools.timerName}
         </span>
         <h2 className="text-2xl font-black tracking-tight text-ink">{t.tools.timerTagline}</h2>
@@ -115,7 +115,7 @@ export function SharedTimerTool() {
             {PRESETS.map((sec) => (
               <TouchButton
                 key={sec}
-                icon={<Play aria-hidden="true" className="h-3.5 w-3.5" />}
+                icon={<PlayIcon aria-hidden="true" className="h-3.5 w-3.5" />}
                 onClick={() => start(sec)}
                 aria-keyshortcuts={!running && sec === durationSec ? 'T' : undefined}
                 className="gap-1.5 px-3 font-bold tabular-nums"
@@ -128,9 +128,9 @@ export function SharedTimerTool() {
             variant="primary"
             icon={
               running ? (
-                <Pause aria-hidden="true" className="h-3.5 w-3.5" />
+                <PauseIcon aria-hidden="true" className="h-3.5 w-3.5" />
               ) : (
-                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                <RotateCcwIcon aria-hidden="true" className="h-3.5 w-3.5" />
               )
             }
             onClick={clear}

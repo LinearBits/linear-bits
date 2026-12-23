@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Check,
-  ExternalLink,
-  MessageSquare,
-  RotateCcw,
-  Send,
-  StickyNote,
-  Trash2,
-  X,
+  CheckIcon,
+  ExternalLinkIcon,
+  MessageSquareIcon,
+  RotateCcwIcon,
+  SendIcon,
+  StickyNoteIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import type { SystemNodeComment, SystemNodeNoteTag } from '@/lib/session/systemDesignElement';
 import {
@@ -203,11 +203,12 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
     >
       <div className="idea-node__note-popover-head">
         <span className="idea-node__note-popover-title">
-          <StickyNote size={12} aria-hidden />
+          <StickyNoteIcon size={12} aria-hidden />
           <span>{note.title || 'Card Note'}</span>
         </span>
         <div className="idea-node__note-popover-head-actions">
           <button
+            tabIndex={0}
             type="button"
             className="idea-node__note-popover-thread-link"
             aria-label="Open board thread"
@@ -217,16 +218,17 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
               onClose();
             }}
           >
-            <ExternalLink size={10} aria-hidden />
+            <ExternalLinkIcon size={10} aria-hidden />
             <span>Thread</span>
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-node__note-popover-close"
             aria-label="Close node notes"
             onClick={onClose}
           >
-            <X size={12} />
+            <XIcon size={12} />
           </button>
         </div>
       </div>
@@ -237,6 +239,7 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
           const active = currentTag === tag.id;
           return (
             <button
+              tabIndex={readOnly ? -1 : 0}
               key={tag.id}
               type="button"
               className={`idea-node__note-tag-pill${active ? ' is-active' : ''}`}
@@ -285,7 +288,7 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
       <div className="idea-node__note-section">
         <div className="idea-node__note-section-head">
           <span className="idea-node__note-section-label">
-            <MessageSquare size={10} aria-hidden /> Comments
+            <MessageSquareIcon size={10} aria-hidden /> Comments
             {comments.length > 0 ? (
               <span className="idea-node__note-count">
                 {openCount} open / {comments.length}
@@ -307,20 +310,22 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
                   {!readOnly ? (
                     <div className="idea-node__note-comment-acts">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => handleToggleResolve(c.id)}
                         aria-label={c.resolved ? 'Reopen comment' : 'Resolve comment'}
                         title={c.resolved ? 'Reopen' : 'Resolve'}
                       >
-                        {c.resolved ? <RotateCcw size={10} /> : <Check size={10} />}
+                        {c.resolved ? <RotateCcwIcon size={10} /> : <CheckIcon size={10} />}
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => handleDeleteComment(c.id)}
                         aria-label="Delete comment"
                         title="Delete comment"
                       >
-                        <Trash2 size={10} />
+                        <Trash2Icon size={10} />
                       </button>
                     </div>
                   ) : null}
@@ -343,13 +348,14 @@ export const IdeaNodeNotePopover: React.FC<IdeaNodeNotePopoverProps> = ({
               onChange={(e) => setCommentDraft(e.target.value)}
             />
             <button
+              tabIndex={0}
               type="submit"
               className="idea-node__note-comment-send"
               aria-label="Post node comment"
               data-testid="card-comment-submit"
               disabled={!commentDraft.trim()}
             >
-              <Send size={11} />
+              <SendIcon size={11} />
             </button>
           </form>
         ) : null}

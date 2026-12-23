@@ -7,7 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
 import { PageContainer, type PageContainerSize } from './PageLayout';
@@ -290,7 +290,7 @@ export function WorkspacePageHeader({
     focusRing,
     'grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border border-edge bg-panel2 text-ink3 transition-colors motion-reduce:transition-none hover:text-ink pointer-coarse:size-11',
   );
-  const backIcon = <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />;
+  const backIcon = <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />;
 
   const rowContent = (
     <div

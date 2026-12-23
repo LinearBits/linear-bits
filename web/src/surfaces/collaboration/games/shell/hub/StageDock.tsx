@@ -4,10 +4,10 @@
  * bottom sheet on phones and a floating card on wide screens.
  */
 import { useId } from 'react';
-import { ArrowLeft, Eye, Play, Trophy } from 'lucide-react';
+import { ArrowLeftIcon, EyeIcon, PlayIcon, TrophyIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import { useRoomComms } from '../net/useRoomComms';
@@ -33,6 +33,7 @@ export function StageDock({
   /** The hub's R key toggles ready here (desktop keyboards). */
   readyShortcut?: boolean;
 }) {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const t = useArcadeStrings();
   const { players, playerCount, role, isSpectator, sharedState, publishState, capacity } =
@@ -87,8 +88,13 @@ export function StageDock({
           <p className="truncate text-xs font-medium text-ink3">{meta.tagline}</p>
         </div>
         {isHost ? (
-          <button type="button" onClick={unstage} className={cn(focusRing, GLASS_PILL_BUTTON)}>
-            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />{' '}
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={unstage}
+            className={cn(focusRing, GLASS_PILL_BUTTON)}
+          >
+            <ArrowLeftIcon aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />{' '}
             {t.room.changeGame}
           </button>
         ) : null}
@@ -134,7 +140,7 @@ export function StageDock({
             size="md"
             disabled={!canStart}
             onClick={start}
-            icon={<Play aria-hidden="true" className="h-4 w-4" />}
+            icon={<PlayIcon aria-hidden="true" className="h-4 w-4" />}
             className="w-full max-w-xs"
           >
             {t.room.start}
@@ -158,7 +164,7 @@ function SpectatorControls() {
   return (
     <div className="flex flex-col items-center gap-2">
       <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel/70 px-3 py-1 text-sm font-bold text-ink2 shadow-sm">
-        <Eye aria-hidden="true" className="h-4 w-4" /> {t.room.spectating}
+        <EyeIcon aria-hidden="true" className="h-4 w-4" /> {t.room.spectating}
       </span>
       {seatFree ? (
         <TouchButton variant="accentSoft" size="md" onClick={() => requestSeat('player')}>
@@ -196,7 +202,7 @@ export function SessionStandings() {
           <li key={p.id} className="flex items-center gap-2 text-sm">
             <span className="grid w-5 place-items-center text-sm">
               {wins > 0 && wins === topWins && i === 0 ? (
-                <Trophy
+                <TrophyIcon
                   role="img"
                   aria-label={String(i + 1)}
                   className="h-3.5 w-3.5 text-amber-500"

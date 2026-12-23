@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Award } from 'lucide-react';
+import { AwardIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useLearningStateResolver } from '@/store/study';
 import { cn } from '@/lib/utils/cn';
@@ -47,7 +47,7 @@ export function BadgesPanelBody() {
         {courses.map((c) => (
           <article key={c.id} className={cn('badge-course-card', c.done && 'is-complete')}>
             <div className="badge-course-card__icon">
-              <Award className="h-4 w-4" />
+              <AwardIcon className="h-4 w-4" />
             </div>
             <div className="badge-course-card__body">
               <div className={cn('badge-course-card__title text-ink', nodeTextWrap)}>{c.title}</div>

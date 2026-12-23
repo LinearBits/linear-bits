@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RotateCcw, SearchX } from 'lucide-react';
+import { RotateCcwIcon, SearchXIcon } from 'lucide-react';
 import { Btn } from '@/components/shared/formControls';
 import { EmptyState } from '@linearbits/design/components';
 import { ErrorDisplay } from '@linearbits/design/ui/StatePanels';
@@ -82,7 +82,7 @@ export function WorkspaceUnavailableFallback({
   onAction?: () => void;
 }) {
   const fallback = {
-    icon: <SearchX />,
+    icon: <SearchXIcon />,
     title: 'Preview unavailable',
     hint: `${title} is not bound to an interactive preview yet.`,
   };
@@ -145,13 +145,13 @@ export function RuntimeErrorFallback({
     recovery === 'reset-custom-input'
       ? {
           label: 'Reset custom input',
-          icon: <RotateCcw className="h-3.5 w-3.5" />,
+          icon: <RotateCcwIcon className="h-3.5 w-3.5" />,
           onClick: () => setCustomInput(null),
         }
       : recovery === 'first-sample' && firstInputId
         ? {
             label: 'Use first sample',
-            icon: <RotateCcw className="h-3.5 w-3.5" />,
+            icon: <RotateCcwIcon className="h-3.5 w-3.5" />,
             onClick: () => selectInput(firstInputId),
           }
         : fallbackActionLabel && onFallbackAction

@@ -6,19 +6,20 @@
  * standard lock, never its body; a removed one says so and keeps its notes.
  */
 import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  AppWindow,
-  CircleAlert,
-  ClipboardList,
-  Link2,
-  LogIn,
-  NotebookPen,
-  PanelRightOpen,
-  PlayCircle,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  SquareArrowOutUpRight,
+  AppWindowIcon,
+  CircleAlertIcon,
+  ClipboardListIcon,
+  Link2Icon,
+  LogInIcon,
+  NotebookPenIcon,
+  PanelRightOpenIcon,
+  PlayCircleIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  SquareArrowOutUpRightIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -75,6 +76,7 @@ function useAutoTitle(props: IdeaNodeBodyProps, title: string): void {
 }
 
 function AppBody(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, editing, far, onStage = true } = props;
   const ref = appEntityRef(note);
   // Off the visible board the face waits: a board of app cards loads what is in view.
@@ -110,7 +112,7 @@ function AppBody(props: IdeaNodeBodyProps) {
         </p>
       ) : state.status === 'missing' ? (
         <p className="idea-app__empty idea-app__problem" data-tone="missing" role="status">
-          <CircleAlert size={12} aria-hidden />
+          <CircleAlertIcon size={12} aria-hidden />
           <span>
             {ref.adapter.missingLine ??
               `This ${ref.adapter.label.toLowerCase()} is no longer in the app.`}
@@ -118,17 +120,18 @@ function AppBody(props: IdeaNodeBodyProps) {
         </p>
       ) : state.status === 'error' ? (
         <div className="idea-app__empty idea-app__problem" data-tone="error" role="alert">
-          <CircleAlert size={12} aria-hidden />
+          <CircleAlertIcon size={12} aria-hidden />
           <span>Could not load this {ref.adapter.label.toLowerCase()} just now.</span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-app__retry"
             onClick={(event) => {
               event.stopPropagation();
-              void refreshAppEntity(ref.adapter.type, ref.id);
+              void refreshAppEntity(ref.adapter.type, ref.id, runtime);
             }}
           >
-            <RefreshCw size={11} aria-hidden /> Try again
+            <RefreshCwIcon size={11} aria-hidden /> Try again
           </button>
         </div>
       ) : view ? (
@@ -158,7 +161,7 @@ function AppBody(props: IdeaNodeBodyProps) {
       ) : null}
       {far ? null : notes ? (
         <p className="idea-app__notes">
-          <NotebookPen size={11} aria-hidden />
+          <NotebookPenIcon size={11} aria-hidden />
           <span>{notes}</span>
         </p>
       ) : null}
@@ -193,11 +196,11 @@ function AppBadge({ note, onStage = true }: IdeaNodeBodyProps) {
           }
         >
           {access.reason === 'sign-in' ? (
-            <LogIn size={10} aria-label="Sign in to open" />
+            <LogInIcon size={10} aria-label="Sign in to open" />
           ) : access.reason === 'admin' ? (
-            <ShieldCheck size={10} aria-label="Admin preview" />
+            <ShieldCheckIcon size={10} aria-label="Admin preview" />
           ) : (
-            <Sparkles size={10} aria-label="Pro" />
+            <SparklesIcon size={10} aria-label="Pro" />
           )}
         </span>
       ) : null}
@@ -223,7 +226,7 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'open-here',
       label: `${ref.adapter.openLabel ?? 'Open'} ${label.toLowerCase()} here`,
-      icon: PlayCircle,
+      icon: PlayCircleIcon,
       group: 'app',
       primary: true,
       run: () => {
@@ -235,7 +238,7 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'open-in-app',
       label: `Open ${label.toLowerCase()} in the app`,
-      icon: SquareArrowOutUpRight,
+      icon: SquareArrowOutUpRightIcon,
       group: 'app',
       primary: !ref?.adapter.open,
       run: () => openInNewTab(href),
@@ -246,19 +249,23 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       {
         id: 'peek',
         label: 'Peek',
-        icon: PanelRightOpen,
+        icon: PanelRightOpenIcon,
         group: 'app',
         primary: true,
-        run: () => openAppEntityPeek(note.id, ref.adapter.type, ref.id, { canOpen: !walled }),
+        run: () =>
+          openAppEntityPeek(note.id, ref.adapter.type, ref.id, {
+            canOpen: !walled,
+            runtime: env.runtime,
+          }),
       },
       {
         id: 'refresh',
         label: 'Refresh from the app',
-        icon: RefreshCw,
+        icon: RefreshCwIcon,
         group: 'app',
         run: () => {
-          void refreshAppEntity(ref.adapter.type, ref.id).then(() => {
-            const next = peekAppEntity(ref.adapter.type, ref.id);
+          void refreshAppEntity(ref.adapter.type, ref.id, env.runtime).then(() => {
+            const next = peekAppEntity(ref.adapter.type, ref.id, env.runtime);
             env.notify(
               next.status === 'ready'
                 ? `Refreshed “${next.entity.view.title}”`
@@ -275,7 +282,7 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'notes',
       label: note.body.trim() ? 'Edit team notes' : 'Add team notes',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -285,7 +292,7 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'agenda',
       label: 'Add to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -298,7 +305,7 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     actions.push({
       id: 'copy-app-link',
       label: 'Copy link',
-      icon: Link2,
+      icon: Link2Icon,
       group: 'share',
       run: () => {
         void copyTextToClipboard(new URL(href, window.location.origin).toString()).then((ok) =>
@@ -359,7 +366,7 @@ function AppSettings({ note, board }: IdeaNodeBodyProps) {
 export const APP_NODE: IdeaNodeKindModule = {
   kind: 'app',
   label: 'From the app',
-  icon: AppWindow,
+  icon: AppWindowIcon,
   size: { width: 300, height: 168 },
   minSize: { width: 210, height: 110 },
   Body: AppBody,
@@ -368,10 +375,10 @@ export const APP_NODE: IdeaNodeKindModule = {
   actions: appActions,
   edit: 'inline',
   href: appHref,
-  summary: (note) => {
+  summary: (note, runtime) => {
     const ref = appEntityRef(note);
     if (!ref) return note.body.trim();
-    const state = peekAppEntity(ref.adapter.type, ref.id);
+    const state = peekAppEntity(ref.adapter.type, ref.id, runtime);
     return [
       ref.adapter.label,
       // Summaries feed search and export: only an open entity's blurb, never a locked one.

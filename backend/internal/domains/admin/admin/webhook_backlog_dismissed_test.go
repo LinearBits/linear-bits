@@ -34,7 +34,7 @@ func TestWebhookBacklogLeavesOutDismissedEventsPostgres(t *testing.T) {
 	}
 	clean()
 	t.Cleanup(clean)
-	h := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{})
+	h := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, TestOwnership(database.NewDB(pool)))
 	backlog := func() (ops, report int) {
 		t.Helper()
 		resetOpsMetricsCache()

@@ -1,11 +1,11 @@
 import {
-  Compass,
-  FileSpreadsheet,
-  GitCompareArrows,
-  GraduationCap,
-  Layers,
-  LayoutGrid,
-  MessageSquareText,
+  CompassIcon,
+  FileSpreadsheetIcon,
+  GitCompareArrowsIcon,
+  GraduationCapIcon,
+  LayersIcon,
+  LayoutGridIcon,
+  MessageSquareTextIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
@@ -44,21 +44,21 @@ export function TechHubModeBar({
   onModeChange: (next: EncyclopediaHubMode) => void;
 }) {
   const tabs: { id: EncyclopediaHubMode; label: string; icon: LucideIcon }[] = [
-    { id: 'browse', label: 'Topics', icon: LayoutGrid },
+    { id: 'browse', label: 'Topics', icon: LayoutGridIcon },
     {
       id: 'prep',
       label: dueCount > 0 ? `Interview prep (${dueCount} due)` : 'Interview prep',
-      icon: GraduationCap,
+      icon: GraduationCapIcon,
     },
     {
       id: 'questions',
       label: questionCount ? `Interview Bank (${questionCount})` : 'Interview Bank',
-      icon: MessageSquareText,
+      icon: MessageSquareTextIcon,
     },
-    { id: 'compare', label: `Compare (${TECH_COMPARISONS.length})`, icon: GitCompareArrows },
-    { id: 'stacks', label: `Stacks (${REFERENCE_STACKS.length})`, icon: Layers },
-    { id: 'roadmaps', label: `Roadmaps (${CAREER_ROADMAPS.length})`, icon: Compass },
-    { id: 'adr', label: 'ADR', icon: FileSpreadsheet },
+    { id: 'compare', label: `Compare (${TECH_COMPARISONS.length})`, icon: GitCompareArrowsIcon },
+    { id: 'stacks', label: `Stacks (${REFERENCE_STACKS.length})`, icon: LayersIcon },
+    { id: 'roadmaps', label: `Roadmaps (${CAREER_ROADMAPS.length})`, icon: CompassIcon },
+    { id: 'adr', label: 'ADR', icon: FileSpreadsheetIcon },
   ];
 
   return (

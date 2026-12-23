@@ -14,7 +14,7 @@ vi.mock('@/lib/observability/reportError', () => ({
 
 type Listener = () => void;
 
-/** The node test environment has no document; the client reads one at import. */
+/** The node test environment has no document; the client reads one on first use. */
 function fakeDocument() {
   const listeners = new Map<string, Listener[]>();
   return {
@@ -52,6 +52,8 @@ describe('deadline reports and page visibility', () => {
     vi.stubGlobal('fetch', stalledFetch());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     client = await import('./platformClient');
+    // The client watches visibility from its first use, which the app makes at boot.
+    client.resetPlatformConfiguredCache();
   });
 
   afterEach(() => {

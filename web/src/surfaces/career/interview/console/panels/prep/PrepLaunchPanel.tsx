@@ -5,15 +5,16 @@
  * detailed view.
  */
 import { useEffect, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  Check,
-  ChevronRight,
-  Gauge,
-  GraduationCap,
-  Loader2,
-  Play,
-  RotateCcw,
-  ShieldCheck,
+  CheckIcon,
+  ChevronRightIcon,
+  GaugeIcon,
+  GraduationCapIcon,
+  Loader2Icon,
+  PlayIcon,
+  RotateCcwIcon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -52,6 +53,7 @@ export function usePrepStart(): {
   signInRequired: boolean;
   start: () => Promise<void>;
 } {
+  const runtime = useAppRuntime();
   const canvasInterview = useWorkspaceCanvasInterview();
   const signInRequired = useIsAnonymousHost();
   const { promptUpgrade } = useInterviewBoardLimitPrompt('prep-launch-board-limit');
@@ -67,7 +69,7 @@ export function usePrepStart(): {
     setStarting(true);
     setError(null);
     try {
-      await canvasInterview.start(getPrepConfig());
+      await canvasInterview.start(getPrepConfig(runtime));
     } catch (err) {
       // Matched by name so this panel does not pull the session module in.
       const isLimit = err instanceof Error && err.name === 'InterviewBoardLimitError';
@@ -90,6 +92,7 @@ export function PrepLaunchBody() {
   const draft = usePrepDraft();
   const config = usePrepConfig();
   const { starting, error, signInRequired, start } = usePrepStart();
+  const runtime = useAppRuntime();
   const practiceEnabled = useFeatureEnabled('practiceMode');
   const readiness = computePrepReadiness(draft, config);
   const readyCount = readiness.filter((item) => item.done).length;
@@ -143,6 +146,7 @@ export function PrepLaunchBody() {
           {readiness.map((item) => (
             <li key={item.id}>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => requestPrepSectionFocus(item.panelKind)}
                 aria-label={
@@ -156,7 +160,11 @@ export function PrepLaunchBody() {
                     item.done ? 'bg-goodbg text-good' : 'bg-warnbg text-warn',
                   )}
                 >
-                  {item.done ? <Check className="h-3 w-3" /> : <Gauge className="h-3 w-3" />}
+                  {item.done ? (
+                    <CheckIcon className="h-3 w-3" />
+                  ) : (
+                    <GaugeIcon className="h-3 w-3" />
+                  )}
                 </span>
                 <span className="min-w-0">
                   <span className={cn('block font-medium text-ink', chromeText.xs)}>
@@ -178,6 +186,7 @@ export function PrepLaunchBody() {
         className="prep-access shrink-0 rounded-theme border border-border"
       >
         <button
+          tabIndex={0}
           type="button"
           aria-expanded={accessOpen}
           onClick={() => setAccessOpen((open) => !open)}
@@ -189,7 +198,7 @@ export function PrepLaunchBody() {
               safeDefaults ? 'bg-goodbg text-good' : 'bg-warnbg text-warn',
             )}
           >
-            <ShieldCheck className="h-3 w-3" aria-hidden />
+            <ShieldCheckIcon className="h-3 w-3" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className={cn('block font-semibold text-ink', chromeText.xs)}>Room access</span>
@@ -199,7 +208,7 @@ export function PrepLaunchBody() {
               {draft.settings.guestCanEditCode ? 'edits code' : 'views code'}
             </span>
           </span>
-          <ChevronRight
+          <ChevronRightIcon
             aria-hidden
             className={cn(
               'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
@@ -234,6 +243,7 @@ export function PrepLaunchBody() {
           }
         >
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               if (!confirmReset) {
@@ -241,7 +251,7 @@ export function PrepLaunchBody() {
                 return;
               }
               setConfirmReset(false);
-              resetPrepDraft({ keepBoard: true });
+              resetPrepDraft({ keepBoard: true }, runtime);
             }}
             aria-label={
               confirmReset
@@ -256,14 +266,15 @@ export function PrepLaunchBody() {
               chromeText.xs,
             )}
           >
-            <RotateCcw className="h-3 w-3" /> {confirmReset ? 'Reset all?' : 'Reset'}
+            <RotateCcwIcon className="h-3 w-3" /> {confirmReset ? 'Reset all?' : 'Reset'}
           </button>
         </Tooltip>
         {practiceEnabled ? (
           <Tooltip label="Solo run-through from the candidate’s seat — no room, no relay">
             <button
+              tabIndex={0}
               type="button"
-              onClick={() => startPractice(config)}
+              onClick={() => startPractice(config, runtime)}
               aria-label="Practice — solo run-through from the candidate’s seat, no room, no relay"
               data-testid="prep-launch-practice"
               className={cn(
@@ -271,11 +282,12 @@ export function PrepLaunchBody() {
                 chromeText.xs,
               )}
             >
-              <GraduationCap className="h-3.5 w-3.5" /> Practice
+              <GraduationCapIcon className="h-3.5 w-3.5" /> Practice
             </button>
           </Tooltip>
         ) : null}
         <button
+          tabIndex={starting ? -1 : 0}
           type="button"
           onClick={() => void start()}
           disabled={starting}
@@ -286,9 +298,9 @@ export function PrepLaunchBody() {
           )}
         >
           {starting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Play className="h-3.5 w-3.5" fill="currentColor" />
+            <PlayIcon className="h-3.5 w-3.5" fill="currentColor" />
           )}
           {starting ? 'Opening room…' : signInRequired ? GO_LIVE_SIGN_IN_LABEL : 'Start live room'}
         </button>

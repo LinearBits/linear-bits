@@ -13,6 +13,7 @@ import {
   registerAccountSessionRefresh,
   registerAccountSessionReset,
 } from '@/lib/session/accountSession';
+import { OFFLINE_READS } from './runtimeQueries';
 
 /** How long a read stays fresh before a remount or a focus refetches it. */
 const DEFAULT_STALE_TIME_MS = 30_000;
@@ -26,8 +27,9 @@ export const queryClient = new QueryClient({
       // retry loop here would triple a dead backend's load.
       retry: false,
       refetchOnWindowFocus: false,
+      ...OFFLINE_READS,
     },
-    mutations: { retry: false },
+    mutations: { retry: false, networkMode: 'always' },
   },
 });
 

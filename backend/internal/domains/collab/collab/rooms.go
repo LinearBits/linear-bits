@@ -10,12 +10,10 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 // Room records who owns a freeform collaboration board and whether the owner
@@ -38,10 +36,10 @@ type RoomStore interface {
 	// Ban records that the owner removed profileID from code's room. The owner
 	// cannot be banned, and a code without a record keeps none.
 	Ban(ctx context.Context, code, profileID string) error
-	// SetLocked records the lock code's owner published.
-	SetLocked(ctx context.Context, code, owner string, locked bool) error
-	// SetClosed closes or reopens code's room; found is false unless owner owns it.
-	SetClosed(ctx context.Context, code, owner string, closed bool) (found bool, err error)
+	// UpdateLocked records the lock code's owner published.
+	UpdateLocked(ctx context.Context, code, owner string, locked bool) error
+	// UpdateClosed closes or reopens code's room; found is false unless owner owns it.
+	UpdateClosed(ctx context.Context, code, owner string, closed bool) (found bool, err error)
 }
 
 // ErrRemoved means the room's owner removed this member. It is a 403 the
@@ -60,11 +58,15 @@ type RoomCloser interface {
 	EjectOthers(code, keep string) int
 }
 
-// SetRoomStore wires the room records. Optional; see RoomStore.
-func (h *Handler) SetRoomStore(store RoomStore) { h.store = store }
+// WithRoomStore wires the room records. Optional; see RoomStore.
+func WithRoomStore(store RoomStore) HandlerOption {
+	return func(h *Handler) { h.store = store }
+}
 
-// SetRoomCloser wires the hub so closing a board empties its live room.
-func (h *Handler) SetRoomCloser(closer RoomCloser) { h.closer = closer }
+// WithRoomCloser wires the hub so closing a board empties its live room.
+func WithRoomCloser(closer RoomCloser) HandlerOption {
+	return func(h *Handler) { h.closer = closer }
+}
 
 // roomRecord returns the freeform document's room record, refusing a member the
 // owner removed and anyone but the owner while the room is closed. A closed
@@ -187,7 +189,7 @@ func (h *Handler) RoomPolicyChanged(code, host string, locked bool) {
 		for {
 			change := h.lockWrites.take(code)
 			ctx, cancel := context.WithTimeout(context.Background(), roomEventTimeout)
-			if err := h.store.SetLocked(ctx, code, change.host, change.locked); err != nil {
+			if err := h.store.UpdateLocked(ctx, code, change.host, change.locked); err != nil {
 				slog.Warn("collab: recording a board lock failed", "error", err)
 			}
 			cancel()
@@ -285,14 +287,14 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 			err   error
 		)
 		if validDocumentName(raw) {
-			found, err = h.store.SetClosed(r.Context(), raw, p.ID, closed)
+			found, err = h.store.UpdateClosed(r.Context(), raw, p.ID, closed)
 			if err != nil {
 				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 				return
 			}
 		}
 		if !found && validDocumentName(canon) && canon != raw {
-			found, err = h.store.SetClosed(r.Context(), canon, p.ID, closed)
+			found, err = h.store.UpdateClosed(r.Context(), canon, p.ID, closed)
 			if err != nil {
 				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 				return
@@ -311,8 +313,12 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 			}
 			h.RevokeDocument(room)
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"closed": closed})
+		httputil.WriteJSON(w, http.StatusOK, roomClosedResponse{Closed: closed})
 	}
+}
+
+type roomClosedResponse struct {
+	Closed bool `json:"closed"`
 }
 
 // --- relay revocation --------------------------------------------------------
@@ -320,10 +326,12 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 // relayRevokeTimeout bounds the call; the relay's own sweep is the fallback.
 const relayRevokeTimeout = 3 * time.Second
 
-// SetRelayRevokeURL tells the handler where the embedded relay's revoke
+// WithRelayRevokeURL tells the handler where the embedded relay's revoke
 // endpoint is (it moves when the child restarts). HOCUSPOCUS_REVOKE_URL, for a
 // standalone relay, takes precedence.
-func (h *Handler) SetRelayRevokeURL(url func() string) { h.revokeURL = url }
+func WithRelayRevokeURL(url func() string) HandlerOption {
+	return func(h *Handler) { h.revokeURL = url }
+}
 
 func (h *Handler) relayRevokeURL() string {
 	if url := config.LoadCollab().RevokeURL; url != "" {
@@ -379,124 +387,4 @@ func (h *Handler) httpClient() *http.Client {
 		return h.revokeClient
 	}
 	return defaultRevokeClient
-}
-
-// --- Postgres ----------------------------------------------------------------
-
-// PgRoomStore stores rooms in the collaboration board catalog.
-type PgRoomStore struct{ db *database.DB }
-
-func NewRoomStore(db *database.DB) *PgRoomStore {
-	if db == nil {
-		return nil
-	}
-	return &PgRoomStore{db: db}
-}
-
-var _ RoomStore = (*PgRoomStore)(nil)
-
-func (s *PgRoomStore) Admission(ctx context.Context, code, profileID string, claim bool) (*Room, bool, error) {
-	var (
-		owner          string
-		locked, closed bool
-		banned         bool
-	)
-	// The claim and the read are one statement: the CTE's insert is invisible
-	// to the plain select, so exactly one of the two yields the row.
-	err := s.db.Pool().QueryRow(ctx, `
-with claimed as (
-  insert into crm_ops.collab_boards (tenant_id, board_kind, room_code, owner_profile_id)
-  select
-    coalesce((select p.personal_tenant_id from public.profiles p where p.id = nullif($2, '')::uuid), kernel.system_tenant_id()),
-    'room',
-    $1,
-    nullif($2, '')::uuid
-  where $3 and $2 <> ''
-    and not exists (select 1 from public.yjs_documents where name = $1)
-    and not exists (
-      select 1 from crm_ops.collab_boards cb
-      where cb.room_code = $1
-        and cb.owner_profile_id is not null
-        and cb.owner_profile_id <> nullif($2, '')::uuid
-    )
-    and not exists (
-      select 1 from public.interview_sessions s
-      where s.room_code = $1
-    )
-    and not exists (
-      select 1 from public.profiles p
-      where p.personal_room_code = $1
-        and p.id <> nullif($2, '')::uuid
-    )
-  on conflict (room_code) where room_code is not null and board_kind = 'room' do nothing
-  returning owner_profile_id, locked, closed
-), room as (
-  select owner_profile_id, locked, closed, 0 as prio from claimed
-  union all
-  select owner_profile_id, locked, closed, case when board_kind = 'canvas' then 1 else 2 end as prio
-  from crm_ops.collab_boards
-  where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id is not null
-)
-select room.owner_profile_id::text, room.locked, room.closed,
-       exists (select 1 from crm_ops.collab_room_bans b
-               where b.code = $1 and b.profile_id = nullif($2, '')::uuid)
-from room
-order by room.prio asc
-limit 1`, code, uuidOrEmpty(profileID), claim).Scan(&owner, &locked, &closed, &banned)
-	if errors.Is(err, pgx.ErrNoRows) && claim && profileID != "" {
-		// Under READ COMMITTED, a concurrent claimer's COMMIT after our CTE statement
-		// began is invisible to the plain SELECT branch; re-read on a fresh snapshot.
-		err = s.db.Pool().QueryRow(ctx, `
-select b.owner_profile_id::text, b.locked, b.closed,
-       exists (select 1 from crm_ops.collab_room_bans ban
-               where ban.code = $1 and ban.profile_id = nullif($2, '')::uuid)
-from crm_ops.collab_boards b
-where b.room_code = $1 and b.board_kind in ('room', 'canvas') and b.owner_profile_id is not null
-order by case when b.board_kind = 'canvas' then 1 else 2 end asc
-limit 1`, code, uuidOrEmpty(profileID)).Scan(&owner, &locked, &closed, &banned)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	return &Room{Owner: owner, Locked: locked, Closed: closed}, banned, nil
-}
-
-func (s *PgRoomStore) Ban(ctx context.Context, code, profileID string) error {
-	_, err := s.db.Pool().Exec(ctx, `
-insert into crm_ops.collab_room_bans (tenant_id, code, profile_id)
-select tenant_id, room_code, $2::uuid from crm_ops.collab_boards
-where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id <> $2::uuid
-order by case when board_kind = 'canvas' then 1 else 2 end asc
-limit 1
-on conflict do nothing`, code, profileID)
-	return err
-}
-
-func (s *PgRoomStore) SetLocked(ctx context.Context, code, owner string, locked bool) error {
-	_, err := s.db.Pool().Exec(ctx, `
-update crm_ops.collab_boards set locked = $3, updated_at = now()
-where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid and locked <> $3`, code, owner, locked)
-	return err
-}
-
-func (s *PgRoomStore) SetClosed(ctx context.Context, code, owner string, closed bool) (bool, error) {
-	tag, err := s.db.Pool().Exec(ctx, `
-update crm_ops.collab_boards set closed = $3, updated_at = now()
-where room_code = $1 and board_kind in ('room', 'canvas') and owner_profile_id = $2::uuid`, code, owner, closed)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-// uuidOrEmpty keeps a pid that is not a profile id (a guest's token) out of a
-// uuid cast.
-func uuidOrEmpty(id string) string {
-	if _, err := uuid.Parse(id); err != nil {
-		return ""
-	}
-	return id
 }

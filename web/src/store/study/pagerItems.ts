@@ -2,6 +2,8 @@ import type { Catalog } from '@/content/catalog';
 import type { Item } from '@/content/types';
 import { categoryIdForItem, getBrowseItemsForCategory } from '@/content/browse';
 import { getCategoriesForTrack, type TrackId } from '@/content/taxonomy';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getActiveGalleryPagerItems,
   readGalleryPagerSession,
@@ -87,8 +89,12 @@ function resolveIds(catalog: Catalog, ids: readonly string[]): Item[] {
 }
 
 /** A running plan pages through its own steps, in plan order. */
-function planRunPagerItems(catalog: Catalog, itemId: string | undefined): Item[] | undefined {
-  const plan = readPlanScope();
+function planRunPagerItems(
+  catalog: Catalog,
+  itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] | undefined {
+  const plan = readPlanScope(runtime);
   if (!itemId || !plan.running || !plan.itemIds.includes(itemId)) return undefined;
   const items = resolveIds(catalog, plan.itemIds);
   return items.length > 0 ? items : undefined;
@@ -98,43 +104,53 @@ function planRunPagerItems(catalog: Catalog, itemId: string | undefined): Item[]
  * "To do only" practice drops what is already marked done — but never the
  * open problem, or the learner would lose their place the moment they tick it.
  */
-function practiceTodoFilter(items: Item[], itemId: string | undefined): Item[] {
-  const done = practiceDoneIds();
+function practiceTodoFilter(
+  items: Item[],
+  itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] {
+  const done = practiceDoneIds(runtime);
   if (!done) return items;
   return items.filter((item) => item.id === itemId || !done.has(item.id));
 }
 
 /** What "Skip done" skips right now, or null when it is off or cannot tell. */
-function practiceDoneIds(): ReadonlySet<string> | null {
+function practiceDoneIds(runtime: AppRuntime = currentAppRuntime()): ReadonlySet<string> | null {
   const session = readGalleryPagerSession();
   if (session?.source !== 'practice' || !session.todoOnly) return null;
-  const plan = readPlanScope();
+  const plan = readPlanScope(runtime);
   if (!plan.planId || plan.planId !== session.planId) return null;
   return plan.completed;
 }
 
 /** "Skip done" is on and the set's plan is loaded, so the walk really skips. */
-export function practiceSkipsDone(): boolean {
-  return practiceDoneIds() !== null;
+export function practiceSkipsDone(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return practiceDoneIds(runtime) !== null;
 }
 
 /**
  * The active Practice set's walk as ids — "Skip done" applied, `keepId` kept —
  * for walks that are not catalog rows (the Memory House). Null outside a set.
  */
-export function practiceWalkIds(keepId?: string): string[] | null {
+export function practiceWalkIds(
+  keepId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): string[] | null {
   const session = readGalleryPagerSession();
   if (session?.source !== 'practice') return null;
-  const done = practiceDoneIds();
+  const done = practiceDoneIds(runtime);
   return done
     ? session.itemIds.filter((id) => id === keepId || !done.has(id))
     : [...session.itemIds];
 }
 
 /** Where ←/→ for `itemId` come from when a run or a picked list owns them. */
-export function pagerScopeSourceForItem(itemId: string | undefined): PagerScopeSource | null {
+export function pagerScopeSourceForItem(
+  itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): PagerScopeSource | null {
   if (!itemId) return null;
-  const plan = readPlanScope();
+  const plan = readPlanScope(runtime);
   if (plan.running && plan.itemIds.includes(itemId)) return 'run';
   const session = readGalleryPagerSession();
   if (session?.itemIds.includes(itemId)) return session.source;
@@ -154,12 +170,15 @@ export function pagerItemsForItem(
   itemId: string,
   trackId: TrackId | null,
   categoryId: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] | undefined {
-  const runItems = planRunPagerItems(catalog, itemId);
+  const runItems = planRunPagerItems(catalog, itemId, runtime);
   if (runItems) return runItems;
 
   const galleryItems = getActiveGalleryPagerItems(catalog, itemId);
-  if (galleryItems && galleryItems.length > 0) return practiceTodoFilter(galleryItems, itemId);
+  if (galleryItems && galleryItems.length > 0) {
+    return practiceTodoFilter(galleryItems, itemId, runtime);
+  }
 
   const scoped = browsePagerItems(catalog, trackId, categoryId);
   if (scoped?.some((item) => item.id === itemId)) return scoped;

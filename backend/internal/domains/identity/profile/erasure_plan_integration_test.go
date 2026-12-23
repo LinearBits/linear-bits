@@ -49,7 +49,7 @@ func newErasureEnv(t *testing.T) *erasureEnv {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := newServerPool(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func newErasureEnv(t *testing.T) *erasureEnv {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	return &erasureEnv{ctx: ctx, pool: pool, repo: NewRepository(database.NewDB(pool), testPrivacyPlan(t))}
+	return &erasureEnv{ctx: ctx, pool: pool, repo: newOwnedRepository(t, pool)}
 }
 
 func (e *erasureEnv) exec(t *testing.T, sql string, args ...any) {

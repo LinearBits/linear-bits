@@ -13,27 +13,40 @@ import { describe, expect, it } from 'vitest';
  * `problemIndex`, never the raw `blocks` / `pIdx` walk position — those stay
  * correct only for walk arithmetic (clamping, the assembly-phase offset).
  */
-const source = readFileSync(new URL('./MobileDeck.tsx', import.meta.url), 'utf8');
+const read = (file: string) => readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+const DECK_FILES = ['MobileDeck.tsx', 'MobileDeckChrome.tsx', 'MobileDeckCardView.tsx'];
+const source = read('MobileDeck.tsx');
 
 describe('deck problem counters', () => {
   it('never feeds a learner-facing count from the raw walk position', () => {
-    const offenders = source
-      .split('\n')
-      .map((line, index) => ({ line: line.trim(), index: index + 1 }))
+    const offenders = DECK_FILES.flatMap((file) =>
+      read(file)
+        .split('\n')
+        .map((line, index) => ({ file, line: line.trim(), index: index + 1 })),
+    )
       .filter(
         ({ line }) =>
-          /problemCount=\{blocks\.length\}/.test(line) ||
+          /problem(?:Count|Total)=\{blocks\.length\}/.test(line) ||
           /problemIndex=\{pIdx\}/.test(line) ||
           /Problem \$\{pIdx \+ 1\} of \$\{blocks\.length\}/.test(line),
       )
-      .map(({ line, index }) => `MobileDeck.tsx:${index}  ${line}`);
+      .map(({ file, line, index }) => `${file}:${index}  ${line}`);
     expect(offenders).toEqual([]);
   });
 
   it('counts problems from the filtered set in every display site', () => {
-    // Sub-header, live region, completion screen, and the two card views.
-    expect(source.split('problemBlocks.length').length - 1).toBeGreaterThanOrEqual(5);
+    // Sub-header, live region, completion screen, and the card view.
+    expect(source).toContain('problemTotal={problemBlocks.length}');
+    expect(source).toContain('of ${problemBlocks.length}, step');
+    expect(source.split('problemCount={problemBlocks.length}').length - 1).toBe(2);
     expect(source.split('problemIndex={problemIndex}').length - 1).toBe(2);
+    expect(read('MobileDeckChrome.tsx')).toContain(
+      'Problem ${problemIndex + 1} of ${problemTotal}',
+    );
+    // The card view hands both to each of its two counted cards.
+    const cardView = read('MobileDeckCardView.tsx');
+    expect(cardView.split('problemIndex={problemIndex}').length - 1).toBe(2);
+    expect(cardView.split('problemCount={problemCount}').length - 1).toBe(2);
   });
 
   it('keeps the raw walk position for assembly-phase arithmetic', () => {

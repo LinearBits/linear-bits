@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, CircleDot, Play, X } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CircleDotIcon,
+  PlayIcon,
+  XIcon,
+} from 'lucide-react';
 import { getProblemCompanyBreadth } from '@/content/companyFrequency';
 import type { Difficulty } from '@/content/types';
 import type { RoadmapNodeLayout } from '@/domain/learn/skillRoadmap';
@@ -122,17 +129,19 @@ export function RoadmapTopicDrawer({
             <p className="m-0 mt-1 text-xs leading-relaxed text-ink2">{node.shortDesc}</p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => dialogRef.current?.close() ?? onClose()}
             aria-label="Close topic drawer"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink3 transition hover:bg-surface-200 hover:text-ink"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <XIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onClose();
@@ -140,11 +149,12 @@ export function RoadmapTopicDrawer({
             }}
             className="atlas-btn atlas-btn--primary"
           >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+            <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Practice {node.label}</span>
           </button>
           {onOpenCourse ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 onClose();
@@ -153,7 +163,7 @@ export function RoadmapTopicDrawer({
               className="atlas-btn"
             >
               <span>Open full syllabus</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
           <span className="ml-auto font-mono text-xs tabular-nums text-ink3">
@@ -171,6 +181,7 @@ export function RoadmapTopicDrawer({
                   if (!target) return null;
                   return (
                     <button
+                      tabIndex={0}
                       key={pid}
                       type="button"
                       onClick={() => onSelectNode(pid)}
@@ -190,6 +201,7 @@ export function RoadmapTopicDrawer({
                   if (!target) return null;
                   return (
                     <button
+                      tabIndex={0}
                       key={did}
                       type="button"
                       onClick={() => onSelectNode(did)}
@@ -208,6 +220,7 @@ export function RoadmapTopicDrawer({
           <div className="flex items-center gap-1" role="group" aria-label="Difficulty filter">
             {(['all', 'Easy', 'Medium', 'Hard'] as const).map((d) => (
               <button
+                tabIndex={0}
                 key={d}
                 type="button"
                 aria-pressed={drawerDiff === d}
@@ -258,15 +271,16 @@ export function RoadmapTopicDrawer({
                     aria-label={isSolved ? 'Solved' : isAttempted ? 'Attempted' : 'To do'}
                   >
                     {isSolved ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+                      <CheckCircle2Icon className="h-3.5 w-3.5 text-good" aria-hidden="true" />
                     ) : isAttempted ? (
-                      <CircleDot className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+                      <CircleDotIcon className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                     ) : (
-                      <Circle className="h-3.5 w-3.5 text-ink3/50" aria-hidden="true" />
+                      <CircleIcon className="h-3.5 w-3.5 text-ink3/50" aria-hidden="true" />
                     )}
                   </span>
 
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       onClose();

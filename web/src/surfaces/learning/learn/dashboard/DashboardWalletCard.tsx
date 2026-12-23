@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { Coins } from 'lucide-react';
+import { CoinsIcon } from 'lucide-react';
 import type { TokenActionKey } from '@/platform/api/tokensApi';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -104,6 +104,7 @@ export function DashboardWalletCard() {
               <>
                 {autoOpening ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="lw-btn"
                     data-weight="ghost"
@@ -117,12 +118,13 @@ export function DashboardWalletCard() {
                 ) : null}
                 {offerPro ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="lw-btn"
                     data-weight="ghost"
                     onClick={enterPricing}
                   >
-                    <Coins aria-hidden />
+                    <CoinsIcon aria-hidden />
                     Become Pro
                   </button>
                 ) : null}

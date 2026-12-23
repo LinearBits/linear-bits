@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
+import { createElement, type ReactNode } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { Item } from '@/content/types';
 import { markRecallProblemCompleted } from '@/store/persistence/assessments';
 import { clearMistakes, logMistake, recordAttempt } from '@/store/persistence/progress';
@@ -147,9 +150,12 @@ describe('useLearningStateResolver', () => {
   });
 
   it('shares resolved states across mounted resolvers', () => {
+    const runtime = createTestRuntime();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
     const a = item('resolver-shared');
-    const first = renderHook(() => useLearningStateResolver()).result;
-    const second = renderHook(() => useLearningStateResolver()).result;
+    const first = renderHook(() => useLearningStateResolver(), { wrapper }).result;
+    const second = renderHook(() => useLearningStateResolver(), { wrapper }).result;
     expect(second.current).not.toBe(first.current);
     expect(second.current(a)).toBe(first.current(a));
   });

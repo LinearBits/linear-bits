@@ -1,6 +1,6 @@
 /** People, chat and reactions for the whole Session Toolkit, as a slide-in rail. */
 import { useEffect, useRef, useState } from 'react';
-import { Check, MessageCircle, X } from 'lucide-react';
+import { CheckIcon, MessageCircleIcon, XIcon } from 'lucide-react';
 import { ChatComposer, ChatMessageLog, unreadAfter } from '@/components/chat';
 import {
   chatAuthorKey,
@@ -116,7 +116,7 @@ export function SessionRail({
             aria-label="Close session panel"
             onClick={onClose}
           >
-            <X size={15} />
+            <XIcon size={15} />
           </Btn>
         </div>
         {room.roomCode ? (
@@ -135,7 +135,7 @@ export function SessionRail({
               onClick={() => void share()}
             >
               {copied ? (
-                <Check size={13} className="text-good" />
+                <CheckIcon size={13} className="text-good" />
               ) : (
                 <TOOLKIT_ICONS.invite size={13} />
               )}{' '}
@@ -169,7 +169,7 @@ export function SessionRail({
           <>
             <div>
               <span className="tk-label">
-                <MessageCircle size={11} aria-hidden /> Chat
+                <MessageCircleIcon size={11} aria-hidden /> Chat
               </span>
               {messages.length ? (
                 <ChatMessageLog

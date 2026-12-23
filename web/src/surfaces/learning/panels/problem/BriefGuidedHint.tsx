@@ -17,6 +17,7 @@ export function BriefGuidedHint() {
         ·
       </span>
       <button
+        tabIndex={0}
         type="button"
         className="problem-brief-guided__hint-dismiss nodrag"
         onClick={(e) => {

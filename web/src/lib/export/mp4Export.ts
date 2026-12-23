@@ -7,42 +7,58 @@
  * GIF single-frame export lives in `gifSnapshot.ts`.
  */
 
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { MAX_EXPORT_PIXELS } from './gifSnapshot';
 
-let mp4ExportAvailable: boolean | undefined;
-let cachedMimeType: string | null | undefined;
+interface Mp4CapabilityState {
+  available: boolean | undefined;
+  mimeType: string | null | undefined;
+}
+
+const MP4_CAPABILITY_TOKEN = createRuntimeToken<Mp4CapabilityState>('mp4ExportCapability');
 const RECORDER_STOP_TIMEOUT_MS = 30_000;
 const FRAME_PAINT_TIMEOUT_MS = 10_000;
 
-export function isMp4ExportAvailable(): boolean {
-  if (mp4ExportAvailable != null) return mp4ExportAvailable;
+function capabilityState(runtime: AppRuntime = currentAppRuntime()): Mp4CapabilityState | null {
+  return runtime.get(MP4_CAPABILITY_TOKEN, () => ({
+    available: undefined,
+    mimeType: undefined,
+  }));
+}
+
+export function isMp4ExportAvailable(runtime: AppRuntime = currentAppRuntime()): boolean {
+  const state = capabilityState(runtime);
+  if (state?.available != null) return state.available;
   if (typeof window === 'undefined') return false;
   if (typeof MediaRecorder === 'undefined') return false;
   if (typeof HTMLCanvasElement === 'undefined') return false;
+  let available = false;
   try {
-    const mime = pickMimeType();
-    mp4ExportAvailable =
-      typeof HTMLCanvasElement.prototype.captureStream === 'function' && mime != null;
+    const mime = pickMimeType(runtime);
+    available = typeof HTMLCanvasElement.prototype.captureStream === 'function' && mime != null;
   } catch {
-    mp4ExportAvailable = false;
+    available = false;
   }
-  return mp4ExportAvailable;
+  if (state) state.available = available;
+  return available;
 }
 
-function pickMimeType(): string | null {
-  if (cachedMimeType !== undefined) return cachedMimeType;
+function pickMimeType(runtime: AppRuntime = currentAppRuntime()): string | null {
+  const state = capabilityState(runtime);
+  if (state && state.mimeType !== undefined) return state.mimeType;
   const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
   for (const mime of candidates) {
     try {
       if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mime)) {
-        cachedMimeType = mime;
+        if (state) state.mimeType = mime;
         return mime;
       }
     } catch {
       /* ignore */
     }
   }
-  cachedMimeType = null;
+  if (state) state.mimeType = null;
   return null;
 }
 
@@ -67,6 +83,7 @@ export interface Mp4ExportOptions {
   /** Transfer ownership so each GPU-backed frame closes immediately after drawing. */
   closeFrames?: boolean;
   maxPixels?: number;
+  runtime?: AppRuntime;
 }
 
 async function* iterateFrames(
@@ -215,7 +232,7 @@ function assertFrameSize(frame: ImageBitmap, maxPixels: number): void {
  * Throws a clear Error when MediaRecorder / captureStream is unavailable.
  */
 export async function exportRunAsMp4(opts: Mp4ExportOptions): Promise<Blob> {
-  if (!isMp4ExportAvailable()) {
+  if (!isMp4ExportAvailable(opts.runtime)) {
     throw new Error(
       'MP4 export is not available in this browser — MediaRecorder/canvas.captureStream is missing. Use GIF snapshot for a single frame instead.',
     );
@@ -243,7 +260,7 @@ export async function exportRunAsMp4(opts: Mp4ExportOptions): Promise<Blob> {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('MP4 export failed — could not get a 2D canvas context.');
 
-    const mime = pickMimeType();
+    const mime = pickMimeType(opts.runtime);
     if (!mime) throw new Error('MP4 export failed — no supported MediaRecorder MIME type.');
     stream = canvas.captureStream(fps);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
@@ -323,7 +340,9 @@ export function downloadMp4Blob(blob: Blob, filename: string): void {
 }
 
 /** @internal Vitest helper. */
-export function resetMp4AvailabilityForTests(): void {
-  mp4ExportAvailable = undefined;
-  cachedMimeType = undefined;
+export function resetMp4AvailabilityForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = capabilityState(runtime);
+  if (!state) return;
+  state.available = undefined;
+  state.mimeType = undefined;
 }

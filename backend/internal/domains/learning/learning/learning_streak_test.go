@@ -81,7 +81,7 @@ func TestLearningStreakAppliesFreezesAndServesTheDaySet(t *testing.T) {
 	days := newZonedActivityDays()
 	store := &commercialLearningFakeStore{}
 	h := NewHandler(store, freeAuth())
-	h.SetActivityDayStore(days)
+	h.activityDays = days
 	now := time.Date(2026, time.December, 15, 15, 0, 0, 0, time.UTC)
 	h.now = func() time.Time { return now }
 	mux := http.NewServeMux()
@@ -237,10 +237,10 @@ func TestPutReadsAnnouncesOnlyInsertedReadsWithTheirCourse(t *testing.T) {
 		courses: map[string]string{"arrays-intro": "arrays", "hash-intro": ""}}
 	h := tombstoneHandler(store)
 	days := newMemoryActivityDays()
-	h.SetActivityDayStore(days)
+	h.activityDays = days
 	bus := domainevents.New(domainevents.Options{})
 	t.Cleanup(func() { bus.Close(time.Second) })
-	h.SetEventBus(bus)
+	h.events = bus
 	var mu sync.Mutex
 	var got []domainevents.LessonCompletedPayload
 	domainevents.Subscribe(bus, domainevents.LessonCompleted, "test-sub", func(_ context.Context, e domainevents.Event[domainevents.LessonCompletedPayload]) {
@@ -280,7 +280,7 @@ func TestStreakFreezeAllowanceReadsBillingMeter(t *testing.T) {
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.MeterStreakFreezes, Amount: &proCap},
 	}, defs)
 	h := NewHandler(nil, nil)
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 
 	gotFree, freeSrc, err := h.streakFreezeAllowance(t.Context(), &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free"})
 	if err != nil || gotFree != 2 || freeSrc != "pro_monthly" {
@@ -294,7 +294,7 @@ func TestStreakFreezeAllowanceReadsBillingMeter(t *testing.T) {
 	unlimitedEngine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.MeterStreakFreezes},
 	}, defs)
-	h.SetEntitlementEngine(unlimitedEngine)
+	h.applyEntitlementEngine(unlimitedEngine)
 	gotUnlim, unlimSrc, err := h.streakFreezeAllowance(t.Context(), &identitykit.Profile{ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro", SubscriptionStatus: "active"})
 	if err != nil || gotUnlim != 31 || unlimSrc != "pro_monthly" {
 		t.Fatalf("unlimited meter = (%d, %q, %v), want (31, pro_monthly, nil)", gotUnlim, unlimSrc, err)

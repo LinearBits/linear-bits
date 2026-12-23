@@ -16,9 +16,6 @@ type AlertSink interface {
 	Alert(ctx context.Context, key, severity, title, message string)
 }
 
-// SetAlertSink wires operator alerts. Nil disables them.
-func (h *Handler) SetAlertSink(sink AlertSink) { h.alerts = sink }
-
 func (h *Handler) alert(ctx context.Context, key, severity, title, message string) {
 	if h == nil || h.alerts == nil {
 		return

@@ -17,13 +17,13 @@ func TestStampAccessTiers(t *testing.T) {
 	// The store serves the same tree, so the catalog snapshot maps each
 	// placement to its course the way production builds it.
 	h := NewHandler(&stubStore{courses: accessTierCourses()}, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "problem", RefID: "pro-problem", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 		{RefType: "item", RefID: "item-wall", RequiredEntitlement: entitlementkit.FlagPremiumContent},
 		{RefType: "problem", RefID: "offer-problem", RequiredOfferID: "single-problem"},
 		{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
-	}, nil, nil))
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"free-set-item"}, tasteCount: 1})
+	}, nil, nil)
+	h.freeSet = &stubFreeSet{active: true, ids: []string{"free-set-item"}, tasteCount: 1}
 
 	h.stampAccessTiers(t.Context(), courses)
 
@@ -63,9 +63,9 @@ func accessTierCourses() []ContentCourse {
 func TestStampAccessTiersUnreadableCourseWallReadsPro(t *testing.T) {
 	courses := accessTierCourses()
 	h := NewHandler(&failingCatalogStore{&stubStore{}}, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent},
-	}, nil, nil))
+	}, nil, nil)
 
 	h.stampAccessTiers(t.Context(), courses)
 

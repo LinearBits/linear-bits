@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Code2, GitMerge, Search, X } from 'lucide-react';
+import { Code2Icon, GitMergeIcon, SearchIcon, XIcon } from 'lucide-react';
 import { patternQuestIcon } from './patternQuests/icons';
 import { problemIconFor } from './problemIcon';
 
@@ -20,25 +20,25 @@ describe('problemIconFor', () => {
         },
         'Two pointers',
       ),
-    ).toBe(GitMerge);
+    ).toBe(GitMergeIcon);
     expect(
       problemIconFor({
         title: 'Maximum product subarray',
         tags: ['array'],
       }),
-    ).toBe(X);
+    ).toBe(XIcon);
     expect(
       problemIconFor({
         title: 'Binary search in rotated array',
         tags: ['array'],
       }),
-    ).toBe(Search);
+    ).toBe(SearchIcon);
     expect(
       problemIconFor({
         title: 'Find peak element',
         tags: ['array'],
       }),
-    ).toBe(Search);
+    ).toBe(SearchIcon);
   });
 
   it('falls back to structure tags and then Code2', () => {
@@ -48,6 +48,6 @@ describe('problemIconFor', () => {
     expect(problemIconFor({ title: 'Pair with target sum', tags: ['array'] }, 'Two pointers')).toBe(
       patternQuestIcon('two-pointers'),
     );
-    expect(problemIconFor({ title: 'Mystery drill', tags: [] })).toBe(Code2);
+    expect(problemIconFor({ title: 'Mystery drill', tags: [] })).toBe(Code2Icon);
   });
 });

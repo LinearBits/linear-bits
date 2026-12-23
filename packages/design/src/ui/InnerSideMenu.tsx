@@ -3,7 +3,7 @@
  * 28px search/filter bar, mono collapsible section triggers, active accent-bar
  * rows, dividers, and compact empty panels.
  */
-import { ChevronRight, Loader2, Search, X } from 'lucide-react';
+import { ChevronRightIcon, Loader2Icon, SearchIcon, XIcon } from 'lucide-react';
 import {
   forwardRef,
   useId,
@@ -102,12 +102,12 @@ export const InnerSideBarFilterSearchInput = forwardRef<
         {...props}
       />
       {isLoading ? (
-        <Loader2
+        <Loader2Icon
           aria-hidden="true"
           className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-ink3 motion-reduce:animate-none"
         />
       ) : (
-        <Search
+        <SearchIcon
           aria-hidden="true"
           className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-ink3"
           strokeWidth={1.75}
@@ -115,6 +115,7 @@ export const InnerSideBarFilterSearchInput = forwardRef<
       )}
       {hasValue && onClear ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onClear}
           aria-label="Clear filter"
@@ -123,7 +124,7 @@ export const InnerSideBarFilterSearchInput = forwardRef<
             'absolute end-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-ink3 hover:bg-panel2 hover:text-ink',
           )}
         >
-          <X className="size-3" aria-hidden="true" />
+          <XIcon className="size-3" aria-hidden="true" />
         </button>
       ) : null}
     </label>
@@ -167,6 +168,7 @@ export function InnerSideMenuCollapsible({
     >
       <div className="flex items-center justify-between gap-1">
         <button
+          tabIndex={0}
           type="button"
           aria-expanded={open}
           aria-controls={contentId}
@@ -176,7 +178,7 @@ export function InnerSideMenuCollapsible({
             'group flex min-h-6 flex-1 items-center gap-1 rounded px-1.5 py-0.5 text-start font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink3 transition-colors hover:text-ink pointer-coarse:min-h-10',
           )}
         >
-          <ChevronRight
+          <ChevronRightIcon
             aria-hidden="true"
             strokeWidth={1.75}
             className={cn(

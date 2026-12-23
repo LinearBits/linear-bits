@@ -61,7 +61,7 @@ func signupHandler(store Store) *Handler {
 func TestSignupsFlagOffRefusesPasswordSignupBeforeAnyWrite(t *testing.T) {
 	store := &signupRecorder{mockAuthStore: newMockAuthStore()}
 	h := signupHandler(store)
-	h.SetFeatureGate(signupsOff)
+	WithFeatureGate(signupsOff)(h)
 	assertSignupsPaused(t, signupRequest(t, h))
 	if _, created := store.byID["signed-up"]; created {
 		t.Fatal("a refused signup still created the account")
@@ -70,7 +70,7 @@ func TestSignupsFlagOffRefusesPasswordSignupBeforeAnyWrite(t *testing.T) {
 
 func TestSignupsFlagOnServesPasswordSignup(t *testing.T) {
 	h := signupHandler(&signupRecorder{mockAuthStore: newMockAuthStore()})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Signups: true})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Signups: true})(h)
 	if w := signupRequest(t, h); w.Code != http.StatusOK {
 		t.Fatalf("signup with the flag on: status=%d body=%.200s", w.Code, w.Body.String())
 	}
@@ -79,7 +79,7 @@ func TestSignupsFlagOnServesPasswordSignup(t *testing.T) {
 func TestProvidersReportSignupClosedWhileFlagIsOff(t *testing.T) {
 	for _, on := range []bool{true, false} {
 		h := &Handler{profiles: newProviderTestStore(), sessions: scs.New()}
-		h.SetFeatureGate(featureflags.StaticGate{featureflags.Signups: on})
+		WithFeatureGate(featureflags.StaticGate{featureflags.Signups: on})(h)
 		w := httptest.NewRecorder()
 		h.handleProviders(w, httptest.NewRequest(http.MethodGet, "/api/auth/providers", nil))
 		var body struct {
@@ -117,7 +117,7 @@ func oauthRoundTrip(t *testing.T, store *pausingIdentityStore, gate featureflags
 	h.profiles = store
 	h.oauthCipher = newOAuthStateCipher("test-secret")
 	h.google = &nativeGoogleProvider{}
-	h.SetFeatureGate(gate)
+	WithFeatureGate(gate)(h)
 	start := h.SessionMiddleware(http.HandlerFunc(h.handleGoogleStart))
 	startResponse := httptest.NewRecorder()
 	start.ServeHTTP(startResponse, httptest.NewRequest(http.MethodGet, "/api/auth/google/start?return_to=/learn", nil))
@@ -179,7 +179,7 @@ func TestSignupsFlagOffRefusesAFirstPhoneSignIn(t *testing.T) {
 	store.reserved = &OTPChallenge{ID: "challenge-1", ProviderChallengeID: "VE1"}
 	h := &Handler{profiles: store, sessions: scs.New(), otp: &fakeOTPProvider{approved: true}}
 	h.sessions.Cookie.Name = "linear_pad_session"
-	h.SetFeatureGate(signupsOff)
+	WithFeatureGate(signupsOff)(h)
 	verify := h.SessionMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h.sessions.Put(r.Context(), otpBindingKey, "binding")
 		h.handleOTPVerify(w, r)

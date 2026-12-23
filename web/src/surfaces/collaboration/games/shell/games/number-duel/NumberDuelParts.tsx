@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ArrowDown, ArrowUp, Loader2, Minus, Plus } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { TurnBadge } from '../../ui/gamesUi';
 import { Avatar } from '../../ui/Avatar';
@@ -149,23 +149,25 @@ export function Dial({
       {label ? <p className={cn('mb-2 text-center', EYEBROW)}>{label}</p> : null}
       <div className="flex items-center justify-center gap-3">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => set(value - 1)}
           className={DIAL_STEP}
           aria-label={strings.stepDown}
         >
-          <Minus aria-hidden="true" className="h-4 w-4" />
+          <MinusIcon aria-hidden="true" className="h-4 w-4" />
         </button>
         <span className="min-w-[3ch] rounded-[1.25rem] border border-indigo-300/35 bg-indigo-50/85 px-4 py-2 text-center font-mono text-5xl font-black tabular-nums text-indigo-700 shadow-sm dark:border-indigo-300/20 dark:bg-indigo-300/10 dark:text-indigo-100">
           {value}
         </span>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => set(value + 1)}
           className={DIAL_STEP}
           aria-label={strings.stepUp}
         >
-          <Plus aria-hidden="true" className="h-4 w-4" />
+          <PlusIcon aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
       <input
@@ -214,10 +216,10 @@ export function GuessLog({
             >
               {a.value}
               {a.result === 'higher' && (
-                <ArrowUp role="img" aria-label={strings.higher} className="h-3 w-3" />
+                <ArrowUpIcon role="img" aria-label={strings.higher} className="h-3 w-3" />
               )}
               {a.result === 'lower' && (
-                <ArrowDown role="img" aria-label={strings.lower} className="h-3 w-3" />
+                <ArrowDownIcon role="img" aria-label={strings.lower} className="h-3 w-3" />
               )}
               {a.result === 'correct' && '✓'}
             </li>
@@ -237,7 +239,7 @@ export function WaitState({ text }: { text: string }) {
         TILE,
       )}
     >
-      <Loader2
+      <Loader2Icon
         aria-hidden="true"
         className={cn('h-5 w-5 animate-spin motion-reduce:animate-none', BRAND_INK)}
       />

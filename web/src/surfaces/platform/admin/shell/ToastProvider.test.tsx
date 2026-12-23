@@ -8,7 +8,7 @@ import { ToastProvider, useToast, type ToastVariant } from './ToastProvider';
 function Trigger({ message, variant }: { message: string; variant: ToastVariant }) {
   const { toast } = useToast();
   return (
-    <button type="button" onClick={() => toast(message, variant)}>
+    <button tabIndex={0} type="button" onClick={() => toast(message, variant)}>
       Fire {variant}
     </button>
   );

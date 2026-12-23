@@ -1290,6 +1290,17 @@ export default defineConfig(({ command, mode }): UserConfig => {
       // Unrelated to layout breakpoints (e.g. sidebar tab bar uses compact labels below 900px).
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
+        // Without this, importing one name from a host seam or the platform index
+        // loads every module it lists. A function written in one of these files
+        // undoes it: they may only re-export.
+        treeshake: {
+          moduleSideEffects: [
+            {
+              test: /[\\/]src[\\/](?:shell[\\/]\w+Seam|platform[\\/]index)\.ts$/,
+              sideEffects: false,
+            },
+          ],
+        },
         output: {
           // Vendor libs in long-cached chunks; the large plugin groups each get a
           // named lazy chunk (only fetched when a problem in that group is opened).

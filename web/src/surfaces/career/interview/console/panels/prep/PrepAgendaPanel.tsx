@@ -3,11 +3,19 @@
  * from duration + focus until the host detaches it; detached agendas are
  * reorderable with minute steppers and drive the room length directly.
  */
-import { ArrowDown, ArrowUp, ListOrdered, Minus, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ListOrderedIcon,
+  MinusIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { TextInput } from '@/components/shared/formControls';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { InterviewAgendaItem } from '@/lib/interview/interviewLaunch';
 import { newId } from '../../interviewDomain';
 import {
@@ -25,15 +33,16 @@ const STEP_BTN =
   'grid h-5 w-5 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:text-ink disabled:opacity-30';
 
 export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
-  const detached = isAgendaDetached();
+  const detached = isAgendaDetached(runtime);
   const agenda = config.brief.agenda;
   const total = agenda.reduce((sum, item) => sum + item.minutes, 0);
 
   const mutate = (updater: (items: InterviewAgendaItem[]) => InterviewAgendaItem[]) => {
     const base = detached ? (draft.agendaOverride ?? agenda) : agenda.map((item) => ({ ...item }));
-    setAgendaOverride(updater(base.map((item) => ({ ...item }))));
+    setAgendaOverride(updater(base.map((item) => ({ ...item }))), runtime);
   };
 
   const move = (index: number, delta: number) =>
@@ -66,11 +75,17 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
   return (
     <PrepSection
       kind="prep-agenda"
-      icon={ListOrdered}
+      icon={ListOrderedIcon}
       title="Run of show"
       hideTitle={hideTitle}
       meta={`${countLabel(agenda.length, 'section')} · ${total}m${detached ? ' · sets room length' : ''}`}
-      actions={<DerivedBadge detached={detached} onDetach={detachAgenda} onResync={resyncAgenda} />}
+      actions={
+        <DerivedBadge
+          detached={detached}
+          onDetach={() => detachAgenda(runtime)}
+          onResync={() => resyncAgenda(runtime)}
+        />
+      }
     >
       {/* Natural height, no flex-1: inside the shell's scroller a shrunk list
           would spill its min-height rows under the caption below it. */}
@@ -113,13 +128,14 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
               <span className="flex shrink-0 items-center gap-0.5">
                 <Tooltip label="Fewer minutes">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Remove a minute from ${item.label}`}
                     onClick={() => setMinutes(index, item.minutes - 1)}
                     disabled={item.minutes <= 1}
                     className={STEP_BTN}
                   >
-                    <Minus className="h-2.5 w-2.5" />
+                    <MinusIcon className="h-2.5 w-2.5" />
                   </button>
                 </Tooltip>
                 <span
@@ -132,45 +148,49 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
                 </span>
                 <Tooltip label="More minutes">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Add a minute to ${item.label}`}
                     onClick={() => setMinutes(index, item.minutes + 1)}
                     className={STEP_BTN}
                   >
-                    <Plus className="h-2.5 w-2.5" />
+                    <PlusIcon className="h-2.5 w-2.5" />
                   </button>
                 </Tooltip>
                 <Tooltip label="Move up">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Move ${item.label} up`}
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
                     className={STEP_BTN}
                   >
-                    <ArrowUp className="h-2.5 w-2.5" />
+                    <ArrowUpIcon className="h-2.5 w-2.5" />
                   </button>
                 </Tooltip>
                 <Tooltip label="Move down">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Move ${item.label} down`}
                     onClick={() => move(index, 1)}
                     disabled={index === agenda.length - 1}
                     className={STEP_BTN}
                   >
-                    <ArrowDown className="h-2.5 w-2.5" />
+                    <ArrowDownIcon className="h-2.5 w-2.5" />
                   </button>
                 </Tooltip>
                 <Tooltip label="Remove section">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Remove ${item.label}`}
                     onClick={() => remove(index)}
                     disabled={agenda.length <= 1}
                     className={cn(STEP_BTN, 'hover:bg-badbg hover:text-bad')}
                   >
-                    <Trash2 className="h-2.5 w-2.5" />
+                    <Trash2Icon className="h-2.5 w-2.5" />
                   </button>
                 </Tooltip>
               </span>
@@ -191,6 +211,7 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
       {detached ? (
         <div className="flex shrink-0 items-center justify-between gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={add}
             className={cn(
@@ -198,7 +219,7 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
               chromeText.xs,
             )}
           >
-            <Plus className="h-3 w-3" /> Add section
+            <PlusIcon className="h-3 w-3" /> Add section
           </button>
           <Tooltip
             label={

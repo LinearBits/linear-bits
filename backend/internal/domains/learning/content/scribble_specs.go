@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -53,17 +52,17 @@ type scribbleSpecSet struct {
 	methods map[string]scribbleMethodSpec
 }
 
-var (
-	scribbleSpecsOnce sync.Once
-	scribbleSpecs     *scribbleSpecSet
-	scribbleSpecsErr  error
-)
+type scribbleSpecCache struct {
+	once sync.Once
+	set  *scribbleSpecSet
+	err  error
+}
 
-func loadScribbleSpecs() (*scribbleSpecSet, error) {
-	scribbleSpecsOnce.Do(func() {
-		scribbleSpecs, scribbleSpecsErr = parseScribbleSpecs(scribbleSpecsJSON)
+func (c *scribbleSpecCache) load() (*scribbleSpecSet, error) {
+	c.once.Do(func() {
+		c.set, c.err = parseScribbleSpecs(scribbleSpecsJSON)
 	})
-	return scribbleSpecs, scribbleSpecsErr
+	return c.set, c.err
 }
 
 func parseScribbleSpecs(data []byte) (*scribbleSpecSet, error) {
@@ -145,24 +144,6 @@ func variantStem(file string) string {
 	return strings.TrimSuffix(file, path.Ext(file))
 }
 
-type packDoodleSpec struct {
-	raw      json.RawMessage
-	code     string
-	language string
-}
-
-func (r *Repository) contentPackDoodles(ctx context.Context, id string) (packDoodleSpec, error) {
-	var spec packDoodleSpec
-	err := r.db.Pool().QueryRow(ctx, `select p.extension_doodles, s.code, s.language
-		from public.problems p join public.solutions s on s.problem_id = p.id and s.is_primary
-		where p.id = $1 and p.extension_pack_id is not null and p.archived_at is null
-		  and p.extension_doodles is not null`, id).Scan(&spec.raw, &spec.code, &spec.language)
-	if database.IsNoRows(err) {
-		return spec, nil
-	}
-	return spec, err
-}
-
 type doodlesLocked struct {
 	Locked bool                      `json:"locked"`
 	Unlock entitlementkit.UnlockHint `json:"unlock"`
@@ -192,7 +173,7 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	specs, err := loadScribbleSpecs()
+	specs, err := h.scribbleSpecs.load()
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "doodles unavailable")
 		return

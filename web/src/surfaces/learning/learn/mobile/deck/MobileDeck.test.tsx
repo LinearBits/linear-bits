@@ -76,10 +76,18 @@ vi.mock('./ImageQuizCardView', () => ({
   }) => (
     <div>
       <div>{`image-quiz:${card.qIndex}`}</div>
-      <button onClick={() => onAnswered(true)}>answer-correct</button>
-      <button onClick={() => onAnswered(false)}>answer-wrong</button>
-      <button onClick={onAdvance}>advance</button>
-      <button onClick={onRestartQuiz}>restart-quiz</button>
+      <button tabIndex={0} onClick={() => onAnswered(true)}>
+        answer-correct
+      </button>
+      <button tabIndex={0} onClick={() => onAnswered(false)}>
+        answer-wrong
+      </button>
+      <button tabIndex={0} onClick={onAdvance}>
+        advance
+      </button>
+      <button tabIndex={0} onClick={onRestartQuiz}>
+        restart-quiz
+      </button>
     </div>
   ),
 }));

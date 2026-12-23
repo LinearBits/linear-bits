@@ -77,29 +77,6 @@ type ERPModulesInspector func(ctx context.Context) ERPModulesSnapshot
 // ExtensionModulesInspector returns live health and capability status for mounted backend modules.
 type ExtensionModulesInspector func(ctx context.Context) []ExtensionModuleStatus
 
-// SetExtensionModulesInspector wires live app.Service module diagnostics into Admin → Platform → Modules.
-func (h *Handler) SetExtensionModulesInspector(fn ExtensionModulesInspector) {
-	if h != nil {
-		h.extInspector = fn
-	}
-}
-
-// SetCoreModulesInspector wires the app.Service core module catalog into
-// Admin → Platform → Modules.
-func (h *Handler) SetCoreModulesInspector(fn CoreModulesInspector) {
-	if h != nil {
-		h.coreInspector = fn
-	}
-}
-
-// SetERPModulesInspector wires the embedded ERP domain module catalog into
-// Admin → Platform → Modules.
-func (h *Handler) SetERPModulesInspector(fn ERPModulesInspector) {
-	if h != nil {
-		h.erpInspector = fn
-	}
-}
-
 func (h *Handler) registerExtensionOpsRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/modules", h.handleAdminExtensions)
 	mux.HandleFunc("PATCH /api/admin/modules/flags", h.handlePatchExtensionFlags)
@@ -140,15 +117,15 @@ func (h *Handler) writeExtensionsPayload(w http.ResponseWriter, r *http.Request,
 		storeDegraded = snap.StoreDegraded
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, status, map[string]any{
-		"modules":        modules,
-		"coreModules":    coreModules,
-		"erpMounted":     erpSnap.Mounted,
-		"erpHealthy":     erpSnap.Healthy,
-		"erpModules":     erpSnap.Modules,
-		"flags":          flags,
-		"storeAvailable": storeAvailable,
-		"storeDegraded":  storeDegraded,
+	httputil.WriteJSON(w, status, adminExtensionsResponse{
+		Modules:        modules,
+		CoreModules:    coreModules,
+		ERPMounted:     erpSnap.Mounted,
+		ERPHealthy:     erpSnap.Healthy,
+		ERPModules:     erpSnap.Modules,
+		Flags:          flags,
+		StoreAvailable: storeAvailable,
+		StoreDegraded:  storeDegraded,
 	})
 }
 
@@ -164,7 +141,7 @@ func (h *Handler) handlePatchExtensionFlags(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
-	if h.flags == nil || h.db == nil || h.db.Pool() == nil {
+	if h.flags == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "feature flag store unavailable")
 		return
 	}

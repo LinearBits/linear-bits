@@ -27,10 +27,11 @@ import {
   type ApiContentProblem,
 } from '@linearbits/shared/api/types';
 import { notifyCatalogChanged } from '@linearbits/shared/catalogSync';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import { ContentModule } from './ContentModule';
 import { ContentCreatePanel } from './ContentCreatePanel';
-import { invalidateAdminCatalogPull } from './contentSelection';
 import { requestCatalogCourseFocus, useCatalogCourseFocus } from './catalogFocus';
 
 vi.mock('@linearbits/shared/api/contentApi', async () => ({
@@ -240,17 +241,20 @@ describe('ContentModule dirty linked edits', () => {
   });
 
   it('opens the course the Courses tab asked for once the tree has loaded', async () => {
+    const runtime = createTestRuntime();
     let pending: string | null = 'unread';
     function FocusProbe() {
       pending = useCatalogCourseFocus();
       return null;
     }
-    requestCatalogCourseFocus('course-a');
+    requestCatalogCourseFocus(runtime, 'course-a');
     render(
-      <ToastProvider>
-        <ContentModule />
-        <FocusProbe />
-      </ToastProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <ToastProvider>
+          <ContentModule />
+          <FocusProbe />
+        </ToastProvider>
+      </RuntimeProvider>,
     );
     expect(await screen.findByRole('heading', { name: 'Course · course-a' })).toBeTruthy();
     expect(pending).toBeNull();
@@ -258,7 +262,6 @@ describe('ContentModule dirty linked edits', () => {
 
   afterEach(() => {
     cleanup();
-    invalidateAdminCatalogPull();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
@@ -279,7 +282,6 @@ describe('ContentModule dirty linked edits', () => {
     vi.mocked(pullAdminContentCatalog).mockResolvedValue([
       { ...course, topics: [{ ...course.topics![0]!, items: [{ ...item, published: true }] }] },
     ]);
-    invalidateAdminCatalogPull();
     window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
 
     expect(await screen.findByRole('button', { name: /^Unpublish$/ })).toBeTruthy();
@@ -315,7 +317,6 @@ describe('ContentModule dirty linked edits', () => {
       target: { value: 'Half-typed title' },
     });
 
-    invalidateAdminCatalogPull();
     window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
     await waitFor(() => expect(pullAdminContentCatalog).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(pullAdminContentProblem).toHaveBeenCalledTimes(2));

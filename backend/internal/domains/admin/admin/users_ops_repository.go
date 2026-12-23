@@ -2,7 +2,11 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -64,50 +68,29 @@ func (h *Handler) revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, p
 	return total, nil
 }
 
-// priorXPAdjustment finds the audit row an earlier request with the same ref
-// wrote for this account.
-func priorXPAdjustment(ctx context.Context, tx pgx.Tx, recordID, ref string) (delta, xp int, found bool, err error) {
-	if ref == "" {
-		return 0, 0, false, nil
+func (h *Handler) countUserExportRows(ctx context.Context, uid pgtype.UUID) (int64, error) {
+	if h.h2.Learning == nil || h.h2.Prep == nil {
+		return 0, errH2PortsUnavailable
 	}
-	err = tx.QueryRow(ctx, `
-select (after_json->>'delta')::int, (after_json->>'xp')::int
-from kernel.audit_logs
-where resource = 'profiles' and record_id = $1 and action = 'xp_adjust'
-  and after_json->>'operation_ref' = $2
-order by created_at
-limit 1`, recordID, ref).Scan(&delta, &xp)
-	if database.IsNoRows(err) {
-		return 0, 0, false, nil
-	}
+	learningRows, err := h.h2.Learning.CountUserExportLearningRows(ctx, uid)
 	if err != nil {
-		return 0, 0, false, err
+		return 0, err
 	}
-	return delta, xp, true, nil
+	planRows, err := h.h2.Prep.CountPlansForExport(ctx, uid)
+	if err != nil {
+		return 0, err
+	}
+	return learningRows + planRows, nil
 }
 
-func countOtherActiveFullAdmins(ctx context.Context, q rowQuerier, excludeID any) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*) from public.profiles
-where account_status = 'active' and is_anonymous = false and id <> $1
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end`, excludeID).Scan(&n)
-	return n, err
-}
-
-func countOtherActivePlatformOwners(ctx context.Context, q rowQuerier, excludeID any) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*) from public.profiles
-where account_status = 'active' and is_anonymous = false and id <> $1
-  and coalesce(admin_role, '') = 'owner'`, excludeID).Scan(&n)
-	return n, err
+func (h *Handler) anonymizeRefusalCheck(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	t accountTarget,
+	countFullAdmins func() (int, error),
+	countOwners func() (int, error),
+) (*accountRefusal, error) {
+	return anonymizeRefusal(actor, t, countFullAdmins, countOwners)
 }
 
 func anonymizeRefusal(
@@ -143,47 +126,23 @@ func anonymizeRefusal(
 	return nil, nil
 }
 
-func userActivityQuery(id string, ownerView bool) (string, []any) {
-	const head = `
-select seq_id, actor_profile_id::text, actor_email, actor_role, action, coalesce(resource, entity_name, ''), coalesce(record_id, entity_id), summary, ip_address, request_id, created_at
-from kernel.audit_logs
-`
-	const tail = `
-order by seq_id desc
-limit 30`
-	if ownerView {
-		return head + `where actor_profile_id = $1::uuid or record_id = $2` + tail, []any{id, id}
-	}
-	return head + `where record_id = $1 and resource = 'profiles' and action <> all($2::text[])` + tail,
-		[]any{id, []string{auditBilling, auditRole}}
-}
-
 func (h *Handler) queryUserActivityRows(ctx context.Context, id string, ownerView bool) ([]auditRow, error) {
-	query, args := userActivityQuery(id, ownerView)
-	rows, err := h.db.Pool().Query(ctx, query, args...)
+	rows, err := audit.ListUserActivity(ctx, h.db.Pool(), id, ownerView, []string{auditBilling, auditRole})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := make([]auditRow, 0, 30)
-	for rows.Next() {
-		var a auditRow
-		if err := rows.Scan(&a.ID, &a.ActorID, &a.ActorEmail, &a.ActorRole, &a.Action,
-			&a.Resource, &a.RecordID, &a.Summary, &a.IP, &a.RequestID, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	out := make([]auditRow, len(rows))
+	for i, r := range rows {
+		out[i] = toAuditRow(r)
 	}
 	return out, nil
 }
 
 func (h *Handler) profileExists(ctx context.Context, uid pgtype.UUID) (bool, error) {
-	var exists bool
-	err := h.db.Pool().QueryRow(ctx, `select exists(select 1 from public.profiles where id = $1)`, uid).Scan(&exists)
-	return exists, err
+	if h.h1.Profiles == nil {
+		return false, errH1PortsUnavailable
+	}
+	return h.h1.Profiles.ProfileExists(ctx, uid)
 }
 
 // passwordResetIssuer is implemented by auth.Handler.
@@ -215,4 +174,127 @@ func passwordResetRefusal(actor *identitykit.Profile, t passwordResetTarget) *ac
 		return &accountRefusal{userOpsStatusConflict, identitykit.ErrAdminResetNoPassword.Error()}
 	}
 	return nil
+}
+
+var (
+	errUserOpsNotFound   = errors.New("not found")
+	errUserOpsOutranked  = errors.New(outrankedMessage)
+	errUserOpsXPKeyReuse = errors.New("this Idempotency-Key was already used for a different XP adjustment")
+	errUserOpsXPOverflow = errors.New("XP would exceed the maximum")
+)
+
+type userOpsStepError struct {
+	msg string
+	err error
+}
+
+func (e *userOpsStepError) Error() string { return e.msg + ": " + e.err.Error() }
+func (e *userOpsStepError) Unwrap() error { return e.err }
+
+func (h *Handler) forceLogoutUser(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	recordAudit func(context.Context, audit.Executor, auditEntry) error,
+	id string,
+) (int64, error) {
+	tx, err := h.db.Pool().Begin(ctx)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	_, targetIsAdmin, targetRole, found, err := h.h1.Profiles.LockProfileSessionAuth(ctx, tx, id)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	if !found {
+		return 0, errUserOpsNotFound
+	}
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
+		return 0, errUserOpsOutranked
+	}
+	beforeEpoch, afterEpoch, found, err := h.h1.Profiles.BumpSessionEpochTx(ctx, tx, id)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	if !found {
+		return 0, errUserOpsNotFound
+	}
+	appsRevoked, err := h.revokeConnectedAppGrantsOnTx(ctx, tx, id)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	before, _ := json.Marshal(map[string]any{"session_epoch": beforeEpoch})
+	after, _ := json.Marshal(map[string]any{
+		"session_epoch": afterEpoch, "connected_app_tokens_revoked": appsRevoked,
+	})
+	if err := recordAudit(ctx, tx, auditEntry{
+		Action: "force_logout", Resource: "profiles", RecordID: id,
+		Summary: "Revoked all sessions and connected apps for " + id, Before: before, After: after,
+	}); err != nil {
+		return 0, &userOpsStepError{msg: "audit write failed; sessions were not revoked", err: err}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	return appsRevoked, nil
+}
+
+func (h *Handler) adjustUserXP(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	recordAudit func(context.Context, audit.Executor, auditEntry) error,
+	id string,
+	uid pgtype.UUID,
+	delta int,
+	opRef string,
+	maxProfileXP int,
+) (xp int, replayed bool, err error) {
+	tx, err := h.db.Pool().Begin(ctx)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	oldXP, targetIsAdmin, targetRole, found, err := h.h1.Profiles.LockProfileForXP(ctx, tx, uid)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	if !found {
+		return 0, false, errUserOpsNotFound
+	}
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
+		return 0, false, errUserOpsOutranked
+	}
+	priorDelta, priorXP, replay, err := audit.PriorXPAdjustment(ctx, tx, id, opRef)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	if replay {
+		if priorDelta != delta {
+			return 0, false, errUserOpsXPKeyReuse
+		}
+		return priorXP, true, nil
+	}
+	if int64(oldXP)+int64(delta) > int64(maxProfileXP) {
+		return 0, false, errUserOpsXPOverflow
+	}
+	newXP, err := h.h1.Profiles.AdjustProfileXPTx(ctx, tx, uid, delta)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	before, _ := json.Marshal(map[string]any{"xp": oldXP})
+	afterFields := map[string]any{"xp": newXP, "delta": delta}
+	if opRef != "" {
+		afterFields["operation_ref"] = opRef
+	}
+	after, _ := json.Marshal(afterFields)
+	if err := recordAudit(ctx, tx, auditEntry{
+		Action: "xp_adjust", Resource: "profiles", RecordID: id,
+		Summary: fmt.Sprintf("Adjusted XP of %s by %+d → %d", id, delta, newXP), Before: before, After: after,
+	}); err != nil {
+		return 0, false, &userOpsStepError{msg: "audit write failed; XP was not changed", err: err}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	return newXP, false, nil
 }

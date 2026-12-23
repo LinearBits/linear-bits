@@ -55,7 +55,7 @@ func (r *recordingTerms) RecordTermsAcceptance(_ context.Context, profileID, sur
 func TestCheckoutWebhookStampsTermsOnlyWhenConsentWasAccepted(t *testing.T) {
 	h := newTestHandler()
 	terms := &recordingTerms{}
-	h.SetTermsRecorder(terms)
+	WithTermsRecorder(terms)(h)
 	r := httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil)
 
 	accepted := creditPackSession(stripe.CheckoutSessionPaymentStatusPaid)

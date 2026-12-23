@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Award, CircleAlert, RotateCcw } from 'lucide-react';
+import { ArrowRightIcon, AwardIcon, CircleAlertIcon, RotateCcwIcon } from 'lucide-react';
 import { correctIndex, type CheckpointResult, type drawQuestions } from '@/lib/quiz/checkpoint';
 import { studioChrome } from '@/shell/studioChrome';
 import { cn } from '@/lib/utils/cn';
@@ -59,7 +59,7 @@ export function CheckpointResultCard({
     >
       {unrecorded ? (
         <>
-          <CircleAlert aria-hidden="true" />
+          <CircleAlertIcon aria-hidden="true" />
           <h2>Result not recorded</h2>
           <p>
             {title} could not be graded, so this attempt does not count yet. Your answers are still
@@ -68,7 +68,7 @@ export function CheckpointResultCard({
         </>
       ) : result.passed ? (
         <>
-          <Award aria-hidden="true" />
+          <AwardIcon aria-hidden="true" />
           <div className={cn(studioChrome.metaLabel, 'text-good')}>
             {practiceOnly ? 'Practice complete' : unsaved ? 'Not saved yet' : 'Certificate'}
           </div>
@@ -123,6 +123,7 @@ export function CheckpointResultCard({
             <h3>Missed-answer review</h3>
             {canToggleAllReview ? (
               <button
+                tabIndex={0}
                 type="button"
                 data-testid="checkpoint-review-filter"
                 aria-pressed={showAllReview}
@@ -163,25 +164,35 @@ export function CheckpointResultCard({
 
       <div className="checkpoint-result__actions">
         {onResubmit ? (
-          <button type="button" onClick={onResubmit} className="checkpoint-result__primary">
-            <RotateCcw aria-hidden="true" />
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={onResubmit}
+            className="checkpoint-result__primary"
+          >
+            <RotateCcwIcon aria-hidden="true" />
             Resubmit grade
           </button>
         ) : null}
-        <button type="button" onClick={onDone}>
+        <button tabIndex={0} type="button" onClick={onDone}>
           {unrecorded
             ? 'Back to learning'
             : result.passed
               ? 'Continue'
               : `Review ${courseTitle} lessons`}
-          {result.passed && !unrecorded ? <ArrowRight aria-hidden="true" /> : null}
+          {result.passed && !unrecorded ? <ArrowRightIcon aria-hidden="true" /> : null}
         </button>
-        <button type="button" onClick={onRetry}>
-          <RotateCcw aria-hidden="true" />
+        <button tabIndex={0} type="button" onClick={onRetry}>
+          <RotateCcwIcon aria-hidden="true" />
           Try again
         </button>
         {missedQuestions.length ? (
-          <button type="button" onClick={onRetryMissed} className="checkpoint-result__primary">
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={onRetryMissed}
+            className="checkpoint-result__primary"
+          >
             Retry missed only
           </button>
         ) : null}

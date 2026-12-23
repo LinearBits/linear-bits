@@ -1,6 +1,6 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { Lock, LogIn, Sparkles } from 'lucide-react';
+import { LockIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { SessionExpiredNotice } from '@/surfaces/commerce/billing/checkout/SessionExpiredNotice';
 import {
@@ -105,7 +105,7 @@ export function PracticeLockedNotice({
       data-ask={ask}
     >
       <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-        <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+        <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
         {headline}
       </p>
       <p className="text-[length:var(--fs-xs)] text-ink3">{lede}</p>
@@ -120,6 +120,7 @@ export function PracticeLockedNotice({
           />
           {isStaff || planStillUnread ? null : (
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 prompt({
@@ -136,15 +137,17 @@ export function PracticeLockedNotice({
         </>
       ) : guest ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => prompt({ source: 'locked-practice', featureLabel: drill })}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
         >
-          <LogIn className="h-3.5 w-3.5" aria-hidden />
+          <LogInIcon className="h-3.5 w-3.5" aria-hidden />
           Sign in free
         </button>
       ) : planUnread ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void entitlements?.refresh?.()}
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-ink"
@@ -153,6 +156,7 @@ export function PracticeLockedNotice({
         </button>
       ) : offer.signedIn && !offer.walletKnown ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void reloadWallet()}
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-ink"
@@ -161,11 +165,12 @@ export function PracticeLockedNotice({
         </button>
       ) : isStaff ? null : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => prompt({ source: 'locked-practice', featureLabel: drill })}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
         >
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
           Unlock with {planLabel}
         </button>
       )}

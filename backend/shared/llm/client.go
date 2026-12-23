@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 const (
@@ -175,17 +176,18 @@ func llmHTTPClient() *http.Client {
 
 // NewClient returns the server-configured OpenAI client (OPENAI_API_KEY).
 func NewClient() *Client {
-	return NewClientWithKey(os.Getenv("OPENAI_API_KEY"))
+	return NewClientWithKey(config.LoadOpenAI().APIKey)
 }
 
 // NewClientWithKey returns a server-configured OpenAI client using the given key.
 // The platform may route it through OPENAI_BASE_URL.
 func NewClientWithKey(apiKey string) *Client {
-	base := strings.TrimSpace(os.Getenv("OPENAI_BASE_URL"))
+	cfg := config.LoadOpenAI()
+	base := cfg.BaseURL
 	if base == "" {
 		base = defaultOpenAIBase
 	}
-	model := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	model := cfg.Model
 	if model == "" {
 		model = defaultOpenAIModel
 	}

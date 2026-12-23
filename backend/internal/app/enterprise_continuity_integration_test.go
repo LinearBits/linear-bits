@@ -19,15 +19,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	erp "github.com/LinearBits/linear-erp/erp"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -35,6 +32,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	erp "github.com/LinearBits/linear-erp/erp"
 )
 
 type continuityAuth struct {
@@ -291,25 +289,19 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	})
 
 	// Wire real handlers with live DB + in-process ERP runtime.
-	erpHandler := erpbridge.NewHandler(erpRT, db, auth)
-	erpHandler.SetFeatureGate(allFlagsOn{})
-	jobsRT, err := jobcontract.Open(jobcontract.Deps{
-		Pool:     db.Pool(),
-		Auth:     newJobsAuthAdapter(auth),
-		Profiles: newJobsProfileStoreAdapter(profile.NewRepository(db, nil)),
-	}, jobcontract.Config{})
+	erpHandler := erpbridge.NewHandler(erpRT, db, auth,
+		erpbridge.WithFeatureGate(allFlagsOn{}), erpbridge.WithOwnershipPorts(newERPBridgeOwnershipPorts(db)))
+	repos := newWiredRepositories(db)
+	jobsRT, err := jobcontract.Open(repos.jobsDeps(db, newJobsAuthAdapter(auth)), jobcontract.Config{})
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
-	hub := newJobsBridge(jobsRT)
-	hub.SetFeatureGate(allFlagsOn{})
-	peopleHandler := people.NewHandler(db, auth)
-	searchHandler := search.NewHandler(search.NewRepository(db), auth)
+	hub := newJobsBridge(jobsRT, allFlagsOn{})
 	notifHandler := notifications.NewHandler(notifications.NewRepository(db), auth)
 	adminHandler := admin.NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth)
 	notifHandler.Subscribe(events)
 	erpHandler.SubscribeLearnProgress(events)
-	wireCrossModule(peopleHandler, searchHandler, allFlagsOn{}, learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	peopleHandler, searchHandler := wireCrossModule(db, auth, repos.search, auth, allFlagsOn{}, repos.learning, repos.credentials, hub, erpHandler, events)
 
 	mux := http.NewServeMux()
 	searchHandler.Register(mux)

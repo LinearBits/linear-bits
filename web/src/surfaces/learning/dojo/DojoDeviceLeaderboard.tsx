@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { ChevronDown, Star, Trophy } from 'lucide-react';
+import { ChevronDownIcon, StarIcon, TrophyIcon } from 'lucide-react';
 import { ProgressRingSvg } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import type { DojoGameMeta } from '@/content/dojo/dojoRegistry';
@@ -47,13 +47,14 @@ export function DojoDeviceLeaderboard({
     >
       <h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={toggleOpen}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           className="flex w-full items-center gap-2 rounded-md text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
         >
-          <Trophy className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+          <TrophyIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
           <span className="text-xs font-semibold text-ink">This device</span>
           {!open ? (
             <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-2xs text-ink3 tabular-nums">
@@ -64,7 +65,7 @@ export function DojoDeviceLeaderboard({
           ) : (
             <span className="flex-1 text-2xs text-ink3">ranked by module completion %</span>
           )}
-          <ChevronDown
+          <ChevronDownIcon
             className={cn(
               'size-3.5 shrink-0 text-ink3 transition-transform motion-reduce:transition-none',
               !open && '-rotate-90',
@@ -90,7 +91,7 @@ export function DojoDeviceLeaderboard({
                 tone={row.pct >= 80 ? 'good' : 'accent'}
               />
               <span className="flex items-center gap-1 text-ink3">
-                <Star className="h-3 w-3 fill-current text-warn" aria-hidden />
+                <StarIcon className="h-3 w-3 fill-current text-warn" aria-hidden />
                 {row.stars}
               </span>
               <span className="w-10 text-right font-semibold text-ink">{row.pct}%</span>

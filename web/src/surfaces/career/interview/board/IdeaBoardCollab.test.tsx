@@ -1,7 +1,9 @@
 /** @vitest-environment happy-dom */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import * as Y from 'yjs';
 import {
   CanvasCollabContext,
@@ -85,10 +87,13 @@ function Providers({
   presence: CanvasPresenceApi;
   children: ReactNode;
 }) {
+  const [runtime] = useState(() => createTestRuntime());
   return (
-    <CanvasCollabContext.Provider value={collab}>
-      <CanvasPresenceContext.Provider value={presence}>{children}</CanvasPresenceContext.Provider>
-    </CanvasCollabContext.Provider>
+    <RuntimeProvider runtime={runtime}>
+      <CanvasCollabContext.Provider value={collab}>
+        <CanvasPresenceContext.Provider value={presence}>{children}</CanvasPresenceContext.Provider>
+      </CanvasCollabContext.Provider>
+    </RuntimeProvider>
   );
 }
 
@@ -736,36 +741,46 @@ describe('IdeaBoardFollowBridge', () => {
       isHost: false,
       session: { interviewRuntime: { boardShare: { presence: false } } },
     } as unknown as Partial<CanvasCollabApi>);
+    const runtime = createTestRuntime();
     render(
-      <Providers collab={collab} presence={presenceApi()}>
-        <IdeaBoardFollowBridge
-          active
-          viewport={{ x: 0, y: 0, zoom: 1 }}
-          stageRef={{ current: stage }}
-          setViewport={vi.fn()}
-        />
-      </Providers>,
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabContext.Provider value={collab}>
+          <CanvasPresenceContext.Provider value={presenceApi()}>
+            <IdeaBoardFollowBridge
+              active
+              viewport={{ x: 0, y: 0, zoom: 1 }}
+              stageRef={{ current: stage }}
+              setViewport={vi.fn()}
+            />
+          </CanvasPresenceContext.Provider>
+        </CanvasCollabContext.Provider>
+      </RuntimeProvider>,
     );
     expect(collab.broadcastViewport).not.toHaveBeenCalled();
-    act(() => setBoardSpotlight(true));
+    act(() => setBoardSpotlight(true, runtime));
     expect(collab.broadcastViewport).toHaveBeenCalled();
   });
 
   it('tells the room when this screen spotlights', () => {
+    const runtime = createTestRuntime();
     const collab = collabApi();
     render(
-      <Providers collab={collab} presence={presenceApi()}>
-        <IdeaBoardFollowBridge
-          active
-          viewport={{ x: 0, y: 0, zoom: 1 }}
-          stageRef={{ current: null }}
-          setViewport={vi.fn()}
-        />
-      </Providers>,
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabContext.Provider value={collab}>
+          <CanvasPresenceContext.Provider value={presenceApi()}>
+            <IdeaBoardFollowBridge
+              active
+              viewport={{ x: 0, y: 0, zoom: 1 }}
+              stageRef={{ current: null }}
+              setViewport={vi.fn()}
+            />
+          </CanvasPresenceContext.Provider>
+        </CanvasCollabContext.Provider>
+      </RuntimeProvider>,
     );
-    act(() => setBoardSpotlight(true));
+    act(() => setBoardSpotlight(true, runtime));
     expect(collab.broadcastSummon).toHaveBeenCalledWith(true);
-    act(() => setBoardSpotlight(false));
+    act(() => setBoardSpotlight(false, runtime));
     expect(collab.broadcastSummon).toHaveBeenLastCalledWith(false);
   });
 

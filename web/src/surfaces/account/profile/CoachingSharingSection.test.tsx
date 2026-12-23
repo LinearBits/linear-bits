@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  */
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { removeCoachingShare, saveCoachingShare } from '@/platform/api/coachingApi';
 import { CoachingSharingSection } from './CoachingSharingSection';
 
@@ -293,5 +294,38 @@ describe('CoachingSharingSection', () => {
     ).toBeTruthy();
     expect(getEligibleEducators).not.toHaveBeenCalled();
     expect(getCoachingShares).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved coach choices when the session refreshes', async () => {
+    getEligibleEducators.mockResolvedValue([{ id: 'coach-1', displayName: 'Coach One' }]);
+    getCoachingShares.mockResolvedValue([]);
+    render(<CoachingSharingSection />);
+    await screen.findByText('Coach One');
+    const progress = () => screen.getAllByRole('checkbox')[0] as HTMLInputElement;
+    fireEvent.click(progress());
+    expect(progress().checked).toBe(true);
+    await act(async () => {
+      currentAppRuntime().refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(progress().checked).toBe(true);
+  });
+
+  it('does not list a revoked coach again on return', async () => {
+    personalization.canMark = false;
+    getCoachingShares.mockResolvedValueOnce([
+      { educatorId: 'coach-1', educatorName: 'Coach One', scopes: ['progress'] },
+    ]);
+    vi.mocked(removeCoachingShare).mockResolvedValue({ ok: true } as never);
+    const view = render(<CoachingSharingSection />);
+    await screen.findByText('Coach One');
+    fireEvent.click(screen.getByRole('button', { name: /Revoke all access/ }));
+    await waitFor(() => expect(screen.queryByText('Coach One')).toBeNull());
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    getCoachingShares.mockResolvedValue([]);
+    render(<CoachingSharingSection />);
+    expect(screen.queryByText('Coach One')).toBeNull();
+    personalization.canMark = true;
   });
 });

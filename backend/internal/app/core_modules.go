@@ -205,7 +205,7 @@ func (s *Service) InspectCoreModules() []CoreModuleStatus {
 	mods := s.coreModules()
 	out := make([]CoreModuleStatus, 0, len(mods))
 	for _, mod := range mods {
-		_, gated := mod.routes.(featureGated)
+		gated := routesFeatureGated(mod.routes)
 		dependents := requiredBy[mod.name]
 		if dependents == nil {
 			dependents = []string{}
@@ -221,4 +221,25 @@ func (s *Service) InspectCoreModules() []CoreModuleStatus {
 		})
 	}
 	return out
+}
+
+func routesFeatureGated(routes routeRegistrar) bool {
+	if routes == nil {
+		return false
+	}
+	if _, ok := routes.(featureGated); ok {
+		return true
+	}
+	v := reflect.ValueOf(routes)
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return false
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return false
+	}
+	f := v.FieldByName(featureGateField)
+	return f.IsValid() && f.Type() == featureGateType
 }

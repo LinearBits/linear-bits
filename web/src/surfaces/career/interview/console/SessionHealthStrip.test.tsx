@@ -3,6 +3,9 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { SessionHealthStrip } from './SessionHealthStrip';
 import { __resetSoloTimerForTests, configureSoloTimer, startSoloTimer } from './soloTimerStore';
 
@@ -55,7 +58,9 @@ vi.mock('./TransportClock', () => ({ useClockTick: () => undefined }));
 const host = { id: 'h1', name: 'Host', role: 'host' };
 const guest = { id: 'g1', name: 'Ada', role: 'guest' };
 
+let runtime: AppRuntime;
 beforeEach(() => {
+  runtime = createTestRuntime();
   mocks.collab.isCollaborating = true;
   mocks.collab.isHost = true;
   mocks.collab.status = 'open';
@@ -74,7 +79,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  __resetSoloTimerForTests();
+  __resetSoloTimerForTests(runtime);
 });
 
 describe('practice pacing', () => {
@@ -93,10 +98,14 @@ describe('practice pacing', () => {
       { id: 'q1', prompt: 'Big-O of lookup?', category: 'algorithms', asked: false },
     ];
     // A 100s practice run, 80s in: second section, past the 70% mark.
-    configureSoloTimer(100_000);
-    startSoloTimer(Date.now() - 80_000);
+    configureSoloTimer(100_000, runtime);
+    startSoloTimer(Date.now() - 80_000, runtime);
 
-    render(<SessionHealthStrip always />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <SessionHealthStrip always />
+      </RuntimeProvider>,
+    );
     expect(screen.getByTestId('studio-agenda-pacer').textContent).toContain('Coding');
     expect(screen.getByTestId('studio-coverage-nudge').textContent).toContain(
       'algorithms not covered yet',

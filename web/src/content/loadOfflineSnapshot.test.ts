@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { getOfflineSnapshotSync, loadOfflineSnapshot } from './loadOfflineSnapshot';
 
 const snapshot = {
@@ -20,11 +21,12 @@ vi.mock('./_generated/offlineSnapshot', () => {
 
 describe('loadOfflineSnapshot', () => {
   it('retries after a failed chunk load instead of memoizing null for the tab', async () => {
-    expect(await loadOfflineSnapshot()).toBeNull();
-    expect(getOfflineSnapshotSync()).toBeNull();
+    const runtime = createTestRuntime();
+    expect(await loadOfflineSnapshot(runtime)).toBeNull();
+    expect(getOfflineSnapshotSync(runtime)).toBeNull();
 
-    expect(await loadOfflineSnapshot()).toMatchObject({ source: 'static' });
-    expect(getOfflineSnapshotSync()).toMatchObject({ source: 'static' });
+    expect(await loadOfflineSnapshot(runtime)).toMatchObject({ source: 'static' });
+    expect(getOfflineSnapshotSync(runtime)).toMatchObject({ source: 'static' });
     expect(attempt).toBe(2);
   });
 });

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS, STORAGE_NS } from '@/store/storageKeys';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { allSyncs, setSyncActive } from './sync/syncSession';
-import { getSyncStatusFor } from './sync/syncStatus';
+import { getSyncStatusFor, installSyncStatus, resetSyncStatus } from './sync/syncStatus';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { renderHook } from '@testing-library/react';
 import {
   learnProfileSnapshot,
@@ -226,6 +228,9 @@ describe('learnProfile sync push', () => {
     mergeUserSettingsMock.mockResolvedValue({ ok: false, status, error: `http ${status}` });
     const engines = allSyncs();
     setSyncActive(true);
+    const runtime = createTestRuntime();
+    installAppRuntime(runtime);
+    installSyncStatus(runtime);
     try {
       saveWeeklyGoal(13);
       await vi.advanceTimersByTimeAsync(5_000);
@@ -234,8 +239,9 @@ describe('learnProfile sync push', () => {
       // re-pushed every backoff tick even though the server would never accept it.
       await vi.advanceTimersByTimeAsync(120_000);
       expect(mergeUserSettingsMock).toHaveBeenCalledTimes(1);
-      expect(getSyncStatusFor(`${STORAGE_NS}:learn-profile-sync`).status).toBe(status);
+      expect(getSyncStatusFor(`${STORAGE_NS}:learn-profile-sync`, runtime).status).toBe(status);
     } finally {
+      resetSyncStatus(undefined, runtime, true);
       engines[0]!.flush(true);
       setSyncActive(false);
       vi.useRealTimers();

@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowRight, Brain, ChevronDown, Eye } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, BrainIcon, ChevronDownIcon, EyeIcon } from 'lucide-react';
 import type { ArticleSceneBlock, DocOutlineEntry } from './articleDocFormat';
 import { countOf, formatPercent } from './format';
 import { ShareButton } from './ReaderTools';
@@ -15,7 +15,11 @@ import {
 import type { ArticleShelfSeries, ArticleSummary } from './types';
 
 function RecallIcon({ recallMode }: { recallMode: boolean }) {
-  return recallMode ? <Eye size={15} aria-hidden="true" /> : <Brain size={15} aria-hidden="true" />;
+  return recallMode ? (
+    <EyeIcon size={15} aria-hidden="true" />
+  ) : (
+    <BrainIcon size={15} aria-hidden="true" />
+  );
 }
 
 /**
@@ -53,7 +57,7 @@ export function ReaderBar({
       style={inHeader ? style : undefined}
     >
       <a className="article-reader__bar-back" href={shelfHref()} tabIndex={visible ? 0 : -1}>
-        <ArrowLeft size={15} aria-hidden="true" />
+        <ArrowLeftIcon size={15} aria-hidden="true" />
         <span className="sr-only">Back to articles</span>
       </a>
       <div className="article-reader__bar-title">
@@ -101,6 +105,7 @@ export function ReaderBrief({
         <p>{summary.question}</p>
         <div className="article-reader__brief-actions">
           <button
+            tabIndex={0}
             type="button"
             className="article-reader__primary"
             aria-pressed={recallMode}
@@ -186,13 +191,14 @@ export function ReaderRail({
         <nav aria-label="In this article" className="article-reader__outline">
           <div className="article-reader__outline-head">
             <button
+              tabIndex={0}
               className="article-reader__outline-toggle"
               type="button"
               aria-controls={outlineId}
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
             >
-              <ChevronDown size={14} aria-hidden="true" />
+              <ChevronDownIcon size={14} aria-hidden="true" />
               On this page
               <span className="article-reader__outline-count" aria-hidden="true">
                 {outline.length}
@@ -275,8 +281,13 @@ export function ReaderFinish({
           again tomorrow.
         </p>
         <div className="article-reader__finish-actions">
-          <button type="button" className="article-reader__primary" onClick={onTestMemory}>
-            <Brain size={15} aria-hidden="true" /> Test my memory
+          <button
+            tabIndex={0}
+            type="button"
+            className="article-reader__primary"
+            onClick={onTestMemory}
+          >
+            <BrainIcon size={15} aria-hidden="true" /> Test my memory
           </button>
           <ShareButton title={summary.title} text={summary.dek} />
         </div>
@@ -292,7 +303,7 @@ export function ReaderFinish({
             <small>Next · Part {next.part}</small>
             <strong>{next.title}</strong>
             <span>
-              Continue <ArrowRight size={14} aria-hidden="true" />
+              Continue <ArrowRightIcon size={14} aria-hidden="true" />
             </span>
           </span>
         </a>
@@ -319,7 +330,7 @@ export function ReaderNextReads({
       >
         {previous ? (
           <a href={articleHref(previous.slug)}>
-            <ArrowLeft size={17} aria-hidden="true" />
+            <ArrowLeftIcon size={17} aria-hidden="true" />
             <span>
               <small>Previous in series</small>
               <strong>{previous.title}</strong>
@@ -334,7 +345,7 @@ export function ReaderNextReads({
               <small>Next in series</small>
               <strong>{next.title}</strong>
             </span>
-            <ArrowRight size={17} aria-hidden="true" />
+            <ArrowRightIcon size={17} aria-hidden="true" />
           </a>
         ) : null}
       </nav>
@@ -350,7 +361,7 @@ export function ReaderNextReads({
               <h2 id="article-reader-related">Connected ideas</h2>
             </div>
             <a className="article-reader__all" href={libraryHref()}>
-              All articles <ArrowRight size={14} aria-hidden="true" />
+              All articles <ArrowRightIcon size={14} aria-hidden="true" />
             </a>
           </div>
           <div className="article-studio__grid" data-layout="mini">

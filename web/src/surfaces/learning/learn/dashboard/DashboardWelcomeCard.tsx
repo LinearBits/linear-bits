@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Map, Play, Smartphone, X } from 'lucide-react';
+import { MapIcon, PlayIcon, SmartphoneIcon, XIcon } from 'lucide-react';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
@@ -62,12 +62,13 @@ export function DashboardWelcomeCard({
   return (
     <section className="learning-welcome" aria-label="Welcome to the learning hub">
       <button
+        tabIndex={0}
         type="button"
         className="learning-welcome__dismiss"
         aria-label="Dismiss welcome"
         onClick={dismiss}
       >
-        <X />
+        <XIcon />
       </button>
       <div className="learning-welcome__intro">
         <h2>Remember the pattern on interview day</h2>
@@ -87,36 +88,49 @@ export function DashboardWelcomeCard({
       <div className="learning-welcome__actions">
         {onEnterOnboarding ? (
           <button
+            tabIndex={0}
             type="button"
             className="learning-welcome__action learning-welcome__action--primary"
             onClick={() => onEnterOnboarding()}
           >
-            <Play aria-hidden="true" /> Walk your first room (3 min)
+            <PlayIcon aria-hidden="true" /> Walk your first room (3 min)
           </button>
         ) : starter ? (
           <button
+            tabIndex={0}
             type="button"
             className="learning-welcome__action learning-welcome__action--primary"
             onClick={() => onOpenProblem(starter.id)}
           >
-            <Play aria-hidden="true" /> Start your first problem
+            <PlayIcon aria-hidden="true" /> Start your first problem
           </button>
         ) : null}
         {onEnterOnboarding && starter ? (
           <button
+            tabIndex={0}
             type="button"
             className="learning-welcome__action"
             onClick={() => onOpenProblem(starter.id)}
           >
-            <Play aria-hidden="true" /> Start your first problem
+            <PlayIcon aria-hidden="true" /> Start your first problem
           </button>
         ) : null}
-        <button type="button" className="learning-welcome__action" onClick={onEnterPlans}>
-          <Map aria-hidden="true" /> Open Practice
+        <button
+          tabIndex={0}
+          type="button"
+          className="learning-welcome__action"
+          onClick={onEnterPlans}
+        >
+          <MapIcon aria-hidden="true" /> Open Practice
         </button>
         {mobileEnabled ? (
-          <button type="button" className="learning-welcome__action" onClick={onEnterMobile}>
-            <Smartphone aria-hidden="true" /> Open Swipe mode
+          <button
+            tabIndex={0}
+            type="button"
+            className="learning-welcome__action"
+            onClick={onEnterMobile}
+          >
+            <SmartphoneIcon aria-hidden="true" /> Open Swipe mode
           </button>
         ) : null}
       </div>

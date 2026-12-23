@@ -1,14 +1,17 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { Rating } from 'ts-fsrs';
 import { buildCatalog } from '@/content/catalog';
 import type { CourseDef } from '@/content/types';
 import { MEMORY_GALLERY_TOUR_ITEM_IDS } from '@/content/publicProblemPreviewContract';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { authoringCatalog } from '@/plugins/authoringCatalog.testSupport';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { resetBriefGuidedPrefsForTests } from '@/store/user-prefs/briefGuidedPrefs';
 import {
   createEmptyMemorizeArrayState,
@@ -45,15 +48,20 @@ const tourCatalog = buildCatalog(
 );
 
 describe('MemoryHubPage', () => {
+  let runtime = createTestRuntime();
+  const render = (ui: ReactElement) =>
+    rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
   beforeEach(() => {
-    setLiveCatalog(tourCatalog, 'static');
+    runtime = createTestRuntime();
+    setLiveCatalog(tourCatalog, 'static', runtime);
     localStorage.clear();
     scheduleReviewRating.mockClear();
     resetBriefGuidedPrefsForTests();
     history.replaceState(null, '', '/experiments/memory-hub');
     writeMemorizeArrayState(createEmptyMemorizeArrayState());
     for (const familyId of MEMORY_HUB_ALGORITHM_IDS) {
-      writeAlgorithmMemoryState(familyId, createEmptyAlgorithmMemoryState());
+      writeAlgorithmMemoryState(runtime, familyId, createEmptyAlgorithmMemoryState());
     }
   });
 
@@ -160,7 +168,7 @@ describe('MemoryHubPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
 
     expect(screen.getByRole('heading', { name: 'My sorting checkpoint' })).toBeTruthy();
-    expect(readAlgorithmMemoryState('sorting').notes).toMatchObject([
+    expect(readAlgorithmMemoryState(runtime, 'sorting').notes).toMatchObject([
       {
         title: 'My sorting checkpoint',
         body: 'The invariant must survive every swap.',

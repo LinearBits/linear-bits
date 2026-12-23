@@ -85,6 +85,7 @@ export function IdeaBoardStarterCards({
         const Icon = item.icon;
         return (
           <button
+            tabIndex={0}
             key={starter.id}
             type="button"
             className="idea-board__starter"

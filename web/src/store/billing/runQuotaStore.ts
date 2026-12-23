@@ -1,16 +1,19 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { fetchRunQuota, type RunQuotaState } from '@/platform/api/runQuotaApi';
 import type { UsagePeriod } from '@/platform/api/usageLimitApi';
-import { createRefillTimer, refillTimeIsFuture } from './refillTimer';
+import { createRefillTimer, refillTimeIsFuture, type RefillTimer } from './refillTimer';
 
 /**
  * One shared daily run allowance for the whole app.
  *
  * The Run button, the lock banner, the dashboard card and the header all need
  * the same number, and a per-consumer fetch would be a request storm on every
- * route change. The state lives here and consumers subscribe. Keyed by account
- * so a sign-out never shows the previous learner's runs.
+ * route change. The state lives on `AppRuntime` and consumers subscribe. Keyed
+ * by account so a sign-out never shows the previous learner's runs.
  *
  * `none` is the answer for a signed-in member whose plan has no allowance in
  * the catalog (a 402 from the server): there is nothing to count, and the
@@ -36,59 +39,88 @@ const IDLE: RunQuotaSnapshot = {
   accountMismatch: false,
 };
 
-let snapshot: RunQuotaSnapshot = IDLE;
-let inflight: { key: string; profileId: string; promise: Promise<void> } | null = null;
-// Bumped by every account change and forced refresh; a response is applied only
-// while its generation is current, so a slow reply cannot repopulate an
-// allowance after sign-out.
-let generation = 0;
-const listeners = new Set<() => void>();
-const refill = createRefillTimer(() => refreshRunQuota());
-
-function scheduleRefill(): void {
-  const state = snapshot.status === 'ready' && snapshot.accountKey ? snapshot.state : null;
-  refill.schedule(state && !state.unlimited ? state.resets_at : null);
+interface RunQuotaStoreRecord {
+  snapshot: RunQuotaSnapshot;
+  inflight: { key: string; profileId: string; promise: Promise<void> } | null;
+  // Bumped by every account change and forced refresh; a response is applied only
+  // while its generation is current, so a slow reply cannot repopulate an
+  // allowance after sign-out.
+  generation: number;
+  readonly listeners: Set<() => void>;
+  readonly refill: RefillTimer;
 }
 
-registerAccountSessionReset(() => {
-  generation += 1;
-  inflight = null;
-  refill.reset();
-  setSnapshot(IDLE);
-});
+const RUN_QUOTA_STORE_TOKEN = createRuntimeToken<RunQuotaStoreRecord>('store/billing/runQuota');
 
-function emit(): void {
-  for (const listener of listeners) listener();
+function emit(record: RunQuotaStoreRecord): void {
+  for (const listener of [...record.listeners]) listener();
 }
 
-function setSnapshot(next: RunQuotaSnapshot): void {
+function scheduleRefill(record: RunQuotaStoreRecord): void {
+  const state =
+    record.snapshot.status === 'ready' && record.snapshot.accountKey ? record.snapshot.state : null;
+  record.refill.schedule(state && !state.unlimited ? state.resets_at : null);
+}
+
+function setSnapshot(record: RunQuotaStoreRecord, next: RunQuotaSnapshot): void {
+  const snap = record.snapshot;
   if (
-    snapshot.accountKey === next.accountKey &&
-    snapshot.profileId === next.profileId &&
-    snapshot.status === next.status &&
-    snapshot.state === next.state &&
-    snapshot.accountMismatch === next.accountMismatch
+    snap.accountKey === next.accountKey &&
+    snap.profileId === next.profileId &&
+    snap.status === next.status &&
+    snap.state === next.state &&
+    snap.accountMismatch === next.accountMismatch
   )
     return;
-  snapshot = next;
-  scheduleRefill();
-  emit();
+  record.snapshot = next;
+  scheduleRefill(record);
+  emit(record);
 }
 
-export function getRunQuotaSnapshot(): RunQuotaSnapshot {
-  return snapshot;
+function recordOf(runtime: AppRuntime): RunQuotaStoreRecord {
+  return runtime.get(RUN_QUOTA_STORE_TOKEN, (rt) => {
+    const record: RunQuotaStoreRecord = {
+      snapshot: IDLE,
+      inflight: null,
+      generation: 0,
+      listeners: new Set(),
+      refill: createRefillTimer(() => void refreshRunQuota(rt)),
+    };
+    const reset = () => {
+      record.generation += 1;
+      record.inflight = null;
+      record.refill.reset();
+      setSnapshot(record, IDLE);
+    };
+    rt.onAccountReset(reset);
+    registerAccountSessionReset(reset);
+    return record;
+  });
 }
 
-function subscribeRunQuota(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function getRunQuotaSnapshot(runtime: AppRuntime = currentAppRuntime()): RunQuotaSnapshot {
+  return recordOf(runtime).snapshot;
+}
+
+function subscribeRunQuota(runtime: AppRuntime, listener: () => void): () => void {
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
+  return () => {
+    record.listeners.delete(listener);
+  };
 }
 
 export function useRunQuotaStore(
   accountKey: string | null,
   profileId: string | null,
 ): RunQuotaSnapshot {
-  const current = useSyncExternalStore(subscribeRunQuota, getRunQuotaSnapshot, getRunQuotaSnapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeRunQuota(runtime, listener),
+    [runtime],
+  );
+  const read = useCallback(() => getRunQuotaSnapshot(runtime), [runtime]);
+  const current = useSyncExternalStore(subscribe, read, read);
   return accountKey &&
     profileId &&
     current.accountKey === accountKey &&
@@ -97,97 +129,137 @@ export function useRunQuotaStore(
     : IDLE;
 }
 
-async function load(accountKey: string, profileId: string, forGeneration: number): Promise<void> {
-  const sameAccount = snapshot.accountKey === accountKey && snapshot.profileId === profileId;
-  setSnapshot({
+async function load(
+  record: RunQuotaStoreRecord,
+  accountKey: string,
+  profileId: string,
+  forGeneration: number,
+): Promise<void> {
+  const sameAccount =
+    record.snapshot.accountKey === accountKey && record.snapshot.profileId === profileId;
+  setSnapshot(record, {
     accountKey,
     profileId,
     status: 'loading',
-    state: sameAccount ? snapshot.state : null,
-    accountMismatch: sameAccount ? snapshot.accountMismatch : false,
+    state: sameAccount ? record.snapshot.state : null,
+    accountMismatch: sameAccount ? record.snapshot.accountMismatch : false,
   });
   const res = await fetchRunQuota(profileId);
-  if (forGeneration !== generation) return;
+  if (forGeneration !== record.generation) return;
   if (!res.ok) {
     if (res.status === 412) {
-      setSnapshot({ accountKey, profileId, status: 'error', state: null, accountMismatch: true });
+      setSnapshot(record, {
+        accountKey,
+        profileId,
+        status: 'error',
+        state: null,
+        accountMismatch: true,
+      });
       return;
     }
     // 402: this plan has no allowance in the catalog. Not an outage, and not
     // "zero left": the Pro prompt is the right answer, so say so distinctly.
     if (res.status === 402) {
-      setSnapshot({ accountKey, profileId, status: 'none', state: null, accountMismatch: false });
+      setSnapshot(record, {
+        accountKey,
+        profileId,
+        status: 'none',
+        state: null,
+        accountMismatch: false,
+      });
       return;
     }
     // A later read can fail after a run already painted the server's figure;
     // keep that rather than dropping to an error state mid-session.
-    const stillSameAccount = snapshot.accountKey === accountKey && snapshot.profileId === profileId;
-    const prior = stillSameAccount ? snapshot.state : null;
+    const stillSameAccount =
+      record.snapshot.accountKey === accountKey && record.snapshot.profileId === profileId;
+    const prior = stillSameAccount ? record.snapshot.state : null;
     const kept = prior && refillTimeIsFuture(prior.resets_at) ? prior : null;
-    setSnapshot({
+    setSnapshot(record, {
       accountKey,
       profileId,
       status: kept ? 'ready' : 'error',
       state: kept,
-      accountMismatch: snapshot.accountMismatch,
+      accountMismatch: record.snapshot.accountMismatch,
     });
     return;
   }
   if (!res.data) {
-    setSnapshot({ accountKey, profileId, status: 'error', state: null, accountMismatch: false });
+    setSnapshot(record, {
+      accountKey,
+      profileId,
+      status: 'error',
+      state: null,
+      accountMismatch: false,
+    });
     return;
   }
-  setSnapshot({ accountKey, profileId, status: 'ready', state: res.data, accountMismatch: false });
+  setSnapshot(record, {
+    accountKey,
+    profileId,
+    status: 'ready',
+    state: res.data,
+    accountMismatch: false,
+  });
 }
 
-function start(accountKey: string, profileId: string): Promise<void> {
-  if (inflight?.key === accountKey && inflight.profileId === profileId) return inflight.promise;
-  const forGeneration = generation;
-  const promise = load(accountKey, profileId, forGeneration).finally(() => {
+function start(record: RunQuotaStoreRecord, accountKey: string, profileId: string): Promise<void> {
+  if (record.inflight?.key === accountKey && record.inflight.profileId === profileId) {
+    return record.inflight.promise;
+  }
+  const forGeneration = record.generation;
+  const promise = load(record, accountKey, profileId, forGeneration).finally(() => {
     if (
-      inflight?.key === accountKey &&
-      inflight.profileId === profileId &&
-      forGeneration === generation
-    )
-      inflight = null;
+      record.inflight?.key === accountKey &&
+      record.inflight.profileId === profileId &&
+      forGeneration === record.generation
+    ) {
+      record.inflight = null;
+    }
   });
-  inflight = { key: accountKey, profileId, promise };
+  record.inflight = { key: accountKey, profileId, promise };
   return promise;
 }
 
 /** Loads the allowance for accountKey if it is not already loaded. */
-export function ensureRunQuota(accountKey: string | null, profileId: string | null): void {
+export function ensureRunQuota(
+  accountKey: string | null,
+  profileId: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
   if (!accountKey || !profileId) {
-    refill.reset();
-    if (snapshot !== IDLE) {
-      generation += 1;
-      inflight = null;
-      setSnapshot(IDLE);
+    record.refill.reset();
+    if (record.snapshot !== IDLE) {
+      record.generation += 1;
+      record.inflight = null;
+      setSnapshot(record, IDLE);
     }
     return;
   }
-  if (snapshot.accountKey !== accountKey || snapshot.profileId !== profileId) {
-    refill.reset();
+  if (record.snapshot.accountKey !== accountKey || record.snapshot.profileId !== profileId) {
+    record.refill.reset();
   }
   if (
-    (snapshot.accountKey === accountKey &&
-      snapshot.profileId === profileId &&
-      snapshot.status !== 'idle' &&
-      snapshot.status !== 'error') ||
-    (inflight?.key === accountKey && inflight.profileId === profileId)
+    (record.snapshot.accountKey === accountKey &&
+      record.snapshot.profileId === profileId &&
+      record.snapshot.status !== 'idle' &&
+      record.snapshot.status !== 'error') ||
+    (record.inflight?.key === accountKey && record.inflight.profileId === profileId)
   )
     return;
-  generation += 1;
-  void start(accountKey, profileId);
+  record.generation += 1;
+  void start(record, accountKey, profileId);
 }
 
-export function refreshRunQuota(): Promise<void> {
-  const key = snapshot.accountKey;
-  const profileId = snapshot.profileId;
+export function refreshRunQuota(runtime: AppRuntime = currentAppRuntime()): Promise<void> {
+  const record = recordOf(runtime);
+  const key = record.snapshot.accountKey;
+  const profileId = record.snapshot.profileId;
   if (!key || !profileId) return Promise.resolve();
-  generation += 1;
-  inflight = null;
-  return start(key, profileId);
+  record.generation += 1;
+  record.inflight = null;
+  return start(record, key, profileId);
 }
 
 /**
@@ -198,19 +270,17 @@ export function refreshRunQuota(): Promise<void> {
 export function noteRunQuota(
   quota: { limit: number; remaining: number; resetsAt: string; period?: string },
   expectedAccountKey: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (
-    !snapshot.accountKey ||
-    snapshot.accountKey !== expectedAccountKey ||
-    snapshot.accountMismatch
-  )
-    return;
-  const state = snapshot.state;
+  const record = recordOf(runtime);
+  const snap = record.snapshot;
+  if (!snap.accountKey || snap.accountKey !== expectedAccountKey || snap.accountMismatch) return;
+  const state = snap.state;
   if (state?.unlimited) return;
-  generation += 1;
-  inflight = null;
-  setSnapshot({
-    ...snapshot,
+  record.generation += 1;
+  record.inflight = null;
+  setSnapshot(record, {
+    ...snap,
     status: 'ready',
     state: {
       ...state,
@@ -224,11 +294,12 @@ export function noteRunQuota(
   });
 }
 
-/** Test-only: forget everything. */
-export function resetRunQuotaStoreForTests(): void {
-  generation += 1;
-  inflight = null;
-  snapshot = IDLE;
-  refill.reset();
-  emit();
+/** Test-only: forget everything on the given runtime. */
+export function resetRunQuotaStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const record = recordOf(runtime);
+  record.generation += 1;
+  record.inflight = null;
+  record.snapshot = IDLE;
+  record.refill.reset();
+  emit(record);
 }

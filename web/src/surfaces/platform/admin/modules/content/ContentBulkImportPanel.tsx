@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Download, Loader2, Upload } from 'lucide-react';
+import { DownloadIcon, Loader2Icon, UploadIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { importContentRows } from '@linearbits/shared/api/contentApi';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { consoleChrome } from '@admin/shell/console';
@@ -16,6 +17,7 @@ const isDefiniteRejection = (status: number) =>
   status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429;
 
 export function ContentBulkImportPanel() {
+  const runtime = useAppRuntime();
   const fileRequest = useRef(0);
   const [filename, setFilename] = useState('');
   const [rows, setRows] = useState<ContentImportRow[]>([]);
@@ -80,7 +82,7 @@ export function ContentBulkImportPanel() {
       setRows([]);
       setFilename('');
       setNotice(`${result.data.created} new content rows created as drafts.`);
-      refreshAdminCatalog();
+      refreshAdminCatalog(runtime);
     } catch (cause) {
       setRows([]);
       setNeedsNewFile(true);
@@ -103,13 +105,14 @@ export function ContentBulkImportPanel() {
         access column to override).
       </p>
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         onClick={() =>
           downloadTextFile(contentImportTemplate(), 'text/csv', 'content-import-template.csv')
         }
       >
-        <Download className="size-4" aria-hidden="true" />
+        <DownloadIcon className="size-4" aria-hidden="true" />
         Download CSV template
       </button>
       <label
@@ -120,7 +123,7 @@ export function ContentBulkImportPanel() {
           chooseFiles(event.dataTransfer.files);
         }}
       >
-        <Upload className="size-5" aria-hidden="true" />
+        <UploadIcon className="size-5" aria-hidden="true" />
         <span>{filename || 'Choose or drop a CSV or JSON file'}</span>
         <span className="text-xs">Maximum 100 rows · 512 KiB</span>
         <input
@@ -190,15 +193,16 @@ export function ContentBulkImportPanel() {
         </>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className={primaryBtnCls}
         disabled={saving || needsNewFile || rows.length === 0}
         onClick={() => void submit()}
       >
         {saving ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Upload className="size-4" aria-hidden="true" />
+          <UploadIcon className="size-4" aria-hidden="true" />
         )}
         Import {rows.length} {rows.length === 1 ? 'row' : 'rows'}
       </button>

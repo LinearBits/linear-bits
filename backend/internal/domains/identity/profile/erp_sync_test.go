@@ -28,7 +28,7 @@ func TestPatchMeSyncsERPOnlyForVerifiedEmail(t *testing.T) {
 			store := &nameRecorder{returnProfile: &identitykit.Profile{ID: id, DisplayName: "Ada", Email: "ada@example.com"}}
 			h := NewHandler(store, profileUpdateAuth{profile: identitykit.Profile{ID: id, Email: "ada@example.com", EmailVerifiedAt: tc.verified}})
 			synced := 0
-			h.SetERPSyncHook(func(context.Context, string, string, string) { synced++ })
+			WithERPSyncHook(func(context.Context, string, string, string) { synced++ })(h)
 			req := httptest.NewRequest(http.MethodPatch, "/api/profiles/me", strings.NewReader(`{"expected_profile_id":"`+id+`","display_name":"Ada"}`))
 			rec := httptest.NewRecorder()
 			h.handleUpdateMe(rec, req)

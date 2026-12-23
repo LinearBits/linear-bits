@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BILLING_INTERVALS,
   isBillingPriceBook,
@@ -484,26 +486,18 @@ function allowanceCopy(
   return { labels, descriptions };
 }
 
-const amountFormatters = new Map<string, Intl.NumberFormat>();
-
 export function formatAmount(cents: number, currency = 'usd'): string {
   const code = (currency || 'usd').trim().toUpperCase() || 'USD';
   const exp = currencyExponent(code);
   const amount = minorToMajor(cents, code);
   const hasMinorUnits = exp > 0 && Math.abs(cents % 10 ** exp) > Number.EPSILON;
   try {
-    const key = `${code}:${hasMinorUnits ? exp : 0}`;
-    let formatter = amountFormatters.get(key);
-    if (!formatter) {
-      formatter = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: code,
-        minimumFractionDigits: hasMinorUnits ? exp : 0,
-        maximumFractionDigits: exp,
-      });
-      amountFormatters.set(key, formatter);
-    }
-    return formatter.format(amount);
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: hasMinorUnits ? exp : 0,
+      maximumFractionDigits: exp,
+    }).format(amount);
   } catch {
     return `${code} ${amount.toFixed(hasMinorUnits ? exp : 0)}`;
   }
@@ -1041,49 +1035,51 @@ export function buildPricingModel(
   };
 }
 
+const BILLING_CATALOG_QUERY_KEY = ['billing-catalog'] as const;
+
 /**
  * Pricing data for any surface. Prefers the mounted EntitlementsProvider (one
  * catalog fetch per session); falls back to its own fetch so provider-less
  * surfaces — and tests — still render real plans.
  */
 export function usePricingModel(): PricingModel {
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const providerCatalog = entitlements?.fullCatalog ?? null;
   const ensureCatalog = entitlements?.ensureCatalog;
-  const [ownCatalog, setOwnCatalog] = useState<BillingCatalog | null>(null);
-  const [ownLoading, setOwnLoading] = useState(true);
-  const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const refresh = () => setRefreshVersion((version) => version + 1);
+    const refresh = () => {
+      // Invalidating alone joins a first request still in flight, so its older
+      // answer would land as the refreshed one.
+      void runtime.queryClient.cancelQueries({ queryKey: BILLING_CATALOG_QUERY_KEY });
+      void runtime.queryClient.invalidateQueries({ queryKey: BILLING_CATALOG_QUERY_KEY });
+    };
     window.addEventListener('linearbits:billing-catalog-refresh', refresh);
     return () => window.removeEventListener('linearbits:billing-catalog-refresh', refresh);
-  }, []);
+  }, [runtime.queryClient]);
 
   useEffect(() => {
     // Anonymous visitors only get the catalog when a surface asks for it.
     ensureCatalog?.();
   }, [ensureCatalog]);
 
-  useEffect(() => {
-    if (entitlements) return;
-    // Aborted on unmount and on every refresh bump, so a superseded request
-    // stops downloading and can never land over a newer one.
-    const controller = new AbortController();
-    // Keep the previous catalog while refetching: nulling it first rebuilt the
-    // pricing model from an empty catalog and flashed the empty state on every
-    // `linearbits:billing-catalog-refresh`.
-    setOwnLoading(true);
-    void fetchBillingCatalog(controller.signal)
-      .then((cat) => {
-        if (!controller.signal.aborted && cat) setOwnCatalog(cat);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setOwnLoading(false);
-      });
-    return () => controller.abort();
-  }, [entitlements, refreshVersion]);
+  const catalogQuery = useQuery(
+    {
+      queryKey: BILLING_CATALOG_QUERY_KEY,
+      enabled: !entitlements,
+      staleTime: 0,
+      // A failed refresh resolves null; keep the prices already on screen.
+      queryFn: async ({ signal }) =>
+        (await fetchBillingCatalog(signal)) ??
+        runtime.queryClient.getQueryData<BillingCatalog>(BILLING_CATALOG_QUERY_KEY) ??
+        null,
+    },
+    runtime.queryClient,
+  );
+  const ownCatalog = catalogQuery.data ?? null;
+  const ownLoading = catalogQuery.isPending || catalogQuery.isFetching;
 
   const catalog = providerCatalog ?? ownCatalog;
   const loading = entitlements

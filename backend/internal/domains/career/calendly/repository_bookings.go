@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -27,7 +27,7 @@ func (r *Repository) ListBookings(ctx context.Context, ownerID string) ([]Bookin
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListCalendlyBookingsForOwner(ctx, uid)
+	rows, err := r.q.ListCalendlyBookingsForOwner(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (r *Repository) GetBooking(ctx context.Context, id, ownerID string) (*Booki
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+	row, err := r.q.GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -59,7 +59,7 @@ func (r *Repository) GetBooking(ctx context.Context, id, ownerID string) (*Booki
 }
 
 func (r *Repository) GetBookingByToken(ctx context.Context, manageToken string) (*Booking, error) {
-	row, err := r.db.Q.GetCalendlyBookingByToken(ctx, manageToken)
+	row, err := r.q.GetCalendlyBookingByToken(ctx, manageToken)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -158,7 +158,7 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	ownerUUID := optUUID(in.OwnerID)
 	if strings.TrimSpace(in.OwnerID) != "" {
 		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", "calendly-owner:"+in.OwnerID); err != nil {
@@ -180,7 +180,13 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 			return nil, err
 		}
 	}
-	row, err := qtx.CreateCalendlyBooking(ctx, postgres.CreateCalendlyBookingParams{
+	tenantID, companyID, err := r.tenantScope(ctx, tx, ownerUUID)
+	if err != nil {
+		return nil, err
+	}
+	row, err := qtx.CreateCalendlyBooking(ctx, sqlcgen.CreateCalendlyBookingParams{
+		TenantID:        tenantID,
+		CompanyID:       companyID,
 		EventTypeID:     etID,
 		OwnerID:         ownerUUID,
 		BookerID:        optUUID(in.BookerID),
@@ -236,12 +242,12 @@ func (r *Repository) CancelBooking(ctx context.Context, id, ownerID string) (boo
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.CancelCalendlyBooking(ctx, postgres.CancelCalendlyBookingParams{ID: bid, OwnerID: oid})
+	n, err := r.q.CancelCalendlyBooking(ctx, sqlcgen.CancelCalendlyBookingParams{ID: bid, OwnerID: oid})
 	return n > 0, err
 }
 
 func (r *Repository) CancelBookingByToken(ctx context.Context, manageToken string) (bool, error) {
-	n, err := r.db.Q.CancelCalendlyBookingByToken(ctx, manageToken)
+	n, err := r.q.CancelCalendlyBookingByToken(ctx, manageToken)
 	return n > 0, err
 }
 
@@ -265,7 +271,7 @@ func (r *Repository) rescheduleBookingByToken(ctx context.Context, manageToken, 
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", "calendly-owner:"+database.PgUUIDString(owner)); err != nil {
 		return nil, err
 	}
@@ -295,7 +301,7 @@ func (r *Repository) rescheduleBookingByToken(ctx context.Context, manageToken, 
 			return nil, err
 		}
 	}
-	row, err := qtx.RescheduleCalendlyBookingByToken(ctx, postgres.RescheduleCalendlyBookingByTokenParams{
+	row, err := qtx.RescheduleCalendlyBookingByToken(ctx, sqlcgen.RescheduleCalendlyBookingByTokenParams{
 		StartsAt:    tsUTC(startsAt),
 		EndsAt:      tsUTC(endsAt),
 		ManageToken: manageToken,
@@ -390,7 +396,7 @@ func (r *Repository) UpcomingBookings(ctx context.Context, horizon time.Time, le
 	for i, l := range leads {
 		leads32[i] = int32(l)
 	}
-	rows, err := r.db.Q.ListCalendlyUpcomingBookings(ctx, postgres.ListCalendlyUpcomingBookingsParams{
+	rows, err := r.q.ListCalendlyUpcomingBookings(ctx, sqlcgen.ListCalendlyUpcomingBookingsParams{
 		Horizon: tsUTC(horizon),
 		Leads:   leads32,
 	})
@@ -427,7 +433,7 @@ func (r *Repository) DeliverReminder(ctx context.Context, bookingID string, lead
 	if !locked {
 		return false, nil
 	}
-	n, err := r.db.Q.WithTx(tx).ClaimCalendlyReminder(ctx, postgres.ClaimCalendlyReminderParams{BookingID: bid, LeadMin: int32(leadMin)})
+	n, err := r.q.WithTx(tx).ClaimCalendlyReminder(ctx, sqlcgen.ClaimCalendlyReminderParams{BookingID: bid, LeadMin: int32(leadMin)})
 	if err != nil || n == 0 {
 		return false, err
 	}
@@ -449,7 +455,7 @@ func (r *Repository) ClaimReminder(ctx context.Context, bookingID string, leadMi
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.ClaimCalendlyReminder(ctx, postgres.ClaimCalendlyReminderParams{BookingID: bid, LeadMin: int32(leadMin)})
+	n, err := r.q.ClaimCalendlyReminder(ctx, sqlcgen.ClaimCalendlyReminderParams{BookingID: bid, LeadMin: int32(leadMin)})
 	return n > 0, err
 }
 
@@ -489,8 +495,8 @@ where booking_id = any($1::text[])`, ids)
 	return out, rows.Err()
 }
 
-// SetBookingStatus applies an owner-driven lifecycle transition (completed / no_show).
-func (r *Repository) SetBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error) {
+// UpdateBookingStatus applies an owner-driven lifecycle transition (completed / no_show).
+func (r *Repository) UpdateBookingStatus(ctx context.Context, id, ownerID, status string) (bool, error) {
 	bid, ok := database.ResourceUUID(id)
 	if !ok {
 		return false, nil
@@ -499,7 +505,7 @@ func (r *Repository) SetBookingStatus(ctx context.Context, id, ownerID, status s
 	if err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.SetCalendlyBookingStatus(ctx, postgres.SetCalendlyBookingStatusParams{Status: status, ID: bid, OwnerID: oid})
+	n, err := r.q.SetCalendlyBookingStatus(ctx, sqlcgen.SetCalendlyBookingStatusParams{Status: status, ID: bid, OwnerID: oid})
 	return n > 0, err
 }
 
@@ -509,7 +515,7 @@ func (r *Repository) BookingStats(ctx context.Context, ownerID string) (*Stats, 
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.CalendlyBookingStats(ctx, oid)
+	row, err := r.q.CalendlyBookingStats(ctx, oid)
 	if err != nil {
 		return nil, err
 	}
@@ -531,7 +537,7 @@ func (r *Repository) BookingsDaily(ctx context.Context, ownerID, tz string) ([]D
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.CalendlyBookingsDaily(ctx, postgres.CalendlyBookingsDailyParams{OwnerID: oid, Tz: tz})
+	rows, err := r.q.CalendlyBookingsDaily(ctx, sqlcgen.CalendlyBookingsDailyParams{OwnerID: oid, Tz: tz})
 	if err != nil {
 		return nil, err
 	}

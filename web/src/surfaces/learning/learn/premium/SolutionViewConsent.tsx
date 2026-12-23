@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import type { SolutionViewGate } from './solutionViewGate';
 
 /**
@@ -19,8 +19,13 @@ export function SolutionViewConsent({
       <div className="tal-run__reference-head">
         <span>{title}</span>
         {onClose ? (
-          <button type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}>
-            <X className="h-3 w-3" aria-hidden />
+          <button
+            tabIndex={0}
+            type="button"
+            aria-label={`Close ${title.toLowerCase()}`}
+            onClick={onClose}
+          >
+            <XIcon className="h-3 w-3" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -35,6 +40,7 @@ export function SolutionViewConsent({
         </p>
       ) : null}
       <button
+        tabIndex={gate.recording ? -1 : 0}
         type="button"
         className="tal-run__reference-toggle"
         disabled={gate.recording}

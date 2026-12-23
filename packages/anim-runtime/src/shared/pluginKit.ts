@@ -2,10 +2,21 @@ export { createSortRecorder, type SortInput, type SortState } from './sortRecord
 export { SortInspector, type SortInspectorState } from './sortInspector';
 export { GraphInspector, GraphStatRow } from './graphInspector';
 export { createRecorder, type Recorder } from './createRecorder';
-export * from './arrayPatterns';
-export * from './treeRecord';
-export * from './graphRecord';
-export * from './gridRecord';
+export { ArrayPatternInspector, ArrayPatternView, createArrayRecorder } from './arrayPatterns';
+export type { ArrayPatternViewProps, ArrayPointer } from './arrayPatterns';
+export {
+  createTreeRecorder,
+  leftChild,
+  nodeValue,
+  parent,
+  recordTreeDfs,
+  rightChild,
+} from './treeRecord';
+export type { LevelOrderTree, TreeEmit, TreeWalkState } from './treeRecord';
+export { createGraphRecorder, recordGraphBfs } from './graphRecord';
+export type { GraphEmit, GraphRecordState } from './graphRecord';
+export { createGridRecorder, recordDpFill, recordGridBfs } from './gridRecord';
+export type { GridEmit, GridRecordState } from './gridRecord';
 import type { ComponentType } from 'react';
 import type { CodePiece } from '../code/codePieces';
 import type {

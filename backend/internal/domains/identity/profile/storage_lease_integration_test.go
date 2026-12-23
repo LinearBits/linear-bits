@@ -35,8 +35,8 @@ func TestStorageOperationLeaseClaimFinalizeAndConflict(t *testing.T) {
 	if err := database.Migrate(ctx, poolOne); err != nil {
 		t.Fatal(err)
 	}
-	repoOne := NewRepository(database.NewDB(poolOne), testPrivacyPlan(t))
-	repoTwo := NewRepository(database.NewDB(poolTwo), testPrivacyPlan(t))
+	repoOne := newOwnedRepository(t, poolOne)
+	repoTwo := newOwnedRepository(t, poolTwo)
 	guest, err := repoOne.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestStorageOperationLeaseClaimFinalizeAndConflict(t *testing.T) {
 	defer func() {
 		_, _ = poolOne.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
 	}()
-	if err := repoOne.SetStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
+	if err := repoOne.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
 		Provider: "google_drive", AuthKind: "oauth", CredentialsEnc: []byte("old-ciphertext"),
 	}, true); err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestDeleteStorageIntegrationRemovesAnUndecryptableCredential(t *testing.T) 
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +159,7 @@ func TestDeleteStorageIntegrationRemovesAnUndecryptableCredential(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SetStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
+	if err := repo.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
 		Provider: "google_drive", AuthKind: "oauth", CredentialsEnc: sealed,
 	}, true); err != nil {
 		t.Fatal(err)
@@ -188,7 +188,7 @@ func TestDeleteStorageIntegrationRemovesAnUndecryptableCredential(t *testing.T) 
 // One UPDATE that set active = (provider = $2) across the profile's rows hit
 // profile_storage_integrations_one_active whenever it reached the new row
 // before the old one, so switching back and forth failed one way.
-func TestSetActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
+func TestSaveActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 	databaseURL := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if databaseURL == "" {
 		t.Skip("TEST_DATABASE_URL is not configured")
@@ -203,7 +203,7 @@ func TestSetActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -212,14 +212,14 @@ func TestSetActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
 	}()
 	for _, provider := range []string{"google_drive", "dropbox"} {
-		if err := repo.SetStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
+		if err := repo.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
 			Provider: provider, AuthKind: "oauth", CredentialsEnc: []byte("ciphertext"),
 		}, true); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, provider := range []string{"google_drive", "dropbox", "google_drive", "dropbox"} {
-		if err := repo.SetActiveStorageIntegration(ctx, guest.ProfileID, provider); err != nil {
+		if err := repo.SaveActiveStorageIntegration(ctx, guest.ProfileID, provider); err != nil {
 			t.Fatalf("switch to %s: %v", provider, err)
 		}
 		var active []string
@@ -259,7 +259,7 @@ func TestReplaceStorageOAuthIntegrationOverAnUndecryptableCredential(t *testing.
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -274,7 +274,7 @@ func TestReplaceStorageOAuthIntegrationOverAnUndecryptableCredential(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SetStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
+	if err := repo.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
 		Provider: "google_drive", AuthKind: "oauth", CredentialsEnc: old,
 	}, true); err != nil {
 		t.Fatal(err)

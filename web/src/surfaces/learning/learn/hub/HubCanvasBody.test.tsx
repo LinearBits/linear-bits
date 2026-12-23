@@ -1,7 +1,17 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { act, cleanup, render as rtlRender, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import type { Item } from '@/content';
 import type { CatalogItemAccessState } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import type { HubCanvasBodyProps } from './HubCanvasContext';
@@ -22,7 +32,7 @@ const mocks = vi.hoisted(() => ({
     StudioProblemProviders: ({ children }: { children: ReactNode }) => <>{children}</>,
     StudioProblemBook: () => (
       <div data-testid="problem-studio-book">
-        <button type="button" className="snippet-run-float">
+        <button tabIndex={0} type="button" className="snippet-run-float">
           Open Run workspace
         </button>
       </div>
@@ -106,6 +116,8 @@ const item = {
 
 afterEach(() => {
   cleanup();
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   mocks.access = { state: 'open' };
   mocks.prefetchStudioItem.mockClear();
   mocks.studioProblemCanvas.mockClear();
@@ -199,7 +211,7 @@ describe('hub body prefetch', () => {
               StudioProblemProviders: ({ children }: { children: ReactNode }) => <>{children}</>,
               StudioProblemBook: () => (
                 <div data-testid="problem-studio-book">
-                  <button type="button" className="snippet-run-float">
+                  <button tabIndex={0} type="button" className="snippet-run-float">
                     Open Run workspace
                   </button>
                 </div>
@@ -458,7 +470,7 @@ describe('hub body prefetch', () => {
     const { requestStudioStage } = await import('@/surfaces/learning/learn/studio/studioStageNav');
 
     await act(async () => {
-      expect(requestStudioStage('run')).toBe(true);
+      expect(requestStudioStage(testRuntime, 'run')).toBe(true);
     });
     expect(await screen.findByTestId('problem-studio-canvas')).toBeTruthy();
     expect(screen.getByTestId('problem-studio-book')).toBe(book);
@@ -471,7 +483,7 @@ describe('hub body prefetch', () => {
     expect(screen.getByTestId('problem-studio-book')).toBe(book);
 
     await act(async () => {
-      expect(requestStudioStage('run')).toBe(true);
+      expect(requestStudioStage(testRuntime, 'run')).toBe(true);
     });
     expect(screen.getByTestId('problem-studio-canvas')).toBeTruthy();
     expect(screen.getByTestId('problem-studio-book')).toBe(book);
@@ -520,7 +532,7 @@ describe('hub body prefetch', () => {
 
     const { requestStudioStage } = await import('@/surfaces/learning/learn/studio/studioStageNav');
     await act(async () => {
-      expect(requestStudioStage('run')).toBe(true);
+      expect(requestStudioStage(testRuntime, 'run')).toBe(true);
     });
 
     const canvasShell = await screen.findByTestId('problem-canvas-shell');

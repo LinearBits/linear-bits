@@ -45,22 +45,21 @@ function headIdentifiers(header: string): string[] {
     .filter((name) => !RESERVED_HEAD_KEYWORDS.has(name));
 }
 
-// Compiled once per identifier: this ran per nested loop per head name on
-// every analysis of the same source.
-const CARRIED_POINTER_PATTERNS = new Map<string, readonly [RegExp, RegExp]>();
-
-function carriedPointerPatterns(name: string): readonly [RegExp, RegExp] {
-  let patterns = CARRIED_POINTER_PATTERNS.get(name);
-  if (!patterns) {
-    patterns = [new RegExp(`\\b${name}\\b`), new RegExp(`\\b${name}\\s*:?=[^=]`)];
-    if (CARRIED_POINTER_PATTERNS.size >= 512) CARRIED_POINTER_PATTERNS.clear();
-    CARRIED_POINTER_PATTERNS.set(name, patterns);
-  }
-  return patterns;
+function createCarriedPointerMatcher(): (name: string) => readonly [RegExp, RegExp] {
+  const byName = new Map<string, readonly [RegExp, RegExp]>();
+  return (name: string) => {
+    let patterns = byName.get(name);
+    if (!patterns) {
+      patterns = [new RegExp(`\\b${name}\\b`), new RegExp(`\\b${name}\\s*:?=[^=]`)];
+      byName.set(name, patterns);
+    }
+    return patterns;
+  };
 }
 
 export function findAmortizationHazards(structure: CodeStructure): AmortizationHazard[] {
   const hazards: AmortizationHazard[] = [];
+  const carriedPointerPatterns = createCarriedPointerMatcher();
   for (const loop of structure.loops) {
     if (loop.growth !== 'linear') continue;
     const outer = growingLoopsAround(structure, loop.line).filter(

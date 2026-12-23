@@ -105,7 +105,7 @@ func (s *countingEmbeddingStore) ListItemsWithEmbeddings(
 	return s.items, nil
 }
 
-func (s *countingEmbeddingStore) SetItemEmbedding(
+func (s *countingEmbeddingStore) SaveItemEmbedding(
 	context.Context,
 	string,
 	[]float64,

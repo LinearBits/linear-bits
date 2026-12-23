@@ -4,6 +4,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 vi.mock('./overlays', () => ({
   ConsoleSheet: ({ open, children }: { open: boolean; children: ReactNode }) =>
@@ -69,10 +71,15 @@ afterEach(() => {
 
 describe('ConsoleSettingsSheet', () => {
   it('gates the Profiles tab behind the templates feature', async () => {
-    setStudioOverlay('settings');
-    render(<ConsoleSettingsSheet />);
+    const runtime = createTestRuntime();
+    setStudioOverlay('settings', runtime);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ConsoleSettingsSheet />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('button', { name: 'Profiles' })).toBeTruthy();
-    act(() => setFeatureEnabled('templates', false));
+    act(() => setFeatureEnabled('templates', false, runtime));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Profiles' })).toBeNull();
     });

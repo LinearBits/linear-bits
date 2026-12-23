@@ -131,7 +131,7 @@ func TestTechPrepReviewRoutesGradeMergeAndCountTowardTheStreak(t *testing.T) {
 	h := techPrepHandler(store, memoryRoomBookAuth{profile: &identitykit.Profile{
 		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetActivityDayStore(days)
+	h.activityDays = days
 	mux := muxFor(h)
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

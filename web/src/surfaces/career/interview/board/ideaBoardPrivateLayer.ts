@@ -25,6 +25,8 @@ import {
   type IdeaSection,
   type IdeaVisibility,
 } from './ideaBoardDocument';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { base64ToUint8Array, uint8ArrayToBase64 } from './localIdeaBoardDoc';
 import { boardLocalOwner, onBoardLocalOwnerChange, ownedStorageKey } from './boardLocalOwner';
 
@@ -38,159 +40,199 @@ export function privateLayerKey(room: string | null | undefined): string {
   return room ? `room:${room}` : SOLO_LAYER_KEY;
 }
 
-/** Every map below is keyed by storage key: the layer's key for the owner it was loaded for. */
-const docs = new Map<string, Y.Doc>();
-/** Whose layers `docs` holds (`boardLocalOwner` when they loaded). */
-let layersOwner: string | null = null;
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
-const otherTabListeners = new Map<string, (event: StorageEvent) => void>();
-/** Another tab's save folded in here: saved again, never on this tab's undo stack. */
 const OTHER_TAB_ORIGIN = 'idea-board:private-other-tab';
 
 /**
- * Fired on `window` with `detail: string | null` (the error, or null once saving
- * works again) when saving a local layer fails or recovers — the same shape as
- * `LOCAL_IDEA_BOARD_SAVE_EVENT`. Saves that change nothing stay quiet.
+ * Fired on `window` with `detail: string | null` when saving a local layer fails or recovers.
  */
 export const PRIVATE_LAYER_SAVE_EVENT = 'linear-pad:private-layer-save';
-const saveErrors = new Map<string, string>();
 
-function reportSave(key: string, error: string | null): void {
-  if ((saveErrors.get(key) ?? null) === error) return;
-  if (error) saveErrors.set(key, error);
-  else saveErrors.delete(key);
-  if (typeof window !== 'undefined')
-    window.dispatchEvent(new CustomEvent(PRIVATE_LAYER_SAVE_EVENT, { detail: error }));
+interface PrivateLayerStore {
+  getDoc: (layer: string) => Y.Doc;
+  reset: (opts?: { clear?: boolean }) => void;
+  rememberRoomLayer: (key: string) => void;
+  lastRoomLayerKey: () => string | null;
 }
 
-function persist(key: string, doc: Y.Doc): void {
-  try {
-    localStorage.setItem(key, uint8ArrayToBase64(Y.encodeStateAsUpdate(doc)));
-    reportSave(key, null);
-  } catch {
-    reportSave(key, 'Private cards are too large to save in this browser');
-  }
-}
+const PRIVATE_LAYER_TOKEN = createRuntimeToken<PrivateLayerStore>(
+  'career/idea-board-private-layer',
+);
 
-/** Write pending saves now: closing or hiding the tab must not drop the last edits. */
-function flushPendingSaves(): void {
-  for (const [key, timer] of timers) {
-    clearTimeout(timer);
-    const doc = docs.get(key);
-    if (doc) persist(key, doc);
-  }
-  timers.clear();
-}
+function createPrivateLayerStore(runtime: AppRuntime): PrivateLayerStore {
+  const docs = new Map<string, Y.Doc>();
+  let layersOwner: string | null = null;
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const otherTabListeners = new Map<string, (event: StorageEvent) => void>();
+  const saveErrors = new Map<string, string>();
+  let flushListening = false;
+  let lastRoomKey: string | null = null;
 
-let flushListening = false;
+  const reportSave = (key: string, error: string | null) => {
+    if ((saveErrors.get(key) ?? null) === error) return;
+    if (error) saveErrors.set(key, error);
+    else saveErrors.delete(key);
+    if (typeof window !== 'undefined')
+      window.dispatchEvent(new CustomEvent(PRIVATE_LAYER_SAVE_EVENT, { detail: error }));
+  };
 
-function listenForPageExit(): void {
-  if (flushListening || typeof window === 'undefined') return;
-  flushListening = true;
-  window.addEventListener('pagehide', flushPendingSaves);
-  document.addEventListener('visibilitychange', () => {
+  const persist = (key: string, doc: Y.Doc) => {
+    try {
+      localStorage.setItem(key, uint8ArrayToBase64(Y.encodeStateAsUpdate(doc)));
+      reportSave(key, null);
+    } catch {
+      reportSave(key, 'Private cards are too large to save in this browser');
+    }
+  };
+
+  const flushPendingSaves = () => {
+    for (const [key, timer] of timers) {
+      clearTimeout(timer);
+      const doc = docs.get(key);
+      if (doc) persist(key, doc);
+    }
+    timers.clear();
+  };
+
+  const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') flushPendingSaves();
+  };
+
+  const listenForPageExit = () => {
+    if (flushListening || typeof window === 'undefined') return;
+    flushListening = true;
+    window.addEventListener('pagehide', flushPendingSaves);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  };
+
+  const reset = ({ clear = false }: { clear?: boolean } = {}) => {
+    for (const [key, doc] of docs) {
+      clearTimeout(timers.get(key));
+      if (clear && typeof localStorage !== 'undefined') localStorage.removeItem(key);
+      doc.destroy();
+    }
+    if (typeof window !== 'undefined')
+      for (const onStorage of otherTabListeners.values())
+        window.removeEventListener('storage', onStorage);
+    otherTabListeners.clear();
+    docs.clear();
+    timers.clear();
+    saveErrors.clear();
+    layersOwner = null;
+  };
+
+  const releaseForeignLayers = () => {
+    if (!docs.size) return;
+    flushPendingSaves();
+    reset();
+  };
+
+  onBoardLocalOwnerChange(() => {
+    if (layersOwner === null || layersOwner === boardLocalOwner()) return false;
+    releaseForeignLayers();
+    lastRoomKey = null;
+    return true;
+  }, runtime);
+
+  runtime.onAccountReset(() => {
+    if (flushListening && typeof window !== 'undefined') {
+      window.removeEventListener('pagehide', flushPendingSaves);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      flushListening = false;
+    }
+    releaseForeignLayers();
+    lastRoomKey = null;
   });
+
+  return {
+    getDoc: (layer) => {
+      const owner = boardLocalOwner();
+      if (layersOwner !== owner) {
+        releaseForeignLayers();
+        layersOwner = owner;
+      }
+      const key = ownedStorageKey(STORAGE_PREFIX + layer, runtime);
+      const existing = docs.get(key);
+      if (existing) return existing;
+      const doc = new Y.Doc();
+      docs.set(key, doc);
+      try {
+        const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+        if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved));
+      } catch (err) {
+        console.warn('Failed to restore private board cards:', err);
+      }
+      if (typeof window !== 'undefined') {
+        const onStorage = (event: StorageEvent) => {
+          if (event.key !== key || !event.newValue || docs.get(key) !== doc) return;
+          try {
+            Y.applyUpdate(doc, base64ToUint8Array(event.newValue), OTHER_TAB_ORIGIN);
+          } catch (err) {
+            console.warn('Failed to merge private board cards from another tab:', err);
+          }
+        };
+        window.addEventListener('storage', onStorage);
+        otherTabListeners.set(key, onStorage);
+      }
+      doc.on('update', () => {
+        if (typeof localStorage === 'undefined') return;
+        clearTimeout(timers.get(key));
+        timers.set(
+          key,
+          setTimeout(() => {
+            timers.delete(key);
+            persist(key, doc);
+          }, SAVE_DELAY_MS),
+        );
+      });
+      listenForPageExit();
+      return doc;
+    },
+    reset,
+    rememberRoomLayer: (key) => {
+      if (key.startsWith('room:')) lastRoomKey = key;
+    },
+    lastRoomLayerKey: () => lastRoomKey,
+  };
+}
+
+function storeOf(runtime: AppRuntime): PrivateLayerStore {
+  return runtime.get(PRIVATE_LAYER_TOKEN, createPrivateLayerStore);
 }
 
 /**
  * The local layer document for `layer`, restored from this browser and saved as
  * it changes: the signed-in account's own (`boardLocalOwner`).
  */
-export function privateLayerDoc(layer: string): Y.Doc {
-  const owner = boardLocalOwner();
-  // Another owner's layers are saved where they came from and leave memory first.
-  if (layersOwner !== owner) {
-    releaseForeignLayers();
-    layersOwner = owner;
-  }
-  const key = ownedStorageKey(STORAGE_PREFIX + layer);
-  const existing = docs.get(key);
-  if (existing) return existing;
+export function privateLayerDoc(layer: string, runtime: AppRuntime = currentAppRuntime()): Y.Doc {
+  if (runtime) return storeOf(runtime).getDoc(layer);
   const doc = new Y.Doc();
-  docs.set(key, doc);
   try {
-    const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+    const saved =
+      typeof localStorage === 'undefined'
+        ? null
+        : localStorage.getItem(ownedStorageKey(STORAGE_PREFIX + layer));
     if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved));
-  } catch (err) {
-    console.warn('Failed to restore private board cards:', err);
+  } catch {
+    // ignore
   }
-  // Another tab saved this layer: fold its copy in, so neither tab's next save
-  // drops the other's private cards.
-  if (typeof window !== 'undefined') {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== key || !event.newValue || docs.get(key) !== doc) return;
-      try {
-        Y.applyUpdate(doc, base64ToUint8Array(event.newValue), OTHER_TAB_ORIGIN);
-      } catch (err) {
-        console.warn('Failed to merge private board cards from another tab:', err);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    otherTabListeners.set(key, onStorage);
-  }
-  doc.on('update', () => {
-    if (typeof localStorage === 'undefined') return;
-    clearTimeout(timers.get(key));
-    timers.set(
-      key,
-      setTimeout(() => {
-        timers.delete(key);
-        persist(key, doc);
-      }, SAVE_DELAY_MS),
-    );
-  });
-  listenForPageExit();
   return doc;
 }
 
 /** Drop the in-memory layers (tests; a reset board). Saved copies stay unless `clear`. */
-export function resetPrivateLayers({ clear = false }: { clear?: boolean } = {}): void {
-  for (const [key, doc] of docs) {
-    clearTimeout(timers.get(key));
-    if (clear && typeof localStorage !== 'undefined') localStorage.removeItem(key);
-    // A destroyed layer saves nothing more, whatever still writes to it.
-    doc.destroy();
-  }
-  if (typeof window !== 'undefined')
-    for (const onStorage of otherTabListeners.values())
-      window.removeEventListener('storage', onStorage);
-  otherTabListeners.clear();
-  docs.clear();
-  timers.clear();
-  saveErrors.clear();
-  layersOwner = null;
+export function resetPrivateLayers(
+  { clear = false }: { clear?: boolean } = {},
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  storeOf(runtime).reset({ clear });
 }
 
-/** Save the layers in memory under their own keys, then drop them. */
-function releaseForeignLayers(): void {
-  if (!docs.size) return;
-  flushPendingSaves();
-  resetPrivateLayers();
+export function rememberRoomLayer(key: string, runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).rememberRoomLayer(key);
 }
 
-// ---------------------------------------------------------------------------
-// The layer the debrief reads: the last room this browser was in.
-
-let lastRoomKey: string | null = null;
-
-export function rememberRoomLayer(key: string): void {
-  // Only rooms have a debrief; the solo board and study canvases never do.
-  if (key.startsWith('room:')) lastRoomKey = key;
+export function lastRoomLayerKey(runtime: AppRuntime = currentAppRuntime()): string | null {
+  return storeOf(runtime).lastRoomLayerKey();
 }
-
-export function lastRoomLayerKey(): string | null {
-  return lastRoomKey;
-}
-
-// Another account (or a guest after one): the last owner's layers are saved
-// under its own keys and leave memory, and its last room is no debrief here.
-onBoardLocalOwnerChange(() => {
-  if (layersOwner === null || layersOwner === boardLocalOwner()) return false;
-  releaseForeignLayers();
-  lastRoomKey = null;
-  return true;
-});
 
 // ---------------------------------------------------------------------------
 // Reading
@@ -428,9 +470,13 @@ export function setLocalNoteSection(doc: Y.Doc, id: string, sectionId: string | 
 }
 
 /** Copy one local layer into another (a host's solo layer follows its board into the room). */
-export function copyPrivateLayer(fromKey: string, toKey: string): void {
+export function copyPrivateLayer(
+  fromKey: string,
+  toKey: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (fromKey === toKey) return;
-  const from = privateLayerDoc(fromKey);
+  const from = privateLayerDoc(fromKey, runtime);
   const maps = ideaBoardMaps(from);
   if (
     !maps.notes.size &&
@@ -441,7 +487,7 @@ export function copyPrivateLayer(fromKey: string, toKey: string): void {
     !from.store.clients.size
   )
     return;
-  Y.applyUpdate(privateLayerDoc(toKey), Y.encodeStateAsUpdate(from));
+  Y.applyUpdate(privateLayerDoc(toKey, runtime), Y.encodeStateAsUpdate(from));
 }
 
 /** Interview cards and the sections that hold nothing else (the interview-room lanes). */
@@ -469,6 +515,7 @@ export function seedRoomBoard(
   room: string | null | undefined,
   options: { interviewCards: 'host' | 'drop' | 'share' },
   exportBoard: (remote: Y.Doc, prepare: (copy: Y.Doc) => void) => boolean,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   const key = privateLayerKey(room);
   const seeded = exportBoard(remoteDoc, (copy) => {
@@ -476,7 +523,7 @@ export function seedRoomBoard(
     const items = interviewItems(copy);
     if (!items.notes.length) return;
     if (options.interviewCards === 'host')
-      moveBetweenLayers(copy, privateLayerDoc(key), items, 'host');
+      moveBetweenLayers(copy, privateLayerDoc(key, runtime), items, 'host');
     else
       copy.transact(() => {
         const maps = ideaBoardMaps(copy);
@@ -490,7 +537,7 @@ export function seedRoomBoard(
         pruneOrphanThreads(copy, (noteId) => !dropped.has(noteId) && maps.notes.has(noteId));
       });
   });
-  if (seeded) copyPrivateLayer(SOLO_LAYER_KEY, key);
+  if (seeded) copyPrivateLayer(SOLO_LAYER_KEY, key, runtime);
   return seeded;
 }
 

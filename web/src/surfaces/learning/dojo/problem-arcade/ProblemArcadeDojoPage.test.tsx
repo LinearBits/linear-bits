@@ -84,7 +84,7 @@ describe('ProblemArcadeDojoPage access boundary', () => {
     buildSeed.mockResolvedValue(SEED);
     render(<ProblemArcadeDojoPage />);
     expect(await screen.findByTestId('arcade-instance')).toBeTruthy();
-    expect(markStarted).toHaveBeenCalledWith('problem-arcade:two-sum');
+    expect(markStarted).toHaveBeenCalledWith('problem-arcade:two-sum', expect.anything());
   });
 
   it('counts nothing while the catalog gate walls the problem', () => {
@@ -102,7 +102,7 @@ describe('ProblemArcadeDojoPage access boundary', () => {
     expect(screen.queryByTestId('dojo-token-gate')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('Building this problem');
     expect(screen.getByRole('status').parentElement?.dataset.requirePractice).toBe('true');
-    expect(buildSeed).toHaveBeenCalledWith('two-sum');
+    expect(buildSeed).toHaveBeenCalledWith('two-sum', expect.any(Object));
   });
 });
 

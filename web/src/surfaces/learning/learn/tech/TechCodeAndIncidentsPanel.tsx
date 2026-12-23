@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { BookmarkPlus, Check, Code2, Copy, Flame, Play, ShieldAlert } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  BookmarkPlusIcon,
+  CheckIcon,
+  Code2Icon,
+  CopyIcon,
+  FlameIcon,
+  PlayIcon,
+  ShieldAlertIcon,
+} from 'lucide-react';
 import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { createScratch, getMultiScratches } from '@/store/persistence/multiScratchStore';
@@ -27,6 +36,7 @@ export function TechCodeAndIncidentsPanel({
   onCopy: (text: string) => void;
   onNavigate: (href: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const incidents = skill.incidentPlaybooks ?? [];
   const examples = skill.usageExamples ?? [];
 
@@ -50,7 +60,7 @@ export function TechCodeAndIncidentsPanel({
     const tag = `tech:${skill.id}:${idx}`;
     const existing = getMultiScratches().find((s) => s.tags.includes(tag) && !s.archived);
     if (existing) {
-      openQuickScratch({ scratchId: existing.id });
+      openQuickScratch({ scratchId: existing.id }, runtime);
       return;
     }
     const created = createScratch({
@@ -60,7 +70,7 @@ export function TechCodeAndIncidentsPanel({
       content: code,
       tags: ['tech-encyclopedia', skill.id, tag],
     });
-    openQuickScratch({ scratchId: created.id });
+    openQuickScratch({ scratchId: created.id }, runtime);
   };
 
   const handleChooseIncidentCause = (
@@ -85,7 +95,7 @@ export function TechCodeAndIncidentsPanel({
       {examples.length > 0 ? (
         <section className="space-y-3">
           <h3 className="tech-skill-section__title">
-            <Code2 className="h-4 w-4 text-accent" aria-hidden />
+            <Code2Icon className="h-4 w-4 text-accent" aria-hidden />
             Runnable usage examples
           </h3>
           {examples.map((ex, idx) => {
@@ -102,16 +112,18 @@ export function TechCodeAndIncidentsPanel({
                   <div className="ml-auto flex items-center gap-1.5">
                     {ex.code && runnableLang ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         className="tech-run-scratch-btn"
                         onClick={() => handleRunInScratch(ex.title, ex.lang, ex.code!, idx)}
                       >
-                        <Play className="h-3 w-3" aria-hidden />
+                        <PlayIcon className="h-3 w-3" aria-hidden />
                         Run in Scratch
                       </button>
                     ) : null}
                     {ex.code ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         className="tech-copy-code"
                         onClick={() => {
@@ -121,9 +133,9 @@ export function TechCodeAndIncidentsPanel({
                         }}
                       >
                         {copiedIdx === idx ? (
-                          <Check className="h-3 w-3" />
+                          <CheckIcon className="h-3 w-3" />
                         ) : (
-                          <Copy className="h-3 w-3" />
+                          <CopyIcon className="h-3 w-3" />
                         )}
                         {copiedIdx === idx ? 'Copied' : 'Copy'}
                       </button>
@@ -148,7 +160,7 @@ export function TechCodeAndIncidentsPanel({
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="tech-skill-section__title">
-              <ShieldAlert className="h-4 w-4 text-warn" aria-hidden />
+              <ShieldAlertIcon className="h-4 w-4 text-warn" aria-hidden />
               Interactive incident triage drills
             </h3>
             <span className="text-2xs text-ink3">
@@ -168,10 +180,11 @@ export function TechCodeAndIncidentsPanel({
               <div key={incident.symptom} className="tech-incident-drill">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="text-xs font-semibold text-ink">
-                    <Flame className="mr-1 inline h-3.5 w-3.5 text-warn" aria-hidden />
+                    <FlameIcon className="mr-1 inline h-3.5 w-3.5 text-warn" aria-hidden />
                     Alert #{idx + 1}: {incident.symptom}
                   </p>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={`tech-pack-chip ${inPack ? 'is-added' : ''}`}
                     aria-pressed={inPack}
@@ -184,7 +197,11 @@ export function TechCodeAndIncidentsPanel({
                       })
                     }
                   >
-                    {inPack ? <Check className="h-3 w-3" /> : <BookmarkPlus className="h-3 w-3" />}
+                    {inPack ? (
+                      <CheckIcon className="h-3 w-3" />
+                    ) : (
+                      <BookmarkPlusIcon className="h-3 w-3" />
+                    )}
                     {inPack ? 'In pack' : '+ Pack'}
                   </button>
                 </div>
@@ -203,9 +220,10 @@ export function TechCodeAndIncidentsPanel({
                   <p role="status" className="mt-3 text-xs text-ink3">
                     This answer hasn&apos;t loaded.{' '}
                     <button
+                      tabIndex={0}
                       type="button"
                       className="font-semibold text-accent hover:underline"
-                      onClick={() => void reloadTechSkills()}
+                      onClick={() => void reloadTechSkills(runtime)}
                     >
                       Try again
                     </button>
@@ -226,6 +244,7 @@ export function TechCodeAndIncidentsPanel({
                         }
                         return (
                           <button
+                            tabIndex={picked !== undefined ? -1 : 0}
                             key={`${incident.symptom}:${optIdx}`}
                             type="button"
                             disabled={picked !== undefined}

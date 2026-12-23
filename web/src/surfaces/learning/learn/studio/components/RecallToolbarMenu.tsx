@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -161,6 +161,7 @@ export function RecallToolbarMenu({
     <>
       <Tooltip label={title ?? label}>
         <button
+          tabIndex={0}
           ref={anchorRef}
           type="button"
           aria-label={title ?? label}
@@ -177,7 +178,7 @@ export function RecallToolbarMenu({
         >
           {icon}
           {!compact && <span className="max-w-[4.5rem] truncate font-medium">{label}</span>}
-          <ChevronDown
+          <ChevronDownIcon
             className={cn(
               'h-2.5 w-2.5 shrink-0 opacity-60 transition-transform',
               open && 'rotate-180',

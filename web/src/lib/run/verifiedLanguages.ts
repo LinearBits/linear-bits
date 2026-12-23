@@ -6,6 +6,8 @@ import {
   runnerVariantKey,
   type RunnerVariantIdentity,
 } from '@/lib/run/runnerVariantIdentity';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   RUNNER_VARIANT_SUPPORT_SHARD_COUNT,
   runnerVariantSupportShardIndex,
@@ -140,12 +142,16 @@ type RowVerdict = {
   variants: unknown;
   valid: boolean;
 };
-const rowVerdicts = new WeakMap<object, RowVerdict>();
+
+const ROW_VERDICTS_TOKEN = createRuntimeToken<WeakMap<object, RowVerdict>>(
+  'lib/run/verifiedLanguages',
+);
 
 function validProblemSupportCached(value: unknown): value is GeneratedProblemSupport {
   if (!value || typeof value !== 'object') return validProblemSupport(value);
   const row = value as Partial<GeneratedProblemSupport>;
-  const known = rowVerdicts.get(value);
+  const verdicts = currentAppRuntime().get(ROW_VERDICTS_TOKEN, () => new WeakMap());
+  const known = verdicts.get(value);
   if (
     known &&
     known.contentVersion === row.contentVersion &&
@@ -155,7 +161,7 @@ function validProblemSupportCached(value: unknown): value is GeneratedProblemSup
     return known.valid;
   }
   const valid = validProblemSupport(value);
-  rowVerdicts.set(value, {
+  verdicts.set(value, {
     contentVersion: row.contentVersion,
     judgeLanguages: row.judgeLanguages,
     variants: row.variants,

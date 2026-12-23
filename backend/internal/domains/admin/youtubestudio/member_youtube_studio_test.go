@@ -60,9 +60,8 @@ func (s *memberStudioFake) Delete(_ context.Context, owner, id string, revision 
 
 func memberStudioRequest(t *testing.T, store memberYouTubeStorage, auth bookAuth, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	h := NewHandler(nil, nil, auth)
+	h := NewHandler(nil, nil, auth, WithEntitlementEngine(memberStudioEngine()))
 	h.memberYouTubeStore = store
-	h.SetEntitlementEngine(memberStudioEngine())
 	mux := http.NewServeMux()
 	h.registerMemberYouTubeStudioRoutes(mux)
 	response := httptest.NewRecorder()
@@ -159,9 +158,8 @@ func TestMemberYouTubeAIRequiresPro(t *testing.T) {
 func TestMemberYouTubeStudioRejectsAccountSwitch(t *testing.T) {
 	store := &memberStudioFake{records: map[string]map[string]memberYouTubeRecord{}}
 	auth := bookAuth{profile: memberProProfile("bob")}
-	h := NewHandler(nil, nil, auth)
+	h := NewHandler(nil, nil, auth, WithEntitlementEngine(memberStudioEngine()))
 	h.memberYouTubeStore = store
-	h.SetEntitlementEngine(memberStudioEngine())
 	mux := http.NewServeMux()
 	h.registerMemberYouTubeStudioRoutes(mux)
 	request := httptest.NewRequest(http.MethodPut, "/api/studio/youtube/scripts/draft-one", strings.NewReader(`{"revision":0,"script":{"id":"draft-one","title":"Alice draft","activeVersionId":"v1","versions":[{"id":"v1","transcript":"Private text"}]}}`))
@@ -176,9 +174,8 @@ func TestMemberYouTubeStudioRejectsAccountSwitch(t *testing.T) {
 func TestMemberYouTubeStudioAllowsLegacyClientWithoutAccountHeader(t *testing.T) {
 	store := &memberStudioFake{records: map[string]map[string]memberYouTubeRecord{}}
 	auth := bookAuth{profile: memberProProfile("alice")}
-	h := NewHandler(nil, nil, auth)
+	h := NewHandler(nil, nil, auth, WithEntitlementEngine(memberStudioEngine()))
 	h.memberYouTubeStore = store
-	h.SetEntitlementEngine(memberStudioEngine())
 	mux := http.NewServeMux()
 	h.registerMemberYouTubeStudioRoutes(mux)
 	response := httptest.NewRecorder()

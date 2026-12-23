@@ -1,4 +1,4 @@
-import { Circle, X } from 'lucide-react';
+import { CircleIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { Avatar } from '../../ui/Avatar';
 import { cn } from '../../../lib/utils/cn';
@@ -76,6 +76,7 @@ export function Cell({
   const animate = mark && justPlaced && !reduced;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -98,10 +99,10 @@ export function Cell({
         }
       >
         {mark === 'X' && (
-          <X className="h-full w-full text-cyan-700 dark:text-cyan-200" strokeWidth={2.7} />
+          <XIcon className="h-full w-full text-cyan-700 dark:text-cyan-200" strokeWidth={2.7} />
         )}
         {mark === 'O' && (
-          <Circle
+          <CircleIcon
             className="h-[90%] w-[90%] text-slate-800 dark:text-slate-100"
             strokeWidth={2.7}
           />

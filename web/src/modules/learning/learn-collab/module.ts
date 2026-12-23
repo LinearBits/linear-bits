@@ -1,4 +1,4 @@
-import { CalendarClock, MonitorPlay, Video } from 'lucide-react';
+import { CalendarClockIcon, MonitorPlayIcon, VideoIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 export default defineModule({
@@ -7,7 +7,7 @@ export default defineModule({
   title: 'Collaboration',
   description:
     'Unified collaboration hub for study boards, interview rooms, scheduling, and live sessions.',
-  icon: Video,
+  icon: VideoIcon,
   category: 'Learning',
   order: 40,
   scope: 'both',
@@ -18,21 +18,21 @@ export default defineModule({
       path: '',
       href: '/interviews',
       title: 'Collaboration Hub',
-      icon: Video,
+      icon: VideoIcon,
       featureFlag: 'interview',
     },
     {
       path: 'board',
       href: '/interview',
       title: 'Live Board',
-      icon: MonitorPlay,
+      icon: MonitorPlayIcon,
       featureFlag: 'interview_canvas',
     },
     {
       path: 'scheduling',
       href: '/interviews/scheduling',
       title: 'Scheduling',
-      icon: CalendarClock,
+      icon: CalendarClockIcon,
       featureFlag: 'interview',
     },
   ],

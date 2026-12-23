@@ -230,7 +230,7 @@ func TestTelemetryLogWriterAgainstPostgres(t *testing.T) {
 	clean()
 	t.Cleanup(clean)
 
-	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil)
+	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil, TestOwnership(database.NewDB(pool)))
 	h.StartTelemetryLogs()
 	h.RecordDomainTelemetryLog(ctx, "quota", "tlw_test_denied", "denied", "pro", "code_execution", "sandbox_runs", json.RawMessage(`{"limit":5}`))
 	h.RecordDomainTelemetryLog(ctx, "billing", "tlw_test_too_long_plan", "ok", strings.Repeat("p", 41), "", "", nil)

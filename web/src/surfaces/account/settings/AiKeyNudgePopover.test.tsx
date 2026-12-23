@@ -1,7 +1,8 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AI_PROVIDER_CHANGED_EVENT } from './aiProviderEvents';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { INTEGRATION_CATALOG_QUERY_KEY } from './useCustomEndpointPresets';
@@ -259,5 +260,45 @@ describe('AiKeyNudgePopover', () => {
     fireEvent.change(screen.getByLabelText(/^AI Provider$/i), { target: { value: 'custom' } });
     expect(await screen.findByRole('button', { name: 'LiveGateway' })).toBeTruthy();
     expect(mockGetIntegrationCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves once a key is connected in Settings, and stays away after a quick exit', async () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-elsewhere',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    const answer = (configured: boolean) => ({
+      ok: true,
+      data: {
+        openai: { configured: false },
+        ai: { providers: configured ? [{ provider: 'openai', configured, active: true }] : [] },
+        storage: { providers: [] },
+      },
+    });
+    mockGetProfileIntegrations.mockResolvedValue(answer(false));
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    await screen.findByTestId('ai-key-nudge-popover');
+    mockGetProfileIntegrations.mockResolvedValue(answer(true));
+    act(() => void window.dispatchEvent(new Event(AI_PROVIDER_CHANGED_EVENT)));
+    await waitFor(() => expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull());
+    expect(mockGetProfileIntegrations).toHaveBeenCalledTimes(2);
+    view.unmount();
+
+    resetAiKeyNudgeCache();
+    mockGetProfileIntegrations.mockResolvedValue(answer(false));
+    mockConnectAIProvider.mockResolvedValue(answer(true));
+    const again = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Connect key$/i }));
+    fireEvent.change(screen.getByLabelText(/^API Key$/i), {
+      target: { value: 'sk-ant-api03-test-key-1234567890' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Test & Connect/i }));
+    await screen.findByText(/connected/i);
+    again.unmount();
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
   });
 });

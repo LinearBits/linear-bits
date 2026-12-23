@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { AlarmClock } from 'lucide-react';
+import { AlarmClockIcon } from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { MockAssessmentStartButton } from '@/surfaces/career/interview/practice/MockAssessmentStartButton';
 import { MOCK_DURATION_MINUTES, MOCK_PROBLEM_COUNT } from '@/store/interview/mockAssessment';
@@ -23,7 +23,7 @@ export function PlanDetailStudyTools() {
       <div className="plan-detail-study-tools__strip">
         <div className="plan-detail-study-tools__tool" role="group" aria-label="Timed assessment">
           <span className="plan-detail-study-tools__mark" aria-hidden>
-            <AlarmClock />
+            <AlarmClockIcon />
           </span>
           <span className="plan-detail-study-tools__copy">
             <span className="plan-detail-study-tools__name">Timed mock</span>

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BadgeCheck,
-  CalendarClock,
-  CircleDollarSign,
-  Filter,
-  MousePointerClick,
-  Sparkles,
-  TicketPercent,
-  UserPlus,
+  BadgeCheckIcon,
+  CalendarClockIcon,
+  CircleDollarSignIcon,
+  FilterIcon,
+  MousePointerClickIcon,
+  SparklesIcon,
+  TicketPercentIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { InfoButton } from '@admin/shell/InfoPopover';
@@ -176,7 +176,7 @@ export function GrowthOverviewPanel({
       <StatGrid>
         <StatCard
           label="Live promo codes"
-          icon={TicketPercent}
+          icon={TicketPercentIcon}
           value={promoData ? promoData.live.toLocaleString() : '—'}
           sub={
             promoMissing ?? (promoData ? `${promoData.codes.toLocaleString()} codes in all` : '')
@@ -191,7 +191,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Promo trials started"
-          icon={CalendarClock}
+          icon={CalendarClockIcon}
           tone="info"
           value={promoFlow ? promoFlow.redeemed.toLocaleString() : '—'}
           sub={
@@ -210,7 +210,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Promo trial → paid"
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           value={
             promoFlow
@@ -241,7 +241,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Referral link visits"
-          icon={MousePointerClick}
+          icon={MousePointerClickIcon}
           value={funnel ? funnel.visits.toLocaleString() : '—'}
           sub={referralMissing ?? `Unique visitors per link per day`}
           trend={series.map((point) => point.visits)}
@@ -253,7 +253,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Friends joined"
-          icon={UserPlus}
+          icon={UserPlusIcon}
           value={funnel ? funnel.claims.toLocaleString() : '—'}
           sub={
             referralMissing ??
@@ -271,7 +271,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Activated"
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="good"
           value={funnel ? funnel.activated.toLocaleString() : '—'}
           sub={
@@ -290,7 +290,7 @@ export function GrowthOverviewPanel({
         />
         <StatCard
           label="Referral → paid"
-          icon={CircleDollarSign}
+          icon={CircleDollarSignIcon}
           tone="good"
           value={funnel ? ratioLabel(funnel.claims ? funnel.converted / funnel.claims : null) : '—'}
           sub={
@@ -322,7 +322,8 @@ export function GrowthOverviewPanel({
           <section className="rounded-xl border border-edge bg-panel p-3">
             <header className="mb-2 flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                <Filter className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Referral funnel
+                <FilterIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Referral
+                funnel
               </h2>
               <InfoButton
                 label="About the referral funnel"

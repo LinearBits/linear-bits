@@ -36,7 +36,7 @@ func TestExtensionCatalogLifecycle(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	payload := `{"schema":1,"packs":[{"id":"orientation","version":"1.0.0","title":"Orientation","courses":[
 	  {"id":"ext-orientation-course","title":"Geometry","topics":[
 	    {"id":"ext-orientation-topic","title":"Turns","lessons":[
@@ -206,7 +206,7 @@ func TestExtensionCatalogLeavesPaywallsToOperators(t *testing.T) {
 	cleanup()
 	t.Cleanup(cleanup)
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	apply := func(easyDiff, medDiff, ver string) {
 		t.Helper()
 		raw := fmt.Sprintf(`{"schema":1,"packs":[{"id":"diffsync","version":"%s","title":"Diff Sync","courses":[

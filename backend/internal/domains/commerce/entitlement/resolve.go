@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
@@ -335,37 +334,46 @@ func (e *Engine) HasOfferAccess(ctx context.Context, profileID, offerID string) 
 }
 
 // hasActiveAddonOrPurchase checks the active add-on item and the one-time
-// purchase for offerID in a single query. A recurring add-on also leaves a
+// purchase for offerID in one round trip. A recurring add-on also leaves a
 // purchase row (the checkout is kept as history), but its access lives and ends
-// with its subscription item, so those purchase rows never grant here.
+// with its subscription item, so those purchase rows never grant here. The
+// offer's kind is read from billing, not from the cached catalog: the cache
+// leaves out retired offers and can be minutes old.
 func (e *Engine) hasActiveAddonOrPurchase(ctx context.Context, profileID, offerID string) bool {
-	if e.db == nil {
+	if !e.hasLedger || e.catalogSource == nil {
 		return false
 	}
 	pid, err := ParseUUID(profileID)
 	if err != nil {
 		return false
 	}
-	var ok bool
-	err = e.db.Pool().QueryRow(ctx, `
+	var (
+		addon, purchased bool
+		kind             string
+	)
+	err = database.Together(ctx, e.db.Pool(),
+		func(q database.DBTX) error {
+			return q.QueryRow(ctx, `
 select exists (
   select 1 from billing.subscription_items
-  where profile_id = $1 and offer_id = $2 and status = any($4::text[])
+  where profile_id = $1 and offer_id = $2 and status = any($3::text[])
     and current_period_end > now()
-) or exists (
+), exists (
   select 1 from billing.purchases
   where profile_id = $1 and offer_id = $2
     and status = 'completed'
-    and not exists (
-      select 1 from billing.offers o
-      where o.id = billing.purchases.offer_id and o.kind = $3
-    )
-)`, pid, offerID, OfferAddonRecurring, entitlementkit.AddonAccessStatuses()).Scan(&ok)
-	return err == nil && ok
+)`, pid, offerID, entitlementkit.AddonAccessStatuses()).Scan(&addon, &purchased)
+		},
+		func(q database.DBTX) (err error) {
+			kind, _, err = e.catalogSource.OfferKind(ctx, q, offerID)
+			return err
+		},
+	)
+	return err == nil && (addon || (purchased && kind != OfferAddonRecurring))
 }
 
 func (e *Engine) listActiveAddons(ctx context.Context, profileID string) ([]SubscriptionItem, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return nil, nil
 	}
 	pid, err := database.ParseUUID(profileID)
@@ -377,7 +385,7 @@ func (e *Engine) listActiveAddons(ctx context.Context, profileID string) ([]Subs
 
 // ActiveAddonsRead is ListActiveAddons as one read of a batch.
 func (e *Engine) ActiveAddonsRead(ctx context.Context, profileID string, addons *[]SubscriptionItem) database.Read {
-	return func(q postgres.DBTX) error {
+	return func(q database.DBTX) error {
 		pid, err := database.ParseUUID(profileID)
 		if err != nil {
 			return err
@@ -387,7 +395,7 @@ func (e *Engine) ActiveAddonsRead(ctx context.Context, profileID string, addons 
 	}
 }
 
-func activeAddons(ctx context.Context, q postgres.DBTX, pid pgtype.UUID) ([]SubscriptionItem, error) {
+func activeAddons(ctx context.Context, q database.DBTX, pid pgtype.UUID) ([]SubscriptionItem, error) {
 	rows, err := q.Query(ctx, `
 select id::text, profile_id::text, offer_id, quantity,
        coalesce(stripe_subscription_item_id,''), status, current_period_end
@@ -412,7 +420,7 @@ where profile_id = $1 and status = any($2::text[])
 }
 
 func (e *Engine) listActiveGrants(ctx context.Context, profileID string) ([]Grant, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return nil, nil
 	}
 	pid, err := database.ParseUUID(profileID)

@@ -1,5 +1,12 @@
-import { lazy, Suspense } from 'react';
-import { AlertTriangle, Archive, LayoutGrid, RotateCcw, Search } from 'lucide-react';
+import { lazy, Suspense, useCallback } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  AlertTriangleIcon,
+  ArchiveIcon,
+  LayoutGridIcon,
+  RotateCcwIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { Skeleton } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
 import { Pager } from '@/components/shared/Pager';
@@ -86,6 +93,8 @@ export function InterviewRoomsResults({
   toggleArchived,
   setPage,
 }: InterviewRoomsResultsProps) {
+  const runtime = useAppRuntime();
+  const warmBoard = useCallback(() => prefetchInterviewBoard(runtime), [runtime]);
   return (
     <>
       {configured === false ? (
@@ -98,7 +107,7 @@ export function InterviewRoomsResults({
         </div>
       ) : needsSignIn ? (
         <>
-          <div onPointerOver={prefetchInterviewBoard} onFocusCapture={prefetchInterviewBoard}>
+          <div onPointerOver={warmBoard} onFocusCapture={warmBoard}>
             <LocalCollabCards
               onOpenBoard={() => enterCanvas({ view: 'ideas' })}
               onOpenTools={() => enterCanvas({ view: 'tools' })}
@@ -134,12 +143,12 @@ export function InterviewRoomsResults({
       ) : status === 'error' ? (
         <Notice
           tone="bad"
-          icon={<AlertTriangle />}
+          icon={<AlertTriangleIcon />}
           title="Couldn’t load your boards"
           body={loadError ?? undefined}
         >
           <Button variant="ghost" size="md" onClick={() => void refresh(neededOffset)}>
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcwIcon className="h-4 w-4" />
             Try again
           </Button>
         </Notice>
@@ -162,7 +171,7 @@ export function InterviewRoomsResults({
       ) : !hasItems && archivedView ? (
         <div className="rounded-theme border border-dashed border-edge bg-panel">
           <Notice
-            icon={<Archive />}
+            icon={<ArchiveIcon />}
             title="No archived rooms"
             body="Archive a room to tuck it out of your working list. It stays readable here and can be restored at any time."
           />
@@ -170,13 +179,13 @@ export function InterviewRoomsResults({
       ) : !hasItems ? (
         <div className="rounded-theme border border-dashed border-edge bg-panel">
           <Notice
-            icon={<LayoutGrid />}
+            icon={<LayoutGridIcon />}
             title="Your rooms will appear here"
             body="Create a study board above to collect ideas with classmates, or run an interview room."
           />
         </div>
       ) : pageItems.length === 0 ? (
-        <Notice icon={<Search />} title={emptyRoomsTitle({ query, boardFilter, filter })}>
+        <Notice icon={<SearchIcon />} title={emptyRoomsTitle({ query, boardFilter, filter })}>
           {roomFiltersActive ? (
             <Button variant="quiet" size="md" onClick={clearRoomFilters}>
               Clear filters
@@ -186,8 +195,8 @@ export function InterviewRoomsResults({
       ) : (
         <ul
           className="divide-y divide-edge overflow-hidden rounded-theme border border-edge bg-panel"
-          onPointerOver={prefetchInterviewBoard}
-          onFocusCapture={prefetchInterviewBoard}
+          onPointerOver={warmBoard}
+          onFocusCapture={warmBoard}
         >
           {pageItems.map((session) => (
             <InterviewSessionRow

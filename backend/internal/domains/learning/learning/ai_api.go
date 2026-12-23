@@ -39,11 +39,6 @@ type LearningAIItemGate interface {
 	ItemsLockedForProfile(ctx context.Context, p *identitykit.Profile, kinds map[string]string) map[string]bool
 }
 
-// SetAIItemGate makes /api/learning/ai honour the same paywall the item read
-// path applies. Without it the coach grounded the model on locked lesson bodies,
-// which handed a free account the paid content one question at a time.
-func (h *Handler) SetAIItemGate(gate LearningAIItemGate) { h.aiItemGate = gate }
-
 func learningAIItemPublic(item *content.ContentItem) bool {
 	return item != nil && item.Published && item.PublishedAt != nil && !item.Archived
 }

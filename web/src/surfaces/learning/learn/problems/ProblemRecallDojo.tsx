@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from 'react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -71,6 +71,7 @@ export function ProblemGameDojoChip({
   return (
     <Tooltip label={label}>
       <button
+        tabIndex={!game.canPlay && !game.locked ? -1 : 0}
         type="button"
         // Locked is NOT disabled: the click opens the standard access dialog
         // (sign-in or Pro). Disabled is reserved for "nothing to open".
@@ -87,7 +88,7 @@ export function ProblemGameDojoChip({
           className,
         )}
       >
-        <Gamepad2 className="h-3.5 w-3.5" aria-hidden />
+        <Gamepad2Icon className="h-3.5 w-3.5" aria-hidden />
         {game.locked ? <ProLockBadge /> : null}
         {iconOnly ? null : (
           <>

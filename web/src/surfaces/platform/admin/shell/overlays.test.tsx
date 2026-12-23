@@ -14,10 +14,14 @@ function StackedOverlays() {
   return (
     <>
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Edit record">
-        <button type="button">Sheet field</button>
+        <button tabIndex={0} type="button">
+          Sheet field
+        </button>
       </Sheet>
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title="Command palette">
-        <button type="button">Dialog field</button>
+        <button tabIndex={0} type="button">
+          Dialog field
+        </button>
       </Dialog>
     </>
   );
@@ -29,6 +33,7 @@ function MenuPopover() {
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         aria-haspopup="menu"
@@ -37,7 +42,9 @@ function MenuPopover() {
       >
         More actions
       </button>
-      <button type="button">Outside target</button>
+      <button tabIndex={0} type="button">
+        Outside target
+      </button>
       <Popover
         open={open}
         onClose={() => setOpen(false)}
@@ -45,10 +52,10 @@ function MenuPopover() {
         label="User actions"
         role="menu"
       >
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           Edit user
         </button>
-        <button type="button" role="menuitem">
+        <button tabIndex={0} type="button" role="menuitem">
           Suspend user
         </button>
       </Popover>
@@ -62,7 +69,7 @@ function DialogPopover() {
   const [secondChecked, setSecondChecked] = useState(false);
   return (
     <>
-      <button ref={triggerRef} type="button" onClick={() => setOpen(true)}>
+      <button tabIndex={0} ref={triggerRef} type="button" onClick={() => setOpen(true)}>
         Choose columns
       </button>
       <Popover
@@ -158,7 +165,9 @@ describe('admin overlays', () => {
     const confirmDismiss = vi.fn(() => false);
     render(
       <Sheet open onClose={onClose} title="New plan" confirmDismiss={confirmDismiss}>
-        <button type="button">Plan name</button>
+        <button tabIndex={0} type="button">
+          Plan name
+        </button>
       </Sheet>,
     );
 
@@ -281,7 +290,9 @@ describe('admin overlays', () => {
   it('leaves aria-describedby off an overlay that has no description', () => {
     render(
       <Dialog open onClose={() => undefined} title="Command palette">
-        <button type="button">Dialog field</button>
+        <button tabIndex={0} type="button">
+          Dialog field
+        </button>
       </Dialog>,
     );
 
@@ -296,7 +307,9 @@ describe('admin overlays', () => {
         title="Edit row"
         description="learner_daily_progress_rollup"
       >
-        <button type="button">Row field</button>
+        <button tabIndex={0} type="button">
+          Row field
+        </button>
       </Sheet>,
     );
 

@@ -1,24 +1,15 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import { AlarmClock, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { AlarmClockIcon, ArrowRightIcon, ChevronDownIcon, Loader2Icon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { studioChrome } from '@/shell/studioChrome';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { MockAssessmentStartButton } from '@/surfaces/career/interview/practice/MockAssessmentStartButton';
 import { MOCK_DURATION_MINUTES, MOCK_PROBLEM_COUNT } from '@/store/interview/mockAssessment';
 import { usePlan } from './PlanContext';
 import { ScratchPadCard } from '@/surfaces/learning/learn/scratch/ScratchPadCard';
 import type { PrepPlan, PrepPlanSummary } from './data/prepPlansApi';
-import type { PlansRepository } from './data/planRepository';
 import './plan-study-tools.css';
-
-type LoadedPlan = {
-  repo: PlansRepository;
-  audience: string;
-  id: string;
-  revision: string;
-  plan: PrepPlan | null;
-  error: boolean;
-};
 
 function planOptionLabels(plans: readonly PrepPlanSummary[]): string[] {
   const names = plans.map((plan) => `${plan.title} · ${countLabel(plan.itemCount, 'problem')}`);
@@ -62,8 +53,6 @@ export function PlanStudyTools({
   const titleId = useId();
   const selectId = useId();
   const [choice, setChoice] = useState<{ audience: string; id: string } | null>(null);
-  const [loaded, setLoaded] = useState<LoadedPlan | null>(null);
-  const [retry, setRetry] = useState(0);
   const chosen = choice?.audience === audience ? plans.find((plan) => plan.id === choice.id) : null;
   const selected = chosen ?? plans.find((plan) => plan.id === activePlan?.id) ?? plans[0];
   const selectedId = selected?.id ?? '';
@@ -74,36 +63,27 @@ export function PlanStudyTools({
   const active = !loading && activePlan?.id === selectedId ? activePlan : null;
   const activeSelected = active !== null;
 
-  useEffect(() => {
-    if (loading || !selectedId || activeSelected) return;
-    let cancelled = false;
-    void Promise.resolve()
-      .then(() => repo.get(selectedId))
-      .then(
-        (plan) => {
-          if (!cancelled) {
-            setLoaded({ repo, audience, id: selectedId, revision, plan, error: !plan });
-          }
-        },
-        () => {
-          if (!cancelled) {
-            setLoaded({ repo, audience, id: selectedId, revision, plan: null, error: true });
-          }
-        },
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [repo, audience, selectedId, revision, loading, retry, activeSelected]);
+  const planQuery = useMemo(
+    () =>
+      !loading && selectedId && !activeSelected
+        ? accountQuery<PrepPlan>(
+            ['learning', 'plan-study-tools', repo.kind, audience, selectedId, revision],
+            async () => {
+              const plan = await repo.get(selectedId);
+              if (!plan) throw new Error('Plan could not be loaded.');
+              return plan;
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [activeSelected, audience, loading, repo, revision, selectedId],
+  );
+  const planResult = useAccountQuery(planQuery);
 
   const current: { plan: PrepPlan | null; error: boolean } | null = active
     ? { plan: active, error: false }
-    : !loading &&
-        loaded?.repo === repo &&
-        loaded.audience === audience &&
-        loaded.id === selectedId &&
-        loaded.revision === revision
-      ? loaded
+    : planQuery && !planResult.isPending
+      ? { plan: planResult.data ?? null, error: planResult.isError || !planResult.data }
       : null;
   const selectedPlan = current?.plan ?? null;
   const itemIds = useMemo(
@@ -139,23 +119,23 @@ export function PlanStudyTools({
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden="true" />
+          <ChevronDownIcon aria-hidden="true" />
         </div>
         {pending ? (
           <p className="plan-study-tools__status" role="status">
-            <Loader2 className="animate-spin" aria-hidden="true" /> Loading your study tools…
+            <Loader2Icon className="animate-spin" aria-hidden="true" /> Loading your study tools…
           </p>
         ) : current?.error ? (
           <div className="plan-study-tools__status" role="alert">
             <span>This plan could not be loaded.</span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
-                setLoaded(null);
-                setRetry((value) => value + 1);
+                void planResult.refetch();
               }}
             >
-              Try again <ArrowRight aria-hidden="true" />
+              Try again <ArrowRightIcon aria-hidden="true" />
             </button>
           </div>
         ) : !selectedId ? (
@@ -168,7 +148,7 @@ export function PlanStudyTools({
       <div className="plan-study-tools__cards">
         <article className="plan-study-tools__card plan-study-tools__card--assessment">
           <span className="plan-study-tools__icon" aria-hidden="true">
-            <AlarmClock />
+            <AlarmClockIcon />
           </span>
           <span className={studioChrome.metaLabel}>Under pressure</span>
           <h3>Timed assessment</h3>

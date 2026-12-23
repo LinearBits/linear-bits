@@ -32,7 +32,7 @@ function Harness() {
   return (
     <>
       <output>{levelId}</output>
-      <button type="button" onClick={() => selectLevel(SECOND_LEVEL)}>
+      <button tabIndex={0} type="button" onClick={() => selectLevel(SECOND_LEVEL)}>
         Open invariant
       </button>
     </>

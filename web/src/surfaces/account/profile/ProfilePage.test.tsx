@@ -89,7 +89,9 @@ vi.mock('@linearbits/design/components', () => ({
 }));
 vi.mock('@/shell/auth/AuthButton', () => ({
   AuthButton: ({ signInLabel }: { signInLabel?: string }) => (
-    <button type="button">{signInLabel ?? 'Sign in'}</button>
+    <button tabIndex={0} type="button">
+      {signInLabel ?? 'Sign in'}
+    </button>
   ),
 }));
 vi.mock('@/shell/auth/LocalSaveNotice', () => ({
@@ -120,7 +122,7 @@ vi.mock('@/surfaces/commerce/billing', () => ({
   BillingSection: ({ onOpenUsage }: { onOpenUsage?: () => void }) => (
     <div>
       Billing panel
-      <button type="button" onClick={onOpenUsage}>
+      <button tabIndex={0} type="button" onClick={onOpenUsage}>
         View usage
       </button>
     </div>
@@ -130,7 +132,7 @@ vi.mock('@/surfaces/commerce/billing/pages/BillingUsagePage', () => ({
   BillingUsagePage: ({ onBack }: { onBack?: () => void }) => (
     <div>
       Billing usage dashboard
-      <button type="button" onClick={onBack}>
+      <button tabIndex={0} type="button" onClick={onBack}>
         Back
       </button>
     </div>

@@ -106,7 +106,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2, 5)`, offerID, priceID); e
 		_, _ = pool.Exec(context.Background(), `delete from billing.subscription_items where profile_id = $1::uuid and offer_id = $2`, profileID, offerID)
 		_, _ = pool.Exec(context.Background(), `delete from billing.offers where id = $1`, offerID)
 	})
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	periodEnd := time.Now().UTC().Add(24 * time.Hour)
 	subscriptionID, itemID := "sub_standalone_"+profileID, "si_existing_"+profileID
 	if err := engine.UpsertSubscriptionItem(ctx, entitlement.SubscriptionItem{
@@ -147,7 +147,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 		}
 	}))
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/addons", nil)
 	item, err := h.addAddonToExistingSubscription(req, &identitykit.Profile{ID: profileID}, offerID, 2)
 	if err != nil || item == nil || item.StripeSubscriptionID != subscriptionID || updates.Load() != 1 {
@@ -218,9 +218,9 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, id, "price_"+id); err !
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_mismatch_" + profileID,
@@ -289,9 +289,9 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, offerID, "price_"+offer
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_ended_" + profileID,
 		Metadata:     map[string]string{"offer_id": offerID},
@@ -333,7 +333,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
   stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	end := time.Now().UTC().Add(20 * 24 * time.Hour)
 	for _, item := range []entitlement.SubscriptionItem{
 		{ProfileID: profileID, OfferID: onPlanID, Quantity: 1, StripeSubscriptionID: planSub,
@@ -346,7 +346,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 		}
 	}
 	h := NewHandler(repo, nil, config.Config{})
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	deleted := &stripe.Subscription{ID: planSub, Metadata: map[string]string{"profile_id": profileID}}
 	if err := h.clearSubscription(httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil), deleted); err != nil {
 		t.Fatal(err)
@@ -392,7 +392,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
   stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
 				t.Fatal(err)
 			}
-			engine := entitlement.NewEngine(database.NewDB(pool))
+			engine := newOwnedEngine(database.NewDB(pool))
 			end := time.Now().UTC().Add(20 * 24 * time.Hour)
 			if err := engine.UpsertSubscriptionItem(ctx, entitlement.SubscriptionItem{
 				ProfileID: profileID, OfferID: offerID, Quantity: 1, StripeSubscriptionID: addonSub,
@@ -417,7 +417,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 				}
 			}))
 			h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-			h.SetEngine(engine)
+			WithEngine(engine)(h)
 			ch := &stripe.Charge{
 				ID: "ch_" + offerID, PaymentIntent: &stripe.PaymentIntent{ID: "pi_" + offerID},
 				Metadata: map[string]string{"profile_id": profileID},
@@ -490,7 +490,7 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, offerID, "price_"+offer
 		_, _ = w.Write(body)
 	}))
 	h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-	h.SetEngine(entitlement.NewEngine(database.NewDB(pool)))
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
 	addonSub := subscriptionJSON("active", "price_"+offerID, map[string]string{"offer_id": offerID})
 	for _, tc := range []struct {
 		name string
@@ -547,9 +547,9 @@ where id = $1::uuid`, profileID, planSub); err != nil {
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/addons", nil)
 	if _, err := h.addAddonToExistingSubscription(req, &identitykit.Profile{ID: profileID}, offerID, 1); !errors.Is(err, ErrNoActiveSubscription) {
 		t.Fatalf("attach to a trialing plan err=%v, want ErrNoActiveSubscription", err)
@@ -602,7 +602,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 where id = $1::uuid`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	if err := grantBillingCycleMeter(ctx, engine, profileID, meterKey, 200, planEnd); err != nil {
 		t.Fatal(err)
 	}
@@ -628,7 +628,7 @@ where id = $1::uuid`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
 		})
 	}))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	session := &stripe.CheckoutSession{
 		ID:           "cs_cycle_addon_" + profileID,
 		Metadata:     map[string]string{"offer_id": offerID},
@@ -671,7 +671,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 where id = $1::uuid`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	end := time.Now().UTC().Add(25 * 24 * time.Hour).Truncate(time.Second)
 	for _, item := range []entitlement.SubscriptionItem{
 		{OfferID: ownID, StripeSubscriptionItemID: "si_own", StripeSubscriptionID: ownSub},
@@ -733,7 +733,7 @@ where id = $1::uuid`, profileID, planSub); err != nil {
 	}))
 	p := &identitykit.Profile{ID: profileID}
 	h := NewHandler(repo, addonTestAuth{p: p}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	remove := func(offerID string) *httptest.ResponseRecorder {

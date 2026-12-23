@@ -1,3 +1,5 @@
+//go:build integration
+
 package auth
 
 import (
@@ -14,5 +16,5 @@ type testAccounts struct {
 
 func newTestAccounts(db *database.DB) *testAccounts {
 	repo := profile.NewRepository(db, nil)
-	return &testAccounts{Repository: repo, CredentialStore: NewCredentialStore(db, repo)}
+	return &testAccounts{Repository: repo, CredentialStore: NewCredentialStore(db, repo, WithProfileAuthPort(testProfileAuth))}
 }

@@ -46,7 +46,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_availability_rules where owner_profile_id = $1::uuid`, ownerID)
 		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
 	})
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 
 	monday := []RuleInput{{DayOfWeek: 1, StartMinute: 540, EndMinute: 1020}}
 	tuesday := []RuleInput{{DayOfWeek: 2, StartMinute: 540, EndMinute: 1020}}

@@ -1,4 +1,4 @@
-import { Briefcase, Compass, GitCompareArrows, Layers } from 'lucide-react';
+import { BriefcaseIcon, CompassIcon, GitCompareArrowsIcon, LayersIcon } from 'lucide-react';
 import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS } from '@linearbits/encyclopedia/roadmaps';
@@ -24,7 +24,7 @@ export function TechSkillDeepDivePanel({
       <div className="grid gap-3 md:grid-cols-3">
         <section className="tech-wb-section">
           <h3 className="tech-wb-section__title mb-2">
-            <GitCompareArrows className="h-3.5 w-3.5 text-accent" aria-hidden />
+            <GitCompareArrowsIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
             Comparisons ({comparisons.length})
           </h3>
           {comparisons.length === 0 ? (
@@ -34,6 +34,7 @@ export function TechSkillDeepDivePanel({
               {comparisons.map((c) => (
                 <li key={c.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onOpenMode('compare')}
                     className="text-left text-xs font-medium text-accent hover:underline"
@@ -48,7 +49,7 @@ export function TechSkillDeepDivePanel({
 
         <section className="tech-wb-section">
           <h3 className="tech-wb-section__title mb-2">
-            <Layers className="h-3.5 w-3.5 text-accent" aria-hidden />
+            <LayersIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
             Reference Stacks ({stacks.length})
           </h3>
           {stacks.length === 0 ? (
@@ -58,6 +59,7 @@ export function TechSkillDeepDivePanel({
               {stacks.map((st) => (
                 <li key={st.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onOpenMode('stacks')}
                     className="text-left text-xs font-medium text-accent hover:underline"
@@ -72,7 +74,7 @@ export function TechSkillDeepDivePanel({
 
         <section className="tech-wb-section">
           <h3 className="tech-wb-section__title mb-2">
-            <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
+            <CompassIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
             Career Roadmaps ({roadmaps.length})
           </h3>
           {roadmaps.length === 0 ? (
@@ -82,6 +84,7 @@ export function TechSkillDeepDivePanel({
               {roadmaps.map((rm) => (
                 <li key={rm.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onOpenMode('roadmaps')}
                     className="text-left text-xs font-medium text-accent hover:underline"
@@ -98,7 +101,7 @@ export function TechSkillDeepDivePanel({
       {jobsEnabled ? (
         <section className="tech-wb-section flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-ink2">
-            <Briefcase className="h-4 w-4 text-accent" aria-hidden />
+            <BriefcaseIcon className="h-4 w-4 text-accent" aria-hidden />
             <span>
               Continue in <strong>Linear Jobs</strong> to browse {skill.name} roles or audit this
               skill on your résumé.
@@ -106,6 +109,7 @@ export function TechSkillDeepDivePanel({
           </div>
           <div className="flex flex-wrap gap-2">
             <button
+              tabIndex={0}
               type="button"
               className="tech-header-action"
               onClick={() => onNavigate(`/jobs/search?skills=${encodeURIComponent(skill.id)}`)}
@@ -113,6 +117,7 @@ export function TechSkillDeepDivePanel({
               Browse {skill.name} jobs →
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="tech-header-action"
               onClick={() => onNavigate('/jobs/resumes')}

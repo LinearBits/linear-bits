@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import {
-  BookOpenCheck,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  CircleAlert,
-  Code2,
-  LockKeyhole,
+  BookOpenCheckIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CircleAlertIcon,
+  Code2Icon,
+  LockKeyholeIcon,
 } from 'lucide-react';
 import { MemorySceneSvg } from '@/surfaces/learning/learn/memory-scenes/MemorySceneSvg';
 import {
@@ -93,7 +93,7 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
               <p>Algorithm recipe</p>
               <h3>Put the decisions in order</h3>
             </div>
-            {stepsCorrect ? <Check size={18} /> : null}
+            {stepsCorrect ? <CheckIcon size={18} /> : null}
           </header>
           <ol className="memory-step-puzzle">
             {stepOrder.map((step, index) => (
@@ -102,26 +102,29 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
                 <p>{step}</p>
                 <div>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Move step ${index + 1} up`}
                     disabled={index === 0}
                     onClick={() => moveStep(index, -1)}
                   >
-                    <ChevronUp size={15} />
+                    <ChevronUpIcon size={15} />
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Move step ${index + 1} down`}
                     disabled={index === stepOrder.length - 1}
                     onClick={() => moveStep(index, 1)}
                   >
-                    <ChevronDown size={15} />
+                    <ChevronDownIcon size={15} />
                   </button>
                 </div>
               </li>
             ))}
           </ol>
           <button
+            tabIndex={0}
             type="button"
             className="memory-check-action"
             onClick={() => {
@@ -129,7 +132,7 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
               setStepsCorrect(normalizedCorrect);
             }}
           >
-            <BookOpenCheck size={16} /> Check order
+            <BookOpenCheckIcon size={16} /> Check order
           </button>
           {stepsChecked && !stepsCorrect ? (
             <small>Use the invariant to decide what state must exist before each step.</small>
@@ -147,11 +150,11 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
               <p>Code gap</p>
               <h3>Restore the missing line</h3>
             </div>
-            {gapCorrect ? <Check size={18} /> : null}
+            {gapCorrect ? <CheckIcon size={18} /> : null}
           </header>
           {!stepsCorrect ? (
             <div className="memory-stage-lock">
-              <LockKeyhole size={18} /> Complete the recipe first.
+              <LockKeyholeIcon size={18} /> Complete the recipe first.
             </div>
           ) : solutionLoading ? (
             <div className="memory-loading">Loading {language} only for this problem…</div>
@@ -183,21 +186,22 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
                 />
               </label>
               <button
+                tabIndex={0}
                 type="button"
                 className="memory-check-action"
                 onClick={() => setGapCorrect(gapAnswer.trim() === gapLine)}
               >
-                <Code2 size={16} /> Check line
+                <Code2Icon size={16} /> Check line
               </button>
             </>
           ) : (
             <div className="memory-offline">
-              <CircleAlert size={17} />
+              <CircleAlertIcon size={17} />
               <span>Authored memory content remains available while code is offline.</span>
-              <button type="button" onClick={onRetrySolution}>
+              <button tabIndex={0} type="button" onClick={onRetrySolution}>
                 Retry
               </button>
-              <button type="button" onClick={onOpenStudio}>
+              <button tabIndex={0} type="button" onClick={onOpenStudio}>
                 Open in Studio
               </button>
             </div>
@@ -215,11 +219,11 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
               <p>Full reconstruction</p>
               <h3>Assemble the implementation</h3>
             </div>
-            {rebuilt ? <Check size={18} /> : null}
+            {rebuilt ? <CheckIcon size={18} /> : null}
           </header>
           {!gapCorrect ? (
             <div className="memory-stage-lock">
-              <LockKeyhole size={18} /> Restore the missing line first.
+              <LockKeyholeIcon size={18} /> Restore the missing line first.
             </div>
           ) : solution?.pieces.length ? (
             <Suspense
@@ -240,7 +244,7 @@ export function RebuildCanvas(props: MemorizeArrayCanvasesProps) {
           ) : (
             <div className="memory-offline">
               <span>No reconstructable code pieces were found.</span>
-              <button type="button" onClick={onOpenStudio}>
+              <button tabIndex={0} type="button" onClick={onOpenStudio}>
                 Open in Studio
               </button>
             </div>

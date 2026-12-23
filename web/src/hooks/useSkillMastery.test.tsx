@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type AuthState = {
@@ -95,7 +95,9 @@ describe('useSkillMastery auth audience', () => {
       });
       await replacement.promise;
     });
-    expect(result.current).toEqual({ mastery: { arrays: 10 }, loading: false, failed: false });
+    await waitFor(() =>
+      expect(result.current).toEqual({ mastery: { arrays: 10 }, loading: false, failed: false }),
+    );
   });
 
   it('never renders settled mastery for a replacement account or session', async () => {
@@ -188,8 +190,14 @@ describe('useSkillMastery auth audience', () => {
     rerender();
 
     expect(result.current).toEqual({ mastery: {}, loading: true, failed: false });
-    expect(peekSkillMasteryCache).toHaveBeenLastCalledWith(secondOwner);
-    expect(pullSkillMastery).toHaveBeenLastCalledWith(secondOwner);
+    expect(peekSkillMasteryCache).toHaveBeenLastCalledWith(
+      secondOwner,
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
+    expect(pullSkillMastery).toHaveBeenLastCalledWith(
+      secondOwner,
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
   });
 
   it('does not expose or fetch retained-user mastery while auth is unresolved', () => {
@@ -211,7 +219,10 @@ describe('useSkillMastery auth audience', () => {
     const { result } = renderHook(() => useSkillMastery());
 
     expect(result.current).toEqual({ mastery: {}, loading: true, failed: false });
-    expect(pullSkillMastery).toHaveBeenCalledWith('signed-in-hint');
+    expect(pullSkillMastery).toHaveBeenCalledWith(
+      'signed-in-hint',
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
   });
 
   it('uses same-session warm mastery without fetching when auth is unavailable', () => {
@@ -251,6 +262,8 @@ describe('useSkillMastery auth audience', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(result.current).toEqual({ mastery: { arrays: 64 }, loading: false, failed: true });
+    await waitFor(() =>
+      expect(result.current).toEqual({ mastery: { arrays: 64 }, loading: false, failed: true }),
+    );
   });
 });

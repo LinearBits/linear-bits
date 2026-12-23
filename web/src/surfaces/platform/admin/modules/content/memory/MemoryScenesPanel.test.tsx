@@ -2,7 +2,26 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { AdminDetailHost } from '@admin/shell/detail/AdminDetailHost';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import { dangerCls, hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
@@ -233,6 +252,8 @@ describe('MemoryScenesPanel', () => {
 
   afterEach(() => {
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     vi.clearAllMocks();
   });
 
@@ -286,7 +307,7 @@ describe('MemoryScenesPanel', () => {
       await screen.findByRole('button', { name: 'Edit Hash Brown Café for Two Sum' }),
     );
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Unsaved café' } });
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close scene editor' }));
     const dialog = screen.getByRole('dialog');
@@ -297,7 +318,7 @@ describe('MemoryScenesPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close scene editor' }));
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
     await waitFor(() => expect(screen.queryByDisplayValue('Unsaved café')).toBeNull());
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
   });
 
   it('requires confirmation and carries the audit note when unpublishing a scene', async () => {
@@ -385,6 +406,8 @@ describe('MemoryScenesPanel', () => {
     );
 
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     permission.canDelete = false;
     renderPanel();
     // Stated once in the toolbar rather than repeated on every scene card.
@@ -438,7 +461,7 @@ describe('MemoryScenesPanel', () => {
     expect((screen.getByLabelText('Artwork') as HTMLSelectElement).value).toBe(
       'https://assets.example/hash.webp',
     );
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
 
     fireEvent.change(screen.getByLabelText('Scene id'), { target: { value: 'partner-cafe' } });
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Partner Café' } });
@@ -572,7 +595,7 @@ describe('MemoryScenesPanel', () => {
     expect((screen.getByLabelText('Artwork') as HTMLSelectElement).value).toBe(
       'https://assets.example/hash.webp',
     );
-    expect(hasAdminUnsavedChanges()).toBe(false);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
   });
 
   it('types the memory story without re-rendering the scene cards', async () => {
@@ -587,7 +610,7 @@ describe('MemoryScenesPanel', () => {
     }
     expect((story as HTMLTextAreaElement).value).toBe('A caf');
     expect(dndContextProps.current.length).toBe(settled);
-    expect(hasAdminUnsavedChanges()).toBe(true);
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
   });
 
   it('lets content editors save a versioned metadata override', async () => {
@@ -745,7 +768,7 @@ describe('MemoryScenesPanel', () => {
       });
       await waitFor(() => expect(fetchAdminMemoryScenes).toHaveBeenCalledTimes(2));
       expect(screen.getByDisplayValue('Keep this draft')).toBeTruthy();
-      expect(hasAdminUnsavedChanges()).toBe(true);
+      expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
     },
   );
 

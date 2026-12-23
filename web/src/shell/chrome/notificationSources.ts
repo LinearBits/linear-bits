@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useExtensionViewerAccess } from '@/hooks/useExtensionViewerAccess';
 import { canAccessExtension } from '@/lib/extensions/access';
 import type { ActiveProductMode } from '@/lib/navigation/productMode';
@@ -59,6 +61,8 @@ type GatedNotification = OwnedNotification & {
   isEnabled: (flags: { isFlagEnabled(key: string): boolean }) => boolean;
 };
 
+const EMPTY_MODULE_NOTIFICATIONS: readonly GatedNotification[] = [];
+
 /**
  * Merges baseline notification filters/events with dynamic backend sources
  * (`GET /api/notifications/sources`) and installed `@linearbits/sdk` modules.
@@ -108,37 +112,39 @@ function extensionOwnerMatchesMode(owner: string, mode: ActiveProductMode): bool
 }
 
 export function useNotificationSources(open: boolean, mode: ActiveProductMode = 'learn') {
-  const [serverSources, setServerSources] = useState<NotificationSourceSpec[] | null>(null);
-  const [moduleNotifications, setModuleNotifications] = useState<readonly GatedNotification[]>([]);
   const extensionAccess = useExtensionViewerAccess();
 
-  useEffect(() => {
-    if (!open || moduleNotifications.length > 0) return;
-    let active = true;
-    void import('@/lib/extensions/contributions')
-      .then((m) => {
-        if (active && typeof m.getGatedExtensionNotifications === 'function') {
-          setModuleNotifications(m.getGatedExtensionNotifications());
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [open, moduleNotifications.length]);
+  const moduleNotificationsQuery = useQuery<readonly GatedNotification[]>(
+    {
+      queryKey: ['notifications', 'extension-sources'],
+      queryFn: async () => {
+        const m = await import('@/lib/extensions/contributions');
+        return typeof m.getGatedExtensionNotifications === 'function'
+          ? m.getGatedExtensionNotifications()
+          : [];
+      },
+      enabled: open,
+      staleTime: Infinity,
+    },
+    queryClient,
+  );
 
-  useEffect(() => {
-    if (!open || serverSources !== null || typeof fetchNotificationSources !== 'function') return;
-    const controller = new AbortController();
-    void fetchNotificationSources(controller.signal)
-      .then((res) => {
-        if (res.ok && res.data) {
-          setServerSources(res.data);
-        }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [open, serverSources]);
+  const serverSourcesQuery = useQuery<NotificationSourceSpec[]>(
+    {
+      queryKey: ['notifications', 'server-sources'],
+      queryFn: async ({ signal }) => {
+        const res = await fetchNotificationSources(signal);
+        if (!res.ok || !res.data) throw new Error('notification-sources-failed');
+        return res.data;
+      },
+      enabled: open && typeof fetchNotificationSources === 'function',
+      staleTime: Infinity,
+    },
+    queryClient,
+  );
+
+  const moduleNotifications = moduleNotificationsQuery.data ?? EMPTY_MODULE_NOTIFICATIONS;
+  const serverSources = serverSourcesQuery.data ?? null;
 
   const activeModuleNotifications = useMemo(() => {
     return moduleNotifications.filter(

@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { subscribeAppUrl } from './appRoute';
 
 /**
@@ -18,27 +20,40 @@ export function subscribeAppLocation(listener: () => void): () => void {
   };
 }
 
-// One window subscription fanned out to every always-mounted reader of the
-// address bar (cookie banner, AI-key nudge, extension host, CMS slug…), where
-// each used to own its own popstate listener and app-url subscription.
-const locationListeners = new Set<() => void>();
-let detachLocation: (() => void) | null = null;
-
-function notifyLocationListeners(): void {
-  for (const listener of [...locationListeners]) listener();
+interface SharedLocationBus {
+  subscribe(listener: () => void): () => void;
 }
 
-/** {@link subscribeAppLocation} through one shared subscription, for `useSyncExternalStore`. */
+const SHARED_APP_LOCATION_TOKEN = createRuntimeToken<SharedLocationBus>(
+  'navigation/shared-app-location',
+);
+
+function getSharedAppLocation(runtime: AppRuntime): SharedLocationBus {
+  return runtime.get(SHARED_APP_LOCATION_TOKEN, () => {
+    const listeners = new Set<() => void>();
+    let detach: (() => void) | null = null;
+    const notify = () => {
+      for (const listener of [...listeners]) listener();
+    };
+    return {
+      subscribe(listener: () => void): () => void {
+        if (listeners.size === 0) detach = subscribeAppLocation(notify);
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+          if (listeners.size === 0) {
+            detach?.();
+            detach = null;
+          }
+        };
+      },
+    };
+  });
+}
+
+/** {@link subscribeAppLocation} through the stateless window event bus, for `useSyncExternalStore`. */
 export function subscribeSharedAppLocation(listener: () => void): () => void {
-  if (locationListeners.size === 0) detachLocation = subscribeAppLocation(notifyLocationListeners);
-  locationListeners.add(listener);
-  return () => {
-    locationListeners.delete(listener);
-    if (locationListeners.size === 0) {
-      detachLocation?.();
-      detachLocation = null;
-    }
-  };
+  return subscribeAppLocation(listener);
 }
 
 const readPathname = () => (typeof location === 'undefined' ? '' : location.pathname);
@@ -47,10 +62,20 @@ const serverValue = () => '';
 
 /** The current `location.pathname`, re-rendering when it changes. */
 export function useAppPathname(): string {
-  return useSyncExternalStore(subscribeSharedAppLocation, readPathname, serverValue);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => getSharedAppLocation(runtime).subscribe(listener),
+    [runtime],
+  );
+  return useSyncExternalStore(subscribe, readPathname, serverValue);
 }
 
 /** The current `location.search`, re-rendering when it changes. */
 export function useAppSearch(): string {
-  return useSyncExternalStore(subscribeSharedAppLocation, readSearch, serverValue);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => getSharedAppLocation(runtime).subscribe(listener),
+    [runtime],
+  );
+  return useSyncExternalStore(subscribe, readSearch, serverValue);
 }

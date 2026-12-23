@@ -38,7 +38,12 @@ vi.mock('./CommandPalette', () => ({
 // The real launcher is the ERP suite's lazy chunk; the console only decides how leaving works.
 vi.mock('@/shell/chrome/AppLauncherSlot', () => ({
   AppLauncherSlot: ({ onOpen }: { onOpen?: (href: string) => void }) => (
-    <button type="button" data-testid="app-launcher" onClick={() => onOpen?.('/learn')} />
+    <button
+      tabIndex={0}
+      type="button"
+      data-testid="app-launcher"
+      onClick={() => onOpen?.('/learn')}
+    />
   ),
 }));
 

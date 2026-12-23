@@ -5,7 +5,10 @@
  * data is ~200 KB of JSON, so it loads on first use (the board's library drawer
  * pulls the same chunk).
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   approvedPublicProblemRoom,
   type ApprovedPublicProblemRoom,
@@ -125,31 +128,41 @@ export function problemRoomPreset(
 
 // ---- Rooms Studio palaces (lazy) ----
 
-let palaces: readonly Palace[] | null = null;
-let loading: Promise<void> | null = null;
-const palaceListeners = new Set<() => void>();
+interface RoomPalacesStore {
+  palaces: readonly Palace[] | null;
+  loading: Promise<void> | null;
+  listeners: Set<() => void>;
+}
 
-export function loadRoomPalaces(): Promise<void> {
-  if (palaces) return Promise.resolve();
-  loading ??= import('@linearbits/rooms-3d/rooms')
+const ROOM_PALACES_TOKEN = createRuntimeToken<RoomPalacesStore>('career/idea-room-palaces');
+
+function palacesStoreOf(runtime: AppRuntime): RoomPalacesStore {
+  return runtime.get(ROOM_PALACES_TOKEN, () => ({
+    palaces: null,
+    loading: null,
+    listeners: new Set(),
+  }));
+}
+
+export function loadRoomPalaces(runtime: AppRuntime = currentAppRuntime()): Promise<void> {
+  const store = palacesStoreOf(runtime);
+  if (store.palaces) return Promise.resolve();
+  store.loading ??= import('@linearbits/rooms-3d/rooms')
     .then((module) => {
-      palaces = module.PALACES;
-      for (const listener of palaceListeners) listener();
+      store.palaces = module.PALACES;
+      for (const listener of store.listeners) listener();
     })
     .catch(() => {
       // Let a later card retry a failed chunk; the card keeps its fallback view.
-      loading = null;
+      store.loading = null;
     });
-  return loading;
+  return store.loading;
 }
 
-export function cachedRoomPalaces(): readonly Palace[] | null {
-  return palaces;
-}
-
-function subscribePalaces(listener: () => void): () => void {
-  palaceListeners.add(listener);
-  return () => palaceListeners.delete(listener);
+export function cachedRoomPalaces(
+  runtime: AppRuntime = currentAppRuntime(),
+): readonly Palace[] | null {
+  return palacesStoreOf(runtime).palaces;
 }
 
 /** Only palace rooms and pattern scenes have a locus to look up. */
@@ -160,16 +173,32 @@ export function wantsPalaceData(note: RoomRef): boolean {
 }
 
 export function useRoomPalaces(wanted: boolean): readonly Palace[] | null {
-  const value = useSyncExternalStore(subscribePalaces, cachedRoomPalaces, cachedRoomPalaces);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = palacesStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => palacesStoreOf(runtime).palaces, [runtime]);
+  const value = useSyncExternalStore(subscribe, read, () => null);
   useEffect(() => {
-    if (wanted && !palaces) void loadRoomPalaces();
-  }, [wanted]);
+    if (wanted && !palacesStoreOf(runtime).palaces) void loadRoomPalaces(runtime);
+  }, [runtime, wanted]);
   return value;
 }
 
-export function resetRoomPalacesForTests(next: readonly Palace[] | null = null): void {
-  palaces = next;
-  loading = null;
+export function resetRoomPalacesForTests(
+  next: readonly Palace[] | null = null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const store = palacesStoreOf(runtime);
+  store.palaces = next;
+  store.loading = null;
 }
 
 export interface RoomLocus {

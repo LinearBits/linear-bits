@@ -105,10 +105,6 @@ type CheckpointGradeKeyLoader interface {
 	LoadPublishedGradeKey(ctx context.Context, p *identitykit.Profile, id string) (*CheckpointGradeKey, error)
 }
 
-func (h *Handler) SetCheckpointGradeKeyLoader(loader CheckpointGradeKeyLoader) {
-	h.checkpointKeys = loader
-}
-
 func (h *Handler) registerTrustRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())
 	free.HandleFunc("POST /api/learning/grade-checkpoint", h.learnGated(h.handleGradeCheckpoint))

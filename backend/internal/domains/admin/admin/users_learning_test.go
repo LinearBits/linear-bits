@@ -41,8 +41,8 @@ func TestUserLearningFollowsTheUsersViewGrant(t *testing.T) {
 		map[string]string{identitykit.ModuleUsers: identitykit.GrantView})
 	rec = httptest.NewRecorder()
 	viewer.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, userLearningPath, nil))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("users:view without a database = %d, want 503 (the gate cleared)", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("users:view without a database = %d, want 500 (the gate cleared)", rec.Code)
 	}
 
 	rec = httptest.NewRecorder()
@@ -139,7 +139,7 @@ values ($1, 'google', 'learning-google-308', 'learning-target@example.com', true
 
 	mux := http.NewServeMux()
 	db := database.NewDB(pool)
-	NewHandler(db, profile.NewRepository(db, nil), nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}).Register(mux)
+	NewHandler(db, profile.NewRepository(db, nil), nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}, TestOwnership(db)).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+learningTargetID+"/learning", nil))
 	if rec.Code != http.StatusOK {

@@ -41,6 +41,158 @@ function measureTargetIn(root: HTMLElement): HTMLElement {
   );
 }
 
+interface VizFitLayoutState {
+  scale: number;
+  w: number;
+  h: number;
+  nw: number;
+  nh: number;
+  fillH: number;
+  fillW: number;
+}
+
+function attachVizFitSync({
+  measureEl,
+  content,
+  footprintKey,
+  footprintRef,
+  footprintSize,
+  hug,
+  stretchStage,
+  maxUpscale,
+  fitPad,
+  lastMeasureW,
+  syncRef,
+  setMeasuredKey,
+  setLayout,
+}: {
+  measureEl: HTMLElement;
+  content: HTMLElement;
+  footprintKey: string | undefined;
+  footprintRef: RefObject<HTMLDivElement | null>;
+  footprintSize: RefObject<{ key: string; size: VizMeasureSize } | null>;
+  hug: boolean;
+  stretchStage: boolean;
+  maxUpscale: number | undefined;
+  fitPad: number;
+  lastMeasureW: RefObject<number>;
+  syncRef: RefObject<(() => void) | null>;
+  setMeasuredKey: (key: string | null) => void;
+  setLayout: (updater: (prev: VizFitLayoutState) => VizFitLayoutState) => void;
+}): () => void {
+  const measureFootprint = (cw: number): VizMeasureSize | null => {
+    if (footprintKey === undefined) return null;
+    const cached = footprintSize.current;
+    if (cached && cached.key === footprintKey) return cached.size;
+    const layer = footprintRef.current;
+    if (!layer || layer.childElementCount === 0) return null;
+    let size: VizMeasureSize = { w: 0, h: 0, boxH: 0 };
+    for (const frame of Array.from(layer.children) as HTMLElement[]) {
+      size = mergeFootprint(size, resolveMeasureSize(measureTargetIn(frame), cw));
+    }
+    // Not laid out yet (hidden ancestor): measure again on the next sync.
+    if (size.w === 0 || size.h === 0) return null;
+    footprintSize.current = { key: footprintKey, size };
+    setMeasuredKey(footprintKey);
+    return size;
+  };
+
+  // Zero-size retries are capped and cancellable: an unmounted or
+  // permanently-hidden box must not keep a self-rescheduling rAF chain alive
+  // (the ResizeObserver below re-syncs when a hidden box becomes visible).
+  let retryRaf = 0;
+  let retries = 0;
+  let disposed = false;
+  const MAX_ZERO_RETRIES = 30;
+
+  const sync = () => {
+    if (disposed) return;
+    retryRaf = 0;
+    const cw = measureEl.clientWidth;
+    // In `hug` the node auto-heights to this box, so reading the parent's
+    // clientHeight would feed back into the scale (runaway shrink). Bind the
+    // fit to width and cap by the viewport so tall boards still fit.
+    const ch = hug ? Math.max(1, window.innerHeight - fitPad * 2) : measureEl.clientHeight;
+    if (cw === 0 || ch === 0) {
+      if (retries++ < MAX_ZERO_RETRIES) retryRaf = requestAnimationFrame(sync);
+      return;
+    }
+
+    const target = measureTargetIn(content);
+    const live = resolveMeasureSize(target, cw);
+    const { w: nw, h: nh } = live;
+    if (nw === 0 || nh === 0) {
+      if (retries++ < MAX_ZERO_RETRIES) retryRaf = requestAnimationFrame(sync);
+      return;
+    }
+    retries = 0;
+
+    // The run's footprint is the largest of every frame and this one; fitting
+    // to it holds one scale for the whole run. A narrower frame stays anchored
+    // at the footprint's left edge: re-centring it would slide every cell
+    // sideways whenever one row grows or shrinks by a cell.
+    const footprintMax = measureFootprint(cw);
+    const run = footprintMax ? mergeFootprint(live, footprintMax) : live;
+
+    // Scale is derived from the main animation height (`nh`); the box is sized
+    // to the full stage (`boxH`) so a growing rail extends the box downward
+    // without ever rescaling the board.
+    // Compact stages keep the rail in-flow — use full stage height for hug too,
+    // otherwise overflow:hidden clips the right rail column.
+    const compact = target.classList.contains('viz-stage--compact');
+    const fitH = hug && !compact ? run.h : run.boxH;
+    const fit = computeVizFitLayout(run.w, fitH, cw, ch, fitPad, maxUpscale);
+    lastMeasureW.current = cw;
+    // Staged boards (main animation + side rail) stretch to the full panel
+    // height so the rail column reaches the bottom. On mobile, also stretch
+    // width so the rail sits flush right and the main animation gets the
+    // leftover space. Compact stages opt out — no hollow frame.
+    const isStage = stretchStage && !hug && target.classList.contains('viz-stage') && !compact;
+    const fillH = isStage ? Math.max(1, ch - fitPad * 2) : 0;
+    const fillW =
+      isStage && measureEl.closest('.mobile-viz-board') ? Math.max(1, cw - fitPad * 2) : 0;
+    const next = {
+      scale: fit.scale,
+      w: fit.w,
+      h: fit.h,
+      nw: run.w,
+      nh: run.boxH,
+      fillH,
+      fillW,
+    };
+    // Bail on identical values: the eased box resize re-fires the observer
+    // for ~13 frames per step, and each converged tick must not re-render.
+    setLayout((prev) =>
+      prev.scale === next.scale &&
+      prev.w === next.w &&
+      prev.h === next.h &&
+      prev.nw === next.nw &&
+      prev.nh === next.nh &&
+      prev.fillH === next.fillH &&
+      prev.fillW === next.fillW
+        ? prev
+        : next,
+    );
+  };
+
+  let remeasureRaf = 0;
+  const onRemeasure = () => {
+    cancelAnimationFrame(remeasureRaf);
+    remeasureRaf = requestAnimationFrame(sync);
+  };
+  syncRef.current = sync;
+  onRemeasure();
+  content.addEventListener('vizfit:remeasure', onRemeasure);
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(retryRaf);
+    cancelAnimationFrame(remeasureRaf);
+    if (syncRef.current === sync) syncRef.current = null;
+    content.removeEventListener('vizfit:remeasure', onRemeasure);
+  };
+}
+
 /** A frame that throws while measuring must not take the live board down with it. */
 class FootprintBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -151,118 +303,21 @@ export function VizFitBox({
     const content = contentRef.current;
     if (!measureEl || !content) return;
     if (typeof ResizeObserver === 'undefined') return;
-
-    const measureFootprint = (cw: number): VizMeasureSize | null => {
-      if (footprintKey === undefined) return null;
-      const cached = footprintSize.current;
-      if (cached && cached.key === footprintKey) return cached.size;
-      const layer = footprintRef.current;
-      if (!layer || layer.childElementCount === 0) return null;
-      let size: VizMeasureSize = { w: 0, h: 0, boxH: 0 };
-      for (const frame of Array.from(layer.children) as HTMLElement[]) {
-        size = mergeFootprint(size, resolveMeasureSize(measureTargetIn(frame), cw));
-      }
-      // Not laid out yet (hidden ancestor): measure again on the next sync.
-      if (size.w === 0 || size.h === 0) return null;
-      footprintSize.current = { key: footprintKey, size };
-      setMeasuredKey(footprintKey);
-      return size;
-    };
-
-    // Zero-size retries are capped and cancellable: an unmounted or
-    // permanently-hidden box must not keep a self-rescheduling rAF chain alive
-    // (the ResizeObserver below re-syncs when a hidden box becomes visible).
-    let retryRaf = 0;
-    let retries = 0;
-    let disposed = false;
-    const MAX_ZERO_RETRIES = 30;
-
-    const sync = () => {
-      if (disposed) return;
-      retryRaf = 0;
-      const cw = measureEl.clientWidth;
-      // In `hug` the node auto-heights to this box, so reading the parent's
-      // clientHeight would feed back into the scale (runaway shrink). Bind the
-      // fit to width and cap by the viewport so tall boards still fit.
-      const ch = hug ? Math.max(1, window.innerHeight - fitPad * 2) : measureEl.clientHeight;
-      if (cw === 0 || ch === 0) {
-        if (retries++ < MAX_ZERO_RETRIES) retryRaf = requestAnimationFrame(sync);
-        return;
-      }
-
-      const target = measureTargetIn(content);
-      const live = resolveMeasureSize(target, cw);
-      const { w: nw, h: nh } = live;
-      if (nw === 0 || nh === 0) {
-        if (retries++ < MAX_ZERO_RETRIES) retryRaf = requestAnimationFrame(sync);
-        return;
-      }
-      retries = 0;
-
-      // The run's footprint is the largest of every frame and this one; fitting
-      // to it holds one scale for the whole run. A narrower frame stays anchored
-      // at the footprint's left edge: re-centring it would slide every cell
-      // sideways whenever one row grows or shrinks by a cell.
-      const footprintMax = measureFootprint(cw);
-      const run = footprintMax ? mergeFootprint(live, footprintMax) : live;
-
-      // Scale is derived from the main animation height (`nh`); the box is sized
-      // to the full stage (`boxH`) so a growing rail extends the box downward
-      // without ever rescaling the board.
-      // Compact stages keep the rail in-flow — use full stage height for hug too,
-      // otherwise overflow:hidden clips the right rail column.
-      const compact = target.classList.contains('viz-stage--compact');
-      const fitH = hug && !compact ? run.h : run.boxH;
-      const fit = computeVizFitLayout(run.w, fitH, cw, ch, fitPad, maxUpscale);
-      lastMeasureW.current = cw;
-      // Staged boards (main animation + side rail) stretch to the full panel
-      // height so the rail column reaches the bottom. On mobile, also stretch
-      // width so the rail sits flush right and the main animation gets the
-      // leftover space. Compact stages opt out — no hollow frame.
-      const isStage = stretchStage && !hug && target.classList.contains('viz-stage') && !compact;
-      const fillH = isStage ? Math.max(1, ch - fitPad * 2) : 0;
-      const fillW =
-        isStage && measureEl.closest('.mobile-viz-board') ? Math.max(1, cw - fitPad * 2) : 0;
-      const next = {
-        scale: fit.scale,
-        w: fit.w,
-        h: fit.h,
-        nw: run.w,
-        nh: run.boxH,
-        fillH,
-        fillW,
-      };
-      // Bail on identical values: the eased box resize re-fires the observer
-      // for ~13 frames per step, and each converged tick must not re-render.
-      setLayout((prev) =>
-        prev.scale === next.scale &&
-        prev.w === next.w &&
-        prev.h === next.h &&
-        prev.nw === next.nw &&
-        prev.nh === next.nh &&
-        prev.fillH === next.fillH &&
-        prev.fillW === next.fillW
-          ? prev
-          : next,
-      );
-    };
-
-    let remeasureRaf = 0;
-    const onRemeasure = () => {
-      cancelAnimationFrame(remeasureRaf);
-      remeasureRaf = requestAnimationFrame(sync);
-    };
-    syncRef.current = sync;
-    onRemeasure();
-    content.addEventListener('vizfit:remeasure', onRemeasure);
-
-    return () => {
-      disposed = true;
-      cancelAnimationFrame(retryRaf);
-      cancelAnimationFrame(remeasureRaf);
-      if (syncRef.current === sync) syncRef.current = null;
-      content.removeEventListener('vizfit:remeasure', onRemeasure);
-    };
+    return attachVizFitSync({
+      measureEl,
+      content,
+      footprintKey,
+      footprintRef,
+      footprintSize,
+      hug,
+      stretchStage,
+      maxUpscale,
+      fitPad,
+      lastMeasureW,
+      syncRef,
+      setMeasuredKey,
+      setLayout,
+    });
     // `children` is deliberately not a dep: every consumer signals content
     // changes via remeasureKey, and a ReactNode dep re-runs this (and its
     // forced layout reads) on every parent render — per frame during playback.
@@ -426,6 +481,7 @@ export function MiniTabs<T extends string>({
     >
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           role="tab"

@@ -59,6 +59,86 @@ function clearMorphStyles(root: HTMLElement, els?: Iterable<HTMLElement>): void 
   }
 }
 
+function scheduleSoftTransition(root: HTMLElement, transition: 'fade' | 'scale'): () => void {
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  let backup: ReturnType<typeof setTimeout> | undefined;
+  let raf = 0;
+  let cancelled = false;
+  let played = false;
+  root.style.transition = 'none';
+  if (transition === 'fade') {
+    root.style.opacity = '0.25';
+    root.style.transform = '';
+  } else {
+    root.style.opacity = '';
+    root.style.transform = 'scale(0.94)';
+  }
+  const play = () => {
+    if (cancelled || played) return;
+    played = true;
+    root.style.transition = `opacity ${VIZ_MORPH_MS}ms ${VIZ_EASE}, transform ${VIZ_MORPH_MS}ms ${VIZ_EASE}`;
+    root.style.opacity = '1';
+    root.style.transform = 'scale(1)';
+    settle = setTimeout(() => {
+      root.style.transition = '';
+    }, VIZ_MORPH_MS + 40);
+  };
+  raf = requestAnimationFrame(() => {
+    raf = requestAnimationFrame(play);
+  });
+  backup = setTimeout(play, 120);
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(raf);
+    if (backup) clearTimeout(backup);
+    if (settle) clearTimeout(settle);
+  };
+}
+
+function scheduleFlipMove(moves: { el: HTMLElement; dx: number; dy: number }[]): () => void {
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  let raf = 0;
+  let backup: ReturnType<typeof setTimeout> | undefined;
+  let cancelled = false;
+  let played = false;
+  const play = () => {
+    if (played) return;
+    played = true;
+    for (const m of moves) {
+      m.el.style.transition = VIZ_FLIP_EASE;
+      m.el.style.transform = '';
+    }
+    // Drop the inline transition once settled — it must not keep overriding
+    // the stylesheet tone transitions between frames.
+    settle = setTimeout(() => {
+      for (const m of moves) m.el.style.transition = '';
+    }, 300);
+  };
+  // Apply the inverted start transforms in a microtask: after every layout
+  // effect in this commit (VizFitBox measures a transform-free board — a
+  // translated mover would inflate its scrollWidth), yet still before paint.
+  scheduleMicrotask(() => {
+    if (cancelled) return;
+    for (const m of moves) {
+      m.el.style.transition = 'none';
+      m.el.style.transform = `translate(${m.dx}px, ${m.dy}px)`;
+    }
+    // Two frames let the inverted transform paint without a synchronous
+    // layout barrier; the timeout backs it up so movers
+    // never freeze at their start offsets while the tab is hidden.
+    raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(play);
+    });
+    backup = setTimeout(play, 120);
+  });
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(raf);
+    if (backup) clearTimeout(backup);
+    if (settle) clearTimeout(settle);
+  };
+}
+
 /**
  * FLIP layer for the frame player: when `frameKey` advances, descendants
  * carrying `data-flip` (a stable value identity, see board/flipKeys) slide
@@ -120,39 +200,7 @@ export function FlipFrame({
       const frameChanged = prevFrame.current !== frameKey;
       prevFrame.current = frameKey;
       if (!frameChanged) return;
-      let settle: ReturnType<typeof setTimeout> | undefined;
-      let backup: ReturnType<typeof setTimeout> | undefined;
-      let raf = 0;
-      let cancelled = false;
-      let played = false;
-      root.style.transition = 'none';
-      if (transition === 'fade') {
-        root.style.opacity = '0.25';
-        root.style.transform = '';
-      } else {
-        root.style.opacity = '';
-        root.style.transform = 'scale(0.94)';
-      }
-      const play = () => {
-        if (cancelled || played) return;
-        played = true;
-        root.style.transition = `opacity ${VIZ_MORPH_MS}ms ${VIZ_EASE}, transform ${VIZ_MORPH_MS}ms ${VIZ_EASE}`;
-        root.style.opacity = '1';
-        root.style.transform = 'scale(1)';
-        settle = setTimeout(() => {
-          root.style.transition = '';
-        }, VIZ_MORPH_MS + 40);
-      };
-      raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(play);
-      });
-      backup = setTimeout(play, 120);
-      return () => {
-        cancelled = true;
-        cancelAnimationFrame(raf);
-        if (backup) clearTimeout(backup);
-        if (settle) clearTimeout(settle);
-      };
+      return scheduleSoftTransition(root, transition);
     }
 
     prevFrame.current = frameKey;
@@ -195,48 +243,7 @@ export function FlipFrame({
     rects.current = next;
     clearMorphStyles(root, els);
     if (moves.length === 0) return;
-
-    let settle: ReturnType<typeof setTimeout> | undefined;
-    let raf = 0;
-    let backup: ReturnType<typeof setTimeout> | undefined;
-    let cancelled = false;
-    let played = false;
-    const play = () => {
-      if (played) return;
-      played = true;
-      for (const m of moves) {
-        m.el.style.transition = VIZ_FLIP_EASE;
-        m.el.style.transform = '';
-      }
-      // Drop the inline transition once settled — it must not keep overriding
-      // the stylesheet tone transitions between frames.
-      settle = setTimeout(() => {
-        for (const m of moves) m.el.style.transition = '';
-      }, 300);
-    };
-    // Apply the inverted start transforms in a microtask: after every layout
-    // effect in this commit (VizFitBox measures a transform-free board — a
-    // translated mover would inflate its scrollWidth), yet still before paint.
-    scheduleMicrotask(() => {
-      if (cancelled) return;
-      for (const m of moves) {
-        m.el.style.transition = 'none';
-        m.el.style.transform = `translate(${m.dx}px, ${m.dy}px)`;
-      }
-      // Two frames let the inverted transform paint without a synchronous
-      // layout barrier; the timeout backs it up so movers
-      // never freeze at their start offsets while the tab is hidden.
-      raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(play);
-      });
-      backup = setTimeout(play, 120);
-    });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-      if (backup) clearTimeout(backup);
-      if (settle) clearTimeout(settle);
-    };
+    return scheduleFlipMove(moves);
   }, [frameKey, resetKey, skipMorph, softTransition, transition]);
 
   return (

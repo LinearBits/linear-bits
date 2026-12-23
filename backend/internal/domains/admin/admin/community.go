@@ -15,6 +15,7 @@ package admin
 import (
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -35,9 +37,8 @@ const (
 	communityThreadSize   = 10
 	communityTopEntities  = 8
 	communityExportMax    = 5000
-	communityCommentTable = "public.orbit_comments"
-	communityOrbitTable   = "public.orbit_reactions"
-	communityContentTable = "public.content_reactions"
+	communityKindOrbit    = "orbit"
+	communityKindContent  = "content"
 
 	auditCommunityCommentDelete  = "community.comment_delete"
 	auditCommunityCommentRestore = "community.comment_restore"
@@ -83,10 +84,6 @@ func (h *Handler) communityReady(w http.ResponseWriter, r *http.Request, allowed
 	if !ok {
 		return nil, false
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return nil, false
-	}
 	return p, true
 }
 
@@ -102,7 +99,7 @@ func clipSearchTerm(s string, n int) string {
 }
 
 func writeCommunityUnavailable(w http.ResponseWriter) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false, "items": []any{}, "total": 0})
+	httputil.WriteJSON(w, http.StatusOK, communityUnavailableListResponse{Available: false, Items: []any{}, Total: 0})
 }
 
 // communityPageLimit is the highest page parseCommunityPage passes on.
@@ -177,22 +174,26 @@ func (h *Handler) handleCommunityComments(w http.ResponseWriter, r *http.Request
 	}
 	page, size := parseCommunityPage(r)
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		writeCommunityUnavailable(w)
 		return
 	}
-	items, total, err := h.queryCommunityComments(ctx, table, f, size, (page-1)*size, true)
+	items, total, err := h.queryCommunityComments(ctx, f, size, (page-1)*size, true)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community comments failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "items": items, "total": total, "page": page, "pageSize": size,
+	httputil.WriteJSON(w, http.StatusOK, communityCommentsListResponse{
+		Available: true, Items: items, Total: total, Page: page, PageSize: size,
 	})
 }
 
@@ -207,17 +208,20 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 	}
 	id := database.PgUUIDString(uid)
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
+	if !hasComments {
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	item, err := scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+	item, err := h.queryCommunityCommentByID(ctx, id)
 	if database.IsNoRows(err) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
@@ -226,12 +230,12 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community comment failed")
 		return
 	}
-	thread, err := h.queryCommunityThread(ctx, table, item.EntityType, item.EntityID)
+	thread, err := h.queryCommunityThread(ctx, item.EntityType, item.EntityID)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community thread failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "item": item, "thread": thread})
+	httputil.WriteJSON(w, http.StatusOK, communityCommentDetailResponse{Available: true, Item: item, Thread: thread})
 }
 
 type communityReasonBody struct {
@@ -288,108 +292,41 @@ func (h *Handler) mutateCommunityComment(w http.ResponseWriter, r *http.Request,
 		verb, failed = "restore", "comment restore failed"
 	}
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, failed)
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "community comments unavailable")
 		return
 	}
-	tx, err := h.db.Pool().Begin(ctx)
+	after, err := h.mutateCommunityCommentTx(ctx, actor, audit.RequestMetaFromRequest(r), id, reason, restore)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	before, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid for update of c`, id))
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	if restore && before.DeletedAt == nil {
-		httputil.WriteErr(w, http.StatusConflict, "comment is not deleted")
-		return
-	}
-	// Only account erasure clears the author; its comments stay down.
-	if restore && before.ProfileID == nil {
-		httputil.WriteErr(w, http.StatusConflict, "the author's account was erased")
-		return
-	}
-	if restore && before.DeletedBySelf {
-		var moderated bool
-		// Only when the removal in force is the moderation one: an older
-		// delete-then-restore must not let a moderator undo the author's own
-		// later removal.
-		if err := tx.QueryRow(ctx, `
-select coalesce((
-  select action = $2 and created_at >= $4
-  from kernel.audit_logs
-  where resource = 'orbit_comments' and record_id = $1 and action in ($2, $3)
-  order by seq_id desc
-  limit 1
-), false)`, id, auditCommunityCommentDelete, auditCommunityCommentRestore, before.DeletedAt).Scan(&moderated); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-			return
-		}
-		if !moderated {
+		switch {
+		case errors.Is(err, errCommunityCommentNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "not found")
+		case errors.Is(err, errCommunityCommentNotDeleted):
+			httputil.WriteErr(w, http.StatusConflict, "comment is not deleted")
+		case errors.Is(err, errCommunityCommentAuthorErased):
+			httputil.WriteErr(w, http.StatusConflict, "the author's account was erased")
+		case errors.Is(err, errCommunityCommentRemovedBySelf):
 			httputil.WriteErr(w, http.StatusConflict, "author removed this comment")
-			return
+		case errors.Is(err, errCommunityCommentAlreadyDeleted):
+			httputil.WriteErr(w, http.StatusConflict, "comment is already deleted")
+		case errors.Is(err, errCommunityAuditFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
+				"audit write failed; the comment was not changed", "action", verb)
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		}
-	}
-	if !restore && before.DeletedAt != nil {
-		httputil.WriteErr(w, http.StatusConflict, "comment is already deleted")
 		return
 	}
-	set := `deleted_at = now(), deleted_by_profile_id = $2::uuid`
-	if restore {
-		set = `deleted_at = null, deleted_by_profile_id = null`
-	}
-	args := []any{id}
-	if !restore {
-		args = append(args, actor.ID)
-	}
-	if _, err := tx.Exec(ctx, `update `+table+` set `+set+` where id = $1::uuid`, args...); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	after, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	if !restore {
-		after.DeletedBySelf = false
-	}
-	beforeJSON, _ := json.Marshal(before)
-	afterJSON, _ := json.Marshal(map[string]any{"comment": after, "reason": reason})
-	action, summary := auditCommunityCommentDelete,
-		"Removed a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
-	if restore {
-		action, summary = auditCommunityCommentRestore,
-			"Restored a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
-	}
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: action, Resource: "orbit_comments", RecordID: id,
-		Summary: clipSystemText(summary, systemMessageRunes), Before: beforeJSON, After: afterJSON,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
-			"audit write failed; the comment was not changed", "action", verb)
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "item": after})
+	httputil.WriteJSON(w, http.StatusOK, communityCommentMutationResponse{OK: true, Item: after})
 }
 
 // ---- overview --------------------------------------------------------------
@@ -399,35 +336,34 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	comments, err := h.firstExistingTable(ctx, communityCommentTable)
-	if err == nil && comments != "" {
-		var orbit string
-		orbit, err = h.firstExistingTable(ctx, communityOrbitTable)
-		if err == nil && orbit == "" {
-			comments = ""
+	if h.h2.Orbit == nil || h.h2.Learning == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
+	if err == nil && hasComments {
+		var hasOrbit bool
+		hasOrbit, err = h.h2.Orbit.HasReactionsTable(ctx)
+		if err == nil && !hasOrbit {
+			hasComments = false
 		}
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if comments == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
-		return
-	}
-	content, err := h.firstExistingTable(ctx, communityContentTable)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
+	if !hasComments {
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
 
-	c, re, top, err := h.queryCommunityOverview(ctx, content)
+	c, re, top, err := h.queryCommunityOverview(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community overview failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "comments": c, "reactions": re, "topEntities": top,
+	httputil.WriteJSON(w, http.StatusOK, communityOverviewResponse{
+		Available: true, Comments: c, Reactions: re, TopEntities: top,
 	})
 }
 
@@ -436,7 +372,7 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 // listCommunityReactionAggregates pages the per-entity aggregate of one
 // reaction table. sort is "total" or "recent"; the table and entity-type set
 // are compile-time constants.
-func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http.Request, table string, set map[string]bool) {
+func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http.Request, kind string, set map[string]bool) {
 	if _, ok := h.communityReady(w, r, communityCanView); !ok {
 		return
 	}
@@ -458,31 +394,26 @@ func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http
 	search := clipSearchTerm(q.Get("q"), 200)
 	page, size := parseCommunityPage(r)
 	ctx := r.Context()
-	existing, err := h.firstExistingTable(ctx, table)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
-		return
-	}
-	if existing == "" {
-		writeCommunityUnavailable(w)
-		return
-	}
-	items, total, err := h.queryCommunityReactions(ctx, existing, entityType, search, sort, page, size)
+	items, total, available, err := h.queryCommunityReactions(ctx, kind, entityType, search, sort, page, size)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community reactions failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "items": items, "total": total, "page": page, "pageSize": size,
+	if !available {
+		writeCommunityUnavailable(w)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, communityReactionsListResponse{
+		Available: true, Items: items, Total: total, Page: page, PageSize: size,
 	})
 }
 
 func (h *Handler) handleCommunityReactions(w http.ResponseWriter, r *http.Request) {
-	h.listCommunityReactionAggregates(w, r, communityOrbitTable, communityOrbitEntityTypes)
+	h.listCommunityReactionAggregates(w, r, communityKindOrbit, communityOrbitEntityTypes)
 }
 
 func (h *Handler) handleCommunityContentReactions(w http.ResponseWriter, r *http.Request) {
-	h.listCommunityReactionAggregates(w, r, communityContentTable, communityContentEntityTypes)
+	h.listCommunityReactionAggregates(w, r, communityKindContent, communityContentEntityTypes)
 }
 
 // ---- export ----------------------------------------------------------------
@@ -534,16 +465,20 @@ func (h *Handler) handleCommunityExport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
+	if !hasComments {
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	items, _, err := h.queryCommunityComments(ctx, table, f, communityExportMax, 0, false)
+	items, _, err := h.queryCommunityComments(ctx, f, communityExportMax, 0, false)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community export failed")
 		return

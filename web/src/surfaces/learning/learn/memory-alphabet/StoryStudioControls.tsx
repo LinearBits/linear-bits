@@ -1,4 +1,4 @@
-import { BookOpen, Shuffle, Sparkles } from 'lucide-react';
+import { BookOpenIcon, ShuffleIcon, SparklesIcon } from 'lucide-react';
 import type { MemoryAlphabetChoices } from '@/store/user-prefs/memoryAlphabetPrefs';
 import type { MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import { NUMBER_PEGS, pegOption } from './pegs';
@@ -47,6 +47,7 @@ export function StoryStudioControls({
       <div className="mas-stories__worlds" role="group" aria-label={words.world}>
         {STORY_WORLDS.map((world) => (
           <button
+            tabIndex={0}
             type="button"
             key={world.id}
             className="mas-stories__world"
@@ -67,6 +68,7 @@ export function StoryStudioControls({
           </button>
         ))}
         <button
+          tabIndex={0}
           type="button"
           className="mas-stories__world"
           data-world="personal"
@@ -74,7 +76,7 @@ export function StoryStudioControls({
           onClick={() => onSelectWorld('personal')}
         >
           <span className="mas-stories__personal-icon">
-            <BookOpen size={27} aria-hidden />
+            <BookOpenIcon size={27} aria-hidden />
           </span>
           <strong>{words.personal}</strong>
           <span>{words.personalHint}</span>
@@ -139,21 +141,23 @@ export function StoryStudioControls({
       </div>
       <div className="mas-stories__actions">
         <button
+          tabIndex={!digits ? -1 : 0}
           className="mas-stories__primary"
           type="button"
           disabled={!digits}
           onClick={() => onGenerate(false)}
         >
-          <Sparkles size={16} aria-hidden />
+          <SparklesIcon size={16} aria-hidden />
           {words.generate}
         </button>
         <button
+          tabIndex={!digits ? -1 : 0}
           type="button"
           disabled={!digits}
           title={words.remixHint}
           onClick={() => onGenerate(true)}
         >
-          <Shuffle size={16} aria-hidden />
+          <ShuffleIcon size={16} aria-hidden />
           {words.remix}
         </button>
       </div>
@@ -171,7 +175,7 @@ export function StoryStudioControls({
           />
           {words.keepExisting}
         </label>
-        <button type="button" onClick={onApplyCast}>
+        <button tabIndex={0} type="button" onClick={onApplyCast}>
           {words.applyCast}
         </button>
       </div>

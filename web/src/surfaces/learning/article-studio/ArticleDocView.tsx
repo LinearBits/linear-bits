@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import {
   ARTICLE_BLOCK,
   type CompiledArticleDoc,
@@ -121,7 +121,7 @@ function DocBlock({
       return (
         <details className="article-doc__toggle">
           <summary>
-            <ChevronRight size={16} aria-hidden="true" />
+            <ChevronRightIcon size={16} aria-hidden="true" />
             <Html html={block.content} />
           </summary>
           {body

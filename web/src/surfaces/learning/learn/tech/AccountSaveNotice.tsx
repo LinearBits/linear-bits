@@ -29,6 +29,7 @@ export function AccountSaveNotice({
     >
       <span>{message}</span>
       <button
+        tabIndex={retrying ? -1 : 0}
         type="button"
         className="font-semibold text-accent hover:underline disabled:opacity-50"
         disabled={retrying}

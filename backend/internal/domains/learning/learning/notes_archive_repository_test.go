@@ -40,16 +40,16 @@ values ('Note archive owner', false) returning id::text`).Scan(&owner); err != n
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, owner)
 	}()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	t0 := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	if _, err := repo.UpsertNotes(ctx, owner, []NoteDTO{{ItemID: "two-sum", Kind: "note", Body: "v1", UpdatedAt: t0}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := repo.SetNoteArchived(ctx, owner, "two-sum", "edge_cases", true); ok || err != nil {
+	if _, ok, err := repo.UpdateNoteArchived(ctx, owner, "two-sum", "edge_cases", true); ok || err != nil {
 		t.Fatalf("archiving a missing kind: ok=%v err=%v", ok, err)
 	}
-	at, ok, err := repo.SetNoteArchived(ctx, owner, "two-sum", "note", true)
+	at, ok, err := repo.UpdateNoteArchived(ctx, owner, "two-sum", "note", true)
 	if err != nil || !ok || at == nil {
 		t.Fatalf("archive: at=%v ok=%v err=%v", at, ok, err)
 	}
@@ -69,7 +69,7 @@ values ('Note archive owner', false) returning id::text`).Scan(&owner); err != n
 		t.Fatalf("updatedAt = %v, want %v", rows[0].UpdatedAt, t1)
 	}
 
-	if at, ok, err := repo.SetNoteArchived(ctx, owner, "two-sum", "note", false); err != nil || !ok || at != nil {
+	if at, ok, err := repo.UpdateNoteArchived(ctx, owner, "two-sum", "note", false); err != nil || !ok || at != nil {
 		t.Fatalf("restore: at=%v ok=%v err=%v", at, ok, err)
 	}
 	page, err := repo.ListNotesPage(ctx, owner, nil, 10)

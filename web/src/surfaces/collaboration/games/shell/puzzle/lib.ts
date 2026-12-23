@@ -9,6 +9,7 @@ import {
   createModuleStateStore,
   readAccountLocalItem,
 } from '@/lib/persistence/moduleState';
+import { getAudioContext } from '@/lib/utils/webAudio';
 import { readStorageJson, readStorageText } from '../../store/persistence/storage';
 import { formatClock } from '../ui/clock';
 
@@ -166,11 +167,10 @@ export function puzzleNameFromFile(file: File): string {
 
 /* ---------------------------------------------------------------- sounds -- */
 
-let audioCtx: AudioContext | null = null;
-
 function ctx(): AudioContext | null {
   try {
-    audioCtx ??= new AudioContext();
+    const audioCtx = getAudioContext();
+    if (!audioCtx) return null;
     if (audioCtx.state === 'suspended') void audioCtx.resume();
     return audioCtx;
   } catch {

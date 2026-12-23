@@ -30,7 +30,7 @@ vi.mock('@/store/persistence/srs', () => ({
 }));
 vi.mock('@linearbits/code-puzzle/ReassemblePane', () => ({
   ReassemblePane: ({ onComplete }: { onComplete: () => void }) => (
-    <button type="button" onClick={onComplete}>
+    <button tabIndex={0} type="button" onClick={onComplete}>
       Complete code puzzle
     </button>
   ),

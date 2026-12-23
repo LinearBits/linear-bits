@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { buildCatalog } from '@/content/catalog';
 import { getBrowseItemsForCategory, getCategoryById } from '@/content/browse';
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
@@ -194,21 +196,35 @@ describe('resolveSidebarProblemContext', () => {
 });
 
 describe('resolveSidebarProblemContext — practice sets', () => {
+  let runtime: AppRuntime;
+
+  beforeEach(() => {
+    runtime = createAppRuntime();
+  });
+
   afterEach(() => {
-    clearGalleryPagerSession();
-    resetPlanRunningForTests();
+    clearGalleryPagerSession(runtime);
+    resetPlanRunningForTests(runtime);
   });
 
   it('lists the practice set and heads back to its plan', () => {
-    recordGalleryPagerSession({
-      source: 'practice',
-      planId: 'plan-1',
-      itemIds: ['gr-3', 'shared', 'bt-1'],
-      filterDescription: 'Mixed review',
-    });
-    const context = resolveSidebarProblemContext('shared', twoShelfCatalog(), {
-      categoryId: 'graphs',
-    });
+    recordGalleryPagerSession(
+      {
+        source: 'practice',
+        planId: 'plan-1',
+        itemIds: ['gr-3', 'shared', 'bt-1'],
+        filterDescription: 'Mixed review',
+      },
+      runtime,
+    );
+    const context = resolveSidebarProblemContext(
+      'shared',
+      twoShelfCatalog(),
+      {
+        categoryId: 'graphs',
+      },
+      runtime,
+    );
     expect(context?.trail).toEqual(['Practice', 'Mixed review']);
     expect(context?.practicePlanId).toBe('plan-1');
     expect(context?.items.map((item) => item.id)).toEqual(['gr-3', 'shared', 'bt-1']);
@@ -217,36 +233,45 @@ describe('resolveSidebarProblemContext — practice sets', () => {
   });
 
   it('lists the whole set but steps past done problems under "Skip done"', () => {
-    publishPlanScope({
-      planId: 'plan-1',
-      title: 'Mixed review',
-      itemIds: ['gr-3', 'shared', 'bt-1', 'gr-1'],
-      completed: new Set(['bt-1']),
-      running: false,
-      runnerIndex: 0,
-    });
-    recordGalleryPagerSession({
-      source: 'practice',
-      planId: 'plan-1',
-      itemIds: ['gr-3', 'shared', 'bt-1', 'gr-1'],
-      filterDescription: 'Mixed review',
-      todoOnly: true,
-    });
-    const context = resolveSidebarProblemContext('shared', twoShelfCatalog());
+    publishPlanScope(
+      {
+        planId: 'plan-1',
+        title: 'Mixed review',
+        itemIds: ['gr-3', 'shared', 'bt-1', 'gr-1'],
+        completed: new Set(['bt-1']),
+        running: false,
+        runnerIndex: 0,
+      },
+      runtime,
+    );
+    recordGalleryPagerSession(
+      {
+        source: 'practice',
+        planId: 'plan-1',
+        itemIds: ['gr-3', 'shared', 'bt-1', 'gr-1'],
+        filterDescription: 'Mixed review',
+        todoOnly: true,
+      },
+      runtime,
+    );
+    const context = resolveSidebarProblemContext('shared', twoShelfCatalog(), undefined, runtime);
     expect(context?.items).toHaveLength(4);
     expect(context?.next?.id).toBe('gr-1');
   });
 
   it('follows a running plan’s steps', () => {
-    publishPlanScope({
-      planId: 'plan-2',
-      title: 'Run plan',
-      itemIds: ['bt-3', 'shared', 'gr-1'],
-      completed: new Set(),
-      running: true,
-      runnerIndex: 1,
-    });
-    const context = resolveSidebarProblemContext('shared', twoShelfCatalog());
+    publishPlanScope(
+      {
+        planId: 'plan-2',
+        title: 'Run plan',
+        itemIds: ['bt-3', 'shared', 'gr-1'],
+        completed: new Set(),
+        running: true,
+        runnerIndex: 1,
+      },
+      runtime,
+    );
+    const context = resolveSidebarProblemContext('shared', twoShelfCatalog(), undefined, runtime);
     expect(context?.trail).toEqual(['Practice', 'Run plan']);
     expect(context?.practicePlanId).toBe('plan-2');
     expect(context?.prev?.id).toBe('bt-3');
@@ -254,15 +279,23 @@ describe('resolveSidebarProblemContext — practice sets', () => {
   });
 
   it('falls back to the category once the item is outside the set', () => {
-    recordGalleryPagerSession({
-      source: 'practice',
-      planId: 'plan-1',
-      itemIds: ['gr-3', 'bt-1'],
-      filterDescription: 'Mixed review',
-    });
-    const context = resolveSidebarProblemContext('shared', twoShelfCatalog(), {
-      categoryId: 'graphs',
-    });
+    recordGalleryPagerSession(
+      {
+        source: 'practice',
+        planId: 'plan-1',
+        itemIds: ['gr-3', 'bt-1'],
+        filterDescription: 'Mixed review',
+      },
+      runtime,
+    );
+    const context = resolveSidebarProblemContext(
+      'shared',
+      twoShelfCatalog(),
+      {
+        categoryId: 'graphs',
+      },
+      runtime,
+    );
     expect(context?.categoryId).toBe('graphs');
     expect(context?.practicePlanId).toBeUndefined();
   });

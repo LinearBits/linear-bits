@@ -437,7 +437,7 @@ describe('BillingUsagePage product filters', () => {
     function Reload() {
       const { refresh } = useEntitlementsContext();
       return (
-        <button type="button" onClick={() => void refresh()}>
+        <button tabIndex={0} type="button" onClick={() => void refresh()}>
           Reload billing
         </button>
       );

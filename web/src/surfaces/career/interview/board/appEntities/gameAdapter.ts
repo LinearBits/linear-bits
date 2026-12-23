@@ -2,7 +2,7 @@
  * Dojo games: the arcade's concept drills. The registry (30 KB with its icons)
  * loads on first use. Open to everyone — the Dojo gates nothing per game.
  */
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { parseDojoHash } from '@/lib/navigation/dojoRoute';
 import { countLabel } from '@/lib/utils/plural';
@@ -14,7 +14,7 @@ const loadDojo = () => import('@/content/dojo/dojoRegistry');
 export const gameAdapter: AppEntityAdapter = {
   type: 'game',
   label: 'Dojo game',
-  icon: Gamepad2,
+  icon: Gamepad2Icon,
   color: 'amber',
   load: async (id) => {
     const game = (await loadDojo()).getDojoGame(id);

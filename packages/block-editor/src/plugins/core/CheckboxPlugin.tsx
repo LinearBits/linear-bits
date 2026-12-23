@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { CheckSquare, Check } from 'lucide-react';
+import { CheckSquareIcon, CheckIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 import { EditableContent } from '../../EditableContent';
@@ -17,6 +17,7 @@ const CheckboxRenderer = ({
   return (
     <div className="flex items-start gap-2 group/check py-0.5" contentEditable={false}>
       <button
+        tabIndex={0}
         type="button"
         role="checkbox"
         aria-checked={isChecked}
@@ -32,7 +33,7 @@ const CheckboxRenderer = ({
           onUpdate({ checked, props: { ...block.props, checked } });
         }}
       >
-        {isChecked && <Check className="w-2.5 h-2.5 font-bold" />}
+        {isChecked && <CheckIcon className="w-2.5 h-2.5 font-bold" />}
       </button>
       <EditableContent
         id={`editor-block-${block.id}`}
@@ -55,7 +56,7 @@ export const CheckboxPlugin: BlockPlugin = {
   type: BLOCK_TYPES.CHECK_LIST,
   label: 'To-do list',
   desc: 'Track tasks with a to-do list.',
-  icon: CheckSquare,
+  icon: CheckSquareIcon,
   category: 'Lists',
   Renderer: CheckboxRenderer,
 };

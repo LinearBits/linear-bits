@@ -67,7 +67,9 @@ describe('Callout', () => {
   it('keeps status icon decoration out of the announced title and leaves actions available', () => {
     const { getByRole } = render(
       <Callout tone="warn" title="Refresh needed" role="status">
-        <button type="button">Refresh</button>
+        <button tabIndex={0} type="button">
+          Refresh
+        </button>
       </Callout>,
     );
     const status = getByRole('status');

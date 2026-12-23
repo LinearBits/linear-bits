@@ -88,6 +88,7 @@ export function SourceMapUpload() {
         </FormCardContent>
         <FormCardFooter dirty={files.length > 0}>
           <button
+            tabIndex={0}
             className={btnCls}
             type="button"
             disabled={

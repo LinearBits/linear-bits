@@ -92,9 +92,9 @@ func (l problemUnlockLoader) LoadPublishedRecallDojoProblem(
 func tokensMux(auth memoryRoomBookAuth, engine *entitlement.Engine) http.Handler {
 	h := NewHandler(nil, auth)
 	if engine != nil {
-		h.SetEntitlementEngine(engine)
+		h.applyEntitlementEngine(engine)
 	}
-	h.SetRecallDojoProblemLoader(tokenProblems)
+	h.recallDojoProblems = tokenProblems
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -422,11 +422,11 @@ func TestTokenSpendRefusesProCourseProblemBeforeDebit(t *testing.T) {
 	)
 	spend := func(auth memoryRoomBookAuth, target string) *httptest.ResponseRecorder {
 		h := NewHandler(nil, auth)
-		h.SetEntitlementEngine(engine)
-		h.SetProblemGate(planWalledGate{walled: map[string]bool{"pro-course-problem": true}})
-		h.SetRecallDojoProblemLoader(problemUnlockLoader{
+		h.applyEntitlementEngine(engine)
+		h.problemGate = planWalledGate{walled: map[string]bool{"pro-course-problem": true}}
+		h.recallDojoProblems = problemUnlockLoader{
 			locked: map[string]bool{"pro-course-problem": true, "free-problem": true},
-		})
+		}
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()

@@ -42,11 +42,11 @@ export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-let counter = 0;
 /** Client-side id — reducers accept ids from dispatchers so host and guest actions look alike. */
 export function newId(): string {
-  counter += 1;
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}${counter.toString(36)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return uuid.replace(/-/g, '');
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function clampInt(value: number, min: number, max: number): number {

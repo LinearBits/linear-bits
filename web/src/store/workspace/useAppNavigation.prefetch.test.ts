@@ -39,7 +39,7 @@ vi.mock('@/store/learn/prefetchStudioBodies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/store/learn/prefetchStudioBodies')>();
   return {
     ...actual,
-    prefetchStudioItemById: (...args: unknown[]) => prefetchStudioItemById(...args),
+    prefetchStudioItemById: (itemId: string) => prefetchStudioItemById(itemId),
   };
 });
 

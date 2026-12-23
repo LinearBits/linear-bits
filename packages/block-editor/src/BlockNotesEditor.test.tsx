@@ -30,7 +30,9 @@ describe('BlockNotesEditor', () => {
     render(
       <>
         <BlockNotesEditor value={value} onChange={onChange} flushOnBlur />
-        <button type="button">Save version</button>
+        <button tabIndex={0} type="button">
+          Save version
+        </button>
       </>,
     );
     const paragraph = document.getElementById('editor-block-p1') as HTMLElement;

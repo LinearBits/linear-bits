@@ -133,6 +133,7 @@ export function MethodPicker({
         const busy = pending === (method.approachId ?? '');
         return (
           <button
+            tabIndex={0}
             key={method.approachId ?? 'reference'}
             type="button"
             className="sx-method"

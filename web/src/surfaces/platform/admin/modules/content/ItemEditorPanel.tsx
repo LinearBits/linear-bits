@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Copy, Rocket, Undo2 } from 'lucide-react';
+import { CopyIcon, RocketIcon, Undo2Icon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { consoleChrome } from '@admin/shell/console';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
@@ -161,6 +161,7 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
               is about — not up here, duplicated in a second style. */}
           {canEditContent ? (
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving}
@@ -168,12 +169,12 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
             >
               {selection.item.published !== false ? (
                 <>
-                  <Undo2 className="h-3.5 w-3.5" />
+                  <Undo2Icon className="h-3.5 w-3.5" />
                   Unpublish
                 </>
               ) : (
                 <>
-                  <Rocket className="h-3.5 w-3.5" />
+                  <RocketIcon className="h-3.5 w-3.5" />
                   Publish
                 </>
               )}
@@ -181,13 +182,14 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
           ) : null}
           {canCreateContent && bodyEditable ? (
             <button
+              tabIndex={saving || itemDirty || itemBodyBlocked ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={saving || itemDirty || itemBodyBlocked}
               title={itemDirty ? 'Save item changes before duplicating' : 'Copy as a new draft'}
               onClick={() => void duplicateItem()}
             >
-              <Copy className="h-3.5 w-3.5" />
+              <CopyIcon className="h-3.5 w-3.5" />
               Duplicate
             </button>
           ) : null}
@@ -431,6 +433,7 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
                         ] as const)
                     ).map(([mode, label, title]) => (
                       <button
+                        tabIndex={0}
                         key={mode}
                         type="button"
                         title={title}

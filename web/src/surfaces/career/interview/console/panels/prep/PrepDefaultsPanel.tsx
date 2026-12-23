@@ -1,6 +1,7 @@
 /** Prep · Room access — recording + candidate access, safe by default (inside Launch). */
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { patchPrepSetting, updatePrepDraft, usePrepDraft } from '@/store/interview/prepDraftStore';
 import { StudioToggle } from '@/shell/studioPrimitives';
 import { PrepPanelShell } from './prepUi';
@@ -14,6 +15,7 @@ export function prepDefaultsSafe(draft: ReturnType<typeof usePrepDraft>): boolea
  * (Edit or Comment) is the Share panel's, and Lock freezes the board live.
  */
 export function RoomAccessFields() {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const safeDefaults = prepDefaultsSafe(draft);
   return (
@@ -22,21 +24,21 @@ export function RoomAccessFields() {
         label="Record the decision timeline"
         hint="Questions, markers, and session beats"
         checked={draft.autoRecord}
-        onChange={(value) => updatePrepDraft('autoRecord', value)}
+        onChange={(value) => updatePrepDraft('autoRecord', value, runtime)}
       />
       <StudioToggle
         label="Candidate can edit code"
         hint="Shared editor stays collaborative"
         checked={draft.settings.guestCanEditCode === true}
-        onChange={(value) => patchPrepSetting('guestCanEditCode', value)}
+        onChange={(value) => patchPrepSetting('guestCanEditCode', value, runtime)}
       />
       <StudioToggle
         label="Keep hints & solutions private"
         hint="The candidate only sees what you share"
         checked={safeDefaults}
         onChange={(value) => {
-          patchPrepSetting('hideHints', value);
-          patchPrepSetting('hideSolutions', value);
+          patchPrepSetting('hideHints', value, runtime);
+          patchPrepSetting('hideSolutions', value, runtime);
         }}
       />
     </div>

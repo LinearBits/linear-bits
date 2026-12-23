@@ -17,7 +17,7 @@ describe('memoWithLatestHandlers', () => {
     }) {
       renders();
       return (
-        <button type="button" onClick={onPress}>
+        <button tabIndex={0} type="button" onClick={onPress}>
           {label}
         </button>
       );

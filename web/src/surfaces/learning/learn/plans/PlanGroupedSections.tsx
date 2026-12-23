@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, Circle, Play } from 'lucide-react';
+import { CheckCircle2Icon, ChevronDownIcon, CircleIcon, PlayIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DifficultyChip } from '@linearbits/design/components';
 import type { CatalogAccessVerdict } from '@/content/catalogLock';
@@ -9,6 +9,7 @@ import {
   ContentLockChip,
   type LockHold,
 } from '@/surfaces/commerce/billing/cards/ContentLockChip';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import type { PlanProblemRow } from './planProblemFilters';
 import { refreshPracticePagerScope } from './practicePagerScope';
@@ -52,6 +53,7 @@ export function PlanGroupedSections({
   onRecordScope: () => void;
   renderPracticeRail: (row: GroupedTableRow) => ReactNode;
 }) {
+  const runtime = useAppRuntime();
   return (
     <div data-testid="plan-grouped-sections" className="space-y-2.5">
       {sections.map((section) => {
@@ -67,12 +69,13 @@ export function PlanGroupedSections({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 bg-panel2/60 px-3 py-2">
               <button
+                tabIndex={0}
                 type="button"
                 aria-expanded={!collapsed}
                 onClick={() => onToggleGroup(section.key)}
                 className="flex min-w-0 flex-1 items-center gap-2 text-left"
               >
-                <ChevronDown
+                <ChevronDownIcon
                   className={cn(
                     'h-3.5 w-3.5 shrink-0 text-ink3 transition-transform',
                     collapsed && '-rotate-90',
@@ -102,6 +105,7 @@ export function PlanGroupedSections({
                 </div>
                 {sectionFirstOpen ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       if (activePlanId && activePlanTitle) {
@@ -115,7 +119,7 @@ export function PlanGroupedSections({
                     }}
                     className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-0.5 text-[11px] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
                   >
-                    <Play className="h-2.5 w-2.5" aria-hidden="true" />
+                    <PlayIcon className="h-2.5 w-2.5" aria-hidden="true" />
                     Start
                   </button>
                 ) : null}
@@ -139,6 +143,7 @@ export function PlanGroupedSections({
                       className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-panel2/40"
                     >
                       <button
+                        tabIndex={lock.locked ? -1 : 0}
                         type="button"
                         onClick={() => onToggleComplete(id)}
                         disabled={lock.locked}
@@ -149,16 +154,17 @@ export function PlanGroupedSections({
                         className="shrink-0 text-ink3 transition hover:text-good disabled:opacity-40"
                       >
                         {isDone ? (
-                          <CheckCircle2 className="h-4 w-4 text-good" />
+                          <CheckCircle2Icon className="h-4 w-4 text-good" />
                         ) : (
-                          <Circle className="h-4 w-4" />
+                          <CircleIcon className="h-4 w-4" />
                         )}
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => {
                           if (lock.locked || !item) {
-                            requestPlanProblemAccess(id, verdict.reason ?? 'plan');
+                            requestPlanProblemAccess(id, verdict.reason ?? 'plan', runtime);
                             return;
                           }
                           onRecordScope();

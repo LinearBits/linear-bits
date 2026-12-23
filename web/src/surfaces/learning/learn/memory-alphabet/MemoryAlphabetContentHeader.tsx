@@ -1,5 +1,13 @@
 import type { KeyboardEvent } from 'react';
-import { BookA, Check, Lightbulb, ListChecks, Loader2, Sparkles, Type } from 'lucide-react';
+import {
+  BookAIcon,
+  CheckIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  Loader2Icon,
+  SparklesIcon,
+  TypeIcon,
+} from 'lucide-react';
 import type { MemoryAlphabetMode } from '@/lib/navigation/memoryAlphabetRoute';
 import type {
   MemoryAlphabetChoiceApi,
@@ -57,11 +65,11 @@ export function MemoryAlphabetContentHeader({
   embedded = false,
 }: MemoryAlphabetContentHeaderProps) {
   const modes = [
-    { id: 'build', label: t.build, icon: BookA },
-    { id: 'stories', label: t.stories, icon: Sparkles },
-    { id: 'spell', label: t.spell, icon: Type },
-    { id: 'drill', label: t.drill, icon: Lightbulb },
-    { id: 'rules', label: t.rules, icon: ListChecks },
+    { id: 'build', label: t.build, icon: BookAIcon },
+    { id: 'stories', label: t.stories, icon: SparklesIcon },
+    { id: 'spell', label: t.spell, icon: TypeIcon },
+    { id: 'drill', label: t.drill, icon: LightbulbIcon },
+    { id: 'rules', label: t.rules, icon: ListChecksIcon },
   ] as const;
   const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = rovingIndex(event.key, index, modes.length, language === 'ar', true);
@@ -107,7 +115,7 @@ export function MemoryAlphabetContentHeader({
         <span className="mas-save-state" aria-live="polite">
           {saveState === null ? (
             <>
-              <Check aria-hidden />
+              <CheckIcon aria-hidden />
               {t.saved}
             </>
           ) : (
@@ -129,12 +137,17 @@ export function MemoryAlphabetContentHeader({
             <option value="ar">العربية</option>
           </select>
         </label>
-        <button className="mas-button mas-button--primary" onClick={onSave} disabled={saveDisabled}>
+        <button
+          tabIndex={saveDisabled ? -1 : 0}
+          className="mas-button mas-button--primary"
+          onClick={onSave}
+          disabled={saveDisabled}
+        >
           {busy ? (
-            <Loader2 className="mas-spin" aria-hidden />
+            <Loader2Icon className="mas-spin" aria-hidden />
           ) : (
             <ProLockGlyph locked={saveLocked}>
-              <Check aria-hidden />
+              <CheckIcon aria-hidden />
             </ProLockGlyph>
           )}
           <span>{requiresPro ? t.proSave : saveButtonLabel(t, saveStatus, isSignedIn)}</span>
@@ -154,7 +167,7 @@ export function MemoryAlphabetContentHeader({
     <header className="mas-bar" lang={language} dir={dir}>
       <div className="mas-brand">
         <span>
-          <BookA aria-hidden />
+          <BookAIcon aria-hidden />
         </span>
         <h1>{t.title}</h1>
       </div>

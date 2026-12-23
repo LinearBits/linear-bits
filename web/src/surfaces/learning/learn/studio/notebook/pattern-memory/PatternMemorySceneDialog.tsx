@@ -150,6 +150,7 @@ function PatternMemorySceneDialog({ open, onClose, scene }: PatternMemorySceneDi
                 aria-label="Choose scene artwork"
               >
                 <button
+                  tabIndex={!realisticImageSrc || realisticImageFailed ? -1 : 0}
                   type="button"
                   aria-label="Show realistic memory image"
                   aria-pressed={artworkSlide === 0}
@@ -160,6 +161,7 @@ function PatternMemorySceneDialog({ open, onClose, scene }: PatternMemorySceneDi
                   <strong>Realistic</strong>
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Show original SVG scene"
                   aria-pressed={artworkSlide === 1}
@@ -231,6 +233,7 @@ export function PatternMemorySceneButton({ lessonId, className }: PatternMemoryS
         aria-haspopup="dialog"
         aria-expanded={open}
         title={label}
+        tabIndex={0}
         {...preview.triggerProps}
         onClick={() => {
           preview.dismiss();

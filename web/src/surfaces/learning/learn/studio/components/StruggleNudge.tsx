@@ -1,4 +1,4 @@
-import { Lightbulb, LifeBuoy } from 'lucide-react';
+import { LightbulbIcon, LifeBuoyIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText } from '@linearbits/design/ui/typography';
 import type { StruggleSignal } from '@/domain/learn/struggleSignals';
@@ -19,7 +19,7 @@ export function StruggleNudge({
   if (!struggle.struggling || struggle.intervention === 'none') return null;
 
   const prerequisite = struggle.intervention === 'suggest_prerequisite';
-  const Icon = prerequisite ? LifeBuoy : Lightbulb;
+  const Icon = prerequisite ? LifeBuoyIcon : LightbulbIcon;
 
   return (
     <div
@@ -35,6 +35,7 @@ export function StruggleNudge({
       <p className={cn('min-w-0 flex-1', nodeText['2xs'])}>{struggle.reason}</p>
       {!prerequisite && onOfferHint ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onOfferHint}
           className={cn(

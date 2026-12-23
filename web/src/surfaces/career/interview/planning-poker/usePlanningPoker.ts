@@ -4,162 +4,45 @@
  * The host owns `PokerState` and publishes it as the room's shared state
  * (nested under `RoomState.poker`; `RoomState.tool = 'planning-poker'` marks the
  * room as a tools room). Voting is host-authoritative and uses the commit-reveal
- * scheme in `pokerProtocol.ts`: during voting only *who* locked a vote is
- * published (`votedIds`) — values never touch the wire. On reveal the host
- * broadcasts `collect`, gathers each voter's `face`, folds them into
- * `PokerState.votes`, and flips to `revealed`. A host reload rebuilds its lost
- * lock set via `resync` so `votedIds` never claims voters it can't reveal.
+ * scheme in `pokerProtocol.ts`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameRoom } from '@/surfaces/collaboration/realtime';
-import { boardLocalOwner, ownedStorageKey, useBoardLocalOwner } from '../board/boardLocalOwner';
 import { peerColor } from './peerColor';
-import { readPlayerName, subscribePlayerName } from './playerName';
-import { pokerStrings } from './strings';
 import { playCue } from './chrome';
-import { deckCards, deckIsNumeric, type PokerDeckId } from './decks';
+import { deckCards, deckIsNumeric } from './decks';
 import {
   activeStory as selectActiveStory,
-  acceptEstimateAndAdvance,
-  acceptRevealedEstimate,
-  addStories,
-  addStory,
   computeStats,
-  duplicateStory,
   initialPokerState,
   isPokerState,
   localizePokerClock,
-  MAX_STORIES,
-  removeStory,
-  renameStory,
-  reorderStory,
   resetRound,
   reveal,
-  revoteOutliers,
   sessionProgress,
-  setActiveStory,
-  setAutoReveal,
-  setDeck,
-  setEstimate,
   setRevealAt,
-  setRevealFlair,
-  setStoryNotes,
-  setStoryPriority,
-  setTimer,
   setVotedIds,
   stampServerClock,
   type PokerState,
-  type PokerStats,
-  type PokerStory,
-  type PokerStoryPriority,
   type VoteConfidence,
   type VoteMetadata,
 } from './logic';
 import { usePokerFrames, type PokerFrameSender } from './pokerProtocol';
+import {
+  COLLECT_TIMEOUT_MS,
+  LOCAL_SELF_ID,
+  REVEAL_COUNTDOWN_MS,
+  REVEAL_RESYNC_GRACE_MS,
+  TO_HOST,
+  type PlanningPokerVM,
+  type PokerParticipant,
+  type PokerRoomState,
+} from './pokerTypes';
+import { handleIncomingPokerFrame } from './pokerFrameHandler';
+import { usePokerHostActions } from './usePokerHostActions';
+import { usePokerSoloResetEffects, usePokerSoloState } from './usePokerSoloState';
 
-type PokerRoomState = { tool?: string; poker?: unknown };
-
-const COLLECT_TIMEOUT_MS = 1200;
-/** Voter → host frames never fan out to the room: a value must not reach a peer early. */
-const TO_HOST = { to: 'host' } as const;
-/** Length of the synchronized 3·2·1 reveal flourish. */
-export const REVEAL_COUNTDOWN_MS = 2600;
-/**
- * Floor for the reveal-recovery timer. A host that reloads in the last moments
- * of a countdown has an empty `committed` set until the `resync` round-trip
- * completes; firing the collect immediately would reveal an empty round and drop
- * the guests' in-flight votes. Waiting at least this long lets resync heal first.
- */
-const REVEAL_RESYNC_GRACE_MS = 500;
-
-export interface PokerParticipant {
-  id: string;
-  name: string;
-  color: string;
-  isSelf: boolean;
-  isHost: boolean;
-  voted: boolean;
-  /** Revealed face — null while voting or if they didn't vote. */
-  vote: string | null;
-  /** Revealed confidence level. */
-  confidence?: VoteConfidence | undefined;
-  /** Revealed reasoning note. */
-  note?: string | undefined;
-}
-
-export interface PlanningPokerVM {
-  ready: boolean;
-  isHost: boolean;
-  isSpectator: boolean;
-  /** No live room — the whole session runs locally until one starts. */
-  solo: boolean;
-  selfId: string | null;
-
-  deckId: PokerDeckId;
-  cards: string[];
-  customCards: string[] | undefined;
-  numericDeck: boolean;
-
-  stories: PokerStory[];
-  activeStory: PokerStory | null;
-  progress: { done: number; total: number };
-
-  phase: 'voting' | 'revealed';
-  round: number;
-  myVote: string | null;
-  myConfidence: VoteConfidence;
-  setMyConfidence: (confidence: VoteConfidence) => void;
-  myNote: string;
-  setMyNote: (note: string) => void;
-  nudgeToast: string | null;
-  votedCount: number;
-  seatedCount: number;
-
-  participants: PokerParticipant[];
-  spectators: PokerParticipant[];
-
-  stats: PokerStats | null;
-
-  timerEndsAt: number | null;
-  /** Length the running countdown started with; null for a timer from an older host. */
-  timerDurationMs: number | null;
-  autoReveal: boolean;
-  /** Wall-clock ms the synchronized reveal lands; null when not counting down. */
-  revealAt: number | null;
-  /** Room is mid-flourish — hands are locked, reveal is imminent. */
-  countingDown: boolean;
-  /** Host preference: play the 3·2·1 flourish before revealing. */
-  revealFlair: boolean;
-
-  // ── Actions (guarded — no-ops when not permitted) ──
-  castVote: (face: string, confidence?: VoteConfidence, note?: string) => void;
-  clearVote: () => void;
-  reveal: () => void;
-  reset: () => void;
-  nudgeRemaining: () => void;
-  revoteOutliers: (outlierIds: string[]) => void;
-  addStory: (title: string, priority?: PokerStoryPriority) => void;
-  addStories: (titles: string[]) => void;
-  removeStory: (id: string) => void;
-  renameStory: (id: string, title: string) => void;
-  setStoryNotes: (id: string, notes: string) => void;
-  setStoryPriority: (id: string, priority?: PokerStoryPriority) => void;
-  reorderStory: (id: string, direction: 'up' | 'down') => void;
-  duplicateStory: (id: string) => void;
-  selectStory: (id: string) => void;
-  setEstimate: (id: string, estimate: string | null) => void;
-  acceptEstimate: (value: string) => void;
-  acceptAndNext: (value: string, nextStoryId: string) => void;
-  setDeck: (deckId: PokerDeckId, customCards?: string[]) => void;
-  startTimer: (seconds: number) => void;
-  cancelTimer: () => void;
-  setAutoReveal: (on: boolean) => void;
-  setRevealFlair: (on: boolean) => void;
-}
-
-import { SOLO_STORAGE_KEY, readStoredSoloState } from './pokerSoloStorage';
-
-const LOCAL_SELF_ID = 'poker-local-self';
+export { REVEAL_COUNTDOWN_MS, type PlanningPokerVM, type PokerParticipant } from './pokerTypes';
 
 export function usePlanningPoker(): PlanningPokerVM {
   const {
@@ -177,60 +60,28 @@ export function usePlanningPoker(): PlanningPokerVM {
   } = useGameRoom();
   const locale = 'en';
 
-  // Solo mode: no seat in a live room (yet) — the session runs entirely locally
-  // so the tool opens instantly, and seeds the room the moment one starts.
   const solo = self === null;
   const isHost = solo || role === 'host';
   const isSpectator = solo ? false : roomIsSpectator;
   const selfId = solo ? LOCAL_SELF_ID : self.id;
 
-  // The solo session is saved in this browser per account (`boardLocalOwner`):
-  // another account, or a guest after one, gets its own, never the last one's.
-  useBoardLocalOwner();
-  const owner = boardLocalOwner();
-  const [localPoker, setLocalPokerState] = useState<PokerState>(readStoredSoloState);
-  /** Whose solo session `localPoker` is. */
-  const soloOwnerRef = useRef(owner);
-  const setLocalPoker = useCallback((next: PokerState) => {
-    setLocalPokerState(next);
-    // A write that lands after the account changed is the last owner's: never
-    // saved under the next one's key.
-    if (soloOwnerRef.current !== boardLocalOwner()) return;
-    try {
-      localStorage.setItem(ownedStorageKey(SOLO_STORAGE_KEY), JSON.stringify(next));
-    } catch {
-      // persistence is best-effort
-    }
-  }, []);
-  const [localName, setLocalName] = useState(() => readPlayerName());
-  useEffect(() => subscribePlayerName(() => setLocalName(readPlayerName())), []);
-  const players = useMemo(
-    () =>
-      solo
-        ? [{ id: LOCAL_SELF_ID, name: localName || pokerStrings.you, role: 'host' }]
-        : roomPlayers,
-    [solo, localName, roomPlayers],
-  );
+  const {
+    owner,
+    soloOwnerRef,
+    localPoker,
+    setLocalPokerState,
+    setLocalPoker,
+    localName,
+    setLocalName,
+    players,
+  } = usePokerSoloState({ solo, roomPlayers });
 
   const ss = sharedState as PokerRoomState | null;
   const roomPoker = !solo && isPokerState(ss?.poker) ? ss!.poker : null;
 
-  // Until the host commits something itself, the room's published state is the
-  // authority — mirror it. Without this, a host that rejoins a session in
-  // progress (reload, promotion) would clobber the live room with its stale
-  // local snapshot on its first action.
   const hostOwns = useRef(false);
-  // A host demoted in place (a relay blip let the hub promote someone else)
-  // mirrors that host's room from here: promoted again later, it must read
-  // the room's instants on its own clock until it commits, like any new host.
   if (!isHost) hostOwns.current = false;
 
-  // Only a host that wrote the room's state reads its instants as they are. A
-  // guest reads the host's timer and reveal instants on its own clock: the
-  // host's wall clock is not this device's, so they come back through the
-  // server-time copies the host publishes beside them. So does a guest just
-  // promoted to host: until its first commit the instants are still the last
-  // host's, and its auto-reveal fired early or late by the clock difference.
   const ownsRoomClock = role === 'host' && hostOwns.current;
   const localizedRoomPoker = useMemo(
     () =>
@@ -239,20 +90,13 @@ export function usePlanningPoker(): PlanningPokerVM {
   );
   const shared: PokerState = solo ? localPoker : (localizedRoomPoker ?? initialPokerState());
 
-  // Host owns `stateRef`; guests mirror shared state into it each render. A
-  // host that mounts into a room with no poker state yet (e.g. remounted
-  // mid-handshake) recovers the persisted solo session rather than seeding
-  // the room from an empty snapshot.
   const stateRef = useRef<PokerState>(solo || isPokerState(ss?.poker) ? shared : localPoker);
 
-  // Host-private state: who has locked a vote this round, and — only during the
-  // brief reveal "collect" — the gathered values. Never published verbatim.
   const committed = useRef(new Set<string>());
   const collected = useRef(new Map<string, string>());
   const collectedMetadata = useRef(new Map<string, VoteMetadata>());
   const collecting = useRef(false);
   const collectTimer = useRef<number | null>(null);
-  // Fires the actual reveal once the 3·2·1 flourish lands.
   const revealTimer = useRef<number | null>(null);
   const clearRevealTimer = useCallback(() => {
     if (revealTimer.current != null) {
@@ -261,60 +105,26 @@ export function usePlanningPoker(): PlanningPokerVM {
     }
   }, []);
 
-  // Dropping out of a live room adopts its last snapshot as the solo session
-  // (fresh voting round, backlog kept): leaving a session never loses work,
-  // and the next session seeds from exactly what's on screen. The collect
-  // machinery is torn down here too — commit()'s round-change cleanup is
-  // bypassed on this path, and a stray collect timer firing later would
-  // reveal the fresh solo round as empty.
-  // Another account (or a guest after one) took over this browser: reload solo state in an effect.
-  useEffect(() => {
-    if (soloOwnerRef.current === owner) return;
-    soloOwnerRef.current = owner;
-    const fresh = readStoredSoloState();
-    setLocalPokerState(fresh);
-    if (solo) {
-      stateRef.current = fresh;
-      hostOwns.current = false;
-      committed.current.clear();
-      collected.current.clear();
-      collectedMetadata.current.clear();
-      collecting.current = false;
-      if (collectTimer.current != null) {
-        window.clearTimeout(collectTimer.current);
-        collectTimer.current = null;
-      }
-      clearRevealTimer();
-    }
-  }, [owner, solo, clearRevealTimer]);
-
-  const wasSolo = useRef(solo);
-  useEffect(() => {
-    if (solo && !wasSolo.current) {
-      const adopted = resetRound(stateRef.current);
-      stateRef.current = adopted;
-      setLocalPoker(adopted);
-      setLocalName(readPlayerName());
-      hostOwns.current = false;
-      committed.current.clear();
-      collected.current.clear();
-      collectedMetadata.current.clear();
-      collecting.current = false;
-      if (collectTimer.current != null) {
-        window.clearTimeout(collectTimer.current);
-        collectTimer.current = null;
-      }
-      clearRevealTimer();
-    }
-    wasSolo.current = solo;
-  }, [solo, setLocalPoker, clearRevealTimer]);
+  usePokerSoloResetEffects({
+    owner,
+    solo,
+    soloOwnerRef,
+    stateRef,
+    hostOwns,
+    committed,
+    collected,
+    collectedMetadata,
+    collecting,
+    collectTimer,
+    setLocalPokerState,
+    setLocalPoker,
+    setLocalName,
+    clearRevealTimer,
+  });
 
   if (!isHost) stateRef.current = shared;
   else if (!solo && !hostOwns.current && localizedRoomPoker) stateRef.current = localizedRoomPoker;
 
-  // Latest shared envelope, kept fresh outside the render cycle (as the toolkit
-  // store does): a poker commit that lands before React re-renders must not
-  // publish a stale base over the toolkit tree another frame just changed.
   const latestShared = useRef<unknown>(sharedState);
   latestShared.current = sharedState;
   useEffect(
@@ -350,11 +160,6 @@ export function usePlanningPoker(): PlanningPokerVM {
   const [nudgeToast, setNudgeToast] = useState<string | null>(null);
   const nudgeToastTimerRef = useRef<number | null>(null);
 
-  // A local selection only makes sense for the current round — or session: a
-  // stale solo pick must not leak into a live room (or vice versa) when the
-  // round numbers happen to collide. The one card that carries over is a vote
-  // a "revote outliers" round kept in play: it is still this voter's pick, and
-  // dropping it here meant the voter never answered the next collect.
   useEffect(() => {
     const kept = selfId ? (stateRef.current.votes[selfId] ?? null) : null;
     const keptNote = kept && selfId ? (stateRef.current.voteMetadata?.[selfId]?.note ?? '') : '';
@@ -363,7 +168,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     setMyNote(keptNote);
     myNoteRef.current = keptNote;
   }, [shared.round, solo, selfId, owner]);
-  // When the host reveals, reconcile the self highlight with the authoritative face.
   useEffect(() => {
     if (shared.phase === 'revealed' && selfId) {
       setMyVote(shared.votes[selfId] ?? null);
@@ -388,7 +192,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     [publishState, locale, setLocalPoker],
   );
 
-  /** Host-only state commit. Advances the ref synchronously for burst safety. */
   const commit = useCallback(
     (proposed: PokerState) => {
       const prev = stateRef.current;
@@ -413,7 +216,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     [publishPoker, clearRevealTimer, serverClockOffset],
   );
 
-  /** Publish `votedIds` from the private lock set. */
   const syncVotedIds = useCallback(() => {
     const st = stateRef.current;
     if (st.phase !== 'voting') return;
@@ -422,8 +224,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     return same ? st : setVotedIds(st, ids);
   }, []);
 
-  // ── Reveal (collect values, then publish) ──
-  // ── Reveal (collect values, then publish) ──
   const finishCollect = useCallback(() => {
     if (collectTimer.current != null) {
       window.clearTimeout(collectTimer.current);
@@ -441,8 +241,6 @@ export function usePlanningPoker(): PlanningPokerVM {
         if (meta) metaTally[id] = meta;
       }
     }
-    // A card kept by a revote round whose voter did not answer the collect (a
-    // reload in between) is still that voter's estimate.
     for (const id of committed.current) {
       const kept = st.votes[id];
       if (tally[id] !== undefined || kept === undefined || !seatedRef.current.has(id)) continue;
@@ -457,9 +255,6 @@ export function usePlanningPoker(): PlanningPokerVM {
 
   const tryFinishCollect = useCallback(() => {
     if (!collecting.current) return;
-    // Nobody locked (e.g. the timer expired with no votes, or every voter
-    // left): nothing will ever arrive, so finish now instead of waiting out
-    // the collect timeout for the same empty reveal.
     const need = [...committed.current].filter((id) => seatedRef.current.has(id));
     if (need.every((id) => collected.current.has(id))) finishCollect();
   }, [finishCollect]);
@@ -489,18 +284,10 @@ export function usePlanningPoker(): PlanningPokerVM {
     tryFinishCollect();
   }, [selfId, commit, finishCollect, tryFinishCollect]);
 
-  /**
-   * Reveal, optionally behind the synchronized 3·2·1 flourish. With votes on the
-   * table and the flair enabled, arm `revealAt` so every client counts down in
-   * lockstep; the actual collect fires when it lands. Otherwise reveal at once.
-   */
   const beginReveal = useCallback(() => {
     if (!isHostRef.current) return;
     const st = stateRef.current;
     if (st.phase !== 'voting' || collecting.current) return;
-    // Any armed `revealAt` means the reveal is already in flight — counting down,
-    // or in the brief tail before `startCollect` fires. Never re-arm (that would
-    // restart the flourish); the recovery effect owns firing the collect.
     if (st.revealAt != null) return;
     const hasVotes = [...committed.current].some((id) => seatedRef.current.has(id));
     if (st.revealFlair !== false && hasVotes) {
@@ -518,7 +305,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     beginReveal();
   }, [beginReveal]);
 
-  /** Recompute + publish votedIds, then auto-reveal if everyone has locked. */
   const afterLockChange = useCallback(() => {
     const next = syncVotedIds();
     if (next) commit(next);
@@ -535,117 +321,38 @@ export function usePlanningPoker(): PlanningPokerVM {
     }
   }, [syncVotedIds, commit, beginReveal]);
 
-  // ── Relay frames: host folds locks/reveals; guests answer host broadcasts. ──
-  const sendFrame = usePokerFrames((frame, fromId) => {
-    const st = stateRef.current;
-    if (frame.round !== st.round) return;
-    if (isHostRef.current) {
-      if (!seatedRef.current.has(fromId)) return;
-      switch (frame.__poker) {
-        case 'lock':
-          if (!committed.current.has(fromId)) {
-            committed.current.add(fromId);
-            afterLockChange();
-            // If someone locks *during* the reveal collect, they missed the
-            // one-shot `collect`. Re-broadcast it (and re-arm the collect
-            // window) so their value is included instead of dropped when the
-            // original timeout fires first.
-            if (collecting.current) {
-              sendRef.current({ __poker: 'collect', round: st.round });
-              if (collectTimer.current != null) window.clearTimeout(collectTimer.current);
-              collectTimer.current = window.setTimeout(finishCollect, COLLECT_TIMEOUT_MS);
-            }
-          }
-          break;
-        case 'unlock':
-          if (committed.current.delete(fromId)) {
-            // A retraction mid-collect also withdraws the gathered value.
-            collected.current.delete(fromId);
-            collectedMetadata.current.delete(fromId);
-            afterLockChange();
-            tryFinishCollect();
-          }
-          break;
-        case 'reveal': {
-          if (!collecting.current) return;
-          if (!committed.current.has(fromId)) return;
-          // Only fold faces that exist in the current deck — a hostile peer
-          // must not be able to publish arbitrary strings to the whole room.
-          const faces = deckCards(st.deckId, st.customCards);
-          if (!faces.includes(frame.face)) return;
-          collected.current.set(fromId, frame.face);
-          if (frame.confidence || frame.note) {
-            collectedMetadata.current.set(fromId, {
-              ...(frame.confidence ? { confidence: frame.confidence } : {}),
-              ...(frame.note ? { note: frame.note } : {}),
-            });
-          }
-          tryFinishCollect();
-          break;
-        }
-        // host originates resync/collect; ignore its own echoes
-      }
-    } else {
-      // Only honour host-originated broadcasts (avoid peer spoofing a reveal).
-      if (fromId !== hostIdRef.current) return;
-      if (frame.__poker === 'resync') {
-        if (myVoteRef.current) sendRef.current({ __poker: 'lock', round: st.round }, TO_HOST);
-      } else if (frame.__poker === 'collect') {
-        if (myVoteRef.current) {
-          sendRef.current(
-            {
-              __poker: 'reveal',
-              round: st.round,
-              face: myVoteRef.current,
-              confidence: myConfidenceRef.current,
-              ...(myNoteRef.current ? { note: myNoteRef.current } : {}),
-            },
-            TO_HOST,
-          );
-        }
-      } else if (frame.__poker === 'nudge') {
-        if (!myVoteRef.current) {
-          playCue('nudge');
-          navigator.vibrate?.(25);
-          const msg = frame.fromName
-            ? `${frame.fromName} nudged the room to vote!`
-            : 'Facilitator is waiting on your vote!';
-          setNudgeToast(msg);
-          if (nudgeToastTimerRef.current != null) window.clearTimeout(nudgeToastTimerRef.current);
-          nudgeToastTimerRef.current = window.setTimeout(() => setNudgeToast(null), 3500);
-        }
-      } else if (frame.__poker === 'revote_outliers') {
-        if (selfId && frame.outlierPeerIds.includes(selfId)) {
-          setMyVote(null);
-          myVoteRef.current = null;
-          playCue('pick');
-          setNudgeToast('Your estimate was an outlier — revote opened for team discussion!');
-          if (nudgeToastTimerRef.current != null) window.clearTimeout(nudgeToastTimerRef.current);
-          nudgeToastTimerRef.current = window.setTimeout(() => setNudgeToast(null), 4000);
-        }
-      }
-    }
-  });
+  const sendFrame = usePokerFrames((frame, fromId) =>
+    handleIncomingPokerFrame(frame, fromId, {
+      selfId,
+      isHostRef,
+      stateRef,
+      seatedRef,
+      hostIdRef,
+      committed,
+      collected,
+      collectedMetadata,
+      collecting,
+      collectTimer,
+      sendRef,
+      myVoteRef,
+      myConfidenceRef,
+      myNoteRef,
+      nudgeToastTimerRef,
+      setMyVote,
+      setNudgeToast,
+      afterLockChange,
+      finishCollect,
+      tryFinishCollect,
+    }),
+  );
   sendRef.current = sendFrame;
 
-  // Establish the tools surface so guests + reloads see Planning Poker. A
-  // solo-built session seeds the fresh room — backlog and deck carry over,
-  // votes reset (peers couldn't have voted yet). Re-runs on every shared-state
-  // change so a host reconnecting into a room whose state was cleared (e.g.
-  // the server dropped it while the room sat empty) re-publishes the session
-  // from its own snapshot instead of leaving the room stateless.
   useEffect(() => {
     if (solo || !isHost || !room || !connected || self === null) return;
     if (ss?.tool === 'planning-poker' && isPokerState(ss.poker)) return;
     commit(resetRound(stateRef.current));
   }, [solo, isHost, room, connected, self, commit, ss]);
 
-  // On becoming host (incl. a reload that reclaims the seat, or a promotion
-  // after the old host left), rebuild the lost lock set: our own standing vote
-  // re-enters `committed` directly (the relay never echoes our old `lock`
-  // back), and locked voters re-send `lock` in response to `resync`. Anything
-  // in `votedIds` we can't back with a value is dropped first; guests then
-  // re-populate their own entries via their `resync` replies.
   useEffect(() => {
     if (solo || !isHost) return;
     const st = stateRef.current;
@@ -657,22 +364,18 @@ export function usePlanningPoker(): PlanningPokerVM {
     if (!same) commit(setVotedIds(st, ids));
   }, [solo, isHost, selfId, commit]);
 
-  // Host prunes locks/values when a seated player leaves, then re-evaluates the
-  // round: a departing non-voter can complete an auto-reveal, and a departing
-  // voter can complete an in-flight collect — neither should wait on a timeout.
   useEffect(() => {
     if (!isHost) return;
     for (const id of committed.current) {
       if (!seated.has(id)) committed.current.delete(id);
     }
-    for (const id of [...collected.current.keys()]) {
+    for (const id of collected.current.keys()) {
       if (!seated.has(id)) collected.current.delete(id);
     }
     afterLockChange();
     tryFinishCollect();
   }, [isHost, seated, afterLockChange, tryFinishCollect]);
 
-  // Host reveals automatically when the shared countdown expires.
   useEffect(() => {
     if (!isHost || shared.phase !== 'voting') return;
     const ends = shared.timerEndsAt;
@@ -686,22 +389,15 @@ export function usePlanningPoker(): PlanningPokerVM {
     return () => window.clearTimeout(id);
   }, [isHost, shared.timerEndsAt, shared.phase, doReveal]);
 
-  // Host fires the collect when the reveal flourish lands. `beginReveal` arms a
-  // direct timer for the common case; this recovers it after a host reload that
-  // rejoins mid-countdown (the in-memory timer is gone but `revealAt` persists).
   useEffect(() => {
     if (!isHost || shared.phase !== 'voting') return;
     const at = shared.revealAt;
     if (!at) return;
-    // In the common case `beginReveal`'s direct timer fires first and this is a
-    // redundant no-op (idempotent via `collecting`). It only governs after a
-    // host reload — where the grace floor gives `resync` time to rebuild votes.
     const ms = at - Date.now();
     const id = window.setTimeout(() => startCollect(), Math.max(ms + 30, REVEAL_RESYNC_GRACE_MS));
     return () => window.clearTimeout(id);
   }, [isHost, shared.revealAt, shared.phase, startCollect]);
 
-  // Clear pending collect / reveal / toast timers on unmount.
   useEffect(
     () => () => {
       if (collectTimer.current != null) window.clearTimeout(collectTimer.current);
@@ -711,17 +407,12 @@ export function usePlanningPoker(): PlanningPokerVM {
     [],
   );
 
-  // ── Actions ──
   const castVote = useCallback(
     (face: string, confidence?: VoteConfidence, note?: string) => {
       if (isSpectatorRef.current || !selfId) return;
       const st = stateRef.current;
       if (st.phase !== 'voting') return;
-      if (st.revealAt != null && st.revealAt > Date.now()) return; // locked mid-flourish
-      // Once the reveal's collect is under way a guest's card is already on its
-      // way to the host; a re-pick here never reached the reveal, and the
-      // highlight jumped back to the old face afterwards. A first lock still
-      // goes through (the host re-broadcasts the collect for it).
+      if (st.revealAt != null && st.revealAt > Date.now()) return;
       if (!isHostRef.current && st.revealAt != null && myVoteRef.current != null) return;
       const faces = deckCards(st.deckId, st.customCards);
       if (!faces.includes(face)) return;
@@ -743,8 +434,6 @@ export function usePlanningPoker(): PlanningPokerVM {
         const firstLock = !committed.current.has(selfId);
         if (firstLock) committed.current.add(selfId);
         if (collecting.current) {
-          // Host knows its own value directly — seed it so a mid-collect vote
-          // (or re-vote) is counted and the reveal can finish immediately.
           collected.current.set(selfId, face);
           collectedMetadata.current.set(selfId, {
             confidence: myConfidenceRef.current,
@@ -766,7 +455,7 @@ export function usePlanningPoker(): PlanningPokerVM {
     if (isSpectatorRef.current || !selfId) return;
     const st = stateRef.current;
     if (st.phase !== 'voting') return;
-    if (st.revealAt != null && st.revealAt > Date.now()) return; // locked mid-flourish
+    if (st.revealAt != null && st.revealAt > Date.now()) return;
     setMyVote(null);
     myVoteRef.current = null;
     playCue('pick');
@@ -781,139 +470,21 @@ export function usePlanningPoker(): PlanningPokerVM {
     }
   }, [selfId, afterLockChange]);
 
-  const hostAction = useCallback(
-    (fn: (st: PokerState) => PokerState) => {
-      if (!isHostRef.current) return;
-      commit(fn(stateRef.current));
-    },
-    [commit],
-  );
+  const hostActions = usePokerHostActions({
+    isHostRef,
+    stateRef,
+    committed,
+    sendRef,
+    localName,
+    nudgeToastTimerRef,
+    setNudgeToast,
+    commit,
+    afterLockChange,
+  });
 
-  const reset = useCallback(() => hostAction(resetRound), [hostAction]);
-
-  const doNudgeRemaining = useCallback(() => {
-    if (!isHostRef.current) return;
-    playCue('nudge');
-    sendRef.current({
-      __poker: 'nudge',
-      round: stateRef.current.round,
-      fromName: localName || 'Facilitator',
-    });
-  }, [localName]);
-
-  const doRevoteOutliers = useCallback(
-    (outlierIds: string[]) => {
-      if (!isHostRef.current) return;
-      const st = stateRef.current;
-      if (st.phase !== 'revealed') return;
-      const next = revoteOutliers(st, outlierIds);
-      commit(next);
-      // commit() emptied the lock set for the new round, but everyone outside
-      // the outliers is still locked on the card the round kept: without this
-      // the next lock recomputed `votedIds` without them and the reveal
-      // dropped their votes.
-      for (const id of next.votedIds) committed.current.add(id);
-      sendRef.current({
-        __poker: 'revote_outliers',
-        round: next.round,
-        outlierPeerIds: outlierIds,
-      });
-    },
-    [commit],
-  );
-
-  const noteBacklogFull = useCallback(() => {
-    setNudgeToast(`The backlog holds ${MAX_STORIES} stories — the rest were not added.`);
-    if (nudgeToastTimerRef.current != null) window.clearTimeout(nudgeToastTimerRef.current);
-    nudgeToastTimerRef.current = window.setTimeout(() => setNudgeToast(null), 4000);
-  }, []);
-  const doAddStory = useCallback(
-    (title: string, priority?: PokerStoryPriority) => {
-      if (isHostRef.current && stateRef.current.stories.length >= MAX_STORIES) noteBacklogFull();
-      hostAction((st) => addStory(st, title, priority));
-    },
-    [hostAction, noteBacklogFull],
-  );
-  const doAddStories = useCallback(
-    (titles: string[]) => {
-      if (isHostRef.current && stateRef.current.stories.length + titles.length > MAX_STORIES) {
-        noteBacklogFull();
-      }
-      hostAction((st) => addStories(st, titles));
-    },
-    [hostAction, noteBacklogFull],
-  );
-  const doRemoveStory = useCallback(
-    (id: string) => hostAction((st) => removeStory(st, id)),
-    [hostAction],
-  );
-  const doSetStoryNotes = useCallback(
-    (id: string, notes: string) => hostAction((st) => setStoryNotes(st, id, notes)),
-    [hostAction],
-  );
-  const doSetStoryPriority = useCallback(
-    (id: string, priority?: PokerStoryPriority) =>
-      hostAction((st) => setStoryPriority(st, id, priority)),
-    [hostAction],
-  );
-  const doReorderStory = useCallback(
-    (id: string, direction: 'up' | 'down') => hostAction((st) => reorderStory(st, id, direction)),
-    [hostAction],
-  );
-  const doDuplicateStory = useCallback(
-    (id: string) => hostAction((st) => duplicateStory(st, id)),
-    [hostAction],
-  );
-  const doRenameStory = useCallback(
-    (id: string, title: string) => hostAction((st) => renameStory(st, id, title)),
-    [hostAction],
-  );
-  const selectStory = useCallback(
-    (id: string) => hostAction((st) => setActiveStory(st, id)),
-    [hostAction],
-  );
-  const doSetEstimate = useCallback(
-    (id: string, estimate: string | null) => hostAction((st) => setEstimate(st, id, estimate)),
-    [hostAction],
-  );
-  const acceptEstimate = useCallback(
-    (value: string) => hostAction((st) => acceptRevealedEstimate(st, value)),
-    [hostAction],
-  );
-  const acceptAndNext = useCallback(
-    (value: string, nextStoryId: string) =>
-      hostAction((st) => acceptEstimateAndAdvance(st, value, nextStoryId)),
-    [hostAction],
-  );
-  const doSetDeck = useCallback(
-    (deckId: PokerDeckId, customCards?: string[]) =>
-      hostAction((st) => setDeck(st, deckId, customCards)),
-    [hostAction],
-  );
-  const startTimer = useCallback(
-    (seconds: number) =>
-      hostAction((st) =>
-        st.phase === 'voting' ? setTimer(st, Date.now() + seconds * 1000, seconds * 1000) : st,
-      ),
-    [hostAction],
-  );
-  const cancelTimer = useCallback(() => hostAction((st) => setTimer(st, null)), [hostAction]);
-  const doSetAutoReveal = useCallback(
-    (on: boolean) => {
-      hostAction((st) => setAutoReveal(st, on));
-      if (on) afterLockChange();
-    },
-    [hostAction, afterLockChange],
-  );
-  const doSetRevealFlair = useCallback(
-    (on: boolean) => hostAction((st) => setRevealFlair(st, on)),
-    [hostAction],
-  );
-
-  // ── Derived view-model ──
   const votedIds = useMemo(() => {
     const s = new Set(shared.votedIds);
-    if (myVote && selfId) s.add(selfId); // instant self feedback before the host round-trip
+    if (myVote && selfId) s.add(selfId);
     return s;
   }, [shared.votedIds, myVote, selfId]);
 
@@ -995,25 +566,6 @@ export function usePlanningPoker(): PlanningPokerVM {
     castVote,
     clearVote,
     reveal: doReveal,
-    reset,
-    nudgeRemaining: doNudgeRemaining,
-    revoteOutliers: doRevoteOutliers,
-    addStory: doAddStory,
-    addStories: doAddStories,
-    removeStory: doRemoveStory,
-    renameStory: doRenameStory,
-    setStoryNotes: doSetStoryNotes,
-    setStoryPriority: doSetStoryPriority,
-    reorderStory: doReorderStory,
-    duplicateStory: doDuplicateStory,
-    selectStory,
-    setEstimate: doSetEstimate,
-    acceptEstimate,
-    acceptAndNext,
-    setDeck: doSetDeck,
-    startTimer,
-    cancelTimer,
-    setAutoReveal: doSetAutoReveal,
-    setRevealFlair: doSetRevealFlair,
+    ...hostActions,
   };
 }

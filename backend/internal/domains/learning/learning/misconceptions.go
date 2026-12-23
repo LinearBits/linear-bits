@@ -149,10 +149,10 @@ func (h *Handler) handleGetMisconceptions(w http.ResponseWriter, r *http.Request
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"contractVersion": LearningContractVersion,
-		"itemId":          itemID,
-		"policyVersion":   "misconception-frequency-v2",
-		"clusters":        mineMisconceptions(samples),
+	httputil.WriteJSON(w, http.StatusOK, misconceptionsResponse{
+		ContractVersion: LearningContractVersion,
+		ItemID:          itemID,
+		PolicyVersion:   "misconception-frequency-v2",
+		Clusters:        mineMisconceptions(samples),
 	})
 }

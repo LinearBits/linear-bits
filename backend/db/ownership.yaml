@@ -30,11 +30,20 @@ schemas:
 owners:
   domains/admin/admin:
     - public.admin_platform_report_deliveries
+    - public.admin_platform_report_runs
+    - public.admin_platform_report_settings
     - public.analytics_alert_rules
+    - public.analytics_integration_configs
     - public.analytics_telemetry_logs
+    - public.comp_invitations
     - public.credit_pack_catalog
+    - public.guest_purge_failures
     - public.mail_send_days
     - public.pages
+    - public.platform_ai_settings
+    - public.referral_codes
+    - public.referral_milestone_awards
+    - public.referral_program
     - public.referral_visits
   domains/admin/clienterror:
     - public.client_error_reports
@@ -42,10 +51,15 @@ owners:
   domains/admin/engagement:
     - crm_ops.admin_feedback_digest_deliveries
     - crm_ops.admin_feedback_digest_settings
+    - public.admin_product_update_campaigns
     - public.admin_product_update_starters
+    - public.product_engagement_events
   domains/admin/retention:
     - public.company_contact_leads
   domains/admin/youtubestudio:
+    - crm_ops.document_tombstones
+    - crm_ops.document_versions
+    - crm_ops.documents
     - public.member_video_creatives_documents
     - public.member_youtube_scripts
     - public.studio_script_tombstones
@@ -57,6 +71,7 @@ owners:
     - public.youtube_studio_resource_meta
     - public.youtube_studio_resources
   domains/career/calendly:
+    - crm_ops.appointments
     - crm_ops.calendly_availability_overrides
     - crm_ops.calendly_availability_rules
     - crm_ops.calendly_booking_calendar_events
@@ -70,6 +85,7 @@ owners:
     - public.interview_participants
     - public.interview_sessions
   domains/career/voiceclone:
+    - public.voice_jobs
     - public.voice_profiles
   domains/collab/collab:
     - crm_ops.collab_boards
@@ -77,7 +93,6 @@ owners:
     - public.yjs_documents
   domains/commerce/billing:
     - public.plan_catalog
-    - public.profiles
   # the grant and meter ledgers it writes
   domains/commerce/entitlement:
     - billing.grants
@@ -91,6 +106,8 @@ owners:
   domains/enterprise/feedback:
     - crm_ops.feedback_saved_replies
     - crm_ops.product_feedback_screenshots
+    - crm_ops.ticket_comments
+    - crm_ops.tickets
   domains/enterprise/mcp:
     - public.mcp_audit_logs
     - public.mcp_external_servers
@@ -98,11 +115,13 @@ owners:
     - public.mcp_oauth_codes
     - public.mcp_oauth_tokens
     - public.mcp_personal_tokens
-  domains/enterprise/search:
-    - public.games
-    - public.prep_plans
+  domains/enterprise/notifications:
+    - kernel.notifications
   domains/identity/auth:
     - public.auth_identities
+    - public.auth_native_exchange_codes
+    - public.auth_oauth_states
+    - public.auth_otp_challenges
     - public.auth_siwe_challenges
     - public.email_activation_tokens
     - public.password_reset_tokens
@@ -110,55 +129,37 @@ owners:
     - public.site_config
   # account identity
   domains/identity/profile:
-    - public.admin_platform_report_runs
-    - public.admin_platform_report_settings
-    - public.admin_product_update_campaigns
-    - public.analytics_integration_configs
-    - public.comp_invitations
     - public.ext_study_journal_entries
-    - public.guest_purge_failures
-    - public.learning_memory_decay_alert_log
-    - public.learning_memory_decay_telemetry
-    - public.platform_ai_settings
-    - public.product_engagement_events
     - public.profile_ai_feature_routes
     - public.profile_ai_integrations
     - public.profile_ai_usage_events
     - public.profile_storage_integrations
     - public.profile_storage_oauth_states
     - public.profile_storage_operations
-    - public.referral_codes
-    - public.referral_milestone_awards
-    - public.referral_program
-    - public.study_group_members
-    - public.study_group_passes
+    - public.profiles
     - public.terms_acceptances
     - public.user_files
   domains/learning/content:
-    - public.assessment_results
     - public.browse_categories
     - public.browse_category_sources
     - public.browse_track_categories
     - public.browse_tracks
-    - public.code_drafts
     - public.content_item_revisions
-    - public.course_enrollments
     - public.courses
     - public.extension_catalog_state
     - public.extension_course_migrations
     - public.item_aliases
     - public.items
-    - public.learning_notes
-    - public.learning_sync_tombstones
-    - public.lesson_reads
     - public.memory_room_similar
     - public.memory_room_specs
     - public.pattern_cards
     - public.problem_animations
     - public.problem_tags
     - public.problems
+    - public.quiz_choices
     - public.quiz_questions
     - public.solutions
+    - public.story_regions
     - public.tags
     - public.topics
   domains/learning/credential:
@@ -169,7 +170,13 @@ owners:
   domains/learning/games:
     - public.daily_challenge_attempts
     - public.daily_challenge_scores
+    - public.daily_challenges
     - public.friends
+    - public.game_stats
+    - public.games
+    - public.match_participants
+    - public.matches
+    - public.rooms
   domains/learning/learndrip:
     - public.learning_drip_preferences
     - public.learning_lifecycle_mail
@@ -178,11 +185,14 @@ owners:
     - public.learning_year_offer
   domains/learning/learning:
     - public.achievements
+    - public.assessment_results
     - public.bookmarks
+    - public.code_drafts
     - public.company_interview_playbooks
     - public.company_interview_rounds
     - public.company_loop_progress
     - public.content_reactions
+    - public.course_enrollments
     - public.learner_memory_language_progress
     - public.learner_problem_tags
     - public.learner_study_list_items
@@ -203,12 +213,19 @@ owners:
     - public.learning_daily_challenges
     - public.learning_daily_completions
     - public.learning_guest_import_replays
+    - public.learning_memory_decay_alert_log
+    - public.learning_memory_decay_telemetry
     - public.learning_mistake_journal
+    - public.learning_notes
     - public.learning_run_challenges
     - public.learning_run_challenge_states
     - public.learning_skill_evidence
     - public.learning_streak_freezes
+    - public.learning_sync_tombstones
     - public.learning_xp_events
+    - public.lesson_reads
+    - public.memory_house_tours
+    - public.memory_room_annotations
     - public.memory_room_assets
     - public.memory_room_choices
     - public.memory_room_drill_scores
@@ -221,6 +238,7 @@ owners:
     - public.memory_scene_preferences
     - public.memory_scene_retirements
     - public.problem_attempts
+    - public.problem_memory_cards
     - public.problem_progress
     - public.problem_stats
     - public.problem_stats_dirty
@@ -231,6 +249,9 @@ owners:
     - public.review_schedule
     - public.run_token_mint_days
     - public.run_token_mints
+    - public.study_events
+    - public.study_group_members
+    - public.study_group_passes
     - public.tech_prep_profiles
     - public.tech_prep_question_reviews
     - public.tech_prep_quiz_attempts
@@ -239,9 +260,11 @@ owners:
   domains/learning/orbit:
     - public.orbit_comments
     - public.orbit_reactions
-    - public.plan_templates
   domains/learning/prep:
+    - public.plan_template_items
+    - public.plan_templates
     - public.prep_plan_items
+    - public.prep_plans
   domains/learning/problemcanvas:
     - public.problem_canvas_versions
     - public.problem_canvases
@@ -250,33 +273,22 @@ owners:
     - public.learning_engagement_email_preferences
     - public.learning_reminder_digests
     - public.learning_reminder_preferences
-    - public.plan_template_items
   domains/learning/techskills:
-    - public.seed_runs
     - public.tech_skill_categories
     - public.tech_skill_category_map
     - public.tech_skill_relations
     - public.tech_skills
-  # sqlc store and platform plumbing; Phase 2.1 moves each query to its domain store
+  platform/audit:
+    - kernel.audit_logs
+  # platform plumbing (remaining non-Pad/non-domain tables)
   platform/database:
-    - public.auth_native_exchange_codes
-    - public.auth_oauth_states
-    - public.auth_otp_challenges
-    - public.daily_challenges
-    - public.game_stats
     - public.linearml_news_impression_features # written by ml/services/news/src/linearml_news/rank/impressions.py
-    - public.match_participants
-    - public.matches
-    - public.memory_house_tours
-    - public.memory_room_annotations
-    - public.problem_memory_cards
-    - public.quiz_choices
-    - public.rooms
-    - public.story_regions
-    - public.study_events
-    - public.voice_jobs
+    - public.seed_runs
   platform/featureflags:
     - public.feature_flag_overrides
+  platform/notificationemail:
+    - kernel.notification_email_outbox
+    - kernel.notification_preferences
   platform/opsalert:
     - public.client_error_triage
     - public.ops_alert_events

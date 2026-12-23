@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getPublicPage, type PageRecord } from '@linearbits/shared/api/usersApi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 interface PublicPageFetchState {
   loading: boolean;
@@ -17,33 +19,30 @@ interface PublicPageState extends PublicPageFetchState {
  * An empty slug skips the fetch entirely.
  */
 export function usePublicPage(slug: string): PublicPageState {
-  const [requestKey, setRequestKey] = useState(0);
-  const [state, setState] = useState<PublicPageFetchState>({
-    loading: Boolean(slug),
-    error: false,
-    data: null,
-  });
-  const retry = useCallback(() => setRequestKey((current) => current + 1), []);
+  const runtime = useAppRuntime();
+  const pageQuery = useQuery(
+    {
+      queryKey: ['public-page', slug],
+      enabled: Boolean(slug),
+      staleTime: 0,
+      queryFn: () => getPublicPage(slug),
+    },
+    runtime.queryClient,
+  );
+  const refetch = pageQuery.refetch;
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  useEffect(() => {
-    if (!slug) {
-      setState({ loading: false, error: false, data: null });
-      return;
-    }
-    let alive = true;
-    setState({ loading: true, error: false, data: null });
-    getPublicPage(slug).then(
-      (data) => {
-        if (alive) setState({ loading: false, error: false, data });
-      },
-      () => {
-        if (alive) setState({ loading: false, error: true, data: null });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [requestKey, slug]);
-
-  return { ...state, retry };
+  if (!slug) {
+    return { loading: false, error: false, data: null, retry };
+  }
+  const loading =
+    pageQuery.isPending || (pageQuery.isFetching && !pageQuery.data && !pageQuery.isError);
+  return {
+    loading,
+    error: !loading && pageQuery.isError,
+    data: !loading && !pageQuery.isError ? (pageQuery.data ?? null) : null,
+    retry,
+  };
 }

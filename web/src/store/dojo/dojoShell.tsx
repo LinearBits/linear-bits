@@ -8,6 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createMemoryStore, type SyncStore } from '@/store/createSyncStore';
 import { readCurrentPage } from '@/lib/navigation/appRoute';
 import { returnToDojoHub, writeDojoHash } from '@/lib/navigation/dojoRoute';
@@ -150,8 +153,19 @@ function readStoredPrefs(): DojoShellPrefs {
   return { theme: readInitialTheme(), accentId: readStored(STORAGE_KEYS.DOJO_ACCENT) ?? 'mint' };
 }
 
-let prefsStore: SyncStore<DojoShellPrefs> | null = null;
-let liveProviders = 0;
+interface DojoShellRuntimeState {
+  prefsStore: SyncStore<DojoShellPrefs> | null;
+  liveProviders: number;
+}
+
+const DOJO_SHELL_TOKEN = createRuntimeToken<DojoShellRuntimeState>('store/dojo/dojoShell');
+
+function shellStateOf(runtime: AppRuntime): DojoShellRuntimeState {
+  return runtime.get(DOJO_SHELL_TOKEN, () => ({
+    prefsStore: null,
+    liveProviders: 0,
+  }));
+}
 
 /**
  * One store behind every provider. The `/learn/dojo` route and the dialog host
@@ -159,15 +173,17 @@ let liveProviders = 0;
  * context cannot reach it — yet both must show the same theme and accent. The
  * first provider on screen re-reads storage, as per-provider state used to.
  */
-function claimDojoShellPrefs(): SyncStore<DojoShellPrefs> {
-  if (!prefsStore) prefsStore = createMemoryStore(readStoredPrefs());
-  else if (liveProviders === 0) prefsStore.set(readStoredPrefs());
-  return prefsStore;
+function claimDojoShellPrefs(runtime: AppRuntime): SyncStore<DojoShellPrefs> {
+  const state = shellStateOf(runtime);
+  if (!state.prefsStore) state.prefsStore = createMemoryStore(readStoredPrefs());
+  else if (state.liveProviders === 0) state.prefsStore.set(readStoredPrefs());
+  return state.prefsStore;
 }
 
-export function resetDojoShellForTests(): void {
-  prefsStore = null;
-  liveProviders = 0;
+export function resetDojoShellForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = shellStateOf(runtime);
+  state.prefsStore = null;
+  state.liveProviders = 0;
 }
 
 /**
@@ -175,8 +191,9 @@ export function resetDojoShellForTests(): void {
  * app-wide workspace defaults so leaving Dojo restores the same theme.
  */
 export function DojoShellProvider({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const { theme: workspaceTheme, setTheme: setWorkspaceTheme } = useWorkspaceAppearance();
-  const [store] = useState(claimDojoShellPrefs);
+  const [store] = useState(() => claimDojoShellPrefs(runtime));
   const { theme, accentId } = store.use();
 
   // Follow light/dark changes made outside Dojo (account menu, header toggle).
@@ -214,14 +231,15 @@ export function DojoShellProvider({ children }: { children: ReactNode }) {
   // Leaving Dojo must restore app-wide appearance (preset/palette included) —
   // once the last provider is gone, not when a game dialog closes over the hub.
   useEffect(() => {
-    liveProviders += 1;
+    const state = shellStateOf(runtime);
+    state.liveProviders += 1;
     return () => {
-      liveProviders -= 1;
-      if (liveProviders > 0) return;
+      state.liveProviders -= 1;
+      if (state.liveProviders > 0) return;
       applyAccent(null);
       applyStoredAppearanceBeforePaint();
     };
-  }, []);
+  }, [runtime]);
 
   // Apply + persist accent. 'mint' is the built-in default → clear overrides.
   useEffect(() => {
@@ -251,45 +269,48 @@ export function DojoShellProvider({ children }: { children: ReactNode }) {
           ? { levelId: cleanLevel }
           : {};
       // Dialog session: switch hub/game without forcing a studio route change.
-      if (isDojoDialogOpen()) {
+      if (isDojoDialogOpen(runtime)) {
         if (cleanGame) {
-          setDojoDialogGame(cleanGame, cleanLevel, identity);
+          setDojoDialogGame(cleanGame, cleanLevel, identity, runtime);
           if (onDojoRoute) writeDojoHash(hashTarget);
         } else {
-          closeDojo();
+          closeDojo(runtime);
           if (onDojoRoute) writeDojoHash(null, { replace: true });
         }
         return;
       }
       if (cleanGame) {
-        openDojo({
-          gameId: cleanGame,
-          ...(cleanLevel ? { levelId: cleanLevel } : {}),
-          ...(identity ? { identity } : {}),
-        });
+        openDojo(
+          {
+            gameId: cleanGame,
+            ...(cleanLevel ? { levelId: cleanLevel } : {}),
+            ...(identity ? { identity } : {}),
+          },
+          runtime,
+        );
         if (onDojoRoute) writeDojoHash(hashTarget);
         return;
       }
       writeDojoHash(cleanGame || cleanLevel ? hashTarget : {});
     },
-    [],
+    [runtime],
   );
 
   /** Close an open dojo dialog; otherwise clear the dojo hash target. */
   const goHome = useCallback(() => {
-    if (isDojoDialogOpen()) {
+    if (isDojoDialogOpen(runtime)) {
       // Clear the route before dialog subscribers can restore its level. A game
       // opened from the hub goes back to the hub's own entry instead of
       // rewriting its top entry into a duplicate the next Back would land on.
       if (typeof location !== 'undefined' && readCurrentPage() === 'dojo') {
-        returnToDojoHub(closeDojo);
+        returnToDojoHub(() => closeDojo(runtime));
         return;
       }
-      closeDojo();
+      closeDojo(runtime);
       return;
     }
     enterDojo();
-  }, [enterDojo]);
+  }, [enterDojo, runtime]);
 
   const enterVim = useCallback(
     (levelId?: string) => {

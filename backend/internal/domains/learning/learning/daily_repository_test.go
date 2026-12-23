@@ -5,7 +5,6 @@ package learning
 import (
 	"context"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -86,7 +85,7 @@ func TestDailyPoolAllowlistMatchesCatalogFallback(t *testing.T) {
 			setDailyRuntime(t, tc.environment)
 			r := &Repository{}
 			if tc.set != nil {
-				r.SetFreeSet(tc.set)
+				r.freeSet = tc.set
 			}
 			got, authoritative := r.dailyPoolAllowlist(context.Background())
 			if authoritative != tc.authoritative {
@@ -107,7 +106,7 @@ func TestDailyPoolAllowlistMatchesCatalogFallback(t *testing.T) {
 func TestFreeDailyPoolDoesNotReopenPositionalItemsForRuleOnlyPolicy(t *testing.T) {
 	setDailyRuntime(t, "development")
 	r := &Repository{}
-	r.SetFreeSet(stubFreeSet{active: true})
+	r.freeSet = stubFreeSet{active: true}
 	got, err := r.FreeDailyPool(context.Background(), 10)
 	if err != nil {
 		t.Fatal(err)
@@ -123,65 +122,12 @@ func TestFreeDailyPoolDoesNotReopenPositionalItemsForRuleOnlyPolicy(t *testing.T
 func TestDailyPoolAllowlistPreservesAuthoredOrder(t *testing.T) {
 	ids := []string{"z-last", "a-first", "m-middle"}
 	r := &Repository{}
-	r.SetFreeSet(stubFreeSet{active: true, ids: ids})
+	r.freeSet = stubFreeSet{active: true, ids: ids}
 	got, _ := r.dailyPoolAllowlist(context.Background())
 	for i := range ids {
 		if got[i] != ids[i] {
 			t.Fatalf("dailyPoolAllowlist()=%v want %v", got, ids)
 		}
-	}
-}
-
-func TestDailyPoolsRequirePublicCatalogVisibility(t *testing.T) {
-	for name, query := range map[string]string{
-		"positional": freeDailyPoolSQL,
-		"curated":    curatedDailyPoolSQL,
-	} {
-		t.Run(name, func(t *testing.T) {
-			for _, required := range []string{
-				"c.archived_at is null",
-				"t.archived_at is null",
-				"problem.archived_at is null",
-				"i.published_at is not null",
-				"i.archived_at is null",
-				"p.ref_type = 'problem'",
-			} {
-				if !strings.Contains(query, required) {
-					t.Fatalf("daily pool query is missing %q: %s", required, query)
-				}
-			}
-		})
-	}
-	if !strings.Contains(freeDailyPoolSQL, "placement.problem_id = r.problem_id") {
-		t.Fatalf("positional daily pool does not account for paywalled sibling placements: %s", freeDailyPoolSQL)
-	}
-	if !strings.Contains(curatedDailyPoolSQL, "placement.problem_id = i.problem_id") {
-		t.Fatalf("curated daily pool does not account for paywalled sibling placements: %s", curatedDailyPoolSQL)
-	}
-	if !strings.Contains(curatedDailyPoolSQL, "select distinct i.id") {
-		t.Fatalf("curated daily pool does not deduplicate authored ids: %s", curatedDailyPoolSQL)
-	}
-}
-
-func TestDailyPoolSiblingPaywallsRequirePublicPlacement(t *testing.T) {
-	for name, query := range map[string]string{
-		"positional": freeDailyPoolSQL,
-		"curated":    curatedDailyPoolSQL,
-	} {
-		t.Run(name, func(t *testing.T) {
-			for _, required := range []string{
-				"join public.courses placement_course",
-				"placement_course.archived_at is null",
-				"left join public.topics placement_topic",
-				"placement_topic.course_id = placement.course_id",
-				"placement_topic.archived_at is null",
-				"(placement.topic_id is null or placement_topic.id is not null)",
-			} {
-				if !strings.Contains(query, required) {
-					t.Fatalf("daily pool sibling-paywall query is missing %q: %s", required, query)
-				}
-			}
-		})
 	}
 }
 
@@ -261,7 +207,7 @@ insert into billing.paywalls (ref_type, ref_id, preview) values
 		t.Fatal(err)
 	}
 
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	positional, err := repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)
@@ -269,7 +215,7 @@ insert into billing.paywalls (ref_type, ref_id, preview) values
 	if !containsDailyItem(positional, liveItemID) {
 		t.Fatalf("positional pool dropped live item because of stale sibling paywalls: %v", positional)
 	}
-	repository.SetFreeSet(stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}})
+	repository.freeSet = stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}}
 	curated, err := repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)
@@ -290,7 +236,7 @@ values ('item', $1, true)`, liveSiblingItemID); err != nil {
 		t.Fatal(err)
 	}
 
-	repository.SetFreeSet(nil)
+	repository.freeSet = nil
 	positional, err = repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)
@@ -298,7 +244,7 @@ values ('item', $1, true)`, liveSiblingItemID); err != nil {
 	if containsDailyItem(positional, liveItemID) {
 		t.Fatalf("positional pool included live item despite live sibling paywall: %v", positional)
 	}
-	repository.SetFreeSet(stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}})
+	repository.freeSet = stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}}
 	curated, err = repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)

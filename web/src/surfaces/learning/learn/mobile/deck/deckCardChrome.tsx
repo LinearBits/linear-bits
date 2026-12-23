@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { LayoutGrid, Sparkles } from 'lucide-react';
+import { LayoutGridIcon, SparklesIcon } from 'lucide-react';
 import { DifficultyChip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
@@ -39,7 +39,7 @@ export function Confetti() {
 export function PatternChip({ pattern }: { pattern: string }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accentbg px-2 py-0.5 text-[length:var(--fs-2xs)] font-semibold uppercase tracking-wide text-accent">
-      <Sparkles className="h-3 w-3" />
+      <SparklesIcon className="h-3 w-3" />
       {pattern}
     </span>
   );
@@ -105,6 +105,7 @@ export function DeckCta({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       className={cn(
@@ -128,6 +129,7 @@ export function OpenStudioLink({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       className={cn(
@@ -135,7 +137,7 @@ export function OpenStudioLink({
         className,
       )}
     >
-      <LayoutGrid className="h-3.5 w-3.5" />
+      <LayoutGridIcon className="h-3.5 w-3.5" />
       Open in studio
     </button>
   );

@@ -15,7 +15,7 @@
  */
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import {
   cloneElement,
   forwardRef,
@@ -165,7 +165,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {showSpinner ? (
           <>
-            <Loader2 className="size-[1em] animate-spin motion-reduce:animate-none" aria-hidden />
+            <Loader2Icon
+              className="size-[1em] animate-spin motion-reduce:animate-none"
+              aria-hidden
+            />
             {children}
           </>
         ) : (

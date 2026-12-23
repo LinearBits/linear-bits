@@ -1,4 +1,4 @@
-import { Boxes, Hash, Target, Workflow, type LucideIcon } from 'lucide-react';
+import { BoxesIcon, HashIcon, TargetIcon, WorkflowIcon, type LucideIcon } from 'lucide-react';
 import { getTag, type TagKind } from '@/content/tags';
 import { TAG_KIND_COLOR, TAG_KIND_LABEL } from '@/content/tagColors';
 import { cn } from '@/lib/utils/cn';
@@ -7,10 +7,10 @@ import { nodeText } from '@linearbits/design/ui/typography';
 
 /** Colored glyph per tag kind — tinted with the shared TAG_KIND_COLOR. */
 const TAG_KIND_ICON: Readonly<Record<TagKind, LucideIcon>> = {
-  pattern: Workflow,
-  structure: Boxes,
-  skill: Target,
-  meta: Hash,
+  pattern: WorkflowIcon,
+  structure: BoxesIcon,
+  skill: TargetIcon,
+  meta: HashIcon,
 };
 
 export function NodeTagChip({ id }: { id: string }) {

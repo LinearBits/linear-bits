@@ -5,6 +5,8 @@ import {
   isExpectedExternalBrowserEvent,
 } from './browserErrorNoise';
 import { isStaleChunkError, isStaleChunkReloadPending } from '@/lib/runtime/staleChunkRecovery';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * The app's one error-monitoring seam. Everything here is INERT without
@@ -44,31 +46,88 @@ export function validBrowserSentryDsn(value: unknown): string | null {
 const rawDsn = String(import.meta.env.VITE_SENTRY_DSN ?? '').trim();
 const dsn = validBrowserSentryDsn(rawDsn);
 
-let firstPartySink: ((error: unknown, context?: ErrorReportContext) => void) | null = null;
+const FIRST_PARTY_ERROR_EVENT = 'linearbits:first-party-error';
+const FIRST_PARTY_SINK_RESET_EVENT = 'linearbits:first-party-sink-reset';
+const REPORT_ERROR_EVENT = 'linearbits:report-error';
+
+type FirstPartyErrorDetail = { error: unknown; context?: ErrorReportContext | undefined };
 
 export function setFirstPartyErrorSink(
   sink: (error: unknown, context?: ErrorReportContext) => void,
-): void {
-  firstPartySink = sink;
+): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => {};
+  }
+  const onError = (event: Event) => {
+    const detail = (event as CustomEvent<FirstPartyErrorDetail>).detail;
+    if (!detail) return;
+    try {
+      sink(detail.error, detail.context);
+    } catch {
+      /* Reporting must not break its caller. */
+    }
+  };
+  const onReset = () => {
+    window.removeEventListener(FIRST_PARTY_ERROR_EVENT, onError);
+    window.removeEventListener(FIRST_PARTY_SINK_RESET_EVENT, onReset);
+  };
+  window.addEventListener(FIRST_PARTY_ERROR_EVENT, onError);
+  window.addEventListener(FIRST_PARTY_SINK_RESET_EVENT, onReset);
+  return onReset;
 }
 
-let sentry: SentryModule | null = null;
-let loading: Promise<SentryModule | null> | null = null;
 /** A failed chunk fetch is retried by the next report, but not forever. */
 const MAX_LOAD_ATTEMPTS = 3;
-let loadAttempts = 0;
-
 /**
  * A crash during boot fires before the SDK chunk has arrived — precisely the
  * report worth keeping — so hold a bounded backlog and flush it on load.
  */
-const queued: Array<[unknown, ErrorReportContext | undefined]> = [];
 const QUEUE_LIMIT = 25;
+/**
+ * The plan's monthly error quota is shared by the API, development and every
+ * open tab; it ran out on 2026-11-11 and hid two weeks of crashes. One page
+ * reports each distinct failure once and at most PAGE_EVENT_BUDGET in all —
+ * a render loop or a retry storm is one issue, not a thousand events.
+ */
+const PAGE_EVENT_BUDGET = 10;
+
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
 const OPAQUE_TOKEN = /\b[A-Za-z0-9_-]{24,}\b/g;
 const URL_WITH_QUERY = /https?:\/\/[^\s)]+/g;
 const RELATIVE_URL_WITH_QUERY = /(^|[\s("'`])((?:\/|\.\.?\/)[^\s"'`()?#]+)[?#][^\s"'`()]+/g;
 const STACK_FRAME = /^\s*at\s|@\S*:\d+:\d+\)?$/;
+
+interface ErrorMonitoringState {
+  sentry: SentryModule | null;
+  loading: Promise<SentryModule | null> | null;
+  loadAttempts: number;
+  readonly queued: Array<[unknown, ErrorReportContext | undefined]>;
+  pageEventsSent: number;
+  readonly pageSignatures: Set<string>;
+  reportListenerInstalled: boolean;
+  earlyListenersInstalled: boolean;
+  reportListener: ((event: Event) => void) | null;
+  earlyListener: ((event: Event) => void) | null;
+}
+
+const ERROR_MONITORING_TOKEN = createRuntimeToken<ErrorMonitoringState>(
+  'observability/errorMonitoring',
+);
+
+function stateOf(runtime: AppRuntime): ErrorMonitoringState {
+  return runtime.get(ERROR_MONITORING_TOKEN, () => ({
+    sentry: null,
+    loading: null,
+    loadAttempts: 0,
+    queued: [],
+    pageEventsSent: 0,
+    pageSignatures: new Set<string>(),
+    reportListenerInstalled: false,
+    earlyListenersInstalled: false,
+    reportListener: null,
+    earlyListener: null,
+  }));
+}
 
 export function isErrorMonitoringEnabled(): boolean {
   return dsn !== null;
@@ -195,28 +254,32 @@ function isRecoveringStaleChunkEvent(event: ErrorEvent): boolean {
   return texts.some((text) => isStaleChunkError(text));
 }
 
-/**
- * The plan's monthly error quota is shared by the API, development and every
- * open tab; it ran out on 2026-11-11 and hid two weeks of crashes. One page
- * reports each distinct failure once and at most PAGE_EVENT_BUDGET in all —
- * a render loop or a retry storm is one issue, not a thousand events.
- */
-const PAGE_EVENT_BUDGET = 10;
-let pageEventsSent = 0;
-const pageSignatures = new Set<string>();
-
-function spendPageBudget(event: ErrorEvent): boolean {
+function spendPageBudget(state: ErrorMonitoringState, event: ErrorEvent): boolean {
   const first = event.exception?.values?.[0];
   const signature = `${first?.type ?? ''}|${first?.value ?? event.message ?? ''}`.slice(0, 300);
-  if (pageSignatures.has(signature) || pageEventsSent >= PAGE_EVENT_BUDGET) return false;
-  pageSignatures.add(signature);
-  pageEventsSent += 1;
+  if (state.pageSignatures.has(signature) || state.pageEventsSent >= PAGE_EVENT_BUDGET) {
+    return false;
+  }
+  state.pageSignatures.add(signature);
+  state.pageEventsSent += 1;
   return true;
 }
 
-export function prepareErrorEvent(event: ErrorEvent): ErrorEvent | null {
+function prepareErrorEventWithState(
+  state: ErrorMonitoringState,
+  event: ErrorEvent,
+): ErrorEvent | null {
   if (isExpectedExternalBrowserEvent(event) || isRecoveringStaleChunkEvent(event)) return null;
-  if (!spendPageBudget(event)) return null;
+  if (!spendPageBudget(state, event)) return null;
+  return scrubEvent(event);
+}
+
+export function prepareErrorEvent(
+  event: ErrorEvent,
+  runtime: AppRuntime = currentAppRuntime(),
+): ErrorEvent | null {
+  if (runtime) return prepareErrorEventWithState(stateOf(runtime), event);
+  if (isExpectedExternalBrowserEvent(event) || isRecoveringStaleChunkEvent(event)) return null;
   return scrubEvent(event);
 }
 
@@ -250,10 +313,10 @@ function capture(mod: SentryModule, error: unknown, context?: ErrorReportContext
   });
 }
 
-function load(): Promise<SentryModule | null> {
-  if (loading) return loading;
-  if (loadAttempts >= MAX_LOAD_ATTEMPTS) return Promise.resolve(null);
-  loadAttempts += 1;
+function load(state: ErrorMonitoringState): Promise<SentryModule | null> {
+  if (state.loading) return state.loading;
+  if (state.loadAttempts >= MAX_LOAD_ATTEMPTS) return Promise.resolve(null);
+  state.loadAttempts += 1;
   const attempt: Promise<SentryModule | null> = import('@sentry/react')
     .then((mod) => {
       mod.init({
@@ -270,30 +333,62 @@ function load(): Promise<SentryModule | null> {
         // record user interaction and content, which this app must not export.
         sendDefaultPii: false,
         tracesSampleRate: 0,
-        beforeSend: prepareErrorEvent,
+        beforeSend: (event) => prepareErrorEventWithState(state, event),
         beforeBreadcrumb: scrubBreadcrumb,
       });
-      sentry = mod;
-      for (const [error, context] of queued.splice(0)) capture(mod, error, context);
+      state.sentry = mod;
+      for (const [error, context] of state.queued.splice(0)) capture(mod, error, context);
       return mod;
     })
     .catch((error: unknown) => {
       // Monitoring failing to load must never be the reason the app breaks.
       console.error('Error monitoring failed to load.', error);
-      if (loading === attempt) loading = null;
+      if (state.loading === attempt) state.loading = null;
       return null;
     });
-  loading = attempt;
+  state.loading = attempt;
   return attempt;
 }
 
 const EARLY_EVENTS = ['error', 'unhandledrejection'] as const;
 
-/** Stands in for the SDK's global handlers until it has loaded and installed them. */
-function onEarlyError(event: Event): void {
-  const { error, reason, message } = event as Partial<ErrorEventInit & PromiseRejectionEventInit>;
-  if (sentry) return;
-  reportQueued(error ?? reason ?? message, { where: event.type });
+function reportQueued(
+  state: ErrorMonitoringState,
+  error: unknown,
+  context?: ErrorReportContext,
+): void {
+  if (state.queued.length < QUEUE_LIMIT) state.queued.push([error, context]);
+  void load(state);
+}
+
+function reportToState(
+  state: ErrorMonitoringState,
+  error: unknown,
+  context?: ErrorReportContext,
+): void {
+  if (!isErrorMonitoringEnabled()) return;
+  if (state.sentry) {
+    capture(state.sentry, error, context);
+    return;
+  }
+  reportQueued(state, error, context);
+}
+
+function installReportListener(state: ErrorMonitoringState): void {
+  if (
+    state.reportListenerInstalled ||
+    typeof window === 'undefined' ||
+    typeof window.addEventListener !== 'function'
+  ) {
+    return;
+  }
+  state.reportListenerInstalled = true;
+  const listener = (event: Event) => {
+    const detail = (event as CustomEvent<FirstPartyErrorDetail>).detail;
+    if (detail) reportToState(state, detail.error, detail.context);
+  };
+  state.reportListener = listener;
+  window.addEventListener(REPORT_ERROR_EVENT, listener);
 }
 
 /**
@@ -301,45 +396,86 @@ function onEarlyError(event: Event): void {
  * puts the 128 KB chunk off until the caller's moment; an error before then
  * loads it at once and is reported from the queue.
  */
-export function initErrorMonitoring(defer?: (load: () => void) => void): void {
-  if (!isErrorMonitoringEnabled()) return;
+export function initErrorMonitoring(
+  defer?: (load: () => void) => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  if (!isErrorMonitoringEnabled() || !runtime) return;
+  const state = stateOf(runtime);
+  installReportListener(state);
   if (!defer) {
-    void load();
+    void load(state);
     return;
   }
-  for (const type of EARLY_EVENTS) window.addEventListener(type, onEarlyError);
-  defer(() => void load());
-}
-
-function reportQueued(error: unknown, context?: ErrorReportContext): void {
-  if (queued.length < QUEUE_LIMIT) queued.push([error, context]);
-  void load();
+  if (
+    !state.earlyListenersInstalled &&
+    typeof window !== 'undefined' &&
+    typeof window.addEventListener === 'function'
+  ) {
+    state.earlyListenersInstalled = true;
+    const onEarlyError = (event: Event) => {
+      const { error, reason, message } = event as Partial<
+        ErrorEventInit & PromiseRejectionEventInit
+      >;
+      if (state.sentry) return;
+      reportQueued(state, error ?? reason ?? message, { where: event.type });
+    };
+    state.earlyListener = onEarlyError;
+    for (const type of EARLY_EVENTS) window.addEventListener(type, onEarlyError);
+  }
+  defer(() => void load(state));
 }
 
 /**
  * Report a crash. Callers should keep their existing console.error — this is an
  * addition to local diagnostics, not a replacement for them.
  */
-export function reportError(error: unknown, context?: ErrorReportContext): void {
-  try {
-    firstPartySink?.(error, context);
-  } catch {
-    /* Reporting must not break its caller. */
+export function reportError(
+  error: unknown,
+  context?: ErrorReportContext,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent<FirstPartyErrorDetail>(FIRST_PARTY_ERROR_EVENT, {
+        detail: { error, context },
+      }),
+    );
   }
   if (!isErrorMonitoringEnabled()) return;
-  if (sentry) {
-    capture(sentry, error, context);
+  if (runtime) {
+    reportToState(stateOf(runtime), error, context);
     return;
   }
-  reportQueued(error, context);
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent<FirstPartyErrorDetail>(REPORT_ERROR_EVENT, { detail: { error, context } }),
+    );
+  }
 }
 
-/** Test-only: the module caches the SDK and the backlog at module scope. */
-export function resetErrorMonitoringForTests(): void {
-  sentry = null;
-  loading = null;
-  loadAttempts = 0;
-  queued.length = 0;
-  pageEventsSent = 0;
-  pageSignatures.clear();
+/** Test-only: clear per-runtime SDK state and detach listeners. */
+export function resetErrorMonitoringForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new Event(FIRST_PARTY_SINK_RESET_EVENT));
+  }
+  const state = stateOf(runtime);
+  state.sentry = null;
+  state.loading = null;
+  state.loadAttempts = 0;
+  state.queued.length = 0;
+  state.pageEventsSent = 0;
+  state.pageSignatures.clear();
+  if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+    if (state.reportListener) {
+      window.removeEventListener(REPORT_ERROR_EVENT, state.reportListener);
+      state.reportListener = null;
+      state.reportListenerInstalled = false;
+    }
+    if (state.earlyListener) {
+      for (const type of EARLY_EVENTS) window.removeEventListener(type, state.earlyListener);
+      state.earlyListener = null;
+      state.earlyListenersInstalled = false;
+    }
+  }
 }

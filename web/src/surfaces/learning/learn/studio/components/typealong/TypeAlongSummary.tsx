@@ -5,7 +5,7 @@
  * standalone canvas node that reads one session by id.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Sparkle, Sparkles, Target, Trophy } from 'lucide-react';
+import { SparkleIcon, SparklesIcon, TargetIcon, TrophyIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -93,7 +93,7 @@ export function TypeAlongSummary({
         <ConfettiBurst key={confettiTick} count={summary.records.wpm ? 26 : 16} />
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="h-4 w-4 text-good" />
+        <SparklesIcon className="h-4 w-4 text-good" />
         <span className="font-semibold text-ink">
           {range ? `Drill complete — ${linesLabel(range)}` : 'Solution complete'}
         </span>
@@ -154,7 +154,7 @@ export function TypeAlongSummary({
                 )}
                 aria-label={`${a.label} — ${a.hint}`}
               >
-                <Trophy className="h-3 w-3 text-good" /> {a.label}
+                <TrophyIcon className="h-3 w-3 text-good" /> {a.label}
               </span>
             </Tooltip>
           ))}
@@ -191,6 +191,7 @@ export function TypeAlongSummary({
         {best && (
           <Tooltip label="Clear your saved best and history for this problem" className="ml-auto">
             <button
+              tabIndex={0}
               type="button"
               onClick={resetBest.onClick}
               onBlur={resetBest.onBlur}
@@ -210,7 +211,7 @@ export function TypeAlongSummary({
       {weak.length > 0 && (
         <div className="tal-coach">
           <div className="tal-coach__head">
-            <Target className="h-3.5 w-3.5 text-accent" aria-hidden /> Keys to drill next time
+            <TargetIcon className="h-3.5 w-3.5 text-accent" aria-hidden /> Keys to drill next time
           </div>
           <ul className="tal-coach__list">
             {weak.map((ch) => (
@@ -226,6 +227,7 @@ export function TypeAlongSummary({
       <div className="mt-3 flex items-center gap-2">
         {onNext ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onNext}
             className="rounded-md bg-accent px-3 py-1.5 text-accent-contrast hover:opacity-90"
@@ -234,6 +236,7 @@ export function TypeAlongSummary({
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={() => restartSession(sessionId)}
           className="rounded-md border border-edge px-3 py-1.5 text-ink hover:bg-panel2"
@@ -242,6 +245,7 @@ export function TypeAlongSummary({
         </button>
         {range ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => startSessionAt(sessionId, null)}
             className="rounded-md border border-edge px-3 py-1.5 text-ink hover:bg-panel2"
@@ -251,11 +255,12 @@ export function TypeAlongSummary({
         ) : null}
         {newLine != null ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => startSessionAtLine(sessionId, newLine)}
             className="inline-flex items-center gap-1 rounded-md border border-edge px-3 py-1.5 text-ink hover:bg-panel2"
           >
-            <Sparkle className="h-3 w-3" aria-hidden /> New lines from {newLine + 1}
+            <SparkleIcon className="h-3 w-3" aria-hidden /> New lines from {newLine + 1}
           </button>
         ) : null}
       </div>

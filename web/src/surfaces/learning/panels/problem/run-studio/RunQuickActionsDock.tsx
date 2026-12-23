@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpenIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { cn } from '@/lib/utils/cn';
@@ -49,6 +49,7 @@ export function RunQuickActionsDock({
       {showReference ? (
         <Tooltip label={tooltip} side="left">
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'tal-run__popover-trigger',
@@ -60,7 +61,7 @@ export function RunQuickActionsDock({
             onClick={onToggleReference}
           >
             <ProLockGlyph locked={referenceLocked}>
-              <BookOpen aria-hidden />
+              <BookOpenIcon aria-hidden />
             </ProLockGlyph>
             <span className="tal-run__dock-label" aria-hidden>
               Reference

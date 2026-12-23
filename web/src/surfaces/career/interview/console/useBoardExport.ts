@@ -16,6 +16,7 @@ import { isInterviewerCard, withoutInterviewCards } from '../board/ideaInterview
 import { withoutRoomHints } from '../board/ideaBoardViewer';
 import { getLocalIdeaBoardDoc } from '../board/localIdeaBoardDoc';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recordEvent } from './sessionTimeline';
 
 export type BoardExportFormat = 'md' | 'json';
@@ -55,6 +56,7 @@ function useSharedBoard(opts?: { roomOnly?: boolean; hideHints?: boolean }): {
   hasBoard: boolean;
   read: () => IdeaBoardSnapshot | null;
 } {
+  const runtime = useAppRuntime();
   const { doc } = useYjsCollab();
   const roomOnly = opts?.roomOnly ?? false;
   const hideHints = opts?.hideHints ?? roomOnly;
@@ -79,7 +81,7 @@ function useSharedBoard(opts?: { roomOnly?: boolean; hideHints?: boolean }): {
       setCount(0);
       return;
     }
-    const source = doc ?? getLocalIdeaBoardDoc();
+    const source = doc ?? getLocalIdeaBoardDoc(runtime);
     sourceRef.current = source;
     roomRef.current = doc;
     closedRef.current = null;
@@ -93,7 +95,7 @@ function useSharedBoard(opts?: { roomOnly?: boolean; hideHints?: boolean }): {
     recount();
     notes.observeDeep(onChange);
     return () => notes.unobserveDeep(onChange);
-  }, [doc, roomOnly, hideHints]);
+  }, [doc, roomOnly, hideHints, runtime]);
   const read = useCallback(
     () =>
       sourceRef.current
@@ -105,6 +107,7 @@ function useSharedBoard(opts?: { roomOnly?: boolean; hideHints?: boolean }): {
 }
 
 export function useBoardExport(opts?: { roomOnly?: boolean; hideHints?: boolean }) {
+  const runtime = useAppRuntime();
   const { hasBoard, read } = useSharedBoard(opts);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -123,12 +126,13 @@ export function useBoardExport(opts?: { roomOnly?: boolean; hideHints?: boolean 
             new Blob([exportBoardJson(board, { title: TITLE })], { type: 'application/json' }),
           );
         setStatus(`${fmt === 'md' ? 'Markdown' : 'JSON'} downloaded.`);
-        if (opts?.beat) recordEvent('session', `Exported the board as ${fmt.toUpperCase()}`);
+        if (opts?.beat)
+          recordEvent('session', `Exported the board as ${fmt.toUpperCase()}`, undefined, runtime);
       } catch {
         setStatus('Export failed — try again.');
       }
     },
-    [read],
+    [read, runtime],
   );
 
   return { hasBoard, status, setStatus, doExport };

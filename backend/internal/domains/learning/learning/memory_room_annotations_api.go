@@ -269,7 +269,7 @@ func (h *Handler) handleGetPublicMemoryRoomAnnotations(w http.ResponseWriter, r 
 	// Same reasoning as the overrides mirror: changes rarely, fetched at every
 	// learner app boot, carries nothing per-viewer or entitlement-gated.
 	w.Header().Set("Cache-Control", "public, max-age=60")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"annotations": out})
+	httputil.WriteJSON(w, http.StatusOK, publicMemoryRoomAnnotationsResponse{Annotations: out})
 }
 
 func (h *Handler) handleListAdminMemoryRoomAnnotations(w http.ResponseWriter, r *http.Request) {
@@ -290,7 +290,7 @@ func (h *Handler) handleListAdminMemoryRoomAnnotations(w http.ResponseWriter, r 
 		out = append(out, adminMemoryRoomAnnotationFromRow(row))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"annotations": out})
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryRoomAnnotationsResponse{Annotations: out})
 }
 
 func (h *Handler) handlePutAdminMemoryRoomAnnotations(w http.ResponseWriter, r *http.Request) {
@@ -347,8 +347,8 @@ func (h *Handler) handlePutAdminMemoryRoomAnnotations(w http.ResponseWriter, r *
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"annotation": adminMemoryRoomAnnotationFromRow(row),
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryRoomAnnotationResponse{
+		Annotation: adminMemoryRoomAnnotationFromRow(row),
 	})
 }
 

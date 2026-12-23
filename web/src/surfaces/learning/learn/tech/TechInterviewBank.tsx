@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  BookmarkPlus,
-  Check,
-  CheckCircle2,
-  Circle,
-  FileText,
-  Loader2,
-  MessageSquareText,
-  Search,
-  Sparkles,
-  X,
+  AlertTriangleIcon,
+  BookmarkPlusIcon,
+  CheckIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  FileTextIcon,
+  Loader2Icon,
+  MessageSquareTextIcon,
+  SearchIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import {
@@ -197,7 +197,7 @@ export function TechInterviewBank({
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-[200px] flex-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -238,12 +238,13 @@ export function TechInterviewBank({
         </select>
 
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={source === 'curated'}
           onClick={() => setSource((s) => (s === 'curated' ? 'all' : 'curated'))}
           className={`tech-chip-btn ${source === 'curated' ? 'is-active' : ''}`}
         >
-          <Sparkles className="h-3 w-3" aria-hidden />
+          <SparklesIcon className="h-3 w-3" aria-hidden />
           Curated
         </button>
 
@@ -256,6 +257,7 @@ export function TechInterviewBank({
           ] as StatusFilter[]
         ).map((st) => (
           <button
+            tabIndex={0}
             key={st}
             type="button"
             aria-pressed={status === st}
@@ -274,13 +276,14 @@ export function TechInterviewBank({
 
         {skillFilter.length > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setSkillFilter([])}
             className="tech-chip-btn is-active"
           >
             Filtered: {skillFilter.slice(0, 3).join(', ')}
             {skillFilter.length > 3 ? ` +${skillFilter.length - 3}` : ''}
-            <X className="h-3 w-3" aria-hidden />
+            <XIcon className="h-3 w-3" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -298,6 +301,7 @@ export function TechInterviewBank({
               const onResume = resumeMatches.has(item.skill.id);
               return (
                 <button
+                  tabIndex={0}
                   key={item.id}
                   type="button"
                   role="option"
@@ -307,9 +311,9 @@ export function TechInterviewBank({
                 >
                   <span className="mt-0.5 shrink-0">
                     {practiced ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden />
+                      <CheckCircle2Icon className="h-3.5 w-3.5 text-good" aria-hidden />
                     ) : (
-                      <Circle className="h-3.5 w-3.5 text-ink3/50" aria-hidden />
+                      <CircleIcon className="h-3.5 w-3.5 text-ink3/50" aria-hidden />
                     )}
                   </span>
                   <span className="min-w-0 flex-1 text-left">
@@ -323,7 +327,10 @@ export function TechInterviewBank({
                         <span className="tech-cmdk-badge is-accent">Curated</span>
                       ) : null}
                       {onResume ? (
-                        <FileText className="h-2.5 w-2.5 text-accent" aria-label="On your resume" />
+                        <FileTextIcon
+                          className="h-2.5 w-2.5 text-accent"
+                          aria-label="On your resume"
+                        />
                       ) : null}
                     </span>
                     <span className="line-clamp-2 text-xs leading-snug text-ink">
@@ -344,7 +351,7 @@ export function TechInterviewBank({
         <div className="tech-iq-detail">
           {!active ? (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center p-6 text-center text-xs text-ink3">
-              <MessageSquareText className="mb-2 h-6 w-6 opacity-50" aria-hidden />
+              <MessageSquareTextIcon className="mb-2 h-6 w-6 opacity-50" aria-hidden />
               Select a question to inspect the rubric, model answer, and evaluator.
             </div>
           ) : (
@@ -359,6 +366,7 @@ export function TechInterviewBank({
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => onSelectSkill(active.skill.id)}
                         className="text-xs font-semibold text-accent hover:underline"
@@ -380,15 +388,17 @@ export function TechInterviewBank({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={activePracticed}
                     onClick={() => controller.toggleQuestionPracticed(active.skill.id, active.id)}
                     className={`tech-header-action ${activePracticed ? 'is-accent-active' : ''}`}
                   >
-                    <CheckCircle2 className="h-3 w-3" aria-hidden />
+                    <CheckCircle2Icon className="h-3 w-3" aria-hidden />
                     {activePracticed ? 'Practiced' : 'Mark practiced'}
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={activeInPack}
                     onClick={() =>
@@ -402,9 +412,9 @@ export function TechInterviewBank({
                     className={`tech-header-action ${activeInPack ? 'is-accent-active' : ''}`}
                   >
                     {activeInPack ? (
-                      <Check className="h-3 w-3" aria-hidden />
+                      <CheckIcon className="h-3 w-3" aria-hidden />
                     ) : (
-                      <BookmarkPlus className="h-3 w-3" aria-hidden />
+                      <BookmarkPlusIcon className="h-3 w-3" aria-hidden />
                     )}
                     {activeInPack ? 'In pack' : '+ Pack'}
                   </button>
@@ -433,6 +443,7 @@ export function TechInterviewBank({
                   <div className="flex items-center gap-1.5">
                     <div className="tech-depth-pills">
                       <button
+                        tabIndex={0}
                         type="button"
                         className={depthMode === 'concise' ? 'is-active' : undefined}
                         onClick={() => setDepthMode('concise')}
@@ -440,6 +451,7 @@ export function TechInterviewBank({
                         30s TL;DR
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={depthMode === 'deep' ? 'is-active' : undefined}
                         onClick={() => setDepthMode('deep')}
@@ -448,6 +460,7 @@ export function TechInterviewBank({
                       </button>
                     </div>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setAnswerVisible((v) => !v)}
                       className="tech-chip-btn"
@@ -475,7 +488,10 @@ export function TechInterviewBank({
                   <ul className="space-y-1">
                     {active.keyPoints.map((kp) => (
                       <li key={kp} className="flex items-start gap-1.5 text-xs text-ink2">
-                        <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-good" aria-hidden />
+                        <CheckCircle2Icon
+                          className="mt-0.5 h-3 w-3 shrink-0 text-good"
+                          aria-hidden
+                        />
                         <span>{kp}</span>
                       </li>
                     ))}
@@ -486,7 +502,7 @@ export function TechInterviewBank({
               {active.redFlags.length > 0 ? (
                 <div className="rounded-md border border-warn/30 bg-warn/5 p-3">
                   <h4 className="mb-1 flex items-center gap-1 text-2xs font-semibold uppercase tracking-wide text-warn">
-                    <AlertTriangle className="h-3 w-3" aria-hidden />
+                    <AlertTriangleIcon className="h-3 w-3" aria-hidden />
                     Interviewer red flags
                   </h4>
                   <ul className="space-y-1 text-xs text-ink2">
@@ -523,12 +539,15 @@ export function TechInterviewBank({
                 />
                 <div className="mt-2 flex items-center gap-2">
                   <button
+                    tabIndex={0}
                     type="button"
                     disabled={evaluating || !draft.trim()}
                     onClick={() => void runEvaluation()}
                     className="tech-primary-btn disabled:opacity-50"
                   >
-                    {evaluating ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                    {evaluating ? (
+                      <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden />
+                    ) : null}
                     Evaluate answer
                   </button>
                   {evalError ? <span className="text-2xs text-bad">{evalError}</span> : null}

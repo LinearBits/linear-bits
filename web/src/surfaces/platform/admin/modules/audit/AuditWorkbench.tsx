@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Download, RefreshCw, ScrollText, ServerCog, X } from 'lucide-react';
+import { DownloadIcon, RefreshCwIcon, ScrollTextIcon, ServerCogIcon, XIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { plural } from '@/lib/utils/plural';
 import { profileCanAccessModule, type AdminModuleId } from '@linearbits/shared/permissions';
 import { useAuth } from '@admin/shell/adminAuth';
@@ -112,6 +113,8 @@ function FacetSelect({
   );
 }
 
+const EMPTY_FACETS: AuditFacets = { actions: [], resources: [], sources: [] };
+
 export function AuditWorkbench() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
@@ -131,9 +134,6 @@ export function AuditWorkbench() {
 
   const [list, setList] = useState<ListState>({ status: 'loading', rows: [], total: 0 });
   const [reload, setReload] = useState(0);
-  const [facets, setFacets] = useState<AuditFacets>({ actions: [], resources: [], sources: [] });
-  const [facetsError, setFacetsError] = useState<string | null>(null);
-  const [tables, setTables] = useState<ReadonlySet<string>>(() => new Set());
   const [exporting, setExporting] = useState(false);
 
   const updateParams = useCallback(
@@ -203,28 +203,40 @@ export function AuditWorkbench() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey, page, reload, request]);
 
-  useEffect(() => {
-    let live = true;
-    void fetchAuditFacets().then((res) => {
-      if (!live) return;
-      if (res.ok) {
-        setFacets(res.data);
-        setFacetsError(null);
-        return;
-      }
-      // A failed facet load used to leave the menus on "All" with no options,
-      // which is what an empty catalog looks like. Keep the last good options.
-      setFacetsError(res.error || 'Could not load the action and resource filters.');
-    });
-    void fetchResourceCatalog()
-      .then((catalog) => {
-        if (live) setTables(new Set(catalog.map((meta) => meta.name)));
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [reload]);
+  const facetsQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'audit', 'facets'],
+      async () => {
+        const res = await fetchAuditFacets();
+        if (!res.ok) {
+          throw new Error(res.error || 'Could not load the action and resource filters.');
+        }
+        return res.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const catalogQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'audit', 'resource-catalog'],
+      async () => {
+        const catalog = await fetchResourceCatalog();
+        return new Set(catalog.map((meta) => meta.name));
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const facets = facetsQuery.data ?? EMPTY_FACETS;
+  const facetsError = facetsQuery.error ? facetsQuery.error.message : null;
+  const tables = useMemo<ReadonlySet<string>>(
+    () => catalogQuery.data ?? new Set<string>(),
+    [catalogQuery.data],
+  );
+  const refreshAll = () => {
+    setReload((n) => n + 1);
+    void facetsQuery.refetch();
+    void catalogQuery.refetch();
+  };
 
   const hasFilters = FILTER_KEYS.some((key) => filters[key] !== '');
   const clearFilters = () => {
@@ -364,7 +376,7 @@ export function AuditWorkbench() {
       data-admin-workbench="audit"
     >
       <ModuleHeader
-        icon={ScrollText}
+        icon={ScrollTextIcon}
         title="Audit log"
         subtitle="Who changed what, and when"
         accent="#60a5fa"
@@ -377,29 +389,31 @@ export function AuditWorkbench() {
           <>
             {canOpen('erp-platform') ? (
               <GuardedLink to="/admin/erp?tab=logs" className={btnCls}>
-                <ServerCog className="h-3.5 w-3.5" aria-hidden="true" />
+                <ServerCogIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 ERP logs
               </GuardedLink>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
-              onClick={() => setReload((n) => n + 1)}
+              onClick={refreshAll}
               disabled={list.status === 'loading'}
             >
-              <RefreshCw
+              <RefreshCwIcon
                 className={cn('h-3.5 w-3.5', list.status === 'loading' && 'animate-spin')}
                 aria-hidden="true"
               />
               Refresh
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => void exportCsv()}
               disabled={exporting || list.total === 0}
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {exporting ? 'Exporting…' : 'Export CSV'}
             </button>
           </>
@@ -479,26 +493,24 @@ export function AuditWorkbench() {
           onChange={(event) => setDrafts((d) => ({ ...d, recordId: event.target.value }))}
           className={cn(inputCls, 'min-h-8 w-32 flex-none font-mono')}
         />
-        <button type="button" className={btnCls} onClick={clearFilters} disabled={!hasFilters}>
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <button
+          tabIndex={!hasFilters ? -1 : 0}
+          type="button"
+          className={btnCls}
+          onClick={clearFilters}
+          disabled={!hasFilters}
+        >
+          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Clear
         </button>
       </div>
       {list.status === 'error' ? (
         <div className="shrink-0 px-3 pt-2">
-          <ErrorRetry
-            message={list.error}
-            onRetry={() => setReload((n) => n + 1)}
-            layout="banner"
-          />
+          <ErrorRetry message={list.error} onRetry={refreshAll} layout="banner" />
         </div>
       ) : facetsError ? (
         <div className="shrink-0 px-3 pt-2">
-          <ErrorRetry
-            message={facetsError}
-            onRetry={() => setReload((n) => n + 1)}
-            layout="banner"
-          />
+          <ErrorRetry message={facetsError} onRetry={refreshAll} layout="banner" />
         </div>
       ) : null}
       <AdminTable

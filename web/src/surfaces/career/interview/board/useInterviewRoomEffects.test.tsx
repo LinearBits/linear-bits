@@ -75,10 +75,18 @@ describe('useInterviewRoomEffects', () => {
       players: [{ id: 'g1', name: 'Casey', role: 'guest' }],
     };
     rerender();
-    expect(state.interaction).toHaveBeenCalledWith('Casey joined the interview', expect.anything());
+    expect(state.interaction).toHaveBeenCalledWith(
+      'Casey joined the interview',
+      expect.anything(),
+      expect.anything(),
+    );
     state.collab = { ...state.collab, players: [] };
     rerender();
-    expect(state.interaction).toHaveBeenCalledWith('Casey left the interview', expect.anything());
+    expect(state.interaction).toHaveBeenCalledWith(
+      'Casey left the interview',
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it('logs a candidate already in the room when hosting begins (a host reload)', () => {
@@ -91,6 +99,10 @@ describe('useInterviewRoomEffects', () => {
     expect(state.interaction).not.toHaveBeenCalled();
     state.collab = { ...state.collab, isCollaborating: true, isHost: true };
     rerender();
-    expect(state.interaction).toHaveBeenCalledWith('Casey joined the interview', expect.anything());
+    expect(state.interaction).toHaveBeenCalledWith(
+      'Casey joined the interview',
+      expect.anything(),
+      expect.anything(),
+    );
   });
 });

@@ -1,11 +1,11 @@
 import {
-  Archive,
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  ChevronRight,
-  HelpCircle,
-  Plus,
+  ArchiveIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BookOpenIcon,
+  ChevronRightIcon,
+  HelpCircleIcon,
+  PlusIcon,
 } from 'lucide-react';
 import { memo, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -249,7 +249,7 @@ function CatalogEmptyState({
     return (
       <div className="space-y-2 p-2">
         <p className="text-xs text-ink3">No catalog rows match “{query.trim()}”.</p>
-        <button type="button" className={btnCls} onClick={onClearQuery}>
+        <button tabIndex={0} type="button" className={btnCls} onClick={onClearQuery}>
           Clear search
         </button>
       </div>
@@ -370,14 +370,16 @@ function CatalogRowView({
         className="flex items-center gap-1 py-0.5"
       >
         <button
+          tabIndex={0}
           type="button"
           className="grid h-7 w-7 place-items-center rounded-lg text-ink3 hover:bg-panel2"
           aria-label={`${open ? 'Collapse' : 'Expand'} ${course.title}`}
           onClick={() => onToggleExpanded(course.id)}
         >
-          <ChevronRight className={cn('h-3.5 w-3.5 transition', open && 'rotate-90')} />
+          <ChevronRightIcon className={cn('h-3.5 w-3.5 transition', open && 'rotate-90')} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onSelectCourse(course)}
           className={cn(
@@ -388,19 +390,20 @@ function CatalogRowView({
             course.archived && 'opacity-50',
           )}
         >
-          <BookOpen className="h-3.5 w-3.5 shrink-0" />
+          <BookOpenIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-medium">{course.title}</span>
-          {course.archived ? <Archive className="ms-auto h-3 w-3 shrink-0 text-ink3" /> : null}
+          {course.archived ? <ArchiveIcon className="ms-auto h-3 w-3 shrink-0 text-ink3" /> : null}
         </button>
         {canCreate ? (
           <button
+            tabIndex={0}
             type="button"
             className="grid h-7 w-7 place-items-center rounded-lg text-ink3 hover:text-accent"
             title="Add topic"
             aria-label={`Add topic to ${course.title}`}
             onClick={() => onAddTopic(course)}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <PlusIcon className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
@@ -418,14 +421,16 @@ function CatalogRowView({
         className="flex items-center gap-1 py-0.5 ps-6"
       >
         <button
+          tabIndex={0}
           type="button"
           className="grid h-6 w-6 place-items-center rounded-md text-ink3 hover:bg-panel2"
           aria-label={`${open ? 'Collapse' : 'Expand'} ${topic.title}`}
           onClick={() => onToggleExpanded(topic.id)}
         >
-          <ChevronRight className={cn('h-3 w-3 transition', open && 'rotate-90')} />
+          <ChevronRightIcon className={cn('h-3 w-3 transition', open && 'rotate-90')} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onSelectTopic(course, topic)}
           className={cn(
@@ -440,13 +445,14 @@ function CatalogRowView({
         </button>
         {canCreate ? (
           <button
+            tabIndex={0}
             type="button"
             className="grid h-6 w-6 place-items-center rounded-md text-ink3 hover:text-accent"
             title="Add item"
             aria-label={`Add item to ${topic.title}`}
             onClick={() => onAddItem(course, topic)}
           >
-            <Plus className="h-3 w-3" />
+            <PlusIcon className="h-3 w-3" />
           </button>
         ) : null}
       </div>
@@ -461,6 +467,7 @@ function CatalogRowView({
       className={cn('flex items-center gap-0.5 py-0.5', topic ? 'ps-10' : 'ps-6')}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onSelectItem(course, topic, item)}
         className={cn(
@@ -472,9 +479,9 @@ function CatalogRowView({
         )}
       >
         {item.kind === 'reading' ? (
-          <BookOpen className="h-3 w-3 shrink-0" />
+          <BookOpenIcon className="h-3 w-3 shrink-0" />
         ) : item.kind === 'quiz' ? (
-          <HelpCircle className="h-3 w-3 shrink-0" />
+          <HelpCircleIcon className="h-3 w-3 shrink-0" />
         ) : (
           <span className="grid h-3 w-3 shrink-0 place-items-center rounded-sm bg-[color:color-mix(in_srgb,var(--accent)_20%,transparent)] text-[8px] font-bold text-accent">
             P
@@ -494,6 +501,7 @@ function CatalogRowView({
       </button>
       {canEdit && topic ? (
         <button
+          tabIndex={0}
           type="button"
           className="grid h-5 w-5 place-items-center rounded text-ink3 hover:text-accent disabled:opacity-30"
           disabled={itemIndex === 0 || saving}
@@ -501,11 +509,12 @@ function CatalogRowView({
           aria-label={`Move ${item.title} up`}
           onClick={() => onMoveItem(course, topic, item, -1)}
         >
-          <ArrowUp className="h-3 w-3" />
+          <ArrowUpIcon className="h-3 w-3" />
         </button>
       ) : null}
       {canEdit && topic ? (
         <button
+          tabIndex={0}
           type="button"
           className="grid h-5 w-5 place-items-center rounded text-ink3 hover:text-accent disabled:opacity-30"
           disabled={itemIndex === itemCount - 1 || saving}
@@ -513,7 +522,7 @@ function CatalogRowView({
           aria-label={`Move ${item.title} down`}
           onClick={() => onMoveItem(course, topic, item, 1)}
         >
-          <ArrowDown className="h-3 w-3" />
+          <ArrowDownIcon className="h-3 w-3" />
         </button>
       ) : null}
     </div>

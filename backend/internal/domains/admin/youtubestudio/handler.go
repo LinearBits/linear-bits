@@ -33,6 +33,7 @@ type Handler struct {
 	studioAIProfiles     StudioAIProfileStore
 	auth                 identitykit.Authenticator
 	engine               entitlementkit.Resolver
+	useMemStore          bool
 	youtubeDBSeedMu      sync.Mutex
 	scriptsSeedPassMu    sync.Mutex
 	articlesSeedPassMu   sync.Mutex
@@ -49,17 +50,39 @@ type Handler struct {
 	memberCreativeStore  memberCreativeDocumentStore
 }
 
-// NewHandler creates a YouTube Studio HTTP handler. profiles holds the
-// member AI-provider keys the studio assistant spends; nil disables it.
-func NewHandler(db *database.DB, profiles StudioAIProfileStore, auth identitykit.Authenticator) *Handler {
-	return &Handler{db: db, studioAIProfiles: profiles, auth: auth}
+// HandlerOption configures optional constructor dependencies on a Handler.
+type HandlerOption func(*Handler)
+
+// WithEntitlementEngine wires Pro/creative entitlement checks for member studio routes.
+func WithEntitlementEngine(e entitlementkit.Resolver) HandlerOption {
+	return func(h *Handler) { h.engine = e }
 }
 
-// SetEntitlementEngine wires Pro/creative entitlement checks for member studio routes.
-func (h *Handler) SetEntitlementEngine(e entitlementkit.Resolver) {
-	if h != nil {
-		h.engine = e
+// WithStudioAISpend wires the platform AI spend guard and meter into the
+// studio's server-keyed AI calls. Nil leaves them unmetered and uncapped.
+func WithStudioAISpend(guard resumeopenai.SpendGuard, meter resumeopenai.UsageMeter) HandlerOption {
+	return func(h *Handler) {
+		h.studioAIGuard = guard
+		h.studioAIMeter = meter
 	}
+}
+
+// WithInMemoryStore routes studio reads and writes to the in-memory fallback
+// store for database-free unit tests.
+func WithInMemoryStore() HandlerOption {
+	return func(h *Handler) { h.useMemStore = true }
+}
+
+// NewHandler creates a YouTube Studio HTTP handler. profiles holds the
+// member AI-provider keys the studio assistant spends; nil disables it.
+func NewHandler(db *database.DB, profiles StudioAIProfileStore, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{db: db, studioAIProfiles: profiles, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 // Register mounts admin studio, public articles, and member creative routes.
@@ -78,7 +101,7 @@ func (h *Handler) adminProfileWith(
 }
 
 func (h *Handler) recordAudit(ctx context.Context, actor *identitykit.Profile, r *http.Request, e auditEntry) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil || h.useMemStore {
 		return
 	}
 	audit.RecordEntry(ctx, h.db.Pool(), actor, r, e)

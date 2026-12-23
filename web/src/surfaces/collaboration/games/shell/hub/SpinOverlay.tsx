@@ -8,7 +8,7 @@
  * focus landing while it rolls, when the spin took away the focused control.
  */
 import { useEffect, useState } from 'react';
-import { Dices } from 'lucide-react';
+import { DicesIcon } from 'lucide-react';
 import { announce } from '@linearbits/sdk/ui';
 import { useReducedMotion } from '../../lib/utils/useMediaQuery';
 import { useArcadeStrings, useGamesLocale } from '../locale';
@@ -52,7 +52,7 @@ export function SpinOverlay({ revealAt }: { revealAt: number }) {
         className="gn-fadein flex flex-col items-center gap-3 rounded-[2rem] border border-edge bg-panel px-8 py-6 text-center shadow-[0_30px_90px_rgba(15,23,42,0.35)] outline-none"
       >
         <span className="inline-flex items-center gap-2 text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.2em] text-[var(--eg-surprise-ink)]">
-          <Dices
+          <DicesIcon
             aria-hidden="true"
             className="h-4 w-4 animate-spin motion-reduce:animate-none"
             style={{ animationDuration: '1.2s' }}

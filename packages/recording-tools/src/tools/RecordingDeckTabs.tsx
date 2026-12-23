@@ -1,37 +1,37 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  Activity,
-  AlignJustify,
-  ArrowUpRight,
-  Bookmark,
-  BoxSelect,
-  Circle,
-  Clock,
-  Code2,
-  Compass,
-  Crosshair,
-  Download,
-  Edit3,
-  Film,
-  Hash,
-  Layers,
-  Layout,
-  Lock,
-  Minus,
-  Move,
-  PenTool,
-  RotateCcw,
-  Ruler,
-  Search,
-  Shield,
-  ShieldAlert,
-  Sparkles,
-  Square,
-  Stamp,
-  Tv,
-  Type,
-  Wand2,
-  Zap,
+  ActivityIcon,
+  AlignJustifyIcon,
+  ArrowUpRightIcon,
+  BookmarkIcon,
+  BoxSelectIcon,
+  CircleIcon,
+  ClockIcon,
+  Code2Icon,
+  CompassIcon,
+  CrosshairIcon,
+  DownloadIcon,
+  Edit3Icon,
+  FilmIcon,
+  HashIcon,
+  LayersIcon,
+  LayoutIcon,
+  LockIcon,
+  MinusIcon,
+  MoveIcon,
+  PenToolIcon,
+  RotateCcwIcon,
+  RulerIcon,
+  SearchIcon,
+  ShieldIcon,
+  ShieldAlertIcon,
+  SparklesIcon,
+  SquareIcon,
+  StampIcon,
+  TvIcon,
+  TypeIcon,
+  Wand2Icon,
+  ZapIcon,
 } from 'lucide-react';
 import {
   STAMP_PRESETS,
@@ -191,14 +191,15 @@ export function RecordingDeckTabs({
       <div className="recording-tools-tabs" role="tablist" aria-label="Tool categories">
         {(
           [
-            ['draw', PenTool, 'Draw & Shapes'],
-            ['optics', Crosshair, 'Optics & Guides'],
-            ['dom', Shield, 'DOM & Privacy'],
-            ['boards', Layout, 'Boards & Stage'],
-            ['timers', Clock, 'Timers & Scenes'],
+            ['draw', PenToolIcon, 'Draw & Shapes'],
+            ['optics', CrosshairIcon, 'Optics & Guides'],
+            ['dom', ShieldIcon, 'DOM & Privacy'],
+            ['boards', LayoutIcon, 'Boards & Stage'],
+            ['timers', ClockIcon, 'Timers & Scenes'],
           ] as const
         ).map(([id, Icon, label]) => (
           <button
+            tabIndex={0}
             key={id}
             type="button"
             role="tab"
@@ -217,18 +218,19 @@ export function RecordingDeckTabs({
           <div className="recording-tools-subgrid">
             {(
               [
-                ['pen', PenTool, 'Precision pen'],
-                ['vanish', Sparkles, 'Vanishing ink'],
-                ['arrow', ArrowUpRight, 'Smart arrow'],
-                ['rect', Square, 'Box frame'],
-                ['ellipse', Circle, 'Circle / ellipse'],
-                ['line', Minus, 'Straight line'],
-                ['step', Hash, 'Step badge ①'],
-                ['text', Type, 'Text callout'],
-                ['stamp', Stamp, 'Verdict stamp'],
+                ['pen', PenToolIcon, 'Precision pen'],
+                ['vanish', SparklesIcon, 'Vanishing ink'],
+                ['arrow', ArrowUpRightIcon, 'Smart arrow'],
+                ['rect', SquareIcon, 'Box frame'],
+                ['ellipse', CircleIcon, 'Circle / ellipse'],
+                ['line', MinusIcon, 'Straight line'],
+                ['step', HashIcon, 'Step badge ①'],
+                ['text', TypeIcon, 'Text callout'],
+                ['stamp', StampIcon, 'Verdict stamp'],
               ] as const
             ).map(([id, Icon, label]) => (
               <button
+                tabIndex={0}
                 key={id}
                 type="button"
                 className={tool === id ? 'is-active' : ''}
@@ -251,6 +253,7 @@ export function RecordingDeckTabs({
               ] as const
             ).map(([w, lbl]) => (
               <button
+                tabIndex={0}
                 key={w}
                 type="button"
                 className={strokeWidth === w ? 'is-active' : ''}
@@ -262,6 +265,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Style</span>
             {(['solid', 'dashed', 'glow'] as const).map((st) => (
               <button
+                tabIndex={0}
                 key={st}
                 type="button"
                 className={strokeStyle === st ? 'is-active' : ''}
@@ -275,6 +279,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Stamps</span>
             {STAMP_PRESETS.map((st) => (
               <button
+                tabIndex={0}
                 key={st}
                 type="button"
                 className={tool === 'stamp' && activeStamp === st ? 'is-active' : ''}
@@ -300,75 +305,83 @@ export function RecordingDeckTabs({
         <div className="recording-tools-tab-body" data-testid="tools-tab-optics">
           <div className="recording-tools-subgrid">
             <button
+              tabIndex={0}
               type="button"
               className={tool === 'loupe' ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'select', tool: 'loupe' })}
               aria-pressed={tool === 'loupe'}
             >
-              <Search size={13} />
+              <SearchIcon size={13} />
               <span>Magnifier loupe</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={tool === 'measure' ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'select', tool: 'measure' })}
               aria-pressed={tool === 'measure'}
             >
-              <Ruler size={13} />
+              <RulerIcon size={13} />
               <span>Pixel ruler</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={readingGuide ? 'is-active' : ''}
               onClick={() => setReadingGuide((v) => !v)}
               aria-pressed={readingGuide}
             >
-              <AlignJustify size={13} />
+              <AlignJustifyIcon size={13} />
               <span>Reading guide</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={crosshair ? 'is-active' : ''}
               onClick={() => setCrosshair((v) => !v)}
               aria-pressed={crosshair}
             >
-              <Crosshair size={13} />
+              <CrosshairIcon size={13} />
               <span>Crosshair</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={clickRipple ? 'is-active' : ''}
               onClick={() => setClickRipple((v) => !v)}
               aria-pressed={clickRipple}
             >
-              <Activity size={13} />
+              <ActivityIcon size={13} />
               <span>Click ripple</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={cursorHalo ? 'is-active' : ''}
               onClick={() => setCursorHalo((v) => !v)}
               aria-pressed={cursorHalo}
             >
-              <Compass size={13} />
+              <CompassIcon size={13} />
               <span>Cursor halo</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={keystrokeHud ? 'is-active' : ''}
               onClick={() => setKeystrokeHud((v) => !v)}
               aria-pressed={keystrokeHud}
             >
-              <Code2 size={13} />
+              <Code2Icon size={13} />
               <span>Keystroke HUD</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={cometTrail ? 'is-active' : ''}
               onClick={() => setCometTrail((v) => !v)}
               aria-pressed={cometTrail}
             >
-              <Wand2 size={13} />
+              <Wand2Icon size={13} />
               <span>Comet trail</span>
             </button>
           </div>
@@ -376,6 +389,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Quick Zoom</span>
             {[1.5, 2, 3].map((sc) => (
               <button
+                tabIndex={0}
                 key={sc}
                 type="button"
                 className={zoom?.scale === sc ? 'is-active' : ''}
@@ -387,6 +401,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Grid</span>
             {(['off', 'thirds', 'golden', 'square', 'center'] as const).map((g) => (
               <button
+                tabIndex={0}
                 key={g}
                 type="button"
                 className={gridMode === g ? 'is-active' : ''}
@@ -400,6 +415,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Safe Frame</span>
             {(['off', '16:9', '9:16', '4:3'] as const).map((sf) => (
               <button
+                tabIndex={0}
                 key={sf}
                 type="button"
                 className={safeFrame === sf ? 'is-active' : ''}
@@ -411,6 +427,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Spotlight</span>
             {(['rect', 'rounded', 'circle'] as const).map((sh) => (
               <button
+                tabIndex={0}
                 key={sh}
                 type="button"
                 className={spotlightShape === sh ? 'is-active' : ''}
@@ -427,72 +444,79 @@ export function RecordingDeckTabs({
         <div className="recording-tools-tab-body" data-testid="tools-tab-dom">
           <div className="recording-tools-subgrid">
             <button
+              tabIndex={0}
               type="button"
               className={tool === 'blur' ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'select', tool: 'blur' })}
               aria-pressed={tool === 'blur'}
             >
-              <Shield size={13} />
+              <ShieldIcon size={13} />
               <span>Privacy blur</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={autoRedact ? 'is-active' : ''}
               onClick={toggleAutoRedactSecrets}
               aria-pressed={autoRedact}
             >
-              <ShieldAlert size={13} />
+              <ShieldAlertIcon size={13} />
               <span>{autoRedact ? `Redacted (${autoRedactedCount})` : 'Auto-redact secrets'}</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={tool === 'zap' ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'select', tool: 'zap' })}
               aria-pressed={tool === 'zap'}
             >
-              <Zap size={13} />
+              <ZapIcon size={13} />
               <span>Element zapper</span>
             </button>
             {zappedCount > 0 ? (
-              <button type="button" onClick={restoreZappedElements}>
-                <RotateCcw size={13} />
+              <button tabIndex={0} type="button" onClick={restoreZappedElements}>
+                <RotateCcwIcon size={13} />
                 <span>Restore ({zappedCount})</span>
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={tool === 'dom-snap' ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'select', tool: 'dom-snap' })}
               aria-pressed={tool === 'dom-snap'}
             >
-              <BoxSelect size={13} />
+              <BoxSelectIcon size={13} />
               <span>DOM inspector</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={designMode ? 'is-active' : ''}
               onClick={() => runCommand({ type: 'toggle-design-mode' })}
               aria-pressed={designMode}
             >
-              <Edit3 size={13} />
+              <Edit3Icon size={13} />
               <span>Live text edit</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={scrollLock ? 'is-active' : ''}
               onClick={() => setScrollLock((v) => !v)}
               aria-pressed={scrollLock}
             >
-              <Lock size={13} />
+              <LockIcon size={13} />
               <span>Scroll lock</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={autoScroll ? 'is-active' : ''}
               onClick={() => setAutoScroll((v) => !v)}
               aria-pressed={autoScroll}
             >
-              <Move size={13} />
+              <MoveIcon size={13} />
               <span>Auto-scroll page</span>
             </button>
           </div>
@@ -500,6 +524,7 @@ export function RecordingDeckTabs({
             <span className="recording-tools-row-label">Page Filter</span>
             {(['none', 'grayscale', 'contrast', 'invert', 'sepia'] as const).map((pf) => (
               <button
+                tabIndex={0}
                 key={pf}
                 type="button"
                 className={pageFilter === pf ? 'is-active' : ''}
@@ -527,6 +552,7 @@ export function RecordingDeckTabs({
               ] as const
             ).map(([bm, lbl]) => (
               <button
+                tabIndex={0}
                 key={bm}
                 type="button"
                 className={boardMode === bm ? 'is-active' : ''}
@@ -538,48 +564,53 @@ export function RecordingDeckTabs({
           </div>
           <div className="recording-tools-subgrid">
             <button
+              tabIndex={0}
               type="button"
               className={lowerThird ? 'is-active' : ''}
               onClick={() => setLowerThird((v) => !v)}
               aria-pressed={lowerThird}
             >
-              <Tv size={13} />
+              <TvIcon size={13} />
               <span>Lower-third banner</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={complexityBadge ? 'is-active' : ''}
               onClick={() => setComplexityBadge((v) => !v)}
               aria-pressed={complexityBadge}
             >
-              <Code2 size={13} />
+              <Code2Icon size={13} />
               <span>Big-O badge</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={watermark ? 'is-active' : ''}
               onClick={() => setWatermark((v) => !v)}
               aria-pressed={watermark}
             >
-              <Layers size={13} />
+              <LayersIcon size={13} />
               <span>Watermark bug</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={letterbox ? 'is-active' : ''}
               onClick={() => setLetterbox((v) => !v)}
               aria-pressed={letterbox}
             >
-              <Film size={13} />
+              <FilmIcon size={13} />
               <span>Cinema bars</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={agendaCard ? 'is-active' : ''}
               onClick={() => setAgendaCard((v) => !v)}
               aria-pressed={agendaCard}
             >
-              <Bookmark size={13} />
+              <BookmarkIcon size={13} />
               <span>Agenda card</span>
             </button>
           </div>
@@ -617,6 +648,7 @@ export function RecordingDeckTabs({
           <div className="recording-tools-row">
             <span className="recording-tools-row-label">Timer</span>
             <button
+              tabIndex={0}
               type="button"
               className={timerVisible ? 'is-active' : ''}
               onClick={() => setTimerVisible((v) => !v)}
@@ -632,6 +664,7 @@ export function RecordingDeckTabs({
               ] as const
             ).map(([sec, lbl]) => (
               <button
+                tabIndex={0}
                 key={lbl}
                 type="button"
                 onClick={() => runCommand({ type: 'timer-action', action: 'start', seconds: sec })}
@@ -645,6 +678,7 @@ export function RecordingDeckTabs({
             {[1, 2, 3].map((slot) => (
               <span key={slot} className="recording-tools-slot-pair">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => runCommand({ type: 'save-scene', slot })}
                   title={`Save current annotations to Slot ${slot}`}
@@ -652,6 +686,7 @@ export function RecordingDeckTabs({
                   Save #{slot}
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   disabled={!savedScenes[slot]}
                   onClick={() => runCommand({ type: 'load-scene', slot })}
@@ -661,8 +696,13 @@ export function RecordingDeckTabs({
                 </button>
               </span>
             ))}
-            <button type="button" onClick={exportSvgSnapshot} title="Export SVG snapshot">
-              <Download size={12} /> SVG
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={exportSvgSnapshot}
+              title="Export SVG snapshot"
+            >
+              <DownloadIcon size={12} /> SVG
             </button>
           </div>
           <div className="recording-tools-row">
@@ -677,6 +717,7 @@ export function RecordingDeckTabs({
               ] as const
             ).map(([pos, lbl]) => (
               <button
+                tabIndex={0}
                 key={pos}
                 type="button"
                 className={dockPosition === pos ? 'is-active' : ''}

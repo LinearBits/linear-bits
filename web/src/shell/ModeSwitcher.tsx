@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { BookOpen, BriefcaseBusiness, Check, ChevronDown, Layers, Shield } from 'lucide-react';
+import {
+  BookOpenIcon,
+  BriefcaseBusinessIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  LayersIcon,
+  ShieldIcon,
+} from 'lucide-react';
 import { BrandWordmark } from './BrandLogo';
 import { EagleMark } from './EagleMark';
 import './modeSwitcher.css';
@@ -11,25 +18,25 @@ const MODES = [
     id: 'erp',
     name: 'Linear ERP',
     description: 'Manage sales, inventory, and finances',
-    icon: Layers,
+    icon: LayersIcon,
   },
   {
     id: 'learn',
     name: 'LinearBits Learn',
     description: 'Practice coding and system design',
-    icon: BookOpen,
+    icon: BookOpenIcon,
   },
   {
     id: 'jobs',
     name: 'Linear Jobs',
     description: 'Find jobs and track applications',
-    icon: BriefcaseBusiness,
+    icon: BriefcaseBusinessIcon,
   },
   {
     id: 'admin',
     name: 'LinearBits Admin',
     description: 'Manage content & operations',
-    icon: Shield,
+    icon: ShieldIcon,
   },
 ] as const;
 
@@ -141,6 +148,7 @@ export function ModeSwitcher({
 
   const trigger = (
     <button
+      tabIndex={0}
       type="button"
       className="mode-switcher"
       data-compact={compact || undefined}
@@ -179,7 +187,7 @@ export function ModeSwitcher({
           {mode === 'admin' && <span className="mode-switcher__admin">Admin</span>}
         </span>
       )}
-      <ChevronDown className="mode-switcher__caret" size={14} aria-hidden="true" />
+      <ChevronDownIcon className="mode-switcher__caret" size={14} aria-hidden="true" />
     </button>
   );
   if (!DropdownMenu) return trigger;
@@ -215,7 +223,9 @@ export function ModeSwitcher({
                 <strong>{entry.name}</strong>
                 <span>{entry.description}</span>
               </span>
-              {entry.id === mode && <Check size={16} className="text-accent" aria-hidden="true" />}
+              {entry.id === mode && (
+                <CheckIcon size={16} className="text-accent" aria-hidden="true" />
+              )}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

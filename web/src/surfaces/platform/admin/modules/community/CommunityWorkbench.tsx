@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, LayoutDashboard, MessagesSquare, RefreshCw, SmilePlus } from 'lucide-react';
+import {
+  DownloadIcon,
+  LayoutDashboardIcon,
+  MessagesSquareIcon,
+  RefreshCwIcon,
+  SmilePlusIcon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { csvFilename, downloadTextFile } from '@admin/lib/csv';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
@@ -25,7 +31,7 @@ const TABS: readonly AdminTabOption<CommunityTab>[] = [
   {
     id: 'overview',
     label: 'Overview',
-    icon: LayoutDashboard,
+    icon: LayoutDashboardIcon,
     info: {
       summary:
         'Comment and reaction totals, how this week compares with the last month, and the entities learners talk about most.',
@@ -39,7 +45,7 @@ const TABS: readonly AdminTabOption<CommunityTab>[] = [
   {
     id: 'comments',
     label: 'Comments',
-    icon: MessagesSquare,
+    icon: MessagesSquareIcon,
     info: {
       summary:
         'Learner comments on problems, rooms, plans, topics, courses, scenes and articles, 50 to a page, newest first.',
@@ -55,7 +61,7 @@ const TABS: readonly AdminTabOption<CommunityTab>[] = [
   {
     id: 'reactions',
     label: 'Reactions',
-    icon: SmilePlus,
+    icon: SmilePlusIcon,
     info: {
       summary:
         'Per-entity tallies of orbit shells and content reactions, one column per reaction word the server reports.',
@@ -127,7 +133,7 @@ export function CommunityWorkbench() {
       data-admin-workbench="community"
     >
       <ModuleHeader
-        icon={MessagesSquare}
+        icon={MessagesSquareIcon}
         title="Community"
         subtitle="Learner comments and what gets reacted to"
         accent="#f59e0b"
@@ -142,19 +148,20 @@ export function CommunityWorkbench() {
         }
         actions={
           <>
-            <button type="button" className={btnCls} onClick={refresh}>
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <button tabIndex={0} type="button" className={btnCls} onClick={refresh}>
+              <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Refresh
             </button>
             {tab === 'comments' ? (
               <button
+                tabIndex={exporting || !commentsAvailable ? -1 : 0}
                 type="button"
                 className={cn(btnCls)}
                 onClick={() => void exportCsv()}
                 disabled={exporting || !commentsAvailable}
                 title={commentsAvailable ? undefined : COMMUNITY_TABLES_MISSING}
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 {exporting ? 'Exporting…' : 'Export CSV'}
               </button>
             ) : null}

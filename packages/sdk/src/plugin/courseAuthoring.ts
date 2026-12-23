@@ -334,4 +334,9 @@ export function buildAuthoredCourseCurriculum({
   } satisfies PackCurriculum;
 }
 
-export * from './coursePackHelpers.js';
+export { applyCourseItemOverrides, withChapterCheckpoints } from './coursePackHelpers.js';
+export type {
+  AuthoredChapterCheckpoint,
+  ChapterCheckpointOptions,
+  CourseItemOverrides,
+} from './coursePackHelpers.js';

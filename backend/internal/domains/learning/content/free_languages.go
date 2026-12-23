@@ -32,15 +32,6 @@ var authoredLanguages = []string{"go", "python", "java", "typescript"}
 // first read is still in flight, so a cold replica never hands out Pro ports.
 var fallbackFreeLanguages = []string{"python"}
 
-// SetFreeSolutionLanguages wires where the free solution languages come from
-// (site config). Without a source the authored solution languages are free.
-func (h *Handler) SetFreeSolutionLanguages(source func(context.Context) []string) {
-	h.freeLanguages.mu.Lock()
-	h.freeLanguages.source = source
-	h.freeLanguages.at = time.Time{}
-	h.freeLanguages.mu.Unlock()
-}
-
 // freeSolutionLanguages returns the current list, refreshed at most every
 // freeLanguageCacheTTL. The read runs outside the lock with its own deadline,
 // and while one refresh is in flight every other caller keeps the last list,

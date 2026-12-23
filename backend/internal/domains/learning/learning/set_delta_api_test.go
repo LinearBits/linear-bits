@@ -121,7 +121,7 @@ func setDeltaHandler(store Store, owner string, locked ...string) *Handler {
 	for _, id := range locked {
 		gate[id] = true
 	}
-	h.SetMemoryRoomItemGate(gate)
+	h.memoryRoomItems = gate
 	return h
 }
 

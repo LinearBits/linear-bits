@@ -1,13 +1,13 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import {
-  AlertTriangle,
-  Bookmark,
-  Check,
-  Cloud,
-  CloudOff,
-  HardDrive,
-  Loader2,
-  Sparkles,
+  AlertTriangleIcon,
+  BookmarkIcon,
+  CheckIcon,
+  CloudIcon,
+  CloudOffIcon,
+  HardDriveIcon,
+  Loader2Icon,
+  SparklesIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -54,7 +54,7 @@ function statusCopy(state: LearningStorageState): StatusCopy | null {
     case 'guest':
       return {
         tone: 'device',
-        icon: HardDrive,
+        icon: HardDriveIcon,
         title: 'Saved in this browser',
         body: 'Your learning stays on this device. Sign in, then go Pro to keep it in your account.',
       };
@@ -62,13 +62,13 @@ function statusCopy(state: LearningStorageState): StatusCopy | null {
       return state.reason === 'chosen'
         ? {
             tone: 'device',
-            icon: HardDrive,
+            icon: HardDriveIcon,
             title: 'Kept on this device',
             body: 'You chose to keep learning in this browser. Your account keeps what it already had, and nothing new is sent to it.',
           }
         : {
             tone: 'device',
-            icon: HardDrive,
+            icon: HardDriveIcon,
             title: 'Saved in this browser',
             body: 'Free accounts keep learning on this device. Clearing this browser or switching devices starts fresh.',
           };
@@ -76,7 +76,7 @@ function statusCopy(state: LearningStorageState): StatusCopy | null {
       if (state.health === 'error') {
         return {
           tone: 'error',
-          icon: AlertTriangle,
+          icon: AlertTriangleIcon,
           title: 'Some changes could not be saved',
           body: 'Your work is safe in this browser. Reload to try saving it to your account again.',
         };
@@ -84,14 +84,14 @@ function statusCopy(state: LearningStorageState): StatusCopy | null {
       if (state.health === 'signed-out') {
         return {
           tone: 'error',
-          icon: CloudOff,
+          icon: CloudOffIcon,
           title: 'Sign in again to keep saving',
           body: 'Your session ended. Your recent work is held in this browser until you sign back in.',
         };
       }
       return {
         tone: 'account',
-        icon: state.health === 'pending' ? Loader2 : Cloud,
+        icon: state.health === 'pending' ? Loader2Icon : CloudIcon,
         title: 'Saved to your account',
         body:
           state.health === 'pending'
@@ -169,7 +169,7 @@ export function LearningDataSection() {
         aria-busy={storage.where === 'pending'}
       >
         <CardHeader
-          icon={selected === 'account' ? Cloud : HardDrive}
+          icon={selected === 'account' ? CloudIcon : HardDriveIcon}
           title="Where your learning is saved"
           titleId="learning-data-title"
           description="Choose where progress, notes, drafts, plans, and review history live."
@@ -180,7 +180,7 @@ export function LearningDataSection() {
             <div className="pf-store-status" data-tone={status.tone} role="status">
               <StatusIcon
                 className={
-                  StatusIcon === Loader2
+                  StatusIcon === Loader2Icon
                     ? 'mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink2'
                     : 'mt-0.5 h-4 w-4 shrink-0 text-ink2'
                 }
@@ -193,7 +193,7 @@ export function LearningDataSection() {
             </div>
           ) : (
             <div className="pf-store-status" role="status">
-              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink2" aria-hidden />
+              <Loader2Icon className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink2" aria-hidden />
               <p className="pf-store-status__body">Checking where your learning is saved…</p>
             </div>
           )}
@@ -229,9 +229,9 @@ export function LearningDataSection() {
                   <span className="pf-store-option__head">
                     <span className="pf-store-option__dot" aria-hidden />
                     {option.mode === 'account' ? (
-                      <Cloud className="h-4 w-4 text-ink2" aria-hidden />
+                      <CloudIcon className="h-4 w-4 text-ink2" aria-hidden />
                     ) : (
-                      <HardDrive className="h-4 w-4 text-ink2" aria-hidden />
+                      <HardDriveIcon className="h-4 w-4 text-ink2" aria-hidden />
                     )}
                     {option.title}
                     {locked ? <span className="pf-pill ml-auto">Pro</span> : null}
@@ -254,15 +254,16 @@ export function LearningDataSection() {
 
           {!isPro && storage.where !== 'pending' ? (
             <div className="pf-inset flex flex-wrap items-center gap-3">
-              <IconChip icon={Sparkles} size="sm" solid />
+              <IconChip icon={SparklesIcon} size="sm" solid />
               <p className="min-w-0 flex-1 text-xs leading-snug text-ink2">{PRO_LEDE}</p>
               <button
+                tabIndex={storage.readOnly ? -1 : 0}
                 type="button"
                 className="pf-solid-btn"
                 disabled={storage.readOnly}
                 onClick={() => access.requireAccount()}
               >
-                <Cloud className="h-3.5 w-3.5" aria-hidden />
+                <CloudIcon className="h-3.5 w-3.5" aria-hidden />
                 {access.needsSignIn ? 'Sign in to save' : 'Save it with Pro'}
               </button>
             </div>
@@ -272,7 +273,7 @@ export function LearningDataSection() {
 
       <section className="pf-card" aria-labelledby="learning-data-scope-title">
         <CardHeader
-          icon={Bookmark}
+          icon={BookmarkIcon}
           title="What this covers"
           titleId="learning-data-scope-title"
           description="Signing out sets this browser's copy aside for you; it comes back when you sign in here again."
@@ -283,7 +284,7 @@ export function LearningDataSection() {
             <ul className="pf-store-list">
               {FOLLOWS_CHOICE.map((line) => (
                 <li key={line}>
-                  <Check aria-hidden />
+                  <CheckIcon aria-hidden />
                   {line}
                 </li>
               ))}
@@ -294,7 +295,7 @@ export function LearningDataSection() {
             <ul className="pf-store-list">
               {ALWAYS_ACCOUNT.map((line) => (
                 <li key={line}>
-                  <Cloud aria-hidden />
+                  <CloudIcon aria-hidden />
                   {line}
                 </li>
               ))}

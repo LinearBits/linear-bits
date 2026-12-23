@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { ArrowUpRight, Compass } from 'lucide-react';
+import { ArrowUpRightIcon, CompassIcon } from 'lucide-react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import type { CompanyLoopLevel } from '@/platform/api/companyLoopsApi';
@@ -43,7 +43,7 @@ export function PlanDetailCompanyLoopBar({
         <CompanyAvatar company={company} size="sm" />
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-ink">
-            <Compass className="mr-1 inline h-3.5 w-3.5 text-accent" aria-hidden />
+            <CompassIcon className="mr-1 inline h-3.5 w-3.5 text-accent" aria-hidden />
             {company.name} Interview Loop · {LEVEL_NAMES[activeLevel]}
           </p>
           <p className="truncate text-2xs text-ink3">
@@ -54,12 +54,13 @@ export function PlanDetailCompanyLoopBar({
         </div>
       </div>
       <button
+        tabIndex={0}
         type="button"
         className="company-detail-loop-bar__cta"
         onClick={() => onOpenPlaybook(companyId, activeLevel)}
       >
         Open loop playbook
-        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+        <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden />
       </button>
     </div>
   );

@@ -7,7 +7,7 @@
  * that 143 modules import turns an implementation detail into public surface
  * that later authors then have to keep working.
  */
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from './cn';
 
@@ -51,6 +51,7 @@ export function BannerCard({ onDismiss, children, className, compact }: BannerCa
         {onDismiss ? (
           <div className={cn('absolute z-20', compact ? 'top-3 right-3' : 'top-4 right-4')}>
             <button
+              tabIndex={0}
               type="button"
               onClick={(e) => {
                 e.preventDefault();
@@ -59,7 +60,7 @@ export function BannerCard({ onDismiss, children, className, compact }: BannerCa
               className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground opacity-75 transition-opacity hover:bg-muted hover:opacity-100"
               aria-label="Close notice"
             >
-              <X className="h-4 w-4" strokeWidth={1.5} />
+              <XIcon className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         ) : null}

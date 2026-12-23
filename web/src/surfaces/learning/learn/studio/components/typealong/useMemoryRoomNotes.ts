@@ -1,28 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { MemoryRoomNote } from './memoryRoomNotes';
 import type { ScribbleSpec } from '../../notebook/scribble/spec/scribbleSpec';
 import { doodleLineNotes, hasDoodleSpec, inferCodeRole, loadDoodleSpec } from './doodleCodeNotes';
 
 type NotesModule = typeof import('./memoryRoomNotes');
 
-let loaded: NotesModule | null = null;
-let loading: Promise<NotesModule> | null = null;
-
-function loadMemoryRoomNotes(): Promise<NotesModule> {
-  loading ??= import('./memoryRoomNotes').then(
-    (module) => {
-      loaded = module;
-      return module;
-    },
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    },
-  );
-  return loading;
-}
-
-const NO_NOTES: ReadonlyMap<number, MemoryRoomNote> = new Map();
+const memoryRoomNotesQuery = accountQuery<NotesModule>(
+  ['learning', 'memory-room-notes-module'],
+  () => import('./memoryRoomNotes'),
+  { staleTime: Infinity },
+);
 
 /**
  * The line notes a source yields, keyed by line. A problem's doodle explainer
@@ -38,52 +26,44 @@ export function useMemoryRoomNotes(
   source: string | undefined,
   enabled: boolean,
 ): ReadonlyMap<number, MemoryRoomNote> | null {
-  const [notesModule, setNotesModule] = useState(loaded);
-  const [failed, setFailed] = useState(false);
   const wanted = enabled && !!itemId && source !== undefined;
   const wantsDoodles = wanted && !!itemId && hasDoodleSpec(itemId);
-  const [doodle, setDoodle] = useState<{ itemId: string; spec: ScribbleSpec | null } | null>(null);
-  const doodleSpec = doodle && doodle.itemId === itemId ? doodle.spec : undefined;
-  useEffect(() => {
-    if (!wanted || notesModule || loaded) return;
-    let live = true;
-    loadMemoryRoomNotes().then(
-      (module) => {
-        if (live) setNotesModule(module);
-      },
-      () => {
-        if (live) setFailed(true);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [wanted, notesModule]);
-  useEffect(() => {
-    if (!wantsDoodles || !itemId) return;
-    let live = true;
-    void loadDoodleSpec(itemId).then((spec) => {
-      if (live) setDoodle({ itemId, spec });
-    });
-    return () => {
-      live = false;
-    };
-  }, [itemId, wantsDoodles]);
+  const notesResult = useAccountQuery(memoryRoomNotesQuery, { enabled: wanted });
+  const doodleQuery = useMemo(
+    () =>
+      wantsDoodles && itemId
+        ? accountQuery<ScribbleSpec>(
+            ['learning', 'doodle-spec', itemId],
+            async () => {
+              const spec = await loadDoodleSpec(itemId);
+              // An error is retried by the next mount; a cached null never would be.
+              if (!spec) throw new Error(`no doodle spec for ${itemId}`);
+              return spec;
+            },
+            { staleTime: Infinity },
+          )
+        : null,
+    [itemId, wantsDoodles],
+  );
+  const doodleResult = useAccountQuery(doodleQuery);
+  const notesModule = notesResult.data ?? null;
+  const doodleSpec = wantsDoodles
+    ? (doodleResult.data ?? (doodleResult.isError ? null : undefined))
+    : undefined;
+
   return useMemo(() => {
-    if (!wanted || !itemId || source === undefined) return NO_NOTES;
+    if (!wanted || !itemId || source === undefined) return new Map();
     if (wantsDoodles && doodleSpec === undefined) return null;
     if (doodleSpec) {
       const lineNotes = doodleLineNotes(doodleSpec, source);
       if (lineNotes.size) return lineNotes;
     }
-    // Another surface may have loaded the tables since this one mounted.
-    const notes = notesModule ?? loaded;
-    if (!notes) return failed ? NO_NOTES : null;
-    const cues = notes.memoryRoomNotes(itemId, source);
+    if (!notesModule) return notesResult.isError ? new Map() : null;
+    const cues = notesModule.memoryRoomNotes(itemId, source);
     if (!cues.size) return cues;
     const lines = source.split('\n');
     return new Map(
       [...cues].map(([line, cue]) => [line, { ...cue, role: inferCodeRole(lines[line] ?? '') }]),
     );
-  }, [doodleSpec, failed, itemId, notesModule, source, wanted, wantsDoodles]);
+  }, [doodleSpec, itemId, notesModule, notesResult.isError, source, wanted, wantsDoodles]);
 }

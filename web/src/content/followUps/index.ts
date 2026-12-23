@@ -3,7 +3,6 @@ import type { FollowUpCatalog, ProblemFollowUp } from './types';
 export type { ProblemFollowUp } from './types';
 
 const NONE: readonly ProblemFollowUp[] = Object.freeze([]);
-let catalog: Promise<FollowUpCatalog> | null = null;
 
 /**
  * Extended interviewer follow-up twists for additional flagship problems beyond
@@ -121,17 +120,17 @@ const EXTENDED_FOLLOW_UPS: FollowUpCatalog = {
 
 /** Follow-ups load on demand so the twists never ride the boot bundle. */
 export function loadProblemFollowUps(problemId: string): Promise<readonly ProblemFollowUp[]> {
-  catalog ??= import('./data').then((module) => module.FOLLOW_UPS);
-  return catalog.then(
-    (entries) =>
-      (Object.hasOwn(entries, problemId)
-        ? entries[problemId]
-        : Object.hasOwn(EXTENDED_FOLLOW_UPS, problemId)
-          ? EXTENDED_FOLLOW_UPS[problemId]
-          : undefined) ?? NONE,
-    () => {
-      catalog = null;
-      return NONE;
+  return import('./data').then(
+    (module) => {
+      const entries = module.FOLLOW_UPS;
+      return (
+        (Object.hasOwn(entries, problemId)
+          ? entries[problemId]
+          : Object.hasOwn(EXTENDED_FOLLOW_UPS, problemId)
+            ? EXTENDED_FOLLOW_UPS[problemId]
+            : undefined) ?? NONE
+      );
     },
+    () => NONE,
   );
 }

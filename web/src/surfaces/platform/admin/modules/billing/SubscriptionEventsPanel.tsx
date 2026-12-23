@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Activity } from 'lucide-react';
+import { ActivityIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { consoleChrome } from '@admin/shell/console';
@@ -156,7 +156,7 @@ export function SubscriptionEventsPanel({
 
   const detail = useMemo<AdminTableDetail<SubscriptionEventRow>>(
     () => ({
-      icon: Activity,
+      icon: ActivityIcon,
       title: customerLabel,
       subtitle: (row) => `Subscription event · ${stamp(row.created_at)}`,
       badges: (row) => (

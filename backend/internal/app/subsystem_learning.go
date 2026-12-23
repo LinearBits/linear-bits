@@ -5,10 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
@@ -23,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
@@ -31,20 +29,29 @@ import (
 )
 
 type learningContentBundle struct {
+	gamesRepo            *games.Repository
 	gamesHandler         *games.Handler
 	contentRepo          *content.Repository
 	contentHandler       *content.Handler
 	freeAccessSvc        *freeaccess.Service
 	problemCanvasHandler *problemcanvas.Handler
+	prepRepo             *prep.Repository
 	prepHandler          *prep.Handler
 	learningRepo         *learning.Repository
 	learningHandler      *learning.Handler
 	padClient            *padml.Client
-	searchHandler        *search.Handler
 	techskillsHandler    *techskills.Handler
+	credRepo             *credential.Repository
 	credentialHandler    *credential.Handler
 	certHandler          *certifications.Handler
 	orbitHandler         *orbit.Handler
+}
+
+// lateContentHooks breaks the startup cycle between contentHandler (built in
+// openLearningAndContent) and platformHandler.FreeSolutionLanguages (built in
+// openEngagementAndAdmin).
+type lateContentHooks struct {
+	freeSolutionLanguages func(context.Context) []string
 }
 
 func openLearningAndContent(
@@ -57,11 +64,27 @@ func openLearningAndContent(
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
 	profileRepo *profile.Repository,
-	feedbackHandler *feedback.Handler,
+	padClient *padml.Client,
+	flagService *featureflags.Service,
+	lateContent *lateContentHooks,
 	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
-	gamesRepo := games.NewRepository(db)
-	contentRepo := content.NewRepository(db)
+	contentRepo := content.NewRepository(db, ContentOwnership()...)
+	prepRepo := NewPrepRepository(db)
+	freeAccessSvc := freeaccess.NewService(
+		db.Pool(),
+		freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs),
+		freeaccess.WithSettingsLoader(func(ctx context.Context) ([]byte, bool, error) {
+			return auth.LoadSiteConfigValue(ctx, db.Pool(), "freeAccess")
+		}),
+		freeaccess.WithCourseTitleLoader(contentRepo.CourseTitlesByIDs),
+	)
+	learnOpts := append([]learning.RepositoryOption{
+		learning.WithFreeSet(freeAccessSvc),
+		learning.WithPrepPlanReader(prepRepo),
+	}, learningOwnershipOptions(db, contentRepo, profileRepo)...)
+	learningRepo := learning.NewRepository(db, learnOpts...)
+	gamesRepo := games.NewRepository(db, GamesOwnership(profileRepo, learningRepo)...)
 	if packCatalog := cfg.ExtensionCatalogPath; packCatalog != "" {
 		if err := contentRepo.ApplyExtensionCatalog(ctx, packCatalog); err != nil {
 			return nil, fmt.Errorf("apply extension catalog: %w", err)
@@ -72,23 +95,47 @@ func openLearningAndContent(
 	}
 
 	problemCanvasHandler := problemcanvas.NewHandler(
-		problemcanvas.NewRepository(db),
+		problemcanvas.NewRepository(db, problemcanvas.WithItemCatalog(contentRepo)),
 		authSvc,
 		problemcanvas.WithMaxCanvases(func(ctx context.Context) int {
 			return limitsReader.Limits(ctx).ProblemCanvasMaxPerProfile
 		}),
+		problemcanvas.WithFeatureGate(flagService),
 	)
 	problemCanvasHandler.ConfigureVersionHistory(
 		entEngine,
 		cfg.StudyCanvasHistoryEnabled,
 	)
 
-	learningRepo := learning.NewRepository(db)
-	learningHandler := learning.NewHandler(learningRepo, authSvc)
-	learningHandler.SetEventBus(events)
-	learningHandler.SetEntitlementEngine(entEngine)
-	learningHandler.SetActivityDayStore(learningRepo)
-	learningHandler.SetWalletMailer(learningMailAdapter{svc: mailSvc})
+	contentHandler := content.NewHandler(
+		contentStore{Repository: contentRepo, solutionViews: learningRepo},
+		authSvc,
+		content.WithEntitlementEngine(entEngine),
+		content.WithFreeSet(freeAccessSvc),
+		content.WithFreeSolutionLanguages(func(ctx context.Context) []string {
+			if lateContent != nil && lateContent.freeSolutionLanguages != nil {
+				return lateContent.freeSolutionLanguages(ctx)
+			}
+			return nil
+		}),
+	)
+
+	learningHandler := learning.NewHandler(
+		learningRepo,
+		authSvc,
+		learning.WithFeatureGate(flagService),
+		learning.WithEventBus(events),
+		learning.WithEntitlementEngine(entEngine),
+		learning.WithActivityDayStore(learningRepo),
+		learning.WithWalletMailer(learningMailAdapter{svc: mailSvc}),
+		learning.WithCheckpointGradeKeyLoader(contentGradeKeyBridge{
+			Loader: content.NewGradeKeyLoader(contentRepo, content.WithGradeKeyItemGate(contentHandler)),
+		}),
+		learning.WithAIItemGate(contentHandler),
+		learning.WithProblemGate(contentHandler),
+		learning.WithRecallDojoProblemLoader(contentHandler),
+		learning.WithMemoryRoomItemGate(contentHandler),
+	)
 	learningHandler.ConfigureAI(contentRepo, profileRepo, meteredOpenAIClient(aiGuard, "learning-ai"), 20)
 	if !cfg.CodeRunnerDisabled {
 		if err := learningHandler.ConfigureRunAttestationV2(learning.RunAttestationV2Config{
@@ -111,46 +158,42 @@ func openLearningAndContent(
 		return nil, err
 	}
 
-	padCfg := padml.ConfigFromEnv()
-	if err := padml.Validate(padCfg); err != nil {
-		return nil, err
-	}
-	padClient := padml.New(padCfg)
 	learningHandler.ConfigurePadML(padClient)
-	feedbackHandler.SetMLPredictor(padClient)
-	if padClient.Available() {
-		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
-	}
 
-	freeAccessSvc := freeaccess.NewService(db.Pool())
-	contentHandler := content.NewHandler(contentStore{Repository: contentRepo, solutionViews: learningRepo}, authSvc)
-	contentHandler.SetEntitlementEngine(entEngine)
-	contentHandler.SetFreeSet(freeAccessSvc)
+	prepHandler := prep.NewHandler(
+		prepRepo,
+		authSvc,
+		prep.WithFeatureGate(flagService),
+		prep.WithItemAccessGate(contentHandler),
+		prep.WithSessionGenerator(NewSessionGenerator(generatorCatalogAdapter{content: contentRepo, learning: learningRepo}, learningRepo)),
+	)
 
-	learningHandler.SetCheckpointGradeKeyLoader(contentGradeKeyBridge{
-		Loader: content.NewGradeKeyLoader(contentRepo).SetItemGate(contentHandler),
-	})
-	learningHandler.SetAIItemGate(contentHandler)
-	learningHandler.SetProblemGate(contentHandler)
-	learningHandler.SetRecallDojoProblemLoader(contentHandler)
-	learningHandler.SetMemoryRoomItemGate(contentHandler)
-	learningRepo.SetFreeSet(freeAccessSvc)
-
-	prepHandler := prep.NewHandler(prep.NewRepository(db), authSvc)
-	prepHandler.SetItemAccessGate(contentHandler)
-	prepHandler.SetSessionGenerator(NewSessionGenerator(db.Q, learningRepo))
-
-	credentialHandler := credential.NewHandler(credentialStore{Repository: credential.NewRepository(db), courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}}, authSvc)
-	certHandler := certifications.NewHandler()
+	credRepo := credential.NewRepository(db, CredentialOwnership(db, contentRepo, learningRepo, profileRepo)...)
+	credentialHandler := credential.NewHandler(
+		credentialStore{Repository: credRepo, courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}},
+		authSvc,
+		credential.WithFeatureGate(flagService),
+		credential.WithEventBus(events),
+	)
+	certHandler := certifications.NewHandler(
+		certifications.WithFeatureGate(flagService),
+		certifications.WithEntitlementEngine(entEngine),
+	)
 	certHandler.ConfigureClaim(authSvc, certEvidenceAdapter{repo: learningRepo}, certMinterAdapter{handler: credentialHandler})
-	certHandler.SetEntitlementEngine(entEngine)
 
-	orbitRepo := orbit.NewRepository(db)
-	orbitRepo.SetBundledArticleChecker(youtubestudio.IsStudioBundledArticle)
-	orbitHandler := orbit.NewHandler(orbitRepo, authSvc)
-	orbitHandler.SetAuditExecutor(db.Pool())
+	orbitOpts := append(OrbitOwnership(db, contentRepo, profileRepo),
+		orbit.WithPlanTemplateChecker(prepRepo.PlanTemplateVisible),
+	)
+	orbitRepo := orbit.NewRepository(db, orbitOpts...)
+	orbitHandler := orbit.NewHandler(
+		orbitRepo,
+		authSvc,
+		orbit.WithFeatureGate(flagService),
+		orbit.WithAuditExecutor(db.Pool()),
+	)
 
 	return &learningContentBundle{
+		gamesRepo: gamesRepo,
 		gamesHandler: games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
 			limits := limitsReader.Limits(ctx)
 			return limits.GamesMatchSubmitsPerHour, limits.GamesMatchResultsPerDay
@@ -159,14 +202,20 @@ func openLearningAndContent(
 		contentHandler:       contentHandler,
 		freeAccessSvc:        freeAccessSvc,
 		problemCanvasHandler: problemCanvasHandler,
+		prepRepo:             prepRepo,
 		prepHandler:          prepHandler,
 		learningRepo:         learningRepo,
 		learningHandler:      learningHandler,
 		padClient:            padClient,
-		searchHandler:        search.NewHandler(search.NewRepository(db), authSvc),
-		techskillsHandler:    techskills.NewHandler(techskills.NewRepository(db), authSvc, techskills.WithIncidentAccess(incidentAnswerAccess(entEngine))),
-		credentialHandler:    credentialHandler,
-		certHandler:          certHandler,
-		orbitHandler:         orbitHandler,
+		techskillsHandler: techskills.NewHandler(
+			techskills.NewRepository(db),
+			authSvc,
+			techskills.WithFeatureGate(flagService),
+			techskills.WithIncidentAccess(incidentAnswerAccess(entEngine)),
+		),
+		credRepo:          credRepo,
+		credentialHandler: credentialHandler,
+		certHandler:       certHandler,
+		orbitHandler:      orbitHandler,
 	}, nil
 }

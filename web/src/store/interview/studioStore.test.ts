@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { publishAccountSession } from '@/lib/session/accountSession';
 import {
   endPractice,
@@ -36,23 +38,29 @@ function config(overrides: Partial<InterviewLaunchConfig> = {}): InterviewLaunch
   };
 }
 
-afterEach(() => exitPractice());
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createAppRuntime();
+});
+
+afterEach(() => exitPractice(runtime));
 
 describe('studioStore practice run', () => {
   it('returns prep to setup when the signed-in learner leaves', () => {
     publishAccountSession({ id: 'learner', anonymous: false });
-    setPrepFocus('launch');
-    expect(getStudioState().prepFocus).toBe('launch');
+    setPrepFocus('launch', runtime);
+    expect(getStudioState(runtime).prepFocus).toBe('launch');
     publishAccountSession({ id: null, anonymous: true });
-    expect(getStudioState().prepFocus).toBe('setup');
+    expect(getStudioState(runtime).prepFocus).toBe('setup');
   });
 
   it('starts a practice run and clears stage/debrief state', () => {
-    setStageMode(true);
-    setDebriefMode(true);
+    setStageMode(true, runtime);
+    setDebriefMode(true, runtime);
     const c = config();
-    startPractice(c);
-    const s = getStudioState();
+    startPractice(c, runtime);
+    const s = getStudioState(runtime);
     expect(s.practiceMode).toBe(true);
     expect(s.practiceConfig).toBe(c);
     expect(s.debriefMode).toBe(false);
@@ -61,34 +69,34 @@ describe('studioStore practice run', () => {
   });
 
   it('ends a practice run into debrief but keeps it flagged as practice', () => {
-    startPractice(config());
-    setActiveCue({ id: 'a', text: 'Q', at: 0, asked: false });
-    endPractice();
-    const s = getStudioState();
+    startPractice(config(), runtime);
+    setActiveCue({ id: 'a', text: 'Q', at: 0, asked: false }, runtime);
+    endPractice(runtime);
+    const s = getStudioState(runtime);
     expect(s.practiceMode).toBe(true);
     expect(s.debriefMode).toBe(true);
     expect(s.activeCue).toBeNull();
   });
 
   it('clears the cued question when an interview ends into its debrief', () => {
-    setActiveCue({ id: 'a', text: 'Q', at: 0, asked: false });
-    setDebriefMode(true);
-    expect(getStudioState().activeCue).toBeNull();
-    expect(getStudioState().debriefMode).toBe(true);
+    setActiveCue({ id: 'a', text: 'Q', at: 0, asked: false }, runtime);
+    setDebriefMode(true, runtime);
+    expect(getStudioState(runtime).activeCue).toBeNull();
+    expect(getStudioState(runtime).debriefMode).toBe(true);
   });
 
   it('endPractice is a no-op outside a practice run', () => {
-    setDebriefMode(false);
-    endPractice();
-    expect(getStudioState().debriefMode).toBe(false);
-    expect(getStudioState().practiceMode).toBe(false);
+    setDebriefMode(false, runtime);
+    endPractice(runtime);
+    expect(getStudioState(runtime).debriefMode).toBe(false);
+    expect(getStudioState(runtime).practiceMode).toBe(false);
   });
 
   it('exits practice back to the prep phase', () => {
-    startPractice(config());
-    endPractice();
-    exitPractice();
-    const s = getStudioState();
+    startPractice(config(), runtime);
+    endPractice(runtime);
+    exitPractice(runtime);
+    const s = getStudioState(runtime);
     expect(s.practiceMode).toBe(false);
     expect(s.practiceConfig).toBeNull();
     expect(s.debriefMode).toBe(false);

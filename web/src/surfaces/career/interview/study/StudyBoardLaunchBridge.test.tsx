@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { StudyBoardLaunchBridge } from './StudyBoardLaunchBridge';
 import { clearStudyBoardRequest, requestStudyBoard } from './studyBoardHandoff';
 
@@ -34,9 +37,13 @@ vi.mock('@/surfaces/collaboration/collab/yjs/yjsConfig', () => ({
 vi.mock('@/store/interview/debriefSession', () => ({ clearDebriefSession: state.clearDebrief }));
 vi.mock('../console/studioStore', () => ({ exitPractice: state.exitPractice }));
 
+let runtime: AppRuntime;
+const wrap = (ui: React.ReactElement) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   vi.clearAllMocks();
-  clearStudyBoardRequest();
+  clearStudyBoardRequest(runtime);
   state.transportEnabled = true;
   state.auth = null;
   state.effectivePlanId = 'free';
@@ -46,8 +53,8 @@ beforeEach(() => {
 describe('study board launch', () => {
   it('offers sign-in to an anonymous host instead of creating a session', async () => {
     state.auth = { loading: false, isAnonymous: true };
-    requestStudyBoard('Graph study group');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Graph study group', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await screen.findByText('A study board is saved to your account so classmates can join it.');
     expect(state.startSession).not.toHaveBeenCalled();
@@ -59,10 +66,10 @@ describe('study board launch', () => {
   });
 
   it('opens a board requested after the bridge is already mounted', async () => {
-    render(<StudyBoardLaunchBridge />);
+    render(wrap(<StudyBoardLaunchBridge />));
     expect(state.startSession).not.toHaveBeenCalled();
 
-    requestStudyBoard('Trees study group');
+    requestStudyBoard('Trees study group', runtime);
 
     await waitFor(() => expect(state.startSession).toHaveBeenCalledOnce());
     expect(state.startSession).toHaveBeenCalledWith('', undefined, undefined, {
@@ -73,8 +80,8 @@ describe('study board launch', () => {
 
   it('offers Dismiss instead of a retry that would fail identically', async () => {
     state.transportEnabled = false;
-    requestStudyBoard('Graph study group');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Graph study group', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await screen.findByText('Live collaboration is unavailable in this environment.');
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
@@ -83,8 +90,8 @@ describe('study board launch', () => {
   });
 
   it('opens the requested title as a study session and clears the handoff', async () => {
-    requestStudyBoard('  Graph study group  ');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('  Graph study group  ', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await waitFor(() => expect(state.startSession).toHaveBeenCalledOnce());
     expect(state.startSession).toHaveBeenCalledWith('', undefined, undefined, {
@@ -98,8 +105,8 @@ describe('study board launch', () => {
 
   it('keeps a failed launch available for retry', async () => {
     state.startSession.mockRejectedValueOnce(new Error('offline'));
-    requestStudyBoard('Dynamic programming');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Dynamic programming', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     const retry = await screen.findByRole('button', { name: /Try again/ });
     expect(screen.getByText('Dynamic programming')).toBeDefined();
@@ -114,8 +121,8 @@ describe('study board launch', () => {
 
   it('never traps the page behind a failed launch: Dismiss and Escape close the card', async () => {
     state.startSession.mockRejectedValueOnce(new Error('offline'));
-    requestStudyBoard('Dynamic programming');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Dynamic programming', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await screen.findByRole('button', { name: /Try again/ });
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
@@ -128,8 +135,8 @@ describe('study board launch', () => {
       name: 'InterviewBoardLimitError',
     });
     state.startSession.mockRejectedValueOnce(limit);
-    requestStudyBoard('Dynamic programming');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Dynamic programming', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await screen.findByText('You have reached your board limit.');
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
@@ -152,8 +159,8 @@ describe('study board launch', () => {
       name: 'InterviewBoardLimitError',
     });
     state.startSession.mockRejectedValueOnce(limit);
-    requestStudyBoard('Dynamic programming');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Dynamic programming', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     await screen.findByText('You have reached your board limit.');
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
@@ -163,8 +170,8 @@ describe('study board launch', () => {
 
   it('explains when live collaboration is unavailable before creating a room', async () => {
     state.transportEnabled = false;
-    requestStudyBoard('Graph study group');
-    render(<StudyBoardLaunchBridge />);
+    requestStudyBoard('Graph study group', runtime);
+    render(wrap(<StudyBoardLaunchBridge />));
 
     expect(
       await screen.findByText('Live collaboration is unavailable in this environment.'),

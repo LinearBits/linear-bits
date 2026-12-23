@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   addDataStructureMemoryHubNote,
@@ -18,13 +19,21 @@ import {
 } from './dataStructureMemoryHubState';
 
 describe('data structure memory hub state', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     writeDataStructureMemoryHubState(
+      runtime,
       'memory-hub-strings',
       createEmptyDataStructureMemoryHubState(),
     );
-    writeDataStructureMemoryHubState('memory-hub-graphs', createEmptyDataStructureMemoryHubState());
+    writeDataStructureMemoryHubState(
+      runtime,
+      'memory-hub-graphs',
+      createEmptyDataStructureMemoryHubState(),
+    );
   });
 
   it('migrates legacy state and hydrates only safe memory data', () => {
@@ -85,6 +94,7 @@ describe('data structure memory hub state', () => {
 
   it('isolates notes and last-card state by hub', () => {
     const strings = addDataStructureMemoryHubNote(
+      runtime,
       'memory-hub-strings',
       {
         title: 'Mirror rule',
@@ -95,9 +105,9 @@ describe('data structure memory hub state', () => {
       100,
     );
     const noteId = strings.notes[0]?.id ?? '';
-    setDataStructureMemoryHubLastCard('memory-hub-strings', 'valid-palindrome-core');
+    setDataStructureMemoryHubLastCard(runtime, 'memory-hub-strings', 'valid-palindrome-core');
 
-    expect(readDataStructureMemoryHubState('memory-hub-strings')).toMatchObject({
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings')).toMatchObject({
       lastCardId: 'valid-palindrome-core',
       notes: [
         {
@@ -109,7 +119,7 @@ describe('data structure memory hub state', () => {
         },
       ],
     });
-    expect(readDataStructureMemoryHubState('memory-hub-graphs')).toEqual(
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-graphs')).toEqual(
       createEmptyDataStructureMemoryHubState(),
     );
     expect(localStorage.getItem(STORAGE_KEYS.MEMORY_HUB_STATE('memory-hub-strings'))).toContain(
@@ -120,41 +130,51 @@ describe('data structure memory hub state', () => {
     );
 
     updateDataStructureMemoryHubNote(
+      runtime,
       'memory-hub-strings',
       noteId,
       { title: 'Mirror rule refined', body: 'Skip noise, compare, then move inward.' },
       200,
     );
-    expect(readDataStructureMemoryHubState('memory-hub-strings').notes[0]).toMatchObject({
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings').notes[0]).toMatchObject({
       title: 'Mirror rule refined',
       body: 'Skip noise, compare, then move inward.',
       updatedAt: 200,
       problemId: 'valid-palindrome-core',
     });
 
-    expect(removeDataStructureMemoryHubNote('memory-hub-strings', noteId).notes).toEqual([]);
+    expect(removeDataStructureMemoryHubNote(runtime, 'memory-hub-strings', noteId).notes).toEqual(
+      [],
+    );
   });
 
   it('tracks guided preference, seen cards, and repeat recall ratings per hub', () => {
-    setDataStructureMemoryHubGuidedMode('memory-hub-strings', false);
-    markDataStructureMemoryHubCardSeen('memory-hub-strings', 'valid-palindrome-core');
-    markDataStructureMemoryHubCardSeen('memory-hub-strings', 'valid-palindrome-core');
+    setDataStructureMemoryHubGuidedMode(runtime, 'memory-hub-strings', false);
+    markDataStructureMemoryHubCardSeen(runtime, 'memory-hub-strings', 'valid-palindrome-core');
+    markDataStructureMemoryHubCardSeen(runtime, 'memory-hub-strings', 'valid-palindrome-core');
     rateDataStructureMemoryHubCard(
+      runtime,
       'memory-hub-strings',
       'valid-palindrome-core',
       'needs-work',
       100,
     );
-    rateDataStructureMemoryHubCard('memory-hub-strings', 'valid-palindrome-core', 'solid', 200);
+    rateDataStructureMemoryHubCard(
+      runtime,
+      'memory-hub-strings',
+      'valid-palindrome-core',
+      'solid',
+      200,
+    );
 
-    expect(readDataStructureMemoryHubState('memory-hub-strings')).toMatchObject({
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings')).toMatchObject({
       guidedMode: false,
       seenCardIds: ['valid-palindrome-core'],
       recallByCardId: {
         'valid-palindrome-core': { level: 'solid', attempts: 2, reviewedAt: 200 },
       },
     });
-    expect(readDataStructureMemoryHubState('memory-hub-graphs')).toEqual(
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-graphs')).toEqual(
       createEmptyDataStructureMemoryHubState(),
     );
   });

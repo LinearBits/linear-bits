@@ -1,5 +1,11 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
-import { Gamepad2, Play, RotateCcw, StepForward, Lightbulb } from 'lucide-react';
+import {
+  Gamepad2Icon,
+  PlayIcon,
+  RotateCcwIcon,
+  StepForwardIcon,
+  LightbulbIcon,
+} from 'lucide-react';
 import type { Item } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import { useProblemGameDojoLaunch } from '@/surfaces/learning/learn/problems/ProblemRecallDojoContext';
@@ -21,6 +27,7 @@ function PuzzleActions({
     <>
       {game.hasGame ? (
         <button
+          tabIndex={!game.canPlay && !game.locked ? -1 : 0}
           type="button"
           className={cn('arcade-btn arcade-btn--ghost', game.locked && PRO_LOCK_HOST)}
           disabled={!game.canPlay && !game.locked}
@@ -31,11 +38,12 @@ function PuzzleActions({
           }
           onClick={() => game.openGame()}
         >
-          <Gamepad2 aria-hidden="true" /> Play game
+          <Gamepad2Icon aria-hidden="true" /> Play game
           {game.locked ? <ProLockBadge /> : null}
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className={cn('arcade-btn arcade-btn--secondary', locked && PRO_LOCK_HOST)}
         aria-label={
@@ -107,6 +115,7 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
               data-complete={active !== null && index < active ? 'true' : undefined}
             >
               <button
+                tabIndex={0}
                 type="button"
                 className="arcade-block"
                 data-kind={block.kind}
@@ -128,7 +137,7 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
         >
           <div className="arcade-puzzle__notes-head">
             <h4>
-              <Lightbulb aria-hidden="true" size={15} />
+              <LightbulbIcon aria-hidden="true" size={15} />
               {active === null ? 'Why it works' : `Step ${active + 1} of ${puzzle.blocks.length}`}
             </h4>
             <div className="arcade-puzzle__pips" aria-hidden="true">
@@ -160,18 +169,23 @@ export const ScratchPuzzleCard = memo(function ScratchPuzzleCard({
       </div>
       <footer className="arcade-puzzle__foot">
         <div className="arcade-puzzle__steps">
-          <button type="button" className="arcade-btn arcade-btn--step" onClick={step}>
-            {active === null ? <Play aria-hidden="true" /> : <StepForward aria-hidden="true" />}
+          <button tabIndex={0} type="button" className="arcade-btn arcade-btn--step" onClick={step}>
+            {active === null ? (
+              <PlayIcon aria-hidden="true" />
+            ) : (
+              <StepForwardIcon aria-hidden="true" />
+            )}
             {active === null ? 'Run' : 'Step'}
           </button>
           {active !== null && (
             <button
+              tabIndex={0}
               type="button"
               className="arcade-btn arcade-btn--icon"
               aria-label="Reset blocks"
               onClick={() => setActive(null)}
             >
-              <RotateCcw aria-hidden="true" />
+              <RotateCcwIcon aria-hidden="true" />
             </button>
           )}
         </div>

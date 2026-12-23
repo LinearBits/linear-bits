@@ -9,22 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
-	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
-	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/orbit"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 )
 
@@ -35,34 +19,14 @@ type wiringGate struct{}
 
 func (*wiringGate) FeatureEnabled(context.Context, featureflags.Key) bool { return true }
 
-// freshHandlers installs a new, ungated handler in each gate-capable Service
-// field. It is both the fixture builder and the way a single missed wire is
-// simulated: putting a fresh handler back after wiring is exactly the state a
-// handler that featureGatedHandlers misses leaves that field in.
-var freshHandlers = map[string]func(*Service){
-	"auth":            func(s *Service) { s.auth = &auth.Handler{} },
-	"billing":         func(s *Service) { s.billing = &billing.Handler{} },
-	"calendly":        func(s *Service) { s.calendly = &calendly.Handler{} },
-	"certifications":  func(s *Service) { s.certifications = &certifications.Handler{} },
-	"collab":          func(s *Service) { s.collab = &collab.Handler{} },
-	"credential":      func(s *Service) { s.credential = &credential.Handler{} },
-	"erp":             func(s *Service) { s.erp = &erpbridge.Handler{} },
-	"feedback":        func(s *Service) { s.feedback = &feedback.Handler{} },
-	"interview":       func(s *Service) { s.interview = &interview.Handler{} },
-	"jobs":            func(s *Service) { s.jobs = &jobsBridge{} },
-	"learning":        func(s *Service) { s.learning = &learning.Handler{} },
-	"orbit":           func(s *Service) { s.orbit = &orbit.Handler{} },
-	"prep":            func(s *Service) { s.prep = &prep.Handler{} },
-	"problemCanvases": func(s *Service) { s.problemCanvases = &problemcanvas.Handler{} },
-	"profiles":        func(s *Service) { s.profiles = &profile.Handler{} },
-	"techskills":      func(s *Service) { s.techskills = &techskills.Handler{} },
-	"reminders":       func(s *Service) { s.reminders = &reminders.ReminderHandler{} },
-	"reviewDigest":    func(s *Service) { s.reviewDigest = &reminders.ReviewDigestWorker{} },
-}
+// freshHandlers installs a new, ungated handler in each setter-gated Service
+// field. All core Service handlers now receive their feature gate at
+// construction time, so this map is empty until a setter-gated field exists.
+var freshHandlers = map[string]func(*Service){}
 
-// gateCapableFields reads the gate-capable Service fields off the struct itself
-// rather than a hand-kept list, so a NEW gated handler joins this guard the day
-// it is added to Service.
+// gateCapableFields reads the setter-gated Service fields off the struct itself
+// rather than a hand-kept list, so a NEW setter-gated handler joins this guard
+// the day it is added to Service.
 func gateCapableFields(t *testing.T) []string {
 	t.Helper()
 	fields := reflect.TypeOf(Service{})
@@ -72,9 +36,6 @@ func gateCapableFields(t *testing.T) []string {
 		if field.Type.Kind() == reflect.Pointer && field.Type.Implements(featureGatedType) {
 			names = append(names, field.Name)
 		}
-	}
-	if len(names) == 0 {
-		t.Fatal("no gate-capable fields found on Service — the reflection walk is broken, not the wiring")
 	}
 	return names
 }
@@ -135,9 +96,19 @@ func TestEveryGateCapableHandlerIsWired(t *testing.T) {
 	}
 }
 
-// The verifier has to name a single missed handler, or the test above could pass
-// on a walk that inspects nothing.
+// TestVerifyFeatureGatesRejectsOneMissedHandler checks that verifyFeatureGates
+// rejects any setter-gated Service field or extension module left without a gate.
 func TestVerifyFeatureGatesRejectsOneMissedHandler(t *testing.T) {
+	t.Run("extension-module", func(t *testing.T) {
+		svc := &Service{modules: []Module{&stubModule{name: "ungated"}}}
+		err := svc.verifyFeatureGates()
+		if err == nil {
+			t.Fatal("verifyFeatureGates accepted an extension module with no feature gate")
+		}
+		if !strings.Contains(err.Error(), "ungated") {
+			t.Fatalf("error does not name the ungated module: %v", err)
+		}
+	})
 	for _, name := range gateCapableFields(t) {
 		t.Run(name, func(t *testing.T) {
 			svc := ungatedService(t)

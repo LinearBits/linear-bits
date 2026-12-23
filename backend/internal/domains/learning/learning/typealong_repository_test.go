@@ -35,7 +35,7 @@ func assertBestProgress(t *testing.T, label string, got, want float64) {
 func TestCourseCompletionIgnoresRequiredItemsOutsideVisibleTopics(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Course completion visible topics")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID := "completion-course-" + suffix
@@ -102,7 +102,7 @@ insert into public.items (id, course_id, topic_id, kind, title, published_at) va
 func TestCourseCompletionAcceptsCurrentRecallWithoutVerifiedRun(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Course completion through recall")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID, topicID := "recall-course-"+suffix, "recall-topic-"+suffix
@@ -170,7 +170,7 @@ func TestCourseCompletionAcceptsCurrentRecallWithoutVerifiedRun(t *testing.T) {
 func TestCourseCompletionAcceptsRunLatchedUnderItemID(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Course completion item-id run")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID := "run-course-" + suffix
@@ -307,7 +307,7 @@ func TestUpsertTypeAlongProgressBatchSkipsUnknownIDsWithoutAbortingTheRest(t *te
 	pool := typeAlongTestPool(t)
 	ctx := context.Background()
 	owner := typeAlongTestOwner(t, pool, "TypeAlong batch skip test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	courseID := "typealong-batch-course"
 	knownID := "typealong-batch-known-item"
@@ -338,7 +338,7 @@ func TestUpsertTypeAlongProgressBatchMonotonicMergeAndMultipleItems(t *testing.T
 	pool := typeAlongTestPool(t)
 	ctx := context.Background()
 	owner := typeAlongTestOwner(t, pool, "TypeAlong batch LWW test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	courseID := "typealong-lww-course"
 	itemA := "typealong-lww-item-a"
@@ -381,7 +381,7 @@ func TestUpsertTypeAlongProgressBatchEmptyPushIsANoOp(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	ctx := context.Background()
 	owner := typeAlongTestOwner(t, pool, "TypeAlong batch empty test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	out, err := repo.UpsertTypeAlongProgress(ctx, owner, nil)
 	if err != nil {
@@ -400,7 +400,7 @@ func TestUpsertTypeAlongProgressKeepsItemsNamedLikeSurfaceKeys(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	ctx := context.Background()
 	owner := typeAlongTestOwner(t, pool, "TypeAlong surface-key test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	courseID := "typealong-surface-course"
 	reading := "pattern-typealong-surface"
@@ -466,27 +466,40 @@ order by id limit 10`, patterns)
 }
 
 func TestProblemJoinsFallbackWhenItemProblemIDIsNull(t *testing.T) {
-	for _, path := range []string{
-		"typealong.go",
-		"rewards_repository.go",
-		"content_embeddings.go",
-		"../orbit/repository.go",
-	} {
-		raw, err := os.ReadFile(path)
+	checks := []struct {
+		path   string
+		marker string
+		end    string
+	}{
+		{"../content/ownership_catalog_ports.go", "func (r *Repository) TypeAlongItemRequirements", "func (r *Repository) CourseEvidenceCatalogItems"},
+		{"../content/ownership_catalog_ports.go", "func (r *Repository) RewardTopicProblemsList", "func (r *Repository) AccessibleReviewProblemIDs"},
+		{"../content/ownership_embedding_ports.go", "const listItemsNeedingEmbeddingPortSQL", "func (r *Repository) SaveItemEmbedding"},
+		{"../content/ownership_ports.go", "func (r *Repository) CatalogEntityVisible", "func (r *Repository) ItemVersionsAndCourses"},
+	}
+	for _, c := range checks {
+		raw, err := os.ReadFile(c.path)
 		if err != nil {
-			t.Fatalf("read %s: %v", path, err)
+			t.Fatalf("read %s: %v", c.path, err)
 		}
-		src := string(raw)
+		all := string(raw)
+		start := strings.Index(all, c.marker)
+		if start < 0 {
+			t.Fatalf("%s missing marker %q", c.path, c.marker)
+		}
+		src := all[start:]
+		if end := strings.Index(src, c.end); end > 0 {
+			src = src[:end]
+		}
 		for _, banned := range []string{
 			"join public.problems p on p.id = i.problem_id",
 			"on problem.id = i.problem_id",
 		} {
 			if strings.Contains(src, banned) {
-				t.Errorf("%s still contains non-coalesced join %q", path, banned)
+				t.Errorf("%s (%s) still contains non-coalesced join %q", c.path, c.marker, banned)
 			}
 		}
 		if !strings.Contains(src, "coalesce(nullif(i.problem_id, ''), i.id)") {
-			t.Errorf("%s missing coalesce(nullif(i.problem_id, ''), i.id) join fallback", path)
+			t.Errorf("%s (%s) missing coalesce(nullif(i.problem_id, ''), i.id) join fallback", c.path, c.marker)
 		}
 	}
 }

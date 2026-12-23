@@ -1,6 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import './memory-alphabet-card-stack.css';
-import { ChevronLeft, ChevronRight, Eye, Pause, Play, RotateCcw } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EyeIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { keepFocusWhenDisabled } from '@/lib/utils/keepFocusWhenDisabled';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
@@ -69,9 +76,10 @@ export function PegRehearsal({
         <button
           type="button"
           aria-label={t.previous}
+          tabIndex={0}
           {...keepFocusWhenDisabled(index === 0, () => move(index - 1))}
         >
-          <ChevronLeft aria-hidden />
+          <ChevronLeftIcon aria-hidden />
         </button>
         <div className="peg-rehearsal-deck">
           {active
@@ -105,9 +113,10 @@ export function PegRehearsal({
         <button
           type="button"
           aria-label={t.next}
+          tabIndex={0}
           {...keepFocusWhenDisabled(index === items.length - 1, () => move(index + 1))}
         >
-          <ChevronRight aria-hidden />
+          <ChevronRightIcon aria-hidden />
         </button>
       </div>
       <div className="peg-rehearsal-answer" aria-live="polite">
@@ -120,14 +129,15 @@ export function PegRehearsal({
           <span>?</span>
         )}
         {recall && (
-          <button type="button" onClick={() => setRevealed(!revealed)}>
-            <Eye size={16} aria-hidden />
+          <button tabIndex={0} type="button" onClick={() => setRevealed(!revealed)}>
+            <EyeIcon size={16} aria-hidden />
             {revealed ? t.conceal : t.reveal}
           </button>
         )}
       </div>
       <div className="peg-tools-row">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             if (finished) {
@@ -139,11 +149,11 @@ export function PegRehearsal({
           }}
         >
           {playing ? (
-            <Pause size={16} aria-hidden />
+            <PauseIcon size={16} aria-hidden />
           ) : finished ? (
-            <RotateCcw size={16} aria-hidden />
+            <RotateCcwIcon size={16} aria-hidden />
           ) : (
-            <Play size={16} aria-hidden />
+            <PlayIcon size={16} aria-hidden />
           )}
           {playing ? t.pause : finished ? t.restart : t.play}
         </button>

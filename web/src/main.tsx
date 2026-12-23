@@ -6,6 +6,9 @@ import {
   reloadOnceForStaleChunk,
 } from '@/lib/runtime/staleChunkRecovery';
 import { initErrorMonitoring } from '@/lib/observability/reportError';
+import { installBackendStatus } from '@/lib/network/backendStatus';
+import { installStorageWriteMonitor } from '@/store/persistence/storage';
+import { installSyncStatus } from '@/store/persistence/sync/syncStatus';
 import { captureFirstTouchCampaign } from '@/lib/analytics/acquisitionCampaign';
 import { noteCheckoutReturn } from '@/platform/api/catalogFreshness';
 import { initProductAnalytics } from '@/lib/analytics/posthogClient';
@@ -15,12 +18,15 @@ import { holdPrerenderShell } from '@/lib/runtime/prerenderShellHold';
 import App from './App';
 import { applyStoredAppearanceBeforePaint } from '@/store/workspace/workspace';
 import { hasDecided, subscribeConsent } from '@/lib/consent/consentStore';
+import { connectRuntimeQueries } from '@/platform/api/query/runtimeQueries';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
 import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
 import './index.css';
@@ -36,27 +42,35 @@ const CookieConsentBanner = React.lazy(() =>
 // Before anything else can throw. No-ops without VITE_SENTRY_DSN, and the SDK
 // itself is a dynamic import so a build without one never downloads it.
 scheduleBaseFontsLoaded();
-initErrorMonitoring(afterRoutePaint);
 captureFirstTouchCampaign();
-// Before any checkout handler strips `?billing=`: the first catalog pull after a
-// Stripe return must not reuse the pre-checkout copy from the HTTP cache.
-noteCheckoutReturn();
 // Idle-scheduled and lazy: counts a share-link landing without touching first paint.
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('ref')) {
   void import('@/surfaces/account/profile/referralVisit')
     .then(({ scheduleReferralVisit }) => scheduleReferralVisit())
     .catch(() => undefined);
 }
-void loadAnalyticsRuntimeConfig();
-initProductAnalytics();
 // Apply theme/cb/preset from URL or local defaults before the first React paint.
 applyStoredAppearanceBeforePaint();
 
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
+const runtime = currentAppRuntime();
+initErrorMonitoring(afterRoutePaint, runtime);
+installBackendStatus(runtime);
+installStorageWriteMonitor(runtime);
+installSyncStatus(runtime);
+void loadAnalyticsRuntimeConfig(false, runtime);
+initProductAnalytics(runtime);
+// Before any checkout handler strips `?billing=`: the first catalog pull after a
+// Stripe return must not reuse the pre-checkout copy from the HTTP cache.
+noteCheckoutReturn(undefined, runtime);
+connectRuntimeQueries(runtime);
+
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);
-const routeChunks = initialLearnBootTarget ? prefetchLearnBoot(initialLearnBootTarget) : null;
+const routeChunks = initialLearnBootTarget
+  ? prefetchLearnBoot(initialLearnBootTarget, runtime)
+  : null;
 if (initialLearnBootTarget) {
   markLearnRouteBootStart(initialLearnBootTarget);
 } else if (
@@ -150,7 +164,12 @@ class BootErrorBoundary extends React.Component<React.PropsWithChildren, BootErr
               <summary>Technical details</summary>
               <code>{message}</code>
             </details>
-            <button type="button" className="boot-card__reload" onClick={() => location.reload()}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="boot-card__reload"
+              onClick={() => location.reload()}
+            >
               Reload
             </button>
           </section>
@@ -258,7 +277,9 @@ const renderApplication = () => {
   root.render(
     <React.StrictMode>
       <BootErrorBoundary key={bootGeneration}>
-        <App />
+        <RuntimeProvider runtime={runtime}>
+          <App />
+        </RuntimeProvider>
       </BootErrorBoundary>
     </React.StrictMode>,
   );

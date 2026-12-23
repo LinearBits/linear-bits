@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { ArrowLeft, ArrowRight, Box, Compass } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, CompassIcon } from 'lucide-react';
 import type { Palace, Room } from '@linearbits/rooms-3d/rooms';
 import { ArchetypeGlyph } from './studioGlyphs';
 import { FloorMap, FloorTabs, RouteStrip } from './StudioMaps';
@@ -74,10 +74,12 @@ export function RoomStage({
           <p>{hideAnswer ? 'Name the pattern to open the next door.' : room.title}</p>
         </div>
         <span className="rooms-studio__scene-badge">
-          <Box size={14} aria-hidden="true" /> {authored ? 'Authored 3D room' : '3D room preview'}
+          <BoxIcon size={14} aria-hidden="true" />{' '}
+          {authored ? 'Authored 3D room' : '3D room preview'}
         </span>
         <div className="rooms-studio__route-controls">
           <button
+            tabIndex={!previous ? -1 : 0}
             ref={previousRef}
             type="button"
             aria-label="Previous room"
@@ -86,13 +88,14 @@ export function RoomStage({
             disabled={!previous}
             onClick={() => previous && onStep(previous)}
           >
-            <ArrowLeft size={16} className="rooms-studio__flip" aria-hidden="true" />
+            <ArrowLeftIcon size={16} className="rooms-studio__flip" aria-hidden="true" />
             <span>
               <small>Previous</small>
               <strong>{previous ? previous.room : 'Route start'}</strong>
             </span>
           </button>
           <button
+            tabIndex={!nextOpen ? -1 : 0}
             ref={nextRef}
             type="button"
             aria-label="Next room"
@@ -111,7 +114,7 @@ export function RoomStage({
               <small>Next</small>
               <strong>{next ? next.room : 'Route end'}</strong>
             </span>
-            <ArrowRight size={16} className="rooms-studio__flip" aria-hidden="true" />
+            <ArrowRightIcon size={16} className="rooms-studio__flip" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -131,8 +134,8 @@ export function RoomStage({
         {children}
         {showSceneHelp ? (
           <div className="rooms-studio__scene-help">
-            <Compass size={14} aria-hidden="true" /> Drag or Shift+arrows to orbit · Scroll or +/−
-            to zoom · ← → rooms
+            <CompassIcon size={14} aria-hidden="true" /> Drag or Shift+arrows to orbit · Scroll or
+            +/− to zoom · ← → rooms
           </div>
         ) : null}
         {showStageMap ? (

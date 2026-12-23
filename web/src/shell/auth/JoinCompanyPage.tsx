@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   AlertCircleIcon,
   Building2Icon,
@@ -29,6 +30,7 @@ const PRIMARY =
   'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast disabled:opacity-60';
 
 export function JoinCompanyPage() {
+  const runtime = useAppRuntime();
   useDocumentTitle('Join your company · LinearBits');
   const [token] = useOneTimeToken(SEGMENT, { surviveRedirect: true });
   const { profile, refreshProfile, identityEpoch } = useAuth();
@@ -76,7 +78,7 @@ export function JoinCompanyPage() {
       await Promise.allSettled([
         refreshProfile(),
         refreshEntitlements?.(),
-        refreshTokens(),
+        refreshTokens(undefined, runtime),
         refreshCompanyPage(),
       ]);
     } catch (err) {
@@ -84,7 +86,7 @@ export function JoinCompanyPage() {
     } finally {
       if (!stale()) setJoining(false);
     }
-  }, [audience, refreshEntitlements, refreshProfile, token]);
+  }, [audience, refreshEntitlements, refreshProfile, runtime, token]);
 
   const invitation = invite.data?.company_name ? invite.data : null;
   // Signing in with the invited address takes the seat and spends the link, so
@@ -115,7 +117,13 @@ export function JoinCompanyPage() {
               ? 'Your company pays for Pro, so you have nothing to buy.'
               : 'You already have a seat there.'}
           </p>
-          <button type="button" onClick={goHome} disabled={joining} className={PRIMARY}>
+          <button
+            tabIndex={joining ? -1 : 0}
+            type="button"
+            onClick={goHome}
+            disabled={joining}
+            className={PRIMARY}
+          >
             Start learning
           </button>
         </div>
@@ -132,6 +140,7 @@ export function JoinCompanyPage() {
             {unavailable} Ask the person who invited you to send a new one.
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="block min-h-11 w-full text-xs text-ink3 hover:text-accent"
@@ -168,6 +177,7 @@ export function JoinCompanyPage() {
           {accountId ? (
             <>
               <button
+                tabIndex={joining ? -1 : 0}
                 type="button"
                 disabled={joining}
                 onClick={() => void join()}
@@ -185,6 +195,7 @@ export function JoinCompanyPage() {
           ) : (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openAuthDialog({ tab: 'login', source: 'enterprise-join' })}
                 className={PRIMARY}

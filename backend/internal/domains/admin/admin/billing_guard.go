@@ -50,12 +50,8 @@ var stripeBillingStatuses = map[string]bool{
 // liveStripeSubscription reports the subscription id when Stripe may still be
 // billing this profile, and "" when it is not. Read under the caller's
 // transaction so it sees the same row the mutation is about to write.
-func liveStripeSubscription(ctx context.Context, tx pgx.Tx, profileID string) (string, error) {
-	var subID, status string
-	err := tx.QueryRow(ctx, `
-select coalesce(stripe_subscription_id, ''), coalesce(subscription_status, '')
-from public.profiles
-where id = $1::uuid`, profileID).Scan(&subID, &status)
+func liveStripeSubscription(ctx context.Context, profiles H1ProfilePort, tx pgx.Tx, profileID string) (string, error) {
+	subID, status, err := profiles.GetProfileStripeBilling(ctx, tx, profileID)
 	if err != nil {
 		return "", err
 	}
@@ -70,8 +66,12 @@ where id = $1::uuid`, profileID).Scan(&subID, &status)
 }
 
 // refuseWhileStripeIsBilling fails the mutation when Stripe is still charging.
-func refuseWhileStripeIsBilling(ctx context.Context, tx pgx.Tx, profileID string) error {
-	subID, err := liveStripeSubscription(ctx, tx, profileID)
+func (h *Handler) refuseWhileStripeIsBilling(ctx context.Context, tx pgx.Tx, profileID string) error {
+	return refuseWhileStripeIsBillingWith(ctx, h.h1.Profiles, tx, profileID)
+}
+
+func refuseWhileStripeIsBillingWith(ctx context.Context, profiles H1ProfilePort, tx pgx.Tx, profileID string) error {
+	subID, err := liveStripeSubscription(ctx, profiles, tx, profileID)
 	if err != nil {
 		return err
 	}

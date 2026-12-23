@@ -184,12 +184,12 @@ func (h *Handler) handlePutMemoryRoomStudy(w http.ResponseWriter, r *http.Reques
 		// Nothing valid in a non-empty push is the client's bug, not a sync that
 		// happened. An empty push is a no-op: converge pushes can be empty.
 		if len(rejected) > 0 {
-			httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{
-				"error": "no valid rows", "rejected": rejected,
+			httputil.WriteJSON(w, http.StatusBadRequest, memoryRoomStudyRejectedResponse{
+				Error: "no valid rows", Rejected: rejected,
 			})
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"applied": applied, "rejected": rejected})
+		httputil.WriteJSON(w, http.StatusOK, memoryRoomStudyWriteResponse{Applied: applied, Rejected: rejected})
 		return
 	}
 	if err := store.UpsertMemoryRoomStudy(r.Context(), owner, accepted); err != nil {
@@ -199,7 +199,7 @@ func (h *Handler) handlePutMemoryRoomStudy(w http.ResponseWriter, r *http.Reques
 	if len(accepted.Recall) > 0 || len(accepted.Drills) > 0 {
 		h.recordActivityDay(r.Context(), owner, ActivityMemoryRoom)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"applied": applied, "rejected": rejected})
+	httputil.WriteJSON(w, http.StatusOK, memoryRoomStudyWriteResponse{Applied: applied, Rejected: rejected})
 }
 
 func decodeMemoryRoomStudy(w http.ResponseWriter, r *http.Request, dst any) bool {

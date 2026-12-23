@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchBillingUsage, type BillingUsageResponse } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { effectivePlanId } from '@/platform';
 import { accountStandingKey } from '@/platform/session/accountStanding';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -76,23 +78,6 @@ const STANDING_LIMIT_LABELS: Array<{
   { key: 'board_guests', label: 'Board guest seats', unit: 'guest' },
 ];
 
-// Shared by the meters mounted at once, but only within one account session:
-// a read sent under the previous account's cookie answers for that account.
-let sharedUsageInflight: { account: string; read: Promise<BillingUsageResponse | null> } | null =
-  null;
-
-function fetchSharedLearnUsage(account: string): Promise<BillingUsageResponse | null> {
-  if (sharedUsageInflight?.account === account) return sharedUsageInflight.read;
-  const entry = {
-    account,
-    read: fetchBillingUsage(undefined, 'learn').finally(() => {
-      if (sharedUsageInflight === entry) sharedUsageInflight = null;
-    }),
-  };
-  sharedUsageInflight = entry;
-  return entry.read;
-}
-
 export function useAllAllowances(): {
   loading: boolean;
   planId: string;
@@ -102,6 +87,7 @@ export function useAllAllowances(): {
   standingLimits: StandingLimitRow[];
   refresh: () => void;
 } {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const signedIn = Boolean(!auth?.isAnonymous && auth?.profile);
   const accountKey = signedIn
@@ -114,14 +100,6 @@ export function useAllAllowances(): {
   const { catalog } = useEntitlements();
   const shared = useOptionalEntitlements();
   const isStaff = useStaffAccess();
-  const [usageRead, setUsageRead] = useState<{
-    account: string;
-    usage: BillingUsageResponse;
-  } | null>(null);
-  // Another account's counts never show, even for the render before the effect re-reads.
-  const usage = usageRead && usageRead.account === accountKey ? usageRead.usage : null;
-  const [loading, setLoading] = useState(false);
-  const [reloadTick, setReloadTick] = useState(0);
 
   const planId = effectivePlanId(
     shared?.me?.plan_id ?? auth?.profile?.plan_id,
@@ -130,28 +108,26 @@ export function useAllAllowances(): {
   );
   const isPro = isStaff || planId !== 'free';
 
-  useEffect(() => {
-    if (!accountKey) {
-      setUsageRead(null);
-      return;
-    }
-    let alive = true;
-    setLoading(true);
-    void fetchSharedLearnUsage(accountKey)
-      .then((res) => {
-        if (alive && res) setUsageRead({ account: accountKey, usage: res });
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [accountKey, reloadTick, planId]);
+  const usageQuery = useQuery(
+    {
+      queryKey: ['account', 'learn-billing-usage', accountKey, planId],
+      enabled: Boolean(accountKey),
+      staleTime: 0,
+      // A failed refresh answers null: the counts already read stay up.
+      queryFn: async ({ client, queryKey }): Promise<BillingUsageResponse | null> =>
+        (await fetchBillingUsage(undefined, 'learn')) ??
+        client.getQueryData<BillingUsageResponse>(queryKey) ??
+        null,
+    },
+    runtime.queryClient,
+  );
+  const usage = accountKey ? (usageQuery.data ?? null) : null;
+  const loading = Boolean(accountKey && usageQuery.isFetching);
+  const refetch = usageQuery.refetch;
 
   const refresh = useCallback(() => {
-    setReloadTick((t) => t + 1);
-  }, []);
+    void refetch();
+  }, [refetch]);
 
   return useMemo(() => {
     const defMap = new Map((shared?.fullCatalog?.entitlements ?? []).map((e) => [e.key, e]));

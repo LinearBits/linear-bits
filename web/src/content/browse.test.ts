@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildCatalog, LEGACY_ITEM_ALIASES } from './catalog';
 import { NO_FREE_SET, setCatalogFreeSet } from './catalogLock';
 import { getLiveCategories, setLiveTaxonomy } from './taxonomyLive';
@@ -7,11 +8,7 @@ import {
   learnerCatalog,
 } from '@/plugins/authoringCatalog.testSupport';
 import { RETIRED_TWIN_ALIASES } from '@/lib/content/itemAliases';
-import {
-  catalog as liveCatalogProxy,
-  resetLiveCatalogForTests,
-  setLiveCatalog,
-} from './catalogStore';
+import { getLiveCatalog, resetLiveCatalogForTests, setLiveCatalog } from './catalogStore';
 import {
   getBrowseItemsForCategory,
   getItemsForCategory,
@@ -62,18 +59,16 @@ describe('content/browse', () => {
       keepStarterProblems: false,
     };
 
-    afterEach(() => setCatalogFreeSet(NO_FREE_SET));
+    const runtime = createTestRuntime();
+    afterEach(() => setCatalogFreeSet(NO_FREE_SET, runtime));
 
     it('sorts public problems alphabetically', () => {
-      setCatalogFreeSet(tiered);
+      setCatalogFreeSet(tiered, runtime);
       const built = tieredCatalog();
-      expect(getBrowseItemsForCategory('backtracking', built).map((item) => item.title)).toEqual([
-        'Alpha',
-        'Bravo',
-        'Mike',
-        'Zeta',
-      ]);
-      expect(getItemsForCategory('backtracking', built).map((item) => item.id)).toEqual([
+      expect(
+        getBrowseItemsForCategory('backtracking', built, runtime).map((item) => item.title),
+      ).toEqual(['Alpha', 'Bravo', 'Mike', 'Zeta']);
+      expect(getItemsForCategory('backtracking', built, runtime).map((item) => item.id)).toEqual([
         'alpha',
         'bravo',
         'mike',
@@ -83,16 +78,16 @@ describe('content/browse', () => {
 
     it('keeps public ordering when an operator republishes the old free-set policy', () => {
       const built = tieredCatalog();
-      setCatalogFreeSet(tiered);
-      expect(getItemsForCategory('backtracking', built).map((item) => item.id)).toEqual([
+      setCatalogFreeSet(tiered, runtime);
+      expect(getItemsForCategory('backtracking', built, runtime).map((item) => item.id)).toEqual([
         'alpha',
         'bravo',
         'mike',
         'zeta',
       ]);
 
-      setCatalogFreeSet({ ...tiered, itemIds: ['bravo'], guestTasteCount: 1 });
-      expect(getItemsForCategory('backtracking', built).map((item) => item.id)).toEqual([
+      setCatalogFreeSet({ ...tiered, itemIds: ['bravo'], guestTasteCount: 1 }, runtime);
+      expect(getItemsForCategory('backtracking', built, runtime).map((item) => item.id)).toEqual([
         'alpha',
         'bravo',
         'mike',
@@ -103,15 +98,15 @@ describe('content/browse', () => {
     it('rebuilds the category index after the free-set generation changes', () => {
       const warmedCatalog = tieredCatalog();
       const changedCatalog = tieredCatalog();
-      expect(categoryIdForItem('alpha', warmedCatalog)).toBe('backtracking');
+      expect(categoryIdForItem('alpha', warmedCatalog, runtime)).toBe('backtracking');
 
-      setCatalogFreeSet(tiered);
-      expect(categoryIdForItem('alpha', changedCatalog)).toBe('backtracking');
+      setCatalogFreeSet(tiered, runtime);
+      expect(categoryIdForItem('alpha', changedCatalog, runtime)).toBe('backtracking');
     });
 
     it('leaves a curriculum category in authored order', () => {
       // Lesson sequences teach in the order they are written.
-      setCatalogFreeSet(tiered);
+      setCatalogFreeSet(tiered, runtime);
       const lessons = buildCatalog([
         {
           id: 'golang-tiny',
@@ -128,10 +123,9 @@ describe('content/browse', () => {
           ],
         },
       ]);
-      expect(getBrowseItemsForCategory('go-values-types', lessons).map((item) => item.id)).toEqual([
-        'go-values-types-zero-values',
-        'go-values-types-declarations',
-      ]);
+      expect(
+        getBrowseItemsForCategory('go-values-types', lessons, runtime).map((item) => item.id),
+      ).toEqual(['go-values-types-zero-values', 'go-values-types-declarations']);
     });
   });
 
@@ -148,17 +142,15 @@ describe('content/browse', () => {
     expect(getItemsForCategory('not-a-category', catalog)).toEqual([]);
   });
 
-  describe('queried through the live-catalog store proxy', () => {
-    afterEach(() => resetLiveCatalogForTests());
+  describe('queried through AppRuntime live catalog', () => {
+    const runtime = createTestRuntime();
+    afterEach(() => resetLiveCatalogForTests(runtime));
 
-    it('refreshes cached results when the catalog behind the proxy swaps', () => {
-      // Boot: the proxy fronts the empty boot catalog, and this read caches
-      // "nothing here". The regression this guards: the per-catalog WeakMap
-      // was keyed on the proxy — whose identity never changes — so this empty
-      // answer survived the API catalog landing and left every browse grid
-      // that reads through the proxy blank for the whole session.
-      resetLiveCatalogForTests();
-      expect(getBrowseItemsForCategory('go-values-types', liveCatalogProxy)).toEqual([]);
+    it('refreshes cached results when the runtime catalog swaps', () => {
+      resetLiveCatalogForTests(runtime);
+      expect(
+        getBrowseItemsForCategory('go-values-types', getLiveCatalog(runtime), runtime),
+      ).toEqual([]);
 
       setLiveCatalog(
         buildCatalog([
@@ -177,10 +169,13 @@ describe('content/browse', () => {
           },
         ]),
         'api',
+        runtime,
       );
 
       expect(
-        getBrowseItemsForCategory('go-values-types', liveCatalogProxy).map((item) => item.id),
+        getBrowseItemsForCategory('go-values-types', getLiveCatalog(runtime), runtime).map(
+          (item) => item.id,
+        ),
       ).toEqual(['go-values-types-zero-values']);
     });
   });
@@ -219,6 +214,7 @@ describe('content/browse', () => {
   });
 
   it('drops cached category lists when the live taxonomy re-sources a category', () => {
+    const runtime = createTestRuntime();
     const lessonCatalog = buildCatalog([
       {
         id: 'late-course',
@@ -233,17 +229,20 @@ describe('content/browse', () => {
       },
     ]);
     try {
-      expect(getItemsForCategory('late-cat', lessonCatalog)).toEqual([]);
-      setLiveTaxonomy({
-        tracks: [],
-        categories: [{ id: 'late-cat', title: 'Late', sources: [{ courseId: 'late-course' }] }],
-      });
-      expect(getItemsForCategory('late-cat', lessonCatalog).map((item) => item.id)).toEqual([
-        'late-problem',
-      ]);
-      expect(categoryIdForItem('late-problem', lessonCatalog)).toBe('late-cat');
+      expect(getItemsForCategory('late-cat', lessonCatalog, runtime)).toEqual([]);
+      setLiveTaxonomy(
+        {
+          tracks: [],
+          categories: [{ id: 'late-cat', title: 'Late', sources: [{ courseId: 'late-course' }] }],
+        },
+        runtime,
+      );
+      expect(
+        getItemsForCategory('late-cat', lessonCatalog, runtime).map((item) => item.id),
+      ).toEqual(['late-problem']);
+      expect(categoryIdForItem('late-problem', lessonCatalog, runtime)).toBe('late-cat');
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 

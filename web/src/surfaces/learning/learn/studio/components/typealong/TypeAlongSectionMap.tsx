@@ -5,7 +5,7 @@
  * section is highlighted. Clicking a card asks the code surface to scroll to it.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, type Ref } from 'react';
-import { EyeOff } from 'lucide-react';
+import { EyeOffIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { CodeSection } from '@linearbits/typealong/typeAlongSections';
 import {
@@ -106,6 +106,7 @@ const MapCard = memo(function MapCard({
   const Icon = SECTION_META[sec.kind].icon;
   return (
     <button
+      tabIndex={0}
       type="button"
       ref={activeRef}
       onClick={() => onJump(index)}
@@ -121,7 +122,7 @@ const MapCard = memo(function MapCard({
       </div>
       {hidePending ? (
         <div className="tal-map__masked">
-          <EyeOff className="h-3 w-3" /> hidden in blind mode
+          <EyeOffIcon className="h-3 w-3" /> hidden in blind mode
         </div>
       ) : (
         <>

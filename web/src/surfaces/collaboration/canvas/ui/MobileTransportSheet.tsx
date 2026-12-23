@@ -3,7 +3,7 @@ import { useWorkspaceAppearance } from '@/store/workspace';
 import { TransportBar } from './TransportBarCore';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 
 /** Collapsible mobile transport — hamburger sheet on narrow viewports. */
 export function MobileTransportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -50,12 +50,13 @@ export function MobileTransportSheet({ open, onClose }: { open: boolean; onClose
             Transport
           </span>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-full text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-95"
             aria-label="Close transport controls"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </div>
         <TransportBar />

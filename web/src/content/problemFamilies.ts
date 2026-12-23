@@ -878,32 +878,30 @@ export interface ProblemFamilySlot {
   index: number;
 }
 
-let slotById: Map<string, ProblemFamilySlot> | null = null;
-
-function familyIndex(): Map<string, ProblemFamilySlot> {
-  if (slotById) return slotById;
-  slotById = new Map();
+function buildFamilyIndex(): ReadonlyMap<string, ProblemFamilySlot> {
+  const index = new Map<string, ProblemFamilySlot>();
   for (const family of PROBLEM_FAMILIES) {
-    family.ids.forEach((id, index) => {
-      const slot = { family, index };
-      slotById!.set(id, slot);
+    family.ids.forEach((id, slotIndex) => {
+      const slot = { family, index: slotIndex };
+      index.set(id, slot);
       // Legacy plugin ids collapse onto a curated catalog id ("imp-26-subsets" → "subsets").
       const canonical = canonicalItemId(id);
-      if (canonical !== id) slotById!.set(canonical, slot);
+      if (canonical !== id) index.set(canonical, slot);
     });
   }
-  return slotById;
+  return index;
 }
+
+const SLOT_BY_ID = buildFamilyIndex();
 
 /** The family an item belongs to, by plugin id first, then catalog id. */
 export function problemFamilySlot(
   item: Pick<Item, 'id'> & Partial<Pick<Item, 'pluginId'>>,
 ): ProblemFamilySlot | null {
-  const index = familyIndex();
   return (
-    (item.pluginId ? index.get(item.pluginId) : undefined) ??
-    index.get(item.id) ??
-    index.get(canonicalItemId(item.id)) ??
+    (item.pluginId ? SLOT_BY_ID.get(item.pluginId) : undefined) ??
+    SLOT_BY_ID.get(item.id) ??
+    SLOT_BY_ID.get(canonicalItemId(item.id)) ??
     null
   );
 }

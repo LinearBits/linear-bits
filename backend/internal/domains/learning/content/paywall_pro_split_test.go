@@ -70,8 +70,7 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Free learner on catalog", func(t *testing.T) {
-		h := NewHandler(store, stubAuth{profile: freeViewer})
-		h.SetEntitlementEngine(engine)
+		h := NewHandler(store, stubAuth{profile: freeViewer}, WithEntitlementEngine(engine))
 
 		catalog := fetchCatalog(t, h)
 		items := catalogItemsByID(catalog)
@@ -98,8 +97,7 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 
 	t.Run("Free learner on problem read endpoints", func(t *testing.T) {
 		store.problem = fullyPopulatedProblem()
-		h := NewHandler(store, stubAuth{profile: freeViewer})
-		h.SetEntitlementEngine(engine)
+		h := NewHandler(store, stubAuth{profile: freeViewer}, WithEntitlementEngine(engine))
 
 		// Pro problem fetch
 		got := fetchProblem(t, h, "/api/content/problems/"+proProbID)
@@ -153,8 +151,7 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 	})
 
 	t.Run("Starter unlimited tokens do not unlock Pro problems", func(t *testing.T) {
-		h := NewHandler(store, stubAuth{profile: starterViewer})
-		h.SetEntitlementEngine(engine)
+		h := NewHandler(store, stubAuth{profile: starterViewer}, WithEntitlementEngine(engine))
 		if !h.ProblemLockedForProfile(ctx, starterViewer, proProbID) {
 			t.Fatal("Starter's unlimited token meter bypassed the Pro problem paywall")
 		}
@@ -173,8 +170,7 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 	t.Run("Pro learner opens everything", func(t *testing.T) {
 		store.problem = fullyPopulatedProblem()
 		views := &fakeSolutionViews{}
-		h := NewHandler(&storeWithSolutionViews{stubStore: store, SolutionViewRecorder: views}, stubAuth{profile: proViewer})
-		h.SetEntitlementEngine(engine)
+		h := NewHandler(&storeWithSolutionViews{stubStore: store, SolutionViewRecorder: views}, stubAuth{profile: proViewer}, WithEntitlementEngine(engine))
 
 		catalog := fetchCatalog(t, h)
 		items := catalogItemsByID(catalog)
@@ -199,8 +195,7 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 	})
 
 	t.Run("Admin can inspect Pro problems", func(t *testing.T) {
-		h := NewHandler(store, stubAuth{profile: adminViewer})
-		h.SetEntitlementEngine(engine)
+		h := NewHandler(store, stubAuth{profile: adminViewer}, WithEntitlementEngine(engine))
 		if h.ProblemLockedForProfile(ctx, adminViewer, proProbID) {
 			t.Fatal("admin bypass did not open the Pro problem")
 		}

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -54,51 +53,6 @@ type JobsProgress struct {
 // is not mounted, and the Jobs metrics then stay zero.
 type JobsProgressSource interface {
 	JobsProgress(ctx context.Context, profileID string) (JobsProgress, error)
-}
-
-// SetJobsProgress wires the Jobs half of the value summary.
-func (h *Handler) SetJobsProgress(source JobsProgressSource) {
-	h.jobsProgress = source
-}
-
-func (r *Repository) QueryBillingValueMetrics(ctx context.Context, profileID string) (BillingValueMetrics, error) {
-	pid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return BillingValueMetrics{}, err
-	}
-	var m BillingValueMetrics
-	if err := r.db.Pool().QueryRow(ctx, `
-select
-  count(*) filter (where correct > 0)::int,
-  count(*) filter (where mastered)::int,
-  coalesce((select max(run_length)::int from (
-    select count(*) as run_length from (
-      select day - row_number() over (order by day)::int as run_key
-      from (select distinct day from public.learning_activity_days
-            where profile_id = $1 and day <= current_date) activity
-    ) grouped_days group by run_key
-  ) runs), 0)
-from public.problem_progress
-where profile_id = $1`, pid).Scan(&m.SolvedProblems, &m.MasteredProblems, &m.BestStreakDays); err != nil {
-		return BillingValueMetrics{}, err
-	}
-
-	if err := r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.review_schedule where profile_id = $1 and due <= now()`, pid).Scan(&m.DueReviews); err != nil {
-		return BillingValueMetrics{}, err
-	}
-
-	if err := r.db.Pool().QueryRow(ctx, `
-select count(distinct day)::int from public.learning_activity_days where profile_id = $1 and day >= current_date - 29 and day <= current_date`, pid).Scan(&m.ActiveDays30); err != nil {
-		return BillingValueMetrics{}, err
-	}
-
-	if err := r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.learning_mistake_journal where profile_id = $1 and resolved_at is null`, pid).Scan(&m.MistakeJournalCount); err != nil {
-		return BillingValueMetrics{}, err
-	}
-
-	return m, nil
 }
 
 func buildBillingPlanComparison(monthlyCents, annualCents int, currency string) BillingPlanComparison {
@@ -155,7 +109,14 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	var metrics BillingValueMetrics
-	if store, ok := h.repo.(ValueSummaryStore); ok {
+	if h.valueSummary != nil {
+		queried, err := h.valueSummary.QueryBillingValueMetrics(ctx, p.ID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "workspace metrics unavailable")
+			return
+		}
+		metrics = queried
+	} else if store, ok := h.repo.(ValueSummaryStore); ok {
 		queried, err := store.QueryBillingValueMetrics(ctx, p.ID)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "workspace metrics unavailable")
@@ -200,10 +161,10 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	setBillingRegionalCatalogCache(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"planId":     planID,
-		"metrics":    metrics,
-		"pricing":    buildBillingPlanComparison(monthlyCents, annualCents, currency),
-		"highlights": buildValueHighlights(metrics),
+	httputil.WriteJSON(w, http.StatusOK, billingValueSummaryResponse{
+		PlanID:     planID,
+		Metrics:    metrics,
+		Pricing:    buildBillingPlanComparison(monthlyCents, annualCents, currency),
+		Highlights: buildValueHighlights(metrics),
 	})
 }

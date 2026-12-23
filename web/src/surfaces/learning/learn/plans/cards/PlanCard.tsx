@@ -1,5 +1,11 @@
 import { memo, useId, type CSSProperties } from 'react';
-import { Archive, ArchiveRestore, Eye, Play, Trash2 } from 'lucide-react';
+import {
+  ArchiveIcon as Archive,
+  ArchiveRestoreIcon,
+  EyeIcon,
+  PlayIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { relativeTime } from '@/lib/utils/relativeTime';
@@ -43,7 +49,7 @@ export const PlanCard = memo(function PlanCard({
   const empty = plan.itemCount === 0;
   const archived = isPrepPlanArchived(plan);
   const archiveLabel = `${archived ? 'Restore' : 'Archive'} session: ${plan.title}`;
-  const ArchiveIcon = archived ? ArchiveRestore : Archive;
+  const ArchiveIcon = archived ? ArchiveRestoreIcon : Archive;
   const preferredCompanyId = companyForPlanTemplate(plan.sourceTemplateId)?.id;
   const taggedItemIds =
     plan.itemIds ??
@@ -57,6 +63,7 @@ export const PlanCard = memo(function PlanCard({
         style={{ '--stagger': Math.min(index, 12) } as CSSProperties}
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={onOpen}
           aria-label={`Open session: ${plan.title} — ${plan.completedCount} of ${plan.itemCount} complete, updated ${relativeTime(plan.updatedAt)}`}
@@ -89,6 +96,7 @@ export const PlanCard = memo(function PlanCard({
         <div className="plan-row-card__actions">
           {archived ? null : (
             <button
+              tabIndex={0}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -98,11 +106,12 @@ export const PlanCard = memo(function PlanCard({
               aria-label={`${empty ? 'Open' : 'Resume'} ${plan.title}, updated ${relativeTime(plan.updatedAt)}`}
               className="plan-row-card__resume"
             >
-              {empty ? <Eye className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {empty ? <EyeIcon className="h-3.5 w-3.5" /> : <PlayIcon className="h-3.5 w-3.5" />}
             </button>
           )}
           {onArchive ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -117,6 +126,7 @@ export const PlanCard = memo(function PlanCard({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -125,7 +135,7 @@ export const PlanCard = memo(function PlanCard({
             aria-label={`Delete session: ${plan.title}, updated ${relativeTime(plan.updatedAt)}`}
             className="plan-row-card__delete"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2Icon className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -138,6 +148,7 @@ export const PlanCard = memo(function PlanCard({
       style={{ '--stagger': Math.min(index, 12) } as CSSProperties}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={onOpen}
         aria-label={`Open session: ${plan.title} — ${plan.completedCount} of ${plan.itemCount} complete, updated ${relativeTime(plan.updatedAt)}`}
@@ -172,6 +183,7 @@ export const PlanCard = memo(function PlanCard({
       {/* Overlay controls, aligned to the art region via an aspect-ratio mirror. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[16/9]">
         <button
+          tabIndex={0}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -184,10 +196,11 @@ export const PlanCard = memo(function PlanCard({
             'focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100',
           )}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2Icon className="h-4 w-4" />
         </button>
         {onArchive ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -205,6 +218,7 @@ export const PlanCard = memo(function PlanCard({
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           hidden={archived}
           onClick={(e) => {
@@ -220,7 +234,7 @@ export const PlanCard = memo(function PlanCard({
             'focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100',
           )}
         >
-          {empty ? <Eye className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          {empty ? <EyeIcon className="h-3.5 w-3.5" /> : <PlayIcon className="h-3.5 w-3.5" />}
           {empty ? 'Open' : 'Resume'}
         </button>
       </div>

@@ -8,15 +8,56 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// CourseProgressMigrator moves learner-owned progress rows during extension
+// course migrations and item renames.
+type CourseProgressMigrator interface {
+	MoveCourseProgressTx(ctx context.Context, tx pgx.Tx, previous, current, draftPrevious, draftCurrent []string, sourceCourseID, targetCourseID string) error
+	RenameCourseItemsTx(ctx context.Context, tx pgx.Tx, previous, current, draftPrevious, draftCurrent []string, courseID string) error
+}
+
+// LearnerProgressChecker reports whether any learner-owned progress row still
+// references an item before hard deletion.
+type LearnerProgressChecker func(ctx context.Context, tx pgx.Tx, itemID string) (bool, error)
+
+// ProblemPaywallWriter maintains plan-level problem paywalls owned by
+// domains/commerce/billing inside the problem's write transaction.
+type ProblemPaywallWriter interface {
+	DeleteProblemPlanPaywallTx(ctx context.Context, tx pgx.Tx, problemID string) error
+	EnsureProblemPlanPaywallTx(ctx context.Context, tx pgx.Tx, problemID string) error
+}
+
+// RepositoryOption configures optional domain ports on a content Repository.
+type RepositoryOption func(*Repository)
+
+// WithCourseProgressMigrator wires learning-owned course migration helpers.
+func WithCourseProgressMigrator(m CourseProgressMigrator) RepositoryOption {
+	return func(r *Repository) { r.progressMigrator = m }
+}
+
+// WithLearnerProgressChecker wires learning-owned item deletion guards.
+func WithLearnerProgressChecker(fn LearnerProgressChecker) RepositoryOption {
+	return func(r *Repository) { r.hasLearnerRows = fn }
+}
+
+// WithPaywallWriter wires billing-owned problem paywall mutations.
+func WithPaywallWriter(w ProblemPaywallWriter) RepositoryOption {
+	return func(r *Repository) { r.paywalls = w }
+}
+
 // Repository implements Store against Postgres via sqlc.
 type Repository struct {
-	db    *database.DB
-	cache *contentCache
+	db               *database.DB
+	q                *sqlcgen.Queries
+	cache            *contentCache
+	progressMigrator CourseProgressMigrator
+	hasLearnerRows   LearnerProgressChecker
+	paywalls         ProblemPaywallWriter
 }
 
 func (r *Repository) contentCache() *contentCache {
@@ -32,8 +73,14 @@ var errItemPlacement = errors.New("topicId must belong to courseId")
 // errItemNoTopic refuses a reorder of an unplaced item: order is per topic.
 var errItemNoTopic = errors.New("item has no topic to reorder within")
 
-func NewRepository(db *database.DB) *Repository {
-	return &Repository{db: db, cache: newContentCache()}
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db, q: sqlcgen.New(db.Pool()), cache: newContentCache()}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
 }
 
 // Compile-time assertion that Repository satisfies Store.
@@ -156,8 +203,8 @@ func dedupeNonEmptyIDs(ids []string) []string {
 	return uniq
 }
 
-func problemUpsertParams(in ProblemInput, extra any) postgres.UpsertProblemParams {
-	return postgres.UpsertProblemParams{
+func problemUpsertParams(in ProblemInput, extra any) sqlcgen.UpsertProblemParams {
+	return sqlcgen.UpsertProblemParams{
 		ID:              in.ID,
 		Title:           in.Title,
 		Difficulty:      optionalStringIface(in.Difficulty),
@@ -176,8 +223,8 @@ func problemUpsertParams(in ProblemInput, extra any) postgres.UpsertProblemParam
 	}
 }
 
-func problemUpdateParams(id string, in ProblemInput, extra []byte) postgres.UpdateProblemParams {
-	return postgres.UpdateProblemParams{
+func problemUpdateParams(id string, in ProblemInput, extra []byte) sqlcgen.UpdateProblemParams {
+	return sqlcgen.UpdateProblemParams{
 		ID:              id,
 		Title:           database.OptionalText(nullableStr(in.Title)),
 		Difficulty:      database.OptionalText(in.Difficulty),
@@ -196,7 +243,7 @@ func problemUpdateParams(id string, in ProblemInput, extra []byte) postgres.Upda
 	}
 }
 
-func loadQuestionChoices(ctx context.Context, q *postgres.Queries, questionID string) ([]ContentChoice, error) {
+func loadQuestionChoices(ctx context.Context, q *sqlcgen.Queries, questionID string) ([]ContentChoice, error) {
 	choices, err := q.ListQuizChoices(ctx, questionID)
 	if err != nil {
 		return nil, err

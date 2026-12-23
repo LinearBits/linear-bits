@@ -5,7 +5,13 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
-import { CheckCircle2, ChevronDown, CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
 import { ProgressRingSvg, SparklineSvg } from '@linearbits/design/ui/MicroViz';
 import { Skeleton } from '@linearbits/design/ui/Skeleton';
@@ -97,6 +103,7 @@ export function Card({
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {collapsible ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={toggleOpen}
                 aria-expanded={open}
@@ -107,7 +114,7 @@ export function Card({
                   'grid size-6 shrink-0 place-items-center rounded-md border border-edge/70 bg-panel2/60 text-ink3 transition-colors hover:border-accent/40 hover:text-ink pointer-coarse:size-11',
                 )}
               >
-                <ChevronDown
+                <ChevronDownIcon
                   aria-hidden="true"
                   className={cn(
                     'size-3.5 transition-transform duration-150',
@@ -195,11 +202,11 @@ const CALLOUT_ICON_TILES: Record<ModuleTone, string> = {
 };
 
 const CALLOUT_ICONS = {
-  neutral: Info,
-  accent: Info,
-  good: CheckCircle2,
-  warn: TriangleAlert,
-  bad: CircleAlert,
+  neutral: InfoIcon,
+  accent: InfoIcon,
+  good: CheckCircle2Icon,
+  warn: TriangleAlertIcon,
+  bad: CircleAlertIcon,
 };
 
 export interface CalloutProps {

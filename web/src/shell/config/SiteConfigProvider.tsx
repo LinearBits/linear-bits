@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setCatalogFreeSet } from '@/content/catalogLock';
 import { DEFAULT_SITE_CONFIG, mergeSiteConfig } from '@/lib/siteConfig';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -14,15 +16,22 @@ import { useBackendStatus } from '@/lib/network/useBackendStatus';
  * from there, so this keeps the two paths from disagreeing about whether a
  * problem is open.
  */
-function publishConfigMirrors(config: SiteConfig, configTrusted: boolean): void {
-  setCatalogFreeSet({
-    enabled: Boolean(config.freeAccess?.enabled),
-    itemIds: config.freeAccess?.itemIds ?? [],
-    guestTasteCount: config.freeAccess?.guestTasteCount ?? 0,
-    ...(config.freeAccess?.rules ? { rules: config.freeAccess.rules } : {}),
-    keepStarterProblems: config.freeAccess?.keepStarterProblems !== false,
-  });
-  publishFlagMirrors(config, configTrusted);
+function publishConfigMirrors(
+  config: SiteConfig,
+  configTrusted: boolean,
+  runtime: AppRuntime,
+): void {
+  setCatalogFreeSet(
+    {
+      enabled: Boolean(config.freeAccess?.enabled),
+      itemIds: config.freeAccess?.itemIds ?? [],
+      guestTasteCount: config.freeAccess?.guestTasteCount ?? 0,
+      ...(config.freeAccess?.rules ? { rules: config.freeAccess.rules } : {}),
+      keepStarterProblems: config.freeAccess?.keepStarterProblems !== false,
+    },
+    runtime,
+  );
+  publishFlagMirrors(config, configTrusted, runtime);
 }
 
 function shouldRetryConfigFetch(status: number): boolean {
@@ -74,9 +83,9 @@ function takeBootSiteConfig(): SiteConfig | null {
  * the last good document (this one) and publishes nothing, which left the
  * non-React readers (code runner, extension switches) on defaults all session.
  */
-function adoptBootSiteConfig(): SiteConfig | null {
+function adoptBootSiteConfig(runtime: AppRuntime): SiteConfig | null {
   const config = takeBootSiteConfig();
-  if (config) publishConfigMirrors(config, true);
+  if (config) publishConfigMirrors(config, true, runtime);
   return config;
 }
 
@@ -138,8 +147,60 @@ const AUDIENCE_CHANGE_REISSUES = 3;
 /** What the last settled attempt resolved to; drives the ladder. */
 type ConfigAttemptOutcome = 'ok' | 'retryable' | 'final';
 
+function scheduleConfigRetry({
+  failureStreak,
+  refresh,
+  lastOutcomeRef,
+  lastAttemptAtRef,
+  onStep,
+}: {
+  failureStreak: number;
+  refresh: () => Promise<void>;
+  lastOutcomeRef: { current: ConfigAttemptOutcome };
+  lastAttemptAtRef: { current: number };
+  onStep: () => void;
+}): () => void {
+  let cancelled = false;
+  // The scheduled rung, and the ONLY thing that steps the ladder: whatever
+  // this attempt resolves to is what the streak becomes. A success has
+  // already zeroed it by the time this runs, and a final answer has already
+  // cleared it, so only a still-retryable failure moves it on.
+  const timer = window.setTimeout(
+    () => {
+      void refresh().then(() => {
+        if (cancelled || lastOutcomeRef.current !== 'retryable') return;
+        onStep();
+      });
+    },
+    Math.min(1_000 * 2 ** Math.min(failureStreak - 1, 5), 30_000),
+  );
+
+  // An immediate attempt for the case the wait was about — the network came
+  // back, or someone returned to the tab. It leaves the pending rung armed
+  // rather than consuming it: a tab switch spends no wall clock, and burning
+  // the budget on one used to retire the ladder before it had waited a
+  // second. `refresh` de-dupes, so an overlapping rung joins this request and
+  // steps the ladder on its outcome.
+  const retryNow = () => {
+    if (Date.now() - lastAttemptAtRef.current < CONFIG_MIN_ATTEMPT_GAP_MS) return;
+    void refresh();
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') retryNow();
+  };
+  window.addEventListener('online', retryNow);
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('online', retryNow);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}
+
 export function SiteConfigProvider({ children }: { children: ReactNode }) {
-  const [bootConfig] = useState(adoptBootSiteConfig);
+  const runtime = useAppRuntime();
+  const [bootConfig] = useState(() => adoptBootSiteConfig(runtime));
   const [config, setConfig] = useState<SiteConfig>(bootConfig ?? DEFAULT_SITE_CONFIG);
   const [settled, setSettled] = useState(bootConfig !== null);
   const [error, setError] = useState<string | null>(null);
@@ -208,7 +269,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
           setError(result.error ?? 'Site configuration could not be loaded.');
           if (!fromRemoteRef.current) {
             setConfig(DEFAULT_SITE_CONFIG);
-            publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+            publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
           }
           noteFailedAttempt(shouldRetryConfigFetch(result.status));
           return;
@@ -227,7 +288,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
           setError('Site configuration could not be loaded.');
           if (!fromRemoteRef.current) {
             setConfig(DEFAULT_SITE_CONFIG);
-            publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+            publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
           }
           // Retried unlike the branch above, which reads a non-retryable status
           // as a final answer: the status here is 2xx, but a proxy serving HTML
@@ -242,7 +303,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         if (!fromRemoteRef.current || fingerprint !== publishedFingerprintRef.current) {
           publishedFingerprintRef.current = fingerprint;
           setConfig(merged);
-          publishConfigMirrors(merged, true);
+          publishConfigMirrors(merged, true, runtime);
         }
         fromRemoteRef.current = true;
         setFromRemote(true);
@@ -271,7 +332,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         );
         if (!fromRemoteRef.current) {
           setConfig(DEFAULT_SITE_CONFIG);
-          publishConfigMirrors(DEFAULT_SITE_CONFIG, false);
+          publishConfigMirrors(DEFAULT_SITE_CONFIG, false, runtime);
         }
         noteFailedAttempt(true);
       } finally {
@@ -284,7 +345,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
       if (refreshInFlightRef.current === request) refreshInFlightRef.current = null;
     });
     return request;
-  }, [noteFailedAttempt]);
+  }, [noteFailedAttempt, runtime]);
 
   useEffect(() => {
     void refresh();
@@ -328,43 +389,14 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
     // ladder has given up". Both mean no timer and no listeners — the
     // revalidation effect above remains the way back in the second case.
     if (failureStreak === 0 || failureStreak > MAX_CONFIG_RETRY_ATTEMPTS) return;
-
-    let cancelled = false;
-    // The scheduled rung, and the ONLY thing that steps the ladder: whatever
-    // this attempt resolves to is what the streak becomes. A success has
-    // already zeroed it by the time this runs, and a final answer has already
-    // cleared it, so only a still-retryable failure moves it on.
-    const timer = window.setTimeout(
-      () => {
-        void refresh().then(() => {
-          if (cancelled || lastOutcomeRef.current !== 'retryable') return;
-          setFailureStreak((streak) => Math.min(streak + 1, MAX_CONFIG_RETRY_ATTEMPTS + 1));
-        });
-      },
-      Math.min(1_000 * 2 ** Math.min(failureStreak - 1, 5), 30_000),
-    );
-
-    // An immediate attempt for the case the wait was about — the network came
-    // back, or someone returned to the tab. It leaves the pending rung armed
-    // rather than consuming it: a tab switch spends no wall clock, and burning
-    // the budget on one used to retire the ladder before it had waited a
-    // second. `refresh` de-dupes, so an overlapping rung joins this request and
-    // steps the ladder on its outcome.
-    const retryNow = () => {
-      if (Date.now() - lastAttemptAtRef.current < CONFIG_MIN_ATTEMPT_GAP_MS) return;
-      void refresh();
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') retryNow();
-    };
-    window.addEventListener('online', retryNow);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.removeEventListener('online', retryNow);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    return scheduleConfigRetry({
+      failureStreak,
+      refresh,
+      lastOutcomeRef,
+      lastAttemptAtRef,
+      onStep: () =>
+        setFailureStreak((streak) => Math.min(streak + 1, MAX_CONFIG_RETRY_ATTEMPTS + 1)),
+    });
   }, [refresh, failureStreak]);
 
   useEffect(() => {

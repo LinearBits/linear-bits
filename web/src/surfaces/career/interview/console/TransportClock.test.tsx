@@ -3,6 +3,9 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { TimerState } from '@/lib/session';
 import { __resetSoloTimerForTests, getSoloTimer } from './soloTimerStore';
 import { TransportClock } from './TransportClock';
@@ -77,9 +80,13 @@ function goLive(roomCode: string, timer: TimerState) {
   mocks.collab.session = { kind: 'interview', interviewRuntime: { timer } };
 }
 
+let runtime: AppRuntime;
+const wrap = (ui: React.ReactElement) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   window.sessionStorage.clear();
-  __resetSoloTimerForTests();
+  __resetSoloTimerForTests(runtime);
   mocks.collab.isCollaborating = false;
   mocks.collab.isHost = false;
   mocks.collab.room = null;
@@ -96,13 +103,13 @@ beforeEach(() => {
 describe('TransportClock prep rehearsal duration', () => {
   it('reads the configured duration from the prep draft', () => {
     mocks.prepDurationMinutes = 60;
-    render(<TransportClock />);
+    render(wrap(<TransportClock />));
     expect(screen.getByTestId('studio-transport-clock').textContent).toContain('60:00/ 60:00');
   });
 
   it('falls back to the default only when the draft has no usable duration', () => {
     mocks.prepDurationMinutes = 0;
-    render(<TransportClock />);
+    render(wrap(<TransportClock />));
     expect(screen.getByTestId('studio-transport-clock').textContent).toContain('45:00/ 45:00');
   });
 });
@@ -115,29 +122,37 @@ describe('TransportClock solo countdown', () => {
   it('drives the shared solo store so pacing surfaces can read it', () => {
     vi.useFakeTimers();
     mocks.prepDurationMinutes = 1;
-    render(<TransportClock />);
-    expect(getSoloTimer()).toMatchObject({ durationMs: 60_000, running: false, expired: false });
+    render(wrap(<TransportClock />));
+    expect(getSoloTimer(runtime)).toMatchObject({
+      durationMs: 60_000,
+      running: false,
+      expired: false,
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Start the interview clock' }));
-    expect(getSoloTimer().running).toBe(true);
-    expect(getSoloTimer().endsAt).toBe(Date.now() + 60_000);
+    expect(getSoloTimer(runtime).running).toBe(true);
+    expect(getSoloTimer(runtime).endsAt).toBe(Date.now() + 60_000);
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause the interview clock' }));
-    expect(getSoloTimer().running).toBe(false);
-    expect(mocks.record).toHaveBeenCalledWith('session', 'Timer paused');
+    expect(getSoloTimer(runtime).running).toBe(false);
+    expect(mocks.record).toHaveBeenCalledWith('session', 'Timer paused', undefined, runtime);
   });
 
   it('keeps the time-up pulse at 0:00 after the countdown stops itself, until reset', () => {
     vi.useFakeTimers();
     mocks.prepDurationMinutes = 1;
-    render(<TransportClock />);
+    render(wrap(<TransportClock />));
     fireEvent.click(screen.getByRole('button', { name: 'Start the interview clock' }));
 
     act(() => {
       vi.advanceTimersByTime(60_001);
     });
-    expect(getSoloTimer()).toMatchObject({ running: false, remainingMs: 0, expired: true });
-    expect(mocks.record).toHaveBeenCalledWith('session', 'Time up');
+    expect(getSoloTimer(runtime)).toMatchObject({
+      running: false,
+      remainingMs: 0,
+      expired: true,
+    });
+    expect(mocks.record).toHaveBeenCalledWith('session', 'Time up', undefined, runtime);
     const face = screen
       .getByTestId('studio-transport-clock')
       .querySelector('.interview-transport__time')!;
@@ -145,23 +160,27 @@ describe('TransportClock solo countdown', () => {
     expect(face.className).toContain('text-bad');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset timer' }));
-    expect(getSoloTimer()).toMatchObject({ running: false, remainingMs: 60_000, expired: false });
+    expect(getSoloTimer(runtime)).toMatchObject({
+      running: false,
+      remainingMs: 60_000,
+      expired: false,
+    });
     expect(face.className).not.toContain('text-bad');
   });
 
   it('goes idle once the last transport clock unmounts', () => {
     mocks.prepDurationMinutes = 1;
-    const view = render(<TransportClock />);
-    expect(getSoloTimer().durationMs).toBe(60_000);
+    const view = render(wrap(<TransportClock />));
+    expect(getSoloTimer(runtime).durationMs).toBe(60_000);
     view.unmount();
-    expect(getSoloTimer().durationMs).toBe(0);
+    expect(getSoloTimer(runtime).durationMs).toBe(0);
   });
 });
 
 describe('TransportClock lobby', () => {
   it('shows the waiting face while the armed clock has no candidate', () => {
     goLive('AAAA', armedTimer(60));
-    render(<TransportClock />);
+    render(wrap(<TransportClock />));
     expect(screen.getByTestId('studio-clock-waiting').textContent).toContain(
       'Waiting for candidate…',
     );
@@ -170,30 +189,35 @@ describe('TransportClock lobby', () => {
 
   it('starts the armed clock once when the first candidate joins', () => {
     goLive('BBBB', armedTimer(60));
-    const view = render(<TransportClock />);
+    const view = render(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).not.toHaveBeenCalled();
 
     mocks.collab.players = [host, guest];
-    view.rerender(<TransportClock />);
+    view.rerender(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).toHaveBeenCalledTimes(1);
-    expect(mocks.record).toHaveBeenCalledWith('session', 'Clock started — candidate joined');
+    expect(mocks.record).toHaveBeenCalledWith(
+      'session',
+      'Clock started — candidate joined',
+      undefined,
+      runtime,
+    );
     expect(screen.queryByTestId('studio-clock-waiting')).toBeNull();
 
     // Re-render (e.g. presence churn) never restarts the clock.
     mocks.collab.players = [host, { ...guest }];
-    view.rerender(<TransportClock />);
+    view.rerender(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a reset clock alone once a candidate has already joined', () => {
     goLive('CCCC', armedTimer(60));
     mocks.collab.players = [host, guest];
-    const view = render(<TransportClock />);
+    const view = render(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).toHaveBeenCalledTimes(1);
 
     // Host resets mid-interview — timer back to armed with the candidate seated.
     mocks.collab.session = { kind: 'interview', interviewRuntime: { timer: armedTimer(60) } };
-    view.rerender(<TransportClock />);
+    view.rerender(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('studio-clock-waiting')).toBeNull();
   });
@@ -203,7 +227,7 @@ describe('TransportClock lobby', () => {
     mocks.collab.isHost = false;
     mocks.collab.self = guest;
     mocks.collab.players = [host, guest];
-    render(<TransportClock />);
+    render(wrap(<TransportClock />));
     expect(mocks.collab.resumeTimer).not.toHaveBeenCalled();
     expect(screen.queryByTestId('studio-clock-waiting')).toBeNull();
   });
@@ -223,17 +247,19 @@ describe('TransportClock live countdown at 0:00', () => {
     goLive('EEEE', runningTimer(1_000));
     mocks.collab.players = [host, guest];
     const view = render(
-      <>
-        <TransportClock />
-        <TransportClock compact />
-      </>,
+      wrap(
+        <>
+          <TransportClock />
+          <TransportClock compact />
+        </>,
+      ),
     );
     act(() => {
       vi.advanceTimersByTime(1_001);
     });
     expect(timeUps()).toHaveLength(1);
     expect(mocks.collab.pauseTimer).not.toHaveBeenCalled();
-    view.rerender(<TransportClock />);
+    view.rerender(wrap(<TransportClock />));
     act(() => {
       vi.advanceTimersByTime(5_000);
     });

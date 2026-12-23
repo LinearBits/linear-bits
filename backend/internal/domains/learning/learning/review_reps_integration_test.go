@@ -18,7 +18,7 @@ import (
 func TestReviewRepsCountOnlyDueRegradesAndFirstGradesAreCapped(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Review reps")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID, problemID := "reps-course-"+suffix, "reps-problem-"+suffix

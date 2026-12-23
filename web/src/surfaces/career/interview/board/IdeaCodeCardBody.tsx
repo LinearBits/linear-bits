@@ -3,7 +3,14 @@
  * inline source editor (a transparent textarea over highlighted rows).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Code2, EyeOff, LogIn, Pencil, PencilOff, Sparkles } from 'lucide-react';
+import {
+  Code2Icon,
+  EyeOffIcon,
+  LogInIcon,
+  PencilIcon,
+  PencilOffIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import type { RunDenial } from '@/lib/run/runnerTypes';
 import {
   DEFAULT_PROGRAMMING_LANGUAGE,
@@ -21,6 +28,9 @@ import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { problemStudioUrl } from './ideaBoardLinks';
 import type { IdeaNote } from './ideaBoardDocument';
 import { holdReferenceCard, referenceProblemOf } from './ideaReferenceAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { cachedReferenceCode, useReferenceCode } from './ideaReferenceCode';
 import { IdeaTypeAlongNode } from './IdeaTypeAlongNode';
 import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
@@ -61,9 +71,9 @@ import {
   isProgrammingLanguage,
   lockedFor,
   referenceHidden,
-  referenceSelection,
+  referenceSelectionOf,
   referenceView,
-  runRequests,
+  runRequestsOf,
   withReferenceCode,
 } from './ideaCodeShared';
 import { CodeEditor, CodeRows } from './IdeaCodeEditor';
@@ -176,8 +186,8 @@ function CodeView({
             {time ? <span title={`Time complexity: ${bigO(time)}`}>T {bigO(time)}</span> : null}
             {space ? <span title={`Space complexity: ${bigO(space)}`}>S {bigO(space)}</span> : null}
             {canEdit ? (
-              <button type="button" onClick={() => setEditing(true)}>
-                <Pencil size={12} aria-hidden /> Edit source
+              <button tabIndex={0} type="button" onClick={() => setEditing(true)}>
+                <PencilIcon size={12} aria-hidden /> Edit source
               </button>
             ) : null}
           </div>
@@ -200,13 +210,15 @@ function CodeView({
  * solutions; whoever added it may have seen it, the rest of the room may not.
  */
 function ReferenceGate(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, env } = props;
   const itemId = referenceProblemOf(note);
   const access = mergeCatalogItemAccess(usePracticeAccess(), useCatalogItemAccess(itemId));
   const hostHides = candidatePolicy(env).hideSolutions;
   const open = !!itemId && !hostHides && access.state === 'open';
   const onStage = props.onStage !== false;
-  const loadReference = open && (onStage || cachedReferenceCode(itemId) !== undefined);
+  const loadReference =
+    open && (onStage || cachedReferenceCode(itemId, undefined, runtime) !== undefined);
   const [wanted, setWanted] = useSharedNoteMeta(
     note,
     board,
@@ -215,14 +227,15 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
     isProgrammingLanguage,
   );
   useEffect(() => {
-    referenceSelection.set(note.id, wanted);
+    const selection = referenceSelectionOf(runtime);
+    selection?.set(note.id, wanted);
     return () => {
-      referenceSelection.delete(note.id);
+      selection?.delete(note.id);
     };
-  }, [note.id, wanted]);
+  }, [note.id, wanted, runtime]);
   // This card's own verdict; the board's probe keeps the per-problem one for
   // cards that are not mounted (IdeaReferenceAccessProbe).
-  useEffect(() => holdReferenceCard(note.id, open), [note.id, open]);
+  useEffect(() => holdReferenceCard(note.id, open, runtime), [note.id, open, runtime]);
   const reference = useReferenceCode(loadReference ? itemId : '', wanted);
   // Boards from before the code stayed out of the doc: an entitled editor strips it.
   const embedded = note.body !== '';
@@ -247,12 +260,13 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
                 >
                   {reference.languages.map((language) => (
                     <button
+                      tabIndex={0}
                       key={language}
                       type="button"
                       aria-pressed={reference.code.lang === language}
                       onClick={(event) => {
                         event.stopPropagation();
-                        referenceSelection.set(note.id, language);
+                        referenceSelectionOf(runtime)?.set(note.id, language);
                         setWanted(language);
                       }}
                     >
@@ -287,7 +301,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
   if (hostHides)
     return (
       <p className="idea-code__empty" data-lock="host">
-        <EyeOff size={12} aria-hidden /> The host hid solutions for this session.
+        <EyeOffIcon size={12} aria-hidden /> The host hid solutions for this session.
       </p>
     );
   if (!itemId) return <p className="idea-code__empty">This solution names no problem.</p>;
@@ -298,7 +312,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
       </p>
     );
   const reason = access.state === 'locked' ? access.reason : 'plan';
-  const Icon = reason === 'sign-in' ? LogIn : Sparkles;
+  const Icon = reason === 'sign-in' ? LogInIcon : SparklesIcon;
   return (
     <p className="idea-code__empty" data-lock={reason}>
       <Icon size={12} aria-hidden /> {lockedLine(reason, 'solution')}
@@ -316,6 +330,7 @@ export function IdeaCodeCardBody(props: IdeaNodeBodyProps) {
 
 /** Body of a code card: Type-along at rest, inline source editor while editing. */
 function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode }) {
+  const runtime = useAppRuntime();
   const { note, board, env, editing } = props;
   const locked = lockedFor(note, env);
   const [running, setRunning] = useState(false);
@@ -395,11 +410,12 @@ function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode
   const noteId = note.id;
   useEffect(() => {
     const fire = () => void runRef.current();
-    runRequests.set(noteId, fire);
+    const runRequests = runRequestsOf(runtime);
+    runRequests?.set(noteId, fire);
     return () => {
-      if (runRequests.get(noteId) === fire) runRequests.delete(noteId);
+      if (runRequests?.get(noteId) === fire) runRequests.delete(noteId);
     };
-  }, [noteId]);
+  }, [noteId, runtime]);
 
   const showConsole = lastRun != null && lastRunRaw !== dismissedRun && !props.far;
   const verdict = lastRun ? expectedVerdict(lastRun, expected) : null;
@@ -470,7 +486,8 @@ function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode
 }
 
 function CodeBadge(props: IdeaNodeBodyProps) {
-  const note = props.note.meta.reference === true ? referenceView(props.note) : props.note;
+  const note =
+    props.note.meta.reference === true ? referenceView(props.note, props.env.runtime) : props.note;
   const lang = languageInfo(codeLanguageOf(note));
   const lines = countLines(note.body);
   return (
@@ -487,7 +504,7 @@ function CodeBadge(props: IdeaNodeBodyProps) {
           title="Read-only for guests"
           aria-label="Read-only for guests"
         >
-          <PencilOff size={10} aria-hidden />
+          <PencilOffIcon size={10} aria-hidden />
         </span>
       ) : null}
     </>
@@ -495,9 +512,9 @@ function CodeBadge(props: IdeaNodeBodyProps) {
 }
 
 /** Fenced Markdown (plus the complexity line) for search, export and Copy as Markdown. */
-function codeSummary(note: IdeaNote): string {
-  if (referenceHidden(note)) return REFERENCE_SOLUTION_LINE;
-  const shown = note.meta.reference === true ? referenceView(note) : note;
+function codeSummary(note: IdeaNote, runtime: AppRuntime = currentAppRuntime()): string {
+  if (referenceHidden(note, runtime)) return REFERENCE_SOLUTION_LINE;
+  const shown = note.meta.reference === true ? referenceView(note, runtime) : note;
   const code = shown.body.replace(/\s+$/, '');
   if (!code) return shown === note ? '' : REFERENCE_SOLUTION_LINE;
   const fence = code.includes('```') ? '~~~' : '```';
@@ -510,7 +527,7 @@ function codeSummary(note: IdeaNote): string {
 export const CODE_NODE: IdeaNodeKindModule = {
   kind: 'code',
   label: 'Code',
-  icon: Code2,
+  icon: Code2Icon,
   size: { width: 380, height: 240 },
   minSize: { width: 220, height: 120 },
   Body: IdeaCodeCardBody,

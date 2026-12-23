@@ -1,5 +1,7 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import type { LanguageSupport } from '@codemirror/language';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   getAllEditorLanguageMetas,
   resolveLanguageCommentPrefix,
@@ -166,15 +168,16 @@ describe('v2 language adapter & sandboxed scratch runner', () => {
   });
 
   it('hides and refuses to run a language whose module is switched off', async () => {
-    publishExtensionFlagConfig({ featureFlags: { billing: false } }, true);
+    const runtime = createTestRuntime();
+    publishExtensionFlagConfig({ featureFlags: { billing: false } }, true, runtime);
     try {
-      expect(hasExtensionScratchRunner('sql')).toBe(false);
-      expect(getAllEditorLanguageMetas().some((m) => m.id === 'sqlite')).toBe(false);
-      const res = await runCode({ lang: 'sql', code: 'SELECT 1;' });
+      expect(hasExtensionScratchRunner('sql', runtime)).toBe(false);
+      expect(getAllEditorLanguageMetas(runtime).some((m) => m.id === 'sqlite')).toBe(false);
+      const res = await runCode({ lang: 'sql', code: 'SELECT 1;' }, runtime);
       expect(res.ok).toBe(false);
       expect(res.error).toMatch(/isn't supported yet/);
     } finally {
-      publishExtensionFlagConfig({ featureFlags: {} }, true);
+      publishExtensionFlagConfig({ featureFlags: {} }, true, runtime);
     }
   });
 });

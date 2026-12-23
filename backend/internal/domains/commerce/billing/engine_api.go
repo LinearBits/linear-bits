@@ -17,15 +17,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
-// SetEngine wires the entitlement engine into billing HTTP handlers.
-func (h *Handler) SetEngine(e entitlementEngine) {
-	h.engine = e
-}
-
-func (h *Handler) SetHostedResumeDraftUsage(usage func(context.Context, *identitykit.Profile) *entitlementkit.Allowance) {
-	h.hostedResumeDraftUsage = usage
-}
-
 func (h *Handler) registerEngineRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/catalog", h.handleEngineCatalog)
 	mux.HandleFunc("GET /api/billing/catalog/v2", h.handleEngineCatalog) // alias
@@ -325,42 +316,42 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 	}
 	cancelAtPeriodEnd, cancelAt := subscriptionEnding(state)
 	refundedPeriodEnd := refundedPlanPeriodEnd(state)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"profile_id":          p.ID,
-		"plan_id":             NormalizePlanID(opts.PlanID),
-		"effective_plan_id":   res.EffectivePlan,
-		"subscription_status": opts.SubscriptionStatus,
-		"current_period_end":  opts.CurrentPeriodEnd,
-		"flags":               res.Flags,
-		"limits":              limits,
-		"balances":            balances,
+	httputil.WriteJSON(w, http.StatusOK, billingEntitlementsResponse{
+		ProfileID:          p.ID,
+		PlanID:             NormalizePlanID(opts.PlanID),
+		EffectivePlanID:    res.EffectivePlan,
+		SubscriptionStatus: opts.SubscriptionStatus,
+		CurrentPeriodEnd:   opts.CurrentPeriodEnd,
+		Flags:              res.Flags,
+		Limits:             limits,
+		Balances:           balances,
 		// Meters present in limits whose balance could not be read, or that
 		// count owned rows rather than a balance. Absent from `balances`, and
 		// explicitly not zero.
-		"unavailable_balances": unavailable,
-		"content":              res.Content,
-		"addons":               addons,
-		"is_admin":             p.HasStaffEntitlements(),
+		UnavailableBalances: unavailable,
+		Content:             res.Content,
+		Addons:              addons,
+		IsAdmin:             p.HasStaffEntitlements(),
 		// True only after a webhook atomically persists the subscription id and
 		// price book. Customer-only pre-webhook rows must not enter the wrong portal.
-		"portal_available": portalAvailable,
-		"trial_eligible":   trialEligible,
+		PortalAvailable: portalAvailable,
+		TrialEligible:   trialEligible,
 		// The plan subscription is set to end: Stripe's flag, and the date
 		// access ends (Stripe's cancel_at, else the period end). Null when the
 		// plan renews, so the page never offers "Cancel plan" to someone who
 		// already cancelled.
-		"cancel_at_period_end": cancelAtPeriodEnd,
-		"cancel_at":            cancelAt,
+		CancelAtPeriodEnd: cancelAtPeriodEnd,
+		CancelAt:          cancelAt,
 		// Set while the period this plan is in had its charge fully refunded:
 		// the end of that refunded period, which is when Stripe renews (and
 		// charges) unless the plan is cancelled. Null otherwise. The status reads
 		// past_due in that state, and without this the page called a refund a
 		// failed payment.
-		"refunded_period_end": refundedPeriodEnd,
+		RefundedPeriodEnd: refundedPeriodEnd,
 		// Set while a company seat gives this member Pro, whatever they also
 		// pay for themselves. portal_available and the cancel fields above stay
 		// about their own subscription.
-		"company_access_until": liveCompanyAccess(state, now),
+		CompanyAccessUntil: liveCompanyAccess(state, now),
 	})
 }
 

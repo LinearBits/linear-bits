@@ -2,7 +2,7 @@
  * Glossary terms: the Studio glossary's definitions (invariant, amortized
  * cost…). A term has no page of its own, so the card is the definition.
  */
-import { BookA } from 'lucide-react';
+import { BookAIcon } from 'lucide-react';
 import type { AppEntityAdapter } from './appEntityTypes';
 import { rankByText } from './appEntityText';
 
@@ -20,7 +20,7 @@ export function glossaryId(term: string): string {
 export const glossaryAdapter: AppEntityAdapter = {
   type: 'glossary',
   label: 'Term',
-  icon: BookA,
+  icon: BookAIcon,
   color: 'sun',
   load: async (id) => {
     const term = (await loadGlossary()).find((entry) => glossaryId(entry.term) === id);

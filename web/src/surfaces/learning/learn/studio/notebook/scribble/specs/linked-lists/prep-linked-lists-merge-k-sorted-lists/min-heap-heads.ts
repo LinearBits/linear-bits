@@ -1,4 +1,10 @@
-import type { GraphFrame, GraphScene, ScribbleSpec } from '../../../spec/scribbleSpec';
+import type { GraphFrame, ScribbleSpec } from '../../../spec/scribbleSpec';
+import { stepsPart2 } from '../_parts/prep-linked-lists-merge-k-sorted-lists/min-heap-headsPart2';
+import {
+  VALUES,
+  chains,
+  marks,
+} from '../_parts/prep-linked-lists-merge-k-sorted-lists/min-heap-headsShared';
 
 /*
  * Example (the reference one): lists A = 1 → 4 → 5, B = 1 → 3 → 4, C = 2 → 6
@@ -18,63 +24,12 @@ import type { GraphFrame, GraphScene, ScribbleSpec } from '../../../spec/scribbl
  * The tie-breaks differ from the reference (which took b1 before a1); same values.
  */
 
-const VALUES: Record<string, string> = {
-  a1: '1',
-  a4: '4',
-  a5: '5',
-  b1: '1',
-  b3: '3',
-  b4: '4',
-  c2: '2',
-  c6: '6',
-};
-
-/** Columns follow this method's final order, so the answer reads left to right. */
-const NODES: GraphScene['nodes'] = [
-  { id: 'd', x: 4, y: 50 },
-  { id: 'a1', x: 15, y: 10 },
-  { id: 'b1', x: 26, y: 50 },
-  { id: 'c2', x: 37, y: 90 },
-  { id: 'b3', x: 48, y: 50 },
-  { id: 'a4', x: 59, y: 10 },
-  { id: 'b4', x: 70, y: 50 },
-  { id: 'a5', x: 81, y: 10 },
-  { id: 'c6', x: 92, y: 90 },
-];
-
 const CHAIN_TONE = { a: 'blue', b: 'orange', c: 'teal' } as const;
+
 const toneOf = (id: string) => CHAIN_TONE[id[0] as 'a' | 'b' | 'c'];
+
 /** a1 → "A1": the chain letter and the ring's number. */
 const chip = (id: string) => id.toUpperCase();
-
-type Edge = NonNullable<GraphFrame['edges']>[number];
-type Tone = Edge['tone'];
-
-/** "a1>a4 a4>a5" → edge marks in one tone. */
-const marks = (text: string, tone: Tone, style?: Edge['style']): Edge[] =>
-  text
-    .split(' ')
-    .filter(Boolean)
-    .map((pair) => {
-      const [from = '', to = ''] = pair.split('>');
-      return style ? { from, to, tone, style } : { from, to, tone };
-    });
-
-/** A graph scene whose links are exactly the ones its frames draw (all hidden until drawn). */
-function chains(headline: string, frames: GraphFrame[]): GraphScene {
-  const seen = new Set<string>();
-  const edges: GraphScene['edges'] = [];
-  for (const frame of frames) {
-    for (const edge of frame.edges ?? []) {
-      const key = `${edge.from}>${edge.to}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        edges.push({ from: edge.from, to: edge.to, hidden: true });
-      }
-    }
-  }
-  return { kind: 'graph', directed: true, headline, nodes: NODES, edges, frames };
-}
 
 /**
  * One move. `placed` = rings in the merged chain (the last is the tail),
@@ -131,7 +86,6 @@ const took = (ring: string, joins: string) => [
 ];
 
 const START = 'a1>a4 a4>a5 b1>b3 b3>b4 c2>c6';
-const FINAL = 'd>a1 a1>b1 b1>c2 c2>b3 b3>a4 a4>b4 b4>a5 a5>c6';
 
 const spec: ScribbleSpec = {
   itemId: 'prep-linked-lists-merge-k-sorted-lists',
@@ -381,260 +335,7 @@ const spec: ScribbleSpec = {
         }),
       ]),
     },
-    {
-      id: 'answer',
-      label: 'The answer',
-      title: 'Read the answer',
-      tone: 'pink',
-      body: [
-        'Start after the dummy and follow the hooks: [[pink|1, 1, 2, 3, 4, 4, 5, 6]]. The function returns dummy.Next — A’s 1.',
-        'Every ring is one we started with; only the hooks moved.',
-      ],
-      note: 'The heap took A’s 1 before B’s 1, while the main way took B’s first. The numbers come out the same.',
-      scene: chains('One chain, read left to right', [
-        {
-          hint: 'The columns line up with the chain: smallest on the left, biggest on the right.',
-          labels: VALUES,
-          nodes: {
-            a1: 'done',
-            b1: 'done',
-            c2: 'done',
-            b3: 'done',
-            a4: 'done',
-            b4: 'done',
-            a5: 'done',
-            c6: 'done',
-            d: 'dim',
-          },
-          tags: { a1: 'head' },
-          edges: marks(FINAL, 'green'),
-          board: [{ label: 'return', value: 'dummy.Next', tone: 'pink' }],
-        },
-      ]),
-    },
-    {
-      id: 'cost',
-      label: 'How tall a heap',
-      title: 'A heap of k rings is short',
-      tone: 'purple',
-      body: [
-        'Popping or pushing moves a ring up or down the heap, one level at a time. A heap of k rings is only about **log₂ k** levels tall.',
-        'Every ring is pushed once and popped once, so the whole merge costs about (N + k) × log k.',
-      ],
-      scene: {
-        kind: 'growth',
-        headline: 'Levels in a heap holding one ring per chain',
-        rows: [
-          { left: '3 chains', right: '2 levels' },
-          { left: '1,000 chains', right: '10 levels' },
-          { left: '1 million', right: '20 levels' },
-        ],
-        mood: 'happy',
-        footer: 'The heap never holds more than one ring per chain.',
-      },
-    },
-    {
-      id: 'code',
-      label: 'Doodles → code',
-      title: 'From doodles to Go',
-      tone: 'blue',
-      body: [
-        'listNodeHeap is the heap; container/heap keeps the smallest ring at index 0. The loop is the walk you watched: pop the top, hook it after tail, push its next.',
-      ],
-      note: 'Less compares only Val, so ties come out in whatever order the heap happens to hold them.',
-      scene: {
-        kind: 'code',
-        code: 'import "container/heap"\n\ntype listNodeHeap []*ListNode\n\nfunc (h listNodeHeap) Len() int {\n\treturn len(h)\n}\n\nfunc (h listNodeHeap) Less(i, j int) bool {\n\treturn h[i].Val < h[j].Val\n}\n\nfunc (h listNodeHeap) Swap(i, j int) {\n\th[i], h[j] = h[j], h[i]\n}\n\nfunc (h *listNodeHeap) Push(value any) {\n\t*h = append(*h, value.(*ListNode))\n}\n\nfunc (h *listNodeHeap) Pop() any {\n\titems := *h\n\tlast := len(items) - 1\n\tnode := items[last]\n\t*h = items[:last]\n\treturn node\n}\n\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc mergeKSortedLists(lists []*ListNode) *ListNode {\n\tavailable := listNodeHeap{}\n\theap.Init(&available)\n\tfor _, node := range lists {\n\t\tif node != nil {\n\t\t\theap.Push(&available, node)\n\t\t}\n\t}\n\tdummy := &ListNode{}\n\ttail := dummy\n\tfor available.Len() > 0 {\n\t\tnode := heap.Pop(&available).(*ListNode)\n\t\tnext := node.Next\n\t\ttail.Next = node\n\t\ttail = node\n\t\ttail.Next = nil\n\t\tif next != nil {\n\t\t\theap.Push(&available, next)\n\t\t}\n\t}\n\treturn dummy.Next\n}',
-        notes: [
-          {
-            match: 'type listNodeHeap []*ListNode',
-            note: 'the heap: a slice of rings',
-            tone: 'purple',
-            role: 'setup',
-            why: 'Go’s heap package needs a type with five methods; a slice of ring pointers is enough.',
-          },
-          {
-            match: 'return len(h)',
-            note: 'how many rings in the heap',
-            tone: 'purple',
-            role: 'result',
-            why: 'The heap package asks this to know when it is empty.',
-          },
-          {
-            match: 'return h[i].Val < h[j].Val',
-            note: 'smaller rings rise to the top',
-            tone: 'purple',
-            role: 'compare',
-            why: 'Smaller values win, which makes this a min-heap: the smallest front ring sits on top.',
-          },
-          {
-            match: 'h[i], h[j] = h[j], h[i]',
-            note: 'swap two rings',
-            tone: 'purple',
-            role: 'move',
-            why: 'The heap package swaps rings as it sorts them up and down.',
-          },
-          {
-            match: '*h = append(*h, value.(*ListNode))',
-            note: 'add a ring at the end',
-            tone: 'orange',
-            role: 'push',
-            why: 'The heap package then lifts it up to its place.',
-          },
-          {
-            match: 'items := *h',
-            note: 'the rings',
-            tone: 'pink',
-            role: 'setup',
-            why: 'A short name for the slice.',
-          },
-          {
-            match: 'last := len(items) - 1',
-            note: 'the last spot',
-            tone: 'pink',
-            role: 'lookup',
-            why: 'The package moves the smallest ring here before calling Pop.',
-          },
-          {
-            match: 'node := items[last]',
-            note: 'the ring leaving',
-            tone: 'pink',
-            role: 'pop',
-            why: 'This is the smallest ring.',
-          },
-          {
-            match: '*h = items[:last]',
-            note: 'shrink the heap',
-            tone: 'pink',
-            role: 'pop',
-            why: 'Cuts that ring off the slice.',
-          },
-          {
-            match: 'return node',
-            note: 'hand it back',
-            tone: 'pink',
-            role: 'result',
-            why: 'heap.Pop passes it on to the merge.',
-          },
-          {
-            match: 'available := listNodeHeap{}',
-            note: 'an empty heap',
-            tone: 'purple',
-            role: 'setup',
-            why: 'Holds at most one ring per chain, so it stays as small as k.',
-          },
-          {
-            match: 'heap.Init(&available)',
-            note: 'make it a heap',
-            tone: 'purple',
-            role: 'setup',
-            why: 'Sets the heap up so pushes and pops keep the smallest on top.',
-          },
-          {
-            match: 'for _, node := range lists',
-            note: 'every chain',
-            tone: 'orange',
-            role: 'loop',
-            why: 'Each chain offers its front ring.',
-          },
-          {
-            match: 'if node != nil',
-            note: 'skip empty chains',
-            tone: 'orange',
-            role: 'guard',
-            why: 'An empty chain has no front ring to offer.',
-          },
-          {
-            match: 'heap.Push(&available, node)',
-            note: 'each chain’s front ring goes in',
-            tone: 'orange',
-            role: 'push',
-            why: 'a1, b1 and c2 go in: only fronts, never whole chains.',
-          },
-          {
-            match: 'dummy := &ListNode{}',
-            note: 'the dummy hook d',
-            tone: 'purple',
-            role: 'setup',
-            why: 'A fake first ring, so the real first ring is hooked like any other.',
-          },
-          {
-            match: 'tail := dummy',
-            note: 'the end of the merged chain',
-            tone: 'green',
-            role: 'setup',
-            why: 'New rings are hooked here, one after another.',
-          },
-          {
-            match: 'for available.Len() > 0',
-            note: 'until the heap is empty',
-            tone: 'green',
-            role: 'loop',
-            why: 'Every ring goes through the heap once.',
-          },
-          {
-            match: 'heap.Pop(&available)',
-            note: 'take the smallest front ring',
-            tone: 'pink',
-            role: 'pop',
-            why: 'Each pop costs log k steps, not k, which is what makes this fast for many chains.',
-          },
-          {
-            match: 'next := node.Next',
-            note: 'remember its next ring',
-            tone: 'blue',
-            role: 'setup',
-            why: 'Saved first, because the ring’s hook is cut below.',
-          },
-          {
-            match: 'tail.Next = node',
-            note: 'hook it after the tail',
-            tone: 'green',
-            role: 'move',
-            why: 'The smallest ring left joins the merged chain.',
-          },
-          {
-            match: 'tail = node',
-            note: 'it is the new end',
-            tone: 'green',
-            role: 'move',
-            why: 'The next ring will hook after it.',
-          },
-          {
-            match: 'tail.Next = nil',
-            note: 'cut its old hook',
-            tone: 'red',
-            role: 'store',
-            why: 'Stops the merged chain from leaking into the old one.',
-          },
-          {
-            match: 'if next != nil',
-            note: 'its chain has more rings?',
-            tone: 'orange',
-            role: 'guard',
-            why: 'When A, B or C runs out, it just stops offering rings.',
-          },
-          {
-            match: 'heap.Push(&available, next)',
-            note: 'its next ring joins the heap',
-            tone: 'orange',
-            role: 'push',
-            why: 'a4 replaces a1, so each chain always has its front ring in the heap.',
-          },
-          {
-            match: 'return dummy.Next',
-            note: 'the real head, after the dummy',
-            tone: 'pink',
-            role: 'result',
-            why: 'Skips the dummy: 1 → 1 → 2 → 3 → 4 → 4 → 5 → 6.',
-          },
-        ],
-        cost: {
-          time: 'k pushes, then a pop + push per ring → O((N + k) log k)',
-          space: 'one ring per chain in the heap → O(k)',
-        },
-      },
-    },
+    ...stepsPart2,
   ],
 };
 

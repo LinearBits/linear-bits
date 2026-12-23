@@ -2,20 +2,22 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { setNotebookSkinEnabled } from '@/lib/content/notebookSkin';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RouteFallback, routeFallbackVariantFromLocation } from './routes';
 
 describe('RouteFallback', () => {
   it('paints a lesson with the classic skeleton when the notebook skin is off', () => {
-    setNotebookSkinEnabled(false);
+    const runtime = createTestRuntime();
+    setNotebookSkinEnabled(false, runtime);
     try {
-      expect(routeFallbackVariantFromLocation('/learn/studio', '?item=arrays-fixed-window')).toBe(
-        'lesson',
-      );
-      expect(routeFallbackVariantFromLocation('/learn/studio', '?item=binary-search')).toBe(
-        'studio',
-      );
+      expect(
+        routeFallbackVariantFromLocation('/learn/studio', '?item=arrays-fixed-window', runtime),
+      ).toBe('lesson');
+      expect(
+        routeFallbackVariantFromLocation('/learn/studio', '?item=binary-search', runtime),
+      ).toBe('studio');
     } finally {
-      setNotebookSkinEnabled(true);
+      setNotebookSkinEnabled(true, runtime);
     }
   });
 

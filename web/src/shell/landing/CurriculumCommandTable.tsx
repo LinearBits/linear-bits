@@ -1,15 +1,15 @@
 import { Fragment, useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  ChevronDown,
-  Code2,
-  Cpu,
-  Layers,
-  Network,
-  Search,
-  Sigma,
-  Terminal,
+  ArrowRightIcon,
+  BookOpenIcon,
+  ChevronDownIcon,
+  Code2Icon,
+  CpuIcon,
+  LayersIcon,
+  NetworkIcon,
+  SearchIcon,
+  SigmaIcon,
+  TerminalIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
@@ -27,7 +27,7 @@ interface CurriculumTrackRow {
   readonly roundLabel: string;
   readonly targets: readonly Exclude<TargetLevel, 'all'>[];
   readonly targetLabel: string;
-  readonly icon: typeof BookOpen;
+  readonly icon: typeof BookOpenIcon;
   readonly href: string;
   readonly summary: string;
   readonly chapters: readonly string[];
@@ -43,7 +43,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Coding Rounds',
     targets: ['swe', 'senior', 'staff'],
     targetLabel: 'SWE · Senior · Staff',
-    icon: Code2,
+    icon: Code2Icon,
     href: '/learn/map/algorithms',
     summary:
       'Search, windowing, graphs, dynamic programming, backtracking, greedy commitments, and complexity budgets.',
@@ -66,7 +66,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Coding Rounds',
     targets: ['swe', 'senior'],
     targetLabel: 'SWE · Senior',
-    icon: Layers,
+    icon: LayersIcon,
     href: '/learn/map/data-structures',
     summary:
       'Pointer invariants, hash lookups, monotonic deques, recursive trees, prefix tries, heaps, grids, and relational SQL.',
@@ -89,7 +89,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Systems & Incidents',
     targets: ['senior', 'staff'],
     targetLabel: 'Senior · Staff',
-    icon: Network,
+    icon: NetworkIcon,
     href: '/learn/map/design',
     summary:
       'Distributed storage, caching, sharding, rate limiting, queues, object-oriented APIs, and production trade-off blueprints.',
@@ -111,7 +111,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Systems & Incidents',
     targets: ['swe', 'senior', 'staff'],
     targetLabel: 'SWE · Senior · Staff',
-    icon: Cpu,
+    icon: CpuIcon,
     href: '/learn/tech',
     summary:
       'Backend, frontend, database, cloud, and concurrency interview drills with timed rubrics and live incident triage.',
@@ -132,7 +132,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Language Fluency',
     targets: ['swe', 'senior'],
     targetLabel: 'SWE · Senior',
-    icon: Terminal,
+    icon: TerminalIcon,
     href: '/learn/map/python-micro-coding',
     summary:
       'Composable Python code shapes so interview syntax never slows down your algorithmic reasoning.',
@@ -154,7 +154,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Language Fluency',
     targets: ['swe', 'senior', 'staff'],
     targetLabel: 'SWE · Senior · Staff',
-    icon: Terminal,
+    icon: TerminalIcon,
     href: '/learn/map/golang-tiny',
     summary:
       'Idiomatic Go interview shapes from slice backing arrays and pointer structs to channels and cancellation.',
@@ -176,7 +176,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Language Fluency',
     targets: ['swe', 'senior'],
     targetLabel: 'SWE · Senior',
-    icon: Terminal,
+    icon: TerminalIcon,
     href: '/learn/map/java-micro-coding',
     summary:
       'Clean Java collection idioms, overflow-safe comparators, object references, generics, and concurrency.',
@@ -198,7 +198,7 @@ const CURRICULUM_TRACKS: readonly CurriculumTrackRow[] = [
     roundLabel: 'Math & Foundations',
     targets: ['swe', 'senior'],
     targetLabel: 'SWE · ML · Systems',
-    icon: Sigma,
+    icon: SigmaIcon,
     href: '/learn/map/ext-math-calculus',
     summary:
       'Visual simulators and Python labs for rates of change, optimization, series bounds, counting, and probability.',
@@ -272,7 +272,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
           action={
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost lb-btn--sm">
               <span>Open full Course Map</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           }
         />
@@ -288,6 +288,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
               const active = round === item.id;
               return (
                 <button
+                  tabIndex={0}
                   key={item.id}
                   type="button"
                   aria-pressed={active}
@@ -315,6 +316,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                 const active = level === item.id;
                 return (
                   <button
+                    tabIndex={0}
                     key={item.id}
                     type="button"
                     aria-pressed={active}
@@ -333,7 +335,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
             </div>
 
             <label className="relative flex min-w-[13rem] flex-1 items-center sm:flex-initial">
-              <Search
+              <SearchIcon
                 className="pointer-events-none absolute start-2.5 size-3.5 text-foreground-lighter"
                 aria-hidden="true"
               />
@@ -376,6 +378,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                   <td colSpan={5} className="p-6 text-center text-xs text-foreground-light">
                     No curriculum tracks match &ldquo;{query}&rdquo;.{' '}
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => {
                         setRound('all');
@@ -400,13 +403,14 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                         <th scope="row" className="text-start font-semibold text-foreground">
                           <div className="flex items-center gap-2.5 text-start">
                             <button
+                              tabIndex={0}
                               type="button"
                               aria-expanded={expanded}
                               aria-label={`${expanded ? 'Collapse' : 'Preview'} ${row.title} syllabus`}
                               onClick={() => setExpandedId(expanded ? null : row.id)}
                               className="grid size-6 shrink-0 place-items-center rounded border border-border-default bg-surface-75 text-foreground-light hover:text-foreground cursor-pointer"
                             >
-                              <ChevronDown
+                              <ChevronDownIcon
                                 className={cn(
                                   'size-3.5 transition-transform',
                                   expanded && 'rotate-180 text-accent',
@@ -452,6 +456,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                         <td className="whitespace-nowrap text-end">
                           <div className="inline-flex items-center gap-1.5">
                             <button
+                              tabIndex={0}
                               type="button"
                               aria-expanded={expanded}
                               onClick={() => setExpandedId(expanded ? null : row.id)}
@@ -461,7 +466,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                             </button>
                             <LandingLink href={rowHref} className="lb-btn lb-btn--ghost lb-btn--sm">
                               <span>Open</span>
-                              <ArrowRight className="size-3" aria-hidden="true" />
+                              <ArrowRightIcon className="size-3" aria-hidden="true" />
                             </LandingLink>
                           </div>
                         </td>
@@ -502,7 +507,7 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                                   className="lb-btn lb-btn--primary lb-btn--sm ms-1"
                                 >
                                   <span>Start {row.title}</span>
-                                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                                 </LandingLink>
                               </div>
                             </div>

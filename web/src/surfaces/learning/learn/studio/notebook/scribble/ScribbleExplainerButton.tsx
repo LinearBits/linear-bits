@@ -14,6 +14,8 @@ import {
 import { Tooltip } from '@linearbits/design/components';
 import type { Item } from '@/content/types';
 import { closeOverlay, openOverlay, useOverlayClaim } from '@/lib/navigation/overlayRoute';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import { cn } from '@/lib/utils/cn';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -36,14 +38,36 @@ import {
 } from './scribbleExplainers';
 import type { ScribbleExplainer } from './ScribbleStepLayout';
 
-let dialogChunk: Promise<typeof import('./ScribbleExplainerDialog')> | null = null;
-function loadDialog() {
-  if (dialogChunk) return dialogChunk;
+interface ScribbleExplainerButtonCache {
+  dialogChunk: Promise<typeof import('./ScribbleExplainerDialog')> | null;
+  hosts: Map<string, LazyExoticComponent<ComponentType<HostProps>>>;
+}
+
+const SCRIBBLE_BUTTON_TOKEN = createRuntimeToken<ScribbleExplainerButtonCache>(
+  'learning/scribble-explainer-button-cache',
+);
+
+function buttonCacheOf(runtime: AppRuntime): ScribbleExplainerButtonCache {
+  return runtime.get(SCRIBBLE_BUTTON_TOKEN, (rt) => {
+    const cache: ScribbleExplainerButtonCache = {
+      dialogChunk: null,
+      hosts: new Map<string, LazyExoticComponent<ComponentType<HostProps>>>(),
+    };
+    const clear = () => cache.hosts.clear();
+    // Each host holds the explainer its first viewer was served.
+    registerContentAudienceCacheClearer(clear, rt);
+    rt.onAccountReset(clear);
+    return cache;
+  });
+}
+
+function loadDialog(cache: ScribbleExplainerButtonCache) {
+  if (cache.dialogChunk) return cache.dialogChunk;
   const chunk = import('./ScribbleExplainerDialog');
-  dialogChunk = chunk;
+  cache.dialogChunk = chunk;
   // A failed chunk is forgotten, so the next open retries it.
   chunk.catch(() => {
-    if (dialogChunk === chunk) dialogChunk = null;
+    if (cache.dialogChunk === chunk) cache.dialogChunk = null;
   });
   return chunk;
 }
@@ -54,9 +78,6 @@ type HostProps = {
   /** Another solution's explainer could not load; `locked` when the API withheld it. */
   onMethodFailed: (locked: boolean) => void;
 };
-const hosts = new Map<string, LazyExoticComponent<ComponentType<HostProps>>>();
-// Each host holds the explainer its first viewer was served.
-registerContentAudienceCacheClearer(() => hosts.clear());
 
 type DialogModule = typeof import('./ScribbleExplainerDialog');
 
@@ -67,6 +88,7 @@ type DialogModule = typeof import('./ScribbleExplainerDialog');
 function methodsHost(
   Dialog: DialogModule['ScribbleExplainerDialog'],
   reference: ScribbleExplainer,
+  runtime: AppRuntime,
 ) {
   return function DoodlesHost({ onClose, onMethodFailed }: HostProps) {
     const [shown, setShown] = useState(reference);
@@ -77,7 +99,7 @@ function methodsHost(
         const key = method ?? '';
         latest.current = key;
         setPending(key);
-        loadScribbleExplainer(reference.itemId, method).then(
+        loadScribbleExplainer(reference.itemId, method, runtime).then(
           (next) => {
             if (latest.current !== key) return;
             setPending(null);
@@ -112,29 +134,31 @@ function failedHost(locked: boolean) {
   };
 }
 
-function dialogFor(itemId: string) {
-  let host = hosts.get(itemId);
+function dialogFor(cache: ScribbleExplainerButtonCache, itemId: string, runtime: AppRuntime) {
+  let host = cache.hosts.get(itemId);
   if (!host) {
     host = lazy<ComponentType<HostProps>>(() =>
-      Promise.all([loadDialog(), loadScribbleExplainer(itemId)]).then(
-        ([m, explainer]) => ({ default: methodsHost(m.ScribbleExplainerDialog, explainer) }),
+      Promise.all([loadDialog(cache), loadScribbleExplainer(itemId, undefined, runtime)]).then(
+        ([m, explainer]) => ({
+          default: methodsHost(m.ScribbleExplainerDialog, explainer, runtime),
+        }),
         (error: unknown) => {
           // React.lazy keeps its first answer for good; drop the host so a
           // reopen — after a sign-in, an upgrade, or the network coming back —
           // asks again.
-          hosts.delete(itemId);
+          cache.hosts.delete(itemId);
           return { default: failedHost(error instanceof ScribbleLockedError) };
         },
       ),
     );
-    hosts.set(itemId, host);
+    cache.hosts.set(itemId, host);
   }
   return host;
 }
 
-function warm(itemId: string) {
-  void loadDialog();
-  void loadScribbleExplainer(itemId);
+function warm(cache: ScribbleExplainerButtonCache, itemId: string, runtime: AppRuntime) {
+  void loadDialog(cache);
+  void loadScribbleExplainer(itemId, undefined, runtime);
 }
 
 const GLYPH: CSSProperties = {
@@ -173,6 +197,8 @@ export function ScribbleExplainerButton({
   caption,
   className,
 }: Readonly<{ item: Item; variant?: 'notebook' | 'tool'; caption?: string; className?: string }>) {
+  const runtime = useAppRuntime();
+  const cache = buttonCacheOf(runtime);
   const doodlesOn = useFeatureFlag('scribble_explainers');
   const available = doodlesOn && hasScribbleExplainer(item.id);
   const open = useOverlayClaim('scribble', available ? item.id : null);
@@ -218,12 +244,13 @@ export function ScribbleExplainerButton({
     [promptLockedAccess, signedIn, toast],
   );
   if (!available) return null;
-  const Dialog = dialogFor(item.id);
+  const Dialog = dialogFor(cache, item.id, runtime);
 
   return (
     <>
       <Tooltip label="Explain it with doodles" side="bottom" className="shrink-0" disabled={open}>
         <button
+          tabIndex={0}
           type="button"
           className={
             variant === 'tool'
@@ -246,8 +273,8 @@ export function ScribbleExplainerButton({
           aria-haspopup="dialog"
           aria-expanded={open}
           data-testid="problem-scribble-trigger"
-          onPointerEnter={() => warm(item.id)}
-          onFocus={() => warm(item.id)}
+          onPointerEnter={() => warm(cache, item.id, runtime)}
+          onFocus={() => warm(cache, item.id, runtime)}
           onClick={(event) => {
             event.stopPropagation();
             // The API withholds a locked problem's explainer: ask first rather
@@ -260,7 +287,7 @@ export function ScribbleExplainerButton({
               });
               return;
             }
-            warm(item.id);
+            warm(cache, item.id, runtime);
             openOverlay('scribble', item.id);
           }}
         >

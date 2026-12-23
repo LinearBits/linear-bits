@@ -559,7 +559,7 @@ export function briefFor(item: Item, inputs: readonly SampleInput[] = []): Probl
 }
 
 /** Preserve the authored Dojo seed corpus outside production's paid-content-safe alias. */
-export function dojoBriefForPluginId(pluginId: string, fallbackItem: Item) {
+export function dojoBriefForPluginId(pluginId: string, fallbackItem: Item, _runtime?: unknown) {
   const key = pluginId.trim().toLowerCase();
   return (
     (hasOwn(GENERATED_PROBLEM_BRIEFS, key) ? GENERATED_PROBLEM_BRIEFS[key] : undefined) ??

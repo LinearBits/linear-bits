@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { CalendarClock, GraduationCap, Plus } from 'lucide-react';
+import { CalendarClockIcon, GraduationCapIcon, PlusIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
@@ -114,11 +114,12 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
             className="collab-hub__input flex-1 min-w-[160px]"
           />
           <button
+            tabIndex={!serverReady || authLoading ? -1 : 0}
             type="submit"
             className="collab-hub__btn-primary"
             disabled={!serverReady || authLoading}
           >
-            <Plus size={13} aria-hidden />
+            <PlusIcon size={13} aria-hidden />
             New board
           </button>
         </form>
@@ -153,6 +154,7 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
                 </span>
                 {activeBoardCount >= boardLimit && premiumUpgrade ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() =>
                       premiumUpgrade.open({
@@ -198,7 +200,7 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
                 onClick={() => setHubTab('scheduling')}
                 disabled={!serverReady}
               >
-                <CalendarClock className="size-4" aria-hidden />
+                <CalendarClockIcon className="size-4" aria-hidden />
                 <span>Schedule</span>
               </Button>
             </Tooltip>
@@ -210,7 +212,7 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
                   onClick={startPracticeRun}
                   disabled={!serverReady}
                 >
-                  <GraduationCap className="size-4" aria-hidden />
+                  <GraduationCapIcon className="size-4" aria-hidden />
                   <span>Practice</span>
                 </Button>
               </Tooltip>

@@ -10,7 +10,7 @@ import (
 
 func TestPublicAnalyticsConfigReturnsSafeProviderDefaults(t *testing.T) {
 	t.Setenv("APP_URL", "https://learn.example.test")
-	h := NewHandler(nil, nil, nil, nil, nil)
+	h := NewHandler(closedTestDB(), nil, nil, nil, nil)
 	h.invalidateIntegrationCache()
 	mux := http.NewServeMux()
 	h.Register(mux)

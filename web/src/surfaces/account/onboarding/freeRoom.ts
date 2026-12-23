@@ -8,6 +8,8 @@
  * never fires on any other problem.
  */
 import { pagePath } from '@/lib/navigation/appRoute';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { readStorageText, removeStorageValue, writeStorageText } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -17,32 +19,54 @@ export const FREE_ROOM_ITEM_ID = 'prep-arrays-two-sum';
 /** Plain link target for anchors and crawlers; clicks go through {@link startFreeRoom}. */
 export const FREE_ROOM_HREF = `${pagePath('workspace')}?item=${encodeURIComponent(FREE_ROOM_ITEM_ID)}`;
 
-const requestListeners = new Set<() => void>();
-let requestInMemory = false;
+interface FreeRoomState {
+  requestListeners: Set<() => void>;
+  requestInMemory: boolean;
+}
 
-export function requestWelcomeDock(): void {
+const FREE_ROOM_TOKEN = createRuntimeToken<FreeRoomState>('account/freeRoom');
+
+function freeRoomState(runtime: AppRuntime): FreeRoomState {
+  return runtime.get(FREE_ROOM_TOKEN, (rt) => {
+    const state: FreeRoomState = {
+      requestListeners: new Set(),
+      requestInMemory: false,
+    };
+    onAccountDeparture(rt, () => {
+      state.requestInMemory = false;
+    });
+    return state;
+  });
+}
+
+export function requestWelcomeDock(runtime: AppRuntime): void {
+  const state = freeRoomState(runtime);
   const token = String(Date.now());
   writeStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST, token);
-  requestInMemory = readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== token;
-  for (const listener of [...requestListeners]) listener();
+  state.requestInMemory = readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== token;
+  for (const listener of [...state.requestListeners]) listener();
 }
 
 /** True once per request: reading it clears it. */
-export function takeWelcomeDockRequest(): boolean {
-  if (!hasWelcomeDockRequest()) return false;
-  requestInMemory = false;
+export function takeWelcomeDockRequest(runtime: AppRuntime): boolean {
+  if (!hasWelcomeDockRequest(runtime)) return false;
+  freeRoomState(runtime).requestInMemory = false;
   removeStorageValue(STORAGE_KEYS.WELCOME_DOCK_REQUEST);
   return true;
 }
 
-export function hasWelcomeDockRequest(): boolean {
-  return requestInMemory || readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== null;
+export function hasWelcomeDockRequest(runtime: AppRuntime): boolean {
+  return (
+    freeRoomState(runtime).requestInMemory ||
+    readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== null
+  );
 }
 
-export function subscribeWelcomeDockRequest(listener: () => void): () => void {
-  requestListeners.add(listener);
+export function subscribeWelcomeDockRequest(runtime: AppRuntime, listener: () => void): () => void {
+  const state = freeRoomState(runtime);
+  state.requestListeners.add(listener);
   return () => {
-    requestListeners.delete(listener);
+    state.requestListeners.delete(listener);
   };
 }
 
@@ -51,7 +75,7 @@ export function subscribeWelcomeDockRequest(listener: () => void): () => void {
  * id up in the live catalog, which the landing has not loaded yet, and a miss
  * silently opens nothing.
  */
-export function startFreeRoom(navigate: (href: string) => void): void {
-  requestWelcomeDock();
+export function startFreeRoom(runtime: AppRuntime, navigate: (href: string) => void): void {
+  requestWelcomeDock(runtime);
   navigate(FREE_ROOM_HREF);
 }

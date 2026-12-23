@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { PREP_FOCUS_ORDER, type PrepFocus } from '@/lib/canvas/consoleChannels';
@@ -11,6 +14,7 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 const LAYOUT_KEY = STORAGE_KEYS.INTERVIEW_STUDIO_LAYOUT;
 const PREP_FOCUS_KEY = STORAGE_KEYS.INTERVIEW_STUDIO_PREP_FOCUS;
 export const STUDIO_LAUNCH_STORAGE_KEY = STORAGE_KEYS.INTERVIEW_STUDIO_LAUNCH;
+const LAUNCH_PERSIST_DELAY_MS = 250;
 
 interface StoredLaunchConfig {
   room: string | null;
@@ -24,33 +28,19 @@ export interface QuestionCue {
   asked: boolean;
 }
 
-/** Exclusive console overlay (sheet/dialog) — one open at a time keeps focus obvious. */
 export type StudioOverlay = 'settings' | 'shortcuts' | 'end' | null;
 
 interface StudioState {
   stageMode: boolean;
   debriefMode: boolean;
-  /**
-   * Solo practice run: a candidate-perspective mock interview with no room and
-   * no relay. Kept separate from a live session so chrome can label the run
-   * "Practice" and the console can flip to the live channel set without a
-   * collab connection. Stays true through the practice debrief.
-   */
   practiceMode: boolean;
-  /** The launch config snapshot driving the active practice run (cues + clock). */
   practiceConfig: InterviewLaunchConfig | null;
   lastSavedAt: number | null;
   saveError: string | null;
-  /**
-   * Whiteboard persistence failure. Its own slot, not `saveError`: the board hook
-   * and the session provider save on independent schedules, so sharing one slot
-   * meant either side's success wiped the other side's live error.
-   */
   boardSaveError: string | null;
   activeCue: QuestionCue | null;
   overlay: StudioOverlay;
   layoutPrefs: StudioLayoutPrefs;
-  /** Which prep lane is on the board — setup keeps the grid to 2–3 cards. */
   prepFocus: PrepFocus;
   launchConfig: InterviewLaunchConfig | null;
   launchRoom: string | null;
@@ -117,18 +107,58 @@ function loadLaunchConfig(): StoredLaunchConfig | null {
   }
 }
 
-// Notes patches arrive per keystroke, and each write stringifies the whole
-// launch config. Coalesce them; the tab-hide hooks below flush what is pending.
-const LAUNCH_PERSIST_DELAY_MS = 250;
-let pendingLaunch: { config: InterviewLaunchConfig; room: string | null } | null = null;
-let launchTimer: ReturnType<typeof setTimeout> | null = null;
+function initialStudioState(): StudioState {
+  const storedLaunch = loadLaunchConfig();
+  return {
+    stageMode: false,
+    debriefMode: false,
+    practiceMode: false,
+    practiceConfig: null,
+    lastSavedAt: null,
+    saveError: null,
+    boardSaveError: null,
+    activeCue: null,
+    overlay: null,
+    layoutPrefs: loadPrefs(),
+    prepFocus: loadPrepFocus(),
+    launchConfig: storedLaunch?.config ?? null,
+    launchRoom: storedLaunch?.room ?? null,
+  };
+}
 
-function persistLaunchConfig(config: InterviewLaunchConfig | null, room: string | null) {
-  pendingLaunch = null;
-  if (launchTimer != null) {
-    clearTimeout(launchTimer);
-    launchTimer = null;
+interface StudioStoreRecord {
+  state: StudioState;
+  readonly listeners: Set<() => void>;
+  pendingLaunch: { config: InterviewLaunchConfig; room: string | null } | null;
+  launchTimer: ReturnType<typeof setTimeout> | null;
+  liveRubric: readonly RubricCriterion[] | null;
+}
+
+const STUDIO_STORE_TOKEN = createRuntimeToken<StudioStoreRecord>('store/interview/studioStore');
+
+function emit(rec: StudioStoreRecord): void {
+  for (const listener of [...rec.listeners]) listener();
+}
+
+function patch(rec: StudioStoreRecord, partial: Partial<StudioState>): void {
+  rec.state = { ...rec.state, ...partial };
+  emit(rec);
+}
+
+function cancelPendingLaunchPersist(rec: StudioStoreRecord): void {
+  rec.pendingLaunch = null;
+  if (rec.launchTimer != null) {
+    clearTimeout(rec.launchTimer);
+    rec.launchTimer = null;
   }
+}
+
+function persistLaunchConfig(
+  rec: StudioStoreRecord,
+  config: InterviewLaunchConfig | null,
+  room: string | null,
+): void {
+  cancelPendingLaunchPersist(rec);
   const store = safeSessionStorage();
   if (!store) return;
   try {
@@ -139,229 +169,27 @@ function persistLaunchConfig(config: InterviewLaunchConfig | null, room: string 
   }
 }
 
-function persistLaunchConfigSoon(config: InterviewLaunchConfig, room: string | null) {
-  pendingLaunch = { config, room };
-  if (launchTimer == null) {
-    launchTimer = setTimeout(flushStudioLaunchConfig, LAUNCH_PERSIST_DELAY_MS);
-  }
-}
-
-/** Write a coalesced launch-config patch now. No-op when nothing is pending. */
-export function flushStudioLaunchConfig() {
-  const pending = pendingLaunch;
+function flushLaunch(rec: StudioStoreRecord): void {
+  const pending = rec.pendingLaunch;
   if (!pending) return;
-  persistLaunchConfig(pending.config, pending.room);
+  persistLaunchConfig(rec, pending.config, pending.room);
 }
 
-function cancelPendingLaunchPersist() {
-  pendingLaunch = null;
-  if (launchTimer != null) {
-    clearTimeout(launchTimer);
-    launchTimer = null;
+function persistLaunchConfigSoon(
+  rec: StudioStoreRecord,
+  config: InterviewLaunchConfig,
+  room: string | null,
+): void {
+  rec.pendingLaunch = { config, room };
+  if (rec.launchTimer == null) {
+    rec.launchTimer = setTimeout(() => flushLaunch(rec), LAUNCH_PERSIST_DELAY_MS);
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', flushStudioLaunchConfig);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushStudioLaunchConfig();
-  });
-}
-
-// Loaders below return their own fallbacks when storage is denied, so this
-// module-scope read never touches the throwing global getter directly.
-const storedLaunch = loadLaunchConfig();
-
-let state: StudioState = {
-  stageMode: false,
-  debriefMode: false,
-  practiceMode: false,
-  practiceConfig: null,
-  lastSavedAt: null,
-  saveError: null,
-  boardSaveError: null,
-  activeCue: null,
-  overlay: null,
-  layoutPrefs: loadPrefs(),
-  prepFocus: loadPrepFocus(),
-  launchConfig: storedLaunch?.config ?? null,
-  launchRoom: storedLaunch?.room ?? null,
-};
-
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-function subscribeStudio(l: () => void): () => void {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
-
-export function getStudioState(): StudioState {
-  return state;
-}
-
-function patch(partial: Partial<StudioState>) {
-  state = { ...state, ...partial };
-  emit();
-}
-
-export function setStageMode(on: boolean) {
-  patch({ stageMode: on, debriefMode: on ? false : state.debriefMode });
-}
-
-export function setDebriefMode(on: boolean) {
-  // A cued question belongs to the live interview: carried into the debrief it
-  // reappeared on the next session and linked that session's quick notes to it.
-  patch(
-    on
-      ? { debriefMode: true, stageMode: false, activeCue: null }
-      : { debriefMode: false, stageMode: state.stageMode },
-  );
-}
-
-/**
- * Begin a solo practice run from a launch config. Clears any lingering debrief
- * / stage state so the run starts clean; the run stays flagged until the
- * candidate exits, spanning both the live-style phase and its debrief.
- */
-export function startPractice(config: InterviewLaunchConfig) {
-  patch({
-    practiceMode: true,
-    practiceConfig: config,
-    debriefMode: false,
-    stageMode: false,
-    activeCue: null,
-  });
-}
-
-/**
- * Finish a practice run — hand off to the debrief surface for self-scoring
- * while keeping practiceMode true so chrome stays labelled and the host-tool
- * gate stays open (a practice run has no durable session id to lean on).
- */
-export function endPractice() {
-  if (!state.practiceMode) return;
-  patch({ debriefMode: true, stageMode: false, activeCue: null });
-}
-
-/** Leave practice entirely and return the console to its prep phase. */
-export function exitPractice() {
-  patch({
-    practiceMode: false,
-    practiceConfig: null,
-    debriefMode: false,
-    stageMode: false,
-    activeCue: null,
-  });
-}
-
-export function setPrepFocus(focus: PrepFocus) {
-  if (state.prepFocus === focus) return;
-  patch({ prepFocus: focus });
-  try {
-    safeLocalStorage()?.setItem(PREP_FOCUS_KEY, focus);
-  } catch {
-    /* ignore quota */
-  }
-}
-
-export function markStudioSaved(at = Date.now()) {
-  patch({ lastSavedAt: at, saveError: null });
-}
-
-/** A different session: the previous one's save stamp and error are not its own. */
-export function resetStudioSaveState() {
-  if (state.lastSavedAt == null && state.saveError == null) return;
-  patch({ lastSavedAt: null, saveError: null });
-}
-
-export function markStudioSaveError(msg: string) {
-  patch({ saveError: msg });
-}
-
-export function markBoardSaveError(msg: string) {
-  patch({ boardSaveError: msg });
-}
-
-export function clearBoardSaveError() {
-  if (state.boardSaveError == null) return;
-  patch({ boardSaveError: null });
-}
-
-/**
- * The studio session's rubric as last rendered, for code that runs outside
- * React (a board card's "Import scorecard score"). Null with no session.
- */
-let liveRubric: readonly RubricCriterion[] | null = null;
-export function publishStudioRubric(rubric: readonly RubricCriterion[] | null) {
-  liveRubric = rubric;
-}
-export function readStudioRubric(): readonly RubricCriterion[] | null {
-  return liveRubric;
-}
-
-export function setActiveCue(cue: QuestionCue | null) {
-  patch({ activeCue: cue });
-}
-
-export function setStudioOverlay(overlay: StudioOverlay) {
-  patch({ overlay });
-}
-
-export function toggleStudioOverlay(overlay: Exclude<StudioOverlay, null>) {
-  patch({ overlay: state.overlay === overlay ? null : overlay });
-}
-
-export function markCueAsked() {
-  if (!state.activeCue) return;
-  patch({ activeCue: { ...state.activeCue, asked: true } });
-}
-
-export function setStudioLaunchConfig(config: InterviewLaunchConfig | null) {
-  patch({ launchConfig: config, launchRoom: null });
-  persistLaunchConfig(config, null);
-}
-
-export function scopeStudioLaunchConfig(room: string | null) {
-  if (!state.launchConfig || !room || state.launchRoom === room) return;
-  patch({ launchRoom: room });
-  persistLaunchConfig(state.launchConfig, room);
-}
-
-/** Returns the config it stored (null when there is none), so the caller can recognise its own echo. */
-export function patchStudioLaunchConfig(
-  partial: Partial<Pick<InterviewLaunchConfig, 'brief' | 'questions' | 'notes' | 'rubric'>>,
-): InterviewLaunchConfig | null {
-  if (!state.launchConfig) return null;
-  const next: InterviewLaunchConfig = { ...state.launchConfig, ...partial };
-  patch({ launchConfig: next });
-  persistLaunchConfigSoon(next, state.launchRoom);
-  return next;
-}
-
-export function saveLayoutPrefs(prefs: Partial<StudioLayoutPrefs>) {
-  const next = { ...state.layoutPrefs, ...prefs };
-  patch({ layoutPrefs: next });
-  try {
-    safeLocalStorage()?.setItem(LAYOUT_KEY, JSON.stringify(next));
-  } catch {
-    /* ignore quota */
-  }
-}
-
-export function resetLayoutPrefs() {
-  const next = defaultPrefs();
-  patch({ layoutPrefs: next });
-  try {
-    safeLocalStorage()?.setItem(LAYOUT_KEY, JSON.stringify(next));
-  } catch {
-    /* ignore */
-  }
-}
-
-function resetStudioAccountState() {
-  cancelPendingLaunchPersist();
-  state = {
+function resetStudioAccountState(rec: StudioStoreRecord): void {
+  cancelPendingLaunchPersist(rec);
+  rec.liveRubric = null;
+  rec.state = {
     stageMode: false,
     debriefMode: false,
     practiceMode: false,
@@ -376,31 +204,238 @@ function resetStudioAccountState() {
     launchConfig: null,
     launchRoom: null,
   };
-  emit();
+  emit(rec);
 }
 
-registerAccountSessionReset(resetStudioAccountState);
-onAccountStateCleared(resetStudioAccountState);
-
-/**
- * Subscribe to one field. `patch` replaces the whole state on every write — a
- * save stamp after each session PATCH, a cue, an overlay toggle — so whole-store
- * readers re-rendered on writes they never read. Every field is a primitive or
- * an object `patch` carries over untouched, so Object.is equality is enough.
- */
-export function useStudioField<K extends keyof StudioState>(key: K): StudioState[K] {
-  const read = () => state[key];
-  return useSyncExternalStore(subscribeStudio, read, read);
+function recordOf(runtime: AppRuntime): StudioStoreRecord {
+  return runtime.get(STUDIO_STORE_TOKEN, (rt) => {
+    const rec: StudioStoreRecord = {
+      state: initialStudioState(),
+      listeners: new Set(),
+      pendingLaunch: null,
+      launchTimer: null,
+      liveRubric: null,
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', () => flushLaunch(rec));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushLaunch(rec);
+      });
+    }
+    const reset = () => resetStudioAccountState(rec);
+    rt.onAccountReset(reset);
+    registerAccountSessionReset(reset);
+    onAccountStateCleared(reset);
+    return rec;
+  });
 }
 
-const readLaunchDurationMinutes = () =>
-  state.launchConfig ? state.launchConfig.durationMinutes : null;
+export function flushStudioLaunchConfig(runtime: AppRuntime = currentAppRuntime()): void {
+  flushLaunch(recordOf(runtime));
+}
 
-/** The launch config's duration alone — the config object is rewritten on every Notes keystroke. */
-export function useStudioLaunchDurationMinutes(): number | null {
-  return useSyncExternalStore(
-    subscribeStudio,
-    readLaunchDurationMinutes,
-    readLaunchDurationMinutes,
+export function getStudioState(runtime: AppRuntime = currentAppRuntime()): StudioState {
+  return recordOf(runtime).state;
+}
+
+export function setStageMode(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  patch(rec, { stageMode: on, debriefMode: on ? false : rec.state.debriefMode });
+}
+
+export function setDebriefMode(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  patch(
+    rec,
+    on
+      ? { debriefMode: true, stageMode: false, activeCue: null }
+      : { debriefMode: false, stageMode: rec.state.stageMode },
   );
+}
+
+export function startPractice(
+  config: InterviewLaunchConfig,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  patch(recordOf(runtime), {
+    practiceMode: true,
+    practiceConfig: config,
+    debriefMode: false,
+    stageMode: false,
+    activeCue: null,
+  });
+}
+
+export function endPractice(runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  if (!rec.state.practiceMode) return;
+  patch(rec, { debriefMode: true, stageMode: false, activeCue: null });
+}
+
+export function exitPractice(runtime: AppRuntime = currentAppRuntime()): void {
+  patch(recordOf(runtime), {
+    practiceMode: false,
+    practiceConfig: null,
+    debriefMode: false,
+    stageMode: false,
+    activeCue: null,
+  });
+}
+
+export function setPrepFocus(focus: PrepFocus, runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  if (rec.state.prepFocus === focus) return;
+  patch(rec, { prepFocus: focus });
+  try {
+    safeLocalStorage()?.setItem(PREP_FOCUS_KEY, focus);
+  } catch {
+    /* ignore quota */
+  }
+}
+
+export function markStudioSaved(at = Date.now(), runtime: AppRuntime = currentAppRuntime()): void {
+  patch(recordOf(runtime), { lastSavedAt: at, saveError: null });
+}
+
+export function resetStudioSaveState(runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  if (rec.state.lastSavedAt == null && rec.state.saveError == null) return;
+  patch(rec, { lastSavedAt: null, saveError: null });
+}
+
+export function markStudioSaveError(msg: string, runtime: AppRuntime = currentAppRuntime()): void {
+  patch(recordOf(runtime), { saveError: msg });
+}
+
+export function markBoardSaveError(msg: string, runtime: AppRuntime = currentAppRuntime()): void {
+  patch(recordOf(runtime), { boardSaveError: msg });
+}
+
+export function clearBoardSaveError(runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  if (rec.state.boardSaveError == null) return;
+  patch(rec, { boardSaveError: null });
+}
+
+export function publishStudioRubric(
+  rubric: readonly RubricCriterion[] | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  recordOf(runtime).liveRubric = rubric;
+}
+
+export function readStudioRubric(
+  runtime: AppRuntime = currentAppRuntime(),
+): readonly RubricCriterion[] | null {
+  return recordOf(runtime).liveRubric;
+}
+
+export function setActiveCue(
+  cue: QuestionCue | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  patch(recordOf(runtime), { activeCue: cue });
+}
+
+export function setStudioOverlay(
+  overlay: StudioOverlay,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  patch(recordOf(runtime), { overlay });
+}
+
+export function toggleStudioOverlay(
+  overlay: Exclude<StudioOverlay, null>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const rec = recordOf(runtime);
+  patch(rec, { overlay: rec.state.overlay === overlay ? null : overlay });
+}
+
+export function markCueAsked(runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  if (!rec.state.activeCue) return;
+  patch(rec, { activeCue: { ...rec.state.activeCue, asked: true } });
+}
+
+export function setStudioLaunchConfig(
+  config: InterviewLaunchConfig | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const rec = recordOf(runtime);
+  patch(rec, { launchConfig: config, launchRoom: null });
+  persistLaunchConfig(rec, config, null);
+}
+
+export function scopeStudioLaunchConfig(
+  room: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const rec = recordOf(runtime);
+  if (!rec.state.launchConfig || !room || rec.state.launchRoom === room) return;
+  patch(rec, { launchRoom: room });
+  persistLaunchConfig(rec, rec.state.launchConfig, room);
+}
+
+export function patchStudioLaunchConfig(
+  partial: Partial<Pick<InterviewLaunchConfig, 'brief' | 'questions' | 'notes' | 'rubric'>>,
+  runtime: AppRuntime = currentAppRuntime(),
+): InterviewLaunchConfig | null {
+  const rec = recordOf(runtime);
+  if (!rec.state.launchConfig) return null;
+  const next: InterviewLaunchConfig = { ...rec.state.launchConfig, ...partial };
+  patch(rec, { launchConfig: next });
+  persistLaunchConfigSoon(rec, next, rec.state.launchRoom);
+  return next;
+}
+
+export function saveLayoutPrefs(
+  prefs: Partial<StudioLayoutPrefs>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const rec = recordOf(runtime);
+  const next = { ...rec.state.layoutPrefs, ...prefs };
+  patch(rec, { layoutPrefs: next });
+  try {
+    safeLocalStorage()?.setItem(LAYOUT_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+export function resetLayoutPrefs(runtime: AppRuntime = currentAppRuntime()): void {
+  const rec = recordOf(runtime);
+  const next = defaultPrefs();
+  patch(rec, { layoutPrefs: next });
+  try {
+    safeLocalStorage()?.setItem(LAYOUT_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function subscribeStudio(rec: StudioStoreRecord, l: () => void): () => void {
+  rec.listeners.add(l);
+  return () => {
+    rec.listeners.delete(l);
+  };
+}
+
+export function useStudioField<K extends keyof StudioState>(key: K): StudioState[K] {
+  const runtime = useAppRuntime();
+  const rec = recordOf(runtime);
+  const subscribe = useCallback((l: () => void) => subscribeStudio(rec, l), [rec]);
+  const read = useCallback(() => rec.state[key], [key, rec]);
+  return useSyncExternalStore(subscribe, read, read);
+}
+
+export function useStudioLaunchDurationMinutes(): number | null {
+  const runtime = useAppRuntime();
+  const rec = recordOf(runtime);
+  const subscribe = useCallback((l: () => void) => subscribeStudio(rec, l), [rec]);
+  const read = useCallback(
+    () => (rec.state.launchConfig ? rec.state.launchConfig.durationMinutes : null),
+    [rec],
+  );
+  return useSyncExternalStore(subscribe, read, read);
 }

@@ -1,8 +1,11 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { DATA_STRUCTURE_MEMORY_HUB_IDS } from '@/content/dataStructureMemoryHubSpecs';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { authoringCatalog } from '@/plugins/authoringCatalog.testSupport';
@@ -25,14 +28,24 @@ async function waitForHubDeck() {
 }
 
 describe('DataStructureMemoryHubPage', () => {
+  let runtime = createTestRuntime();
+  const render = (ui: ReactElement) =>
+    rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
   beforeEach(() => {
-    setLiveCatalog(authoringCatalog, 'static');
+    runtime = createTestRuntime();
+    setLiveCatalog(authoringCatalog, 'static', runtime);
     localStorage.clear();
     writeDataStructureMemoryHubState(
+      runtime,
       'memory-hub-strings',
       createEmptyDataStructureMemoryHubState(),
     );
-    writeDataStructureMemoryHubState('memory-hub-heaps', createEmptyDataStructureMemoryHubState());
+    writeDataStructureMemoryHubState(
+      runtime,
+      'memory-hub-heaps',
+      createEmptyDataStructureMemoryHubState(),
+    );
   });
 
   it('renders a standalone DP-style structure deck and opens its problem in Studio', async () => {
@@ -137,21 +150,26 @@ describe('DataStructureMemoryHubPage', () => {
     // The deck can paint before its restore effect runs; a click before that
     // moves past the first card without ever marking it seen.
     await waitFor(() =>
-      expect(readDataStructureMemoryHubState('memory-hub-strings').seenCardIds).toHaveLength(1),
+      expect(
+        readDataStructureMemoryHubState(runtime, 'memory-hub-strings').seenCardIds,
+      ).toHaveLength(1),
     );
     fireEvent.click(screen.getByRole('button', { name: /^Next .* memory card$/ }));
     // The seen list is written by an effect, which can commit after the click.
     await waitFor(() =>
       expect(
-        readDataStructureMemoryHubState('memory-hub-strings').seenCardIds.length,
+        readDataStructureMemoryHubState(runtime, 'memory-hub-strings').seenCardIds.length,
       ).toBeGreaterThanOrEqual(2),
     );
-    const [firstId, secondId] = readDataStructureMemoryHubState('memory-hub-strings').seenCardIds;
+    const [firstId, secondId] = readDataStructureMemoryHubState(
+      runtime,
+      'memory-hub-strings',
+    ).seenCardIds;
     expect(firstId).toBeTruthy();
     expect(secondId).toBeTruthy();
     first.unmount();
 
-    writeDataStructureMemoryHubState('memory-hub-strings', {
+    writeDataStructureMemoryHubState(runtime, 'memory-hub-strings', {
       ...createEmptyDataStructureMemoryHubState(),
       lastCardId: secondId!,
     });
@@ -164,14 +182,22 @@ describe('DataStructureMemoryHubPage', () => {
     );
     await waitForHubDeck();
     await waitFor(() =>
-      expect(readDataStructureMemoryHubState('memory-hub-strings').seenCardIds).toEqual([secondId]),
+      expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings').seenCardIds).toEqual([
+        secondId,
+      ]),
     );
-    expect(readDataStructureMemoryHubState('memory-hub-strings').lastCardId).toBe(secondId);
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings').lastCardId).toBe(
+      secondId,
+    );
   });
 
   it('renders the Design course as a first-class 24-card memory canvas', async () => {
     const onOpenProblem = vi.fn();
-    writeDataStructureMemoryHubState('memory-hub-design', createEmptyDataStructureMemoryHubState());
+    writeDataStructureMemoryHubState(
+      runtime,
+      'memory-hub-design',
+      createEmptyDataStructureMemoryHubState(),
+    );
     render(
       <DataStructureMemoryHubPage
         hubId="memory-hub-design"
@@ -207,7 +233,7 @@ describe('DataStructureMemoryHubPage', () => {
     await waitForHubDeck();
     await waitFor(() =>
       expect(
-        readDataStructureMemoryHubState('memory-hub-strings').seenCardIds.length,
+        readDataStructureMemoryHubState(runtime, 'memory-hub-strings').seenCardIds.length,
       ).toBeGreaterThan(0),
     );
 
@@ -247,7 +273,7 @@ describe('DataStructureMemoryHubPage', () => {
     expect(screen.getByText('Card 1 of 33')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Solid recall' }));
-    expect(readDataStructureMemoryHubState('memory-hub-strings')).toMatchObject({
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings')).toMatchObject({
       seenCardIds: ['valid-palindrome-core'],
       recallByCardId: {
         'valid-palindrome-core': { level: 'solid', attempts: 1 },
@@ -283,8 +309,8 @@ describe('DataStructureMemoryHubPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Bubble the winner' })).toBeTruthy();
     expect(screen.getByText(/Linked to Heap Operations/)).toBeTruthy();
-    expect(readDataStructureMemoryHubState('memory-hub-heaps').notes).toHaveLength(1);
-    expect(readDataStructureMemoryHubState('memory-hub-strings').notes).toHaveLength(0);
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-heaps').notes).toHaveLength(1);
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-strings').notes).toHaveLength(0);
 
     view.unmount();
     render(
@@ -321,20 +347,20 @@ describe('DataStructureMemoryHubPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(screen.getByRole('heading', { name: 'Bubble the best candidate' })).toBeTruthy();
-    expect(readDataStructureMemoryHubState('memory-hub-heaps').notes[0]).toMatchObject({
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-heaps').notes[0]).toMatchObject({
       title: 'Bubble the best candidate',
       problemId: 'heap-operations',
       familyId: 'heap-priority-dock',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove card' }));
-    expect(readDataStructureMemoryHubState('memory-hub-heaps').notes).toHaveLength(0);
+    expect(readDataStructureMemoryHubState(runtime, 'memory-hub-heaps').notes).toHaveLength(0);
   });
 
   it.each(DATA_STRUCTURE_MEMORY_HUB_IDS)(
     'renders complete indicators and a guided scene for %s',
     async (hubId) => {
-      writeDataStructureMemoryHubState(hubId, createEmptyDataStructureMemoryHubState());
+      writeDataStructureMemoryHubState(runtime, hubId, createEmptyDataStructureMemoryHubState());
       const view = render(
         <DataStructureMemoryHubPage hubId={hubId} onBack={vi.fn()} onOpenProblem={vi.fn()} />,
       );

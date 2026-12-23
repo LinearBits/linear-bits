@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { storePendingPremiumAction } from './pendingPremiumAction';
 import {
   premiumActionIntentDestination,
@@ -10,8 +12,11 @@ import {
 } from './premiumActionResume';
 
 describe('premium action restoration', () => {
+  let runtime: AppRuntime;
+
   beforeEach(() => {
-    resetPremiumActionResumeForTests();
+    runtime = createTestRuntime();
+    resetPremiumActionResumeForTests(runtime);
     window.history.replaceState(null, '', '/learn/studio?item=locked-one');
   });
 
@@ -20,15 +25,16 @@ describe('premium action restoration', () => {
       queuePremiumActionIntent(
         { kind: 'start-debug-trace', itemId: 'locked-one' },
         '/learn/studio?item=locked-one',
+        runtime,
       ),
     ).toBe(true);
     const waiting = vi.fn(() => false);
     const ready = vi.fn(() => true);
     const late = vi.fn(() => true);
 
-    const stopWaiting = registerPremiumActionIntentHandler(waiting);
-    const stopReady = registerPremiumActionIntentHandler(ready);
-    registerPremiumActionIntentHandler(late);
+    const stopWaiting = registerPremiumActionIntentHandler(waiting, runtime);
+    const stopReady = registerPremiumActionIntentHandler(ready, runtime);
+    registerPremiumActionIntentHandler(late, runtime);
 
     expect(waiting).toHaveBeenCalledTimes(2);
     expect(ready).toHaveBeenCalledOnce();
@@ -39,7 +45,11 @@ describe('premium action restoration', () => {
 
   it('rejects an intent outside its retained route', () => {
     expect(
-      queuePremiumActionIntent({ kind: 'start-debug-trace', itemId: 'locked-one' }, '/learn/plans'),
+      queuePremiumActionIntent(
+        { kind: 'start-debug-trace', itemId: 'locked-one' },
+        '/learn/plans',
+        runtime,
+      ),
     ).toBe(false);
   });
 
@@ -50,12 +60,12 @@ describe('premium action restoration', () => {
       itemId: 'locked-one',
     });
     const restored = vi.fn(() => true);
-    const unregister = registerPremiumActionIntentHandler(restored);
+    const unregister = registerPremiumActionIntentHandler(restored, runtime);
     const navigate = vi.fn((url: string) => {
       window.history.pushState(null, '', url);
     });
 
-    expect(resumePendingPremiumAction(navigate)).toBe(true);
+    expect(resumePendingPremiumAction(navigate, runtime)).toBe(true);
     expect(navigate).toHaveBeenCalledWith('/learn/studio?item=locked-one');
     expect(restored).toHaveBeenCalledWith({ kind: 'start-debug-trace', itemId: 'locked-one' });
     unregister();

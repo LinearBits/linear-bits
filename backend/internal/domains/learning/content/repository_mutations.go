@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -34,7 +34,7 @@ where i.id = $1`, id).Scan(&prevDifficulty); scanErr != nil && !database.IsNoRow
 			return nil, scanErr
 		}
 	}
-	row, err := r.db.Q.WithTx(tx).UpdateItem(ctx, postgres.UpdateItemParams{
+	row, err := r.q.WithTx(tx).UpdateItem(ctx, sqlcgen.UpdateItemParams{
 		ID:                    id,
 		CourseID:              database.OptionalText(nullableStr(in.CourseID)),
 		TopicID:               database.OptionalText(in.TopicID),
@@ -101,7 +101,7 @@ func (r *Repository) UpsertProblem(ctx context.Context, in ProblemInput) (*Conte
 	if err := ensureContentIDFree(ctx, tx, "problems", in.ID); err != nil {
 		return nil, err
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	_, err = qtx.UpsertProblem(ctx, problemUpsertParams(in, extra))
 	if err != nil {
@@ -126,7 +126,7 @@ func (r *Repository) UpsertProblem(ctx context.Context, in ProblemInput) (*Conte
 	// Only POST /api/content/problems reaches this, and ensureContentIDFree
 	// refused an existing id, so the row is new: it follows explicit Access or
 	// defaults from Difficulty (Easy -> Free, non-Easy -> Pro).
-	if err := applyNewProblemAccess(ctx, tx, in.ID, in.Access, optionalDifficultyValue(in.Difficulty)); err != nil {
+	if err := applyNewProblemAccess(ctx, tx, r.paywalls, in.ID, in.Access, optionalDifficultyValue(in.Difficulty)); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -157,7 +157,7 @@ func (r *Repository) UpdateProblem(ctx context.Context, id string, in ProblemInp
 			return nil, scanErr
 		}
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	_, err = qtx.UpdateProblem(ctx, problemUpdateParams(id, in, extra))
 	if database.IsNoRows(err) {
@@ -210,7 +210,7 @@ func setProblemGist(ctx context.Context, tx pgx.Tx, id string, gist *string) err
 	return err
 }
 
-func replaceProblemTags(ctx context.Context, q *postgres.Queries, problemID string, tags []string) error {
+func replaceProblemTags(ctx context.Context, q *sqlcgen.Queries, problemID string, tags []string) error {
 	if tags == nil {
 		return nil
 	}
@@ -221,13 +221,13 @@ func replaceProblemTags(ctx context.Context, q *postgres.Queries, problemID stri
 		if tag == "" {
 			continue
 		}
-		if err := q.UpsertTag(ctx, postgres.UpsertTagParams{
+		if err := q.UpsertTag(ctx, sqlcgen.UpsertTagParams{
 			ID:    tag,
 			Label: pgtype.Text{String: tag, Valid: true},
 		}); err != nil {
 			return err
 		}
-		if err := q.SetProblemTags(ctx, postgres.SetProblemTagsParams{
+		if err := q.SetProblemTags(ctx, sqlcgen.SetProblemTagsParams{
 			ProblemID: problemID,
 			TagID:     tag,
 		}); err != nil {
@@ -237,7 +237,7 @@ func replaceProblemTags(ctx context.Context, q *postgres.Queries, problemID stri
 	return nil
 }
 
-func replaceProblemSolutions(ctx context.Context, q *postgres.Queries, problemID string, sols []ContentSolution) error {
+func replaceProblemSolutions(ctx context.Context, q *sqlcgen.Queries, problemID string, sols []ContentSolution) error {
 	if err := q.ClearProblemSolutions(ctx, problemID); err != nil {
 		return err
 	}
@@ -252,7 +252,7 @@ func replaceProblemSolutions(ctx context.Context, q *postgres.Queries, problemID
 		if sol.SortOrder != 0 {
 			sort = sol.SortOrder
 		}
-		if _, err := q.UpsertSolution(ctx, postgres.UpsertSolutionParams{
+		if _, err := q.UpsertSolution(ctx, sqlcgen.UpsertSolutionParams{
 			ProblemID:             problemID,
 			Language:              optionalStringIface(&lang),
 			File:                  optionalStringIface(&file),
@@ -271,7 +271,7 @@ func replaceProblemSolutions(ctx context.Context, q *postgres.Queries, problemID
 	return nil
 }
 
-func replaceProblemAnimations(ctx context.Context, q *postgres.Queries, problemID string, anims []ProblemAnimation) error {
+func replaceProblemAnimations(ctx context.Context, q *sqlcgen.Queries, problemID string, anims []ProblemAnimation) error {
 	if err := q.ClearProblemAnimations(ctx, problemID); err != nil {
 		return err
 	}
@@ -284,7 +284,7 @@ func replaceProblemAnimations(ctx context.Context, q *postgres.Queries, problemI
 		if a.SortOrder != 0 {
 			sort = a.SortOrder
 		}
-		if err := q.UpsertProblemAnimation(ctx, postgres.UpsertProblemAnimationParams{
+		if err := q.UpsertProblemAnimation(ctx, sqlcgen.UpsertProblemAnimationParams{
 			ProblemID:   problemID,
 			AnimationID: animationID,
 			Label:       database.OptionalText(nullableStr(a.Label)),
@@ -310,9 +310,9 @@ func (r *Repository) UpsertQuestion(ctx context.Context, in QuestionInput) (*Con
 	if err := ensureContentIDFree(ctx, tx, "quiz_questions", in.ID); err != nil {
 		return nil, err
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
-	row, err := qtx.UpsertQuizQuestion(ctx, postgres.UpsertQuizQuestionParams{
+	row, err := qtx.UpsertQuizQuestion(ctx, sqlcgen.UpsertQuizQuestionParams{
 		ID:         in.ID,
 		ProblemID:  database.OptionalText(in.ProblemID),
 		Prompt:     in.Prompt,
@@ -351,9 +351,9 @@ func (r *Repository) UpdateQuestion(ctx context.Context, id string, in QuestionI
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
-	row, err := qtx.UpdateQuizQuestion(ctx, postgres.UpdateQuizQuestionParams{
+	row, err := qtx.UpdateQuizQuestion(ctx, sqlcgen.UpdateQuizQuestionParams{
 		ID:         id,
 		Prompt:     database.OptionalText(nullableStr(in.Prompt)),
 		Explain:    database.OptionalText(in.Explain),
@@ -388,7 +388,7 @@ func (r *Repository) UpdateQuestion(ctx context.Context, id string, in QuestionI
 	return q, nil
 }
 
-func replaceChoices(ctx context.Context, q *postgres.Queries, questionID string, choices []ContentChoice) error {
+func replaceChoices(ctx context.Context, q *sqlcgen.Queries, questionID string, choices []ContentChoice) error {
 	if err := q.ClearQuizChoices(ctx, questionID); err != nil {
 		return err
 	}
@@ -402,7 +402,7 @@ func replaceChoices(ctx context.Context, q *postgres.Queries, questionID string,
 		if ch.SortOrder != 0 {
 			sort = ch.SortOrder
 		}
-		if _, err := q.UpsertQuizChoice(ctx, postgres.UpsertQuizChoiceParams{
+		if _, err := q.UpsertQuizChoice(ctx, sqlcgen.UpsertQuizChoiceParams{
 			ID:         cid,
 			QuestionID: questionID,
 			Label:      ch.Label,

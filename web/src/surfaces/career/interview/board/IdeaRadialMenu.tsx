@@ -5,7 +5,7 @@
  * `catalogRadialCategories` builds the board's categories from the catalog.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Star, type LucideIcon } from 'lucide-react';
+import { StarIcon, type LucideIcon } from 'lucide-react';
 import {
   IDEA_CATALOG,
   catalogByCategory,
@@ -425,8 +425,6 @@ export interface CatalogRadialOptions {
   shortcuts?: boolean | undefined;
 }
 
-let baseCatalogGroups: ReturnType<typeof catalogByCategory> | null = null;
-
 /**
  * Radial categories for the board catalog. Picking an item records it as
  * recently used, then calls `onPick` — the caller creates the card (and, for a
@@ -463,11 +461,16 @@ export function catalogRadialCategories(
       QUICK_LIMIT,
     );
     if (quick.length)
-      categories.push({ id: 'quick', label: 'Quick picks', icon: Star, items: quick.map(toItem) });
+      categories.push({
+        id: 'quick',
+        label: 'Quick picks',
+        icon: StarIcon,
+        items: quick.map(toItem),
+      });
   }
   const baseGroups =
     !connectable && !filter
-      ? (baseCatalogGroups ??= catalogByCategory(IDEA_CATALOG.filter(keep)))
+      ? catalogByCategory(IDEA_CATALOG.filter(keep))
       : catalogByCategory(IDEA_CATALOG.filter(keep));
   for (const group of baseGroups) {
     categories.push({

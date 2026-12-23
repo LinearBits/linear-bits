@@ -155,7 +155,7 @@ func TestRecommendationsCanceledWaiterReturnsBeforeSharedLoad(t *testing.T) {
 	defer close(store.release)
 	p := &identitykit.Profile{ID: "owner-1", PlanID: "pro", SubscriptionStatus: "active"}
 	h := NewHandler(store, gradeTestAuth{profile: p})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
@@ -189,7 +189,7 @@ func TestRecommendationsCacheAssembledResponse(t *testing.T) {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 
 	first := fetchRecommendations(t, h)
 	second := fetchRecommendations(t, h)
@@ -218,7 +218,7 @@ func TestMasteryStatsSharedWithRecommendations(t *testing.T) {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 
 	masteryRec := httptest.NewRecorder()
 	h.handleGetMastery(masteryRec, httptest.NewRequest(http.MethodGet, "/api/learning/mastery", nil))
@@ -244,7 +244,7 @@ func TestMasteryResponseBuildsAfterRecommendationsPopulateStats(t *testing.T) {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 
 	_ = fetchRecommendations(t, h)
 
@@ -275,7 +275,7 @@ func TestRecommendationsCachePreservesEmptyArray(t *testing.T) {
 	h := NewHandler(&recoTestStore{}, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 	for request := range 2 {
 		if recommendations := fetchRecommendations(t, h); recommendations == nil || len(recommendations) != 0 {
 			t.Fatalf("request %d must return an empty recommendations array, got %#v", request+1, recommendations)
@@ -315,7 +315,7 @@ func TestRecommendationsIncludeAccessibleOverdueReviewsForEverySignedInRole(t *t
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(&recoTestStore{due: due}, gradeTestAuth{profile: tc.viewer})
-			h.SetProblemGate(openProblemGate{})
+			h.problemGate = openProblemGate{}
 
 			recs := fetchRecommendations(t, h)
 			gotOverdue := false
@@ -363,7 +363,7 @@ func TestDueReviewsAreIncludedForEverySignedInRole(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(&recoTestStore{due: due}, gradeTestAuth{profile: tc.viewer})
-			h.SetProblemGate(openProblemGate{})
+			h.problemGate = openProblemGate{}
 
 			req := httptest.NewRequest(http.MethodGet, "/api/reviews/due", nil)
 			rec := httptest.NewRecorder()
@@ -392,7 +392,7 @@ func TestDueReviewsClampsFarFutureAt(t *testing.T) {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 	far := time.Now().UTC().Add(24 * time.Hour).Format(time.RFC3339)
 	rec := httptest.NewRecorder()
 	h.handleGetDueReviews(rec, httptest.NewRequest(http.MethodGet, "/api/reviews/due?at="+far, nil))
@@ -408,7 +408,7 @@ func TestDueReviewsAndRecommendationsDropLockedProblems(t *testing.T) {
 	}
 	viewer := &identitykit.Profile{ID: "free", PlanID: "free"}
 	h := NewHandler(&recoTestStore{due: due}, gradeTestAuth{profile: viewer})
-	h.SetProblemGate(lockedProblemsGate{"locked-problem": true})
+	h.problemGate = lockedProblemsGate{"locked-problem": true}
 
 	dueRec := httptest.NewRecorder()
 	h.handleGetDueReviews(dueRec, httptest.NewRequest(http.MethodGet, "/api/reviews/due", nil))
@@ -427,7 +427,7 @@ func TestReviewGradeAndDeckPushStayOpenForFreeAccounts(t *testing.T) {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "free-learner", PlanID: "free", SubscriptionStatus: "none",
 	}})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 
 	put := httptest.NewRecorder()
 	h.handlePutReviews(put, httptest.NewRequest(http.MethodPut, "/api/reviews", strings.NewReader(`{
@@ -457,7 +457,7 @@ func TestReviewGradeIsIncludedForEverySignedInRole(t *testing.T) {
 	} {
 		t.Run(viewer.ID, func(t *testing.T) {
 			h := NewHandler(&memoryNamespaceWriteStore{}, gradeTestAuth{profile: viewer})
-			h.SetProblemGate(openProblemGate{})
+			h.problemGate = openProblemGate{}
 			rec := httptest.NewRecorder()
 			h.handlePostReviewGrade(rec, httptest.NewRequest(
 				http.MethodPost, "/api/reviews/grade", strings.NewReader(`{
@@ -519,7 +519,7 @@ func TestRecommendationsReachFreeDueCardsBehindLockedOnes(t *testing.T) {
 	due = append(due, ReviewCardDTO{ProblemID: "two-sum", Due: time.Now().Add(-time.Hour)})
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000004", PlanID: "free"}
 	h := NewHandler(&limitedDueStore{recoTestStore{due: due}}, gradeTestAuth{profile: viewer})
-	h.SetProblemGate(locked)
+	h.problemGate = locked
 
 	recs := fetchRecommendations(t, h)
 	if len(recs) != 1 || recs[0].ItemID != "two-sum" || recs[0].ReasonCode != RecommendationOverdueReview {

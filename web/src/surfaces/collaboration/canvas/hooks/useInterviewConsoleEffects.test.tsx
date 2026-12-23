@@ -73,7 +73,12 @@ describe('useInterviewConsoleEffects', () => {
 
     rerender(makeOpts({ nodes: [node('whiteboard', true)] }));
 
-    expect(recordEvent).toHaveBeenCalledWith('panel', expect.stringMatching(/Focused/i));
+    expect(recordEvent).toHaveBeenCalledWith(
+      'panel',
+      expect.stringMatching(/Focused/i),
+      undefined,
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
   });
 
   it('records candidate join events for the host during collaboration', () => {
@@ -108,6 +113,7 @@ describe('useInterviewConsoleEffects', () => {
     expect(recordCandidateInteraction).toHaveBeenCalledWith(
       'Alex joined the interview',
       expect.objectContaining({ dedupeKey: 'candidate-join:g1' }),
+      expect.objectContaining({ queryClient: expect.anything() }),
     );
   });
 

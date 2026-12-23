@@ -58,7 +58,7 @@ values ($1, repeat('N', 200000), repeat('S', 100000), 'ORB001', false)`, legacyA
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if err := repo.UpsertReaction(ctx, EntityItem, legacyEntityID, legacyAuthorID, ReactionHardToPicture); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ values ($1, 'Burst', 'b', 'ORB002', false)`, budgetAuthorID); err != nil {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	since := time.Now().Add(-commentBudgetWindow)
 	var wg sync.WaitGroup
 	var inserted, refused atomic.Int32
@@ -197,7 +197,7 @@ func TestRepositoryEntityVisibleRefusesMadeUpIDs(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	for _, entityType := range []string{EntityItem, EntityMemoryRoom, EntityCourse, EntityTopic, EntityPlanTemplate, EntityArticle, EntityScene} {
 		visible, err := repo.EntityVisible(ctx, entityType, "orbit-made-up-entity-7f3a")
 		if err != nil {

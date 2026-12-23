@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
@@ -155,8 +155,8 @@ values
 	}
 	db := database.NewDB(pool)
 	profiles := profile.NewRepository(db, nil)
-	billingRepo := billing.NewRepository(db)
-	engine := entitlement.NewEngine(db)
+	billingRepo := app.NewBillingRepository(db)
+	engine := app.NewEntitlementEngine(db)
 	request := func(handler http.Handler, method, path, body, requestID string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -169,8 +169,7 @@ values
 		mux := http.NewServeMux()
 		h := admin.NewHandler(db, profiles, billingRepo, nil, billingOverrideAuth{
 			actor: actor, invalidate: invalidate,
-		})
-		h.SetEntitlementEngine(engine)
+		}, admin.WithEntitlementEngine(engine), app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
 	}
@@ -200,9 +199,12 @@ values
 
 	const premiumItemID = "prep-arrays-find-duplicate-and-missing"
 	gate := billingBoundaryGate{premiumItemID: premiumItemID, premiumProblemID: "two-sum-sorted"}
-	prepHandler := prep.NewHandler(prep.NewRepository(db), targetAuth)
-	prepHandler.SetFeatureGate(featureflags.StaticGate{featureflags.Plans: true})
-	prepHandler.SetItemAccessGate(gate)
+	prepHandler := prep.NewHandler(
+		prep.NewRepository(db),
+		targetAuth,
+		prep.WithFeatureGate(featureflags.StaticGate{featureflags.Plans: true}),
+		prep.WithItemAccessGate(gate),
+	)
 	prepMux := http.NewServeMux()
 	prepHandler.Register(prepMux)
 	created := request(prepMux, http.MethodPost, "/api/prep-plans",
@@ -221,10 +223,13 @@ values
 		t.Fatalf("prep complete status=%d body=%s", completed.Code, completed.Body.String())
 	}
 
-	learningHandler := learning.NewHandler(learning.NewRepository(db), targetAuth)
-	learningHandler.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
-	learningHandler.SetEntitlementEngine(engine)
-	learningHandler.SetProblemGate(gate)
+	learningHandler := learning.NewHandler(
+		app.NewLearningRepository(db),
+		targetAuth,
+		learning.WithFeatureGate(featureflags.StaticGate{featureflags.Scenes: true}),
+		learning.WithEntitlementEngine(engine),
+		learning.WithProblemGate(gate),
+	)
 	learningMux := http.NewServeMux()
 	learningHandler.Register(learningMux)
 	roomBefore := request(learningMux, http.MethodGet,

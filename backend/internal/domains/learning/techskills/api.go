@@ -41,13 +41,20 @@ type Store interface {
 type Handler struct {
 	repo  Store
 	auth  identitykit.Authenticator
-	flags featureflags.Gate
-	cache catalogCache
+	flags           featureflags.Gate
+	cache           catalogCache
+	embeddedCatalog embeddedCatalogCache
 
 	incidentAccess IncidentAccess
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// HandlerOption / Option configures an optional Handler dependency.
+type Option func(*Handler)
+
+// WithFeatureGate wires the release flag gate for public tech-skills reads.
+func WithFeatureGate(flags featureflags.Gate) Option {
+	return func(h *Handler) { h.flags = flags }
+}
 
 func (h *Handler) publicFeature(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -64,13 +71,12 @@ func (h *Handler) publicFeature(next http.HandlerFunc) http.HandlerFunc {
 func NewHandler(repo Store, auth identitykit.Authenticator, opts ...Option) *Handler {
 	h := &Handler{repo: repo, auth: auth}
 	for _, opt := range opts {
-		opt(h)
+		if opt != nil {
+			opt(h)
+		}
 	}
 	return h
 }
-
-// Option configures an optional Handler dependency.
-type Option func(*Handler)
 
 // Register mounts the read and admin routes.
 //
@@ -143,23 +149,23 @@ func (h *Handler) resolveCatalog(ctx context.Context) (*Catalog, error) {
 			if data.Skills == nil {
 				data.Skills = []Skill{}
 			}
-			hydrateMissingStructuredDefaults(data)
+			h.hydrateMissingStructuredDefaults(data)
 			return data, nil
 		}
 	}
 	// Fresh database bootstrap, before any content editor writes.
-	return loadEmbedded()
+	return h.embeddedCatalog.load()
 }
 
 // hydrateMissingStructuredDefaults fills newly introduced structured fields
 // (interviewQuestions, resumeSignals, scaleProfile, incidentPlaybooks,
 // courseLinks) from the embedded catalog only when an existing database row
 // has not stored values yet, preserving all admin edits.
-func hydrateMissingStructuredDefaults(catalog *Catalog) {
+func (h *Handler) hydrateMissingStructuredDefaults(catalog *Catalog) {
 	if catalog == nil || len(catalog.Skills) == 0 {
 		return
 	}
-	embedded, err := loadEmbedded()
+	embedded, err := h.embeddedCatalog.load()
 	if err != nil || embedded == nil {
 		return
 	}
@@ -302,11 +308,21 @@ func buildLookupIndex(catalog *Catalog) map[string]*Skill {
 	return index
 }
 
-var (
-	embedOnce sync.Once
-	embedData Catalog
-	embedErr  error
-)
+type embeddedCatalogCache struct {
+	once sync.Once
+	data Catalog
+	err  error
+}
+
+func (c *embeddedCatalogCache) load() (*Catalog, error) {
+	c.once.Do(func() {
+		c.data, c.err = parseEmbeddedCatalog(techSkillsJSON)
+	})
+	if c.err != nil {
+		return nil, c.err
+	}
+	return cloneCatalog(&c.data), nil
+}
 
 // ValidateEmbeddedCatalog verifies the bootstrap catalog before the service
 // starts accepting traffic.
@@ -383,16 +399,6 @@ func parseEmbeddedCatalog(body []byte) (Catalog, error) {
 		data.Skills[i].normalize()
 	}
 	return data, nil
-}
-
-func loadEmbedded() (*Catalog, error) {
-	embedOnce.Do(func() {
-		embedData, embedErr = parseEmbeddedCatalog(techSkillsJSON)
-	})
-	if embedErr != nil {
-		return nil, embedErr
-	}
-	return cloneCatalog(&embedData), nil
 }
 
 func decodeJSONRequest(w http.ResponseWriter, r *http.Request, dst any) bool {

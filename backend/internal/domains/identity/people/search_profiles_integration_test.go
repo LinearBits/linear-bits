@@ -38,7 +38,8 @@ func TestSearchProfilesMatchesLikeMetacharactersLiterallyPostgres(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	h := NewHandler(database.NewDB(pool), nil)
+	db := database.NewDB(pool)
+	h := NewHandler(db, nil, WithProfileDirectory(TestDirectory(db)))
 	for _, tc := range []struct {
 		query string
 		want  []string

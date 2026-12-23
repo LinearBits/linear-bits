@@ -119,7 +119,7 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := NewYjsStore(database.NewDB(pool))
+	store := NewYjsStore(database.NewDB(pool)).WithRoomClaimGuards(testRoomClaimGuards())
 	cutoff := time.Now().UTC().Add(-90 * 24 * time.Hour)
 
 	// A limit below the qualifying count must take the oldest first and leave the

@@ -26,7 +26,7 @@ type cancellingPlanStore struct {
 	writes []cancellationWrite
 }
 
-func (s *cancellingPlanStore) SetSubscriptionCancellation(_ context.Context, _, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error {
+func (s *cancellingPlanStore) SaveSubscriptionCancellation(_ context.Context, _, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error {
 	s.writes = append(s.writes, cancellationWrite{subscriptionID, atPeriodEnd, cancelAt})
 	return nil
 }
@@ -112,7 +112,7 @@ func TestBillingMeReportsAPlanSetToEnd(t *testing.T) {
 	read := func(state *BillingState) map[string]any {
 		t.Helper()
 		h := NewHandler(fakeHistoryStore{state: state, prior: true}, addonTestAuth{p: viewer}, checkoutEnabledConfig())
-		h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+		WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()
@@ -211,14 +211,14 @@ func TestSubscriptionCancellationIsStoredAndClearedPostgres(t *testing.T) {
 	}
 
 	// Another subscription (an add-on) cannot mark the plan as ending.
-	if err := repo.SetSubscriptionCancellation(ctx, profileID, "sub_addon", true, &cancelAt); err != nil {
+	if err := repo.SaveSubscriptionCancellation(ctx, profileID, "sub_addon", true, &cancelAt); err != nil {
 		t.Fatal(err)
 	}
 	if state := read("add-on cancelled"); state.CancelAtPeriodEnd || state.CancelAt != nil {
 		t.Fatalf("an add-on's cancellation marked the plan: %+v", state)
 	}
 
-	if err := repo.SetSubscriptionCancellation(ctx, profileID, "sub_plan", true, &cancelAt); err != nil {
+	if err := repo.SaveSubscriptionCancellation(ctx, profileID, "sub_plan", true, &cancelAt); err != nil {
 		t.Fatal(err)
 	}
 	state := read("plan cancelled")

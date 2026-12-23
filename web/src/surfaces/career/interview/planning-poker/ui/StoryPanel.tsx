@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Pencil,
-  Plus,
-  Share2,
-  Sparkles,
-  Target,
-  Trash2,
-  X,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  FileTextIcon,
+  PencilIcon,
+  PlusIcon,
+  Share2Icon,
+  SparklesIcon,
+  TargetIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
@@ -179,13 +179,14 @@ export function StoryPanel({
           {isHost && progress.done > 0 ? (
             <div ref={exportWrap} className="relative">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setExportOpen((v) => !v)}
                 aria-expanded={exportOpen}
                 title={t.poker.exportTitle}
                 className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[length:var(--fs-2xs)] font-black text-cyan-700 transition hover:bg-cyan-50 dark:text-cyan-200 dark:hover:bg-white/10"
               >
-                <Share2 className="h-3.5 w-3.5" />
+                <Share2Icon className="h-3.5 w-3.5" />
                 {t.poker.exportTitle}
               </button>
               {exportOpen ? (
@@ -209,8 +210,8 @@ export function StoryPanel({
                     </div>
                     {onExportSlack ? (
                       <ExportRow
-                        icon={<Check className="h-4 w-4" />}
-                        idle={<Sparkles className="h-4 w-4" />}
+                        icon={<CheckIcon className="h-4 w-4" />}
+                        idle={<SparklesIcon className="h-4 w-4" />}
                         done={copied === 'slack'}
                         label="Slack Formatted Summary"
                         onClick={() => void doExportSlack()}
@@ -218,30 +219,30 @@ export function StoryPanel({
                     ) : null}
                     {onExportRetro ? (
                       <ExportRow
-                        icon={<Check className="h-4 w-4" />}
-                        idle={<FileText className="h-4 w-4" />}
+                        icon={<CheckIcon className="h-4 w-4" />}
+                        idle={<FileTextIcon className="h-4 w-4" />}
                         done={copied === 'retro'}
                         label="Retrospective Notes"
                         onClick={() => void doExportRetro()}
                       />
                     ) : null}
                     <ExportRow
-                      icon={<Check className="h-4 w-4" />}
-                      idle={<FileText className="h-4 w-4" />}
+                      icon={<CheckIcon className="h-4 w-4" />}
+                      idle={<FileTextIcon className="h-4 w-4" />}
                       done={copied === 'md'}
                       label={t.poker.exportMarkdown}
                       onClick={() => void doExportMd()}
                     />
                     <ExportRow
-                      icon={<Check className="h-4 w-4" />}
-                      idle={<FileText className="h-4 w-4" />}
+                      icon={<CheckIcon className="h-4 w-4" />}
+                      idle={<FileTextIcon className="h-4 w-4" />}
                       done={copied === 'csv'}
                       label={t.poker.exportCsv}
                       onClick={() => void doExportCsv()}
                     />
                     <ExportRow
-                      icon={<Download className="h-4 w-4" />}
-                      idle={<Download className="h-4 w-4" />}
+                      icon={<DownloadIcon className="h-4 w-4" />}
+                      idle={<DownloadIcon className="h-4 w-4" />}
                       done={false}
                       label={t.poker.exportCsvFile}
                       onClick={() => {
@@ -277,6 +278,7 @@ export function StoryPanel({
                 className="h-5 w-12 rounded border border-cyan-400 bg-white px-1 text-center font-mono text-xs font-bold text-slate-900 outline-none dark:bg-slate-900 dark:text-white"
               />
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => saveCapacity(Number(tempCapacity))}
                 className="text-xs font-bold text-cyan-600 hover:text-cyan-700 dark:text-cyan-400"
@@ -286,6 +288,7 @@ export function StoryPanel({
             </div>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setTempCapacity(String(capacity));
@@ -326,13 +329,14 @@ export function StoryPanel({
               className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/60 bg-white/80 px-3 text-sm font-semibold text-slate-900 shadow-sm outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-300/25 dark:border-white/10 dark:bg-white/5 dark:text-white"
             />
             <button
+              tabIndex={0}
               type="button"
               onClick={submitAdd}
               disabled={!draft.trim()}
               aria-label={t.poker.addStory}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-950 text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-950"
             >
-              <Plus className="h-4 w-4" />
+              <PlusIcon className="h-4 w-4" />
             </button>
           </div>
           {stories.length === 0 ? (
@@ -377,26 +381,29 @@ export function StoryPanel({
                       className="min-h-8 min-w-0 flex-1 rounded-lg border border-cyan-300/50 bg-white px-2 text-sm font-semibold text-slate-900 outline-none dark:bg-slate-900 dark:text-white"
                     />
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={commitEdit}
                       aria-label={t.poker.save}
                       className="grid h-7 w-7 place-items-center rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-white/10"
                     >
-                      <Check className="h-4 w-4" />
+                      <CheckIcon className="h-4 w-4" />
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => onDraftStateChange({ editingId: null })}
                       aria-label={t.poker.cancel}
                       className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
                     >
-                      <X className="h-4 w-4" />
+                      <XIcon className="h-4 w-4" />
                     </button>
                   </>
                 ) : (
                   <>
                     {s.priority ? (
                       <button
+                        tabIndex={!isHost ? -1 : 0}
                         type="button"
                         disabled={!isHost}
                         onClick={(e) => {
@@ -414,6 +421,7 @@ export function StoryPanel({
                       </button>
                     ) : isHost ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -427,13 +435,14 @@ export function StoryPanel({
                     ) : null}
 
                     <button
+                      tabIndex={!isHost ? -1 : 0}
                       type="button"
                       disabled={!isHost}
                       onClick={() => onSelect(s.id)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-start disabled:cursor-default"
                     >
                       {active ? (
-                        <Target className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-300" />
+                        <TargetIcon className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-300" />
                       ) : null}
 
                       <span
@@ -447,7 +456,7 @@ export function StoryPanel({
                         {s.title}
                       </span>
                       {s.notes ? (
-                        <FileText
+                        <FileTextIcon
                           className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500"
                           aria-label={t.poker.notes}
                         />
@@ -456,6 +465,7 @@ export function StoryPanel({
 
                     {s.estimate != null ? (
                       <button
+                        tabIndex={!isHost ? -1 : 0}
                         type="button"
                         disabled={!isHost}
                         onClick={() => onClearEstimate(s.id)}
@@ -471,37 +481,41 @@ export function StoryPanel({
                         {onReorder ? (
                           <>
                             <button
+                              tabIndex={0}
                               type="button"
                               onClick={() => onReorder(s.id, 'up')}
                               aria-label="Move story up"
                               title="Move up"
                               className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                             >
-                              <ArrowUp className="h-3.5 w-3.5" />
+                              <ArrowUpIcon className="h-3.5 w-3.5" />
                             </button>
                             <button
+                              tabIndex={0}
                               type="button"
                               onClick={() => onReorder(s.id, 'down')}
                               aria-label="Move story down"
                               title="Move down"
                               className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                             >
-                              <ArrowDown className="h-3.5 w-3.5" />
+                              <ArrowDownIcon className="h-3.5 w-3.5" />
                             </button>
                           </>
                         ) : null}
                         {onDuplicate ? (
                           <button
+                            tabIndex={0}
                             type="button"
                             onClick={() => onDuplicate(s.id)}
                             aria-label="Duplicate story"
                             title="Duplicate"
                             className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                           >
-                            <Copy className="h-3.5 w-3.5" />
+                            <CopyIcon className="h-3.5 w-3.5" />
                           </button>
                         ) : null}
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => {
                             onDraftStateChange({ editingId: s.id, editText: s.title });
@@ -509,15 +523,16 @@ export function StoryPanel({
                           aria-label={t.poker.editStory}
                           className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <PencilIcon className="h-3.5 w-3.5" />
                         </button>
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => onRemove(s.id)}
                           aria-label={t.poker.removeStory}
                           className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-300"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2Icon className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : null}
@@ -547,6 +562,7 @@ function ExportRow({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"

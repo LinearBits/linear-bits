@@ -276,7 +276,11 @@ function mergeEdges(base: Edge[], add: Edge[]): Edge[] {
  * (a) preserving each node's local interior state and (b) never yanking a node
  * the local user is actively dragging.
  */
-export function mergeRemoteNodes(local: PanelFlowNode[], remote: PanelFlowNode[]): PanelFlowNode[] {
+export function mergeRemoteNodes(
+  local: PanelFlowNode[],
+  remote: PanelFlowNode[],
+  mergedCache?: WeakMap<PanelFlowNode, PanelFlowNode>,
+): PanelFlowNode[] {
   const localById = new Map(local.map((n) => [n.id, n]));
   return remote.map((r) => {
     const l = localById.get(r.id);
@@ -286,19 +290,16 @@ export function mergeRemoteNodes(local: PanelFlowNode[], remote: PanelFlowNode[]
     // Y.Map hands back the same object for an untouched entry. If the local node
     // is still exactly what we built from it last time, re-merging would give an
     // equal node under a new identity — and re-render that panel's whole body.
-    if (mergedByRemote.get(r) === l) return l;
+    if (mergedCache?.get(r) === l) return l;
     const merged = {
       ...sharedNode(r),
       ...viewerFlags(l),
       data: { ...r.data, ...preserveLocalData(l.data) },
     } as PanelFlowNode;
-    mergedByRemote.set(r, merged);
+    mergedCache?.set(r, merged);
     return merged;
   });
 }
-
-/** Remote node object → the merged node built from it (keyed by object, never id). */
-const mergedByRemote = new WeakMap<PanelFlowNode, PanelFlowNode>();
 
 const COLLAB_DATA_FIELD_SET: ReadonlySet<string> = new Set(COLLAB_DATA_FIELDS);
 

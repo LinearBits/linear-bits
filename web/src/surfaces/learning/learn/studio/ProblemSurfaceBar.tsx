@@ -1,5 +1,11 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, MoreHorizontal, Smartphone, X } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  MoreHorizontalIcon,
+  SmartphoneIcon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { browseBreadcrumbForItem, getSiblingItems } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -157,12 +163,13 @@ export function ProblemSurfaceBar({
       {onBack ? (
         <Tooltip label={backTitle} side="right" className="shrink-0">
           <button
+            tabIndex={0}
             type="button"
             aria-label={backTitle}
             onClick={onBack}
             className="studio-top-bar__icon-btn"
           >
-            <ChevronLeft aria-hidden />
+            <ChevronLeftIcon aria-hidden />
           </button>
         </Tooltip>
       ) : null}
@@ -180,6 +187,7 @@ export function ProblemSurfaceBar({
           {!isMobile && browseCrumb.track && browseCrumb.category && (
             <Tooltip label="Back to browse" side="bottom" className="max-w-full">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Back to browse: ${browseCrumb.track.title} › ${browseCrumb.category.title}`}
                 onClick={backToBrowse}
@@ -213,12 +221,13 @@ export function ProblemSurfaceBar({
           >
             <button
               type="button"
+              tabIndex={0}
               {...keepFocusWhenDisabled(navIdx <= 0, () => goNav(-1))}
               aria-label={isRunning ? 'Previous in plan (p)' : 'Previous problem (←)'}
               aria-keyshortcuts={isRunning ? 'p' : 'ArrowLeft'}
               className={PAGER_CONTROL}
             >
-              <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
+              <ChevronLeftIcon className="size-4 rtl:-scale-x-100" aria-hidden />
             </button>
           </Tooltip>
           <span
@@ -230,12 +239,13 @@ export function ProblemSurfaceBar({
           <Tooltip label={isRunning ? 'Next in plan (n)' : 'Next problem (→)'} side="bottom">
             <button
               type="button"
+              tabIndex={0}
               {...keepFocusWhenDisabled(navIdx >= navList.length - 1, () => goNav(1))}
               aria-label={isRunning ? 'Next in plan (n)' : 'Next problem (→)'}
               aria-keyshortcuts={isRunning ? 'n' : 'ArrowRight'}
               className={PAGER_CONTROL}
             >
-              <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
+              <ChevronRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
             </button>
           </Tooltip>
           <svg
@@ -266,6 +276,7 @@ export function ProblemSurfaceBar({
       {isMobile ? (
         <div className="relative shrink-0" ref={menuRef}>
           <button
+            tabIndex={0}
             ref={overflowTriggerRef}
             type="button"
             onClick={() => setOverflowOpen((prev) => !prev)}
@@ -275,9 +286,9 @@ export function ProblemSurfaceBar({
             className="grid size-11 place-items-center rounded-lg border border-edge bg-panel2/80 text-ink3 transition-colors hover:bg-panel hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
             {overflowOpen ? (
-              <X className="size-5" aria-hidden />
+              <XIcon className="size-5" aria-hidden />
             ) : (
-              <MoreHorizontal className="size-5" aria-hidden />
+              <MoreHorizontalIcon className="size-5" aria-hidden />
             )}
           </button>
 
@@ -301,6 +312,7 @@ export function ProblemSurfaceBar({
 
               {typeof enterMobile === 'function' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     setOverflowOpen(false);
@@ -308,7 +320,7 @@ export function ProblemSurfaceBar({
                   }}
                   className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-panel2 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                  <Smartphone className="size-4 shrink-0 text-accent" aria-hidden />
+                  <SmartphoneIcon className="size-4 shrink-0 text-accent" aria-hidden />
                   <span>Practice in Swipe Deck</span>
                 </button>
               ) : null}

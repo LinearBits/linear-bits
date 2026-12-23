@@ -16,7 +16,7 @@ import (
 // created. Used when that payment is refunded or disputed — otherwise the buyer
 // keeps the entitlement and the money.
 func (e *Engine) RevokeGrantsByStripeRef(ctx context.Context, profileID, stripeRef string) (int64, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, fmt.Errorf("engine unavailable")
 	}
 	stripeRef = strings.TrimSpace(stripeRef)
@@ -44,7 +44,7 @@ where profile_id = $1 and stripe_ref = $2 and revoked_at is null`, pid, stripeRe
 // reversal is keyed by (reason, refID) like every other ledger write, so a
 // re-delivered refund event is a no-op.
 func (e *Engine) ReverseMeterGrant(ctx context.Context, profileID, meterKey, refID, reason string) error {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	refID = strings.TrimSpace(refID)
@@ -102,7 +102,7 @@ where profile_id = $1 and meter_key = $2 and ref_id = $3`, pid, meterKey, refID)
 // ledger — not a fixed meter key — is the record of what the money bought.
 // Each meter keeps ReverseMeterGrant's clamp and idempotency.
 func (e *Engine) ReverseMeterGrantsByRef(ctx context.Context, profileID, refID, reason string) error {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	refID = strings.TrimSpace(refID)
@@ -145,7 +145,7 @@ order by meter_key`, pid, refID)
 // recorded once its payment is refunded or disputed. HasOfferAccess reads these
 // rows directly, so revoking the grants alone left the offer open forever.
 func (e *Engine) MarkPurchasesRefunded(ctx context.Context, profileID, stripeSessionID string) (int64, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, fmt.Errorf("engine unavailable")
 	}
 	stripeSessionID = strings.TrimSpace(stripeSessionID)
@@ -173,7 +173,7 @@ where profile_id = $1 and stripe_session_id = $2 and status <> $3`,
 // refunded: a replayed or resynced checkout must not reopen an offer whose
 // money has gone back.
 func (e *Engine) RecordPurchase(ctx context.Context, p Purchase) (string, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return "", fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(p.ProfileID)
@@ -193,7 +193,7 @@ returning id::text`,
 }
 
 func (e *Engine) ListPurchases(ctx context.Context, profileID string, limit int) ([]Purchase, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	if limit <= 0 {
@@ -222,7 +222,7 @@ from billing.purchases where profile_id = $1 order by created_at desc limit $2`,
 }
 
 func (e *Engine) UpsertSubscriptionItem(ctx context.Context, item SubscriptionItem) error {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(item.ProfileID)
@@ -248,7 +248,7 @@ on conflict (profile_id, offer_id) do update set
 }
 
 func (e *Engine) CancelSubscriptionItem(ctx context.Context, profileID, offerID string) error {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -269,7 +269,7 @@ where profile_id = $1 and offer_id = $2`, pid, offerID)
 // empty cancels every open item scoped to that Stripe subscription. Items from
 // other subscriptions are left alone.
 func (e *Engine) CancelSubscriptionItemsForStripeSubExcept(ctx context.Context, profileID, stripeSubID string, keep []string) error {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -308,7 +308,7 @@ where profile_id = $1 and status <> 'canceled'
 }
 
 func (e *Engine) GetSubscriptionItem(ctx context.Context, profileID, offerID string) (*SubscriptionItem, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -338,7 +338,7 @@ from billing.subscription_items where profile_id = $1 and offer_id = $2`, pid, o
 var ErrOfferGrantsNothing = errors.New("offer grants nothing")
 
 func (e *Engine) FulfillOffer(ctx context.Context, profileID, offerID, stripeRef string, quantity int) error {
-	if e == nil || e.Registry == nil || e.db == nil {
+	if e == nil || e.Registry == nil || !e.hasLedger {
 		return fmt.Errorf("engine unavailable")
 	}
 	if _, err := e.Registry.Load(ctx); err != nil {

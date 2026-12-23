@@ -13,6 +13,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
@@ -28,7 +30,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // jobsBridge adapts an embedded jobcontract.Runtime (from
@@ -41,8 +42,38 @@ type jobsBridge struct {
 	flags featureflags.Gate
 }
 
-func newJobsBridge(rt jobcontract.Runtime) *jobsBridge {
-	return &jobsBridge{rt: rt}
+type jobsBridgeOption func(*jobsBridge)
+
+func withJobsFileStore(store storage.Storage) jobsBridgeOption {
+	return func(b *jobsBridge) {
+		if b.rt != nil && store != nil {
+			b.rt.SetFileStore(jobsFileStoreAdapter{store: store})
+		}
+	}
+}
+
+func withJobsERPHiring(port jobcontract.ERPHiring) jobsBridgeOption {
+	return func(b *jobsBridge) {
+		if b.rt != nil && port != nil {
+			b.rt.SetERPHiring(port)
+		}
+	}
+}
+
+func newJobsBridge(rt jobcontract.Runtime, flags featureflags.Gate, opts ...jobsBridgeOption) *jobsBridge {
+	b := &jobsBridge{rt: rt}
+	if flags != nil {
+		b.flags = flags
+		if b.rt != nil {
+			b.rt.SetFeatureGate(jobsFeatureGateAdapter{gate: flags})
+		}
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(b)
+		}
+	}
+	return b
 }
 
 func newInventoryJobsBridge() *jobsBridge {
@@ -64,16 +95,6 @@ func (b *jobsBridge) Register(mux httproute.Router) {
 	b.rt.Register(wrapJobsAdminRouter(mux))
 }
 
-func (b *jobsBridge) SetFeatureGate(gate featureflags.Gate) {
-	if b == nil {
-		return
-	}
-	b.flags = gate
-	if b.rt != nil {
-		b.rt.SetFeatureGate(jobsFeatureGateAdapter{gate: gate})
-	}
-}
-
 func (b *jobsBridge) StartWorkers(ctx context.Context, run func(name string, fn func(context.Context))) {
 	if b == nil || b.rt == nil {
 		return
@@ -81,20 +102,6 @@ func (b *jobsBridge) StartWorkers(ctx context.Context, run func(name string, fn 
 	for _, w := range b.rt.Workers() {
 		run(w.Name, w.Run)
 	}
-}
-
-func (b *jobsBridge) SetFileStore(store storage.Storage) {
-	if b == nil || b.rt == nil || store == nil {
-		return
-	}
-	b.rt.SetFileStore(jobsFileStoreAdapter{store: store})
-}
-
-func (b *jobsBridge) SetERPHiring(port jobcontract.ERPHiring) {
-	if b == nil || b.rt == nil {
-		return
-	}
-	b.rt.SetERPHiring(port)
 }
 
 func (b *jobsBridge) HandleERPEvent(ctx context.Context, eventType, tenantID, entityID string) {
@@ -189,11 +196,15 @@ func openJobsSubsystem(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
+	learningRepo *learning.Repository,
+	credentialRepo *credential.Repository,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiClient *llm.Client,
 	hostedDraftSpendGuard *aispend.AccountGuard,
 	techskillsHandler *techskills.Handler,
+	flags featureflags.Gate,
+	opts ...jobsBridgeOption,
 ) (*jobsBridge, error) {
 	mode := strings.ToLower(strings.TrimSpace(cfg.JobsEnabledMode))
 	if mode == "false" {
@@ -209,9 +220,10 @@ func openJobsSubsystem(
 		return &jobsBridge{}, nil
 	}
 
-	var pool *pgxpool.Pool
-	if db != nil {
-		pool = db.Pool()
+	pool := db.Pool()
+	var studyEvents studyEventCounter
+	if pool != nil && learningRepo != nil {
+		studyEvents = learningRepo
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
 	deps := jobcontract.Deps{
@@ -219,6 +231,9 @@ func openJobsSubsystem(
 		Pool:                  pool,
 		Auth:                  newJobsAuthAdapter(authSvc),
 		Profiles:              newJobsProfileStoreAdapter(profileRepo),
+		ProfileLookup:         newJobsProfileLookupAdapter(profileRepo),
+		UserFiles:             newJobsUserFileStoreAdapter(profileRepo),
+		LearningEvidence:      newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
 		Entitlements:          newJobsEntitlementAdapter(entEngine),
 		Mail:                  mailSvc,
 		AI:                    aiClient,
@@ -245,7 +260,7 @@ func openJobsSubsystem(
 		return &jobsBridge{}, nil
 	}
 	slog.Info("jobs subsystem mounted in-process", "required", requested)
-	return newJobsBridge(rt), nil
+	return newJobsBridge(rt, flags, opts...), nil
 }
 
 // --- Host adapters ---

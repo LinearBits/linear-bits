@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Copy, Gift, Loader2, Mail, UserPlus } from 'lucide-react';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  GiftIcon,
+  Loader2Icon,
+  MailIcon,
+  UserPlusIcon,
+} from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { ErrorDisplay } from '@linearbits/design/ui/StatePanels';
 import { publicAppUrl } from '@linearbits/shared/api/config';
@@ -16,6 +24,7 @@ import { cn } from '@/lib/utils/cn';
 import { plural } from '@/lib/utils/plural';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { useAuth } from '@/platform/session/authContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { claimPendingReferral } from '@/shell/auth/accountEntry';
 import { SharePageButton } from '@/surfaces/learning/learn/share/SharePageButton';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
@@ -98,6 +107,7 @@ function Disclosure({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       className="inline-flex items-center gap-1 rounded-full text-xs font-semibold text-ink2 underline-offset-2 transition-colors hover:text-ink hover:underline touch-manipulation"
       aria-expanded={open}
@@ -106,7 +116,7 @@ function Disclosure({
       data-testid={testId}
     >
       {label}
-      <ChevronDown
+      <ChevronDownIcon
         className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')}
         aria-hidden="true"
       />
@@ -147,6 +157,7 @@ function HistoryRow({ entry }: { entry: ReferralHistoryEntry }) {
  * friend's link it also says when their own reward runs until.
  */
 export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
   const audienceKey = accountId ? JSON.stringify([accountId, identityEpoch]) : null;
@@ -174,7 +185,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
     setError('');
     // A code parked by a share link that sign-up could not redeem (say the
     // address was unverified then) gets one more try whenever the card opens.
-    if (!readOnly && pendingReferralCode()) await claimPendingReferral();
+    if (!readOnly && pendingReferralCode()) await claimPendingReferral(runtime);
     const result = await getReferralStatus();
     if (request !== requestId.current) return;
     setLoading(false);
@@ -190,7 +201,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
     setStatus(result.data);
     // Never while impersonating: the code belongs to the member, not this browser.
     if (!readOnly) rememberOwnReferralCode(result.data.code);
-  }, [audienceKey, readOnly]);
+  }, [audienceKey, readOnly, runtime]);
 
   useEffect(() => {
     void load();
@@ -244,7 +255,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
       data-testid="referral-section"
     >
       <div className="pf-card__head">
-        <IconChip icon={Gift} solid />
+        <IconChip icon={GiftIcon} solid />
         <div className="min-w-0 flex-1">
           <h3
             id="referral-title"
@@ -286,7 +297,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
           {loading ? (
             <div className="mt-3 space-y-2" role="status" aria-live="polite">
               <p className="flex items-center gap-2 text-xs text-ink3">
-                <Loader2
+                <Loader2Icon
                   className="h-3.5 w-3.5 animate-spin text-[var(--ph,var(--accent))]"
                   aria-hidden="true"
                 />{' '}
@@ -304,6 +315,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
               className="mt-3"
               actions={
                 <button
+                  tabIndex={0}
                   type="button"
                   className="rounded border border-edge bg-panel px-2 py-1 text-xs font-medium text-ink transition-colors hover:bg-panel2"
                   onClick={() => void load()}
@@ -347,6 +359,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
                     </code>
                     {!readOnly ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         className={cn(
                           'inline-flex min-h-9 items-center gap-1.5 rounded-md pointer-coarse:min-h-11 border px-3 text-xs font-semibold transition-all duration-150 active:scale-95 touch-manipulation',
@@ -361,9 +374,9 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
                         }}
                       >
                         {copied ? (
-                          <Check className="h-3 w-3" aria-hidden="true" />
+                          <CheckIcon className="h-3 w-3" aria-hidden="true" />
                         ) : (
-                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          <CopyIcon className="h-3 w-3" aria-hidden="true" />
                         )}
                         {copied ? 'Copied' : 'Copy link'}
                       </button>
@@ -395,7 +408,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
                           onClick={() => track('share_click', { surface: 'profile', channel })}
                         >
                           {channel === 'email' ? (
-                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <MailIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           ) : (
                             <BrandGlyph channel={channel} />
                           )}
@@ -472,7 +485,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
                 </>
               ) : (
                 <p className="mt-1.5 flex items-center gap-2 text-xs text-ink3">
-                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <UserPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   No one has joined through your link yet — friends show up here as they sign up.
                 </p>
               )}

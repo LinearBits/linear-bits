@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Brain, Check, ChevronLeft, ChevronRight, Lightbulb, X } from 'lucide-react';
+import {
+  BrainIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LightbulbIcon,
+  XIcon,
+} from 'lucide-react';
 import { QuizChoiceLabel } from '@/components/shared/QuizChoiceLabel';
 import type { Item } from '@/content/types';
 import { QUIZ_CORRECT_MS, QUIZ_WRONG_MS } from '@/lib/quiz';
@@ -175,6 +182,7 @@ export function MobileQuizFrame({
             const reachable = i + 1 <= maxReached;
             return (
               <button
+                tabIndex={!reachable ? -1 : 0}
                 key={i}
                 type="button"
                 data-noswipe
@@ -208,7 +216,7 @@ export function MobileQuizFrame({
       {/* Coaching nudge on retry */}
       {quizAttempt > 0 && !answered && (
         <div className="mt-3 flex items-start gap-2 rounded-xl border border-accentbg bg-accentbg/60 px-3 py-2">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <LightbulbIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <p className="text-[length:var(--fs-xs)] leading-snug text-accent">
             {retryNudge(quizAttempt)}
           </p>
@@ -219,7 +227,7 @@ export function MobileQuizFrame({
 
       <div className="mt-4 flex items-start gap-2.5">
         <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-2xl bg-accent text-[var(--accent-contrast)] shadow-theme-sm">
-          <Brain className="h-4 w-4" />
+          <BrainIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[length:var(--fs-xl)] font-semibold leading-snug tracking-tight text-ink">
@@ -245,6 +253,7 @@ export function MobileQuizFrame({
                 : 'idle';
           return (
             <button
+              tabIndex={answered ? -1 : 0}
               key={`${c.label}-${i}`}
               type="button"
               role="radio"
@@ -271,9 +280,9 @@ export function MobileQuizFrame({
                 )}
               >
                 {showCorrect ? (
-                  <Check className="h-4 w-4" />
+                  <CheckIcon className="h-4 w-4" />
                 ) : showWrong ? (
-                  <X className="h-4 w-4" />
+                  <XIcon className="h-4 w-4" />
                 ) : (
                   LETTERS[i]
                 )}
@@ -309,7 +318,11 @@ export function MobileQuizFrame({
               isCorrect ? 'text-good' : 'text-bad',
             )}
           >
-            {isCorrect ? <Check className="h-3.5 w-3.5" /> : <Lightbulb className="h-3.5 w-3.5" />}
+            {isCorrect ? (
+              <CheckIcon className="h-3.5 w-3.5" />
+            ) : (
+              <LightbulbIcon className="h-3.5 w-3.5" />
+            )}
             {/* Don't promise a reason the content doesn't ship. */}
             {isCorrect
               ? 'Correct'
@@ -334,22 +347,24 @@ export function MobileQuizFrame({
         data-noswipe
       >
         <button
+          tabIndex={!canPrev ? -1 : 0}
           type="button"
           onClick={goBack}
           disabled={!canPrev}
           className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-edge bg-panel/80 px-4 py-2.5 text-[length:var(--fs-sm)] font-medium text-ink2 shadow-theme-sm transition hover:-translate-y-0.5 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-35"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeftIcon className="h-4 w-4" />
           Back
         </button>
         <button
+          tabIndex={!answered || (!canNext && !isCorrect) ? -1 : 0}
           type="button"
           onClick={answered && !isCorrect ? skipWait : leaveQuestion}
           disabled={!answered || (!canNext && !isCorrect)}
           className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-accent px-4 py-2.5 text-[length:var(--fs-sm)] font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:-translate-y-0.5 hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-35"
         >
           {answered && !isCorrect ? 'Retry' : 'Next'}
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRightIcon className="h-4 w-4" />
         </button>
       </div>
     </div>

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from '@/content/catalog';
 import type { Item } from '@/content/types';
 import { useCatalog } from '@/content/catalogLive';
@@ -80,13 +83,14 @@ export function openAdjacent(
   item: { id: string } | undefined,
   openProblem: (id: string, options?: { stage?: string; returnToLibrary?: boolean }) => void,
   direction?: 'prev' | 'next',
+  runtime: AppRuntime = currentAppRuntime(),
 ) {
   if (!item) return;
   if (direction) recordBookTurn(direction, item.id);
-  carryCurrentStage();
+  carryCurrentStage(runtime);
   // A running plan moves its own step; its runner opens the problem (or the
   // lock wall), so the runner bar never drifts from what is on screen.
-  if (stepPlanRunTo(item.id)) return;
+  if (stepPlanRunTo(item.id, runtime)) return;
   // Studio surfaces remount hard on item id. Navigation used to sit in
   // `startTransition`, but after sign-in the learning hydrate floods urgent
   // store updates and those transitions never commit — the click appears dead.
@@ -130,6 +134,7 @@ export function unitLabel(kind: PagerNeighbors['kind']): string {
 export function useProblemPagerNavigation(): {
   navigate: (direction: StudioPagerDirection) => boolean;
 } {
+  const runtime = useAppRuntime();
   const { activeItemId, activeTrackId, activeCategoryId, openProblem } = useWorkspaceNavigation();
   const { catalog } = useCatalog();
   const scopeDeps = usePagerScopeDeps();
@@ -138,10 +143,10 @@ export function useProblemPagerNavigation(): {
       resolveStudioPagerNeighbors(
         catalog,
         activeItemId,
-        pagerItemsForItem(catalog, activeItemId, activeTrackId, activeCategoryId),
+        pagerItemsForItem(catalog, activeItemId, activeTrackId, activeCategoryId, runtime),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalog, activeItemId, activeTrackId, activeCategoryId, ...scopeDeps],
+    [catalog, activeItemId, activeTrackId, activeCategoryId, runtime, ...scopeDeps],
   );
   const prev = pager?.prev;
   const next = pager?.next;
@@ -152,10 +157,10 @@ export function useProblemPagerNavigation(): {
     (direction: StudioPagerDirection) => {
       const target = direction === 'prev' ? prev : next;
       if (!target) return false;
-      openAdjacent(target, openProblem, direction);
+      openAdjacent(target, openProblem, direction, runtime);
       return true;
     },
-    [prev, next, openProblem],
+    [prev, next, openProblem, runtime],
   );
 
   return { navigate };
@@ -163,6 +168,7 @@ export function useProblemPagerNavigation(): {
 
 /** ←/→ (and [ / ]) catalog navigation — mount from shell chrome so it survives panel hide. */
 export function useProblemPagerKeys(): void {
+  const runtime = useAppRuntime();
   const { navigate } = useProblemPagerNavigation();
 
   useEffect(() => {
@@ -176,12 +182,12 @@ export function useProblemPagerKeys(): void {
       if (e.repeat) return;
       if (e.target instanceof Element && e.target.closest(PAGER_COMPOSITE_SELECTOR)) return;
       if (e.key.startsWith('Arrow') && inHorizontalScroller(e.target)) return;
-      if (isDojoDialogOpen() || document.querySelector(PAGER_MODAL_SELECTOR)) return;
+      if (isDojoDialogOpen(runtime) || document.querySelector(PAGER_MODAL_SELECTOR)) return;
       if (navigate(direction)) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, runtime]);
 }
 
 /** How far through the catalog this folio sits — used by the hairline ribbon. */

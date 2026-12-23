@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
@@ -40,6 +41,7 @@ func openERPSubsystem(
 	billingRepo *billing.Repository,
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
+	flags featureflags.Gate,
 ) (*erpbridge.Handler, bool, error) {
 	for _, name := range cfg.ERPRetiredSettings {
 		slog.Warn("erp: retired setting ignored; the ERP schema is part of the migrations RUN_MIGRATIONS applies", "setting", name)
@@ -61,7 +63,7 @@ func openERPSubsystem(
 		return nil, false, nil
 	}
 	dsn := strings.TrimSpace(cfg.DatabaseURL)
-	if dsn == "" || db == nil || db.Pool() == nil {
+	if dsn == "" {
 		if requested {
 			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL")
 		}
@@ -164,19 +166,22 @@ func openERPSubsystem(
 		"modules", len(rt.Modules()),
 		"required", requested,
 	)
-	handler := erpbridge.NewHandler(rt, db, authSvc)
-	handler.SubscribeLearnProgress(events)
 	var refundFeed erpbridge.RevenueRefundFeed
 	if billingRepo != nil {
 		refundFeed = billingRefundFeedAdapter{repo: billingRepo}
 	}
-	handler.SetRevenuePoster(erpbridge.RevenuePosterConfig{
-		Enabled:     cfg.ERPPlatformRevenueEnabled,
-		TenantCode:  cfg.ERPPlatformRevenueTenantCode,
-		CompanyCode: cfg.ERPPlatformRevenueCompanyCode,
-		Since:       cfg.ERPPlatformRevenueSince,
-		RefundFeed:  refundFeed,
-	})
+	handler := erpbridge.NewHandler(rt, db, authSvc,
+		erpbridge.WithFeatureGate(flags),
+		erpbridge.WithOwnershipPorts(newERPBridgeOwnershipPorts(db)),
+		erpbridge.WithRevenuePoster(erpbridge.RevenuePosterConfig{
+			Enabled:     cfg.ERPPlatformRevenueEnabled,
+			TenantCode:  cfg.ERPPlatformRevenueTenantCode,
+			CompanyCode: cfg.ERPPlatformRevenueCompanyCode,
+			Since:       cfg.ERPPlatformRevenueSince,
+			RefundFeed:  refundFeed,
+		}),
+	)
+	handler.SubscribeLearnProgress(events)
 	return handler, requested, nil
 }
 

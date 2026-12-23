@@ -215,7 +215,7 @@ func TestHardDeleteRefusesItemsWithLearnerProgress(t *testing.T) {
 }
 
 func TestRefuseLiveChildrenGuardsItems(t *testing.T) {
-	if !strings.Contains(funcBodiesFromFile(t, "write_guards.go")["refuseLiveChildren"], "refuseItemWithLearnerRows(ctx, tx, id)") {
+	if !strings.Contains(funcBodiesFromFile(t, "write_guards_repository.go")["refuseLiveChildren"], "refuseItemWithLearnerRows(ctx, tx, checker, id)") {
 		t.Error("refuseLiveChildren must refuse an item that still has learner rows")
 	}
 }

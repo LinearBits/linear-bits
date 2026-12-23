@@ -23,7 +23,7 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 	if _, err := pool.Exec(ctx, `insert into public.learning_mistake_journal(id,profile_id,title,source_kind,root_cause,confidence,next_review_at) values ($1,$2,'Review test','problem','other',3,now())`, id, owner); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	lock, err := pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)

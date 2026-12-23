@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRoundIcon } from 'lucide-react';
 import { IconChip } from '@/components/shared/profileUi';
 import { Button } from '@/components/shared/formControls';
 import { Notice, Skeleton } from '@linearbits/design/components';
@@ -72,7 +72,7 @@ function SignedOutIntegrations() {
     <div className="profile-app" data-hue="emerald">
       <div className="pf-card">
         <div className="flex items-start gap-3">
-          <IconChip icon={KeyRound} />
+          <IconChip icon={KeyRoundIcon} />
           <div className="min-w-0 flex-1">
             <p className={cn('text-ink2', chromeText.sm)}>
               Sign in to connect your own AI provider keys and an export destination.

@@ -6,18 +6,16 @@
  * (sound, shake, completion). A standalone canvas node keyed by session id.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Keyboard, Radar, StepForward, TextCursorInput } from 'lucide-react';
+import { RadarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { selectEchoSection, useEchoSelection } from '@/store/patterns/echoSession';
 import { echoReachForText } from '@/content/echoes';
 import { progress as progressOf, skipSkippable } from '@linearbits/typealong/typeAlongEngine';
 import { useTypeAlongSound } from '@/lib/typealong/useTypeAlongSound';
 import {
-  beginPick,
   getSession,
   linesTracked,
   patchPrefs,
-  startSessionAtLine,
   useTypeAlongPrefs,
   useTypeAlongSession,
   type KeyOutcome,
@@ -35,6 +33,7 @@ import { useTypeAlongKeyDispatch, useTypeAlongTextDispatch } from './useTypeAlon
 import { TypeAlongInputSink } from './TypeAlongInputSink';
 import { useTypeAlongLinePicker } from './useTypeAlongLinePicker';
 import { TypeAlongPracticePanel, TypeAlongRunScope } from './TypeAlongPractice';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerSurfaceScroll } from './typeAlongScroll';
 import { TypeAlongSummary } from './TypeAlongSummary';
 import { TypeAlongSectionProgress } from './TypeAlongSectionProgress';
@@ -42,7 +41,7 @@ import { TypeAlongMinimap } from './TypeAlongMinimap';
 import { TypeAlongPacer } from './TypeAlongPacer';
 import { motionStill, soundEnabled } from './taFeatures';
 import { typeAlongAutofocusKey, useTypeAlongEditorChrome } from './useTypeAlongEditorChrome';
-import { fingerHintFor, keyLabel, topWeakKeys } from './weakKeys';
+import { topWeakKeys } from './weakKeys';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { countLabel } from '@/lib/utils/plural';
 import { TypeAlongMemoryNote } from './TypeAlongMemoryNote';
@@ -51,6 +50,7 @@ import { TypeAlongCopyButton } from './TypeAlongCopyButton';
 import { useMemoryRoomNotes } from './useMemoryRoomNotes';
 import type { MemoryRoomNote } from './memoryRoomNotes';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
+import { TypeAlongSurfaceOverlays } from './TypeAlongSurfaceOverlays';
 
 export function TypeAlongSurface({
   sessionId,
@@ -128,6 +128,7 @@ function SurfaceInner({
   memoryNotesOverride?: ReadonlyMap<number, MemoryRoomNote> | undefined;
   lineNumbers?: boolean | undefined;
 }) {
+  const runtime = useAppRuntime();
   const sound = useTypeAlongSound(soundEnabled(prefs), prefs.soundPack);
   const derived = useTypeAlongDerived(session, prefs);
   const echoSelection = useEchoSelection(sessionId);
@@ -205,14 +206,14 @@ function SurfaceInner({
   // Let sibling nodes (the section Map) scroll a section into view here.
   useEffect(
     () =>
-      registerSurfaceScroll(sessionId, (si) => {
+      registerSurfaceScroll(runtime, sessionId, (si) => {
         surfaceRef.current?.querySelector(`[data-sec="${si}"]`)?.scrollIntoView({
           block: 'center',
           behavior: still ? 'auto' : 'smooth',
         });
         surfaceRef.current?.focus();
       }),
-    [sessionId, still],
+    [runtime, sessionId, still],
   );
 
   // Next-key whisper: after a short pause with no keystroke, glow the next key.
@@ -346,6 +347,7 @@ function SurfaceInner({
         >
           {codeInsightsAllowed && reach > 1 && (
             <button
+              tabIndex={0}
               type="button"
               className="tal-sec__echo nodrag"
               aria-label={`This block appears in ${reach} problems. Show the echoes.`}
@@ -356,7 +358,7 @@ function SurfaceInner({
                 focus();
               }}
             >
-              <Radar className="h-3 w-3" />
+              <RadarIcon className="h-3 w-3" />
               <span className="tal-sec__echo-n">{reach}</span>
             </button>
           )}
@@ -373,6 +375,7 @@ function SurfaceInner({
           )}
           {canPick && showSectionNotes && (
             <button
+              tabIndex={0}
               type="button"
               className="tal-sec__note nodrag"
               aria-pressed={secPicked}
@@ -531,99 +534,28 @@ function SurfaceInner({
           {codeBody}
         </div>
 
-        {pulse && (
-          <div
-            key={pulse.id}
-            className={cn('tal-pulse', `tal-pulse--${pulse.kind}`)}
-            onAnimationEnd={() => setPulse(null)}
-            aria-hidden
-          />
-        )}
-
-        {showHintBar && (
-          <div
-            className={cn('tal-hintbar', netReveal && 'tal-hintbar--net')}
-            role="status"
-            aria-live="polite"
-          >
-            <kbd className="tal-hintbar__key">{keyLabel(expectedCh)}</kbd>
-            <span className="tal-hintbar__note">
-              {netReveal ? fingerHintFor(expectedCh) : 'here’s the next key — no rush'}
-            </span>
-          </div>
-        )}
-
-        {sectionFlash > 0 && !state.done && !embed && (
-          <div
-            key={sectionFlash}
-            className="tal-section-pop pointer-events-none absolute inset-x-0 top-6 grid place-items-center"
-            onAnimationEnd={() => setSectionFlash(0)}
-          >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-good/40 bg-good-bg/90 px-3 py-1 text-sm font-semibold text-good shadow-lg">
-              <Check className="h-3.5 w-3.5" /> Section complete
-            </span>
-          </div>
-        )}
-
-        {!embed && !focused && !state.done && !started && !picking && (
-          <div className="tal-scrim absolute inset-0 grid place-items-center bg-panel/50 backdrop-blur-[1.5px]">
-            <div className="tal-start" role="note">
-              <span className="tal-start__key" aria-hidden>
-                <Keyboard className="h-4 w-4" />
-              </span>
-              <span className="tal-start__title">Start typing</span>
-              <span className="tal-start__meta">
-                {lang && <span className="tal-start__lang">{lang}</span>}
-                <span>{lines.length} lines</span>
-                {sections.length > 1 && <span>· {sections.length} sections</span>}
-              </span>
-              <span className="tal-start__hint">
-                whitespace optional · <kbd>(</kbd> jumps a name
-              </span>
-              {tracked && (
-                <span className="tal-start__actions">
-                  {resumeLine != null && resumeLine > 0 && !range && (
-                    <button
-                      type="button"
-                      className="tal-start__btn tal-start__btn--primary"
-                      // Keep focus off the button: focusing the surface's subtree
-                      // drops this card before the click lands.
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startSessionAtLine(sessionId, resumeLine);
-                        focus();
-                      }}
-                    >
-                      <StepForward className="h-3 w-3" aria-hidden /> Resume at line{' '}
-                      {resumeLine + 1}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tal-start__btn"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      beginPick(sessionId);
-                      focus();
-                    }}
-                  >
-                    <TextCursorInput className="h-3 w-3" aria-hidden /> Start at a line…
-                  </button>
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {!embed && !focused && !state.done && started && !picking && (
-          <div className="tal-scrim absolute inset-0 grid place-items-center bg-panel/30 backdrop-blur-[1px]">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-edge/80 bg-panel/95 px-2.5 py-1 text-[length:var(--fs-2xs)] font-semibold text-ink shadow-sm">
-              <Keyboard className="h-3 w-3" /> Click to resume
-            </div>
-          </div>
-        )}
+        <TypeAlongSurfaceOverlays
+          sessionId={sessionId}
+          embed={embed}
+          focused={focused}
+          done={state.done}
+          started={started}
+          picking={picking}
+          pulse={pulse}
+          showHintBar={showHintBar}
+          netReveal={netReveal}
+          expectedCh={expectedCh}
+          sectionFlash={sectionFlash}
+          lang={lang}
+          lineCount={lines.length}
+          sectionCount={sections.length}
+          tracked={tracked}
+          resumeLine={resumeLine}
+          hasRange={range !== null}
+          onClearPulse={() => setPulse(null)}
+          onClearSectionFlash={() => setSectionFlash(0)}
+          onFocus={focus}
+        />
       </div>
 
       {/* Docked below the scroll surface so the card stays visible at the bottom. */}

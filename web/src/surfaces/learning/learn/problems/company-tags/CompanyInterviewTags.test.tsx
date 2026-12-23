@@ -52,7 +52,7 @@ describe('CompanyInterviewTags', () => {
   it('keeps an entire card actionable without nesting interactive controls', () => {
     const onOpen = vi.fn();
     const { container } = render(
-      <button type="button" onClick={onOpen}>
+      <button tabIndex={0} type="button" onClick={onOpen}>
         Two Sum
         <CompanyInterviewTags problem="two-sum" maxVisible={2} compact />
       </button>,
@@ -62,7 +62,7 @@ describe('CompanyInterviewTags', () => {
       name: /Two Sum.*Community-reported at.*Google.*Amazon/,
     });
     expect(container.querySelectorAll('button')).toHaveLength(1);
-    expect(container.querySelector('a, details, [tabindex]')).toBeNull();
+    expect(card.querySelector('a, details, [tabindex]')).toBeNull();
     expect(screen.getByLabelText('2 more companies: Meta, Microsoft')).toBeTruthy();
     expect(screen.queryByText('Meta')).toBeNull();
     fireEvent.click(screen.getByText('Google'));

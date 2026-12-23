@@ -148,7 +148,11 @@ func (h *Handler) handleListPlanTemplates(w http.ResponseWriter, r *http.Request
 		}
 		return templates[i].ID < templates[j].ID
 	})
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"templates": templates})
+	httputil.WriteJSON(w, http.StatusOK, planTemplatesResponse{Templates: templates})
+}
+
+type planTemplatesResponse struct {
+	Templates []PlanTemplate `json:"templates"`
 }
 
 // publishedTemplate returns a published catalog template by id, or nil when

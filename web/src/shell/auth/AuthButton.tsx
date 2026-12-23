@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { CircleUserRound, Loader2, LogIn, Trophy } from 'lucide-react';
+import { CircleUserRoundIcon, Loader2Icon, LogInIcon, TrophyIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useHeaderSmallScreen } from '@/shell/AppHeaderContext';
 import { useAuth } from '@/platform/session/authContext';
@@ -15,7 +15,7 @@ import { loadProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatarLoader
 const AuthUserMenu = lazyOf(loadAuthPopover, (module) => module.AuthUserMenu);
 
 function AccountAvatarIcon({ size = 24 }: { size?: number }) {
-  return <CircleUserRound size={size} aria-hidden />;
+  return <CircleUserRoundIcon size={size} aria-hidden />;
 }
 
 const ProfileCharacterAvatar = lazy(() => loadProfileCharacterAvatar(AccountAvatarIcon));
@@ -127,7 +127,7 @@ export function AuthButton({
         <span className={cn('relative inline-flex text-ink3', className)} aria-hidden>
           <span className="auth-button-combo auth-button-combo--header invisible inline-flex h-8 items-stretch overflow-hidden rounded-full bg-accent text-[var(--accent-contrast)]">
             <span className="auth-button-combo__menu grid w-9 shrink-0 place-items-center">
-              <CircleUserRound className="h-4 w-4" />
+              <CircleUserRoundIcon className="h-4 w-4" />
             </span>
             <span className="auth-button-combo__divider" />
             <span
@@ -139,14 +139,14 @@ export function AuthButton({
               )}
             >
               {guestSignInIconOnly ? (
-                <LogIn className="h-4 w-4" aria-hidden />
+                <LogInIcon className="h-4 w-4" aria-hidden />
               ) : (
                 (signInLabel ?? s.signIn)
               )}
             </span>
           </span>
           <span className="auth-button-loading absolute inset-0 grid place-items-center">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2Icon className="h-4 w-4 animate-spin" />
           </span>
         </span>
       );
@@ -160,7 +160,7 @@ export function AuthButton({
         )}
         aria-hidden
       >
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loader2Icon className="h-4 w-4 animate-spin" />
       </span>
     );
   }
@@ -173,6 +173,7 @@ export function AuthButton({
         onFocus={warmAuthPopover}
       >
         <button
+          tabIndex={0}
           ref={anchorRef}
           type="button"
           aria-expanded={menuOpen}
@@ -237,6 +238,7 @@ export function AuthButton({
       ) : null}
       {onOpenProfile ? (
         <button
+          tabIndex={0}
           type="button"
           title={s.stats}
           aria-label={s.stats}
@@ -246,7 +248,7 @@ export function AuthButton({
           {profile ? (
             <AccountAvatar seed={profile.avatar_seed} name={profile.display_name} size={24} />
           ) : (
-            <Trophy className="h-4 w-4" />
+            <TrophyIcon className="h-4 w-4" />
           )}
         </button>
       ) : null}
@@ -261,6 +263,7 @@ export function AuthButton({
           aria-label="Account"
         >
           <button
+            tabIndex={0}
             type="button"
             aria-label="Account menu"
             title="Account menu"
@@ -275,10 +278,11 @@ export function AuthButton({
               menuOpen && 'auth-button-combo__menu--open',
             )}
           >
-            <CircleUserRound className="h-4 w-4" />
+            <CircleUserRoundIcon className="h-4 w-4" />
           </button>
           <span className="auth-button-combo__divider" aria-hidden />
           <button
+            tabIndex={0}
             ref={signInRef}
             type="button"
             aria-label={signInLabel ?? s.signIn}
@@ -297,7 +301,7 @@ export function AuthButton({
             )}
           >
             {guestSignInIconOnly ? (
-              <LogIn className="h-4 w-4" aria-hidden />
+              <LogInIcon className="h-4 w-4" aria-hidden />
             ) : (
               (signInLabel ?? s.signIn)
             )}
@@ -305,6 +309,7 @@ export function AuthButton({
         </div>
       ) : (
         <button
+          tabIndex={0}
           ref={signInRef}
           type="button"
           aria-label={signInLabel ?? s.signIn}
@@ -330,7 +335,7 @@ export function AuthButton({
             authOpen && isHeader && 'auth-button--open opacity-90',
           )}
         >
-          <LogIn className="h-3.5 w-3.5 shrink-0 opacity-90" />
+          <LogInIcon className="h-3.5 w-3.5 shrink-0 opacity-90" />
           <span
             className={isHeader ? 'hidden sm:inline' : compact ? 'hidden lg:inline' : undefined}
           >

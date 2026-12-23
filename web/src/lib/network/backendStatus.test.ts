@@ -3,6 +3,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl } from '@linearbits/shared/api';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   backendHealthProbePath,
   getBackendStatus,
@@ -31,13 +34,17 @@ function stubDeadNetwork() {
 }
 
 describe('backendStatus', () => {
+  let runtime: AppRuntime;
+
   beforeEach(() => {
-    resetBackendStatus();
+    runtime = createTestRuntime();
+    installAppRuntime(runtime);
+    resetBackendStatus(runtime);
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
 
   afterEach(() => {
-    resetBackendStatus();
+    resetBackendStatus(runtime, true);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
@@ -51,7 +58,7 @@ describe('backendStatus', () => {
     });
     expect(backendHealthProbePath()).toBe('/api/healthz');
     const fetchMock = stubHealthz(true);
-    await expect(probeBackend()).resolves.toBe(true);
+    await expect(probeBackend(runtime)).resolves.toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/healthz'),
       expect.objectContaining({ method: 'GET' }),
@@ -59,43 +66,46 @@ describe('backendStatus', () => {
   });
 
   it('starts healthy and treats a 4xx as proof the server is up', () => {
-    expect(getBackendStatus().health).toBe('ok');
-    reportBackendFailure('/api/learning/progress', 404);
-    expect(getBackendStatus().health).toBe('ok');
+    expect(getBackendStatus(runtime).health).toBe('ok');
+    reportBackendFailure('/api/learning/progress', 404, runtime);
+    expect(getBackendStatus(runtime).health).toBe('ok');
   });
 
   it('treats a 501 as a feature switched off, not an outage', () => {
     const fetchMock = stubDeadNetwork();
-    reportBackendFailure('/api/employer/messages', 501);
-    expect(getBackendStatus()).toMatchObject({ health: 'ok', checking: false });
+    reportBackendFailure('/api/employer/messages', 501, runtime);
+    expect(getBackendStatus(runtime)).toMatchObject({ health: 'ok', checking: false });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('does not call an outage on one failure the health probe disproves', async () => {
     const fetchMock = stubHealthz(true);
-    reportBackendFailure('/api/learning/progress', 0);
+    reportBackendFailure('/api/learning/progress', 0, runtime);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await vi.waitFor(() => expect(getBackendStatus().health).toBe('ok'));
+    await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('ok'));
   });
 
   it('marks the backend down when the probe fails too', async () => {
     stubDeadNetwork();
-    reportBackendFailure('/api/learning/progress', 0);
-    await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
-    expect(getBackendStatus().failedProbes).toBe(1);
-    expect(getBackendStatus().since).toBeGreaterThan(0);
-    expect(getBackendStatus().lastError).toEqual({ path: '/api/learning/progress', status: 0 });
+    reportBackendFailure('/api/learning/progress', 0, runtime);
+    await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
+    expect(getBackendStatus(runtime).failedProbes).toBe(1);
+    expect(getBackendStatus(runtime).since).toBeGreaterThan(0);
+    expect(getBackendStatus(runtime).lastError).toEqual({
+      path: '/api/learning/progress',
+      status: 0,
+    });
   });
 
   it('treats a 5xx as an outage and a later good response as recovery', async () => {
     stubDeadNetwork();
-    reportBackendFailure('/api/learning/progress', 502);
-    await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
+    reportBackendFailure('/api/learning/progress', 502, runtime);
+    await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
 
-    reportBackendReachable();
-    expect(getBackendStatus().health).toBe('ok');
-    expect(getBackendStatus().failedProbes).toBe(0);
-    expect(getBackendStatus().since).toBe(0);
+    reportBackendReachable(runtime);
+    expect(getBackendStatus(runtime).health).toBe('ok');
+    expect(getBackendStatus(runtime).failedProbes).toBe(0);
+    expect(getBackendStatus(runtime).since).toBe(0);
   });
 
   it('keeps a success that lands while the confirming probe is still failing', async () => {
@@ -109,47 +119,47 @@ describe('backendStatus', () => {
           }),
       ),
     );
-    reportBackendFailure('/api/learning/progress', 0);
-    expect(getBackendStatus().checking).toBe(true);
+    reportBackendFailure('/api/learning/progress', 0, runtime);
+    expect(getBackendStatus(runtime).checking).toBe(true);
 
-    reportBackendReachable();
+    reportBackendReachable(runtime);
     failProbe();
-    await vi.waitFor(() => expect(getBackendStatus().checking).toBe(false));
+    await vi.waitFor(() => expect(getBackendStatus(runtime).checking).toBe(false));
     await Promise.resolve();
-    expect(getBackendStatus().health).toBe('ok');
-    expect(getBackendStatus().failedProbes).toBe(0);
+    expect(getBackendStatus(runtime).health).toBe('ok');
+    expect(getBackendStatus(runtime).failedProbes).toBe(0);
   });
 
   it('clears itself when a retry probe succeeds', async () => {
     stubDeadNetwork();
-    reportBackendFailure('/api/learning/progress', 0);
-    await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
+    reportBackendFailure('/api/learning/progress', 0, runtime);
+    await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
 
     stubHealthz(true);
-    await expect(probeBackend()).resolves.toBe(true);
-    expect(getBackendStatus().health).toBe('ok');
+    await expect(probeBackend(runtime)).resolves.toBe(true);
+    expect(getBackendStatus(runtime).health).toBe('ok');
   });
 
   it('blames the connection, not the server, when the browser is offline', () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     const fetchMock = stubHealthz(true);
-    reportBackendFailure('/api/learning/progress', 0);
-    expect(getBackendStatus().health).toBe('offline');
+    reportBackendFailure('/api/learning/progress', 0, runtime);
+    expect(getBackendStatus(runtime).health).toBe('offline');
     // No point probing a server we cannot reach at all.
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('notifies subscribers on every transition', async () => {
     const listener = vi.fn();
-    const unsubscribe = subscribeBackendStatus(listener);
+    const unsubscribe = subscribeBackendStatus(listener, runtime);
     stubDeadNetwork();
-    reportBackendFailure('/api/learning/progress', 0);
-    await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
+    reportBackendFailure('/api/learning/progress', 0, runtime);
+    await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
     expect(listener).toHaveBeenCalled();
 
     listener.mockClear();
     unsubscribe();
-    reportBackendReachable();
+    reportBackendReachable(runtime);
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -157,14 +167,11 @@ describe('backendStatus', () => {
     vi.useFakeTimers();
     try {
       const fetchMock = stubHealthz(false);
-      reportBackendFailure('/api/learning/progress', 0);
-      // `vi.waitFor` advances fake timers itself, which would skip the very
-      // backoff being measured — drain microtasks instead.
+      reportBackendFailure('/api/learning/progress', 0, runtime);
       await vi.advanceTimersByTimeAsync(0);
-      expect(getBackendStatus().health).toBe('down');
+      expect(getBackendStatus(runtime).health).toBe('down');
       expect(fetchMock).toHaveBeenCalledTimes(1);
 
-      // 3s, 6s, 12s, 24s, then a flat 30s — the ceiling, not the last rung.
       for (const [step, delay] of [3_000, 6_000, 12_000, 24_000, 30_000, 30_000].entries()) {
         await vi.advanceTimersByTimeAsync(delay - 1);
         expect(fetchMock).toHaveBeenCalledTimes(step + 1);
@@ -184,9 +191,9 @@ describe('backendStatus', () => {
         configurable: true,
       });
       const fetchMock = stubHealthz(false);
-      reportBackendFailure('/api/learning/progress', 0);
+      reportBackendFailure('/api/learning/progress', 0, runtime);
       await vi.advanceTimersByTimeAsync(0);
-      expect(getBackendStatus().health).toBe('down');
+      expect(getBackendStatus(runtime).health).toBe('down');
 
       await vi.advanceTimersByTimeAsync(120_000);
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -209,12 +216,13 @@ describe('backendStatus', () => {
 
   it('shares one in-flight probe instead of stampeding a struggling backend', async () => {
     const fetchMock = stubHealthz(false);
-    const first = probeBackend();
-    const second = probeBackend();
+    const first = probeBackend(runtime);
+    const second = probeBackend(runtime);
     expect(first).toBe(second);
     await first;
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
   describe('observing direct API fetches', () => {
     function observe(handler: (url: string) => Promise<Response>) {
       const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
@@ -229,8 +237,8 @@ describe('backendStatus', () => {
       observe(async () => new Response('', { status: 502 }));
       const res = await fetch(apiUrl('/api/jobs/search'));
       expect(res.status).toBe(502);
-      await vi.waitFor(() => expect(getBackendStatus().health).toBe('down'));
-      expect(getBackendStatus().lastError?.path).toBe('/api/jobs/search');
+      await vi.waitFor(() => expect(getBackendStatus(runtime).health).toBe('down'));
+      expect(getBackendStatus(runtime).lastError?.path).toBe('/api/jobs/search');
     });
 
     it('passes rejections through and ignores a caller abort', async () => {
@@ -239,14 +247,14 @@ describe('backendStatus', () => {
       });
       await expect(fetch(apiUrl('/api/resumes'))).rejects.toThrow('aborted');
       await Promise.resolve();
-      expect(getBackendStatus()).toMatchObject({ health: 'ok', checking: false });
+      expect(getBackendStatus(runtime)).toMatchObject({ health: 'ok', checking: false });
     });
 
     it('leaves requests to other hosts alone', async () => {
       const fetchMock = observe(async () => new Response('', { status: 500 }));
       await fetch('https://cdn.example.com/api/thing');
       await Promise.resolve();
-      expect(getBackendStatus()).toMatchObject({ health: 'ok', checking: false });
+      expect(getBackendStatus(runtime)).toMatchObject({ health: 'ok', checking: false });
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 

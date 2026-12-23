@@ -11,8 +11,11 @@
  * viewer who cannot edit may still switch views for themselves (kept in
  * this tab only; the cards keep their size).
  */
-import { useSyncExternalStore } from 'react';
-import { BookOpenText, Code2, DoorOpen, type LucideIcon } from 'lucide-react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { BookOpenTextIcon, Code2Icon, DoorOpenIcon, type LucideIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
 
 export type TreeView = 'room' | 'code' | 'problem';
@@ -25,9 +28,9 @@ export const TREE_VIEW_OPTIONS: readonly {
   noun: string;
   icon: LucideIcon;
 }[] = [
-  { id: 'room', label: 'Room', noun: 'memory room', icon: DoorOpen },
-  { id: 'code', label: 'Code', noun: 'code', icon: Code2 },
-  { id: 'problem', label: 'Problem', noun: 'problem', icon: BookOpenText },
+  { id: 'room', label: 'Room', noun: 'memory room', icon: DoorOpenIcon },
+  { id: 'code', label: 'Code', noun: 'code', icon: Code2Icon },
+  { id: 'problem', label: 'Problem', noun: 'problem', icon: BookOpenTextIcon },
 ];
 
 type TreeCard = Pick<IdeaNote, 'id' | 'kind' | 'meta'>;
@@ -67,41 +70,74 @@ export function cardView(
 
 // ---- a read-only viewer's own choices (this tab only) ----
 
-let localAll: TreeView | null = null;
-const local = new Map<string, TreeView>();
-let version = 0;
-const listeners = new Set<() => void>();
-
-function changed(): void {
-  version += 1;
-  for (const listener of listeners) listener();
+interface LocalTreeViewsStore {
+  localAll: TreeView | null;
+  local: Map<string, TreeView>;
+  version: number;
+  listeners: Set<() => void>;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+const LOCAL_TREE_VIEWS_TOKEN = createRuntimeToken<LocalTreeViewsStore>(
+  'career/similarity-tree-views',
+);
+
+function changed(store: LocalTreeViewsStore): void {
+  store.version += 1;
+  for (const listener of store.listeners) listener();
 }
 
-export function setLocalTreeViewAll(view: TreeView): void {
-  localAll = view;
-  local.clear();
-  changed();
+function storeOf(runtime: AppRuntime): LocalTreeViewsStore {
+  return runtime.get(LOCAL_TREE_VIEWS_TOKEN, (rt) => {
+    const store: LocalTreeViewsStore = {
+      localAll: null,
+      local: new Map(),
+      version: 0,
+      listeners: new Set(),
+    };
+    rt.onAccountReset(() => {
+      store.localAll = null;
+      store.local.clear();
+      changed(store);
+    });
+    return store;
+  });
 }
 
-export function setLocalTreeView(noteId: string, view: TreeView): void {
-  local.set(noteId, view);
-  changed();
+export function setLocalTreeViewAll(
+  view: TreeView,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const store = storeOf(runtime);
+  store.localAll = view;
+  store.local.clear();
+  changed(store);
+}
+
+export function setLocalTreeView(
+  noteId: string,
+  view: TreeView,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const store = storeOf(runtime);
+  store.local.set(noteId, view);
+  changed(store);
 }
 
 /** Re-renders when a read-only viewer switches a view. */
 export function useLocalTreeViews(): number {
-  return useSyncExternalStore(
-    subscribe,
-    () => version,
-    () => version,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const read = useCallback(() => storeOf(runtime).version, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => 0);
 }
 
 /** What this viewer sees on a card. */
@@ -109,18 +145,25 @@ export function shownView(
   note: Pick<IdeaNote, 'id' | 'meta'>,
   root: Pick<IdeaNote, 'meta'> | undefined,
   canEdit: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TreeView {
-  if (canEdit) return cardView(note, root);
-  return local.get(note.id) ?? localAll ?? cardView(note, root);
+  if (canEdit || !runtime) return cardView(note, root);
+  const store = storeOf(runtime);
+  return store.local.get(note.id) ?? store.localAll ?? cardView(note, root);
 }
 
 /** What this viewer's tab switch shows as picked. */
-export function shownViewAll(root: Pick<IdeaNote, 'meta'> | undefined, canEdit: boolean): TreeView {
-  return canEdit ? treeViewAll(root) : (localAll ?? treeViewAll(root));
+export function shownViewAll(
+  root: Pick<IdeaNote, 'meta'> | undefined,
+  canEdit: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): TreeView {
+  return canEdit || !runtime ? treeViewAll(root) : (storeOf(runtime).localAll ?? treeViewAll(root));
 }
 
-export function resetLocalTreeViewsForTests(): void {
-  localAll = null;
-  local.clear();
-  changed();
+export function resetLocalTreeViewsForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const store = storeOf(runtime);
+  store.localAll = null;
+  store.local.clear();
+  changed(store);
 }

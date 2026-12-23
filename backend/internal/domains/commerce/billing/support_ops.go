@@ -2,7 +2,6 @@ package billing
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -36,85 +35,6 @@ import (
 //   - Every action is billing-manager gated, audited, and recorded.
 //   - Nothing here can move money *to* the business. Refunds only go outward,
 //     and there is no "charge this customer" endpoint by design.
-
-// RefundRecord is one row of the refund ledger (migration 158).
-type RefundRecord struct {
-	ID               string    `json:"id"`
-	ProfileID        string    `json:"profile_id"`
-	StripeChargeID   string    `json:"stripe_charge_id"`
-	StripeRefundID   string    `json:"stripe_refund_id"`
-	StripeCustomerID string    `json:"stripe_customer_id"`
-	AmountCents      int64     `json:"amount_cents"`
-	Currency         string    `json:"currency"`
-	Reason           string    `json:"reason"`
-	Note             string    `json:"note"`
-	Status           string    `json:"status"`
-	ActorProfileID   string    `json:"actor_profile_id,omitempty"`
-	ActorEmail       string    `json:"actor_email,omitempty"`
-	CreatedAt        time.Time `json:"created_at"`
-}
-
-// SupportAuditEntry is the audit trail row written for every money-touching
-// support action. Kept structurally identical to admin.auditEntry so both land
-// in public.admin_audit_log; billing cannot import admin without a cycle.
-type SupportAuditEntry struct {
-	ActorProfileID string
-	ActorEmail     string
-	ActorRole      string
-	Action         string
-	Resource       string
-	RecordID       string
-	Summary        string
-	After          json.RawMessage
-	IP             string
-	UserAgent      string
-	RequestID      string
-}
-
-// SupportOpsStore persists the refund ledger and audit trail. Injected rather
-// than folded into Store so the many billing handler tests that fake Store are
-// unaffected; a nil store degrades to "Stripe call still happens, ledger row is
-// skipped and logged" rather than blocking a refund a customer is waiting on.
-type SupportOpsStore interface {
-	RecordRefund(ctx context.Context, rec RefundRecord) error
-	ListRefunds(ctx context.Context, profileID string, limit int) ([]RefundRecord, error)
-	RecordSupportAudit(ctx context.Context, e SupportAuditEntry) error
-	// ProfileEmail resolves the sign-in address for lifecycle mail. The local
-	// address is authoritative over the Stripe customer email, which drifts
-	// whenever anyone edits the customer in the Stripe dashboard.
-	ProfileEmail(ctx context.Context, profileID string) (string, error)
-	// RecordSubscriptionEvent appends one status transition (migration 159).
-	RecordSubscriptionEvent(ctx context.Context, ev SubscriptionEvent) error
-}
-
-// SubscriptionEvent is one observed status transition. Append-only history for
-// the trial funnel and churn; never read for an entitlement decision.
-type SubscriptionEvent struct {
-	ProfileID            string
-	Status               string
-	PreviousStatus       string
-	PlanID               string
-	PreviousPlan         string
-	StripeSubscriptionID string
-}
-
-// SetSupportOpsStore wires the refund ledger. Called once during app wiring.
-func (h *Handler) SetSupportOpsStore(s SupportOpsStore) { h.support = s }
-
-var (
-	// ErrRefundReasonInvalid mirrors Stripe's enumerated refund reasons.
-	ErrRefundReasonInvalid = errors.New("reason must be one of duplicate, fraudulent, requested_by_customer")
-	// ErrNoStripeCustomer is returned when a profile has never checked out.
-	ErrNoStripeCustomer = errors.New("profile has no stripe customer")
-)
-
-// stripeRefundReasons is the closed set Stripe accepts. An empty reason is
-// allowed and sends no reason at all.
-var stripeRefundReasons = map[string]bool{
-	"duplicate":             true,
-	"fraudulent":            true,
-	"requested_by_customer": true,
-}
 
 func (h *Handler) registerSupportOpsRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/admin/payments/{id}", h.handleAdminPayments)
@@ -173,25 +93,6 @@ func (h *Handler) targetBillingState(w http.ResponseWriter, r *http.Request) *Bi
 	return state
 }
 
-// paymentView is one charge as support needs to see it: enough to decide
-// whether to refund, and never any card data beyond the last four Stripe
-// already exposes on the charge.
-type paymentView struct {
-	ChargeID        string    `json:"charge_id"`
-	AmountCents     int64     `json:"amount_cents"`
-	RefundedCents   int64     `json:"refunded_cents"`
-	RefundableCents int64     `json:"refundable_cents"`
-	Currency        string    `json:"currency"`
-	Status          string    `json:"status"`
-	Description     string    `json:"description,omitempty"`
-	ReceiptURL      string    `json:"receipt_url,omitempty"`
-	Disputed        bool      `json:"disputed"`
-	Refunded        bool      `json:"refunded"`
-	Brand           string    `json:"brand,omitempty"`
-	Last4           string    `json:"last4,omitempty"`
-	CreatedAt       time.Time `json:"created_at"`
-}
-
 // handleAdminPayments lists a customer's recent Stripe charges alongside the
 // local refund ledger. This is the "what did this person actually pay" view
 // that has to exist before anyone can responsibly issue a refund.
@@ -210,9 +111,10 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 		// No Stripe (or no customer yet) is a normal state for comped and
 		// free accounts — answer with the empty history rather than an error
 		// so the support panel renders instead of showing a failure.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"payments": []paymentView{}, "refunds": ledger,
-			"stripe_customer_id": state.StripeCustomerID,
+		httputil.WriteJSON(w, http.StatusOK, adminPaymentsResponse{
+			Payments:         []paymentView{},
+			Refunds:          ledger,
+			StripeCustomerID: state.StripeCustomerID,
 		})
 		return
 	}
@@ -234,36 +136,11 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read payment history")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"payments": payments, "refunds": ledger,
-		"stripe_customer_id": state.StripeCustomerID,
+	httputil.WriteJSON(w, http.StatusOK, adminPaymentsResponse{
+		Payments:         payments,
+		Refunds:          ledger,
+		StripeCustomerID: state.StripeCustomerID,
 	})
-}
-
-func chargeToView(ch *stripe.Charge) paymentView {
-	if ch == nil {
-		return paymentView{}
-	}
-	v := paymentView{
-		ChargeID:      ch.ID,
-		AmountCents:   ch.Amount,
-		RefundedCents: ch.AmountRefunded,
-		Currency:      strings.ToLower(string(ch.Currency)),
-		Status:        string(ch.Status),
-		Description:   ch.Description,
-		ReceiptURL:    ch.ReceiptURL,
-		Disputed:      ch.Disputed,
-		Refunded:      ch.Refunded,
-		CreatedAt:     time.Unix(ch.Created, 0).UTC(),
-	}
-	if remaining := ch.Amount - ch.AmountRefunded; remaining > 0 && !ch.Refunded && ch.Status != stripe.ChargeStatusFailed {
-		v.RefundableCents = remaining
-	}
-	if ch.PaymentMethodDetails != nil && ch.PaymentMethodDetails.Card != nil {
-		v.Brand = string(ch.PaymentMethodDetails.Card.Brand)
-		v.Last4 = ch.PaymentMethodDetails.Card.Last4
-	}
-	return v
 }
 
 func (h *Handler) refundLedger(ctx context.Context, profileID string) []RefundRecord {
@@ -279,14 +156,6 @@ func (h *Handler) refundLedger(ctx context.Context, profileID string) []RefundRe
 		return []RefundRecord{}
 	}
 	return rows
-}
-
-type refundRequest struct {
-	ChargeID string `json:"charge_id"`
-	// AmountCents omitted or <= 0 means a full refund of the remaining balance.
-	AmountCents int64  `json:"amount_cents"`
-	Reason      string `json:"reason"`
-	Note        string `json:"note"`
 }
 
 // handleAdminRefund issues a Stripe refund against one charge belonging to the
@@ -415,17 +284,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		After:   mustJSON(rec),
 	})
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"refund": rec})
-}
-
-type cancelRequest struct {
-	// Immediate cancels now (access ends at once); otherwise the subscription
-	// is set to cancel at period end, which is what a normal "please stop
-	// billing me" request should do — the customer keeps what they paid for.
-	Immediate bool   `json:"immediate"`
-	Reason    string `json:"reason"`
-	// Resume clears a pending period-end cancellation ("actually, keep me").
-	Resume bool `json:"resume"`
+	httputil.WriteJSON(w, http.StatusOK, adminRefundResponse{Refund: rec})
 }
 
 // handleAdminCancelSubscription cancels (or un-cancels) a subscription on the
@@ -516,22 +375,12 @@ func (h *Handler) handleAdminCancelSubscription(w http.ResponseWriter, r *http.R
 		Summary: fmt.Sprintf("subscription %s (%s)", action, orDash(body.Reason)),
 		After:   mustJSON(map[string]any{"subscription_id": subID, "action": action, "reason": body.Reason}),
 	})
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"action":               action,
-		"cancel_at_period_end": sub.CancelAtPeriodEnd,
-		"status":               string(sub.Status),
+	httputil.WriteJSON(w, http.StatusOK, adminCancelSubscriptionResponse{
+		Action:            action,
+		CancelAtPeriodEnd: sub.CancelAtPeriodEnd,
+		Status:            string(sub.Status),
 	})
 }
-
-type extendTrialRequest struct {
-	Days   int    `json:"days"`
-	Reason string `json:"reason"`
-}
-
-// maxTrialExtensionDays bounds the goodwill a single support action can hand
-// out. Longer than this is a comp, which has its own audited path
-// (admin.handlePatchUserBilling with status "comp").
-const maxTrialExtensionDays = 30
 
 // handleAdminExtendTrial pushes a trialing subscription's trial end further
 // out: someone is still deciding and the fair answer is more time. It refuses
@@ -580,9 +429,10 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 	if opRef != "" && current.Metadata[trialExtensionRefKey] == opRef {
 		// The first attempt landed and its response was lost. Answer with what
 		// it did; extending again would hand out the days twice.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"trial_end": time.Unix(current.TrialEnd, 0).UTC(), "status": string(current.Status),
-			"replayed": true,
+		httputil.WriteJSON(w, http.StatusOK, adminExtendTrialResponse{
+			TrialEnd: time.Unix(current.TrialEnd, 0).UTC(),
+			Status:   string(current.Status),
+			Replayed: true,
 		})
 		return
 	}
@@ -642,7 +492,8 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 			body.Days, newEnd.Format(time.DateOnly), orDash(strings.TrimSpace(body.Reason))),
 		After: mustJSON(map[string]any{"subscription_id": subID, "days": body.Days, "trial_end": newEnd}),
 	})
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"trial_end": newEnd, "status": string(sub.Status),
+	httputil.WriteJSON(w, http.StatusOK, adminExtendTrialResponse{
+		TrialEnd: newEnd,
+		Status:   string(sub.Status),
 	})
 }

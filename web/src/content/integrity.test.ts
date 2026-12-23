@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildCatalog } from './catalog';
 import type { CourseDef } from './types';
 import {
@@ -74,30 +75,34 @@ describe('checkBindings', () => {
 
 describe('checkCategoriesNonEmpty', () => {
   it('accepts a reading in an explicitly curriculum-mode category', () => {
+    const runtime = createTestRuntime();
     try {
-      setLiveTaxonomy({
-        tracks: [
-          {
-            id: 'golang-tiny',
-            title: 'Micro Coding',
-            summary: 'Go lessons',
-            icon: 'Braces',
-            categoryIds: ['go-values-types'],
-          },
-        ],
-        categories: [
-          {
-            id: 'go-values-types',
-            title: 'Values & Types',
-            itemMode: 'curriculum',
-            sources: [{ courseId: 'c', topicIds: ['t'] }],
-          },
-        ],
-      });
+      setLiveTaxonomy(
+        {
+          tracks: [
+            {
+              id: 'golang-tiny',
+              title: 'Micro Coding',
+              summary: 'Go lessons',
+              icon: 'Braces',
+              categoryIds: ['go-values-types'],
+            },
+          ],
+          categories: [
+            {
+              id: 'go-values-types',
+              title: 'Values & Types',
+              itemMode: 'curriculum',
+              sources: [{ courseId: 'c', topicIds: ['t'] }],
+            },
+          ],
+        },
+        runtime,
+      );
       const catalog = buildCatalog([courseOf([{ id: 'lesson-1', kind: 'reading' }])]);
-      expect(checkCategoriesNonEmpty(catalog)).toEqual([]);
+      expect(checkCategoriesNonEmpty(catalog, runtime)).toEqual([]);
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
@@ -153,6 +153,7 @@ export function PegPickerPopover({
           <div className="peg-picker-popover__actions">
             <span className="peg-picker-popover__steps">
               <button
+                tabIndex={0}
                 type="button"
                 className="peg-picker-popover__step"
                 aria-label={locale.inspector.previous}
@@ -160,7 +161,7 @@ export function PegPickerPopover({
                 disabled={disabled || inspector.position.index <= 0}
                 onClick={() => inspector.onStep(-1)}
               >
-                <ChevronLeft size={16} aria-hidden />
+                <ChevronLeftIcon size={16} aria-hidden />
               </button>
               <span className="peg-picker-popover__count" aria-hidden>
                 {inspector.position.index + 1}
@@ -168,6 +169,7 @@ export function PegPickerPopover({
                 {inspector.position.total}
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 className="peg-picker-popover__step"
                 aria-label={locale.inspector.next}
@@ -175,17 +177,18 @@ export function PegPickerPopover({
                 disabled={disabled || inspector.position.index >= inspector.position.total - 1}
                 onClick={() => inspector.onStep(1)}
               >
-                <ChevronRight size={16} aria-hidden />
+                <ChevronRightIcon size={16} aria-hidden />
               </button>
             </span>
             <button
+              tabIndex={0}
               type="button"
               data-picker-close
               className="peg-picker-popover__close"
               aria-label={words.close}
               onClick={close}
             >
-              <X size={16} aria-hidden />
+              <XIcon size={16} aria-hidden />
             </button>
           </div>
         </header>

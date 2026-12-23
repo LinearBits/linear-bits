@@ -22,7 +22,7 @@ func TestStreakFreezeMonthlyAllowanceConcurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Exec(ctx, `delete from public.profiles where id=$1`, owner)
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	spent := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
 	results := make(chan error, 12)

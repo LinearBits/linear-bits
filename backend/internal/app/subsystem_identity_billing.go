@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -16,11 +17,14 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
 type identityBillingBundle struct {
@@ -46,20 +50,42 @@ func openIdentityAndBilling(
 	mailSvc *mail.Service,
 	events *domainevents.Bus,
 	privacyPlan *privacy.Registry,
+	legacyJobsPrivacy *profile.LegacyJobsPrivacy,
+	flags featureflags.Gate,
+	padClient *padml.Client,
+	lateJobs *lateBillingJobs,
+	lateValueSummary *lateBillingValueSummary,
+	lateProfile *lateProfileHooks,
+	lateAuth *lateAuthHooks,
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
-	profileRepo := profile.NewRepository(db, privacyPlan)
+	profileRepo := profile.NewRepository(db, privacyPlan, profileRepositoryOptions(db, legacyJobsPrivacy)...)
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
 	authSvc, err := auth.NewHandler(
-		auth.NewAccounts(db, profileRepo, auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx)),
+		auth.NewAccounts(db, profileRepo,
+			auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
+			auth.WithProfileAuthPort(ProfileAuthAdapter{}),
+		),
 		databaseURL,
 		mailSvc,
+		auth.WithHandlerProfileAuthPort(ProfileAuthAdapter{}),
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			if companyPlans == nil {
 				return false, nil
 			}
 			return companyPlans.ClaimSeat(ctx, profileID, verifiedEmail)
+		}),
+		auth.WithEventBus(events),
+		auth.WithFeatureGate(flags),
+		auth.WithTermsRecorder(func(ctx context.Context, profileID, surface string) error {
+			_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
+			return err
+		}),
+		auth.WithOnboardingDrip(func(ctx context.Context, profileID string) {
+			if lateAuth != nil && lateAuth.onboardingDrip != nil {
+				lateAuth.onboardingDrip(ctx, profileID)
+			}
 		}),
 	)
 	if err != nil {
@@ -68,26 +94,34 @@ func openIdentityAndBilling(
 		}
 		return nil, fmt.Errorf("session manager: %w", err)
 	}
-	authSvc.SetEventBus(events)
 	if databaseURL != "" && !authSvc.SessionsEnabled() {
 		authSvc.Close()
 		return nil, fmt.Errorf("DATABASE_URL is set but session storage is unavailable")
 	}
 
-	billingRepo := billing.NewRepository(db)
-	billingHandler := billing.NewHandler(billingRepo, authSvc, cfg)
-
-	entEngine := entitlement.NewEngine(db)
+	billingRepo := NewBillingRepository(db)
+	entEngine := NewEntitlementEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
-	billingHandler.SetEngine(entEngine)
-	billingHandler.SetSupportOpsStore(billingRepo)
-	billingHandler.SetLifecycleMailer(billingMailAdapter{svc: mailSvc})
-
 	opsNotifier := opsalert.NewFromEnv(opsalert.NewPostgresStore(db.Pool()), mailSvc, mailSvc.ContactTo())
-	billingHandler.SetAlertSink(opsAlertAdapter{notifier: opsNotifier})
-	billingHandler.SetTermsRecorder(termsRecorderAdapter{repo: profileRepo})
-	billingHandler.SetPromoCodes(billing.NewPromoCodeStore(db.Pool()))
-	companyPlans = billing.NewCompanyPlans(billingHandler, billing.NewCompanyStore(db))
+
+	billingOpts := []billing.HandlerOption{
+		billing.WithFeatureGate(flags),
+		billing.WithEngine(entEngine),
+		billing.WithSupportOpsStore(billingRepo),
+		billing.WithLifecycleMailer(billingMailAdapter{svc: mailSvc}),
+		billing.WithAlertSink(opsAlertAdapter{notifier: opsNotifier}),
+		billing.WithTermsRecorder(termsRecorderAdapter{repo: profileRepo}),
+		billing.WithPromoCodes(newBillingPromoCodeStore(db)),
+		billing.WithValueSummaryStore(lateValueSummary),
+	}
+	if lateJobs != nil {
+		billingOpts = append(billingOpts,
+			billing.WithJobsProgress(lateJobs),
+			billing.WithHostedResumeDraftUsage(lateJobs.HostedResumeDraftUsage),
+		)
+	}
+	billingHandler := billing.NewHandler(billingRepo, authSvc, cfg, billingOpts...)
+	companyPlans = billing.NewCompanyPlans(billingHandler, newBillingCompanyStore(db))
 
 	aiUsageLedger := aispend.NewPostgresLedger(db.Pool())
 	aiGuard := aispend.NewGuardFromEnv(aiUsageLedger, opsAlertAdapter{notifier: opsNotifier})
@@ -100,27 +134,55 @@ func openIdentityAndBilling(
 	}
 
 	mailSvc.SetSendLedger(admin.MailSendLedger(db))
-	authSvc.SetTermsRecorder(func(ctx context.Context, profileID, surface string) error {
-		_, err := profileRepo.RecordTermsAcceptance(ctx, profileID, surface)
-		return err
-	})
 	var catalogWG sync.WaitGroup
 	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
-	feedbackRepo := feedback.NewRepository(db)
-	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc))
-	feedbackHandler.SetReplyStore(feedbackRepo)
-	feedbackHandler.SetReplyMailer(supportMailAdapter{svc: mailSvc})
-	feedbackHandler.SetAppBaseURL(cfg.AppURL)
-	feedbackHandler.SetSupportTierResolver(prioritySupportResolver{engine: entEngine, profiles: profileRepo})
-	feedbackHandler.SetAIProvider(profileRepo, meteredOpenAIClient(aiGuard, "feedback-ai"))
+	feedbackRepo := feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: profileRepo, db: db}))
+	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc),
+		feedback.WithFeatureGate(flags),
+		feedback.WithEventBus(events),
+		feedback.WithReplyStore(feedbackRepo),
+		feedback.WithReplyMailer(supportMailAdapter{svc: mailSvc}),
+		feedback.WithAppBaseURL(cfg.AppURL),
+		feedback.WithSupportTierResolver(prioritySupportResolver{engine: entEngine, profiles: profileRepo}),
+		feedback.WithAIProvider(profileRepo, meteredOpenAIClient(aiGuard, "feedback-ai")),
+		feedback.WithMLPredictor(padClient),
+	)
 
-	profileHandler := profile.NewHandler(profileRepo, authSvc)
-	profileHandler.SetAIWriteAccess(func(ctx context.Context, p *identitykit.Profile, coach, jobs bool) (int, string) {
-		return requireProfileAIWriteEntitlement(ctx, entEngine, p, coach, jobs)
-	})
-	profileHandler.SetBillingCanceller(billingHandler)
-	profileHandler.SetTermsRecorder(profileRepo)
+	profileHandler := profile.NewHandler(profileRepo, authSvc,
+		profile.WithFeatureGate(flags),
+		profile.WithAIWriteAccess(func(ctx context.Context, p *identitykit.Profile, coach, jobs bool) (int, string) {
+			return requireProfileAIWriteEntitlement(ctx, entEngine, p, coach, jobs)
+		}),
+		profile.WithBillingCanceller(billingHandler),
+		profile.WithTermsRecorder(profileRepo),
+		profile.WithAccountCloser(lateProfile),
+		profile.WithERPSyncHook(func(ctx context.Context, profileID, email, displayName string) {
+			if lateProfile != nil && lateProfile.erpSync != nil {
+				lateProfile.erpSync(ctx, profileID, email, displayName)
+			}
+		}),
+		profile.WithERPClosureHooks(
+			func(ctx context.Context, profileID, verifiedEmail string) ([]string, error) {
+				if lateProfile == nil || lateProfile.erpAdminCheck == nil {
+					return nil, nil
+				}
+				return lateProfile.erpAdminCheck(ctx, profileID, verifiedEmail)
+			},
+			func(ctx context.Context, profileID, verifiedEmail string) error {
+				if lateProfile == nil || lateProfile.erpDetach == nil {
+					return nil
+				}
+				return lateProfile.erpDetach(ctx, profileID, verifiedEmail)
+			},
+		),
+		profile.WithERPExportHook(func(ctx context.Context, profileID, verifiedEmail string) ([]map[string]any, error) {
+			if lateProfile == nil || lateProfile.erpExport == nil {
+				return nil, nil
+			}
+			return lateProfile.erpExport(ctx, profileID, verifiedEmail)
+		}),
+	)
 
 	return &identityBillingBundle{
 		profileRepo:           profileRepo,
@@ -141,4 +203,69 @@ func openIdentityAndBilling(
 			entEngine.Wait()
 		},
 	}, nil
+}
+
+// lateAuthHooks forwards onboarding drip wiring constructed after authSvc,
+// before Service.Open begins serving requests.
+type lateAuthHooks struct {
+	onboardingDrip func(context.Context, string)
+}
+
+// lateProfileHooks forwards closure and ERP hooks constructed after
+// openIdentityAndBilling returns, before Service.Open begins serving requests.
+type lateProfileHooks struct {
+	closer        profile.AccountCloser
+	erpSync       func(ctx context.Context, profileID, email, displayName string)
+	erpAdminCheck profile.ERPAdminCheck
+	erpDetach     profile.ERPDetachHook
+	erpExport     profile.ERPExportHook
+}
+
+func (l *lateProfileHooks) AnonymizeProfile(ctx context.Context, profileID string) (bool, error) {
+	if l == nil || l.closer == nil {
+		return false, errors.New("account closure unavailable")
+	}
+	return l.closer.AnonymizeProfile(ctx, profileID)
+}
+
+func (l *lateProfileHooks) EraseJobsAccount(ctx context.Context, profileID, verifiedEmail string) error {
+	if l == nil || l.closer == nil {
+		return errors.New("account closure unavailable")
+	}
+	return l.closer.EraseJobsAccount(ctx, profileID, verifiedEmail)
+}
+
+func (l *lateProfileHooks) ExportProfileData(ctx context.Context, profileID string) (map[string]any, error) {
+	if l == nil || l.closer == nil {
+		return nil, errors.New("account export unavailable")
+	}
+	return l.closer.ExportProfileData(ctx, profileID)
+}
+
+func (l *lateProfileHooks) RecordClosureAudit(ctx context.Context, profileID, summary string) error {
+	if l == nil || l.closer == nil {
+		return errors.New("account closure unavailable")
+	}
+	return l.closer.RecordClosureAudit(ctx, profileID, summary)
+}
+
+// lateBillingJobs forwards Jobs-derived billing hooks wired after
+// openIdentityAndBilling returns, before Service.Open begins serving requests.
+type lateBillingJobs struct {
+	progress    billing.JobsProgressSource
+	hostedDraft func(context.Context, *identitykit.Profile) *entitlementkit.Allowance
+}
+
+func (l *lateBillingJobs) JobsProgress(ctx context.Context, profileID string) (billing.JobsProgress, error) {
+	if l == nil || l.progress == nil {
+		return billing.JobsProgress{}, nil
+	}
+	return l.progress.JobsProgress(ctx, profileID)
+}
+
+func (l *lateBillingJobs) HostedResumeDraftUsage(ctx context.Context, p *identitykit.Profile) *entitlementkit.Allowance {
+	if l == nil || l.hostedDraft == nil {
+		return nil
+	}
+	return l.hostedDraft(ctx, p)
 }

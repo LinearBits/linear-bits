@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useId, useMemo, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Swords, X } from 'lucide-react';
+import { SwordsIcon, XIcon } from 'lucide-react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
@@ -70,7 +71,7 @@ function DojoDialogLoading({ restoring = false }: { restoring?: boolean }) {
       tabIndex={-1}
     >
       <div className="grid h-14 w-14 place-items-center rounded-3xl border border-edge bg-panel/80 shadow-theme">
-        <Swords className="h-6 w-6 text-accent" />
+        <SwordsIcon className="h-6 w-6 text-accent" />
       </div>
       <p className="text-sm font-medium text-ink2">
         {restoring ? 'Restoring Game Dojo progress…' : 'Loading dojo…'}
@@ -80,6 +81,7 @@ function DojoDialogLoading({ restoring = false }: { restoring?: boolean }) {
 }
 
 function DojoDialogBody() {
+  const runtime = useAppRuntime();
   // Field by field and never `levelId`, which changes on every level a game plays:
   // re-rendering the body would re-render the whole game page.
   const open = useDojoDialogSelector((dialog) => dialog.open);
@@ -126,9 +128,9 @@ function DojoDialogBody() {
   useEffect(() => {
     if (!open) return;
     if (mobileBlocked || mode !== 'game' || !gameId || !dojoGamePageFor(gameId)) {
-      closeDojo();
+      closeDojo(runtime);
     }
-  }, [gameId, mobileBlocked, mode, open]);
+  }, [gameId, mobileBlocked, mode, open, runtime]);
 
   if (!open || typeof document === 'undefined') return null;
   if (mode !== 'game' || !gameId) return null;
@@ -171,7 +173,7 @@ function DojoDialogBody() {
             </span>
           ) : isolatedProblemDojo ? (
             <span className="dojo-dialog__game-icon" aria-hidden>
-              <Swords className="h-[1.125rem] w-[1.125rem]" />
+              <SwordsIcon className="h-[1.125rem] w-[1.125rem]" />
             </span>
           ) : null}
           <div className="dojo-dialog__identity min-w-0 flex-1">
@@ -221,12 +223,13 @@ function DojoDialogBody() {
             </>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             aria-label="Close dojo"
             onClick={goHome}
             className="dojo-dialog__close grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-edge text-ink3 transition hover:bg-panel2 hover:text-ink sm:h-8 sm:w-8"
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </header>
 
@@ -265,14 +268,15 @@ function DojoDialogBody() {
  * and deep links open every game in the same compact surface.
  */
 export function DojoDialogHost() {
+  const runtime = useAppRuntime();
   const open = useDojoDialogOpen();
   // `dojo` is enforced only in this client, and every way into a game lands
   // here — a `?game=` link, the landing page's game buttons, search, a board
   // card — so the kill switch has to hold here, not only on the launchers.
   const dojoEnabled = useFeatureFlag('dojo');
   useEffect(() => {
-    if (open && !dojoEnabled) closeDojo();
-  }, [dojoEnabled, open]);
+    if (open && !dojoEnabled) closeDojo(runtime);
+  }, [dojoEnabled, open, runtime]);
   if (!open || !dojoEnabled) return null;
   return (
     <DojoShellProvider>

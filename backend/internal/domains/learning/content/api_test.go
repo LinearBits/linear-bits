@@ -202,7 +202,7 @@ func (s *stubStore) ReorderItem(context.Context, string, int) (*ContentItem, err
 func (s *stubStore) ArchiveItem(context.Context, string) (bool, error)   { return true, nil }
 func (s *stubStore) UnarchiveItem(context.Context, string) (bool, error) { return true, nil }
 func (s *stubStore) DeleteItem(context.Context, string) (bool, error)    { return true, nil }
-func (s *stubStore) SetItemPublished(
+func (s *stubStore) UpdateItemPublished(
 	_ context.Context,
 	_ string,
 	published bool,
@@ -1101,11 +1101,11 @@ func TestCatalogPaywallDoesNotCorruptSharedCache(t *testing.T) {
 	}}
 	store := &stubStore{courses: courses}
 	h := NewHandler(store, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{{
 		RefType: "item", RefID: "item-1", RequiredEntitlement: entitlementkit.FlagLearn, Preview: false,
 	}}, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn: {Key: entitlementkit.FlagLearn, Kind: "flag"},
-	}))
+	})
 
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -1142,8 +1142,7 @@ func TestCatalogPaywallDoesNotCorruptSharedCache(t *testing.T) {
 	}
 
 	adminAuth := stubAuth{profile: &identitykit.Profile{ID: "admin", IsAdmin: true, PlanID: "pro", SubscriptionStatus: "active"}}
-	hAdmin := NewHandler(store, adminAuth)
-	hAdmin.SetEntitlementEngine(h.engine)
+	hAdmin := NewHandler(store, adminAuth, WithEntitlementEngine(h.engine))
 	adminMux := http.NewServeMux()
 	hAdmin.Register(adminMux)
 	adminRec := httptest.NewRecorder()
@@ -1239,11 +1238,11 @@ func TestGateProblemAppliesDiscoverableItemPaywallWithoutItemID(t *testing.T) {
 		itemIDsByProb: map[string][]string{"two-sum": {"item-locked"}},
 	}
 	h := NewHandler(store, freeSetGuest)
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{{
 		RefType: "item", RefID: "item-locked", RequiredEntitlement: entitlementkit.FlagLearn, Preview: false,
 	}}, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn: {Key: entitlementkit.FlagLearn, Kind: "flag"},
-	}))
+	})
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

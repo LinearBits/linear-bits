@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const platform = vi.hoisted(() => ({
   authRequest: vi.fn(),
@@ -90,16 +91,16 @@ function Probe() {
       <output data-testid="loading">{auth.loading ? 'yes' : 'no'}</output>
       <output data-testid="identity-epoch">{auth.identityEpoch}</output>
       <Screen key={departureCount} />
-      <button type="button" onClick={() => void auth.refreshProfile()}>
+      <button tabIndex={0} type="button" onClick={() => void auth.refreshProfile()}>
         refresh profile
       </button>
-      <button type="button" onClick={() => void auth.signInPassword('sam', 'secret')}>
+      <button tabIndex={0} type="button" onClick={() => void auth.signInPassword('sam', 'secret')}>
         password login
       </button>
-      <button type="button" onClick={() => void auth.ensureSignedIn()}>
+      <button tabIndex={0} type="button" onClick={() => void auth.ensureSignedIn()}>
         ensure guest
       </button>
-      <button type="button" onClick={() => void auth.signOut()}>
+      <button tabIndex={0} type="button" onClick={() => void auth.signOut()}>
         sign out
       </button>
     </>
@@ -295,6 +296,7 @@ describe('AuthProvider account session', () => {
     expect(audienceCallsAtPublish).toEqual([before + 1]);
     expect(platform.setFetchAudience).toHaveBeenLastCalledWith('user:profile-1', {
       confirmsSpeculation: false,
+      runtime: currentAppRuntime(),
     });
   });
 

@@ -126,8 +126,45 @@ func (h *Handler) journalPath() string {
 	return filepath.Join(h.Repo, ".local", "animation-variant-transaction.json")
 }
 
+type healthResponse struct {
+	OK        bool `json:"ok"`
+	Authoring bool `json:"authoring"`
+}
+
+type animationResponse struct {
+	Meta     any     `json:"meta"`
+	Path     any     `json:"path"`
+	Source   *string `json:"source"`
+	Revision string  `json:"revision"`
+}
+
+type sourceConflictResponse struct {
+	Error    string `json:"error"`
+	Revision string `json:"revision"`
+}
+
+type saveAnimationResponse struct {
+	OK         bool   `json:"ok"`
+	Path       string `json:"path"`
+	Scaffolded bool   `json:"scaffolded"`
+	Revision   string `json:"revision"`
+}
+
+type addVariantResponse struct {
+	OK   bool   `json:"ok"`
+	Path string `json:"path"`
+}
+
+type buildResponse struct {
+	OK         bool   `json:"ok"`
+	Target     string `json:"target,omitempty"`
+	Output     string `json:"output"`
+	DurationMs *int64 `json:"durationMs,omitempty"`
+	Code       *int   `json:"code,omitempty"`
+}
+
 func (h *Handler) Health(w http.ResponseWriter, _ *http.Request) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "authoring": true})
+	httputil.WriteJSON(w, http.StatusOK, healthResponse{OK: true, Authoring: true})
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
@@ -183,11 +220,11 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	if file != "" {
 		rel, _ = filepath.Rel(h.Repo, file)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"meta":     meta,
-		"path":     emptyAsNil(rel),
-		"source":   source,
-		"revision": revision,
+	httputil.WriteJSON(w, http.StatusOK, animationResponse{
+		Meta:     meta,
+		Path:     emptyAsNil(rel),
+		Source:   source,
+		Revision: revision,
 	})
 }
 
@@ -257,7 +294,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	}
 	currentRevision := sourceRevision(current)
 	if currentRevision != strings.ToLower(expected) {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"error": "source changed on disk", "revision": currentRevision})
+		httputil.WriteJSON(w, http.StatusConflict, sourceConflictResponse{Error: "source changed on disk", Revision: currentRevision})
 		return
 	}
 	if scaffold {
@@ -273,7 +310,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	revision := sourceRevision(body.Source)
 	rel, _ := filepath.Rel(h.Repo, resolved)
 	w.Header().Set("ETag", `"`+revision+`"`)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "path": rel, "scaffolded": scaffold, "revision": revision})
+	httputil.WriteJSON(w, http.StatusOK, saveAnimationResponse{OK: true, Path: rel, Scaffolded: scaffold, Revision: revision})
 }
 
 func (h *Handler) AddVariant(w http.ResponseWriter, r *http.Request) {
@@ -356,7 +393,7 @@ func (h *Handler) AddVariant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rel, _ := filepath.Rel(h.Repo, resolved)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "path": rel})
+	httputil.WriteJSON(w, http.StatusOK, addVariantResponse{OK: true, Path: rel})
 }
 
 func (h *Handler) Build(w http.ResponseWriter, r *http.Request) {
@@ -367,19 +404,19 @@ func (h *Handler) Build(w http.ResponseWriter, r *http.Request) {
 		Target string `json:"target"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "output": "invalid json"})
+		httputil.WriteJSON(w, http.StatusBadRequest, buildResponse{OK: false, Output: "invalid json"})
 		return
 	}
 	if body.Target == "federation" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok":     false,
-			"target": "federation",
-			"output": "The animation CDN is retired. Rebuild the manifest only.",
+		httputil.WriteJSON(w, http.StatusOK, buildResponse{
+			OK:     false,
+			Target: "federation",
+			Output: "The animation CDN is retired. Rebuild the manifest only.",
 		})
 		return
 	}
 	if !h.mu.TryLock() {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"ok": false, "output": "Another authoring write is in progress — try again shortly."})
+		httputil.WriteJSON(w, http.StatusConflict, buildResponse{OK: false, Output: "Another authoring write is in progress — try again shortly."})
 		return
 	}
 	defer h.mu.Unlock()
@@ -394,16 +431,18 @@ func (h *Handler) Build(w http.ResponseWriter, r *http.Request) {
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 	err := cmd.Run()
-	result := map[string]any{
-		"ok":         err == nil,
-		"target":     "manifest",
-		"output":     out.String(),
-		"durationMs": time.Since(started).Milliseconds(),
+	durationMs := time.Since(started).Milliseconds()
+	result := buildResponse{
+		OK:         err == nil,
+		Target:     "manifest",
+		Output:     out.String(),
+		DurationMs: &durationMs,
 	}
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
-			result["code"] = exit.ExitCode()
+			code := exit.ExitCode()
+			result.Code = &code
 		}
 		httputil.WriteJSON(w, http.StatusInternalServerError, result)
 		return

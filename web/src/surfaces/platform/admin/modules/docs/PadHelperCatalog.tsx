@@ -1,5 +1,5 @@
 import { useSearchParams, Link } from 'react-router-dom';
-import { ArrowRight, Ban, Braces, Database, Layers3 } from 'lucide-react';
+import { ArrowRightIcon, BanIcon, BracesIcon, DatabaseIcon, Layers3Icon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { Dialog } from '@admin/shell/overlays';
@@ -102,13 +102,14 @@ export function PadHelperCatalog() {
         >
           {visible.map((module) => (
             <button
+              tabIndex={0}
               key={module.id}
               type="button"
               onClick={() => setHelper(module.id)}
               className="docs-model-card group flex min-w-0 items-start gap-3 rounded-xl border border-edge bg-panel px-3 py-3 text-left transition hover:border-sky-400/50 hover:bg-panel2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-400/10 docs-accent-text">
-                <Braces className="h-4 w-4" aria-hidden="true" />
+                <BracesIcon className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">{module.label}</span>
@@ -116,7 +117,7 @@ export function PadHelperCatalog() {
                   {module.summary}
                 </span>
               </span>
-              <ArrowRight
+              <ArrowRightIcon
                 className="mt-2 h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-ink"
                 aria-hidden="true"
               />
@@ -126,7 +127,7 @@ export function PadHelperCatalog() {
       </section>
       <details className="mt-6 rounded-xl border border-edge bg-panel">
         <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
-          <Layers3 className="h-4 w-4 docs-accent-text" aria-hidden="true" />
+          <Layers3Icon className="h-4 w-4 docs-accent-text" aria-hidden="true" />
           Other Pad helpers
           <span className="ms-auto rounded-full bg-panel2 px-2 py-0.5 text-xs text-ink3">
             {OTHER_PAD_HELPERS.length}
@@ -143,7 +144,7 @@ export function PadHelperCatalog() {
       </details>
       <details className="mt-3 rounded-xl border border-edge bg-panel">
         <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
-          <Ban className="h-4 w-4 text-ink3" aria-hidden="true" />
+          <BanIcon className="h-4 w-4 text-ink3" aria-hidden="true" />
           Retired capabilities
           <span className="ms-auto rounded-full bg-panel2 px-2 py-0.5 text-xs text-ink3">
             {RETIRED_PAD_CAPABILITIES.length}
@@ -169,7 +170,7 @@ export function PadHelperCatalog() {
       <Dialog
         open={Boolean(selected)}
         onClose={() => setHelper(null)}
-        icon={Database}
+        icon={DatabaseIcon}
         title={selected?.label ?? 'Helper'}
         description={selected?.summary}
         accent="#38bdf8"
@@ -180,7 +181,7 @@ export function PadHelperCatalog() {
               to={'/admin/ml?tab=playground&module=' + selected.id}
               className="docs-inline-link inline-flex items-center gap-1 text-xs font-semibold"
             >
-              Open in ML Lab <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Open in ML Lab <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           ) : null
         }

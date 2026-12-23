@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Puzzle } from 'lucide-react';
+import { PuzzleIcon } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Item } from '@/content/types';
 import { LibraryGameCell } from './LibraryGameCell';
@@ -32,7 +32,7 @@ const item = { id: 'two-sum', kind: 'problem', title: 'Two Sum' } as Item;
 const game = {
   title: 'Letter Press',
   concept: 'Hashing',
-  icon: Puzzle,
+  icon: PuzzleIcon,
   c1: '#0ea5e9',
   c2: '#7c3aed',
 } as unknown as LibraryGame;

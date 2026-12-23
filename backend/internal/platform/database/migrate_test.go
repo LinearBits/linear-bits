@@ -77,13 +77,13 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 		t.Fatalf("applied %q, latest %q", status.AppliedVersion, status.LatestVersion)
 	}
 
-	if err := SeedAchievements(ctx, pool); err != nil {
+	if err := SeedAchievements(ctx, pool, testSeedProbes()); err != nil {
 		t.Fatal(err)
 	}
-	if err := SeedJobtraceCompanies(ctx, pool); err != nil {
+	if err := SeedJobtraceCompanies(ctx, pool, testSeedProbes()); err != nil {
 		t.Fatal(err)
 	}
-	if err := SeedContent(ctx, pool); err != nil {
+	if err := SeedContent(ctx, pool, testSeedProbes()); err != nil {
 		t.Fatal(err)
 	}
 	var coursesBefore int
@@ -95,7 +95,7 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 	}
 	// An unchanged seed must not re-execute: its `on conflict do update` clauses
 	// would revert CMS/studio edits on every boot.
-	secondContent, err := SeedContentWithResult(ctx, pool)
+	secondContent, err := SeedContentWithResult(ctx, pool, testSeedProbes())
 	if err != nil {
 		t.Fatalf("second content seed: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 	if coursesAfter != coursesBefore {
 		t.Fatalf("content seed changed course count %d -> %d", coursesBefore, coursesAfter)
 	}
-	seedStates, err := InspectSeeds(ctx, pool)
+	seedStates, err := InspectSeeds(ctx, pool, testSeedProbes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 		rooms.SourceDigest != MemoryRoomSeedSourceDigest {
 		t.Fatalf("memory room seed state = %+v", rooms)
 	}
-	freePractice, err := InspectFreePracticeContract(ctx, pool)
+	freePractice, err := inspectFreePracticeContractTest(ctx, pool)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,7 +363,7 @@ func TestOpenRunsConfiguredLifecycle(t *testing.T) {
 	if err := Migrate(ctx, baselinePool); err != nil {
 		t.Fatal(err)
 	}
-	beforeSeeds, err := InspectSeeds(ctx, baselinePool)
+	beforeSeeds, err := InspectSeeds(ctx, baselinePool, testSeedProbes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +384,7 @@ func TestOpenRunsConfiguredLifecycle(t *testing.T) {
 	if len(status.Pending) != 0 || len(status.Drifted) != 0 || len(status.Unverified) != 0 {
 		t.Fatalf("migration status = %+v", status)
 	}
-	seeds, err := InspectSeeds(ctx, dbHandle.Pool())
+	seeds, err := InspectSeeds(ctx, dbHandle.Pool(), testSeedProbes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +400,7 @@ func TestOpenRunsConfiguredLifecycle(t *testing.T) {
 		rooms.SourceDigest != MemoryRoomSeedSourceDigest {
 		t.Fatalf("memory room seed state = %+v", rooms)
 	}
-	freePractice, err := InspectFreePracticeContract(ctx, dbHandle.Pool())
+	freePractice, err := inspectFreePracticeContractTest(ctx, dbHandle.Pool())
 	if err != nil {
 		t.Fatal(err)
 	}

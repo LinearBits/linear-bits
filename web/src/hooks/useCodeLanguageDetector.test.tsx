@@ -2,6 +2,7 @@
 
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const { gate, fetchMlTool } = vi.hoisted(() => ({
   gate: { current: 'open' },
@@ -38,7 +39,7 @@ describe('useCodeLanguageDetector', () => {
       lang: 'python',
       confidence: 0.91,
     });
-    expect(fetchMlTool).toHaveBeenCalledWith('codelang', { code: 'print(1)' });
+    expect(fetchMlTool).toHaveBeenCalledWith('codelang', { code: 'print(1)' }, currentAppRuntime());
   });
 
   it('turns a refusal or a malformed answer into no answer', async () => {

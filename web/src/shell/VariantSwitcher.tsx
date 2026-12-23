@@ -1,6 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { getProblemAnimations } from '@/core/registry';
 import { pullContentProblem } from '@/platform/api/contentApi';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
   getContentBodyCacheEpoch,
@@ -37,30 +38,26 @@ export function VariantSwitcher({
 }: VariantSwitcherProps) {
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
-  const [dbAnimations, setDbAnimations] = useState<ApiProblemAnimation[] | null>(null);
   const cacheEpoch = useSyncExternalStore(
     subscribeContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
-  useEffect(() => {
-    if (!authReady) return;
-    let cancelled = false;
-    // The epoch bumps when cached bodies are dropped. Clear the DB list
-    // first so a failed reload cannot keep showing those invalidated labels.
-    setDbAnimations(null);
-    void pullContentProblem(problemId, itemId)
-      .then((p) => {
-        if (cancelled) return;
-        setDbAnimations(p?.animations?.length ? p.animations : null);
-      })
-      .catch(() => {
-        if (!cancelled) setDbAnimations(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, problemId, itemId, cacheEpoch]);
+  // The epoch bumps when cached bodies are dropped, keying a fresh query so a
+  // failed reload cannot keep showing those invalidated labels.
+  const variantsQuery = useAccountQuery(
+    authReady
+      ? accountQuery<ApiProblemAnimation[] | null>(
+          ['content', 'problem-variants', problemId, itemId ?? null, cacheEpoch],
+          async () => {
+            const p = await pullContentProblem(problemId, itemId);
+            return p?.animations?.length ? p.animations : null;
+          },
+          { staleTime: Infinity },
+        )
+      : null,
+  );
+  const dbAnimations = variantsQuery.data ?? null;
 
   const localAnims = getProblemAnimations(problemId);
   const anims = dbAnimations
@@ -91,6 +88,7 @@ export function VariantSwitcher({
         const active = a.id === activeId;
         return (
           <button
+            tabIndex={0}
             key={a.id}
             type="button"
             title={a.variant}

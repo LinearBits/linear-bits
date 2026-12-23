@@ -1,6 +1,6 @@
 /** The live room's roster in the desktop sidebar: who is seated, hosting, ready, or watching. */
 import { useId } from 'react';
-import { Check, Crown, Eye } from 'lucide-react';
+import { CheckIcon, CrownIcon, EyeIcon } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
@@ -36,14 +36,14 @@ export function SidebarPlayers() {
               ) : null}
             </span>
             {p.role === 'host' ? (
-              <Crown
+              <CrownIcon
                 role="img"
                 className="h-3.5 w-3.5 shrink-0 text-amber-500"
                 aria-label={t.room.hostBadge}
               />
             ) : null}
             {readyIds.has(p.id) ? (
-              <Check
+              <CheckIcon
                 role="img"
                 className="h-3.5 w-3.5 shrink-0 text-good"
                 aria-label={t.room.ready}
@@ -54,7 +54,8 @@ export function SidebarPlayers() {
       </ul>
       {spectators.length > 0 ? (
         <p className="mt-1 flex items-center gap-1.5 px-1.5 text-[length:var(--fs-2xs)] font-bold text-ink3">
-          <Eye aria-hidden="true" className="h-3 w-3" /> {t.room.spectatorCount(spectators.length)}
+          <EyeIcon aria-hidden="true" className="h-3 w-3" />{' '}
+          {t.room.spectatorCount(spectators.length)}
         </p>
       ) : null}
     </section>

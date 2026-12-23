@@ -6,19 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/alexedwards/scs/v2"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 const sessionProfileKey = "profile_id"
@@ -382,78 +377,11 @@ func (s *Handler) SessionContextMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func crossSiteCookiesEnabled() bool {
-	// SameSite=None + Partitioned only when COOKIE_CROSS_SITE is set behind an
-	// origin allowlist. ALLOWED_ORIGINS alone means Lax+Secure so SPAs on
-	// *.linearbits.com sharing the same-origin linearbits.com API get true SSO (no CHIPS).
-	origins := config.LoadOrigins()
-	if origins.AllowedOrigins == "" && origins.CookieCrossSite {
-		slog.Warn("auth: COOKIE_CROSS_SITE ignored — set ALLOWED_ORIGINS to enable cross-site cookies safely")
-	}
-	return origins.AllowedOrigins != "" && origins.CookieCrossSite
-}
-
-// isDevHost reports whether a host only ever resolves inside a developer's
-// machine or LAN. Phone testing against a private IP is still plain HTTP, so
-// those origins must not push the session cookie into Secure-only mode.
-func isDevHost(host string) bool {
-	lower := strings.ToLower(host)
-	if lower == "localhost" || strings.HasSuffix(lower, ".localhost") || strings.HasSuffix(lower, ".local") {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
-}
-
-// localHTTPOriginsOnly parses the allowlist directly rather than going through
-// parseWebOriginOrURL, which is the stricter OAuth redirect validator and only
-// admits loopback for plain HTTP.
-func localHTTPOriginsOnly(raw string) bool {
-	found := false
-	for _, candidate := range strings.Split(raw, ",") {
-		candidate = strings.TrimSpace(candidate)
-		if candidate == "" {
-			continue
-		}
-		parsed, err := url.Parse(candidate)
-		if err != nil || parsed.Scheme != "http" || parsed.Host == "" || parsed.User != nil {
-			return false
-		}
-		if !isDevHost(parsed.Hostname()) {
-			return false
-		}
-		found = true
-	}
-	return found
-}
-
-func sessionCookieSecure() bool {
-	if config.IsProduction() {
-		return true
-	}
-	origins := config.LoadOrigins()
-	if origins.AllowedOrigins != "" {
-		return !localHTTPOriginsOnly(origins.AllowedOrigins)
-	}
-	for _, public := range []string{origins.APIPublicURL, origins.AppURL} {
-		if origin, ok := parseWebOriginOrURL(public, false); ok && strings.HasPrefix(origin, "https://") {
-			return true
-		}
-	}
-	return false
-}
-
 func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error) {
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := openSessionDB(databaseURL)
 	if err != nil {
 		return nil, nil, err
 	}
-	// Coordinated with database.SessionPoolMaxOpen / pgx pool MaxConns so the
-	// two pools do not starve each other under Learn + Job traffic.
-	db.SetMaxOpenConns(database.SessionPoolMaxOpen)
-	db.SetMaxIdleConns(database.SessionPoolMaxIdle)
-	db.SetConnMaxLifetime(time.Hour)
-	db.SetConnMaxIdleTime(15 * time.Minute)
 
 	sm := scs.New()
 	sm.Store = newCtxSessionStore(db)
@@ -473,75 +401,6 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 		sm.Cookie.Secure = sessionCookieSecure()
 	}
 	return sm, db, nil
-}
-
-type sessionResponseWriter struct {
-	http.ResponseWriter
-	request  *http.Request
-	sessions *scs.SessionManager
-	written  bool
-	failed   bool
-}
-
-// Unwrap exposes the underlying writer so http.ResponseController / websocket
-// Accept can reach Hijacker through middleware wrapping.
-func (sw *sessionResponseWriter) Unwrap() http.ResponseWriter {
-	return sw.ResponseWriter
-}
-
-func (sw *sessionResponseWriter) Write(b []byte) (int, error) {
-	if sw.failed {
-		return len(b), nil
-	}
-	if !sw.written {
-		if err := sw.commit(); err != nil {
-			sw.writeCommitError(err)
-			return len(b), nil
-		}
-		sw.written = true
-	}
-	return sw.ResponseWriter.Write(b)
-}
-
-func (sw *sessionResponseWriter) WriteHeader(code int) {
-	if sw.failed {
-		return
-	}
-	if !sw.written {
-		if err := sw.commit(); err != nil {
-			sw.writeCommitError(err)
-			return
-		}
-		sw.written = true
-	}
-	sw.ResponseWriter.WriteHeader(code)
-}
-
-func (sw *sessionResponseWriter) commit() error {
-	ctx := sw.request.Context()
-	switch sw.sessions.Status(ctx) {
-	case scs.Modified:
-		token, expiry, err := sw.sessions.Commit(ctx)
-		if err != nil {
-			return err
-		}
-		sw.sessions.WriteSessionCookie(ctx, sw.ResponseWriter, token, expiry)
-	case scs.Destroyed:
-		sw.sessions.WriteSessionCookie(ctx, sw.ResponseWriter, "", time.Time{})
-	}
-	return nil
-}
-
-func (sw *sessionResponseWriter) writeCommitError(err error) {
-	if httputil.IsRequestCanceled(sw.request, err) {
-		sw.written = true
-		sw.failed = true
-		return
-	}
-	slog.Error("auth: session commit failed", "error", err)
-	sw.written = true
-	sw.failed = true
-	httputil.WriteErr(sw.ResponseWriter, http.StatusInternalServerError, "session error")
 }
 
 func (s *Handler) issueSession(ctx context.Context, profileID, method string) error {

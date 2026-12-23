@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlignStartVertical,
-  AlignCenterVertical,
-  AlignEndVertical,
-  AlignStartHorizontal,
-  AlignCenterHorizontal,
-  AlignEndHorizontal,
-  AlignHorizontalDistributeCenter,
-  AlignVerticalDistributeCenter,
+  AlignStartVerticalIcon,
+  AlignCenterVerticalIcon,
+  AlignEndVerticalIcon,
+  AlignStartHorizontalIcon,
+  AlignCenterHorizontalIcon,
+  AlignEndHorizontalIcon,
+  AlignHorizontalDistributeCenterIcon,
+  AlignVerticalDistributeCenterIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -48,6 +48,7 @@ export function HudBtn({
   return (
     <Tooltip label={title}>
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         onClick={onClick}
         disabled={disabled}
@@ -80,12 +81,12 @@ export function HudBtn({
 }
 
 const ALIGN_BTNS: { kind: AlignKind; title: string; icon: ReactNode }[] = [
-  { kind: 'left', title: 'Align left', icon: <AlignStartVertical /> },
-  { kind: 'hcenter', title: 'Align horizontal centers', icon: <AlignCenterVertical /> },
-  { kind: 'right', title: 'Align right', icon: <AlignEndVertical /> },
-  { kind: 'top', title: 'Align top', icon: <AlignStartHorizontal /> },
-  { kind: 'vmiddle', title: 'Align vertical centers', icon: <AlignCenterHorizontal /> },
-  { kind: 'bottom', title: 'Align bottom', icon: <AlignEndHorizontal /> },
+  { kind: 'left', title: 'Align left', icon: <AlignStartVerticalIcon /> },
+  { kind: 'hcenter', title: 'Align horizontal centers', icon: <AlignCenterVerticalIcon /> },
+  { kind: 'right', title: 'Align right', icon: <AlignEndVerticalIcon /> },
+  { kind: 'top', title: 'Align top', icon: <AlignStartHorizontalIcon /> },
+  { kind: 'vmiddle', title: 'Align vertical centers', icon: <AlignCenterHorizontalIcon /> },
+  { kind: 'bottom', title: 'Align bottom', icon: <AlignEndHorizontalIcon /> },
 ];
 
 const POP_BTN =
@@ -130,6 +131,7 @@ export function AlignDropdown({
   const trigger = triggerClassName ? (
     <Tooltip label="Align and distribute">
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         aria-label="Align and distribute"
@@ -142,12 +144,13 @@ export function AlignDropdown({
           open && 'canvas-toolbar__button--active bg-accentbg text-accent',
         )}
       >
-        <AlignHorizontalDistributeCenter className="h-4 w-4" />
+        <AlignHorizontalDistributeCenterIcon className="h-4 w-4" />
       </button>
     </Tooltip>
   ) : (
     <Tooltip label="Align and distribute">
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -163,7 +166,7 @@ export function AlignDropdown({
           !open && 'text-ink2 enabled:hover:bg-panel2 enabled:hover:text-ink',
         )}
       >
-        <AlignHorizontalDistributeCenter />
+        <AlignHorizontalDistributeCenterIcon />
       </button>
     </Tooltip>
   );
@@ -194,6 +197,7 @@ export function AlignDropdown({
               {ALIGN_BTNS.map((b) => (
                 <Tooltip key={b.kind} label={b.title}>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={b.title}
                     onClick={() => pickAlign(b.kind)}
@@ -212,28 +216,31 @@ export function AlignDropdown({
                 <div className="align-dropdown__grid align-dropdown__grid--distribute grid grid-cols-2 gap-0.5">
                   <Tooltip label="Distribute horizontally">
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Distribute horizontally"
                       onClick={() => pickDistribute('h')}
                       className={cn(POP_BTN, 'align-dropdown__button')}
                     >
-                      <AlignHorizontalDistributeCenter />
+                      <AlignHorizontalDistributeCenterIcon />
                     </button>
                   </Tooltip>
                   <Tooltip label="Distribute vertically">
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Distribute vertically"
                       onClick={() => pickDistribute('v')}
                       className={cn(POP_BTN, 'align-dropdown__button')}
                     >
-                      <AlignVerticalDistributeCenter />
+                      <AlignVerticalDistributeCenterIcon />
                     </button>
                   </Tooltip>
                 </div>
               </>
             )}
             <button
+              tabIndex={0}
               type="button"
               className="mt-1 min-h-9 w-full rounded-md border border-edge text-sm text-ink2 hover:bg-panel2 focus-visible:outline-accent pointer-coarse:min-h-11"
               onClick={close}
@@ -375,6 +382,7 @@ export function ContextMenu({
       >
         {items.map((it, i) => (
           <button
+            tabIndex={0}
             key={i}
             type="button"
             role="menuitem"

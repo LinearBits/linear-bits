@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { PLUGIN_META } from '@/plugins/_generated/pluginMeta';
 import { GENERATED_SIMILAR_PROBLEMS } from './_generated/similarProblems';
 import { GENERATED_SIMILAR_KIN_IDS } from './_generated/similarKin';
@@ -17,9 +18,11 @@ import {
   similarRelationLabel,
 } from './similarProblems';
 
+const similarRuntime = createTestRuntime();
+
 beforeAll(async () => {
-  setLiveCatalog(staticCatalog, 'static');
-  await ensureSimilarProblemsIndex();
+  setLiveCatalog(staticCatalog, 'static', similarRuntime);
+  await ensureSimilarProblemsIndex(similarRuntime);
 });
 
 describe('similarProblems index', () => {
@@ -29,7 +32,9 @@ describe('similarProblems index', () => {
   // generated index is measured against the allowlist below.
   it('covers every public catalog problem with at least one resolved neighbour', () => {
     const problems = staticCatalog.items.filter((item) => item.pluginId);
-    const covered = problems.filter((item) => similarProblemsFor(item).length > 0);
+    const covered = problems.filter(
+      (item) => similarProblemsFor(item, 4, similarRuntime).length > 0,
+    );
     expect(covered).toHaveLength(problems.length);
   });
 
@@ -262,17 +267,17 @@ describe('similarProblems index', () => {
       )?.relation,
     ).toBe('technique');
     const threeSum = authoringCatalog.getItem('three-sum-core')!;
-    setLiveCatalog(authoringCatalog, 'static');
+    setLiveCatalog(authoringCatalog, 'static', similarRuntime);
     try {
       expect(
         similarDialogNeighbours(
           authoringCatalog.items,
           threeSum,
-          similarProblemsFor(threeSum, 8),
+          similarProblemsFor(threeSum, 8, similarRuntime),
         ).map((neighbour) => neighbour.itemId),
       ).toContain('two-sum-sorted');
     } finally {
-      setLiveCatalog(staticCatalog, 'static');
+      setLiveCatalog(staticCatalog, 'static', similarRuntime);
     }
   });
 
@@ -308,10 +313,14 @@ describe('similarProblems index', () => {
 });
 
 describe('similarProblemsFor', () => {
-  beforeAll(() => setLiveCatalog(authoringCatalog, 'static'));
+  beforeAll(() => setLiveCatalog(authoringCatalog, 'static', similarRuntime));
 
   it('resolves neighbours to catalog items with a reason label', () => {
-    const neighbours = similarProblemsFor({ id: 'two-sum-sorted', pluginId: 'two-sum-sorted' });
+    const neighbours = similarProblemsFor(
+      { id: 'two-sum-sorted', pluginId: 'two-sum-sorted' },
+      4,
+      similarRuntime,
+    );
     expect(neighbours.length).toBeGreaterThan(0);
     for (const neighbour of neighbours) {
       expect(authoringCatalog.getItem(neighbour.itemId)).toBeDefined();
@@ -321,21 +330,27 @@ describe('similarProblemsFor', () => {
   });
 
   it('honours the limit and never returns the problem itself', () => {
-    const neighbours = similarProblemsFor({ id: 'binary-search', pluginId: 'binary-search' }, 2);
+    const neighbours = similarProblemsFor(
+      { id: 'binary-search', pluginId: 'binary-search' },
+      2,
+      similarRuntime,
+    );
     expect(neighbours).toHaveLength(2);
     expect(neighbours.map((n) => n.itemId)).not.toContain('binary-search');
   });
 
   it('falls back to the item id when no pluginId is carried', () => {
-    expect(similarProblemsFor({ id: 'two-sum-sorted' }).length).toBeGreaterThan(0);
+    expect(similarProblemsFor({ id: 'two-sum-sorted' }, 4, similarRuntime).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('returns an empty list for an unknown problem rather than throwing', () => {
-    expect(similarProblemsFor({ id: 'not-a-real-problem' })).toEqual([]);
+    expect(similarProblemsFor({ id: 'not-a-real-problem' }, 4, similarRuntime)).toEqual([]);
   });
 
   it('is not fooled by an id that collides with an Object prototype member', () => {
-    expect(similarProblemsFor({ id: 'constructor' })).toEqual([]);
-    expect(similarProblemsFor({ id: 'toString' })).toEqual([]);
+    expect(similarProblemsFor({ id: 'constructor' }, 4, similarRuntime)).toEqual([]);
+    expect(similarProblemsFor({ id: 'toString' }, 4, similarRuntime)).toEqual([]);
   });
 });

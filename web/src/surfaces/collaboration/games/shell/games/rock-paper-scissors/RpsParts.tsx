@@ -182,6 +182,7 @@ export function TauntBar({
       <div role="group" aria-labelledby={labelId} className="flex flex-wrap justify-center gap-1.5">
         {taunts.map((e) => (
           <button
+            tabIndex={0}
             key={e}
             type="button"
             onClick={() => onFling(e)}

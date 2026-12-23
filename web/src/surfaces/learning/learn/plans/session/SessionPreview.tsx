@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  BookmarkPlus,
-  Flame,
-  Layers,
-  Loader2,
-  Play,
-  RotateCcw,
-  RotateCw,
-  Target,
-  TrendingUp,
+  ArrowLeftIcon,
+  BookmarkPlusIcon,
+  FlameIcon,
+  LayersIcon,
+  Loader2Icon,
+  PlayIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+  TargetIcon,
+  TrendingUpIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { SessionDraft, SessionDraftItem, SessionReasonCode } from '@linearbits/shared';
@@ -28,11 +28,11 @@ const REASON_BADGES: Record<
   SessionReasonCode,
   { label: string; icon: LucideIcon; className: string }
 > = {
-  warmup: { label: 'warm-up', icon: Flame, className: 'bg-panel2 text-ink2' },
-  overdue_review: { label: 'review', icon: RotateCcw, className: 'bg-warnbg text-warn' },
-  weak_skill: { label: 'weak spot', icon: Target, className: 'bg-badbg text-bad' },
-  coverage: { label: 'coverage', icon: Layers, className: 'bg-accentbg text-accent' },
-  stretch: { label: 'stretch', icon: TrendingUp, className: 'bg-goodbg text-good' },
+  warmup: { label: 'warm-up', icon: FlameIcon, className: 'bg-panel2 text-ink2' },
+  overdue_review: { label: 'review', icon: RotateCcwIcon, className: 'bg-warnbg text-warn' },
+  weak_skill: { label: 'weak spot', icon: TargetIcon, className: 'bg-badbg text-bad' },
+  coverage: { label: 'coverage', icon: LayersIcon, className: 'bg-accentbg text-accent' },
+  stretch: { label: 'stretch', icon: TrendingUpIcon, className: 'bg-goodbg text-good' },
 };
 
 function ReasonBadge({ reason }: { reason: SessionReasonCode }) {
@@ -244,27 +244,34 @@ export function SessionPreview({
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-2">
         <button
+          tabIndex={0}
           type="button"
           onClick={onStartNow}
           disabled={busy || draft.items.length === 0}
           className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:opacity-50"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+          {busy ? (
+            <Loader2Icon className="h-4 w-4 animate-spin" />
+          ) : (
+            <PlayIcon className="h-4 w-4" />
+          )}
           Start now
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onSaveAsPlan}
           disabled={busy || draft.items.length === 0}
           className="inline-flex items-center gap-1.5 rounded-xl border border-edge px-4 py-2 text-sm font-medium text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink disabled:opacity-50"
         >
           <ProLockGlyph locked={saveLocked}>
-            <BookmarkPlus className="h-4 w-4" />
+            <BookmarkPlusIcon className="h-4 w-4" />
           </ProLockGlyph>
           Save session
           {saveLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
         </button>
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           onClick={() => {
             setSpin((prev) => prev + 1);
@@ -273,19 +280,20 @@ export function SessionPreview({
           disabled={busy}
           className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-50"
         >
-          <RotateCw
+          <RotateCwIcon
             key={spin}
             className={cn('h-4 w-4', spin > 0 && 'motion-safe:animate-[spin_500ms_ease-out]')}
           />
           Shuffle
         </button>
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           onClick={onAdjust}
           disabled={busy}
           className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-50"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeftIcon className="h-4 w-4" />
           Adjust
         </button>
       </div>

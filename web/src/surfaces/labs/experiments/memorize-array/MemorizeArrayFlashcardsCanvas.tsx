@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Check, CircleAlert, Eye } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, CircleAlertIcon, EyeIcon } from 'lucide-react';
 import type { Rating } from 'ts-fsrs';
 import { isInteractiveTarget } from '@/lib/utils/keyboard';
 import { scheduleReviewRating } from '@/store/persistence/srs';
@@ -98,11 +98,12 @@ export function FlashcardsCanvas(props: MemorizeArrayCanvasesProps) {
           <blockquote>{problem.memory.recognitionCue}</blockquote>
           {!revealed ? (
             <button
+              tabIndex={0}
               type="button"
               className="memory-primary-action"
               onClick={() => setRevealed(true)}
             >
-              <Eye size={17} />
+              <EyeIcon size={17} />
               Reveal answer
               <kbd>Space</kbd>
             </button>
@@ -174,12 +175,12 @@ export function FlashcardsCanvas(props: MemorizeArrayCanvasesProps) {
                 </pre>
               ) : (
                 <div className="memory-offline">
-                  <CircleAlert size={17} />
+                  <CircleAlertIcon size={17} />
                   <span>The memory card is intact; code is temporarily unavailable.</span>
-                  <button type="button" onClick={onRetrySolution}>
+                  <button tabIndex={0} type="button" onClick={onRetrySolution}>
                     Retry
                   </button>
-                  <button type="button" onClick={onOpenStudio}>
+                  <button tabIndex={0} type="button" onClick={onOpenStudio}>
                     Open in Studio
                   </button>
                 </div>
@@ -193,6 +194,7 @@ export function FlashcardsCanvas(props: MemorizeArrayCanvasesProps) {
       <div className="memory-rating" aria-label="Recall rating">
         {RATING_BUTTONS.map(({ rating, label, key, hint }) => (
           <button
+            tabIndex={!revealed || rated ? -1 : 0}
             key={label}
             type="button"
             disabled={!revealed || rated}
@@ -207,11 +209,11 @@ export function FlashcardsCanvas(props: MemorizeArrayCanvasesProps) {
       </div>
       {rated ? (
         <div className="memory-next">
-          <Check size={17} />
+          <CheckIcon size={17} />
           <span>{complete ? 'Session complete.' : 'Rating saved to your review deck.'}</span>
           {next ? (
-            <button type="button" onClick={() => onSelectProblem(next)}>
-              Next card <ArrowRight size={15} />
+            <button tabIndex={0} type="button" onClick={() => onSelectProblem(next)}>
+              Next card <ArrowRightIcon size={15} />
             </button>
           ) : null}
         </div>

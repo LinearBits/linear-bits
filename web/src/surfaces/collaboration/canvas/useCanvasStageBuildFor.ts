@@ -1,4 +1,5 @@
 import { useCallback, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Edge } from '@xyflow/react';
 import type { LayoutVisualizeOptions } from '@/lib/canvas/layoutPrefs';
 import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
@@ -50,6 +51,7 @@ export function useCanvasStageBuildFor({
   removedRef,
   removedEdgesRef,
 }: UseCanvasStageBuildForOptions) {
+  const runtime = useAppRuntime();
   const layoutOpts = useCallback(
     () =>
       ({
@@ -76,7 +78,7 @@ export function useCanvasStageBuildFor({
           isInterviewCanvas &&
           !studyBoard &&
           !collabActiveRef.current &&
-          !getStudioState().practiceMode,
+          !getStudioState(runtime).practiceMode,
         layoutOpts: layoutOpts(),
         dir,
         edgeOpts,
@@ -100,6 +102,7 @@ export function useCanvasStageBuildFor({
       removedEdgesRef,
       removedRef,
       collabActiveRef,
+      runtime,
     ],
   );
 

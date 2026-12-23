@@ -192,6 +192,7 @@ export function ScribbleExplainerDialog({
               ) : null}
             </div>
             <button
+              tabIndex={0}
               className="sx-dialog__close"
               onClick={onClose}
               type="button"
@@ -230,6 +231,7 @@ export function ScribbleExplainerDialog({
                     >
                       {i > 0 ? <TrailLink done={i <= reached} /> : null}
                       <button
+                        tabIndex={0}
                         type="button"
                         className="sx-trail__dot"
                         aria-current={i === current ? 'step' : undefined}
@@ -246,6 +248,7 @@ export function ScribbleExplainerDialog({
             </nav>
             <div className="sx-nav">
               <button
+                tabIndex={0}
                 type="button"
                 className="sx-nav__btn sx-nav__back"
                 onClick={() => go(current - 1)}
@@ -257,6 +260,7 @@ export function ScribbleExplainerDialog({
                 {step.label}
               </p>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('sx-nav__btn sx-nav__next', last && 'sx-nav__next--again')}
                 onClick={() => (last ? go(0) : go(current + 1))}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
 import { ChromeLabel } from './ChromeLabel';
@@ -193,6 +193,7 @@ export function FeatureSelectorPopover({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        tabIndex={0}
         {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
         onClick={() => setOpen((v) => !v)}
         className={cn(
@@ -219,7 +220,7 @@ export function FeatureSelectorPopover({
               </span>
             )}
             {!menu && (
-              <ChevronDown
+              <ChevronDownIcon
                 className={cn(
                   'h-3.5 w-3.5 shrink-0 text-ink3 transition-transform',
                   open && 'rotate-180',
@@ -270,6 +271,7 @@ export function FeatureSelectorPopover({
                       const tone = featureToneStyles(opt.tone);
                       return (
                         <button
+                          tabIndex={0}
                           key={opt.id}
                           type="button"
                           role="option"
@@ -292,7 +294,7 @@ export function FeatureSelectorPopover({
                           )}
                         >
                           {isSelected && (
-                            <Check
+                            <CheckIcon
                               aria-hidden="true"
                               className={cn(
                                 'feature-selector-card__check absolute right-1 top-1 h-2.5 w-2.5',

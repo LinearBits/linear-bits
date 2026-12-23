@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildCatalog } from './catalog';
 import { COURSE_GROUPS, courseGroupIdFor, liveCourseGroups } from './courseGrouping';
 import { setLiveTaxonomy } from './taxonomyLive';
@@ -21,11 +22,12 @@ describe('course grouping', () => {
   });
 
   it('does not restore authored groups after the live taxonomy is emptied', () => {
+    const runtime = createTestRuntime();
     try {
-      setLiveTaxonomy({ tracks: [], categories: [] });
-      expect(liveCourseGroups()).toEqual([]);
+      setLiveTaxonomy({ tracks: [], categories: [] }, runtime);
+      expect(liveCourseGroups(runtime)).toEqual([]);
     } finally {
-      setLiveTaxonomy(null);
+      setLiveTaxonomy(null, runtime);
     }
   });
 

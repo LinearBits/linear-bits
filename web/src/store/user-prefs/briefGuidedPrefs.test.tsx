@@ -3,6 +3,8 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { BriefGuidedToggle } from '@/surfaces/learning/panels/problem/BriefGuidedToggle';
 import {
@@ -23,10 +25,10 @@ function MarksProbe({ itemId }: { itemId: string }) {
     <div>
       <span data-testid="keys">{[...marks].sort().join(',')}</span>
       <span data-testid="can-undo">{canUndo ? 'yes' : 'no'}</span>
-      <button type="button" onClick={() => toggleMark('0:1')}>
+      <button tabIndex={0} type="button" onClick={() => toggleMark('0:1')}>
         toggle
       </button>
-      <button type="button" onClick={() => undoLastMark()}>
+      <button tabIndex={0} type="button" onClick={() => undoLastMark()}>
         undo
       </button>
     </div>
@@ -38,10 +40,10 @@ function ToggleHarness() {
   const { marks, toggleMark } = useBriefGuidedMarks('toggle-undo');
   return (
     <>
-      <button type="button" onClick={() => setGuided(true)}>
+      <button tabIndex={0} type="button" onClick={() => setGuided(true)}>
         enable
       </button>
-      <button type="button" onClick={() => toggleMark('0:2')}>
+      <button tabIndex={0} type="button" onClick={() => toggleMark('0:2')}>
         circle
       </button>
       <BriefGuidedToggle itemId="toggle-undo" />
@@ -84,7 +86,12 @@ describe('briefGuidedPrefs undo', () => {
   });
 
   it('shows an Undo control beside Clear after a learner edit', () => {
-    render(<ToggleHarness />);
+    const runtime = createAppRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ToggleHarness />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'enable' }));
     expect(screen.queryByRole('button', { name: 'Undo last circle' })).toBeNull();
 
@@ -117,10 +124,10 @@ describe('briefGuidedPrefs undo', () => {
       return (
         <div>
           <span data-testid="keys">{[...marks].sort().join(',')}</span>
-          <button type="button" onClick={() => seedMarks(seeds)}>
+          <button tabIndex={0} type="button" onClick={() => seedMarks(seeds)}>
             seed
           </button>
-          <button type="button" onClick={() => toggleMark('0:9')}>
+          <button tabIndex={0} type="button" onClick={() => toggleMark('0:9')}>
             edit
           </button>
         </div>

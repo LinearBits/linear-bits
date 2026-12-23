@@ -66,7 +66,7 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4, $5)`, ownerID, problemID, s.lan
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	want := map[string]int{"": 2, "go": 1, "python": 1}
 	var got map[string]int
 	// Another process on the same database may hold the advisory lock for one

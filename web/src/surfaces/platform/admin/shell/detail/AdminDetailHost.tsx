@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { ChevronDown, ChevronUp, PanelRightClose } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, PanelRightCloseIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useEscape, useFocusTrap } from '@admin/shell/overlays';
 import { AdminDetailContext, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
@@ -268,6 +268,7 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
               {onPrevious || onNext ? (
                 <>
                   <button
+                    tabIndex={!onPrevious ? -1 : 0}
                     type="button"
                     className={navButton}
                     onClick={onPrevious}
@@ -275,9 +276,10 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
                     aria-label="Previous record"
                     title="Previous (K)"
                   >
-                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                    <ChevronUpIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
+                    tabIndex={!onNext ? -1 : 0}
                     type="button"
                     className={navButton}
                     onClick={onNext}
@@ -285,11 +287,12 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
                     aria-label="Next record"
                     title="Next (J)"
                   >
-                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 className={navButton}
                 onClick={onClose}
@@ -297,7 +300,7 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
                 title="Close (Esc)"
                 data-detail-close
               >
-                <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                <PanelRightCloseIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

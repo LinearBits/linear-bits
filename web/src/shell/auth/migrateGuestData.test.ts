@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const api = vi.hoisted(() => ({
   createPrepPlan: vi.fn(),
@@ -63,14 +64,15 @@ describe('migrateGuestData failure accounting', () => {
   });
 
   it('counts one guest_to_account per account across retried passes', async () => {
-    resetGuestConversionReportForTests();
+    const runtime = createTestRuntime();
+    resetGuestConversionReportForTests(runtime);
     analytics.track.mockClear();
     // A legacy plan the cloud never takes leaves every pass on 'retry'.
     createGuestPrepPlan('Legacy manual', ['two-sum']);
 
-    await migrateGuestData({ canPlans: true, userId: 'user-1' });
-    await migrateGuestData({ canPlans: true, userId: 'user-1' });
-    await migrateGuestData({ canPlans: false, userId: 'user-1' });
+    await migrateGuestData({ canPlans: true, userId: 'user-1', runtime });
+    await migrateGuestData({ canPlans: true, userId: 'user-1', runtime });
+    await migrateGuestData({ canPlans: false, userId: 'user-1', runtime });
 
     expect(
       analytics.track.mock.calls.filter(([event]) => event === 'guest_to_account'),

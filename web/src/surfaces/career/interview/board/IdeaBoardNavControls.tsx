@@ -4,16 +4,16 @@
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Expand,
-  Magnet,
-  Maximize,
-  Maximize2,
-  Minimize2,
-  Minus,
-  Plus,
-  ScanSearch,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ExpandIcon,
+  MagnetIcon,
+  MaximizeIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  MinusIcon,
+  PlusIcon,
+  ScanSearchIcon,
 } from 'lucide-react';
 import { IdeaBoardZoomSlider, sliderToZoom, zoomToSlider } from './IdeaBoardZoomSlider';
 import { BoardCaret } from './BoardCaret';
@@ -100,6 +100,7 @@ function IdeaBoardNavControlsView({
       compact
     >
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className="idea-chrome-icon-btn idea-nav__more"
@@ -123,13 +124,14 @@ function IdeaBoardNavControlsView({
         >
           <div className="idea-nav-menu__zoom" role="group" aria-label="Zoom level">
             <button
+              tabIndex={0}
               type="button"
               role="menuitem"
               aria-label="Zoom out"
               disabled={zoom <= min + 1e-6}
               onClick={() => camera.zoomStep(-1)}
             >
-              <Minus size={14} aria-hidden />
+              <MinusIcon size={14} aria-hidden />
             </button>
             <input
               type="range"
@@ -143,24 +145,25 @@ function IdeaBoardNavControlsView({
               onKeyDown={(event) => event.stopPropagation()}
             />
             <button
+              tabIndex={0}
               type="button"
               role="menuitem"
               aria-label="Zoom in"
               disabled={zoom >= max - 1e-6}
               onClick={() => camera.zoomStep(1)}
             >
-              <Plus size={14} aria-hidden />
+              <PlusIcon size={14} aria-hidden />
             </button>
             <span aria-hidden>{Math.round(zoom * 100)}%</span>
           </div>
           <MenuItem
-            icon={<Maximize size={14} />}
+            icon={<MaximizeIcon size={14} />}
             label="Fit board to screen"
             shortcut={shortcutFor('Fit board')}
             onSelect={pick(camera.fitAll)}
           />
           <MenuItem
-            icon={<ScanSearch size={14} />}
+            icon={<ScanSearchIcon size={14} />}
             label="Zoom to selection"
             shortcut={shortcutFor('Zoom to selection')}
             disabled={!hasSelection}
@@ -168,14 +171,14 @@ function IdeaBoardNavControlsView({
           />
           <span className="idea-nav-menu__divider" role="separator" />
           <MenuItem
-            icon={<ArrowLeft size={14} />}
+            icon={<ArrowLeftIcon size={14} />}
             label="Previous view"
             shortcut="["
             disabled={!camera.canBack}
             onSelect={pick(camera.back)}
           />
           <MenuItem
-            icon={<ArrowRight size={14} />}
+            icon={<ArrowRightIcon size={14} />}
             label="Next view"
             shortcut="]"
             disabled={!camera.canForward}
@@ -185,7 +188,7 @@ function IdeaBoardNavControlsView({
             <>
               <span className="idea-nav-menu__divider" role="separator" />
               <MenuItem
-                icon={<Expand size={14} />}
+                icon={<ExpandIcon size={14} />}
                 label="Full screen"
                 checked={fullWindow.fullscreen}
                 onSelect={pick(fullWindow.toggleFullscreen)}
@@ -194,13 +197,13 @@ function IdeaBoardNavControlsView({
           ) : null}
           <span className="idea-nav-menu__divider" role="separator" />
           <MenuItem
-            icon={<Magnet size={14} />}
+            icon={<MagnetIcon size={14} />}
             label="Snap to grid"
             checked={snap}
             onSelect={pick(onToggleSnap)}
           />
           <MenuItem
-            icon={fullWindow.on ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            icon={fullWindow.on ? <Minimize2Icon size={14} /> : <Maximize2Icon size={14} />}
             label={fullWindow.on ? 'Exit full window' : 'Full window'}
             checked={fullWindow.on}
             onSelect={pick(fullWindow.toggle)}

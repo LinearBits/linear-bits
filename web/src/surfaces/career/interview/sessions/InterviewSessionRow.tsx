@@ -1,4 +1,10 @@
-import { Archive, ArchiveRestore, ArrowUpRight, LayoutGrid, Trash2 } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  ArrowUpRightIcon,
+  LayoutGridIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/shared/formControls';
 import { Tooltip } from '@linearbits/design/components';
@@ -73,7 +79,7 @@ export function InterviewSessionRow({
         aria-hidden
         className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-panel2 text-xs font-bold text-ink2"
       >
-        {isStudy ? <LayoutGrid className="h-4 w-4" /> : candidateInitials(candidate)}
+        {isStudy ? <LayoutGridIcon className="h-4 w-4" /> : candidateInitials(candidate)}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -86,7 +92,7 @@ export function InterviewSessionRow({
           <PhaseChip phase={phase} study={isStudy} />
           {archived ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-panel2 px-2 py-0.5 text-xs font-medium text-ink3">
-              <Archive aria-hidden className="h-3 w-3" />
+              <ArchiveIcon aria-hidden className="h-3 w-3" />
               Archived
             </span>
           ) : null}
@@ -109,7 +115,7 @@ export function InterviewSessionRow({
           className="shrink-0 after:absolute after:inset-0 after:content-['']"
         >
           {action.label}
-          <ArrowUpRight className="h-3.5 w-3.5" />
+          <ArrowUpRightIcon className="h-3.5 w-3.5" />
         </Button>
       ) : null}
       {onToggleArchive && !confirming && confirmingArchive ? (
@@ -161,9 +167,9 @@ export function InterviewSessionRow({
               aria-label={`${archived ? 'Restore' : 'Archive'} ${candidate}`}
             >
               {archiving ? null : archived ? (
-                <ArchiveRestore className="h-4 w-4" />
+                <ArchiveRestoreIcon className="h-4 w-4" />
               ) : (
-                <Archive className="h-4 w-4" />
+                <ArchiveIcon className="h-4 w-4" />
               )}
             </Button>
           </Tooltip>
@@ -211,7 +217,7 @@ export function InterviewSessionRow({
                 onClick={() => onStartDelete(session.id)}
                 aria-label={`Delete ${candidate}`}
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2Icon className="h-4 w-4" />
               </Button>
             </Tooltip>
           )}

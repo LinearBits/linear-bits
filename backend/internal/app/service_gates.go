@@ -28,7 +28,7 @@ const featureGateField = "flags"
 // Service field reached by none of these is caught by verifyFeatureGates
 // rather than shipping ungated.
 func (s *Service) featureGatedHandlers() []featureGated {
-	candidates := []featureGated{s.reviewDigest}
+	var candidates []featureGated
 	for _, mod := range s.coreModules() {
 		if !mod.built() {
 			continue

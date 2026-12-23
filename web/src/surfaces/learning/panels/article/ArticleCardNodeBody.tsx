@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  ChevronDown,
-  Code2,
-  Copy,
-  Check,
-  Sparkles,
-  Compass,
-  Lightbulb,
+  BookOpenIcon,
+  ChevronDownIcon,
+  Code2Icon,
+  CopyIcon,
+  CheckIcon,
+  SparklesIcon,
+  CompassIcon,
+  LightbulbIcon,
 } from 'lucide-react';
 import { useBoard } from '@/surfaces/collaboration/board';
 import { copyText } from '@/platform/clipboard';
@@ -284,7 +284,7 @@ export function ArticleCardNodeBody({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+                <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
               </div>
               <span className="rounded bg-accent/15 px-1.5 py-0.5 text-2xs font-semibold text-accent">
                 {currentArticle.category}
@@ -295,7 +295,7 @@ export function ArticleCardNodeBody({
       ) : (
         <div className="flex items-center justify-between border-b border-edge bg-panel2/60 px-3 py-2">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-accent" />
+            <BookOpenIcon className="h-4 w-4 text-accent" />
             <span className="text-xs font-semibold text-ink">Concept Guide</span>
             <div className="relative flex items-center">
               <select
@@ -311,7 +311,7 @@ export function ArticleCardNodeBody({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
+              <ChevronDownIcon className="pointer-events-none absolute right-1.5 h-3 w-3 text-ink3" />
             </div>
           </div>
           <span className="rounded bg-accent/15 px-1.5 py-0.5 text-2xs font-semibold text-accent">
@@ -323,6 +323,7 @@ export function ArticleCardNodeBody({
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-edge bg-panel2/40 px-3 py-1.5">
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('model')}
           className={cn(
@@ -332,10 +333,11 @@ export function ArticleCardNodeBody({
               : 'text-ink3 hover:bg-panel2 hover:text-ink',
           )}
         >
-          <Lightbulb className="h-3 w-3" />
+          <LightbulbIcon className="h-3 w-3" />
           <span>Mental Model</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('rule')}
           className={cn(
@@ -345,10 +347,11 @@ export function ArticleCardNodeBody({
               : 'text-ink3 hover:bg-panel2 hover:text-ink',
           )}
         >
-          <Compass className="h-3 w-3" />
+          <CompassIcon className="h-3 w-3" />
           <span>Invariant Rule</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('code')}
           className={cn(
@@ -358,10 +361,11 @@ export function ArticleCardNodeBody({
               : 'text-ink3 hover:bg-panel2 hover:text-ink',
           )}
         >
-          <Code2 className="h-3 w-3" />
+          <Code2Icon className="h-3 w-3" />
           <span>Pattern Code</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setActiveTab('loci')}
           className={cn(
@@ -371,7 +375,7 @@ export function ArticleCardNodeBody({
               : 'text-ink3 hover:bg-panel2 hover:text-ink',
           )}
         >
-          <Sparkles className="h-3 w-3" />
+          <SparklesIcon className="h-3 w-3" />
           <span>Palace Loci</span>
         </button>
       </div>
@@ -437,6 +441,7 @@ export function ArticleCardNodeBody({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setCodeLang('typescript')}
                   className={cn(
@@ -449,6 +454,7 @@ export function ArticleCardNodeBody({
                   TypeScript
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setCodeLang('python')}
                   className={cn(
@@ -462,18 +468,19 @@ export function ArticleCardNodeBody({
                 </button>
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleCopyCode}
                 className="flex items-center gap-1 text-xs font-medium text-ink3 hover:text-ink"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3 w-3 text-good" />
+                    <CheckIcon className="h-3 w-3 text-good" />
                     <span className="text-good">Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3 w-3" />
+                    <CopyIcon className="h-3 w-3" />
                     <span>Copy</span>
                   </>
                 )}
@@ -491,7 +498,7 @@ export function ArticleCardNodeBody({
               Memory Palace Placement
             </h4>
             <div className="rounded-lg border border-edge bg-panel2/50 p-3.5 flex items-start gap-2.5">
-              <Sparkles className="h-4 w-4 shrink-0 text-accent mt-0.5" />
+              <SparklesIcon className="h-4 w-4 shrink-0 text-accent mt-0.5" />
               <div>
                 <span className="text-xs font-semibold text-ink block">
                   {currentArticle.lociAnchor}

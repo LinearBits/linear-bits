@@ -1,17 +1,34 @@
 import type { ComponentType, ReactNode } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { PanelNodeData } from '@/lib/canvas/panelFlowTypes';
 
 export type InterviewPanelBodiesLoader = () => Promise<Record<string, ComponentType>>;
 
-let interviewPanelBodiesLoader: InterviewPanelBodiesLoader | null = null;
-
-/** Called once by the shell to supply interview panel bodies without creating a panels -> interview import. */
-export function registerInterviewPanelBodiesLoader(loader: InterviewPanelBodiesLoader): void {
-  interviewPanelBodiesLoader = loader;
+interface InterviewPanelBodiesState {
+  loader: InterviewPanelBodiesLoader | null;
 }
 
-export async function loadInterviewPanelBodies(): Promise<Record<string, ComponentType>> {
-  return interviewPanelBodiesLoader ? interviewPanelBodiesLoader() : {};
+const INTERVIEW_PANEL_BODIES_TOKEN =
+  createRuntimeToken<InterviewPanelBodiesState>('core/panelNodeBodyTypes');
+
+function loaderState(runtime: AppRuntime): InterviewPanelBodiesState {
+  return runtime.get(INTERVIEW_PANEL_BODIES_TOKEN, () => ({ loader: null }));
+}
+
+/** Called once by the shell to supply interview panel bodies without creating a panels -> interview import. */
+export function registerInterviewPanelBodiesLoader(
+  loader: InterviewPanelBodiesLoader,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  loaderState(runtime).loader = loader;
+}
+
+export async function loadInterviewPanelBodies(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<Record<string, ComponentType>> {
+  const loader = loaderState(runtime).loader;
+  return loader ? loader() : {};
 }
 
 export type HeaderDensity = 'compact' | 'spacious' | 'ultra';

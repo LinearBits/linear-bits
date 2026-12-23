@@ -5,7 +5,7 @@
  * show and nothing to add.
  */
 import { useEffect, useState } from 'react';
-import { Check, FileText, Pencil, X } from 'lucide-react';
+import { CheckIcon, FileTextIcon, PencilIcon, XIcon } from 'lucide-react';
 import { usePokerStrings } from '../strings';
 import type { PokerStory } from '../logic';
 
@@ -59,14 +59,16 @@ export function StoryNotesCard({
         />
         <div className="mt-2 flex justify-end gap-2">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setEditing(false)}
             className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10"
           >
-            <X className="h-3.5 w-3.5" />
+            <XIcon className="h-3.5 w-3.5" />
             {t.poker.cancel}
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onSetNotes(story.id, draft);
@@ -74,7 +76,7 @@ export function StoryNotesCard({
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-2.5 py-1.5 text-xs font-black text-white shadow-sm transition hover:bg-cyan-500"
           >
-            <Check className="h-3.5 w-3.5" />
+            <CheckIcon className="h-3.5 w-3.5" />
             {t.poker.save}
           </button>
         </div>
@@ -86,6 +88,7 @@ export function StoryNotesCard({
     if (!isHost) return null;
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           setDraft('');
@@ -93,7 +96,7 @@ export function StoryNotesCard({
         }}
         className="inline-flex items-center gap-1.5 self-start rounded-xl border border-dashed border-slate-300/70 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:border-cyan-300 hover:text-cyan-700 dark:border-white/15 dark:text-slate-400 dark:hover:border-cyan-300/40"
       >
-        <FileText className="h-3.5 w-3.5" />
+        <FileTextIcon className="h-3.5 w-3.5" />
         {t.poker.notesAdd}
       </button>
     );
@@ -116,11 +119,12 @@ export function StoryNotesCard({
     <section className="group rounded-2xl border border-white/60 bg-white/72 p-3 shadow-sm dark:border-white/10 dark:bg-white/5">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-          <FileText className="h-3.5 w-3.5" />
+          <FileTextIcon className="h-3.5 w-3.5" />
           {t.poker.notes}
         </span>
         {isHost ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               setDraft(story.notes ?? '');
@@ -129,7 +133,7 @@ export function StoryNotesCard({
             aria-label={t.poker.editStory}
             className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 opacity-70 transition hover:bg-slate-100 hover:text-slate-700 hover:opacity-100 focus-visible:opacity-100 dark:hover:bg-white/10 dark:hover:text-slate-200"
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <PencilIcon className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>

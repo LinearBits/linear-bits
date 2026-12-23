@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useCallback } from 'react';
-import { Search, Terminal } from 'lucide-react';
+import { SearchIcon, TerminalIcon } from 'lucide-react';
 import { getMenuCategories } from './slashMenuItems';
 
 /**
@@ -131,7 +131,7 @@ const SlashMenu = ({
     >
       <div className="sticky top-0 shrink-0 bg-white/98 dark:bg-slate-950/98 border-b border-slate-100 dark:border-slate-800 p-2.5 backdrop-blur-sm z-10">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-900/80 rounded-lg px-2.5 py-2">
-          <Search className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
+          <SearchIcon className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
           <span className="truncate flex-1 min-w-0">
             {filter ? (
               <span className="text-slate-700 dark:text-slate-200 font-medium">
@@ -158,7 +158,7 @@ const SlashMenu = ({
         {filteredItems.length === 0 ? (
           <div className="text-sm text-slate-500 dark:text-slate-400 px-4 py-10 text-center font-medium flex flex-col items-center gap-3">
             <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/50">
-              <Search className="w-6 h-6 text-slate-300 dark:text-slate-600" />
+              <SearchIcon className="w-6 h-6 text-slate-300 dark:text-slate-600" />
             </div>
             <p>No blocks match &quot;{filter}&quot;</p>
             <p className="text-xs font-normal text-slate-400 dark:text-slate-500">
@@ -212,10 +212,10 @@ const SlashMenu = ({
                           ) : React.isValidElement(item.icon) ? (
                             item.icon
                           ) : (
-                            <Terminal className="w-4 h-4" />
+                            <TerminalIcon className="w-4 h-4" />
                           )
                         ) : (
-                          <Terminal className="w-4 h-4" />
+                          <TerminalIcon className="w-4 h-4" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">

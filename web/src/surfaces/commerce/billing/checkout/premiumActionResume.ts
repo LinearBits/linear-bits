@@ -1,4 +1,7 @@
 import { useEffect } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
 import { pagePath } from '@/lib/navigation/appRoute';
@@ -17,45 +20,69 @@ export type PremiumActionIntentHandler = (intent: PremiumActionIntent) => boolea
 
 type QueuedIntent = Readonly<{ intent: PremiumActionIntent; returnPath: string }>;
 
-let queued: QueuedIntent | null = null;
-const handlers = new Set<PremiumActionIntentHandler>();
+interface PremiumActionResumeStore {
+  queued: QueuedIntent | null;
+  handlers: Set<PremiumActionIntentHandler>;
+}
 
-function flush(): void {
-  const current = queued;
+const PREMIUM_ACTION_RESUME_TOKEN = createRuntimeToken<PremiumActionResumeStore>(
+  'commerce/premiumActionResume',
+);
+
+function resumeStore(runtime: AppRuntime): PremiumActionResumeStore {
+  return runtime.get(PREMIUM_ACTION_RESUME_TOKEN, (rt) => {
+    const store: PremiumActionResumeStore = { queued: null, handlers: new Set() };
+    onAccountDeparture(rt, () => {
+      store.queued = null;
+    });
+    return store;
+  });
+}
+
+function flush(store: PremiumActionResumeStore): void {
+  const current = store.queued;
   if (!current) return;
   if (currentPremiumReturnPath() !== current.returnPath) {
-    queued = null;
+    store.queued = null;
     return;
   }
-  for (const handler of [...handlers]) {
-    queued = null;
+  for (const handler of [...store.handlers]) {
+    store.queued = null;
     try {
       if (handler(current.intent)) return;
     } catch {
       // A remounted handler may retry; checkout restoration must not crash the route.
     }
-    queued = current;
+    store.queued = current;
   }
 }
 
-export function queuePremiumActionIntent(intent: unknown, returnPath: string): boolean {
+export function queuePremiumActionIntent(
+  intent: unknown,
+  returnPath: string,
+  runtime: AppRuntime,
+): boolean {
   const normalized = normalizePremiumActionIntent(intent);
   if (!normalized || currentPremiumReturnPath() !== returnPath) return false;
-  queued = { intent: normalized, returnPath };
-  flush();
+  const store = resumeStore(runtime);
+  store.queued = { intent: normalized, returnPath };
+  flush(store);
   return true;
 }
 
 export function registerPremiumActionIntentHandler(
   handler: PremiumActionIntentHandler,
+  runtime: AppRuntime,
 ): () => void {
-  handlers.add(handler);
-  flush();
-  return () => handlers.delete(handler);
+  const store = resumeStore(runtime);
+  store.handlers.add(handler);
+  flush(store);
+  return () => store.handlers.delete(handler);
 }
 
 export function usePremiumActionIntentHandler(handler: PremiumActionIntentHandler): void {
-  useEffect(() => registerPremiumActionIntentHandler(handler), [handler]);
+  const runtime = useAppRuntime();
+  useEffect(() => registerPremiumActionIntentHandler(handler, runtime), [handler, runtime]);
 }
 
 /**
@@ -63,7 +90,10 @@ export function usePremiumActionIntentHandler(handler: PremiumActionIntentHandle
  * trace, for example) queue only after the URL matches, so a handler on the
  * destination can run them. Content and room intents navigate to their own URL.
  */
-export function resumePendingPremiumAction(navigate: (url: string) => void): boolean {
+export function resumePendingPremiumAction(
+  navigate: (url: string) => void,
+  runtime: AppRuntime,
+): boolean {
   const pending = readPendingPremiumAction();
   if (!pending) return false;
   const destination = pending.intent ? premiumActionIntentDestination(pending.intent) : null;
@@ -74,7 +104,9 @@ export function resumePendingPremiumAction(navigate: (url: string) => void): boo
     storePendingPremiumAction(pending.planId, pending.returnPath, pending.intent ?? undefined);
     return false;
   }
-  if (!destination && pending.intent) queuePremiumActionIntent(pending.intent, pending.returnPath);
+  if (!destination && pending.intent) {
+    queuePremiumActionIntent(pending.intent, pending.returnPath, runtime);
+  }
   return true;
 }
 
@@ -102,7 +134,8 @@ export function premiumActionIntentDestination(intent: PremiumActionIntent): str
 }
 
 /** @internal */
-export function resetPremiumActionResumeForTests(): void {
-  queued = null;
-  handlers.clear();
+export function resetPremiumActionResumeForTests(runtime: AppRuntime): void {
+  const store = resumeStore(runtime);
+  store.queued = null;
+  store.handlers.clear();
 }

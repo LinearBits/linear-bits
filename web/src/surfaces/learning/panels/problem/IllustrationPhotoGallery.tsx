@@ -1,8 +1,4 @@
-import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
-import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -11,36 +7,23 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type RefObject,
 } from 'react';
-import { ChevronLeft, ChevronRight, Images, Lock, RefreshCw, X } from 'lucide-react';
-import { createPortal } from 'react-dom';
-import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
+import { ChevronLeftIcon, ChevronRightIcon, ImagesIcon, RefreshCwIcon } from 'lucide-react';
 import {
   adminEmailAllowedForProfile,
   profileCanAccessModule,
   resolveAdminRole,
 } from '@linearbits/shared/permissions';
 import type { Item } from '@/content';
-import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
-import {
-  accountQuery,
-  invalidateAccountQueries,
-  useAccountQuery,
-  type AccountQuery,
-} from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { tokenCount } from '@/surfaces/learning/learn/premium/unlockOutcome';
-import { useUnlockPrompt } from '@/surfaces/learning/learn/premium/unlockPrompt';
-import { useStaffAccess } from '@/store/billing/staffAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   clearSceneTopicCache,
   sortSceneSamplesByReactions,
 } from '@/surfaces/learning/learn/scenes/sceneBookApi';
-import { resolveSceneBookProblemId } from '@/surfaces/learning/learn/scenes/sceneBookIndex';
-import { sceneLocked, spentSceneFrameLabel } from '@/surfaces/learning/learn/scenes/sceneLock';
+import { sceneLocked } from '@/surfaces/learning/learn/scenes/sceneLock';
 import { hasFrontIllustration, isRemovedSceneSample } from '@/content/removedIllustrations';
-import type { SceneBookEntry, SceneSample } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
+import type { SceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
 import { isTransportSpaceActivator } from '@/lib/canvas/transportKeyboard';
 import {
   FRONT_SCENE_ID,
@@ -59,8 +42,17 @@ import {
   type OperatorInfoRow,
 } from '@/surfaces/learning/learn/operator/OperatorContentInfoButton';
 import { loadIllustrationMetadata } from '@/surfaces/learning/learn/operator/operatorContentMetadata';
-import { ProblemIllustration } from './ProblemIllustration';
-import { ProblemMemoryVisual } from './ProblemMemoryVisual';
+import {
+  FrontSceneArtwork,
+  LockedSceneFrame,
+  SceneArtworkFrame,
+  SceneOverviewDialog,
+  ScenePinGlyph,
+  firstDrawnPlateIndex,
+  sceneEntryIdForItem,
+  useProblemSceneEntry,
+  useSceneGalleryAutoplay,
+} from './sceneGalleryParts';
 import type { ProblemStudioMemory } from './problemStudioMemory';
 import { useStepGallery } from './useStepGallery';
 import './problem-illustration.css';
@@ -68,282 +60,6 @@ import './illustration-photo-gallery.css';
 
 /** Dwell time on each Scene Book plate before the gallery advances. */
 export const SCENE_ILLUSTRATION_AUTOPLAY_MS = 4000;
-
-function ScenePinGlyph({ active }: { active: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className="illustration-photo-gallery__glyph"
-    >
-      <circle cx="8" cy="8" r="6.25" fill="currentColor" fillOpacity={active ? '0.2' : '0.1'} />
-      <path
-        d="M5.75 3.25h4.5a.75.75 0 0 1 .58 1.22L9.7 5.88v2.05l1.42 1.18a.65.65 0 0 1-.42 1.14H5.3a.65.65 0 0 1-.42-1.14L6.3 7.93V5.88L5.17 4.47a.75.75 0 0 1 .58-1.22Z"
-        fill="currentColor"
-        fillOpacity={active ? '0.34' : '0.16'}
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M8 10.25v3.25" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden);
-
-  useEffect(() => {
-    const sync = () => setVisible(!document.hidden);
-    sync();
-    document.addEventListener('visibilitychange', sync);
-    return () => document.removeEventListener('visibilitychange', sync);
-  }, []);
-
-  return visible;
-}
-
-/**
- * False once the gallery is observed less than half on screen. Starts true: the
- * observer reports the initial state within a frame, and an environment without
- * a working observer keeps a learner-started play going.
- *
- * `mounted` says whether the element behind `ref` is rendered. The gallery
- * renders nothing while it has no frames — the first render of every problem
- * without a front scene, as its Scene Book entry loads — so an effect bound to
- * the ref alone ran once against `null` and never observed anything, or kept
- * watching a section that had been unmounted and latched "off screen".
- */
-function useMostlyOnScreen(ref: RefObject<HTMLElement | null>, mounted: boolean): boolean {
-  const [onScreen, setOnScreen] = useState(true);
-  useEffect(() => {
-    const node = mounted ? ref.current : null;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setOnScreen(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
-        if (entry) setOnScreen(entry.isIntersecting && entry.intersectionRatio >= 0.49);
-      },
-      { threshold: [0, 0.5] },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [mounted, ref]);
-  return onScreen;
-}
-
-function useSceneGalleryAutoplay(
-  rootRef: RefObject<HTMLElement | null>,
-  mounted: boolean,
-  total: number,
-  index: number,
-  setIndex: (next: number) => void,
-): {
-  playing: boolean;
-  advancing: boolean;
-  setHoverHeld: (held: boolean) => void;
-  togglePaused: () => void;
-  resetAutoplay: () => void;
-} {
-  const pageVisible = usePageVisible();
-  // Off-screen (scrolled away in the widget deck) a playing gallery stays put
-  // instead of decoding and blurring a full-size plate every few seconds.
-  const inView = useMostlyOnScreen(rootRef, mounted);
-  // null is the resting state: the gallery never starts on its own.
-  const [userPaused, setUserPaused] = useState<boolean | null>(null);
-  // A pointer resting on the plate holds it without changing the Space playback setting.
-  const [hoverHeld, setHoverHeld] = useState(false);
-  const wantsPlay = userPaused === false;
-  const playing = total > 1 && pageVisible && inView && wantsPlay;
-  const advancing = playing && !hoverHeld;
-
-  useEffect(() => {
-    if (!advancing) return;
-    const id = window.setInterval(() => {
-      setIndex((index + 1) % total);
-    }, SCENE_ILLUSTRATION_AUTOPLAY_MS);
-    return () => window.clearInterval(id);
-  }, [index, advancing, setIndex, total]);
-
-  const togglePaused = useCallback(() => setUserPaused(wantsPlay), [wantsPlay]);
-  const resetAutoplay = useCallback(() => setUserPaused(null), []);
-
-  return {
-    playing,
-    advancing,
-    setHoverHeld,
-    togglePaused,
-    resetAutoplay,
-  };
-}
-
-const LazySceneArtwork = lazy(() =>
-  import('@/surfaces/learning/learn/scenes/sceneArtwork').then((module) => ({
-    default: module.SceneArtwork,
-  })),
-);
-
-function sceneEntryIdForItem(item: Item): string | undefined {
-  return resolveSceneBookProblemId(item.id) ?? resolveSceneBookProblemId(item.pluginId);
-}
-
-function sceneBookEntryQuery(entryId: string): AccountQuery<SceneBookEntry | null> {
-  return accountQuery(['learning', 'scene-book-entry', entryId], () =>
-    import('@/surfaces/learning/learn/scenes/sceneRecallLoader').then(({ loadSceneBookEntry }) =>
-      loadSceneBookEntry(entryId),
-    ),
-  );
-}
-
-function useProblemSceneEntry(item: Item): {
-  entry: SceneBookEntry | null;
-  loading: boolean;
-  error: boolean;
-  retry: () => void;
-} {
-  const scenesEnabled = useFeatureFlag('scenes');
-  const authReady = useAuthOptional()?.loading !== true;
-  const entryId = sceneEntryIdForItem(item);
-  const query = scenesEnabled && entryId ? sceneBookEntryQuery(entryId) : null;
-  // An entry already read stays on screen while auth settles; a read waits for it.
-  const read = useAccountQuery(query, { enabled: authReady });
-  // A retry after a failure reads as loading again, not as the old failure.
-  const retrying = read.isError && read.isFetching;
-  return {
-    entry: query ? (read.data ?? null) : null,
-    loading: !!query && (read.isPending || retrying),
-    error: !!query && read.isError && !retrying,
-    retry: () => {
-      if (query) void invalidateAccountQueries(query.key);
-    },
-  };
-}
-
-function SceneArtworkFrame({ sample }: { sample: SceneSample }) {
-  return (
-    <Suspense
-      fallback={
-        <span
-          className="illustration-photo-gallery__scene-art illustration-photo-gallery__scene-art--loading"
-          aria-hidden="true"
-        />
-      }
-    >
-      <LazySceneArtwork sample={sample} className="illustration-photo-gallery__scene-art" />
-    </Suspense>
-  );
-}
-
-/**
- * A withheld plate, on its easel.
- *
- * The reader keeps the frame, the plate number and the authored title, and
- * gets the unlock in the one place they are already looking. Live traffic
- * should not land here; this is the leftover `locked: true` path.
- */
-function LockedSceneFrame({ sample, index }: { sample: SceneSample; index: number }) {
-  const { ask, offer, planLabel, prompt, reloadWallet } = useUnlockPrompt();
-  const entitlements = useOptionalEntitlements();
-  const planStillUnread = planPayloadUnread(entitlements) && offer.signedIn;
-  const planUnread = entitlements?.meError === true && offer.signedIn;
-  const staff = useStaffAccess();
-  if (staff) return <SceneArtworkFrame sample={sample} />;
-  // A scene is part of its PROBLEM, not a purchase of its own — the same token
-  // opens every plate on it — so a reader whose allowance covers that price is
-  // shown the price, never a subscription.
-  const label = offer.walletPending
-    ? 'Checking your tokens…'
-    : ask === 'sign-in'
-      ? 'Sign in free'
-      : planStillUnread
-        ? 'Checking your plan…'
-        : ask === 'token' && offer.cost !== null
-          ? `Opens with this problem — ${tokenCount(offer.cost)}`
-          : planUnread
-            ? 'We could not confirm your plan'
-            : offer.walletKnown
-              ? spentSceneFrameLabel(planLabel, offer.cost, offer.balance)
-              : 'Your token balance could not be read just now';
-  return (
-    <button
-      type="button"
-      className="illustration-photo-gallery__scene-locked nowheel nodrag"
-      data-scene-locked=""
-      aria-label={`${sample.title} is locked — ${label}`}
-      onClick={() => {
-        if (offer.walletPending || planStillUnread) return;
-        if (planUnread) {
-          void entitlements?.refresh?.();
-          return;
-        }
-        if (ask === 'plan' && !offer.walletKnown) {
-          void reloadWallet();
-          return;
-        }
-        prompt({ source: 'locked-scene-plate', featureLabel: sample.title });
-      }}
-    >
-      <SceneArtworkFrame sample={sample} />
-      <span className="illustration-photo-gallery__scene-locked-overlay">
-        <span className="illustration-photo-gallery__scene-locked-label">
-          Illustration {String(index).padStart(2, '0')}
-        </span>
-        <strong>{sample.title}</strong>
-        <span className="illustration-photo-gallery__scene-locked-cta">
-          <Lock aria-hidden="true" />
-          {label}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** Gallery index of the first code-drawn plate, or 0 when the book has none. */
-function firstDrawnPlateIndex(samples: readonly SceneSample[], frontOffset: number): number {
-  const unlocked = samples.findIndex(
-    (sample) => sample.art.kind === 'drawn' && !sceneLocked(sample),
-  );
-  if (unlocked >= 0) return unlocked + frontOffset;
-  const anyDrawn = samples.findIndex((sample) => sample.art.kind === 'drawn');
-  return anyDrawn >= 0 ? anyDrawn + frontOffset : 0;
-}
-
-function FrontSceneArtwork({
-  item,
-  input,
-  memory,
-}: {
-  item: Item;
-  input: unknown;
-  memory: ProblemStudioMemory | undefined;
-}) {
-  return (
-    <div
-      className="illustration-photo-gallery__scene-art illustration-photo-gallery__scene-art--front"
-      data-front-scene=""
-    >
-      <Suspense
-        fallback={
-          <span
-            className="illustration-photo-gallery__scene-art illustration-photo-gallery__scene-art--loading"
-            aria-hidden="true"
-          />
-        }
-      >
-        {memory ? (
-          <ProblemMemoryVisual memory={memory} emphasis="story" input={input} />
-        ) : (
-          <ProblemIllustration item={item} input={input} />
-        )}
-      </Suspense>
-    </div>
-  );
-}
 
 function SceneIllustrationGallery({
   entry,
@@ -362,6 +78,7 @@ function SceneIllustrationGallery({
   error: boolean;
   retry: () => void;
 }) {
+  const runtime = useAppRuntime();
   const problemId = entry?.problem.id ?? sceneEntryIdForItem(item) ?? item.id;
   const showFront = hasFrontIllustration(problemId);
   const frontOffset = showFront ? 1 : 0;
@@ -508,6 +225,7 @@ function SceneIllustrationGallery({
     total,
     index,
     setIndex,
+    SCENE_ILLUSTRATION_AUTOPLAY_MS,
   );
   const activeIndex = Math.min(leadPending ? openingLead : index, total - 1);
   const sample = activeIndex >= frontOffset ? samples[activeIndex - frontOffset] : undefined;
@@ -589,13 +307,13 @@ function SceneIllustrationGallery({
       );
       const result = await setPlatformSceneDefault(problemId, activeSceneId, expectedVersion);
       if (!stillHere()) {
-        if (result.ok) clearSceneTopicCache();
+        if (result.ok) clearSceneTopicCache(runtime);
         return;
       }
       if (!result.ok) {
         if (result.status === 409) {
           setSavedPlatformDefault(null);
-          clearSceneTopicCache();
+          clearSceneTopicCache(runtime);
           retry();
           throw new Error('The illustration changed elsewhere. Reload and try again.');
         }
@@ -603,7 +321,7 @@ function SceneIllustrationGallery({
       }
       keepSlideForDefault.current = activeSceneId;
       setSavedPlatformDefault({ problemId, sceneId: activeSceneId });
-      clearSceneTopicCache();
+      clearSceneTopicCache(runtime);
       retry();
       setPlatformDefaultStatus(`${activeTitle} is now the platform default illustration.`);
     } catch (error) {
@@ -672,6 +390,7 @@ function SceneIllustrationGallery({
         />
         {canManagePlatformDefault && entry && !activeSceneLocked ? (
           <button
+            tabIndex={activeIsPlatformDefault || savingPlatformDefault ? -1 : 0}
             type="button"
             className="illustration-photo-gallery__platform-default nowheel nodrag"
             aria-label={
@@ -704,22 +423,24 @@ function SceneIllustrationGallery({
           {total > 1 ? (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-nav illustration-photo-gallery__scene-nav--previous nowheel nodrag"
                 aria-label="Previous illustration"
                 disabled={activeIndex === 0}
                 onClick={() => select(activeIndex - 1)}
               >
-                <ChevronLeft aria-hidden="true" />
+                <ChevronLeftIcon aria-hidden="true" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-nav illustration-photo-gallery__scene-nav--next nowheel nodrag"
                 aria-label="Next illustration"
                 disabled={activeIndex === total - 1}
                 onClick={() => select(activeIndex + 1)}
               >
-                <ChevronRight aria-hidden="true" />
+                <ChevronRightIcon aria-hidden="true" />
               </button>
             </>
           ) : null}
@@ -728,6 +449,7 @@ function SceneIllustrationGallery({
           <span className="illustration-photo-gallery__scene-controls">
             {!activeSceneLocked ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="illustration-photo-gallery__scene-pin nowheel nodrag"
                 aria-label={pinButtonLabel}
@@ -747,6 +469,7 @@ function SceneIllustrationGallery({
             ) : null}
             {total > 1 ? (
               <button
+                tabIndex={0}
                 ref={showAllButtonRef}
                 type="button"
                 className="illustration-photo-gallery__scene-overview-trigger nowheel nodrag"
@@ -760,7 +483,7 @@ function SceneIllustrationGallery({
                   setShowAll(true);
                 }}
               >
-                <Images aria-hidden="true" />
+                <ImagesIcon aria-hidden="true" />
               </button>
             ) : null}
             <span className="illustration-photo-gallery__scene-count">
@@ -793,100 +516,28 @@ function SceneIllustrationGallery({
       {error ? (
         <div className="illustration-photo-gallery__scene-error" role="status">
           <span>Additional Scene Book illustrations are temporarily unavailable.</span>
-          <button type="button" onClick={retry}>
-            <RefreshCw aria-hidden="true" />
+          <button tabIndex={0} type="button" onClick={retry}>
+            <RefreshCwIcon aria-hidden="true" />
             Retry
           </button>
         </div>
       ) : null}
-      {showAll && total > 1 && typeof document !== 'undefined'
-        ? createPortal(
-            <div className="illustration-photo-gallery__overview">
-              <button
-                type="button"
-                className="illustration-photo-gallery__overview-backdrop"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={closeOverview}
-              />
-              <div
-                id={overviewId}
-                className="illustration-photo-gallery__overview-panel"
-                role="dialog"
-                aria-modal="true"
-                aria-label={`All illustrations for ${item.title}`}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.stopPropagation();
-                    closeOverview();
-                  } else if (event.key === 'Tab') {
-                    const target = tabWrapTarget(
-                      listFocusables(event.currentTarget),
-                      document.activeElement,
-                      event.shiftKey,
-                    );
-                    if (target) {
-                      event.preventDefault();
-                      target.focus();
-                    }
-                  }
-                }}
-              >
-                <div className="illustration-photo-gallery__overview-header">
-                  <h2>{item.title} illustrations</h2>
-                  <button
-                    ref={closeOverviewRef}
-                    type="button"
-                    aria-label="Close all illustrations"
-                    onClick={closeOverview}
-                  >
-                    <X aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="illustration-photo-gallery__overview-grid">
-                  {Array.from({ length: frameCount }, (_, position) => {
-                    const scene =
-                      position >= frontOffset ? samples[position - frontOffset] : undefined;
-                    const locked = scene ? sceneLocked(scene) : false;
-                    const title = scene?.title ?? frontTitle;
-                    return (
-                      <button
-                        key={scene?.id ?? FRONT_SCENE_ID}
-                        type="button"
-                        className="illustration-photo-gallery__overview-card"
-                        aria-label={`Show illustration ${position + 1}: ${title}${locked ? ' (locked)' : ''}`}
-                        aria-current={position === activeIndex ? 'true' : undefined}
-                        onClick={() => {
-                          select(position);
-                          closeOverview();
-                        }}
-                      >
-                        <span className="illustration-photo-gallery__overview-art">
-                          {locked ? (
-                            <span className="illustration-photo-gallery__overview-locked">
-                              <Lock aria-hidden="true" /> Locked
-                            </span>
-                          ) : scene ? (
-                            <SceneArtworkFrame sample={scene} />
-                          ) : (
-                            <FrontSceneArtwork item={item} input={input} memory={memory} />
-                          )}
-                        </span>
-                        <span className="illustration-photo-gallery__overview-label">
-                          <span>
-                            {position + 1} / {frameCount}
-                          </span>
-                          <strong>{title}</strong>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      {showAll && total > 1 ? (
+        <SceneOverviewDialog
+          overviewId={overviewId}
+          closeOverviewRef={closeOverviewRef}
+          item={item}
+          input={input}
+          memory={memory}
+          frameCount={frameCount}
+          frontOffset={frontOffset}
+          frontTitle={frontTitle}
+          samples={samples}
+          activeIndex={activeIndex}
+          onSelect={select}
+          onClose={closeOverview}
+        />
+      ) : null}
     </section>
   );
 }

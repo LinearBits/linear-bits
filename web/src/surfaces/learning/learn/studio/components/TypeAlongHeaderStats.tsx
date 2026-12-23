@@ -10,14 +10,14 @@
  */
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  Activity,
-  CircleX,
-  Gauge,
-  Percent,
-  Ribbon,
-  Target,
-  Trophy,
-  Zap,
+  ActivityIcon,
+  CircleXIcon,
+  GaugeIcon,
+  PercentIcon,
+  RibbonIcon,
+  TargetIcon,
+  TrophyIcon,
+  ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -37,11 +37,8 @@ import { completionPercent } from '@/lib/utils/completionPercent';
 
 type LineBounds = readonly { start: number; end: number }[];
 
-// The source is fixed for a whole run, so its line table is built once.
-let lineBoundsCache: { source: string; bounds: LineBounds } | null = null;
-
+// The source is fixed for a whole run; scanning newlines once per call is cheap.
 function lineBoundsOf(source: string): LineBounds {
-  if (lineBoundsCache?.source === source) return lineBoundsCache.bounds;
   const bounds: { start: number; end: number }[] = [];
   let start = 0;
   for (let i = 0; i <= source.length; i++) {
@@ -50,7 +47,6 @@ function lineBoundsOf(source: string): LineBounds {
       start = i + 1;
     }
   }
-  lineBoundsCache = { source, bounds };
   return bounds;
 }
 
@@ -278,7 +274,7 @@ export function TypeAlongHeaderStats({
       <Stat
         value={`${pct}%`}
         valueText={`${pct}%`}
-        icon={Percent}
+        icon={PercentIcon}
         label="Progress"
         title="Progress through the solution"
       />
@@ -292,7 +288,7 @@ export function TypeAlongHeaderStats({
             </span>
           }
           valueText={`${liveWpm}`}
-          icon={Gauge}
+          icon={GaugeIcon}
           label="WPM"
           title="Words per minute (typed chars)"
         />
@@ -301,7 +297,7 @@ export function TypeAlongHeaderStats({
       <Stat
         value={`${acc}%`}
         valueText={`${acc}%`}
-        icon={Target}
+        icon={TargetIcon}
         label="Accuracy"
         valueClassName={acc >= 95 ? 'text-good' : acc >= 80 ? 'text-ink' : 'text-bad'}
         {...(acc >= 95 ? { iconClassName: 'text-good' } : {})}
@@ -311,7 +307,7 @@ export function TypeAlongHeaderStats({
         <Stat
           value={cleanStreak}
           valueText={`${cleanStreak}`}
-          icon={Ribbon}
+          icon={RibbonIcon}
           label="Clean lines"
           title="Clean (zero-mistake) lines in a row"
           valueClassName={cleanStreak > 0 ? 'text-good' : 'text-ink'}
@@ -321,7 +317,7 @@ export function TypeAlongHeaderStats({
         <Stat
           value={mistakes}
           valueText={`${mistakes}`}
-          icon={CircleX}
+          icon={CircleXIcon}
           label="Misses"
           valueClassName={mistakes > 0 ? 'text-bad' : 'text-ink'}
           {...(mistakes > 0 ? { iconClassName: 'text-bad' } : {})}
@@ -332,7 +328,7 @@ export function TypeAlongHeaderStats({
         <Stat
           value={state.combo}
           valueText={`${state.combo}`}
-          icon={Zap}
+          icon={ZapIcon}
           label="Streak"
           title="Current combo streak"
           valueClassName="text-accent"
@@ -344,7 +340,7 @@ export function TypeAlongHeaderStats({
         <Stat
           value={`${consistency}%`}
           valueText={`${consistency}%`}
-          icon={Activity}
+          icon={ActivityIcon}
           label="Rhythm"
           title="Typing consistency — how even your keystroke rhythm is"
           valueClassName={consistency >= 75 ? 'text-good' : 'text-ink'}
@@ -375,7 +371,7 @@ export function TypeAlongHeaderStats({
               ? `${best.wpm}, ${vsBest >= 0 ? 'up' : 'down'} ${Math.abs(vsBest)}`
               : `${best.wpm}`
           }
-          icon={Trophy}
+          icon={TrophyIcon}
           label="Best"
           title="Your best WPM for this problem"
           valueClassName="text-good"

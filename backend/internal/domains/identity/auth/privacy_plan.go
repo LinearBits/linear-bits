@@ -12,6 +12,9 @@ func PrivacyPlan() privacy.Plan {
 			// Credentials and secrets first. If erasure fails halfway, the half that
 			// already ran should be the half that stops them being signed in.
 			{Table: "public.auth_identities", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.auth_oauth_states", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.auth_native_exchange_codes", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.auth_otp_challenges", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.auth_siwe_challenges", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.password_reset_tokens", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.email_activation_tokens", Column: "profile_id", Action: privacy.ErasureDelete},
@@ -31,9 +34,12 @@ func PrivacyPlan() privacy.Plan {
 			},
 		},
 		ExportExempt: map[string]string{
-			"public.auth_siwe_challenges":    "Single-use sign-in challenge.",
-			"public.password_reset_tokens":   "Live reset token. Exporting it is handing over the account.",
-			"public.email_activation_tokens": "Live activation token.",
+			"public.auth_oauth_states":          "Single-use OAuth state, seconds long.",
+			"public.auth_native_exchange_codes": "Single-use native sign-in capability; never include credentials in exports.",
+			"public.auth_otp_challenges":        "Single-use sign-in challenge.",
+			"public.auth_siwe_challenges":       "Single-use sign-in challenge.",
+			"public.password_reset_tokens":      "Live reset token. Exporting it is handing over the account.",
+			"public.email_activation_tokens":    "Live activation token.",
 		},
 	}
 }

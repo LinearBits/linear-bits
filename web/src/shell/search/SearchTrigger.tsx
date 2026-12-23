@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import type { MouseEventHandler } from 'react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -16,6 +16,7 @@ export function SearchTrigger({
   return (
     <Tooltip label={`Search workspace (${shortcut})`}>
       <button
+        tabIndex={0}
         type="button"
         onClick={onOpen}
         onPointerEnter={warmGlobalSearch}
@@ -27,7 +28,7 @@ export function SearchTrigger({
         aria-label="Search workspace"
         aria-keyshortcuts="Meta+K Control+K"
       >
-        <Search className="size-3.5 shrink-0 text-foreground-lighter" aria-hidden="true" />
+        <SearchIcon className="size-3.5 shrink-0 text-foreground-lighter" aria-hidden="true" />
         <span className="hidden sm:inline">Search…</span>
         <kbd
           aria-hidden="true"

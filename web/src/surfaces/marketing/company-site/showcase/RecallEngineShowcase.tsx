@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight,
-  Clock,
-  Flame,
-  Play,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Timer,
+  ArrowRightIcon,
+  ClockIcon,
+  FlameIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  TimerIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
@@ -81,9 +81,9 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
               href={viewer.canOpenDojo ? '/learn/dojo' : '/learn/studio'}
               className="lb-btn lb-btn--ghost lb-btn--sm"
             >
-              <Flame className="size-3.5 text-accent" aria-hidden="true" />
+              <FlameIcon className="size-3.5 text-accent" aria-hidden="true" />
               <span>{viewer.canOpenDojo ? 'Open Recall Dojos' : 'Open Code Studio'}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           }
         />
@@ -110,6 +110,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                   aria-label="Compare study curves"
                 >
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={curveFocus === 'memory'}
                     onClick={() => setCurveFocus('memory')}
@@ -123,6 +124,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                     Memory Room + FSRS
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={curveFocus === 'rote'}
                     onClick={() => setCurveFocus('rote')}
@@ -216,7 +218,10 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                   )}
                 >
                   <p className="font-semibold text-foreground tabular-nums">
-                    <ShieldCheck className="mr-1 inline size-3.5 text-accent" aria-hidden="true" />
+                    <ShieldCheckIcon
+                      className="mr-1 inline size-3.5 text-accent"
+                      aria-hidden="true"
+                    />
                     Memory + FSRS · 97%
                   </p>
                   <p className="mt-0.5 text-[11px] text-foreground-light">
@@ -232,7 +237,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                   )}
                 >
                   <p className="font-semibold text-foreground tabular-nums">
-                    <Clock
+                    <ClockIcon
                       className="mr-1 inline size-3.5 text-[var(--tint-coral)]"
                       aria-hidden="true"
                     />
@@ -298,7 +303,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Practice blank-editor recall</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
             </div>
           </div>
@@ -314,7 +319,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                    <Timer className="size-3.5" aria-hidden="true" />
+                    <TimerIcon className="size-3.5" aria-hidden="true" />
                     <span>Live Drill · Recall in Seconds</span>
                   </p>
                   <h3 className="text-base font-bold text-foreground">
@@ -336,6 +341,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                         : '0.0s'}
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       setStartedAt(Date.now());
@@ -347,9 +353,9 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                     aria-label="Restart recall timer"
                   >
                     {startedAt ? (
-                      <RefreshCw className="size-3" aria-hidden="true" />
+                      <RefreshCwIcon className="size-3" aria-hidden="true" />
                     ) : (
-                      <Play className="size-3" aria-hidden="true" />
+                      <PlayIcon className="size-3" aria-hidden="true" />
                     )}
                     <span>{startedAt ? 'Reset' : 'Start clock'}</span>
                   </button>
@@ -360,6 +366,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Recall drills">
                 {SPEED_CHALLENGES.map((item, idx) => (
                   <button
+                    tabIndex={0}
                     key={item.id}
                     type="button"
                     aria-pressed={idx === challengeIdx}
@@ -441,6 +448,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                   const selected = pickedCode === opt.code;
                   return (
                     <button
+                      tabIndex={0}
                       key={opt.code}
                       type="button"
                       aria-label={`${opt.code.trim()} — ${selected ? (opt.correct ? 'Recalled' : 'Retry') : 'Pick'}`}
@@ -476,7 +484,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-3 text-xs">
               <span className="inline-flex items-center gap-1 text-foreground-lighter">
-                <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                <SparklesIcon className="size-3.5 text-accent" aria-hidden="true" />
                 <span>Next step in Studio: full blank-editor execution</span>
               </span>
               <LandingLink
@@ -484,7 +492,7 @@ export function RecallEngineShowcase({ viewer }: { readonly viewer: LandingViewe
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Run in Code Studio</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
             </div>
           </div>

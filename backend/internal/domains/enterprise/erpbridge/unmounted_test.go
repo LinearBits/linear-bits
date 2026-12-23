@@ -15,8 +15,7 @@ import (
 // Without a runtime the bridge is still served: status routes say ERP is not
 // mounted, and every route that needs the runtime answers 503 erp_not_mounted.
 func TestUnmountedBridgeReportsInsteadOf404(t *testing.T) {
-	h := NewHandler(nil, nil, stubSessions{profile: verifiedMember(true)})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true})
+	h := NewHandlerWithRepo(nil, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true}))
 	if h.Mounted() {
 		t.Fatal("a handler without a runtime must not report mounted")
 	}
@@ -70,8 +69,7 @@ func TestUnmountedBridgeReportsInsteadOf404(t *testing.T) {
 }
 
 func TestMountedStatusReportsTheFlag(t *testing.T) {
-	h := NewHandler(&stubRuntime{}, nil, stubSessions{})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(&stubRuntime{}, nil, stubSessions{}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -87,7 +85,7 @@ func TestMountedStatusReportsTheFlag(t *testing.T) {
 
 func TestDetachPadProfileDelegatesToTheRuntime(t *testing.T) {
 	rt := &stubRuntime{}
-	h := NewHandler(rt, nil, stubSessions{})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{})
 	if err := h.DetachPadProfile(context.Background(), "p1", "ada@example.com"); err != nil {
 		t.Fatal(err)
 	}

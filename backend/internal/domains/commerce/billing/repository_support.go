@@ -2,11 +2,12 @@ package billing
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // Refund ledger and support audit persistence (migration 158).
@@ -91,6 +92,9 @@ type RefundRevenueItem struct {
 // ListSucceededRefundsSince returns recorded refunds (including partial refunds)
 // since the given cutoff with their actual recorded timestamps and customer metadata.
 func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.Time) ([]RefundRevenueItem, error) {
+	if r.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	pool, err := r.db.BypassPool(ctx)
 	if err != nil {
 		return nil, err
@@ -101,11 +105,8 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 		       rf.amount_cents::bigint,
 		       lower(coalesce(nullif(btrim(rf.currency), ''), 'usd')),
 		       rf.created_at,
-		       coalesce(rf.profile_id::text, ''),
-		       coalesce(pr.email, ''),
-		       coalesce(pr.display_name, '')
+		       coalesce(rf.profile_id::text, '')
 		  from billing.refunds rf
-		  left join public.profiles pr on pr.id = rf.profile_id
 		 where btrim(rf.stripe_refund_id) <> ''
 		   and rf.amount_cents > 0
 		   and rf.status in ('succeeded', 'completed')
@@ -117,51 +118,79 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 	}
 	defer rows.Close()
 	var out []RefundRevenueItem
+	var ids []string
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var item RefundRevenueItem
 		if err := rows.Scan(
 			&item.StripeRefundID, &item.StripeChargeID, &item.AmountCents,
-			&item.Currency, &item.OccurredAt, &item.ProfileID, &item.Email, &item.DisplayName,
+			&item.Currency, &item.OccurredAt, &item.ProfileID,
 		); err != nil {
 			return nil, err
 		}
+		if item.ProfileID != "" && !seen[item.ProfileID] {
+			seen[item.ProfileID] = true
+			ids = append(ids, item.ProfileID)
+		}
 		out = append(out, item)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(ids) > 0 {
+		contacts, err := r.profiles.ProfileContactsByIDs(ctx, pool, ids)
+		if err != nil {
+			return nil, err
+		}
+		for i := range out {
+			if c, ok := contacts[out[i].ProfileID]; ok {
+				out[i].Email = c.Email
+				out[i].DisplayName = c.DisplayName
+			}
+		}
+	}
+	return out, nil
 }
 
 func (r *Repository) RecordSupportAudit(ctx context.Context, e SupportAuditEntry) error {
-	var actorID any
-	if e.ActorProfileID != "" {
-		uid, err := database.ParseUUID(e.ActorProfileID)
-		if err != nil {
-			return err
+	var actor *identitykit.Profile
+	if e.ActorProfileID != "" || e.ActorEmail != "" || e.ActorRole != "" {
+		if e.ActorProfileID != "" {
+			if _, err := database.ParseUUID(e.ActorProfileID); err != nil {
+				return err
+			}
 		}
-		actorID = uid
+		actor = &identitykit.Profile{
+			ID:        e.ActorProfileID,
+			Email:     e.ActorEmail,
+			AdminRole: e.ActorRole,
+		}
 	}
-	_, err := r.db.Pool().Exec(ctx, `
-insert into kernel.audit_logs
-  (id, tenant_id, company_id, source_domain, actor_profile_id, actor_email, actor_role, action, resource, record_id,
-   summary, after_json, ip_address, user_agent, request_id)
-values (gen_random_uuid()::text, kernel.system_tenant_id(), kernel.system_company_id(), 'pad_admin', $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)`,
-		actorID, nullText(e.ActorEmail), nullText(e.ActorRole), e.Action, e.Resource,
-		nullText(e.RecordID), nullText(e.Summary), rawJSONOrNil(e.After),
-		nullText(e.IP), nullText(e.UserAgent), nullText(e.RequestID))
-	return err
+	return audit.InsertEntryWithMeta(ctx, r.db.Pool(), actor, audit.RequestMeta{
+		IPAddress: nullText(e.IP),
+		UserAgent: e.UserAgent,
+		RequestID: e.RequestID,
+	}, audit.Entry{
+		Action:   e.Action,
+		Resource: e.Resource,
+		RecordID: e.RecordID,
+		Summary:  e.Summary,
+		After:    e.After,
+	})
 }
 
 func (r *Repository) ProfileEmail(ctx context.Context, profileID string) (string, error) {
-	uid, err := database.ParseUUID(profileID)
+	if r.profiles == nil {
+		return "", ErrProfileStoreUnavailable
+	}
+	if _, err := database.ParseUUID(profileID); err != nil {
+		return "", err
+	}
+	contacts, err := r.profiles.ProfileContactsByIDs(ctx, r.db.Pool(), []string{profileID})
 	if err != nil {
 		return "", err
 	}
-	var email string
-	err = r.db.Pool().QueryRow(ctx,
-		`select coalesce(email, '') from public.profiles where id = $1`, uid).Scan(&email)
-	if database.IsNoRows(err) {
-		return "", nil
-	}
-	return email, err
+	return contacts[profileID].Email, nil
 }
 
 // RefundTotals aliases billingkit.RefundTotals so admin and billing share one type.
@@ -192,13 +221,6 @@ func nullText(s string) any {
 		return nil
 	}
 	return s
-}
-
-func rawJSONOrNil(raw json.RawMessage) any {
-	if len(raw) == 0 {
-		return nil
-	}
-	return string(raw)
 }
 
 func (r *Repository) RecordSubscriptionEvent(ctx context.Context, ev SubscriptionEvent) error {

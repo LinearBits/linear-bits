@@ -211,10 +211,10 @@ func (g memoryRoomGateStub) ItemsLockedForProfileIDs(_ context.Context, _ *ident
 func TestMemoryRoomChoicesRejectsLockedAndUnknownItemsWhenGateConfigured(t *testing.T) {
 	store := &memoryRoomTestStore{}
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{ID: "learner-authenticated"}})
-	handler.SetMemoryRoomItemGate(memoryRoomGateStub{verdicts: map[string]bool{
+	handler.memoryRoomItems = memoryRoomGateStub{verdicts: map[string]bool{
 		"open-item":   false,
 		"locked-item": true,
-	}})
+	}}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	now := time.Now().UTC().Format(time.RFC3339)

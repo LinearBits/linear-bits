@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Boxes, Puzzle, TextCursorInput, Timer } from 'lucide-react';
+import { BoxesIcon, PuzzleIcon, TextCursorInputIcon, TimerIcon } from 'lucide-react';
 import { MiniTabs } from '@/components/shared/nodeui';
 import { useCodeStudioContentOptional } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
 
@@ -29,8 +29,8 @@ const MODES: { v: AssembleMode; label: ReactNode }[] = [
       <ModeTabLabel
         icon={
           <span className="inline-flex items-center gap-0.5" aria-hidden>
-            <Boxes className="h-3 w-3 shrink-0" />
-            <Timer className="h-3 w-3 shrink-0" />
+            <BoxesIcon className="h-3 w-3 shrink-0" />
+            <TimerIcon className="h-3 w-3 shrink-0" />
           </span>
         }
       >
@@ -41,7 +41,7 @@ const MODES: { v: AssembleMode; label: ReactNode }[] = [
   {
     v: 'blanks',
     label: (
-      <ModeTabLabel icon={<TextCursorInput className="h-3 w-3 shrink-0" aria-hidden />}>
+      <ModeTabLabel icon={<TextCursorInputIcon className="h-3 w-3 shrink-0" aria-hidden />}>
         Fill blanks
       </ModeTabLabel>
     ),
@@ -50,7 +50,7 @@ const MODES: { v: AssembleMode; label: ReactNode }[] = [
     // Single-Parsons "Structure" drill — former standalone `reassemble` panel.
     v: 'parsons',
     label: (
-      <ModeTabLabel icon={<Puzzle className="h-3 w-3 shrink-0" aria-hidden />}>
+      <ModeTabLabel icon={<PuzzleIcon className="h-3 w-3 shrink-0" aria-hidden />}>
         Structure
       </ModeTabLabel>
     ),

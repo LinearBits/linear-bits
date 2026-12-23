@@ -32,7 +32,7 @@ type AdminBootstrapStore interface {
 	CreateEmailUser(ctx context.Context, email, passwordHash, displayName string) (*identitykit.GuestSession, error)
 	MarkEmailVerifiedByEmail(ctx context.Context, email string) error
 	ProfileWithAuthFields(ctx context.Context, id string) (*identitykit.Profile, identitykit.AuthFields, error)
-	SetAdmin(ctx context.Context, email string) (bool, error)
+	PromoteAdmin(ctx context.Context, email string) (bool, error)
 }
 
 // SeededTestUserStore is the slice of the profile store boot uses to keep the
@@ -124,7 +124,7 @@ func BootstrapPlatformAdmin(ctx context.Context, profiles AdminBootstrapStore) {
 		}
 	}
 
-	ok, err := profiles.SetAdmin(ctx, email)
+	ok, err := profiles.PromoteAdmin(ctx, email)
 	if err != nil {
 		slog.Warn("app: admin bootstrap warning", "error", err)
 		return

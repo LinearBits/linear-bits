@@ -1,16 +1,16 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  BrainCircuit,
-  Check,
-  Layers3,
-  Play,
-  Search,
-  Sparkles,
-  Target,
-  TrendingUp,
-  X,
-  Zap,
+  ArrowRightIcon,
+  BrainCircuitIcon,
+  CheckIcon,
+  Layers3Icon,
+  PlayIcon,
+  SearchIcon,
+  SparklesIcon,
+  TargetIcon,
+  TrendingUpIcon,
+  XIcon,
+  ZapIcon,
 } from 'lucide-react';
 import {
   categoryIdForItem,
@@ -148,6 +148,7 @@ export function MobileBrowse({
         className="relative flex items-center border-b border-edge last:border-b-0 transition-colors"
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={() => openBrowseItem(it, categoryId)}
           className="flex min-h-11 min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-panel2 active:bg-panel2"
@@ -173,7 +174,7 @@ export function MobileBrowse({
           {it.difficulty && <DifficultyChip difficulty={it.difficulty} />}
           {done && (
             <>
-              <Check className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+              <CheckIcon className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
               <span className="sr-only">Mastered</span>
             </>
           )}
@@ -205,6 +206,7 @@ export function MobileBrowse({
           <div className="mobile-landing-actions">
             {resume && resumeTopic ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   const resumeItemId = resume.itemId;
@@ -212,7 +214,7 @@ export function MobileBrowse({
                 }}
                 className="mobile-landing-primary"
               >
-                <Play className="size-4 shrink-0" aria-hidden />
+                <PlayIcon className="size-4 shrink-0" aria-hidden />
                 <span>
                   Continue {resumeTopic.title}
                   <small>
@@ -222,26 +224,37 @@ export function MobileBrowse({
                     {resume.phase === 'assembly' ? 'final assembly' : `step ${resume.pIdx + 1}`}
                   </small>
                 </span>
-                <ArrowRight className="ms-auto size-4 shrink-0" aria-hidden />
+                <ArrowRightIcon className="ms-auto size-4 shrink-0" aria-hidden />
               </button>
             ) : onOpenPatternQuest ? (
-              <button type="button" onClick={onOpenPatternQuest} className="mobile-landing-primary">
-                <Sparkles className="size-4 shrink-0" aria-hidden />
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={onOpenPatternQuest}
+                className="mobile-landing-primary"
+              >
+                <SparklesIcon className="size-4 shrink-0" aria-hidden />
                 Start Pattern Quest
-                <ArrowRight className="ms-auto size-4 shrink-0" aria-hidden />
+                <ArrowRightIcon className="ms-auto size-4 shrink-0" aria-hidden />
               </button>
             ) : null}
             {onOpenPatternQuest && resume && resumeTopic ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onOpenPatternQuest}
                 className="mobile-landing-secondary"
               >
-                <Sparkles className="size-4 shrink-0" aria-hidden />
+                <SparklesIcon className="size-4 shrink-0" aria-hidden />
                 Pattern Quest
               </button>
             ) : (
-              <button type="button" onClick={scrollToLibrary} className="mobile-landing-secondary">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={scrollToLibrary}
+                className="mobile-landing-secondary"
+              >
                 Explore the library
               </button>
             )}
@@ -250,7 +263,7 @@ export function MobileBrowse({
           <div className="mobile-landing-progress">
             <div className="mobile-landing-progress__labels">
               <span className="inline-flex items-center gap-1">
-                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <TrendingUpIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {totals.mastered}/{totals.total} mastered
                 </span>
@@ -278,7 +291,7 @@ export function MobileBrowse({
       <section className="mobile-value-grid" aria-label="Learning method">
         <article>
           <span className="mobile-value-icon">
-            <BrainCircuit aria-hidden />
+            <BrainCircuitIcon aria-hidden />
           </span>
           <div>
             <strong>Memorize the scene</strong>
@@ -287,7 +300,7 @@ export function MobileBrowse({
         </article>
         <article>
           <span className="mobile-value-icon">
-            <Target aria-hidden />
+            <TargetIcon aria-hidden />
           </span>
           <div>
             <strong>Predict the next step</strong>
@@ -296,7 +309,7 @@ export function MobileBrowse({
         </article>
         <article>
           <span className="mobile-value-icon">
-            <Zap aria-hidden />
+            <ZapIcon aria-hidden />
           </span>
           <div>
             <strong>Rebuild at the end</strong>
@@ -316,7 +329,7 @@ export function MobileBrowse({
             <h2 id="mobile-library-title">Choose a path. Start moving.</h2>
           </div>
           <div className="mobile-library__count">
-            <Layers3 aria-hidden />
+            <Layers3Icon aria-hidden />
             <span>
               <strong>{learningPathCount}</strong> guided topics
             </span>
@@ -327,7 +340,7 @@ export function MobileBrowse({
           <label htmlFor="mobile-browse-search" className="sr-only">
             Search Swipe lessons, problems, or topics
           </label>
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink3"
             aria-hidden="true"
           />
@@ -349,6 +362,7 @@ export function MobileBrowse({
           />
           {query ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setQuery('');
@@ -357,7 +371,7 @@ export function MobileBrowse({
               aria-label="Clear search"
               className="mobile-header__control absolute end-0 top-1/2 -translate-y-1/2"
             >
-              <X className="size-5" aria-hidden />
+              <XIcon className="size-5" aria-hidden />
             </button>
           ) : null}
         </div>
@@ -375,6 +389,7 @@ export function MobileBrowse({
                     if (count === 0) return null;
                     return (
                       <button
+                        tabIndex={0}
                         key={cat.id}
                         type="button"
                         onClick={() => openBrowseCategory(cat.id)}
@@ -423,12 +438,13 @@ export function MobileBrowse({
             onProblem={openBrowseItem}
             subtopicAccessory={(categoryId) => (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openBrowseCategory(categoryId)}
                 aria-label="Start this topic"
                 className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] shadow-theme-sm active:opacity-90"
               >
-                <Play className="size-4" aria-hidden />
+                <PlayIcon className="size-4" aria-hidden />
                 Start
               </button>
             )}

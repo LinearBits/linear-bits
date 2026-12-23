@@ -49,7 +49,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = observerPool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	})
 
-	probeRepository := NewRepository(database.NewDB(probePool))
+	probeRepository := TestRepository(database.NewDB(probePool))
 	assertProfileFirst := func(
 		label string,
 		award func(context.Context) error,
@@ -171,7 +171,7 @@ select exists(
 		t.Fatal(err)
 	}
 	t.Cleanup(concurrentPool.Close)
-	concurrentRepository := NewRepository(database.NewDB(concurrentPool))
+	concurrentRepository := TestRepository(database.NewDB(concurrentPool))
 	day := time.Now().UTC().AddDate(0, 0, -7)
 	allSources := map[string]int{
 		"problem_solved":    20,
@@ -261,7 +261,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	})
-	return NewRepository(database.NewDB(pool)), pool, ownerID
+	return TestRepository(database.NewDB(pool)), pool, ownerID
 }
 
 // A timed mock is graded from run passes the learner may have made before it

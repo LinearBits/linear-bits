@@ -29,7 +29,11 @@ vi.mock('@/lib/navigation/scrollToBillingAnchor', () => ({ scrollToBillingAnchor
 
 function Probe() {
   const { allowed, requestAccess } = useProCodeInsights();
-  return <button onClick={requestAccess}>{allowed ? 'Open insights' : 'Unlock insights'}</button>;
+  return (
+    <button tabIndex={0} onClick={requestAccess}>
+      {allowed ? 'Open insights' : 'Unlock insights'}
+    </button>
+  );
 }
 
 beforeEach(() => {

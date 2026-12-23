@@ -8,7 +8,7 @@
  *
  * Adapted from Supabase apps/studio/components/ui/CopyButton.tsx (Apache-2.0).
  */
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
@@ -136,8 +136,8 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(functio
       icon={
         <CrossfadeIcon
           active={copied}
-          a={icon ?? <Copy size={14} aria-hidden="true" />}
-          b={<Check size={14} strokeWidth={2.5} aria-hidden="true" />}
+          a={icon ?? <CopyIcon size={14} aria-hidden="true" />}
+          b={<CheckIcon size={14} strokeWidth={2.5} aria-hidden="true" />}
           className={cn(copied && variant !== 'primary' && variant !== 'good' && 'text-good')}
         />
       }

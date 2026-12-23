@@ -80,6 +80,7 @@ describe('useUserSettingsSync', () => {
   it('debounces a burst of appearance changes into one trailing PUT', async () => {
     const { rerender } = renderHook(() => useUserSettingsSync());
     await waitFor(() => expect(api.getUserSettings).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(appearance.setTheme).toHaveBeenCalled());
     vi.useFakeTimers();
 
     appearance.density = 'spacious';
@@ -106,6 +107,7 @@ describe('useUserSettingsSync', () => {
   it('flushes a pending appearance PUT on unmount', async () => {
     const { rerender, unmount } = renderHook(() => useUserSettingsSync());
     await waitFor(() => expect(api.getUserSettings).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(appearance.setTheme).toHaveBeenCalled());
     vi.useFakeTimers();
 
     appearance.theme = 'dark';
@@ -256,6 +258,10 @@ describe('useUserSettingsSync', () => {
     api.getUserSettings.mockResolvedValue({ ok: false, status: 404, error: 'not found' });
     const { rerender } = renderHook(() => useUserSettingsSync());
     await waitFor(() => expect(api.getUserSettings).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     appearance.theme = 'dark';
     rerender();
     await waitFor(() =>

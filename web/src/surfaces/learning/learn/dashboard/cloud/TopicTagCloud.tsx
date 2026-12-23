@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { ArrowRight, CheckCircle2, Flame, Layers, Search, Sparkles, X } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  FlameIcon,
+  LayersIcon,
+  SearchIcon,
+  SparklesIcon,
+  XIcon,
+} from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import type { ProgressData } from '@/store/persistence';
 import { countLabel } from '@/lib/utils/plural';
@@ -203,10 +211,10 @@ export function TopicTagCloud({
               onClick={() => setActiveCategory(cat.id)}
             >
               {cat.id === 'weak' ? (
-                <Flame size={12} className="inline mr-1 text-bad" aria-hidden="true" />
+                <FlameIcon size={12} className="inline mr-1 text-bad" aria-hidden="true" />
               ) : null}
               {cat.id === 'mastered' ? (
-                <CheckCircle2 size={12} className="inline mr-1 text-good" aria-hidden="true" />
+                <CheckCircle2Icon size={12} className="inline mr-1 text-good" aria-hidden="true" />
               ) : null}
               {cat.label}
             </button>
@@ -214,7 +222,7 @@ export function TopicTagCloud({
         </div>
 
         <div className="topic-tag-cloud__search-wrap">
-          <Search size={13} className="topic-tag-cloud__search-icon" aria-hidden="true" />
+          <SearchIcon size={13} className="topic-tag-cloud__search-icon" aria-hidden="true" />
           <input
             type="search"
             className="topic-tag-cloud__search-input"
@@ -252,6 +260,7 @@ export function TopicTagCloud({
 
             return (
               <button
+                tabIndex={0}
                 key={item.id}
                 type="button"
                 className="topic-tag-cloud__tag"
@@ -286,7 +295,7 @@ export function TopicTagCloud({
             <span className="topic-tag-cloud__details-title">{selectedTag.label}</span>
             <div className="topic-tag-cloud__details-meta">
               <span className="topic-tag-cloud__details-pill">
-                <Layers size={12} className="text-ink3" aria-hidden="true" />
+                <LayersIcon size={12} className="text-ink3" aria-hidden="true" />
                 {countLabel(selectedTag.count, 'problem')}
               </span>
               <span className="topic-tag-cloud__details-pill">
@@ -303,31 +312,34 @@ export function TopicTagCloud({
           <div className="topic-tag-cloud__details-actions">
             {selectedTag.featuredProblemId && onOpenProblem ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="topic-tag-cloud__action-btn topic-tag-cloud__action-btn--primary"
                 onClick={() => onOpenProblem(selectedTag.featuredProblemId!)}
               >
                 Practice pattern
-                <ArrowRight size={13} aria-hidden="true" />
+                <ArrowRightIcon size={13} aria-hidden="true" />
               </button>
             ) : !isPro && onPersonalize ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="topic-tag-cloud__action-btn topic-tag-cloud__action-btn--primary"
                 onClick={onPersonalize}
               >
-                <Sparkles size={12} aria-hidden="true" />
+                <SparklesIcon size={12} aria-hidden="true" />
                 Unlock with Pro
               </button>
             ) : null}
 
             <button
+              tabIndex={0}
               type="button"
               className="topic-tag-cloud__action-btn topic-tag-cloud__action-btn--ghost"
               onClick={() => setSelectedTag(null)}
               aria-label="Close tag details"
             >
-              <X size={13} aria-hidden="true" />
+              <XIcon size={13} aria-hidden="true" />
             </button>
           </div>
         </div>

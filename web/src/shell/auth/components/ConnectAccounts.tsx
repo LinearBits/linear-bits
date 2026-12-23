@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { KeyRound, MessageCircle, Phone } from 'lucide-react';
+import { KeyRoundIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { formatAuthError } from '../formatAuthError';
 import { authStrings as s } from '../strings';
@@ -114,6 +114,7 @@ export function ConnectAccounts({
     <>
       {google ? (
         <button
+          tabIndex={0}
           type="button"
           className="account-menu__row"
           data-account-menu-item=""
@@ -127,6 +128,7 @@ export function ConnectAccounts({
       ) : null}
       {github ? (
         <button
+          tabIndex={0}
           type="button"
           className="account-menu__row"
           data-account-menu-item=""
@@ -140,6 +142,7 @@ export function ConnectAccounts({
       ) : null}
       {phoneEnabled ? (
         <button
+          tabIndex={0}
           type="button"
           className="account-menu__row"
           data-account-menu-item=""
@@ -152,7 +155,7 @@ export function ConnectAccounts({
           }}
         >
           <span className="account-menu__row-icon">
-            <Phone className="h-4 w-4" aria-hidden />
+            <PhoneIcon className="h-4 w-4" aria-hidden />
           </span>
           <span className="account-menu__row-label">{s.connectPhone}</span>
         </button>
@@ -183,10 +186,11 @@ export function ConnectAccounts({
                 placeholder={s.codePlaceholder}
                 autoComplete="one-time-code"
                 maxLength={10}
-                leading={<KeyRound className="h-4 w-4" />}
+                leading={<KeyRoundIcon className="h-4 w-4" />}
               />
               <div className="flex items-center gap-2">
                 <button
+                  tabIndex={0}
                   type="button"
                   disabled={busy || !OTP_RE.test(otpCode.trim())}
                   onClick={() => void submitPhoneLink()}
@@ -195,6 +199,7 @@ export function ConnectAccounts({
                   {busy ? s.verifyingCode : s.verifyAndConnect}
                 </button>
                 <button
+                  tabIndex={busy ? -1 : 0}
                   type="button"
                   disabled={busy}
                   onClick={() => {
@@ -221,12 +226,13 @@ export function ConnectAccounts({
                 placeholder={s.phonePlaceholder}
                 autoComplete="tel"
                 maxLength={32}
-                leading={<Phone className="h-4 w-4" />}
+                leading={<PhoneIcon className="h-4 w-4" />}
               />
               {providers.phone.channels.length > 1 ? (
                 <div className="flex gap-1" role="group" aria-label={s.sendCodeBy}>
                   {providers.phone.channels.map((channel) => (
                     <button
+                      tabIndex={0}
                       key={channel}
                       type="button"
                       aria-pressed={phoneChannel === channel}
@@ -239,7 +245,7 @@ export function ConnectAccounts({
                       )}
                     >
                       {channel === 'whatsapp' ? (
-                        <MessageCircle className="me-1 inline h-3 w-3" />
+                        <MessageCircleIcon className="me-1 inline h-3 w-3" />
                       ) : null}
                       {s.channel[channel]}
                     </button>
@@ -247,6 +253,7 @@ export function ConnectAccounts({
                 </div>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 disabled={busy || !PHONE_RE.test(normalizedPhone)}
                 onClick={() => void submitPhoneLink()}

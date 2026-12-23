@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -103,7 +103,9 @@ func TestResolvesFullAdminMatchesProfileRolePrecedence(t *testing.T) {
 }
 
 func TestUserOpsReportUnavailableDatabase(t *testing.T) {
-	handler := NewHandler(nil, nil, nil, nil, userOpsTestAuth{})
+	db := closedTestDB()
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, userOpsTestAuth{}, WithClosureBilling(&recordingClosureBilling{}), TestOwnership(db))
+	handler.erasure = profile.NewOperatorErasure(profile.NewRepository(db, testPrivacyPlan(t)), nil)
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	for _, tc := range []struct {
@@ -117,14 +119,15 @@ func TestUserOpsReportUnavailableDatabase(t *testing.T) {
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(tc.method, "/api/admin/users/"+userOpsTargetID+"/"+tc.action, nil))
-		if rec.Code != http.StatusServiceUnavailable {
+		if rec.Code != http.StatusInternalServerError {
 			t.Errorf("%s status = %d, body = %s", tc.action, rec.Code, rec.Body.String())
 		}
 	}
 }
 
 func TestAdjustXPValidatesRangeAndDatabase(t *testing.T) {
-	handler := NewHandler(nil, nil, nil, nil, userOpsTestAuth{})
+	db := closedTestDB()
+	handler := NewHandler(db, nil, nil, nil, userOpsTestAuth{}, TestOwnership(db))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	for _, tc := range []struct {
@@ -133,7 +136,7 @@ func TestAdjustXPValidatesRangeAndDatabase(t *testing.T) {
 	}{
 		{`{"delta":2147483648}`, http.StatusBadRequest},
 		{`{"delta":-2147483648}`, http.StatusBadRequest},
-		{`{"delta":1}`, http.StatusServiceUnavailable},
+		{`{"delta":1}`, http.StatusInternalServerError},
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/admin/users/"+userOpsTargetID+"/xp", strings.NewReader(tc.body)))
@@ -201,7 +204,7 @@ values
 	}
 
 	mux := http.NewServeMux()
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, userOpsTestAuth{})
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, userOpsTestAuth{}, TestOwnership(database.NewDB(pool)))
 	handler.Register(mux)
 	request := func(path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
@@ -262,12 +265,12 @@ select
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("anonymize without billing status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	handler.SetClosureBilling(&recordingClosureBilling{})
+	handler.closureBilling = &recordingClosureBilling{}
 	grants := &storageGrantSpy{pool: pool, failProvider: "google_drive"}
-	handler.SetAccountErasure(spyingErasure{
+	handler.erasure = spyingErasure{
 		OperatorErasure: profile.NewOperatorErasure(profile.NewRepository(database.NewDB(pool), testPrivacyPlan(t)), nil),
 		grants:          grants,
-	})
+	}
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusOK {
 		t.Fatalf("anonymize status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -314,16 +317,19 @@ where actor_profile_id = $1 and record_id = $2
 	}
 }
 
-// testPrivacyPlan is the account-data plan internal/app registers.
+// testPrivacyPlan registers the plans this test verifies without importing
+// internal/app/privacyplan (which imports admin).
 func testPrivacyPlan(t *testing.T) *privacy.Registry {
 	t.Helper()
 	jobs, err := profile.JobsPrivacyPlan()
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := privacyplan.Registry(profile.PrivacyPlan(), jobs, profile.ExtensionPrivacyPlans()...)
-	if err != nil {
-		t.Fatal(err)
+	registry := privacy.NewRegistry()
+	for _, plan := range append([]privacy.Plan{auth.PrivacyPlan(), PrivacyPlan(), jobs, profile.PrivacyPlan()}, profile.ExtensionPrivacyPlans()...) {
+		if err := registry.Register(plan); err != nil {
+			t.Fatal(err)
+		}
 	}
-	return plan
+	return registry
 }

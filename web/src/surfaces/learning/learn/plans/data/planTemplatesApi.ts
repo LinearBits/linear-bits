@@ -3,8 +3,10 @@
  * truth (`/api/prep-plans/templates`); the static `PLAN_TEMPLATES` seed backs
  * guests/offline and pre-seeds the UI while the fetch is in flight.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchResult, type PlatformResult } from '@/platform';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import type { Catalog } from '@/content/catalog';
 import type { CatalogFreeSet } from '@/content/catalogLock';
@@ -212,38 +214,32 @@ export function filterFreePracticeTemplateForFreeAccount(
   };
 }
 
-// Module-level cache: the server truth survives page remounts within a session,
-// so the gallery only flashes from static → api once.
-let cachedTemplates: PlanTemplateView[] | null = null;
-let inflightTemplates: Promise<PlanTemplateView[] | null> | null = null;
-
 /**
- * Single-flight: the page and the hub both mount `usePlanTemplates`, so a cold
- * visit used to send the same request twice. A failed load leaves the cache
- * empty so the next mount retries.
+ * Loads the server plan templates via TanStack Query so the gallery shares one
+ * cached, single-flight request across mounts. A failed load returns `null` so
+ * the surface falls back to the bundled static templates.
  */
-function loadPlanTemplates(): Promise<PlanTemplateView[] | null> {
-  if (cachedTemplates != null) return Promise.resolve(cachedTemplates);
-  inflightTemplates ??= fetchPlanTemplates()
-    .then((result) => {
-      const rows = result.ok ? result.data : null;
-      if (!rows || rows.length === 0) return null;
-      cachedTemplates = rows;
-      return rows;
-    })
-    .catch((error: unknown) => {
-      // The response mapper dereferences row fields, so one malformed template
-      // row threw here. With no catch, `setLoading(false)` never ran and the
-      // Plans hub sat on its spinner forever instead of falling back to the
-      // bundled static templates it already has.
-      reportCrash(error, { where: 'plan-templates-fetch' });
-      return null;
-    })
-    .finally(() => {
-      inflightTemplates = null;
-    });
-  return inflightTemplates;
+async function loadPlanTemplates(): Promise<PlanTemplateView[] | null> {
+  try {
+    const result = await fetchPlanTemplates();
+    const rows = result.ok ? result.data : null;
+    if (!rows || rows.length === 0) return null;
+    return rows;
+  } catch (error: unknown) {
+    // The response mapper dereferences row fields, so one malformed template
+    // row threw here. With no catch, `setLoading(false)` never ran and the
+    // Plans hub sat on its spinner forever instead of falling back to the
+    // bundled static templates it already has.
+    reportCrash(error, { where: 'plan-templates-fetch' });
+    return null;
+  }
 }
+
+const planTemplatesQuery = accountQuery<PlanTemplateView[] | null>(
+  ['learning', 'plan-templates'],
+  () => loadPlanTemplates(),
+  { staleTime: Infinity },
+);
 
 export function usePlanTemplates(): {
   templates: PlanTemplateView[];
@@ -253,28 +249,9 @@ export function usePlanTemplates(): {
   const { catalog } = useCatalog();
   const freeSet = useFreeSetConfig();
   const opensProLibrary = useEntitlements().can('premium_content');
-  const [apiTemplates, setApiTemplates] = useState<PlanTemplateView[] | null>(cachedTemplates);
-  const [loading, setLoading] = useState(cachedTemplates == null);
-
-  useEffect(() => {
-    // The cache can fill between this render and its effect (another mount's
-    // request settling in between). Returning early there left this instance
-    // on the static templates with `loading` stuck true.
-    if (cachedTemplates != null) {
-      setApiTemplates(cachedTemplates);
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    void loadPlanTemplates().then((rows) => {
-      if (cancelled) return;
-      if (rows) setApiTemplates(rows);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const query = useAccountQuery(planTemplatesQuery);
+  const apiTemplates = query.data ?? null;
+  const loading = query.isPending;
 
   const staticTemplates = useMemo(() => templatesFromStatic(catalog), [catalog]);
   const rawTemplates = apiTemplates ?? staticTemplates;
@@ -336,16 +313,29 @@ export function findPlanIdFromTemplate(
  * learner sitting on a plan's detail returns to the hero card.
  */
 const FREE_PRACTICE_REQUEST_TTL_MS = 10_000;
-let freePracticeRequestedAt = 0;
+const FREE_PRACTICE_REQUEST_TOKEN = createRuntimeToken<{ requestedAt: number }>(
+  'learning/free-practice-request',
+);
 
-export function requestFreePracticeStart(): void {
-  freePracticeRequestedAt = Date.now();
+function freePracticeStateOf(runtime: AppRuntime): { requestedAt: number } {
+  return runtime.get(FREE_PRACTICE_REQUEST_TOKEN, (rt) => {
+    const state = { requestedAt: 0 };
+    rt.onAccountReset(() => {
+      state.requestedAt = 0;
+    });
+    return state;
+  });
+}
+
+export function requestFreePracticeStart(runtime: AppRuntime): void {
+  freePracticeStateOf(runtime).requestedAt = Date.now();
   requestPlansHub();
 }
 
 /** Read-and-clear, so a stale intent cannot start a run on a later visit. */
-export function takeFreePracticeStartRequest(): boolean {
-  const requestedAt = freePracticeRequestedAt;
-  freePracticeRequestedAt = 0;
+export function takeFreePracticeStartRequest(runtime: AppRuntime): boolean {
+  const state = freePracticeStateOf(runtime);
+  const requestedAt = state.requestedAt;
+  state.requestedAt = 0;
   return requestedAt > 0 && Date.now() - requestedAt <= FREE_PRACTICE_REQUEST_TTL_MS;
 }

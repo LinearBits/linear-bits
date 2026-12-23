@@ -19,6 +19,7 @@ function BarTool({
   return (
     <ShortcutTooltip label={label} keys={keys} side="bottom">
       <button
+        tabIndex={0}
         type="button"
         className={cn('tal-run__bar-tool', pressed && 'tal-run__bar-tool--active')}
         aria-label={label}

@@ -64,7 +64,9 @@ function openPalette() {
 it('keeps section names and jumps behind Pro in the keyboard palette', () => {
   const page = render(
     <div className="tal-canvas">
-      <button type="button">Focus type-along</button>
+      <button tabIndex={0} type="button">
+        Focus type-along
+      </button>
       <TypeAlongCommandPalette sessionId="test" />
     </div>,
   );
@@ -77,13 +79,15 @@ it('keeps section names and jumps behind Pro in the keyboard palette', () => {
   access.allowed = true;
   page.rerender(
     <div className="tal-canvas">
-      <button type="button">Focus type-along</button>
+      <button tabIndex={0} type="button">
+        Focus type-along
+      </button>
       <TypeAlongCommandPalette sessionId="test" />
     </div>,
   );
   openPalette();
   fireEvent.click(screen.getByRole('option', { name: /Go to: Private section/ }));
-  expect(access.scroll).toHaveBeenCalledWith('test', 0);
+  expect(access.scroll).toHaveBeenCalledWith(expect.anything(), 'test', 0);
 });
 
 it('names the resolved plan and keeps memory room cues toggleable without code insights', () => {
@@ -91,7 +95,9 @@ it('names the resolved plan and keeps memory room cues toggleable without code i
   access.memoryNotes = new Map([[3, { text: 'cue' }]]);
   render(
     <div className="tal-canvas">
-      <button type="button">Focus type-along</button>
+      <button tabIndex={0} type="button">
+        Focus type-along
+      </button>
       <TypeAlongCommandPalette sessionId="test" />
     </div>,
   );
@@ -108,7 +114,9 @@ it('names the resolved plan and keeps memory room cues toggleable without code i
 it('locks in-code notes where the source has no memory room cues', () => {
   render(
     <div className="tal-canvas">
-      <button type="button">Focus type-along</button>
+      <button tabIndex={0} type="button">
+        Focus type-along
+      </button>
       <TypeAlongCommandPalette sessionId="test" />
     </div>,
   );

@@ -4,7 +4,8 @@
  * side once the card is wide enough.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Gauge, UsersRound } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { AlertTriangleIcon, CheckIcon, GaugeIcon, UsersRoundIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -36,6 +37,7 @@ const UNCONFIRMED_LABEL: Record<string, string> = {
 };
 
 export function PrepBriefBody() {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
   const unconfirmed = usePrepUnconfirmed();
@@ -85,8 +87,9 @@ export function PrepBriefBody() {
             className="shrink-0"
           >
             <button
+              tabIndex={0}
               type="button"
-              onClick={confirmPrepAutofill}
+              onClick={() => confirmPrepAutofill(runtime)}
               aria-label={`Review autofill — auto-filled from the job post: ${briefUnconfirmed
                 .map((field) => UNCONFIRMED_LABEL[field])
                 .join(', ')}. Click to confirm.`}
@@ -95,7 +98,7 @@ export function PrepBriefBody() {
                 chromeText['2xs'],
               )}
             >
-              <Check className="h-2.5 w-2.5" />
+              <CheckIcon className="h-2.5 w-2.5" />
               Review autofill
             </button>
           </Tooltip>
@@ -104,7 +107,7 @@ export function PrepBriefBody() {
     >
       <div className="prep-merged">
         <div className="prep-merged__grid">
-          <PrepSection kind="prep-brief" icon={UsersRound} title="Brief" meta="Who and why">
+          <PrepSection kind="prep-brief" icon={UsersRoundIcon} title="Brief" meta="Who and why">
             <div className="prep-brief-form flex min-h-0 flex-col gap-2">
               {autofillWarning ? (
                 <div
@@ -114,9 +117,10 @@ export function PrepBriefBody() {
                     chromeText.xs,
                   )}
                 >
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">{autofillWarning}</span>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => setAutofillWarning(null)}
                     className="shrink-0 font-semibold underline-offset-2 hover:underline"
@@ -130,10 +134,12 @@ export function PrepBriefBody() {
                 <label className="grid gap-1">
                   <PrepFieldLabel>Candidate</PrepFieldLabel>
                   <span className="relative">
-                    <UsersRound className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+                    <UsersRoundIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
                     <TextInput
                       value={draft.candidate}
-                      onChange={(event) => updatePrepDraft('candidate', event.target.value)}
+                      onChange={(event) =>
+                        updatePrepDraft('candidate', event.target.value, runtime)
+                      }
                       placeholder="Candidate name"
                       className="pl-7"
                     />
@@ -146,7 +152,7 @@ export function PrepBriefBody() {
                     label="Role"
                     value={draft.role}
                     options={ROLE_OPTIONS}
-                    onChange={(value) => updatePrepDraft('role', value)}
+                    onChange={(value) => updatePrepDraft('role', value, runtime)}
                     placeholder="Role title"
                     fallbackArt={ROLE_FALLBACK_ART}
                   />
@@ -158,7 +164,7 @@ export function PrepBriefBody() {
                     label="Company or team"
                     value={draft.company}
                     options={COMPANY_OPTIONS}
-                    onChange={(value) => updatePrepDraft('company', value)}
+                    onChange={(value) => updatePrepDraft('company', value, runtime)}
                     placeholder="Company or hiring team"
                     fallbackArt={COMPANY_FALLBACK_ART}
                   />
@@ -168,7 +174,7 @@ export function PrepBriefBody() {
                   <PrepFieldLabel>Decision objective</PrepFieldLabel>
                   <TextArea
                     value={draft.objective}
-                    onChange={(event) => updatePrepDraft('objective', event.target.value)}
+                    onChange={(event) => updatePrepDraft('objective', event.target.value, runtime)}
                     rows={2}
                     placeholder="What must this interview help the team decide?"
                   />
@@ -185,7 +191,7 @@ export function PrepBriefBody() {
 
           <PrepSection
             kind="prep-loop"
-            icon={Gauge}
+            icon={GaugeIcon}
             title="Loop"
             meta={`${config.durationMinutes}m · ${countLabel(config.questions.length, 'question')} · ${countLabel(config.rubric.length, 'criterion', 'criteria')}`}
           >

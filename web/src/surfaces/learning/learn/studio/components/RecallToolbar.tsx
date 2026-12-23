@@ -9,18 +9,18 @@ import {
 } from 'react';
 import type { EditorView } from '@codemirror/view';
 import {
-  Eye,
-  EyeOff,
-  Highlighter,
-  Keyboard,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScanEye,
-  SlidersHorizontal,
-  SquareTerminal,
-  TextQuote,
-  Timer,
+  EyeIcon,
+  EyeOffIcon,
+  HighlighterIcon,
+  KeyboardIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  ScanEyeIcon,
+  SlidersHorizontalIcon,
+  SquareTerminalIcon,
+  TextQuoteIcon,
+  TimerIcon,
 } from 'lucide-react';
 import {
   clampRecallFontSize,
@@ -72,7 +72,7 @@ function FontSizeStepper({
           }}
           className="recall-toolbar-menu-item h-6 w-6 px-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
-          <Minus className="h-3 w-3" />
+          <MinusIcon className="h-3 w-3" />
         </ToolbarGroupBtn>
         <span
           className={cn(
@@ -93,7 +93,7 @@ function FontSizeStepper({
           }}
           className="recall-toolbar-menu-item h-6 w-6 px-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
-          <Plus className="h-3 w-3" />
+          <PlusIcon className="h-3 w-3" />
         </ToolbarGroupBtn>
         <ToolbarGroupBtn
           role="menuitem"
@@ -102,7 +102,7 @@ function FontSizeStepper({
           onClick={() => resetRecallTypography(setEditorPrefs)}
           className="recall-toolbar-menu-item h-6 w-6 px-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
-          <RotateCcw className="h-3 w-3" />
+          <RotateCcwIcon className="h-3 w-3" />
         </ToolbarGroupBtn>
       </ToolbarGroup>
     </div>
@@ -119,7 +119,7 @@ function RecallSessionMenu({ ctx, compact }: { ctx: RecallMenuContext; compact?:
   return (
     <RecallToolbarMenu
       label="Session"
-      icon={<Timer className="h-3 w-3" />}
+      icon={<TimerIcon className="h-3 w-3" />}
       items={sessionMenuItems({ ...ctx, timerLabel, pushToast, currentPersistDraft })}
       active={!!ctx.timerRunning || ctx.editorPrefs.strictRecall}
       {...(compact !== undefined ? { compact } : {})}
@@ -150,6 +150,7 @@ function RecallInvariantChecklist() {
         const done = checked.has(label);
         return (
           <button
+            tabIndex={0}
             key={label}
             type="button"
             aria-pressed={done}
@@ -234,7 +235,7 @@ export function RecallToolbar({
 
   const titleNode = showTitle ? (
     <>
-      <Keyboard className="h-3.5 w-3.5 shrink-0 text-accent" />
+      <KeyboardIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
       <span className={cn('mr-0.5 shrink-0 truncate font-medium text-ink', chromeText.xs)}>
         Recall
       </span>
@@ -251,7 +252,7 @@ export function RecallToolbar({
         onClick={() => setBlind((b) => !b)}
         className={cn(blind && 'ring-1 ring-accent/60 shadow-theme-xs')}
       >
-        {blind ? <EyeOff className="h-3 w-3 text-accent" /> : <Eye className="h-3 w-3" />}
+        {blind ? <EyeOffIcon className="h-3 w-3 text-accent" /> : <EyeIcon className="h-3 w-3" />}
       </ToolbarGroupBtn>
       <ToolbarGroupBtn
         active={peek}
@@ -259,7 +260,7 @@ export function RecallToolbar({
         title="Hold to peek at reference (Enter/Space)"
         {...peekProps}
       >
-        <ScanEye className="h-3 w-3" />
+        <ScanEyeIcon className="h-3 w-3" />
       </ToolbarGroupBtn>
       <ToolbarGroupBtn
         active={editorPrefs.vim}
@@ -269,19 +270,19 @@ export function RecallToolbar({
         }
         onClick={() => setEditorPrefs({ vim: !editorPrefs.vim })}
       >
-        <SquareTerminal className="h-3 w-3" />
+        <SquareTerminalIcon className="h-3 w-3" />
         {!compact && <span className="font-semibold">Vim</span>}
       </ToolbarGroupBtn>
       <RecallToolbarMenu
         label="Format"
-        icon={<TextQuote className="h-3 w-3" />}
+        icon={<TextQuoteIcon className="h-3 w-3" />}
         items={formatMenuItems(menuCtx)}
         {...(compact !== undefined ? { compact } : {})}
       />
 
       <RecallToolbarMenu
         label="Display"
-        icon={<SlidersHorizontal className="h-3 w-3" />}
+        icon={<SlidersHorizontalIcon className="h-3 w-3" />}
         items={displayMenuItems(menuCtx)}
         active={displayActive}
         title={displayMenuTriggerTitle(editorPrefs)}
@@ -292,7 +293,7 @@ export function RecallToolbar({
 
       <RecallToolbarMenu
         label="Compare"
-        icon={<Highlighter className="h-3 w-3" />}
+        icon={<HighlighterIcon className="h-3 w-3" />}
         items={diffMenuItems(menuCtx)}
         active={diffActiveCount > 0}
         badge={diffActiveCount}

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/crypto"
 )
 
@@ -22,16 +21,16 @@ func TestAIModelUpdateKeepsTheKeyThatWasVerified(t *testing.T) {
 	`, aiModelProfileID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	firstKey := "sk-original-1234567890"
 	secondKey := "sk-replaced-1234567890"
-	if err := repo.SetAIProviderForProfile(ctx, aiModelProfileID, "openai", firstKey, "gpt-4o", false); err != nil {
+	if err := repo.SaveAIProviderForProfile(ctx, aiModelProfileID, "openai", firstKey, "gpt-4o", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateAIProviderModelForProfile(ctx, aiModelProfileID, "openai", "gpt-4.1", firstKey); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SetAIProviderForProfile(ctx, aiModelProfileID, "openai", secondKey, "gpt-4o", false); err != nil {
+	if err := repo.SaveAIProviderForProfile(ctx, aiModelProfileID, "openai", secondKey, "gpt-4o", false); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateAIProviderModelForProfile(ctx, aiModelProfileID, "openai", "gpt-4.2", firstKey); !errors.Is(err, errAIProviderChanged) {

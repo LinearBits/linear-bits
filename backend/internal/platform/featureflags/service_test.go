@@ -201,7 +201,7 @@ func TestSnapshotConcurrentReadersWritersAreRaceFree(t *testing.T) {
 				case 1:
 					service.FeatureEnabled(context.Background(), Tech)
 				case 2:
-					service.SetCapability(RunAttestation, j%2 == 0)
+					service.UpdateCapability(RunAttestation, j%2 == 0)
 				default:
 					service.Invalidate()
 				}

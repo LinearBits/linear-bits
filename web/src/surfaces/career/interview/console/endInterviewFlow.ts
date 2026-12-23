@@ -5,6 +5,8 @@
  * then stamp the end beat, stop a live take, and switch to debrief.
  */
 import type { SessionMeta } from '@/lib/session';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { endInterview, type EndInterviewResult } from '../interviewControls';
 import { getRecorderState, stopAudioRecording } from './recording/audioRecorder';
 import { recordEvent } from './sessionTimeline';
@@ -21,6 +23,7 @@ export interface EndInterviewCollab {
 
 export async function endInterviewToDebrief(
   collab: EndInterviewCollab,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<EndInterviewResult> {
   const codeDoc = Object.values(collab.subDocs).find((d) => d.kind === 'collab-code');
   const result = await endInterview({
@@ -31,15 +34,16 @@ export async function endInterviewToDebrief(
       : {}),
     leaveSession: collab.leaveSession,
     codeSnapshot: codeDoc?.payload ?? undefined,
+    ...{ runtime },
   });
   if (!result.ok) return result;
 
   // Beat after a successful end — stopping the take also stops the beat timeline,
   // and a stopped timeline drops events.
-  recordEvent('session', 'Interview ended');
-  const rec = getRecorderState();
-  if (rec.status === 'recording' || rec.status === 'paused') stopAudioRecording();
-  if (collab.session.sessionId) retainDebriefSession(collab.session.sessionId);
-  setDebriefMode(true);
+  recordEvent('session', 'Interview ended', undefined, runtime);
+  const rec = getRecorderState(runtime);
+  if (rec.status === 'recording' || rec.status === 'paused') stopAudioRecording(runtime);
+  if (collab.session.sessionId) retainDebriefSession(collab.session.sessionId, runtime);
+  setDebriefMode(true, runtime);
   return result;
 }

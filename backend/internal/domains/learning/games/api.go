@@ -263,6 +263,14 @@ func (h *Handler) handleAchievements(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, list)
 }
 
+type achievementsResponse struct {
+	Unlocked []string `json:"unlocked"`
+}
+
+type dojoResetResponse struct {
+	Cleared int64 `json:"cleared"`
+}
+
 // handleAchievementAction re-evaluates the caller's achievements. The path id
 // is ignored on purpose: the client may ask for an evaluation but naming the
 // reward used to be enough to be granted it.
@@ -281,7 +289,7 @@ func (h *Handler) handleAchievementAction(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "evaluation failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"unlocked": granted})
+	httputil.WriteJSON(w, http.StatusOK, achievementsResponse{Unlocked: granted})
 }
 
 // Bounds on the free-text columns of public.rooms and public.matches, neither of
@@ -343,7 +351,7 @@ func (h *Handler) handleResetDojoProgress(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reset failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cleared": cleared})
+	httputil.WriteJSON(w, http.StatusOK, dojoResetResponse{Cleared: cleared})
 }
 
 func (h *Handler) handleGetGame(w http.ResponseWriter, r *http.Request) {

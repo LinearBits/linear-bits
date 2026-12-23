@@ -14,9 +14,6 @@ func (r *Repository) ListMemoryScenePreferences(
 	ownerID string,
 	limit int,
 ) ([]MemoryScenePreferenceDTO, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, err
@@ -89,9 +86,6 @@ func (r *Repository) UpsertMemoryScenePreferences(
 	ownerID string,
 	prefs []MemoryScenePreferenceDTO,
 ) ([]MemoryScenePreferenceDTO, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, err

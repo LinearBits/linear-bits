@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Mail, Megaphone, TrendingUp } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2Icon, MailIcon, MegaphoneIcon, TrendingUpIcon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAuth } from '@/platform/session/authContext';
@@ -23,6 +26,7 @@ function browserTimeZone(): string {
 }
 
 export function EngagementEmailPreferencesSection({ readOnly = false }: { readOnly?: boolean }) {
+  const runtime = useAppRuntime();
   const auth = useAuth();
   const timezoneId = useId();
   const accountId = !auth.isAnonymous && !auth.loading ? auth.profile?.id : null;
@@ -31,10 +35,29 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
   const audience = `${accountId ?? ''}:${auth.identityEpoch}`;
   const audienceRef = useRef(audience);
   audienceRef.current = audience;
+  const prefsQuery = useQuery(
+    {
+      queryKey: ['account', 'learning-email-preferences', audience],
+      enabled: Boolean(accountId),
+      ...LIVE_QUERY,
+      queryFn: async ({ signal }) => {
+        const result = await platformFetchStatus<EmailPreferences>(
+          '/api/learning-email/preferences',
+          { signal },
+        );
+        if (!result.ok) throw new Error(result.error);
+        const storedZone = result.data.timezone?.trim() ?? '';
+        return {
+          loaded: { ...result.data, timezone: storedZone || browserTimeZone() },
+          needsZoneSave: !storedZone && !readOnly,
+        };
+      },
+    },
+    runtime.queryClient,
+  );
 
   useEffect(() => {
     setSaved(null);
@@ -42,42 +65,43 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
     setError('');
     setMessage('');
     setSaving(false);
+  }, [audience, readOnly]);
+
+  useEffect(() => {
     if (!accountId) return;
-    const controller = new AbortController();
+    if (prefsQuery.isError) {
+      setError(
+        prefsQuery.error instanceof Error
+          ? prefsQuery.error.message
+          : 'Could not load preferences.',
+      );
+      return;
+    }
+    if (!prefsQuery.data) return;
+    const { loaded, needsZoneSave } = prefsQuery.data;
+    setError('');
+    setSaved(loaded);
+    setDraft(loaded);
+    // Nothing saved yet: keep this browser's zone, so a weekly summary turned
+    // on later is sent on the learner's Monday morning rather than UTC's.
+    if (!needsZoneSave) return;
+    const requestAudience = audienceRef.current;
     void platformFetchStatus<EmailPreferences>('/api/learning-email/preferences', {
-      signal: controller.signal,
-    }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      const storedZone = result.data.timezone?.trim() ?? '';
-      const loaded = { ...result.data, timezone: storedZone || browserTimeZone() };
-      setSaved(loaded);
-      setDraft(loaded);
-      // Nothing saved yet: keep this browser's zone, so a weekly summary turned
-      // on later is sent on the learner's Monday morning rather than UTC's.
-      if (storedZone || readOnly) return;
-      void platformFetchStatus<EmailPreferences>('/api/learning-email/preferences', {
-        method: 'PUT',
-        signal: controller.signal,
-        body: JSON.stringify({
-          productUpdates: loaded.productUpdates,
-          progressSummary: loaded.progressSummary,
-          timezone: loaded.timezone,
-        }),
-      }).then((stored) => {
-        if (controller.signal.aborted || !stored.ok) return;
-        setSaved(stored.data);
-        // Edits made while this was in flight stay in the draft.
-        setDraft((current) =>
-          current && JSON.stringify(current) === JSON.stringify(loaded) ? stored.data : current,
-        );
-      });
+      method: 'PUT',
+      body: JSON.stringify({
+        productUpdates: loaded.productUpdates,
+        progressSummary: loaded.progressSummary,
+        timezone: loaded.timezone,
+      }),
+    }).then((stored) => {
+      if (audienceRef.current !== requestAudience || !stored.ok) return;
+      setSaved(stored.data);
+      // Edits made while this was in flight stay in the draft.
+      setDraft((current) =>
+        current && JSON.stringify(current) === JSON.stringify(loaded) ? stored.data : current,
+      );
     });
-    return () => controller.abort();
-  }, [accountId, auth.identityEpoch, readOnly, reloadKey]);
+  }, [accountId, prefsQuery.data, prefsQuery.dataUpdatedAt, prefsQuery.error, prefsQuery.isError]);
 
   const edit = (patch: Partial<EmailPreferences>) => {
     setDraft((old) => old && { ...old, ...patch });
@@ -115,7 +139,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
   return (
     <section aria-labelledby="engagement-email-title" className="pf-card">
       <CardHeader
-        icon={Mail}
+        icon={MailIcon}
         title="Optional learning emails"
         titleId="engagement-email-title"
         description="Product updates and a weekly summary of your server-recorded learning. Review reminders have their own controls."
@@ -125,7 +149,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
       ) : !draft ? (
         !error && (
           <p role="status" className="mt-4 flex items-center gap-2 text-sm text-ink3">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+            <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
             Loading email preferences…
           </p>
         )
@@ -133,7 +157,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
         <>
           <div className="pf-card__body space-y-2.5">
             <ToggleRow
-              icon={Megaphone}
+              icon={MegaphoneIcon}
               title="Product updates"
               hint="Announcements about major LinearBits changes."
               input={{
@@ -143,7 +167,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
               }}
             />
             <ToggleRow
-              icon={TrendingUp}
+              icon={TrendingUpIcon}
               title="Weekly learning progress"
               hint="Active days, practice, recall, and verified solves. Sent only after a week with activity."
               input={{
@@ -183,6 +207,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
               <DirtyMark show={dirty} />
             </span>
             <button
+              tabIndex={readOnly || saving || !dirty ? -1 : 0}
               type="button"
               onClick={() => void save()}
               disabled={readOnly || saving || !dirty}
@@ -191,7 +216,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
                 focusRing,
               )}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {saving ? <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {saving ? 'Saving…' : 'Save email preferences'}
             </button>
           </div>
@@ -208,9 +233,10 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
             <>
               {' '}
               <button
+                tabIndex={0}
                 type="button"
                 className="font-semibold underline"
-                onClick={() => setReloadKey((key) => key + 1)}
+                onClick={() => void prefsQuery.refetch()}
               >
                 Try again
               </button>

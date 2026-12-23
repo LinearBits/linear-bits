@@ -1,7 +1,7 @@
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 // @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { markPendingGuestMigration } from '@/hooks/guestMigrationGate';
 import {
@@ -14,6 +14,7 @@ import {
   saveStudioReflectionDraft,
 } from './studioJourney';
 
+const runtime = createTestRuntime();
 describe('studio journey', () => {
   beforeEach(() => localStorage.clear());
 
@@ -41,7 +42,9 @@ describe('studio journey', () => {
     const record = normalizeStudioJourney({ completed: ['reflect'] });
     expect(record.completed).toEqual(['reflect']);
 
-    expect(completeStudioStage('problem-reflect', 'reflect').completed).toEqual(['reflect']);
+    expect(
+      completeStudioStage('problem-reflect', 'reflect', true, null, runtime).completed,
+    ).toEqual(['reflect']);
   });
 
   it('turns confidence into a concrete next action', () => {
@@ -51,15 +54,21 @@ describe('studio journey', () => {
   });
 
   it('persists completion and reflection as one journey record', () => {
-    completeStudioStage('problem-a', 'overview');
-    completeStudioStage('problem-a', 'overview');
-    saveStudioReflection('problem-a', {
-      takeaway: 'The invariant stays true.',
-      friction: 'I missed the empty case.',
-      confidence: 4,
-    });
+    completeStudioStage('problem-a', 'overview', true, null, runtime);
+    completeStudioStage('problem-a', 'overview', true, null, runtime);
+    saveStudioReflection(
+      'problem-a',
+      {
+        takeaway: 'The invariant stays true.',
+        friction: 'I missed the empty case.',
+        confidence: 4,
+      },
+      true,
+      null,
+      runtime,
+    );
 
-    const restored = loadStudioJourney('problem-a');
+    const restored = loadStudioJourney('problem-a', true, null, runtime);
     expect(restored.completed).toEqual(['overview']);
     expect(restored.reflection).toMatchObject({
       takeaway: 'The invariant stays true.',
@@ -70,14 +79,20 @@ describe('studio journey', () => {
   });
 
   it('keeps an unfinished reflection draft across stage changes', () => {
-    completeStudioStage('problem-b', 'reflect');
-    saveStudioReflectionDraft('problem-b', {
-      takeaway: 'A partial but useful thought',
-      friction: '',
-      confidence: 2,
-    });
+    completeStudioStage('problem-b', 'reflect', true, null, runtime);
+    saveStudioReflectionDraft(
+      'problem-b',
+      {
+        takeaway: 'A partial but useful thought',
+        friction: '',
+        confidence: 2,
+      },
+      true,
+      null,
+      runtime,
+    );
 
-    const restored = loadStudioJourney('problem-b');
+    const restored = loadStudioJourney('problem-b', true, null, runtime);
     expect(restored.reflectionDraft).toMatchObject({
       takeaway: 'A partial but useful thought',
       confidence: 2,
@@ -86,10 +101,10 @@ describe('studio journey', () => {
   });
 
   it('keeps Free stage progress and reflections in memory without exposing an earlier Pro record', () => {
-    completeStudioStage('problem-free', 'run');
+    completeStudioStage('problem-free', 'run', true, null, runtime);
     const saved = localStorage.getItem(STORAGE_KEYS.STUDIO_JOURNEY('problem-free'));
 
-    completeStudioStage('problem-free', 'overview', false);
+    completeStudioStage('problem-free', 'overview', false, null, runtime);
     saveStudioReflectionDraft(
       'problem-free',
       {
@@ -98,13 +113,15 @@ describe('studio journey', () => {
         confidence: 2,
       },
       false,
+      null,
+      runtime,
     );
-    expect(loadStudioJourney('problem-free', false).completed).toEqual(['overview']);
-    expect(loadStudioJourney('problem-free', false).reflectionDraft?.takeaway).toBe(
+    expect(loadStudioJourney('problem-free', false, null, runtime).completed).toEqual(['overview']);
+    expect(loadStudioJourney('problem-free', false, null, runtime).reflectionDraft?.takeaway).toBe(
       'Try the invariant again',
     );
     expect(localStorage.getItem(STORAGE_KEYS.STUDIO_JOURNEY('problem-free'))).toBe(saved);
-    expect(loadStudioJourney('problem-free').completed).toEqual(['run']);
+    expect(loadStudioJourney('problem-free', true, null, runtime).completed).toEqual(['run']);
   });
 
   it('drops visit-only journeys when the signed-in account is cleared', () => {
@@ -112,12 +129,16 @@ describe('studio journey', () => {
       'problem-shared',
       { takeaway: 'first account note', friction: '', confidence: 3 },
       false,
+      null,
+      runtime,
     );
-    expect(loadStudioJourney('problem-shared', false).reflectionDraft?.takeaway).toBe(
-      'first account note',
-    );
-    announceAccountStateCleared();
-    expect(loadStudioJourney('problem-shared', false).reflectionDraft).toBeUndefined();
+    expect(
+      loadStudioJourney('problem-shared', false, null, runtime).reflectionDraft?.takeaway,
+    ).toBe('first account note');
+    runtime.resetAccountState();
+    expect(
+      loadStudioJourney('problem-shared', false, null, runtime).reflectionDraft,
+    ).toBeUndefined();
   });
 
   it('carries a visit-only reflection into the saved journey when saving turns on', () => {
@@ -125,16 +146,20 @@ describe('studio journey', () => {
       'problem-upgrade',
       { takeaway: 'typed before Pro', friction: 'edge', confidence: 4 },
       false,
+      null,
+      runtime,
     );
-    adoptTemporaryReflection('problem-upgrade');
-    const saved = loadStudioJourney('problem-upgrade');
+    adoptTemporaryReflection('problem-upgrade', null, runtime);
+    const saved = loadStudioJourney('problem-upgrade', true, null, runtime);
     expect(saved.reflectionDraft).toMatchObject({
       takeaway: 'typed before Pro',
       friction: 'edge',
       confidence: 4,
     });
     expect(saved.reflection).toBeUndefined();
-    expect(loadStudioJourney('problem-upgrade', false).reflectionDraft).toBeUndefined();
+    expect(
+      loadStudioJourney('problem-upgrade', false, null, runtime).reflectionDraft,
+    ).toBeUndefined();
   });
 
   it('keeps visit-only reflections in their own account and adopts one for that account on upgrade', () => {
@@ -143,13 +168,18 @@ describe('studio journey', () => {
       { takeaway: 'Typed by learner A', friction: '', confidence: 4 },
       false,
       'learner-a',
+      runtime,
     );
-    expect(loadStudioJourney('problem-owner', false, 'learner-b').reflectionDraft).toBeUndefined();
-    adoptTemporaryReflection('problem-owner', 'learner-b');
-    expect(loadStudioJourney('problem-owner').reflectionDraft).toBeUndefined();
+    expect(
+      loadStudioJourney('problem-owner', false, 'learner-b', runtime).reflectionDraft,
+    ).toBeUndefined();
+    adoptTemporaryReflection('problem-owner', 'learner-b', runtime);
+    expect(loadStudioJourney('problem-owner', true, null, runtime).reflectionDraft).toBeUndefined();
 
-    adoptTemporaryReflection('problem-owner', 'learner-a');
-    expect(loadStudioJourney('problem-owner').reflectionDraft?.takeaway).toBe('Typed by learner A');
+    adoptTemporaryReflection('problem-owner', 'learner-a', runtime);
+    expect(loadStudioJourney('problem-owner', true, null, runtime).reflectionDraft?.takeaway).toBe(
+      'Typed by learner A',
+    );
   });
 
   it('carries a guest draft only after a sign-in from this tab', () => {
@@ -157,25 +187,39 @@ describe('studio journey', () => {
       'problem-guest',
       { takeaway: 'Guest note', friction: '', confidence: 3 },
       false,
+      null,
+      runtime,
     );
-    adoptTemporaryReflection('problem-guest', 'learner-a');
-    expect(loadStudioJourney('problem-guest').reflectionDraft).toBeUndefined();
+    adoptTemporaryReflection('problem-guest', 'learner-a', runtime);
+    expect(loadStudioJourney('problem-guest', true, null, runtime).reflectionDraft).toBeUndefined();
 
-    markPendingGuestMigration();
-    adoptTemporaryReflection('problem-guest', 'learner-b');
-    expect(loadStudioJourney('problem-guest').reflectionDraft?.takeaway).toBe('Guest note');
+    markPendingGuestMigration(runtime);
+    adoptTemporaryReflection('problem-guest', 'learner-b', runtime);
+    expect(loadStudioJourney('problem-guest', true, null, runtime).reflectionDraft?.takeaway).toBe(
+      'Guest note',
+    );
   });
 
   it('never lets a visit-only reflection replace one already saved', () => {
-    saveStudioReflection('problem-kept', { takeaway: 'saved', friction: '', confidence: 3 });
+    saveStudioReflection(
+      'problem-kept',
+      { takeaway: 'saved', friction: '', confidence: 3 },
+      true,
+      null,
+      runtime,
+    );
     saveStudioReflectionDraft(
       'problem-kept',
       { takeaway: 'temporary', friction: '', confidence: 2 },
       false,
+      null,
+      runtime,
     );
-    adoptTemporaryReflection('problem-kept');
-    expect(loadStudioJourney('problem-kept').reflection?.takeaway).toBe('saved');
-    expect(loadStudioJourney('problem-kept').reflectionDraft).toBeUndefined();
+    adoptTemporaryReflection('problem-kept', null, runtime);
+    expect(loadStudioJourney('problem-kept', true, null, runtime).reflection?.takeaway).toBe(
+      'saved',
+    );
+    expect(loadStudioJourney('problem-kept', true, null, runtime).reflectionDraft).toBeUndefined();
   });
 
   it('never lets denied storage block the learner journey', () => {
@@ -183,7 +227,7 @@ describe('studio journey', () => {
       throw new DOMException('Denied');
     });
 
-    expect(() => completeStudioStage('problem-c', 'overview')).not.toThrow();
+    expect(() => completeStudioStage('problem-c', 'overview', true, null, runtime)).not.toThrow();
     denied.mockRestore();
   });
 });

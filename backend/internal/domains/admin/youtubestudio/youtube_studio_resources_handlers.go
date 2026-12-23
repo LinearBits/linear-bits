@@ -1,7 +1,6 @@
 package youtubestudio
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,7 +9,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 func (h *Handler) handleYouTubeStudioSeedResources(w http.ResponseWriter, r *http.Request) {
@@ -97,69 +95,6 @@ func sameResourceContent(a, b *YouTubeResourceRecord) bool {
 		a.License == b.License && a.SortOrder == b.SortOrder && sourceOf(a) == sourceOf(b)
 }
 
-func (h *Handler) insertResourceDB(ctx context.Context, rec *YouTubeResourceRecord) (*YouTubeResourceRecord, error) {
-	if rec.ID == "" {
-		rec.ID = newResourceID(rec.Name)
-	}
-	sourceURL, sourceForge := "", ""
-	if rec.Source != nil {
-		sourceURL = rec.Source.URL
-		sourceForge = rec.Source.Forge
-	}
-	for attempt := 0; attempt < 3; attempt++ {
-		_, err := h.db.Pool().Exec(ctx, `
-			INSERT INTO public.youtube_studio_resources (
-				id, name, url, lane, summary, license_note, source_url, source_forge, sort_order, updated_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		`, rec.ID, rec.Name, rec.URL, rec.Lane, rec.Summary, rec.License, sourceURL, sourceForge, rec.SortOrder, rec.UpdatedAt)
-		if err == nil {
-			return cloneResource(rec), nil
-		}
-		if strings.Contains(err.Error(), "duplicate key") {
-			rec.ID = newResourceID(rec.Name)
-			continue
-		}
-		return nil, err
-	}
-	return nil, errors.New("could not save the link")
-}
-
-func (h *Handler) updateResourceDB(ctx context.Context, rec *YouTubeResourceRecord, sortOrder *int, archived *bool) (*YouTubeResourceRecord, error) {
-	sourceURL, sourceForge := "", ""
-	if rec.Source != nil {
-		sourceURL = rec.Source.URL
-		sourceForge = rec.Source.Forge
-	}
-	// sortOrder NULL keeps the stored order. archived NULL keeps the stored
-	// archive state; true keeps the first archive time; false restores the
-	// link. updated_at moves only when the link itself changed, so an archive
-	// or restore never re-dates it.
-	err := h.db.Pool().QueryRow(ctx, `
-		UPDATE public.youtube_studio_resources
-		SET name = $2, url = $3, lane = $4, summary = $5, license_note = $6,
-		    source_url = $7, source_forge = $8, sort_order = COALESCE($9::int, sort_order),
-		    updated_at = CASE
-		        WHEN (name, url, lane, summary, license_note, source_url, source_forge, sort_order)
-		             IS NOT DISTINCT FROM ($2, $3, $4, $5, $6, $7, $8, COALESCE($9::int, sort_order)) THEN updated_at
-		        ELSE $10
-		    END,
-		    archived_at = CASE
-		        WHEN $11::boolean IS NULL THEN archived_at
-		        WHEN $11::boolean THEN COALESCE(archived_at, $10)
-		        ELSE NULL
-		    END
-		WHERE id = $1
-		RETURNING sort_order, archived_at, updated_at
-	`, rec.ID, rec.Name, rec.URL, rec.Lane, rec.Summary, rec.License, sourceURL, sourceForge, sortOrder, rec.UpdatedAt, archived).Scan(&rec.SortOrder, &rec.ArchivedAt, &rec.UpdatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errors.New("missing")
-	}
-	if err != nil {
-		return nil, err
-	}
-	return cloneResource(rec), nil
-}
-
 func nextResourceSortMem() int {
 	globalYouTubeMemStore.mu.RLock()
 	defer globalYouTubeMemStore.mu.RUnlock()
@@ -170,17 +105,6 @@ func nextResourceSortMem() int {
 		}
 	}
 	return maxOrder
-}
-
-func (h *Handler) nextResourceSort(ctx context.Context) int {
-	if h.dbAvailable() {
-		var maxOrder int
-		err := h.db.Pool().QueryRow(ctx, `SELECT COALESCE(MAX(sort_order) + 1, 0) FROM public.youtube_studio_resources`).Scan(&maxOrder)
-		if err == nil {
-			return maxOrder
-		}
-	}
-	return nextResourceSortMem()
 }
 
 func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *http.Request) {
@@ -221,7 +145,7 @@ func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *ht
 			Summary: "Added studio resource link " + saved.ID,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"resource": saved, "persisted": persisted})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceResponse{Resource: saved, Persisted: persisted})
 }
 
 func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *http.Request) {
@@ -267,7 +191,7 @@ func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *ht
 			Summary: "Edited studio resource link " + saved.ID,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"resource": saved, "persisted": persisted})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceResponse{Resource: saved, Persisted: persisted})
 }
 
 func deleteResourceMem(id string) bool {
@@ -292,12 +216,12 @@ func (h *Handler) handleYouTubeStudioDeleteResource(w http.ResponseWriter, r *ht
 		return
 	}
 	if h.dbAvailable() {
-		tag, err := h.db.Pool().Exec(r.Context(), `DELETE FROM public.youtube_studio_resources WHERE id = $1`, id)
+		removed, err := h.deleteResourceDB(r.Context(), id)
 		if err != nil {
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "could not remove the link")
 			return
 		}
-		if tag.RowsAffected() == 0 {
+		if !removed {
 			httputil.WriteErr(w, http.StatusNotFound, "link not found")
 			return
 		}
@@ -305,12 +229,12 @@ func (h *Handler) handleYouTubeStudioDeleteResource(w http.ResponseWriter, r *ht
 			Action: auditDelete, Resource: "youtube_studio_resources", RecordID: id,
 			Summary: "Removed studio resource link " + id,
 		})
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id, "persisted": "database"})
+		httputil.WriteJSON(w, http.StatusOK, studioResourceDeletedResponse{Deleted: id, Persisted: "database"})
 		return
 	}
 	if !deleteResourceMem(id) {
 		httputil.WriteErr(w, http.StatusNotFound, "link not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id, "persisted": "memory"})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceDeletedResponse{Deleted: id, Persisted: "memory"})
 }

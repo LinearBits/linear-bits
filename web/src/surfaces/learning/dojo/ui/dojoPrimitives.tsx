@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { Star } from 'lucide-react';
+import { StarIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 
@@ -83,6 +83,7 @@ export function DojoBtn({
         variant === 'ghost' && 'vim-btn--ghost',
         className,
       )}
+      tabIndex={0}
       {...props}
     >
       {children}
@@ -108,7 +109,7 @@ export function StarRating({
       aria-label={`${stars} of 3 stars`}
     >
       {[0, 1, 2].map((index) => (
-        <Star
+        <StarIcon
           key={index}
           className={cn(
             'vim-star',

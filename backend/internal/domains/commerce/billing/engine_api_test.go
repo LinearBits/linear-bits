@@ -51,7 +51,7 @@ func (s addonSubStore) GetByProfileID(context.Context, string) (*BillingState, e
 func (addonSubStore) GetByStripeCustomerID(context.Context, string) (*BillingState, error) {
 	return nil, nil
 }
-func (addonSubStore) SetStripeCustomerID(context.Context, string, string) error { return nil }
+func (addonSubStore) SaveStripeCustomerID(context.Context, string, string) error { return nil }
 func (addonSubStore) UpdateSubscription(context.Context, string, string, string, string, *time.Time) error {
 	return nil
 }
@@ -106,7 +106,7 @@ func checkoutEnabledConfig() config.Config {
 // Regional pricing is request-specific and must never enter a shared cache.
 func TestEngineCatalogSetsPrivateCacheControl(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -128,7 +128,7 @@ func TestEngineCatalogSetsPrivateCacheControl(t *testing.T) {
 
 func TestEngineCatalogDisablesCheckoutWithoutAnExactSellablePrice(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -148,7 +148,7 @@ func TestEngineCatalogDisablesCheckoutWithoutAnExactSellablePrice(t *testing.T) 
 
 func TestCatalogCheckoutHonorsBillingFeatureFlag(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: false})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: false})(h)
 	if h.checkoutConfiguredAndEnabled(context.Background()) {
 		t.Fatal("catalog reported checkout enabled while the billing feature flag was off")
 	}
@@ -169,7 +169,7 @@ func TestBillingMeUsesAuthoritativeStateInsteadOfCachedAuthProfile(t *testing.T)
 		ID: "profile-1", PlanID: PlanFree, SubscriptionStatus: "none", IsAnonymous: false,
 	}
 	h := NewHandler(store, addonTestAuth{p: staleProfile}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -197,7 +197,7 @@ func TestBillingMeHidesPortalForCustomerOnlyPreWebhookState(t *testing.T) {
 		StripeCustomerID: "cus_1", PriceBook: PriceBookStandard,
 	}}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -234,7 +234,7 @@ func TestBillingMeReportsUnreadableMeterBalancesAsUnavailable(t *testing.T) {
 		StripeCustomerID: "cus_1", StripeSubscriptionID: "sub_1", PriceBook: PriceBookStandard,
 	}}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -279,7 +279,7 @@ func TestBillingUsageDoesNotReportZeroOnUnreadableMeter(t *testing.T) {
 		ProfileID: "profile-1", PlanID: PlanPro, SubscriptionStatus: "active",
 	}}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -292,7 +292,7 @@ func TestBillingUsageDoesNotReportZeroOnUnreadableMeter(t *testing.T) {
 
 func TestBillingUsageDoesNotReportEmptyHistoryOnLedgerFailure(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -337,7 +337,7 @@ func TestHandleAddAddonMapsAttachErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(addonSubStore{subID: "sub_active"}, addonTestAuth{p: signedIn}, checkoutEnabledConfig())
 			if tc.engine != nil {
-				h.SetEngine(tc.engine)
+				WithEngine(tc.engine)(h)
 			}
 
 			mux := http.NewServeMux()
@@ -361,7 +361,7 @@ func TestHandleAddAddonSerializesAttachForProfile(t *testing.T) {
 		addonTestAuth{p: &identitykit.Profile{ID: "profile-1", IsAnonymous: false}},
 		checkoutEnabledConfig(),
 	)
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(
@@ -454,7 +454,7 @@ func TestBillingMeAndUsageReportThePeriodAllowancePostgres(t *testing.T) {
 	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	opts := entitlementkit.ResolveOptions{ProfileID: profileID, PlanID: PlanPro, SubscriptionStatus: "active"}
 	yesterday := time.Now().UTC().AddDate(0, 0, -1)
 	spent, known, err := engine.AllowanceFor(ctx, opts, entitlementkit.MeterSandboxRuns, yesterday)
@@ -467,7 +467,7 @@ func TestBillingMeAndUsageReportThePeriodAllowancePostgres(t *testing.T) {
 	}
 
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -515,7 +515,7 @@ func TestBillingShowsHostedResumeDraftsOnlyToEligibleAccounts(t *testing.T) {
 	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	const meter = entitlementkit.MeterHostedResumeDrafts
 	opts := entitlementkit.ResolveOptions{ProfileID: profileID, PlanID: PlanPro, SubscriptionStatus: "active"}
 	now := time.Now().UTC()
@@ -525,7 +525,7 @@ func TestBillingShowsHostedResumeDraftsOnlyToEligibleAccounts(t *testing.T) {
 	}
 
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	h.SetEngine(engine)
+	WithEngine(engine)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	get := func(path string) []byte {
@@ -542,13 +542,13 @@ func TestBillingShowsHostedResumeDraftsOnlyToEligibleAccounts(t *testing.T) {
 			t.Fatalf("%s advertised a disabled pilot", path)
 		}
 	}
-	h.SetHostedResumeDraftUsage(func(ctx context.Context, p *identitykit.Profile) *entitlementkit.Allowance {
+	WithHostedResumeDraftUsage(func(ctx context.Context, p *identitykit.Profile) *entitlementkit.Allowance {
 		allowance, known, err := engine.AllowanceFor(ctx, opts, meter, now)
 		if p.ID != profileID || !known || err != nil {
 			t.Fatalf("read hosted drafts: profile=%s allowance=%+v err=%v", p.ID, allowance, err)
 		}
 		return &allowance
-	})
+	})(h)
 	if strings.Contains(string(get("/api/billing/catalog")), meter) {
 		t.Fatal("public catalog advertised a configured pilot")
 	}
@@ -582,7 +582,7 @@ func TestEngineCatalogOmitsHiddenPlanMonthRow(t *testing.T) {
 		Prices: []entitlement.PlanPrice{{PriceBook: PriceBookStandard, Interval: IntervalMonth, PriceCents: 700,
 			Currency: "usd", StripePriceID: "price_starter", Active: true, Visible: true}}}
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{starter, regionalProPlan()}))
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{starter, regionalProPlan()}))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

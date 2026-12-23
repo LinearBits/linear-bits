@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { NodeProps } from '@xyflow/react';
-import { PartyPopper, Shuffle, Wand2 } from 'lucide-react';
+import { PartyPopperIcon, ShuffleIcon, Wand2Icon } from 'lucide-react';
 import { formatPercent } from '@linearbits/sdk/ui';
 import { cn } from '../../../lib/utils/cn';
 import { useArcadeStrings } from '../../locale';
@@ -104,7 +104,7 @@ export function JigsawWinCard({
   const t = useArcadeStrings().puzzle;
   return (
     <WinCard
-      icon={autoSolved ? <Wand2 /> : <PartyPopper />}
+      icon={autoSolved ? <Wand2Icon /> : <PartyPopperIcon />}
       title={autoSolved ? t.jigsawAutoSolved : t.jigsawDone}
       subtitle={
         autoSolved
@@ -113,11 +113,11 @@ export function JigsawWinCard({
       }
       badge={newBest && !autoSolved ? t.newBestTime : undefined}
     >
-      <button type="button" onClick={onPlayAgain} className={WIN_BTN}>
-        <Shuffle className="h-4 w-4" />
+      <button tabIndex={0} type="button" onClick={onPlayAgain} className={WIN_BTN}>
+        <ShuffleIcon className="h-4 w-4" />
         {t.playAgain}
       </button>
-      <button type="button" onClick={onChangePicture} className={TOOL_BTN}>
+      <button tabIndex={0} type="button" onClick={onChangePicture} className={TOOL_BTN}>
         {t.newPicture}
       </button>
     </WinCard>

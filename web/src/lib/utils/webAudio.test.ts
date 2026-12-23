@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { playOneShotTone } from './webAudio';
 
 afterEach(() => {
@@ -49,7 +50,8 @@ it('disconnects one-shot nodes and closes the context after an idle gap', () => 
   }
   vi.stubGlobal('AudioContext', FakeAudioContext);
 
-  playOneShotTone({ frequency: 440, durationMs: 120, type: 'sine', peak: 0.06 });
+  const runtime = createTestRuntime();
+  playOneShotTone({ frequency: 440, durationMs: 120, type: 'sine', peak: 0.06, runtime });
 
   expect(oscillators[0]!.stop).toHaveBeenCalledWith(0.14);
   expect(oscillators[0]!.disconnect).not.toHaveBeenCalled();
@@ -59,13 +61,14 @@ it('disconnects one-shot nodes and closes the context after an idle gap', () => 
 
   vi.advanceTimersByTime(29_000);
   expect(contexts[0]!.close).not.toHaveBeenCalled();
-  playOneShotTone({ frequency: 660, durationMs: 120, type: 'sine', peak: 0.06 });
+  playOneShotTone({ frequency: 660, durationMs: 120, type: 'sine', peak: 0.06, runtime });
   expect(contexts).toHaveLength(1);
   vi.advanceTimersByTime(29_999);
   expect(contexts[0]!.close).not.toHaveBeenCalled();
   vi.advanceTimersByTime(1);
   expect(contexts[0]!.close).toHaveBeenCalledOnce();
 
-  playOneShotTone({ frequency: 880, durationMs: 120, type: 'sine', peak: 0.06 });
+  playOneShotTone({ frequency: 880, durationMs: 120, type: 'sine', peak: 0.06, runtime });
   expect(contexts).toHaveLength(2);
+  runtime.dispose();
 });

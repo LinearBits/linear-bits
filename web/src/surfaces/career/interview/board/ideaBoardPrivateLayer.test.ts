@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { addIdeaNote, readIdeaBoard } from './ideaBoardDocument';
 import { uint8ArrayToBase64 } from './localIdeaBoardDoc';
 import {
@@ -12,8 +14,14 @@ import {
 const KEY = 'room:test';
 const STORAGE_KEY = 'linear-pad:idea-board-private:room:test';
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 afterEach(() => {
-  resetPrivateLayers({ clear: true });
+  resetPrivateLayers({ clear: true }, runtime);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -24,7 +32,7 @@ describe('ideaBoardPrivateLayer saving', () => {
     const details: Array<string | null> = [];
     const onSave = (event: Event) => details.push((event as CustomEvent<string | null>).detail);
     window.addEventListener(PRIVATE_LAYER_SAVE_EVENT, onSave);
-    const doc = privateLayerDoc(KEY);
+    const doc = privateLayerDoc(KEY, runtime);
     addIdeaNote(doc, { x: 0, y: 0 }, 'Me', null, { title: 'One' });
     vi.advanceTimersByTime(500);
     expect(details).toEqual([]);
@@ -46,7 +54,7 @@ describe('ideaBoardPrivateLayer saving', () => {
   });
 
   it("folds in another tab's save of the same layer only", () => {
-    const doc = privateLayerDoc(KEY);
+    const doc = privateLayerDoc(KEY, runtime);
     addIdeaNote(doc, { x: 0, y: 0 }, 'Me', null, { title: 'Mine' });
     const other = new Y.Doc();
     addIdeaNote(other, { x: 0, y: 200 }, 'Me', null, { title: 'Theirs' });
@@ -63,7 +71,7 @@ describe('ideaBoardPrivateLayer saving', () => {
 
   it('writes pending saves when the page closes', () => {
     vi.useFakeTimers();
-    const doc = privateLayerDoc(KEY);
+    const doc = privateLayerDoc(KEY, runtime);
     addIdeaNote(doc, { x: 0, y: 0 }, 'Me', null, { title: 'Last edit' });
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     window.dispatchEvent(new Event('pagehide'));

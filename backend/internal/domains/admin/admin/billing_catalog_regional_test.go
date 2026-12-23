@@ -62,6 +62,17 @@ func TestProPriceBooksShareOneTransactionLock(t *testing.T) {
 	}
 }
 
+type fakeAccessBookBillingPort struct {
+	H1BillingPort
+	active bool
+	checks int
+}
+
+func (f *fakeAccessBookBillingPort) HasActiveAccessBook(_ context.Context, _ pgx.Tx) (bool, error) {
+	f.checks++
+	return f.active, nil
+}
+
 func TestActiveAccessBookRejectsDeactivationAndDelete(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -71,13 +82,14 @@ func TestActiveAccessBookRejectsDeactivationAndDelete(t *testing.T) {
 		{"delete", accessBookDelete},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			tx := &planPriceLockTx{bookActive: true}
-			err := guardActiveAccessBook(context.Background(), tx, billing.PriceBookAccess, tc.mutation)
+			port := &fakeAccessBookBillingPort{active: true}
+			h := &Handler{h1: H1Ports{Billing: port}}
+			err := h.guardActiveAccessBook(context.Background(), nil, billing.PriceBookAccess, tc.mutation)
 			if !errors.Is(err, errActiveAccessBookMutation) || !strings.Contains(err.Error(), "REGIONAL_ACCESS_PRICING_ENABLED=false") {
 				t.Fatalf("guard error=%v", err)
 			}
-			if tx.queryCalls != 1 {
-				t.Fatalf("active-book checks=%d want 1", tx.queryCalls)
+			if port.checks != 1 {
+				t.Fatalf("active-book checks=%d want 1", port.checks)
 			}
 		})
 	}
@@ -85,16 +97,18 @@ func TestActiveAccessBookRejectsDeactivationAndDelete(t *testing.T) {
 
 func TestInactiveAccessBookAllowsPrelaunchStagingAndDelete(t *testing.T) {
 	for _, mutation := range []accessBookMutation{accessBookDeactivate, accessBookDelete} {
-		tx := &planPriceLockTx{bookActive: false}
-		if err := guardActiveAccessBook(context.Background(), tx, billing.PriceBookAccess, mutation); err != nil {
+		port := &fakeAccessBookBillingPort{active: false}
+		h := &Handler{h1: H1Ports{Billing: port}}
+		if err := h.guardActiveAccessBook(context.Background(), nil, billing.PriceBookAccess, mutation); err != nil {
 			t.Fatal(err)
 		}
 	}
-	tx := &planPriceLockTx{bookActive: true}
-	if err := guardActiveAccessBook(context.Background(), tx, billing.PriceBookAccess, accessBookPreserve); err != nil {
+	port := &fakeAccessBookBillingPort{active: true}
+	h := &Handler{h1: H1Ports{Billing: port}}
+	if err := h.guardActiveAccessBook(context.Background(), nil, billing.PriceBookAccess, accessBookPreserve); err != nil {
 		t.Fatal(err)
 	}
-	if tx.queryCalls != 0 {
-		t.Fatalf("preserving mutation queried active state %d times", tx.queryCalls)
+	if port.checks != 0 {
+		t.Fatalf("preserving mutation queried active state %d times", port.checks)
 	}
 }

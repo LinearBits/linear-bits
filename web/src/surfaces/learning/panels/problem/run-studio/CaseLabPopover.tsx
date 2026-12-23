@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Dices, FlaskConical } from 'lucide-react';
+import { DicesIcon, FlaskConicalIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { edgePresets, fuzzCase } from './caseLab';
 import { ToolbarPopover } from '@/components/shared/ToolbarPopover';
@@ -18,7 +18,7 @@ export function CaseLabPopover({
 }) {
   return (
     <ToolbarPopover
-      icon={<FlaskConical aria-hidden />}
+      icon={<FlaskConicalIcon aria-hidden />}
       label="Case lab"
       title="Case lab · fuzz and edge-case inputs"
     >
@@ -49,6 +49,7 @@ function CaseLabPanel({
       <span className="tal-run__lab-label">Case lab</span>
       <Tooltip label="Generate a randomized variant of the selected input" side="bottom">
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           className="tal-run__lab-fuzz"
           disabled={disabled}
@@ -58,7 +59,7 @@ function CaseLabPanel({
             close();
           }}
         >
-          <Dices aria-hidden />
+          <DicesIcon aria-hidden />
           Fuzz this case
         </button>
       </Tooltip>
@@ -69,6 +70,7 @@ function CaseLabPanel({
             {presets.map((preset) => (
               <Tooltip key={preset.id} label={preset.hint}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     onPick(preset.value);

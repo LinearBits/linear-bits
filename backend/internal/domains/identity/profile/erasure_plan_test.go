@@ -345,7 +345,7 @@ func TestEveryProfileReferenceIsClassified(t *testing.T) {
 	classified := classifiedColumns(t)
 	var missing []string
 	for key := range refs {
-		if !classified[key] && !jobsSchemaCovers(key, true) {
+		if !classified[key] && !jobsSchemaCovers(key, true) && !erpCovers(key) {
 			missing = append(missing, key.table+"."+key.column)
 		}
 	}
@@ -407,7 +407,7 @@ func TestProfileColumnsWithoutForeignKeysAreEnumerated(t *testing.T) {
 	// And everything enumerated must actually be classified.
 	classified := classifiedColumns(t)
 	for key := range unreferencedProfileColumns {
-		if !classified[key] && !jobsSchemaCovers(key, refs[key]) {
+		if !classified[key] && !jobsSchemaCovers(key, refs[key]) && !erpCovers(key) {
 			t.Errorf("%s.%s is enumerated as an FK-less profile column but has no erasure rule",
 				key.table, key.column)
 		}
@@ -441,7 +441,12 @@ func TestEveryStatementIsParameterised(t *testing.T) {
 		if !strings.Contains(stmt, "$1") {
 			t.Errorf("%s.%s runs an unparameterised statement: %s", rule.Table, rule.Column, stmt)
 		}
-		if !strings.Contains(stmt, rule.Table) {
+		target := rule.Table
+		if erpPrivacyTables[tableColumn{rule.Table, rule.Column}] {
+			// The ERP names its tables without a schema; the pool's search path finds them.
+			_, target, _ = strings.Cut(rule.Table, ".")
+		}
+		if !strings.Contains(stmt, target) {
 			t.Errorf("%s.%s renders a statement against a different table: %s",
 				rule.Table, rule.Column, stmt)
 		}

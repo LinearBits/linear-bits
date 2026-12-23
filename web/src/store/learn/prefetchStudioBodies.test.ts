@@ -19,14 +19,15 @@ vi.mock('@/core/prefetchPlugin', () => ({
 
 vi.mock('@/content/catalogStore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/content/catalogStore')>()),
-  catalog: {
+  getLiveCatalog: () => ({
     curriculumAdjacent: (...args: unknown[]) => curriculumAdjacent(...args),
     adjacent: (...args: unknown[]) => adjacent(...args),
     getItem: (...args: unknown[]) => getItem(...args),
-  },
+  }),
 }));
 
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   prefetchCurriculumBodyNeighbors,
   prefetchProblemNeighbors,
@@ -36,7 +37,9 @@ import {
 } from './prefetchStudioBodies';
 
 describe('prefetchStudioBodies', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
+    runtime = createTestRuntime();
     prefetchContentItem.mockReset();
     prefetchStudioItem.mockReset();
     prefetchPlugin.mockReset();
@@ -44,9 +47,9 @@ describe('prefetchStudioBodies', () => {
     adjacent.mockReset();
     getItem.mockReset();
     warmSurface.mockReset();
-    resetStudioSurfaceWarmerForTests();
-    resetLiveCatalogForTests();
-    registerStudioSurfaceWarmer(warmSurface);
+    resetStudioSurfaceWarmerForTests(runtime);
+    resetLiveCatalogForTests(runtime);
+    registerStudioSurfaceWarmer(warmSurface, runtime);
   });
 
   it('prefetches the next curriculum neighbor after a lesson opens', () => {
@@ -54,7 +57,7 @@ describe('prefetchStudioBodies', () => {
       next: { id: 'next-lesson', kind: 'reading' },
     });
 
-    prefetchCurriculumBodyNeighbors('current-lesson');
+    prefetchCurriculumBodyNeighbors('current-lesson', false, runtime);
 
     expect(curriculumAdjacent).toHaveBeenCalledWith('current-lesson');
     expect(prefetchStudioItem).toHaveBeenCalledWith({ id: 'next-lesson', kind: 'reading' });
@@ -69,10 +72,10 @@ describe('prefetchStudioBodies', () => {
       { id: 'members-quiz', kind: 'quiz', unlock: { requires_auth: true } },
     ]) {
       curriculumAdjacent.mockReturnValue({ next });
-      prefetchCurriculumBodyNeighbors('current-lesson');
+      prefetchCurriculumBodyNeighbors('current-lesson', false, runtime);
     }
     curriculumAdjacent.mockReturnValue({ next: null });
-    prefetchCurriculumBodyNeighbors('last-lesson');
+    prefetchCurriculumBodyNeighbors('last-lesson', false, runtime);
 
     expect(prefetchStudioItem).not.toHaveBeenCalled();
     expect(warmSurface).not.toHaveBeenCalled();
@@ -94,7 +97,7 @@ describe('prefetchStudioBodies', () => {
       },
     ]) {
       curriculumAdjacent.mockReturnValue({ next });
-      prefetchCurriculumBodyNeighbors('current-lesson', true);
+      prefetchCurriculumBodyNeighbors('current-lesson', true, runtime);
     }
     expect(prefetchStudioItem).toHaveBeenCalledTimes(3);
     expect(warmSurface).toHaveBeenCalledWith('reading', 'pro-lesson');
@@ -113,7 +116,7 @@ describe('prefetchStudioBodies', () => {
       },
     ]) {
       curriculumAdjacent.mockReturnValue({ next });
-      prefetchCurriculumBodyNeighbors('current-lesson', true);
+      prefetchCurriculumBodyNeighbors('current-lesson', true, runtime);
     }
     expect(prefetchStudioItem).not.toHaveBeenCalled();
 
@@ -125,7 +128,7 @@ describe('prefetchStudioBodies', () => {
         unlock: { min_plan: 'pro' },
       },
     });
-    prefetchProblemNeighbors('current-problem', true);
+    prefetchProblemNeighbors('current-problem', true, runtime);
     await vi.waitFor(() => expect(prefetchStudioItem).toHaveBeenCalledTimes(1), { timeout: 5000 });
     expect(prefetchPlugin).not.toHaveBeenCalled();
   });
@@ -135,7 +138,7 @@ describe('prefetchStudioBodies', () => {
       next: { id: 'two-sum', kind: 'problem', pluginId: 'two-sum' },
     });
 
-    prefetchProblemNeighbors('current-problem');
+    prefetchProblemNeighbors('current-problem', false, runtime);
     // The problem branch resolves content/catalog through a dynamic import so the
     // catalog graph stays out of the boot chunk; let that microtask settle.
     await vi.waitFor(() => expect(prefetchStudioItem).toHaveBeenCalled());
@@ -160,7 +163,7 @@ describe('prefetchStudioBodies', () => {
       },
     });
 
-    prefetchProblemNeighbors('current-problem');
+    prefetchProblemNeighbors('current-problem', false, runtime);
 
     expect(prefetchStudioItem).not.toHaveBeenCalled();
     expect(prefetchPlugin).not.toHaveBeenCalled();
@@ -177,7 +180,7 @@ describe('prefetchStudioBodies', () => {
       },
     });
 
-    prefetchProblemNeighbors('current-problem');
+    prefetchProblemNeighbors('current-problem', false, runtime);
 
     expect(prefetchStudioItem).not.toHaveBeenCalled();
   });
@@ -185,7 +188,7 @@ describe('prefetchStudioBodies', () => {
   it('resolves kind via catalog when prefetching by id and warms plugins for problems', async () => {
     getItem.mockReturnValue({ id: 'n-queens', kind: 'problem', pluginId: 'n-queens' });
 
-    prefetchStudioItemById('n-queens');
+    prefetchStudioItemById('n-queens', runtime);
     await vi.waitFor(() => expect(prefetchPlugin).toHaveBeenCalled());
 
     expect(prefetchStudioItem).toHaveBeenCalledWith({
@@ -200,7 +203,7 @@ describe('prefetchStudioBodies', () => {
   it('warms lesson surface kind when prefetching a reading by id', () => {
     getItem.mockReturnValue({ id: 'graphs-intro', kind: 'reading' });
 
-    prefetchStudioItemById('graphs-intro');
+    prefetchStudioItemById('graphs-intro', runtime);
 
     expect(prefetchStudioItem).toHaveBeenCalledWith({ id: 'graphs-intro', kind: 'reading' });
     expect(warmSurface).toHaveBeenCalledWith('reading', 'graphs-intro');
@@ -210,14 +213,14 @@ describe('prefetchStudioBodies', () => {
   it('does not guess a reading body when the catalog misses', () => {
     getItem.mockReturnValue(null);
 
-    prefetchStudioItemById('unknown-id');
+    prefetchStudioItemById('unknown-id', runtime);
 
     expect(prefetchContentItem).not.toHaveBeenCalled();
   });
 
   it('warms a catalog miss once a later catalog can classify it', async () => {
     getItem.mockReturnValue(undefined);
-    prefetchStudioItemById('prep-arrays-two-sum');
+    prefetchStudioItemById('prep-arrays-two-sum', runtime);
     expect(prefetchStudioItem).not.toHaveBeenCalled();
 
     getItem.mockReturnValue({
@@ -225,7 +228,7 @@ describe('prefetchStudioBodies', () => {
       kind: 'problem',
       pluginId: 'prep-arrays-two-sum',
     });
-    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static');
+    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static', runtime);
 
     await vi.waitFor(() =>
       expect(prefetchStudioItem).toHaveBeenCalledWith({
@@ -238,10 +241,10 @@ describe('prefetchStudioBodies', () => {
 
   it('keeps only the latest catalog misses waiting for a classifying catalog', async () => {
     getItem.mockReturnValue(undefined);
-    for (let i = 0; i < 80; i += 1) prefetchStudioItemById(`offline-miss-${i}`);
+    for (let i = 0; i < 80; i += 1) prefetchStudioItemById(`offline-miss-${i}`, runtime);
 
     getItem.mockImplementation((id: string) => ({ id, kind: 'reading' }));
-    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static');
+    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static', runtime);
 
     await vi.waitFor(() => expect(prefetchStudioItem).toHaveBeenCalled());
     const warmed = prefetchStudioItem.mock.calls.map(([item]) => (item as { id: string }).id);
@@ -253,7 +256,7 @@ describe('prefetchStudioBodies', () => {
   it('does not warm a reading body for a legacy alias before the catalog lands', () => {
     getItem.mockReturnValue(undefined);
 
-    prefetchStudioItemById('prep-sliding-window-minimum-window-substring');
+    prefetchStudioItemById('prep-sliding-window-minimum-window-substring', runtime);
 
     expect(prefetchContentItem).not.toHaveBeenCalled();
   });
@@ -270,7 +273,7 @@ describe('prefetchStudioBodies', () => {
     );
     getItem.mockReturnValue(item);
 
-    prefetchStudioItemById('broken-problem');
+    prefetchStudioItemById('broken-problem', runtime);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(warmSurface).toHaveBeenCalledWith('problem', 'broken-problem');

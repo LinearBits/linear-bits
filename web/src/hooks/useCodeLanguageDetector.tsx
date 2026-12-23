@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CodeLanguageDetectorContext,
   type CodeLanguageDetector,
@@ -12,11 +13,12 @@ import { useMlGate } from './useMlInsight';
  * route resolves null, so an untrained model or a spent meter shows nothing.
  */
 export function useCodeLanguageDetector(): CodeLanguageDetector | null {
+  const runtime = useAppRuntime();
   const { gate, owner } = useMlGate('tools');
   return useMemo(() => {
     if (gate !== 'open' || !owner) return null;
     return async (code: string) => {
-      const outcome = await fetchMlTool('codelang', { code });
+      const outcome = await fetchMlTool('codelang', { code }, runtime);
       if (!outcome.available) return null;
       const { lang, confidence } = outcome.result;
       return typeof lang === 'string' &&
@@ -25,7 +27,7 @@ export function useCodeLanguageDetector(): CodeLanguageDetector | null {
         ? { lang, confidence }
         : null;
     };
-  }, [gate, owner]);
+  }, [gate, owner, runtime]);
 }
 
 /**

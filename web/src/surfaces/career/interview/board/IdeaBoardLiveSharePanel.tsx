@@ -9,13 +9,13 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Eye,
-  EyeOff,
-  Lock,
-  MonitorUp,
-  MousePointer2,
-  Navigation,
-  ShieldCheck,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+  MonitorUpIcon,
+  MousePointer2Icon,
+  NavigationIcon,
+  ShieldCheckIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
@@ -36,6 +36,7 @@ import {
   setBoardLock,
   setFollowMe,
 } from './boardShareActions';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setAudiencePreview, setScreenSafe, useBoardShareView } from './boardShareView';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
@@ -79,6 +80,7 @@ function Switch({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -117,6 +119,7 @@ function sectionGroups(
 }
 
 export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const live = hostsBoardRoom(collab);
   const guest = !!collab?.isCollaborating && !collab.isHost;
@@ -156,13 +159,13 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
             : GUEST_ACCESS_DETAIL[guestAccess]}
         </p>
         <p className="idea-share-live__note">
-          <Lock size={12} aria-hidden /> Cards you mark private stay on this device. The host
+          <LockIcon size={12} aria-hidden /> Cards you mark private stay on this device. The host
           decides what else is shared.
         </p>
         <Switch
           checked={view.screenSafe}
-          onChange={setScreenSafe}
-          icon={MonitorUp}
+          onChange={(on) => setScreenSafe(on, runtime)}
+          icon={MonitorUpIcon}
           label="Screen-share safe"
           hint="Hide private cards on this screen"
         />
@@ -185,6 +188,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         <div className="idea-chrome-chips" role="radiogroup" aria-label="Guests can">
           {GUEST_ACCESS_OPTIONS.map((option) => (
             <button
+              tabIndex={0}
               key={option.id}
               type="button"
               role="radio"
@@ -201,8 +205,8 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         <Switch
           checked={locked}
           disabled={!live}
-          onChange={(on) => setBoardLock(collab, on)}
-          icon={Lock}
+          onChange={(on) => setBoardLock(collab, on, runtime)}
+          icon={LockIcon}
           label="Lock the board"
           hint={
             locked
@@ -215,22 +219,22 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         <Switch
           checked={policy.presence}
           onChange={(presence) => update({ presence })}
-          icon={MousePointer2}
+          icon={MousePointer2Icon}
           label="Cursors and presence"
           hint={policy.presence ? 'Everyone sees where others point' : 'No cursors are sent'}
         />
         <Switch
           checked={following}
           disabled={!live}
-          onChange={(on) => setFollowMe(collab, on)}
-          icon={Navigation}
+          onChange={(on) => setFollowMe(collab, on, runtime)}
+          icon={NavigationIcon}
           label="Follow me"
           hint="Guests' view follows yours"
         />
         <Switch
           checked={policy.hideInterviewCards}
           onChange={(hideInterviewCards) => update({ hideInterviewCards })}
-          icon={ShieldCheck}
+          icon={ShieldCheckIcon}
           label="Interviewer cards stay with you"
           hint={
             policy.hideInterviewCards
@@ -259,6 +263,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
                   <li key={section.id}>
                     <span title={section.title}>{section.title || 'Untitled section'}</span>
                     <button
+                      tabIndex={!board.canEdit ? -1 : 0}
                       type="button"
                       className="idea-chrome-chip"
                       aria-pressed={shared}
@@ -268,7 +273,11 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
                         board.setVisibility({ sections: [section.id] }, shared ? 'host' : 'shared')
                       }
                     >
-                      {shared ? <Eye size={12} aria-hidden /> : <EyeOff size={12} aria-hidden />}
+                      {shared ? (
+                        <EyeIcon size={12} aria-hidden />
+                      ) : (
+                        <EyeOffIcon size={12} aria-hidden />
+                      )}
                       {shared ? 'Shared' : 'Host only'}
                     </button>
                   </li>
@@ -285,6 +294,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
             const shown = !policy.hiddenTools.includes(tool.id);
             return (
               <button
+                tabIndex={0}
                 key={tool.id}
                 type="button"
                 className="idea-chrome-chip"
@@ -304,7 +314,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         </div>
       </fieldset>
       <p className="idea-share-live__note">
-        <Lock size={12} aria-hidden />
+        <LockIcon size={12} aria-hidden />
         {local.length
           ? `${privateCount} private and ${hostCount} host-only ${local.length === 1 ? 'card stays' : 'cards stay'} on this device${board.pages && board.pages.length > 1 ? ', across every page' : ''}.`
           : 'Mark cards private from their ⋯ menu to keep them on this device.'}
@@ -312,15 +322,15 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
       <div className="idea-chrome-field" role="group" aria-label="This screen">
         <Switch
           checked={view.audiencePreview}
-          onChange={setAudiencePreview}
-          icon={Eye}
+          onChange={(on) => setAudiencePreview(on, runtime)}
+          icon={EyeIcon}
           label="Audience view"
           hint="See exactly what guests see"
         />
         <Switch
           checked={view.screenSafe}
-          onChange={setScreenSafe}
-          icon={MonitorUp}
+          onChange={(on) => setScreenSafe(on, runtime)}
+          icon={MonitorUpIcon}
           label="Screen-share safe"
           hint="Hide private cards, scorecards and notifications here"
         />

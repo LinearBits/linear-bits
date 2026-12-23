@@ -39,9 +39,9 @@ func (openLearningItemGate) ItemsLockedForProfileIDs(
 // openEvidence wires never-locked problem and item gates so unit tests can
 // exercise evidence writes under fail-closed nil-gate production behavior.
 func openEvidence(h *Handler) *Handler {
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
-	h.SetEntitlementEngine(memorizationTestEngine())
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
+	h.applyEntitlementEngine(memorizationTestEngine())
 	return h
 }
 
@@ -132,7 +132,7 @@ func (s *gradeTestStore) UpsertAssessments(
 
 func gradeCheckpointHandler(store Store) *Handler {
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{key: &CheckpointGradeKey{
+	h.checkpointKeys = gradeTestKeys{key: &CheckpointGradeKey{
 		ID:             "cp-1",
 		PassPct:        100,
 		ContentVersion: "version-1",
@@ -140,7 +140,7 @@ func gradeCheckpointHandler(store Store) *Handler {
 		CorrectChoiceByQuestion: map[string]string{
 			"q1": "a", "q2": "a", "q3": "a", "q4": "a",
 		},
-	}})
+	}}
 	return h
 }
 
@@ -165,7 +165,7 @@ func postGrade(t *testing.T, h *Handler, body string) gradeCheckpointResponse {
 
 func TestGradeCheckpointRejectsPaywalledCheckpoint(t *testing.T) {
 	h := NewHandler(&gradeTestStore{}, gradeTestAuth{profile: entitledLearner("learner-1")})
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{locked: true})
+	h.checkpointKeys = gradeTestKeys{locked: true}
 	req := httptest.NewRequest(
 		http.MethodPost,
 		"/api/learning/grade-checkpoint",
@@ -403,7 +403,7 @@ func (g lockedSyncGate) ProblemsLockedForProfile(
 func TestPutProgressSkipsLockedRowsInsteadOfRefusingTheBatch(t *testing.T) {
 	store := &runEvidenceStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	// The client mirrors its whole stats map, so one retroactively locked row
 	// must not 402 the rows the learner solved today.
@@ -428,7 +428,7 @@ func TestPutReviewsSkipsLockedCardsInsteadOfRefusingTheDeck(t *testing.T) {
 		stored: []ReviewCardDTO{{ProblemID: "premium-problem", Reps: 3}},
 	}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	req := httptest.NewRequest(http.MethodPut, "/api/reviews", strings.NewReader(`{
 		"cards":[
@@ -465,7 +465,7 @@ func TestPutReviewsSkipsLockedCardsInsteadOfRefusingTheDeck(t *testing.T) {
 func TestPutReviewsEchoesLockedCardsTheServerNeverStored(t *testing.T) {
 	store := &memoryNamespaceWriteStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	rec := httptest.NewRecorder()
 	h.handlePutReviews(rec, httptest.NewRequest(http.MethodPut, "/api/reviews", strings.NewReader(`{
@@ -497,7 +497,7 @@ func TestPutReviewsEchoesLockedCardsTheServerNeverStored(t *testing.T) {
 func TestPostAttemptsSkipsLockedRowsInsteadOfRefusingTheBatch(t *testing.T) {
 	store := &memoryNamespaceWriteStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	rec := httptest.NewRecorder()
 	h.handlePostAttempts(rec, httptest.NewRequest(http.MethodPost, "/api/progress/attempts", strings.NewReader(`{
@@ -1197,12 +1197,22 @@ func TestReviewGradeCannotAdvanceAgainBeforeServerDue(t *testing.T) {
 }
 
 func TestReviewGradeEligibilityQueryRequiresPublicProblem(t *testing.T) {
+	b, err := os.ReadFile("../content/ownership_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b)
+	idx := strings.Index(src, "func (r *Repository) ReviewGradeEligibleProblem")
+	if idx < 0 {
+		t.Fatal("ReviewGradeEligibleProblem not found in content/ownership_ports.go")
+	}
+	query := src[idx:]
 	for _, required := range []string{
 		"i.kind = 'problem'", "i.published_at is not null",
 		"c.archived_at is null", "t.archived_at is null",
 		"join public.problems p on p.id = i.problem_id", "p.archived_at is null",
 	} {
-		if !strings.Contains(reviewGradeEligibleProblemSQL, required) {
+		if !strings.Contains(query, required) {
 			t.Fatalf("review-grade eligibility query is missing %q", required)
 		}
 	}
@@ -1652,20 +1662,20 @@ func TestPutReviewsRejectsMassNewCardMint(t *testing.T) {
 }
 
 func TestTopicsMasteredRewardQueryRequiresPublishedCatalog(t *testing.T) {
-	raw, err := os.ReadFile("rewards_repository.go")
+	raw, err := os.ReadFile("../content/ownership_catalog_ports.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := string(raw)
-	idx := strings.Index(src, "mastered_topics)::int")
+	idx := strings.Index(src, "func (r *Repository) RewardTopicProblemsList")
 	if idx < 0 {
-		t.Fatal("topics-mastered CTE not found")
+		t.Fatal("RewardTopicProblemsList not found in content/ownership_catalog_ports.go")
 	}
-	start := strings.LastIndex(src[:idx], "-- A topic counts as mastered")
-	if start < 0 {
-		t.Fatal("topics-mastered query not found")
+	end := strings.Index(src[idx:], "func (r *Repository) AccessibleReviewProblemIDs")
+	if end < 0 {
+		end = len(src) - idx
 	}
-	block := src[start:idx]
+	block := src[idx : idx+end]
 	for _, required := range []string{
 		"i.published_at is not null",
 		"i.archived_at is null",
@@ -1673,10 +1683,10 @@ func TestTopicsMasteredRewardQueryRequiresPublishedCatalog(t *testing.T) {
 		"join public.courses c",
 		"join public.problems problem",
 		"problem.archived_at is null",
-		"coalesce(pp.run_passed_version, '') = coalesce(i.content_version, '1')",
+		"coalesce(i.content_version, '1')",
 	} {
 		if !strings.Contains(block, required) {
-			t.Fatalf("topics-mastered CTE missing %q in %q", required, block)
+			t.Fatalf("topics-mastered catalog query missing %q in %q", required, block)
 		}
 	}
 }

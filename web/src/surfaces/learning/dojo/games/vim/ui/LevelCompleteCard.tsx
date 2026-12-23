@@ -1,4 +1,4 @@
-import { ArrowRight, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowRightIcon, RotateCcwIcon, TrophyIcon } from 'lucide-react';
 import { DojoOutcomeOverlay } from '@/surfaces/learning/dojo/ui/DojoOutcomeOverlay';
 import { starsForMoves } from '../engine/levels';
 import { StarRating } from './StarRating';
@@ -47,7 +47,7 @@ function LevelCompleteContent() {
       ) : null}
       {!nextId ? (
         <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-sm text-good">
-          <Trophy className="h-4 w-4 shrink-0" aria-hidden />
+          <TrophyIcon className="h-4 w-4 shrink-0" aria-hidden />
           Dojo complete — you speak Vim!
         </p>
       ) : null}
@@ -60,7 +60,7 @@ function LevelCompleteContent() {
             autoFocus
           >
             Next level
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRightIcon className="h-3.5 w-3.5" />
             <VimKbd className="vim-overlay-cta__kbd">↵</VimKbd>
           </VimBtn>
         ) : null}
@@ -69,7 +69,7 @@ function LevelCompleteContent() {
           className="vim-overlay-cta"
           onClick={() => resetLevel()}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcwIcon className="h-3.5 w-3.5" />
           Replay
           <VimKbd className="vim-overlay-cta__kbd">r</VimKbd>
         </VimBtn>

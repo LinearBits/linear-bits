@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -96,8 +96,8 @@ values ($1, 'owner-337@linearbits.com', 'Owner', false, 'free', 'none', now()),
 	db := database.NewDB(pool)
 	muxFor := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-			billingOverrideAuth{actor: actor}).Register(mux)
+		admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+			billingOverrideAuth{actor: actor}, app.AdminOwnership(db)).Register(mux)
 		return mux
 	}
 	owner := muxFor(&identitykit.Profile{ID: ownerID, Email: "owner-337@linearbits.com",
@@ -203,7 +203,7 @@ insert into public.referral_visits (code, visitor_hash, landing_path, created_at
 values ($1, repeat('a', 64), '/start', now() - interval '500 days')`, code); err != nil {
 		t.Fatalf("seed old visit: %v", err)
 	}
-	if pruned, err := admin.NewReferralRewardWorker(pool, nil).PruneVisits(ctx); err != nil || pruned < 1 {
+	if pruned, err := admin.NewReferralRewardWorker(pool, nil, app.AdminReferralOwnership(database.NewDB(pool))).PruneVisits(ctx); err != nil || pruned < 1 {
 		t.Fatalf("prune = %d (%v), want at least the seeded row", pruned, err)
 	}
 	if err := pool.QueryRow(ctx, `select count(*) from public.referral_visits where code = $1`, code).Scan(&visits); err != nil || visits != 1 {
@@ -262,7 +262,7 @@ values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, id); err != n
 			t.Fatal(err)
 		}
 	}
-	worker := admin.NewReferralRewardWorker(pool, nil)
+	worker := admin.NewReferralRewardWorker(pool, nil, app.AdminReferralOwnership(database.NewDB(pool)))
 	if n, err := worker.RewardDue(ctx); err != nil || n != 2 {
 		t.Fatalf("first pass paid %d (%v), want 2", n, err)
 	}

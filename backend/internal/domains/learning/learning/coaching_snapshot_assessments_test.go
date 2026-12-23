@@ -42,7 +42,7 @@ values ($1, $2, $3, 1, $4, $5)`, learner, row.id, row.pct, passedAt, now); err !
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	snapshot, err := repo.learnerSnapshot(ctx,
 		CoachingPeer{ID: learner, DisplayName: "Assessment learner"},
 		LearnerSharing{Scopes: []string{"assessments"}})

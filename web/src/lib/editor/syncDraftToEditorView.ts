@@ -16,15 +16,8 @@ export function isProgrammaticDraftSync(update: ViewUpdate): boolean {
   );
 }
 
-const scrollRestoreMeasureKeys = new WeakMap<EditorView, object>();
-
-function scrollRestoreMeasureKey(view: EditorView): object {
-  const existing = scrollRestoreMeasureKeys.get(view);
-  if (existing) return existing;
-  const key = {};
-  scrollRestoreMeasureKeys.set(view, key);
-  return key;
-}
+/** Stable key per view queue; CodeMirror scopes `measureRequests` to each `EditorView`. */
+const SCROLL_RESTORE_MEASURE_KEY: Readonly<Record<never, never>> = Object.freeze({});
 
 /** Clamp editor selection to valid range after a document replace. */
 function clampSelectionAfterReplace(
@@ -63,7 +56,7 @@ export function syncDraftToEditorView(view: EditorView, draft: string): boolean 
   });
 
   view.requestMeasure({
-    key: scrollRestoreMeasureKey(view),
+    key: SCROLL_RESTORE_MEASURE_KEY,
     read: () => clampScrollTop(scrollTop, scrollEl.scrollHeight, scrollEl.clientHeight),
     write: (nextScrollTop) => {
       scrollEl.scrollTop = nextScrollTop;

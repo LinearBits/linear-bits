@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"log/slog"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -34,24 +33,19 @@ func (s *Handler) hydrateAccountFlags(ctx context.Context, p *identitykit.Profil
 		// unknown" — the access model fails closed and needs a map to read.
 		p.AdminModules = map[string]string{}
 	}
-	if s == nil || s.sqlDB == nil {
+	port := s.requireProfileAuth()
+	if s == nil || s.sqlDB == nil || port == nil {
 		if isAdminShaped {
-			slog.Warn("auth: admin module grants unavailable (no db handle)", "profile", p.ID)
+			slog.Warn("auth: admin module grants unavailable (no db handle or profile port)", "profile", p.ID)
 		}
 		return
 	}
-	var raw []byte
-	var verifiedAt sql.NullTime
-	var termsVersion sql.NullString
-	err := s.sqlDB.QueryRowContext(ctx,
-		`select coalesce(admin_modules, '{}'::jsonb), email_verified_at, terms_version
-		 from public.profiles where id = $1::uuid`,
-		p.ID,
-	).Scan(&raw, &verifiedAt, &termsVersion)
+	raw, verifiedAt, termsVersion, found, err := port.AccountFlagsByIDSQL(ctx, s.sqlDB, p.ID)
 	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			slog.Error("auth: account flag lookup failed", "error", err, "profile", p.ID)
-		}
+		slog.Error("auth: account flag lookup failed", "error", err, "profile", p.ID)
+		return
+	}
+	if !found {
 		return
 	}
 	p.TermsVersion = termsVersion.String
@@ -63,7 +57,8 @@ func (s *Handler) hydrateAccountFlags(ctx context.Context, p *identitykit.Profil
 // revocation, so it must not be guessed); a missing row is epoch 0 and no
 // grants, matching the two separate reads it replaces.
 func (s *Handler) epochAndAccountFlags(ctx context.Context, p *identitykit.Profile) (int, error) {
-	if s.sqlDB == nil {
+	port := s.requireProfileAuth()
+	if s.sqlDB == nil || port == nil {
 		epoch, err := s.profiles.SessionEpoch(ctx, p.ID)
 		if err != nil {
 			return 0, err
@@ -74,20 +69,12 @@ func (s *Handler) epochAndAccountFlags(ctx context.Context, p *identitykit.Profi
 	if !p.IsAnonymous && (p.AdminRole != "" || p.IsAdmin) {
 		p.AdminModules = map[string]string{}
 	}
-	var epoch int
-	var raw []byte
-	var verifiedAt sql.NullTime
-	var termsVersion sql.NullString
-	err := s.sqlDB.QueryRowContext(ctx,
-		`select coalesce(session_epoch, 0), coalesce(admin_modules, '{}'::jsonb), email_verified_at, terms_version
-		 from public.profiles where id = $1::uuid`,
-		p.ID,
-	).Scan(&epoch, &raw, &verifiedAt, &termsVersion)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
-	}
+	epoch, raw, verifiedAt, termsVersion, found, err := port.EpochAndAccountFlagsByIDSQL(ctx, s.sqlDB, p.ID)
 	if err != nil {
 		return 0, err
+	}
+	if !found {
+		return 0, nil
 	}
 	if !p.IsAnonymous {
 		p.TermsVersion = termsVersion.String

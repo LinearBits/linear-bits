@@ -138,18 +138,20 @@ export function forgetRecallAttemptDeleted(itemId: string, attemptAt: number): v
   withStamp('recall', recallTombstoneKey(itemId, attemptAt), null);
 }
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
+const STUDY_LOCAL_WRITE_EVENT = 'linearbits:study-local-write';
 
 /** The sync engine subscribes here; the stores only ever announce. */
-export function onStudyLocalWrite(listener: Listener): () => void {
-  listeners.add(listener);
+export function onStudyLocalWrite(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(STUDY_LOCAL_WRITE_EVENT, handler);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener(STUDY_LOCAL_WRITE_EVENT, handler);
   };
 }
 
 /** Call after a learner-made change reached storage — never for a sync-applied one. */
 export function announceStudyLocalWrite(): void {
-  for (const listener of listeners) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(STUDY_LOCAL_WRITE_EVENT));
 }

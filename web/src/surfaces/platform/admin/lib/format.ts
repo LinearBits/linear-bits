@@ -1,8 +1,21 @@
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { currencyExponent, minorToMajor } from '@/lib/utils/currencyMinorUnits';
 
-const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
-const numberFormats = new Map<string, Intl.NumberFormat>();
+interface Formatters {
+  readonly dateTime: Map<string, Intl.DateTimeFormat>;
+  readonly number: Map<string, Intl.NumberFormat>;
+}
+
+const FORMATTERS_TOKEN = createRuntimeToken<Formatters>('admin/lib/format');
+
+function formatters(): Formatters {
+  return currentAppRuntime().get(FORMATTERS_TOKEN, () => ({
+    dateTime: new Map(),
+    number: new Map(),
+  }));
+}
 
 /** What `Date.prototype.toLocaleString()` resolves to when given no options. */
 const LOCALE_DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -26,18 +39,19 @@ export const READABLE_DATE_TIME: Intl.DateTimeFormatOptions = {
 export function dateTimeFormat(
   options: Intl.DateTimeFormatOptions = LOCALE_DATE_TIME,
 ): Intl.DateTimeFormat {
+  const { dateTime } = formatters();
   const key = JSON.stringify(options);
-  let format = dateTimeFormats.get(key);
+  let format = dateTime.get(key);
   if (!format) {
     format = new Intl.DateTimeFormat(undefined, options);
-    dateTimeFormats.set(key, format);
+    dateTime.set(key, format);
   }
   return format;
 }
 
 /**
- * `new Date(iso).toLocaleString()` — or the given options — without building a
- * formatter per call. An unparseable value reads 'Invalid Date', as before.
+ * Formats an ISO timestamp with `toLocaleString()` semantics (or the given
+ * options). An unparseable value reads 'Invalid Date', as before.
  */
 export function formatDateTime(iso: string, options?: Intl.DateTimeFormatOptions): string {
   const date = new Date(iso);
@@ -46,11 +60,12 @@ export function formatDateTime(iso: string, options?: Intl.DateTimeFormatOptions
 }
 
 function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const { number } = formatters();
   const key = JSON.stringify(options);
-  let format = numberFormats.get(key);
+  let format = number.get(key);
   if (!format) {
     format = new Intl.NumberFormat(undefined, options);
-    numberFormats.set(key, format);
+    number.set(key, format);
   }
   return format;
 }

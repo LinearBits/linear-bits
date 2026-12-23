@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { recordEngagement } from '@/lib/analytics/engagement';
-import { BookMarked, Loader2, Play, Shuffle, Trash2 } from 'lucide-react';
+import { BookMarkedIcon, Loader2Icon, PlayIcon, ShuffleIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Meter, Tooltip } from '@linearbits/design/components';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
@@ -87,12 +87,12 @@ export function PlanDetailView({
         id="plan-detail-title"
         onBack={onBack}
         backLabel="Back to Practice"
-        icon={<BookMarked />}
+        icon={<BookMarkedIcon />}
         title={activePlan.title}
         subtitle="Practice"
         meta={
           saving ? (
-            <Loader2
+            <Loader2Icon
               className="size-3 animate-spin text-ink3 motion-reduce:animate-none"
               aria-hidden="true"
             />
@@ -179,31 +179,34 @@ export function PlanDetailView({
 
           <div className="flex flex-wrap gap-2">
             <button
+              tabIndex={0}
               type="button"
               onClick={onStart}
               disabled={itemIds.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:opacity-40"
             >
-              <Play className="h-3.5 w-3.5" />
+              <PlayIcon className="h-3.5 w-3.5" />
               Start run
             </button>
             <Tooltip label="Practise the set in a random order" side="top">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={shufflePractice}
                 disabled={reachable.total === 0}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-3 py-1.5 text-sm font-medium text-ink2 transition hover:bg-panel2 hover:text-ink disabled:opacity-40"
               >
-                <Shuffle className="h-3.5 w-3.5" />
+                <ShuffleIcon className="h-3.5 w-3.5" />
                 Shuffle
               </button>
             </Tooltip>
             <button
+              tabIndex={0}
               type="button"
               onClick={onDelete}
               className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-edge px-3 py-1.5 text-sm font-medium text-ink3 transition hover:border-bad/50 hover:bg-panel2 hover:text-bad"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2Icon className="h-3.5 w-3.5" />
               Delete session
             </button>
           </div>

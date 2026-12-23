@@ -1,15 +1,15 @@
 import {
-  CalendarCheck,
-  CalendarClock,
-  CalendarRange,
-  CalendarX,
-  Eye,
-  Repeat,
-  Route,
-  Shapes,
-  Sparkles,
-  Target,
-  UserMinus,
+  CalendarCheckIcon,
+  CalendarClockIcon,
+  CalendarRangeIcon,
+  CalendarXIcon,
+  EyeIcon,
+  RepeatIcon,
+  RouteIcon,
+  ShapesIcon,
+  SparklesIcon,
+  TargetIcon,
+  UserMinusIcon,
 } from 'lucide-react';
 import {
   ActiveFilter,
@@ -48,19 +48,19 @@ export function SchedulingPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Scheduling views"
           value={feature(report.features, 'schedule_viewed').uses}
-          icon={Eye}
+          icon={EyeIcon}
           detail="Consented booking-page visits"
         />
         <Metric
           label="Bookings created"
           value={scheduling.bookingsCreated}
-          icon={CalendarClock}
+          icon={CalendarClockIcon}
           detail="Server-recorded reservations"
         />
         <Metric
           label="Bookings completed"
           value={scheduling.bookingsCompleted}
-          icon={CalendarCheck}
+          icon={CalendarCheckIcon}
           tone="good"
           detail="Completed bookings whose end time falls in the period"
         />
@@ -71,7 +71,7 @@ export function SchedulingPanel({ report }: { report: EngagementReport }) {
               ? ((scheduling.bookingsCompleted / scheduling.bookingsDue) * 100).toFixed(1) + '%'
               : '—'
           }
-          icon={Target}
+          icon={TargetIcon}
           tone="good"
           ring={{
             value: scheduling.bookingsCompleted,
@@ -83,28 +83,28 @@ export function SchedulingPanel({ report }: { report: EngagementReport }) {
         <Metric
           label="Upcoming confirmed"
           value={scheduling.upcomingConfirmed}
-          icon={CalendarRange}
+          icon={CalendarRangeIcon}
           tone="info"
           detail="Current status for bookings created by the period end"
         />
         <Metric
           label="Canceled bookings"
           value={scheduling.bookingsCanceled}
-          icon={CalendarX}
+          icon={CalendarXIcon}
           tone="warn"
           detail="Currently canceled and updated in the period"
         />
         <Metric
           label="No-shows"
           value={scheduling.noShows}
-          icon={UserMinus}
+          icon={UserMinusIcon}
           tone="bad"
           detail="Ended in the period"
         />
         <Metric
           label="Returning known bookers"
           value={scheduling.returningKnownBookers}
-          icon={Repeat}
+          icon={RepeatIcon}
           ring={{
             value: scheduling.returningKnownBookers,
             max: scheduling.uniqueKnownBookers,
@@ -126,7 +126,7 @@ function resourceKind(row: ResourceRow): string {
 const RESOURCE_DETAIL = {
   title: (row: ResourceRow) => row.contentId || resourceKind(row),
   subtitle: (row: ResourceRow) => `${words(row.name)} · ${resourceKind(row)}`,
-  icon: Shapes,
+  icon: ShapesIcon,
   fields: (row: ResourceRow) => [
     { label: 'Uses per visitor', value: ratio(row.uses, row.users) },
     { label: 'Visitors who opened a problem', value: pct(row.laterProblemUsers, row.users) },
@@ -225,7 +225,7 @@ export function ContentPanel({
           detail={{
             title: (row) => row.id,
             subtitle: () => 'Problem pattern',
-            icon: Shapes,
+            icon: ShapesIcon,
             fields: (row) => [
               { label: 'Opens per visitor', value: ratio(row.opens, row.users) },
               { label: 'Attempts per open', value: ratio(row.attempts, row.opens) },
@@ -305,13 +305,13 @@ export function FeaturesPanel({
         <Metric
           label="Learning feature activations"
           value={report.trends.featureActivations}
-          icon={Sparkles}
+          icon={SparklesIcon}
           compare={[report.trends.featureActivations, report.trends.previousActivations]}
         />
         <Metric
           label="Features in use"
           value={`${inUse} of ${FEATURE_NAMES.length}`}
-          icon={Shapes}
+          icon={ShapesIcon}
           tone="info"
           ring={{ value: inUse, max: FEATURE_NAMES.length, label: 'In use' }}
           detail="Learning features with at least one learner this period"
@@ -319,7 +319,7 @@ export function FeaturesPanel({
         <Metric
           label="Most adopted feature"
           value={top && top.users > 0 ? top.users : '—'}
-          icon={Target}
+          icon={TargetIcon}
           tone="good"
           detail={top && top.users > 0 ? `${top.label} · unique learners` : 'No feature use yet'}
         />
@@ -365,7 +365,7 @@ export function FeaturesPanel({
           detail={{
             title: (row) => row.label,
             subtitle: () => 'Learning feature',
-            icon: Shapes,
+            icon: ShapesIcon,
             fields: (row) => [
               { label: 'Event', value: <code className="font-mono">{row.name}</code> },
               { label: 'Use contexts', value: row.journey?.contexts ?? 0 },
@@ -414,7 +414,7 @@ export function FeaturesPanel({
           detail={{
             title: (row) => words(row.name),
             subtitle: () => 'Feature follow-up',
-            icon: Route,
+            icon: RouteIcon,
             fields: (row) => [
               { label: 'Attempts per context', value: ratio(row.laterAttempts, row.contexts) },
               { label: 'Completed contexts', value: row.completedContexts },
@@ -514,7 +514,7 @@ export function JourneysPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: (row) => `${row.from} → ${row.to}`,
             subtitle: () => 'Navigation move',
-            icon: Route,
+            icon: RouteIcon,
             fields: (row) => [{ label: 'Moves per learner', value: ratio(row.moves, row.users) }],
           }}
         />
@@ -543,7 +543,7 @@ export function JourneysPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: (row) => row.id,
             subtitle: () => 'App section',
-            icon: Route,
+            icon: RouteIcon,
             fields: (row) => [
               { label: 'Views per visitor', value: ratio(row.views, row.visitors) },
               { label: 'Sessions that started here', value: pct(row.entrances, row.views) },
@@ -571,7 +571,7 @@ export function JourneysPanel({ report }: { report: EngagementReport }) {
           detail={{
             title: (row) => `${row.first} → ${row.second} → ${row.third}`,
             subtitle: () => 'Navigation path',
-            icon: Route,
+            icon: RouteIcon,
           }}
         />
       </Section>

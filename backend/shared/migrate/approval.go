@@ -3,7 +3,6 @@ package migrate
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 
@@ -35,7 +34,7 @@ type Approval struct {
 
 // ApprovalFromEnv reads the approval the running environment carries.
 func ApprovalFromEnv() Approval {
-	return ApprovalFrom(os.Getenv)
+	return ApprovalFrom(config.Get)
 }
 
 // ApprovalFrom reads the approval from get, which is os.Getenv for a process.

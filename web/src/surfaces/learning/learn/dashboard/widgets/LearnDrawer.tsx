@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /**
@@ -51,7 +51,7 @@ export function LearnDrawer({
         {/* Part of the summary's accessible name on purpose: the census IS the
             point of a closed drawer, so it must be read out, not hidden. */}
         <span className="lw-drawer__census">{census}</span>
-        <ChevronDown aria-hidden="true" className="lw-drawer__chevron" />
+        <ChevronDownIcon aria-hidden="true" className="lw-drawer__chevron" />
       </summary>
       <div className="lw-drawer__deck">{children}</div>
     </details>

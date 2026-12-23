@@ -33,6 +33,7 @@ const LEARNING_API = join(import.meta.dirname, 'learningApi.ts');
  * rather than left unguarded. Paths are resolved relative to this file.
  */
 const EXTRA_CLIENTS = [
+  './learningEngagementApi.ts',
   './learningPersonalizationApi.ts',
   '../../shell/config/loadMemoryRoomOverrides.ts',
   '../../shell/config/loadMemoryRoomAnnotations.ts',
@@ -75,6 +76,7 @@ const GO_ROUTE_FILES = [
   'internal/domains/learning/learning/daily_api.go',
   'internal/domains/learning/learning/rewards_api.go',
   'internal/domains/learning/learning/run_token_api.go',
+  'internal/domains/learning/learning/run_token_helpers.go',
   'internal/domains/learning/learning/submissions_api.go',
   'internal/domains/learning/reminders/reviewdigest_api.go',
   'internal/domains/learning/content/api.go',

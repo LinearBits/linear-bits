@@ -5,6 +5,7 @@ import { useCanvasHostActivity } from '@/surfaces/collaboration/collab/canvasCol
 import { candidateActivityLabel } from '@/surfaces/collaboration/collab/protocol/candidateActivityProtocol';
 import { isCandidateRole } from '@/surfaces/collaboration/collab/protocol/subdocPermissions';
 import { useRoomSessionPublish } from '@/surfaces/collaboration/collab/sync/useRoomSessionPublish';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recordCandidateInteraction } from '@/surfaces/career/interview/console/sessionTimeline';
 import {
   applyJobTextToDraft,
@@ -37,6 +38,7 @@ function autofillPrepFromJobText(text: string): void {
  * the Setup card instead of becoming a sticky.
  */
 export function useInterviewRoomEffects({ studyBoard }: { studyBoard: boolean }): void {
+  const runtime = useAppRuntime();
   useRoomSessionPublish();
   useRoomBoardPersistence();
   const collab = useCanvasCollab();
@@ -66,18 +68,26 @@ export function useInterviewRoomEffects({ studyBoard }: { studyBoard: boolean })
       const previous = wasHostingRef.current ? previousRef.current : new Map<string, string>();
       for (const [id, name] of current) {
         if (!previous.has(id)) {
-          recordCandidateInteraction(`${name} joined the interview`, {
-            dedupeKey: `candidate-join:${id}`,
-            dedupeMs: 0,
-          });
+          recordCandidateInteraction(
+            `${name} joined the interview`,
+            {
+              dedupeKey: `candidate-join:${id}`,
+              dedupeMs: 0,
+            },
+            runtime,
+          );
         }
       }
       for (const [id, name] of previous) {
         if (!current.has(id)) {
-          recordCandidateInteraction(`${name} left the interview`, {
-            dedupeKey: `candidate-left:${id}`,
-            dedupeMs: 0,
-          });
+          recordCandidateInteraction(
+            `${name} left the interview`,
+            {
+              dedupeKey: `candidate-left:${id}`,
+              dedupeMs: 0,
+            },
+            runtime,
+          );
         }
       }
     }
@@ -97,13 +107,17 @@ export function useInterviewRoomEffects({ studyBoard }: { studyBoard: boolean })
     for (const activity of hostCandidateActivity) {
       visible.add(activity.id);
       if (seenActivityRef.current.has(activity.id)) continue;
-      recordCandidateInteraction(candidateActivityLabel(activity), {
-        ...(activity.nodeId ? { panelId: activity.nodeId } : {}),
-        dedupeKey: `${activity.peerId}:${activity.kind}:${activity.nodeId ?? ''}`,
-      });
+      recordCandidateInteraction(
+        candidateActivityLabel(activity),
+        {
+          ...(activity.nodeId ? { panelId: activity.nodeId } : {}),
+          dedupeKey: `${activity.peerId}:${activity.kind}:${activity.nodeId ?? ''}`,
+        },
+        runtime,
+      );
     }
     seenActivityRef.current = visible;
-  }, [hosting, hostCandidateActivity]);
+  }, [hosting, hostCandidateActivity, runtime]);
 
   // Capture phase: the board's own paste (text → sticky) must not see a job post.
   useEffect(() => {

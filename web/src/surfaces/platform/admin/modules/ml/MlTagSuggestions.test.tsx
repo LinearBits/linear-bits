@@ -13,10 +13,10 @@ const BODY = ['Move two pointers inward from both ends of the sorted array.'];
 
 async function settle() {
   await act(async () => {
-    vi.advanceTimersByTime(900);
+    await vi.advanceTimersByTimeAsync(900);
   });
   await act(async () => {
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
   });
 }
 
@@ -48,11 +48,15 @@ describe('MlTagSuggestions', () => {
     await settle();
 
     expect(fetchMlTool).toHaveBeenCalledTimes(1);
-    expect(fetchMlTool).toHaveBeenCalledWith('autotag', {
-      title: TITLE,
-      body: BODY[0],
-      top_k: 8,
-    });
+    expect(fetchMlTool).toHaveBeenCalledWith(
+      'autotag',
+      {
+        title: TITLE,
+        body: BODY[0],
+        top_k: 8,
+      },
+      expect.anything(),
+    );
     const group = screen.getByRole('group', { name: 'Suggested tags' });
     expect(group.textContent).toContain('two-pointers');
     expect(group.textContent).not.toContain('array');

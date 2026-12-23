@@ -1,6 +1,10 @@
 /** @vitest-environment happy-dom */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import * as Y from 'yjs';
 import { setAudiencePreview } from './boardShareView';
 import { copyIdeaSelection } from './ideaBoardClipboard';
@@ -41,8 +45,15 @@ vi.mock('@/surfaces/collaboration/collab/canvasCollabContext', async (importOrig
   return { ...actual, useCanvasCollabOptional: () => viewer.current };
 });
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
 afterEach(() => {
-  resetLocalIdeaBoard();
+  resetLocalIdeaBoard(runtime);
   yjs.doc = null;
   yjs.synced = false;
   yjs.mode = 'off';
@@ -71,24 +82,24 @@ describe('useIdeaBoardDocument', () => {
   });
 
   it('is ready only once the solo board has been read', () => {
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'me', null, { title: 'Saved' });
-    const { result } = renderHook(() => useIdeaBoardDocument('me', true));
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'me', null, { title: 'Saved' });
+    const { result } = renderHook(() => useIdeaBoardDocument('me', true), { wrapper });
     expect(result.current.ready).toBe(true);
     expect(result.current.notes.map((note) => note.title)).toEqual(['Saved']);
   });
 
   it('drops the audience preview with the board it was turned on for', () => {
-    const view = renderHook(() => useIdeaBoardDocument('me', true));
-    act(() => setAudiencePreview(true));
+    const view = renderHook(() => useIdeaBoardDocument('me', true), { wrapper });
+    act(() => setAudiencePreview(true, runtime));
     expect(view.result.current.canEdit).toBe(false);
     view.unmount();
-    const next = renderHook(() => useIdeaBoardDocument('me', true));
+    const next = renderHook(() => useIdeaBoardDocument('me', true), { wrapper });
     expect(next.result.current.canEdit).toBe(true);
     next.unmount();
   });
 
   it('turns a solo board read-only while its owner presents, without re-reading it', () => {
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'me', null, { title: 'Saved' });
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'me', null, { title: 'Saved' });
     const { result, rerender } = renderHook(
       ({ canEdit }: { canEdit: boolean }) => useIdeaBoardDocument('me', canEdit),
       { initialProps: { canEdit: true } },
@@ -102,11 +113,13 @@ describe('useIdeaBoardDocument', () => {
   });
 
   it("keeps interviewer tools off a candidate's board and refuses new ones", () => {
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'host', null, {
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'host', null, {
       kind: 'interview',
       meta: { panel: 'scorecard' },
     });
-    const { result } = renderHook(() => useIdeaBoardDocument('guest', true, 'g1', true));
+    const { result } = renderHook(() => useIdeaBoardDocument('guest', true, 'g1', true), {
+      wrapper,
+    });
     expect(result.current.notes).toHaveLength(0);
     let refused: string | undefined = 'x';
     act(() => {
@@ -120,53 +133,61 @@ describe('useIdeaBoardDocument', () => {
   });
 
   it("keeps Session Toolkit cards (and their join codes) off a candidate's board", () => {
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'host', null, {
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'host', null, {
       kind: 'tool',
       meta: { tool: 'notes', session: 'ABCD' },
     });
-    const candidate = renderHook(() => useIdeaBoardDocument('guest', true, 'g1', true));
+    const candidate = renderHook(() => useIdeaBoardDocument('guest', true, 'g1', true), {
+      wrapper,
+    });
     expect(candidate.result.current.notes).toHaveLength(0);
     let refused: string | undefined = 'x';
     act(() => {
       refused = candidate.result.current.addNote({ x: 0, y: 0 }, null, { kind: 'tool' });
     });
     expect(refused).toBeUndefined();
-    const host = renderHook(() => useIdeaBoardDocument('host', true, 'h', false));
+    const host = renderHook(() => useIdeaBoardDocument('host', true, 'h', false), { wrapper });
     expect(host.result.current.notes.map((note) => note.kind)).toEqual(['tool']);
   });
 
   it('shows the debrief copy of a room instead of the solo board', () => {
     const copy = new Y.Doc();
     addIdeaNote(copy, { x: 0, y: 0 }, 'guest', null, { title: 'From the room' });
-    const { result } = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, copy));
+    const { result } = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, copy), {
+      wrapper,
+    });
     expect(result.current.notes.map((note) => note.title)).toEqual(['From the room']);
   });
 
   it("shows a saved debrief without the private cards of the tab's last room", () => {
-    rememberRoomLayer('room:B');
-    const layer = privateLayerDoc('room:B');
+    rememberRoomLayer('room:B', runtime);
+    const layer = privateLayerDoc('room:B', runtime);
     const secret = addIdeaNote(layer, { x: 0, y: 0 }, 'Host', null, { title: 'Room B secret' })!;
     ideaBoardMaps(layer).notes.get(secret)!.set('layer', 'private');
     const live = new Y.Doc();
     try {
       const saved = new Y.Doc();
       addIdeaNote(saved, { x: 0, y: 0 }, 'guest', null, { title: 'Room A' });
-      const reopened = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, saved));
+      const reopened = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, saved), {
+        wrapper,
+      });
       expect(reopened.result.current.notes.map((note) => note.title)).toEqual(['Room A']);
       reopened.unmount();
       // The copy of the room just left keeps that room's private cards.
       addIdeaNote(live, { x: 400, y: 0 }, 'guest', null, { title: 'Room B' });
-      const stop = trackRoomBoard(live);
+      const stop = trackRoomBoard(live, runtime);
       stop();
-      const copy = getRoomBoardSnapshot()!;
-      const justLeft = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, copy));
+      const copy = getRoomBoardSnapshot(runtime)!;
+      const justLeft = renderHook(() => useIdeaBoardDocument('host', true, 'h', false, copy), {
+        wrapper,
+      });
       expect(justLeft.result.current.notes.map((note) => note.title).sort()).toEqual([
         'Room B',
         'Room B secret',
       ]);
     } finally {
-      clearRoomBoardSnapshot();
-      resetPrivateLayers({ clear: true });
+      clearRoomBoardSnapshot(runtime);
+      resetPrivateLayers({ clear: true }, runtime);
       live.destroy();
     }
   });
@@ -176,7 +197,7 @@ describe('useIdeaBoardDocument', () => {
     yjs.synced = false;
     yjs.status = 'connecting';
     viewer.current = { isHost: true, isCollaborating: true };
-    const { result } = renderHook(() => useIdeaBoardDocument('Host', true));
+    const { result } = renderHook(() => useIdeaBoardDocument('Host', true), { wrapper });
     expect(result.current.ready).toBe(true);
     expect(result.current.isSolo).toBe(true);
     expect(result.current.awaitingRoom).toBe(true);
@@ -185,17 +206,19 @@ describe('useIdeaBoardDocument', () => {
       result.current.addNote({ x: 0, y: 0 }, null, { title: 'While connecting' });
     });
     expect(result.current.notes.map((note) => note.title)).toEqual(['While connecting']);
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes[0]?.title).toBe('While connecting');
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes[0]?.title).toBe('While connecting');
   });
 
   it('does not show a rejoining host their prep board in place of the room', () => {
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'host', null, { title: 'Prep only' });
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'host', null, {
+      title: 'Prep only',
+    });
     yjs.mode = 'transport';
     yjs.synced = false;
     yjs.status = 'connecting';
     yjs.rejoin = true;
     viewer.current = { isHost: true, isCollaborating: true };
-    const { result } = renderHook(() => useIdeaBoardDocument('Host', true));
+    const { result } = renderHook(() => useIdeaBoardDocument('Host', true), { wrapper });
     expect(result.current.ready).toBe(false);
     expect(result.current.isSolo).toBe(false);
     expect(result.current.awaitingRoom).toBe(true);
@@ -203,7 +226,7 @@ describe('useIdeaBoardDocument', () => {
     act(() => {
       result.current.addNote({ x: 0, y: 0 }, null, { title: 'Would never reach the room' });
     });
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes.map((note) => note.title)).toEqual([
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes.map((note) => note.title)).toEqual([
       'Prep only',
     ]);
   });
@@ -234,7 +257,7 @@ describe('useIdeaBoardDocument', () => {
     yjs.synced = false;
     yjs.status = 'connecting';
     viewer.current = { isHost: false, isCollaborating: true };
-    const { result } = renderHook(() => useIdeaBoardDocument('Guest', true));
+    const { result } = renderHook(() => useIdeaBoardDocument('Guest', true), { wrapper });
     expect(result.current.ready).toBe(false);
     expect(result.current.isSolo).toBe(false);
     expect(result.current.awaitingRoom).toBe(true);
@@ -243,7 +266,7 @@ describe('useIdeaBoardDocument', () => {
       result.current.addNote({ x: 0, y: 0 }, null, { title: 'Should not land' });
     });
     expect(result.current.notes).toEqual([]);
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes).toEqual([]);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes).toEqual([]);
   });
 
   it('leaves a spectator watching in a room that gives guests Comment access', () => {
@@ -257,12 +280,12 @@ describe('useIdeaBoardDocument', () => {
       interviewRuntime: { boardShare: { guestAccess: 'comment' } },
     };
     viewer.current = { isHost: false, isCollaborating: true, role: 'guest', session };
-    const guest = renderHook(() => useIdeaBoardDocument('Guest', true, 'g1'));
+    const guest = renderHook(() => useIdeaBoardDocument('Guest', true, 'g1'), { wrapper });
     expect(guest.result.current.guestAccess).toBe('comment');
     guest.unmount();
 
     viewer.current = { isHost: false, isCollaborating: true, role: 'spectator', session };
-    const watcher = renderHook(() => useIdeaBoardDocument('Watcher', false, 's1'));
+    const watcher = renderHook(() => useIdeaBoardDocument('Watcher', false, 's1'), { wrapper });
     expect(watcher.result.current.guestAccess).toBe('view');
     room.destroy();
   });
@@ -285,7 +308,7 @@ describe('useIdeaBoardDocument', () => {
       role: 'guest',
       session: { kind: 'collab', interviewRuntime: { boardShare: { guestAccess: 'edit' } } },
     };
-    const guest = renderHook(() => useIdeaBoardDocument('Guest', true, 'g1'));
+    const guest = renderHook(() => useIdeaBoardDocument('Guest', true, 'g1'), { wrapper });
     let pasted: string[] = [];
     act(() => {
       pasted = guest.result.current.paste(clip, { x: 40, y: 40 }, () => ({

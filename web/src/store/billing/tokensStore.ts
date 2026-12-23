@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { clearContentBodyCaches } from '@/platform/api/contentBodyCache';
 import {
@@ -11,7 +14,7 @@ import {
   type TokenUnlockActionKey,
   type TokenUnlockTargetKind,
 } from '@/platform/api/tokensApi';
-import { createRefillTimer, refillTimeIsFuture } from './refillTimer';
+import { createRefillTimer, refillTimeIsFuture, type RefillTimer } from './refillTimer';
 
 /**
  * One shared token balance for the whole app.
@@ -19,7 +22,7 @@ import { createRefillTimer, refillTimeIsFuture } from './refillTimer';
  * The header chip, the unlock prompts, the dojo gate and the run meter all need
  * the same number, and GET /api/learning/tokens is also what claims the current
  * month's allowance server-side. A per-consumer fetch would mean a request storm
- * on every route change, so the state lives here and consumers subscribe.
+ * on every route change, so the state lives on `AppRuntime` and consumers subscribe.
  *
  * Keyed by account: the balance is per-profile, and serving the previous user's
  * tokens across a sign-out would be both wrong and a disclosure.
@@ -51,108 +54,154 @@ const TOKEN_ACTION_PROBLEM_UNLOCK: TokenUnlockActionKey = 'problem_unlock';
 const IDLE: TokensSnapshot = { accountKey: null, status: 'idle', state: null };
 const ANONYMOUS_KEY = 'anonymous';
 
-let snapshot: TokensSnapshot = IDLE;
-let inflight: { key: string; promise: Promise<void> } | null = null;
-// Bumped by every account change and every forced refresh. A response is only
-// applied when its generation is still current, which is what keeps a slow
-// reply from repopulating a balance after sign-out — the account key alone is
-// not enough, because clearing state on sign-out also clears what to compare
-// the late response against.
-let generation = 0;
-let accountRevision = 0;
-let spendChain: Promise<unknown> = Promise.resolve();
-const listeners = new Set<() => void>();
-// The monthly allowance lands at `period_end`; re-read then so an open tab
-// does not keep the spent balance (and its locks) into the new period.
-const refill = createRefillTimer(() => refreshTokens());
-
-function scheduleRefill(): void {
-  const state = snapshot.status === 'ready' && snapshot.accountKey ? snapshot.state : null;
-  refill.schedule(state && !state.unlimited ? state.period_end : null);
+interface TokensStoreRecord {
+  snapshot: TokensSnapshot;
+  inflight: { key: string; promise: Promise<void> } | null;
+  // Bumped by every account change and every forced refresh. A response is only
+  // applied when its generation is still current, which is what keeps a slow
+  // reply from repopulating a balance after sign-out — the account key alone is
+  // not enough, because clearing state on sign-out also clears what to compare
+  // the late response against.
+  generation: number;
+  accountRevision: number;
+  spendChain: Promise<unknown>;
+  readonly listeners: Set<() => void>;
+  // The monthly allowance lands at `period_end`; re-read then so an open tab
+  // does not keep the spent balance (and its locks) into the new period.
+  readonly refill: RefillTimer;
 }
 
-registerAccountSessionReset(() => {
-  generation += 1;
-  accountRevision += 1;
-  inflight = null;
-  refill.reset();
-  setSnapshot(IDLE);
-});
+const TOKENS_STORE_TOKEN = createRuntimeToken<TokensStoreRecord>('store/billing/tokens');
 
-function emit(): void {
-  for (const listener of listeners) listener();
+function emit(record: TokensStoreRecord): void {
+  for (const listener of [...record.listeners]) listener();
 }
 
-function setSnapshot(next: TokensSnapshot): void {
+function scheduleRefill(record: TokensStoreRecord): void {
+  const state =
+    record.snapshot.status === 'ready' && record.snapshot.accountKey ? record.snapshot.state : null;
+  record.refill.schedule(state && !state.unlimited ? state.period_end : null);
+}
+
+function setSnapshot(record: TokensStoreRecord, next: TokensSnapshot): void {
+  const snap = record.snapshot;
   if (
-    snapshot.accountKey === next.accountKey &&
-    snapshot.status === next.status &&
-    snapshot.state === next.state
+    snap.accountKey === next.accountKey &&
+    snap.status === next.status &&
+    snap.state === next.state
   )
     return;
-  snapshot = next;
-  scheduleRefill();
-  emit();
+  record.snapshot = next;
+  scheduleRefill(record);
+  emit(record);
 }
 
-export function getTokensSnapshot(): TokensSnapshot {
-  return snapshot;
+function recordOf(runtime: AppRuntime): TokensStoreRecord {
+  return runtime.get(TOKENS_STORE_TOKEN, (rt) => {
+    const record: TokensStoreRecord = {
+      snapshot: IDLE,
+      inflight: null,
+      generation: 0,
+      accountRevision: 0,
+      spendChain: Promise.resolve(),
+      listeners: new Set(),
+      refill: createRefillTimer(() => void refreshTokens(undefined, rt)),
+    };
+    const reset = () => {
+      record.generation += 1;
+      record.accountRevision += 1;
+      record.inflight = null;
+      record.refill.reset();
+      setSnapshot(record, IDLE);
+    };
+    rt.onAccountReset(reset);
+    registerAccountSessionReset(reset);
+    return record;
+  });
 }
 
-export function subscribeTokens(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function getTokensSnapshot(runtime: AppRuntime = currentAppRuntime()): TokensSnapshot {
+  return recordOf(runtime).snapshot;
+}
+
+export function subscribeTokens(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
+  return () => {
+    record.listeners.delete(listener);
+  };
 }
 
 export function useTokensStore(accountKey: string | null): TokensSnapshot {
-  const current = useSyncExternalStore(subscribeTokens, getTokensSnapshot, getTokensSnapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeTokens(listener, runtime),
+    [runtime],
+  );
+  const read = useCallback(() => getTokensSnapshot(runtime), [runtime]);
+  const current = useSyncExternalStore(subscribe, read, read);
   return accountKey && current.accountKey === accountKey ? current : IDLE;
 }
 
 /** Narrow selector for access gates so balance/status updates do not re-render list rows. */
 export function useTokensUnlimitedStore(accountKey: string | null): boolean {
-  return useSyncExternalStore(
-    subscribeTokens,
-    () =>
-      accountKey && snapshot.accountKey === accountKey ? Boolean(snapshot.state?.unlimited) : false,
-    () => false,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeTokens(listener, runtime),
+    [runtime],
   );
+  const read = useCallback(() => {
+    const snap = getTokensSnapshot(runtime);
+    return accountKey && snap.accountKey === accountKey ? Boolean(snap.state?.unlimited) : false;
+  }, [accountKey, runtime]);
+  return useSyncExternalStore(subscribe, read, () => false);
 }
 
 async function load(
+  record: TokensStoreRecord,
   accountKey: string,
   forGeneration: number,
   keepOnFailure: boolean,
 ): Promise<void> {
-  setSnapshot({
+  setSnapshot(record, {
     accountKey,
     status: 'loading',
-    state: snapshot.accountKey === accountKey ? snapshot.state : null,
+    state: record.snapshot.accountKey === accountKey ? record.snapshot.state : null,
   });
   const res = await fetchTokenState();
   // A response from a superseded generation describes an account, or a moment,
   // that is no longer on screen.
-  if (forGeneration !== generation) return;
+  if (forGeneration !== record.generation) return;
   if (!res.ok || !res.data) {
     // A first load has nothing to show. A later read can fail after a charge
     // already painted the server's post-debit balance; dropping that state
     // made the chip and every gate treat a spent wallet as unread. A refusal
     // does not keep it: that balance is the one the server just rejected.
-    const prior = keepOnFailure && snapshot.accountKey === accountKey ? snapshot.state : null;
+    const prior =
+      keepOnFailure && record.snapshot.accountKey === accountKey ? record.snapshot.state : null;
     const kept = prior && refillTimeIsFuture(prior.period_end) ? prior : null;
-    setSnapshot({ accountKey, status: kept ? 'ready' : 'error', state: kept });
+    setSnapshot(record, { accountKey, status: kept ? 'ready' : 'error', state: kept });
     return;
   }
-  setSnapshot({ accountKey, status: 'ready', state: res.data });
+  setSnapshot(record, { accountKey, status: 'ready', state: res.data });
 }
 
-function start(accountKey: string, keepOnFailure: boolean): Promise<void> {
-  if (inflight?.key === accountKey) return inflight.promise;
-  const forGeneration = generation;
-  const promise = load(accountKey, forGeneration, keepOnFailure).finally(() => {
-    if (inflight?.key === accountKey && forGeneration === generation) inflight = null;
+function start(
+  record: TokensStoreRecord,
+  accountKey: string,
+  keepOnFailure: boolean,
+): Promise<void> {
+  if (record.inflight?.key === accountKey) return record.inflight.promise;
+  const forGeneration = record.generation;
+  const promise = load(record, accountKey, forGeneration, keepOnFailure).finally(() => {
+    if (record.inflight?.key === accountKey && forGeneration === record.generation) {
+      record.inflight = null;
+    }
   });
-  inflight = { key: accountKey, promise };
+  record.inflight = { key: accountKey, promise };
   return promise;
 }
 
@@ -160,36 +209,44 @@ function start(accountKey: string, keepOnFailure: boolean): Promise<void> {
  * Loads the balance for accountKey if it is not already loaded. Anonymous
  * viewers hold no tokens, so nothing is fetched for them.
  */
-export function ensureTokens(accountKey: string | null): void {
+export function ensureTokens(
+  accountKey: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
   if (!accountKey || accountKey === ANONYMOUS_KEY) {
-    refill.reset();
-    if (snapshot !== IDLE) {
-      accountRevision += 1;
-      generation += 1;
-      inflight = null;
-      setSnapshot(IDLE);
+    record.refill.reset();
+    if (record.snapshot !== IDLE) {
+      record.accountRevision += 1;
+      record.generation += 1;
+      record.inflight = null;
+      setSnapshot(record, IDLE);
     }
     return;
   }
-  if (snapshot.accountKey !== accountKey) {
-    refill.reset();
-    accountRevision += 1;
+  if (record.snapshot.accountKey !== accountKey) {
+    record.refill.reset();
+    record.accountRevision += 1;
   }
   if (
-    (snapshot.accountKey === accountKey && snapshot.status === 'ready') ||
-    inflight?.key === accountKey
+    (record.snapshot.accountKey === accountKey && record.snapshot.status === 'ready') ||
+    record.inflight?.key === accountKey
   )
     return;
-  generation += 1;
-  void start(accountKey, false);
+  record.generation += 1;
+  void start(record, accountKey, false);
 }
 
-export function refreshTokens(options?: { keepOnFailure?: boolean }): Promise<void> {
-  const key = snapshot.accountKey;
+export function refreshTokens(
+  options?: { keepOnFailure?: boolean },
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
+  const record = recordOf(runtime);
+  const key = record.snapshot.accountKey;
   if (!key) return Promise.resolve();
-  generation += 1;
-  inflight = null;
-  return start(key, options?.keepOnFailure !== false);
+  record.generation += 1;
+  record.inflight = null;
+  return start(record, key, options?.keepOnFailure !== false);
 }
 
 /**
@@ -210,21 +267,25 @@ export function refreshTokens(options?: { keepOnFailure?: boolean }): Promise<vo
 export function noteTokensCharged(
   balance: number | undefined,
   expectedAccountKey: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  const state = snapshot.state;
-  if (!snapshot.accountKey || snapshot.accountKey !== expectedAccountKey) return Promise.resolve();
+  const record = recordOf(runtime);
+  const state = record.snapshot.state;
+  if (!record.snapshot.accountKey || record.snapshot.accountKey !== expectedAccountKey) {
+    return Promise.resolve();
+  }
   // A failed read after the period ended discarded the old wallet. The run
   // still went through the server, so use it to recover a full current snapshot.
-  if (!state) return refreshTokens({ keepOnFailure: false });
+  if (!state) return refreshTokens({ keepOnFailure: false }, runtime);
   // Nothing was debited on an unlimited plan, and a refetch per Run click would
   // be a request storm for the viewer who runs code most.
   if (state.unlimited) return Promise.resolve();
   if (typeof balance === 'number' && balance >= 0 && balance !== state.balance) {
-    generation += 1;
-    inflight = null;
-    setSnapshot({ ...snapshot, state: { ...state, balance } });
+    record.generation += 1;
+    record.inflight = null;
+    setSnapshot(record, { ...record.snapshot, state: { ...state, balance } });
   }
-  return refreshTokens();
+  return refreshTokens(undefined, runtime);
 }
 
 function targetKindFor(action: TokenUnlockActionKey): TokenUnlockTargetKind {
@@ -234,11 +295,15 @@ function targetKindFor(action: TokenUnlockActionKey): TokenUnlockTargetKind {
 }
 
 /** Paints the balance a 402 already named, so a failed re-read does not forget it. */
-function paintRefusedBalance(accountKey: string | null, balance: number): void {
-  const state = snapshot.state;
+function paintRefusedBalance(
+  record: TokensStoreRecord,
+  accountKey: string | null,
+  balance: number,
+): void {
+  const state = record.snapshot.state;
   if (
-    !snapshot.accountKey ||
-    snapshot.accountKey !== accountKey ||
+    !record.snapshot.accountKey ||
+    record.snapshot.accountKey !== accountKey ||
     !state ||
     state.unlimited ||
     balance < 0 ||
@@ -246,22 +311,23 @@ function paintRefusedBalance(accountKey: string | null, balance: number): void {
   ) {
     return;
   }
-  generation += 1;
-  inflight = null;
-  setSnapshot({ ...snapshot, state: { ...state, balance } });
+  record.generation += 1;
+  record.inflight = null;
+  setSnapshot(record, { ...record.snapshot, state: { ...state, balance } });
 }
 
 /** Paints a successful spend before the re-read, so a failed re-read keeps it. */
 function rememberSpend(
+  record: TokensStoreRecord,
   accountKey: string | null,
   action: TokenUnlockActionKey,
   targetId: string,
   spend: TokenSpend | null,
 ): void {
-  const state = snapshot.state;
+  const state = record.snapshot.state;
   // The spend was answered for the account that clicked; if another one signed
   // in while it was in flight, its wallet must not wear this debit.
-  if (!snapshot.accountKey || snapshot.accountKey !== accountKey) return;
+  if (!record.snapshot.accountKey || record.snapshot.accountKey !== accountKey) return;
   if (!state || !spend || spend.unlimited || state.unlimited) return;
   const kind = targetKindFor(action);
   const alreadyListed = state.unlocks.some(
@@ -282,9 +348,9 @@ function rememberSpend(
   const balance =
     typeof spend.balance === 'number' && spend.balance >= 0 ? spend.balance : state.balance;
   if (balance === state.balance && unlocks === state.unlocks) return;
-  generation += 1;
-  inflight = null;
-  setSnapshot({ ...snapshot, state: { ...state, balance, unlocks } });
+  record.generation += 1;
+  record.inflight = null;
+  setSnapshot(record, { ...record.snapshot, state: { ...state, balance, unlocks } });
 }
 
 export function tokenCostOf(action: TokenActionKey, state: TokenState | null): number | null {
@@ -349,14 +415,18 @@ export async function spendTokensFor(
   action: TokenUnlockActionKey,
   targetId: string,
   expectedProfileId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<TokenSpendOutcome> {
+  const record = recordOf(runtime);
   // Read now, not when the queued spend reaches the server: an earlier spend's
   // refresh can publish a new price in between, and nobody saw that one.
-  const expectedCost = expectedCostFor(action, targetId, snapshot.state);
-  const accountKey = snapshot.accountKey;
-  const forAccountRevision = accountRevision;
+  const expectedCost = expectedCostFor(action, targetId, record.snapshot.state);
+  const accountKey = record.snapshot.accountKey;
+  const forAccountRevision = record.accountRevision;
   const runOne = () =>
     spendTokensForUnlocked(
+      record,
+      runtime,
       accountKey,
       forAccountRevision,
       action,
@@ -364,8 +434,8 @@ export async function spendTokensFor(
       expectedCost,
       expectedProfileId,
     );
-  const run = spendChain.then(runOne, runOne);
-  spendChain = run.then(
+  const run = record.spendChain.then(runOne, runOne);
+  record.spendChain = run.then(
     () => undefined,
     () => undefined,
   );
@@ -373,6 +443,8 @@ export async function spendTokensFor(
 }
 
 async function spendTokensForUnlocked(
+  record: TokensStoreRecord,
+  runtime: AppRuntime,
   accountKey: string | null,
   forAccountRevision: number,
   action: TokenUnlockActionKey,
@@ -381,7 +453,7 @@ async function spendTokensForUnlocked(
   expectedProfileId: string | undefined,
 ): Promise<TokenSpendOutcome> {
   const currentAccount = () =>
-    accountRevision === forAccountRevision && snapshot.accountKey === accountKey;
+    record.accountRevision === forAccountRevision && record.snapshot.accountKey === accountKey;
   const changedAccount = (): TokenSpendOutcome => ({
     ok: false,
     reason: 'unavailable',
@@ -403,19 +475,19 @@ async function spendTokensForUnlocked(
   let res = await sendSpend(action, targetId, expectedCost, expectedProfileId);
   if (!currentAccount()) return changedAccount();
   if (!res.ok && res.status === 412) {
-    ensureTokens(null);
+    ensureTokens(null, runtime);
     return changedAccount();
   }
   if (!res.ok && res.status === 409) {
     // The quote no longer matches what the server would debit, and nothing was
     // charged. Re-read the wallet so the price on screen, and the next quote, are
     // the current ones.
-    await refreshTokens({ keepOnFailure: true });
+    await refreshTokens({ keepOnFailure: true }, runtime);
     if (!currentAccount()) return changedAccount();
     // Not a new price when the target is now open (granted from another tab, by
     // the click before this one, or by an upgrade to an unlimited plan): the
     // debit is zero, and a quote of zero confirms exactly that.
-    if (expectedCost !== 0 && expectedCostFor(action, targetId, snapshot.state) === 0) {
+    if (expectedCost !== 0 && expectedCostFor(action, targetId, record.snapshot.state) === 0) {
       res = await sendSpend(action, targetId, 0, expectedProfileId);
       if (!currentAccount()) return changedAccount();
     }
@@ -433,8 +505,10 @@ async function spendTokensForUnlocked(
       };
     }
     const refused = res.status === 402 ? res.details : undefined;
-    if (typeof refused?.balance === 'number') paintRefusedBalance(accountKey, refused.balance);
-    await refreshTokens({ keepOnFailure: typeof refused?.balance === 'number' });
+    if (typeof refused?.balance === 'number') {
+      paintRefusedBalance(record, accountKey, refused.balance);
+    }
+    await refreshTokens({ keepOnFailure: typeof refused?.balance === 'number' }, runtime);
     if (!currentAccount()) return changedAccount();
     if (res.status === 402) {
       return {
@@ -463,25 +537,26 @@ async function spendTokensForUnlocked(
   // moment it does — a learner who paid a token and then met "the content
   // service is unreachable" had been handed the stripped copy back.
   if (action === TOKEN_ACTION_PROBLEM_UNLOCK) clearContentBodyCaches();
-  rememberSpend(accountKey, action, targetId, res.data);
-  await refreshTokens();
+  rememberSpend(record, accountKey, action, targetId, res.data);
+  await refreshTokens(undefined, runtime);
   if (!currentAccount()) return changedAccount();
   const spend = res.data;
   return {
     ok: true,
     alreadyUnlocked: !!spend?.already_unlocked,
     unlimited: !!spend?.unlimited,
-    balance: spend?.balance ?? snapshot.state?.balance ?? 0,
+    balance: spend?.balance ?? record.snapshot.state?.balance ?? 0,
   };
 }
 
-/** Test helper — clears module state between vitest cases. */
-export function resetTokensStoreForTests(): void {
-  generation += 1;
-  accountRevision += 1;
-  snapshot = IDLE;
-  inflight = null;
-  spendChain = Promise.resolve();
-  refill.reset();
-  emit();
+/** Test helper — clears runtime state between vitest cases. */
+export function resetTokensStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const record = recordOf(runtime);
+  record.generation += 1;
+  record.accountRevision += 1;
+  record.snapshot = IDLE;
+  record.inflight = null;
+  record.spendChain = Promise.resolve();
+  record.refill.reset();
+  emit(record);
 }

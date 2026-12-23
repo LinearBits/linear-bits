@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { BIGO_CITY_CAST, BIGO_CITY_CAST_BY_ID } from '@/surfaces/marketing/home/city/bigOCityCast';
@@ -142,12 +142,13 @@ export function CompanionPickerDialog({
             </p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="companion-picker__close"
             aria-label="Close guide picker"
             onClick={onClose}
           >
-            <X aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </button>
         </header>
 
@@ -271,10 +272,11 @@ export function CompanionPickerDialog({
         </div>
 
         <footer className="companion-picker__actions">
-          <button type="button" className="companion-picker__quiet" onClick={onClose}>
+          <button tabIndex={0} type="button" className="companion-picker__quiet" onClick={onClose}>
             Cancel
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="companion-picker__save"
             onClick={() => {

@@ -1,5 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Coins, Cpu, Sparkles } from 'lucide-react';
+import {
+  ArrowDownToLineIcon,
+  ArrowUpFromLineIcon,
+  CoinsIcon,
+  CpuIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -76,7 +82,7 @@ function percentOf(part: number, whole: number): string {
 /** A feature's or model's slice of the window, against the window's total. */
 function totalDetail(kind: 'Feature' | 'Model', window: SpendTotal, days: number) {
   return {
-    icon: kind === 'Feature' ? Sparkles : Cpu,
+    icon: kind === 'Feature' ? SparklesIcon : CpuIcon,
     title: (row) => <span className="font-mono">{row.key}</span>,
     subtitle: () => `${kind} · last ${days} days`,
     render: (row) => (
@@ -237,7 +243,7 @@ export function SpendPanel({ reload, onRetry }: { reload: number; onRetry: () =>
       <Sheet
         open={open !== null}
         onClose={() => update({ open: null }, false)}
-        icon={Sparkles}
+        icon={SparklesIcon}
         title={open ? `${open.source} · ${open.day}` : 'AI spend'}
         {...(open ? { description: open.model } : {})}
       >
@@ -275,7 +281,7 @@ function SpendCards({ data, byDay }: { data: SpendPage; byDay: readonly SpendTot
       <StatCard
         label={`Spend · ${data.days}d`}
         value={formatSpendCents(total.cost_cents)}
-        icon={Coins}
+        icon={CoinsIcon}
         tone="accent"
         trend={costTrend}
         sub={
@@ -291,7 +297,7 @@ function SpendCards({ data, byDay }: { data: SpendPage; byDay: readonly SpendTot
       <StatCard
         label="Calls"
         value={total.calls.toLocaleString()}
-        icon={Cpu}
+        icon={CpuIcon}
         tone="info"
         bars={callBars}
         sub={
@@ -304,7 +310,7 @@ function SpendCards({ data, byDay }: { data: SpendPage; byDay: readonly SpendTot
       <StatCard
         label="Prompt tokens"
         value={total.prompt_tokens.toLocaleString()}
-        icon={ArrowUpFromLine}
+        icon={ArrowUpFromLineIcon}
         tone="neutral"
         {...(tokens > 0
           ? { ring: { value: total.prompt_tokens, max: tokens, label: 'Prompt share of tokens' } }
@@ -315,7 +321,7 @@ function SpendCards({ data, byDay }: { data: SpendPage; byDay: readonly SpendTot
       <StatCard
         label="Completion tokens"
         value={total.completion_tokens.toLocaleString()}
-        icon={ArrowDownToLine}
+        icon={ArrowDownToLineIcon}
         tone="neutral"
         {...(tokens > 0
           ? {

@@ -316,7 +316,7 @@ func (h *Handler) reconcileTerminalPlatformReportRuns(ctx context.Context) error
 // unfinished per-recipient deliveries. A database unique index arbitrates
 // multiple API replicas.
 func (h *Handler) RunPlatformReportWorker(ctx context.Context) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil || !h.configured {
 		return
 	}
 	ticker := time.NewTicker(20 * time.Second)

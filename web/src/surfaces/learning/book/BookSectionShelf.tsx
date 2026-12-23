@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 export type BookShelfSection = {
@@ -174,7 +174,7 @@ function SectionChoices({
     <nav className={cn('book-section-shelf nodrag nowheel', className)} aria-label={ariaLabel}>
       {searchable ? (
         <div className="book-section-shelf__search">
-          <Search size={15} aria-hidden />
+          <SearchIcon size={15} aria-hidden />
           <input
             ref={searchRef}
             type="text"
@@ -196,8 +196,13 @@ function SectionChoices({
             aria-label="Search sections"
           />
           {searchQuery ? (
-            <button type="button" onClick={clearSearch} aria-label="Clear section search">
-              <X size={16} aria-hidden />
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={clearSearch}
+              aria-label="Clear section search"
+            >
+              <XIcon size={16} aria-hidden />
             </button>
           ) : null}
         </div>
@@ -211,13 +216,14 @@ function SectionChoices({
         <div className="book-section-shelf__leaf book-section-shelf__leaf--left">
           {context ? <span className="book-section-shelf__context">{context}</span> : null}
           <button
+            tabIndex={0}
             type="button"
             className="book-section-shelf__step"
             aria-label="Previous page"
             disabled={activeIndex <= 0}
             onClick={() => selectIndex(activeIndex - 1, true)}
           >
-            <ChevronLeft size={11} strokeWidth={2.25} aria-hidden="true" />
+            <ChevronLeftIcon size={11} strokeWidth={2.25} aria-hidden="true" />
           </button>
           <div className="book-section-shelf__sections">
             {leftSections.map((section, index) => renderSectionButton(section, index))}
@@ -229,13 +235,14 @@ function SectionChoices({
             {rightSections.map((section, index) => renderSectionButton(section, index + splitAt))}
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="book-section-shelf__step"
             aria-label="Next page"
             disabled={activeIndex >= displaySections.length - 1}
             onClick={() => selectIndex(activeIndex + 1, true)}
           >
-            <ChevronRight size={11} strokeWidth={2.25} aria-hidden="true" />
+            <ChevronRightIcon size={11} strokeWidth={2.25} aria-hidden="true" />
           </button>
           <div className="book-section-shelf__location" aria-live="polite" aria-atomic="true">
             {displaySections.length === 0 ? (

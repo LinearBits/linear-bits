@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -27,14 +27,14 @@ func TestEngagementPreferenceTransitionsAgainstPostgres(t *testing.T) {
 	if url == "" {
 		t.Skip("set ENGAGEMENT_TEST_DATABASE_URL to an isolated migrated database")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(withTestRecipients(), 30*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
@@ -71,14 +71,14 @@ func TestProgressSummaryAndOptOutAgainstPostgres(t *testing.T) {
 		t.Skip("set ENGAGEMENT_TEST_DATABASE_URL to an isolated migrated database")
 	}
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(withTestRecipients(), 30*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	var token string
 	err = pool.QueryRow(ctx, `
 insert into public.learning_engagement_email_preferences
@@ -102,7 +102,7 @@ values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00'
 	if err != nil {
 		t.Fatal(err)
 	}
-	worker := NewProgressSummaryWorker(pool, "https://learn.example.test")
+	worker := newOwnedSummaryWorker(pool)
 	if worker == nil {
 		t.Fatal("progress summary worker unavailable")
 	}
@@ -144,7 +144,7 @@ func TestProgressSummaryPassRemembersQuietWeeksAgainstPostgres(t *testing.T) {
 		t.Skip("set ENGAGEMENT_TEST_DATABASE_URL to an isolated migrated database")
 	}
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(withTestRecipients(), 30*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
@@ -181,7 +181,7 @@ insert into public.learning_activity_days (profile_id, day, kind, first_at, coun
 values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00', 1)`, active); err != nil {
 		t.Fatal(err)
 	}
-	worker := NewProgressSummaryWorker(pool, "https://learn.example.test")
+	worker := newOwnedSummaryWorker(pool)
 	if worker == nil {
 		t.Fatal("progress summary worker unavailable")
 	}

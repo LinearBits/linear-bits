@@ -234,13 +234,12 @@ func TestClaimOfAHeldCertificateSpendsNothing(t *testing.T) {
 // the spend is per period, so a refused claim retried next month paid twice.
 func TestClaimRefusesBeforeSpendingWhenIssuanceIsUnavailable(t *testing.T) {
 	mint := &fakeMint{unavailableCode: http.StatusServiceUnavailable, cred: &testCred{ID: "c1"}}
-	h := NewHandler()
+	h := NewHandler(WithEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, nil)))
 	h.ConfigureClaim(
 		fakeAuth{p: &identitykit.Profile{ID: "learner-1"}},
 		fakeEvidence{ev: Evidence{ProblemsSolved: 25, CoursesCompleted: 1}},
 		mint,
 	)
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, nil))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

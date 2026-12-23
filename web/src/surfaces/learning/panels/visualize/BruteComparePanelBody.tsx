@@ -1,4 +1,4 @@
-import { Lightbulb, Columns2 } from 'lucide-react';
+import { LightbulbIcon, Columns2Icon } from 'lucide-react';
 import { patternsForTags } from '@/content/patterns';
 import { cn } from '@/lib/utils/cn';
 import { useWorkspaceCanvasAdd, useWorkspaceChrome } from '@/store/workspace';
@@ -33,7 +33,7 @@ export function BruteComparePanelBody() {
   if (withTradeoff.length === 0 && cards.length === 0) {
     return (
       <EmptyState
-        icon={<Lightbulb className="h-5 w-5" />}
+        icon={<LightbulbIcon className="h-5 w-5" />}
         title="No interview tips yet"
         // Was "Tag this problem with a pattern that has a brute-force
         // tradeoff." — an authoring instruction the learner cannot act on.
@@ -46,6 +46,7 @@ export function BruteComparePanelBody() {
     <div className="reference-panel reference-panel--bruteforce flex flex-col gap-2">
       {canCompare ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={openCompare}
           className={cn(
@@ -53,7 +54,7 @@ export function BruteComparePanelBody() {
             nodeText.sm,
           )}
         >
-          <Columns2 className="h-3.5 w-3.5" />
+          <Columns2Icon className="h-3.5 w-3.5" />
           Open dual compare lanes
         </button>
       ) : null}

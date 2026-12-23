@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type * as Y from 'yjs';
 import type { PeerPresence } from '@/surfaces/collaboration/collab/state/collabTypes';
 import { commentsMap, readAllComments, type CardThread } from './ideaBoardComments';
@@ -21,11 +23,17 @@ interface ThreadStore {
 
 const NO_THREADS: CardThread[] = [];
 const NO_THREAD_STORE: ThreadStore = { subscribe: () => () => undefined, get: () => NO_THREADS };
-/** One read per change for every view of a board's threads (pins and the comments panel). */
-const threadStores = new WeakMap<Y.Doc, Map<Y.Doc | null, ThreadStore>>();
+const THREAD_STORES_TOKEN = createRuntimeToken<WeakMap<Y.Doc, Map<Y.Doc | null, ThreadStore>>>(
+  'career/idea-board-thread-stores',
+);
 
-function threadStoreOf(doc: Y.Doc | null, localDoc: Y.Doc | null): ThreadStore {
+function threadStoreOf(
+  runtime: AppRuntime,
+  doc: Y.Doc | null,
+  localDoc: Y.Doc | null,
+): ThreadStore {
   if (!doc) return NO_THREAD_STORE;
+  const threadStores = runtime.get(THREAD_STORES_TOKEN, () => new WeakMap());
   const local = localDoc && localDoc !== doc ? localDoc : null;
   let byLocal = threadStores.get(doc);
   if (!byLocal) threadStores.set(doc, (byLocal = new Map()));
@@ -62,6 +70,7 @@ function threadStoreOf(doc: Y.Doc | null, localDoc: Y.Doc | null): ThreadStore {
  * local layer (threads on private and host-only cards, which never sync).
  */
 export function useCardComments(doc: Y.Doc | null, localDoc: Y.Doc | null = null): CardThread[] {
-  const store = threadStoreOf(doc, localDoc);
+  const runtime = useAppRuntime();
+  const store = threadStoreOf(runtime, doc, localDoc);
   return useSyncExternalStore(store.subscribe, store.get);
 }

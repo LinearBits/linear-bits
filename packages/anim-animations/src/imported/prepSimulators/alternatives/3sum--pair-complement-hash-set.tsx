@@ -429,6 +429,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<HashSetStat
 
                 return (
                   <button
+                    tabIndex={0}
                     key={idx}
                     type="button"
                     className={classes.join(' ')}

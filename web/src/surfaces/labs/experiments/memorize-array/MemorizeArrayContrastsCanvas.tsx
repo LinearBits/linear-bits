@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { MemorySceneSvg } from '@/surfaces/learning/learn/memory-scenes/MemorySceneSvg';
 import { MEMORY_SCENE_VISUALS } from '@/surfaces/learning/learn/memory-scenes/memorySceneVisuals';
 import {
@@ -26,6 +26,7 @@ export function ContrastsCanvas(props: MemorizeArrayCanvasesProps) {
         <nav className="memory-contrast-sets" aria-label="Contrast sets">
           {CONTRAST_SETS.map((entry, index) => (
             <button
+              tabIndex={0}
               key={entry.title}
               type="button"
               data-active={index === setIndex || undefined}
@@ -75,13 +76,14 @@ export function ContrastsCanvas(props: MemorizeArrayCanvasesProps) {
                   </div>
                 </dl>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => {
                     onSelectProblem(problem.memory.id);
                     onOpenCanvas('flashcards');
                   }}
                 >
-                  Recall this problem <ArrowRight size={14} />
+                  Recall this problem <ArrowRightIcon size={14} />
                 </button>
               </article>
             ))}

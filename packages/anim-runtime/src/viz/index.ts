@@ -1,1 +1,25 @@
-export * from '../board';
+export {
+  ArrayBars,
+  ArrayRow,
+  GraphBoard,
+  GridBoard,
+  NaryTreeBoard,
+  QueueTape,
+  TreeBoard,
+  resolveGridCellSize,
+} from '../board';
+export type {
+  ArrayBarsProps,
+  ArrayPointer,
+  ArrayRowProps,
+  BarTone,
+  GraphBoardProps,
+  GridBoardProps,
+  NaryNode,
+  NaryTreeBoardProps,
+  NodeBadgeData,
+  NodeBadgeProp,
+  NodeBadgeTone,
+  QueueTapeProps,
+  TreeBoardProps,
+} from '../board';

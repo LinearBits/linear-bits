@@ -10,24 +10,24 @@
  * the room are kept in the bottom dock, visible only to the host/interviewer.
  */
 import {
-  BookOpen,
-  ClipboardCheck,
-  ClipboardList,
-  DoorOpen,
-  Download,
-  Eye,
-  FileSearch,
-  FileText,
-  HelpCircle,
-  History,
-  LayoutGrid,
-  ListChecks,
-  ListOrdered,
-  RotateCcw,
-  Sparkles,
-  StickyNote,
-  Timer,
-  Vote,
+  BookOpenIcon,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  DoorOpenIcon,
+  DownloadIcon,
+  EyeIcon,
+  FileSearchIcon,
+  FileTextIcon,
+  HelpCircleIcon,
+  HistoryIcon,
+  LayoutGridIcon,
+  ListChecksIcon,
+  ListOrderedIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  StickyNoteIcon,
+  TimerIcon,
+  VoteIcon,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -48,29 +48,39 @@ export interface DockTabSpec {
 }
 
 const INTERVIEW_DOCK: readonly DockTabSpec[] = [
-  { id: 'setup', label: 'Setup', icon: ClipboardList, bodyKind: 'prep-brief' },
-  { id: 'plan', label: 'Plan', icon: ListOrdered, bodyKind: 'prep-agenda' },
-  { id: 'launch', label: 'Launch & room', icon: DoorOpen, bodyKind: 'prep-launch' },
-  { id: 'notes', label: 'Private notes', icon: StickyNote, bodyKind: 'interview-notes' },
-  { id: 'resume', label: 'Résumé analysis', icon: FileSearch, bodyKind: 'interview-resume' },
-  { id: 'questions', label: 'Question bank', icon: HelpCircle, bodyKind: 'interview-questions' },
-  { id: 'scorecard', label: 'Scorecard', icon: ClipboardCheck, bodyKind: 'interview-scorecard' },
-  { id: 'coverage', label: 'Coverage', icon: ListChecks, bodyKind: 'interview-coverage' },
-  { id: 'recap', label: 'Recap / debrief', icon: FileText, bodyKind: 'interview-recap' },
-  { id: 'timeline', label: 'Timeline', icon: History, bodyKind: 'interview-timeline' },
+  { id: 'setup', label: 'Setup', icon: ClipboardListIcon, bodyKind: 'prep-brief' },
+  { id: 'plan', label: 'Plan', icon: ListOrderedIcon, bodyKind: 'prep-agenda' },
+  { id: 'launch', label: 'Launch & room', icon: DoorOpenIcon, bodyKind: 'prep-launch' },
+  { id: 'notes', label: 'Private notes', icon: StickyNoteIcon, bodyKind: 'interview-notes' },
+  { id: 'resume', label: 'Résumé analysis', icon: FileSearchIcon, bodyKind: 'interview-resume' },
+  {
+    id: 'questions',
+    label: 'Question bank',
+    icon: HelpCircleIcon,
+    bodyKind: 'interview-questions',
+  },
+  {
+    id: 'scorecard',
+    label: 'Scorecard',
+    icon: ClipboardCheckIcon,
+    bodyKind: 'interview-scorecard',
+  },
+  { id: 'coverage', label: 'Coverage', icon: ListChecksIcon, bodyKind: 'interview-coverage' },
+  { id: 'recap', label: 'Recap / debrief', icon: FileTextIcon, bodyKind: 'interview-recap' },
+  { id: 'timeline', label: 'Timeline', icon: HistoryIcon, bodyKind: 'interview-timeline' },
 ];
 
 const RETRO_DOCK: readonly DockTabSpec[] = [
-  { id: 'reveal', label: 'Blind / reveal', icon: Eye },
-  { id: 'tally', label: 'Vote tally', icon: Vote },
-  { id: 'export', label: 'Action items', icon: Download },
-  { id: 'timer', label: 'Stage timer', icon: Timer },
+  { id: 'reveal', label: 'Blind / reveal', icon: EyeIcon },
+  { id: 'tally', label: 'Vote tally', icon: VoteIcon },
+  { id: 'export', label: 'Action items', icon: DownloadIcon },
+  { id: 'timer', label: 'Stage timer', icon: TimerIcon },
 ];
 
 // Not `notes`: that id names the interviewer's private notes panel, which only
 // Interview's dock may open.
 const STUDY_DOCK: readonly DockTabSpec[] = [
-  { id: 'session-notes', label: 'Session notes', icon: StickyNote },
+  { id: 'session-notes', label: 'Session notes', icon: StickyNoteIcon },
 ];
 
 const ids = (tabs: readonly DockTabSpec[]) => tabs.map((tab) => tab.id);
@@ -101,7 +111,7 @@ export const BOARD_MODES: readonly BoardModeDefinition[] = [
     tagline: 'Technical & behavioral loop',
     description:
       'Shared problem, code and sketch; modular interview setup, questions, notes and scorecard.',
-    icon: ClipboardCheck,
+    icon: ClipboardCheckIcon,
     featuredTemplates: [
       'interview-room',
       'coding-interview',
@@ -125,7 +135,7 @@ export const BOARD_MODES: readonly BoardModeDefinition[] = [
     tagline: 'Sprint retro & debrief',
     description:
       'Shared columns and sticky notes on the canvas; the dock runs the Retro Board tool (blind-write, phases, dot-vote tally, action items) and a stage timer.',
-    icon: RotateCcw,
+    icon: RotateCcwIcon,
     featuredTemplates: ['retro', 'went-well', 'glad-sad-mad', 'start-stop-continue', 'brainstorm'],
     dockTabSpecs: RETRO_DOCK,
     dockTabs: ids(RETRO_DOCK),
@@ -139,7 +149,7 @@ export const BOARD_MODES: readonly BoardModeDefinition[] = [
     label: 'Study',
     tagline: 'Peer study & practice',
     description: 'Shared brief, problems and memory rooms on the canvas; private recall and notes.',
-    icon: BookOpen,
+    icon: BookOpenIcon,
     featuredTemplates: ['problem-solving', 'study-plan', 'mind-map', 'decision-matrix'],
     dockTabSpecs: STUDY_DOCK,
     dockTabs: ids(STUDY_DOCK),
@@ -152,7 +162,7 @@ export const BOARD_MODES: readonly BoardModeDefinition[] = [
     tagline: 'Brainstorm & decision',
     description:
       'Open collaborative planning, brainstorming and decision matrices with no pinned private chrome.',
-    icon: Sparkles,
+    icon: SparklesIcon,
     featuredTemplates: ['brainstorm', 'decision-matrix', 'kanban', 'pros-cons', 'mind-map'],
     dockTabSpecs: [],
     dockTabs: [],
@@ -164,7 +174,7 @@ export const BOARD_MODES: readonly BoardModeDefinition[] = [
     label: 'Freeform',
     tagline: 'Clean collaborative canvas',
     description: 'Minimal, unencumbered canvas with quick tools and no pinned facilitator forms.',
-    icon: LayoutGrid,
+    icon: LayoutGridIcon,
     featuredTemplates: ['kanban', 'pros-cons', 'brainstorm', 'mind-map'],
     dockTabSpecs: [],
     dockTabs: [],

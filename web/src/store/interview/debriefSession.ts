@@ -5,38 +5,71 @@
  * evaluation panels stay editable and persisting after the room closes.
  * Cleared when debrief finishes or a new interview launches.
  */
-import { useSyncExternalStore } from 'react';
-import { registerAccountSessionReset } from '@/lib/session/accountSession';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 
-let retainedId: string | null = null;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-export function retainDebriefSession(sessionId: string): void {
-  if (retainedId === sessionId) return;
-  retainedId = sessionId;
-  emit();
+interface DebriefSessionState {
+  retainedId: string | null;
+  readonly listeners: Set<() => void>;
 }
 
-export function clearDebriefSession(): void {
-  if (retainedId === null) return;
-  retainedId = null;
-  emit();
+const DEBRIEF_SESSION_TOKEN = createRuntimeToken<DebriefSessionState>(
+  'store/interview/debriefSession',
+);
+
+function emit(state: DebriefSessionState): void {
+  for (const listener of [...state.listeners]) listener();
 }
 
-registerAccountSessionReset(clearDebriefSession);
-onAccountStateCleared(clearDebriefSession);
-
-function getDebriefSessionId(): string | null {
-  return retainedId;
+function stateOf(runtime: AppRuntime): DebriefSessionState {
+  return runtime.get(DEBRIEF_SESSION_TOKEN, (rt) => {
+    const state: DebriefSessionState = { retainedId: null, listeners: new Set() };
+    const clear = () => {
+      if (state.retainedId === null) return;
+      state.retainedId = null;
+      emit(state);
+    };
+    rt.onAccountReset(clear);
+    onAccountStateCleared(clear);
+    return state;
+  });
 }
 
-function subscribeDebriefSession(l: () => void): () => void {
-  listeners.add(l);
-  return () => listeners.delete(l);
+export function retainDebriefSession(
+  sessionId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const state = stateOf(runtime);
+  if (state.retainedId === sessionId) return;
+  state.retainedId = sessionId;
+  emit(state);
+}
+
+export function clearDebriefSession(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = stateOf(runtime);
+  if (state.retainedId === null) return;
+  state.retainedId = null;
+  emit(state);
+}
+
+function getDebriefSessionId(runtime: AppRuntime): string | null {
+  return stateOf(runtime).retainedId;
+}
+
+function subscribeDebriefSession(runtime: AppRuntime, l: () => void): () => void {
+  const state = stateOf(runtime);
+  state.listeners.add(l);
+  return () => {
+    state.listeners.delete(l);
+  };
 }
 
 export function useDebriefSessionId(): string | null {
-  return useSyncExternalStore(subscribeDebriefSession, getDebriefSessionId, getDebriefSessionId);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback((l: () => void) => subscribeDebriefSession(runtime, l), [runtime]);
+  const read = useCallback(() => getDebriefSessionId(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }

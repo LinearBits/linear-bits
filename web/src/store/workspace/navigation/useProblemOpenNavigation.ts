@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { TrackId } from '@/content/browse';
-import { catalog } from '@/content/catalogStore';
+import { getLiveCatalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
 import type { CanvasMode } from '@/core/types';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pagePath, pushAppUrl, type SimpleEnters } from '@/lib/navigation/appRoute';
 import { parsePlansHash, armKeepPlansHash } from '@/lib/navigation/plansRoute';
 import { reopenMemoryRoomIfUnchanged } from '@/lib/navigation/memoryRoomRequest';
@@ -98,6 +100,7 @@ export function useProblemOpenNavigation({
   setRoute: (route: AppRoute) => void;
   showProblemSourceNotice: (itemId: string, itemTitle: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const problemOpenRequestRef = useRef(0);
   const lastProblemOpenAt = useRef(Number.NEGATIVE_INFINITY);
   const burstWarmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,32 +112,35 @@ export function useProblemOpenNavigation({
     [],
   );
 
-  const warmOpenedItem = useCallback((itemId: string, readable: boolean) => {
-    const now = Date.now();
-    const inBurst = now - lastProblemOpenAt.current < OPEN_BURST_MS;
-    lastProblemOpenAt.current = now;
-    if (burstWarmTimer.current != null) {
-      clearTimeout(burstWarmTimer.current);
-      burstWarmTimer.current = null;
-    }
-    if (!readable) return;
-    if (!inBurst) {
-      prefetchStudioItemById(itemId);
-      return;
-    }
-    burstWarmTimer.current = setTimeout(() => {
-      burstWarmTimer.current = null;
-      prefetchStudioItemById(itemId);
-    }, OPEN_BURST_MS);
-  }, []);
+  const warmOpenedItem = useCallback(
+    (itemId: string, readable: boolean) => {
+      const now = Date.now();
+      const inBurst = now - lastProblemOpenAt.current < OPEN_BURST_MS;
+      lastProblemOpenAt.current = now;
+      if (burstWarmTimer.current != null) {
+        clearTimeout(burstWarmTimer.current);
+        burstWarmTimer.current = null;
+      }
+      if (!readable) return;
+      if (!inBurst) {
+        prefetchStudioItemById(itemId, runtime);
+        return;
+      }
+      burstWarmTimer.current = setTimeout(() => {
+        burstWarmTimer.current = null;
+        prefetchStudioItemById(itemId, runtime);
+      }, OPEN_BURST_MS);
+    },
+    [runtime],
+  );
 
   const commitProblemOpen = useCallback(
     (itemId: string, stage?: string, replace = false) => {
-      const item = catalog.getItem(itemId);
+      const item = getLiveCatalog(runtime).getItem(itemId);
       if (!item) return false;
-      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current);
+      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current, runtime);
       if (isHardPlanWall(verdict)) {
-        setCarriedStage(null);
+        setCarriedStage(null, runtime);
         if (
           !requestPlanUpgrade(itemId, 'locked-problem', {
             mode: 'learn',
@@ -152,8 +158,8 @@ export function useProblemOpenNavigation({
           activeItemIdRef.current === itemId,
         itemId,
       );
-      if (stage) armStageCarry(stage);
-      clearCarryUnlessArmed();
+      if (stage) armStageCarry(stage, runtime);
+      clearCarryUnlessArmed(runtime);
       if (verdict.read) markLearnOpenStart(itemId, item?.kind);
       warmOpenedItem(itemId, verdict.read);
       writeLastItemId(itemId);
@@ -183,6 +189,7 @@ export function useProblemOpenNavigation({
       simpleNav,
       viewerRef,
       warmOpenedItem,
+      runtime,
     ],
   );
 
@@ -190,9 +197,9 @@ export function useProblemOpenNavigation({
     (id: string, onOpened?: () => void, stage?: string, replace = false) => {
       const requestedId = cleanRouteParam(id);
       if (!requestedId) return false;
-      const item = catalog.getItem(requestedId);
+      const item = getLiveCatalog(runtime).getItem(requestedId);
       if (!item) {
-        setCarriedStage(null);
+        setCarriedStage(null, runtime);
         return false;
       }
       const itemId = item.id;
@@ -206,25 +213,25 @@ export function useProblemOpenNavigation({
       if (item.kind !== 'problem') return finish(replace);
 
       const sourceId = problemSourceLookupId(item);
-      const source = getProblemSourceAvailability(sourceId);
+      const source = getProblemSourceAvailability(sourceId, runtime);
       if (source === 'available') return finish(replace);
       if (source === 'unavailable') {
         showProblemSourceNotice(itemId, item.title);
         return false;
       }
 
-      void resolveProblemSourceAvailability(sourceId).then((available) => {
+      void resolveProblemSourceAvailability(sourceId, runtime).then((available) => {
         if (problemOpenRequestRef.current !== requestId) return;
         if (
           requestedAtUrl !== null &&
           typeof location !== 'undefined' &&
           !sameWorkspaceLocation(requestedAtUrl, location.href)
         ) {
-          setCarriedStage(null);
+          setCarriedStage(null, runtime);
           return;
         }
         if (!available) {
-          if (getProblemSourceAvailability(sourceId) === 'unavailable') {
+          if (getProblemSourceAvailability(sourceId, runtime) === 'unavailable') {
             showProblemSourceNotice(itemId, item.title);
           } else {
             finish();
@@ -235,7 +242,7 @@ export function useProblemOpenNavigation({
       });
       return false;
     },
-    [commitProblemOpen, showProblemSourceNotice],
+    [commitProblemOpen, runtime, showProblemSourceNotice],
   );
 
   const openProblem = useCallback(
@@ -306,6 +313,7 @@ export function useProblemOpenNavigation({
       curTrackId,
       curCategoryId,
       libraryReturnScope.current,
+      runtime,
     );
     if (target.categoryId !== curCategoryId) setActiveCategoryId(target.categoryId);
     if (target.trackId !== curTrackId) setActiveTrackId(target.trackId);
@@ -322,6 +330,7 @@ export function useProblemOpenNavigation({
     leaveStudioContext,
     libraryReturnScope,
     mapReturnCourseId,
+    runtime,
     setActiveCategoryId,
     setActiveTrackId,
     setHubPage,
@@ -338,6 +347,7 @@ export function useProblemOpenNavigation({
         activeTrackIdRef.current,
         activeCategoryIdRef.current,
         libraryReturnScope.current,
+        runtime,
       );
       libraryReturnScope.current = null;
       mapReturnCourseId.current = null;
@@ -357,6 +367,7 @@ export function useProblemOpenNavigation({
       libraryReturnScope,
       mapReturnCourseId,
       problemFocusedRef,
+      runtime,
       setActiveCategoryId,
       setActiveTopicId,
       setActiveTrackId,
@@ -368,45 +379,57 @@ export function useProblemOpenNavigation({
     ],
   );
 
-  useEffect(() => {
+  const focusedProblemItem = useMemo(() => {
     void catalogGeneration;
-    if (!problemFocused || mode !== 'learn') return;
-    const item = catalog.getItem(activeItemId);
-    if (!item || item.kind !== 'problem') return;
-    const sourceId = problemSourceLookupId(item);
-    const source = getProblemSourceAvailability(sourceId);
-    if (source === 'available') return;
-    if (source === 'unavailable') {
-      reportProblemSourceUnavailable(activeItemId, item.title);
+    if (!problemFocused || mode !== 'learn') return undefined;
+    const item = getLiveCatalog(runtime).getItem(activeItemId);
+    return item && item.kind === 'problem' ? item : undefined;
+  }, [activeItemId, catalogGeneration, mode, problemFocused, runtime]);
+  const focusedSourceId = focusedProblemItem
+    ? problemSourceLookupId(focusedProblemItem)
+    : undefined;
+  const focusedSourceAvailability = focusedSourceId
+    ? getProblemSourceAvailability(focusedSourceId, runtime)
+    : undefined;
+  const sourceCheckQuery = useQuery<boolean>(
+    {
+      queryKey: ['problem-source-availability', focusedSourceId ?? null, catalogGeneration],
+      queryFn: () => resolveProblemSourceAvailability(focusedSourceId!, runtime),
+      enabled: Boolean(focusedSourceId && focusedSourceAvailability === 'unknown'),
+      staleTime: 0,
+      gcTime: 0,
+    },
+    runtime.queryClient,
+  );
+
+  useEffect(() => {
+    if (!focusedProblemItem || !focusedSourceId) return;
+    if (focusedSourceAvailability === 'available') return;
+    if (focusedSourceAvailability === 'unavailable') {
+      reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
       return;
     }
-
-    let cancelled = false;
-    void resolveProblemSourceAvailability(sourceId).then((available) => {
-      if (
-        cancelled ||
-        available ||
-        getProblemSourceAvailability(sourceId) !== 'unavailable' ||
-        !problemFocusedRef.current ||
-        modeRef.current !== 'learn' ||
-        activeItemIdRef.current !== activeItemId
-      ) {
-        return;
-      }
-      reportProblemSourceUnavailable(activeItemId, item.title);
-    });
-    return () => {
-      cancelled = true;
-    };
+    if (
+      sourceCheckQuery.data !== false ||
+      getProblemSourceAvailability(focusedSourceId, runtime) !== 'unavailable' ||
+      !problemFocusedRef.current ||
+      modeRef.current !== 'learn' ||
+      activeItemIdRef.current !== activeItemId
+    ) {
+      return;
+    }
+    reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
   }, [
     activeItemId,
     activeItemIdRef,
-    catalogGeneration,
-    mode,
+    focusedProblemItem,
+    focusedSourceAvailability,
+    focusedSourceId,
     modeRef,
-    problemFocused,
     problemFocusedRef,
     reportProblemSourceUnavailable,
+    runtime,
+    sourceCheckQuery.data,
   ]);
 
   const enterBrowse = useCallback(
@@ -465,10 +488,10 @@ export function useProblemOpenNavigation({
       }
       const requestedId = cleanRouteParam(id);
       if (!requestedId) return;
-      const item = catalog.getItem(requestedId);
+      const item = getLiveCatalog(runtime).getItem(requestedId);
       if (!item) return;
       const itemId = item.id;
-      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current);
+      const verdict = catalogItemAccessVerdict(itemId, viewerRef.current, runtime);
       if (isHardPlanWall(verdict)) {
         if (!requestPlanUpgrade(itemId, `locked-problem:${problemMode}`, { mode: problemMode })) {
           simpleNav.unguarded.enterStore();
@@ -478,7 +501,7 @@ export function useProblemOpenNavigation({
       clearCarryUnlessArmed();
       if (verdict.read) {
         markLearnOpenStart(itemId, item?.kind);
-        prefetchStudioItemById(itemId);
+        prefetchStudioItemById(itemId, runtime);
       }
       writeLastItemId(itemId);
       setActiveItemId(itemId);
@@ -502,6 +525,7 @@ export function useProblemOpenNavigation({
       setRoute,
       simpleNav,
       viewerRef,
+      runtime,
     ],
   );
 

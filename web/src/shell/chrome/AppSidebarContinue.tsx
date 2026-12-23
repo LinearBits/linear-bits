@@ -1,4 +1,4 @@
-import { ChevronRight, History } from 'lucide-react';
+import { ChevronRightIcon, HistoryIcon } from 'lucide-react';
 import { ContentLockChip } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { useContinueItem } from './useContinueItem';
 
@@ -9,6 +9,7 @@ export function ContinueRow({ rail = false }: { rail?: boolean }) {
   const { item, lock, open } = resume;
   return (
     <button
+      tabIndex={0}
       type="button"
       data-sidebar-destination
       onClick={open}
@@ -19,7 +20,7 @@ export function ContinueRow({ rail = false }: { rail?: boolean }) {
       title={rail ? `Continue · ${item.title}` : undefined}
     >
       <span className="app-sidebar__continue-icon-wrap flex shrink-0 items-center justify-center">
-        <History className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+        <HistoryIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
       </span>
       <span className="app-sidebar__continue-text min-w-0 flex-1 leading-tight">
         <span className="flex items-center gap-1.5">
@@ -41,7 +42,7 @@ export function ContinueRow({ rail = false }: { rail?: boolean }) {
                 className="shrink-0"
               />
             ) : null}
-            <ChevronRight
+            <ChevronRightIcon
               className="app-sidebar__continue-arrow h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100"
               strokeWidth={2}
               aria-hidden

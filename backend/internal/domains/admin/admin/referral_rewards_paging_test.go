@@ -24,7 +24,7 @@ func TestRewardDueReadsOnlyActivatedClaims(t *testing.T) {
 	}
 	seedReferralClaims(t, pool, referrer, claimants, claimants[3])
 
-	worker := NewReferralRewardWorker(pool, nil)
+	worker := NewReferralRewardWorker(pool, nil, TestReferralOwnership(database.NewDB(pool)))
 	worker.pageSize, worker.maxPages = 1, 1
 	if n, err := worker.RewardDue(ctx); err != nil || n != 1 {
 		t.Fatalf("RewardDue paid %d (err %v), want the activated claim behind the idle ones", n, err)
@@ -43,7 +43,7 @@ insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, claimants[0]); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := NewReferralRewardWorker(pool, nil).RewardDue(ctx); err != nil || n != 1 {
+	if n, err := NewReferralRewardWorker(pool, nil, TestReferralOwnership(database.NewDB(pool))).RewardDue(ctx); err != nil || n != 1 {
 		t.Fatalf("RewardDue paid %d (err %v) after an idle invitee studied, want 1", n, err)
 	}
 }
@@ -133,7 +133,7 @@ where redeemed_by_profile_id = $1::uuid`, claimant); err != nil {
 		t.Fatal(err)
 	}
 
-	worker := NewReferralRewardWorker(pool, nil)
+	worker := NewReferralRewardWorker(pool, nil, TestReferralOwnership(database.NewDB(pool)))
 	worker.pageSize, worker.maxPages = 1, 2
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("first pass paid %d (err %v); its budget ends before the payable claim", n, err)
@@ -159,7 +159,7 @@ values ($1, 'FRAUD071', now(), 'sock puppets')`, referrer); err != nil {
 		t.Fatal(err)
 	}
 
-	worker := NewReferralRewardWorker(pool, nil)
+	worker := NewReferralRewardWorker(pool, nil, TestReferralOwnership(database.NewDB(pool)))
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("paid %d (err %v) for a claim on a disabled code", n, err)
 	}

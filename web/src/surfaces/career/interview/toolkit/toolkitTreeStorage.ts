@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { ownedStorageKey } from '../board/boardLocalOwner';
 import { isObj, LOCAL_SELF_ID } from './shared';
@@ -134,7 +136,11 @@ function readJsonTree(key: string): Record<string, unknown> {
  * storage while rendering, before the old store's unmount flush, so a read
  * flushes every pending write first.
  */
-export const pendingFlushes = new Set<() => void>();
+const PENDING_FLUSHES_TOKEN = createRuntimeToken<Set<() => void>>('career/toolkit-pending-flushes');
+
+export function pendingFlushesOf(runtime: AppRuntime): Set<() => void> {
+  return runtime.get(PENDING_FLUSHES_TOKEN, () => new Set());
+}
 
 function scopedStorageKey(scope: ToolkitLocalScope): string {
   return `${STORAGE_KEY}:${scope.id}`;
@@ -145,8 +151,11 @@ export function readStored(
   scope: ToolkitLocalScope | null = null,
   /** Filled with each valid slot as stored, before `adopt` (see `mergeTree`). */
   live?: Record<string, unknown>,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, unknown> {
-  for (const flush of [...pendingFlushes]) flush();
+  if (runtime) {
+    for (const flush of [...pendingFlushesOf(runtime)]) flush();
+  }
   const tree = readJsonTree(storageKey(null));
   const own = scope ? readJsonTree(storageKey(scope)) : {};
   const out: Record<string, unknown> = {};

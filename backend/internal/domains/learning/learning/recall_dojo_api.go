@@ -21,10 +21,6 @@ type RecallDojoProblemLoader interface {
 	LoadPublishedRecallDojoProblem(context.Context, *identitykit.Profile, string) (problemID, pluginID string, unlock *entitlementkit.UnlockHint, err error)
 }
 
-func (h *Handler) SetRecallDojoProblemLoader(loader RecallDojoProblemLoader) {
-	h.recallDojoProblems = loader
-}
-
 func (h *Handler) registerRecallDojoRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())
 	private := func(next http.HandlerFunc) http.HandlerFunc {
@@ -83,7 +79,7 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "dojo access unavailable")
 		return nil, false
 	}
-	definition, found := LookupRecallDojo(pluginID)
+	definition, found := h.recallDojos.lookup(pluginID)
 	if problemID == "" || !found {
 		httputil.WriteErr(w, http.StatusNotFound, "recall dojo not found")
 		return nil, false
@@ -172,10 +168,16 @@ func (h *Handler) handleGetRecallDojo(w http.ResponseWriter, r *http.Request) {
 		levels = append(levels, recallDojoPublicLevel{ID: level.ID, Kind: level.Kind, Title: level.Title,
 			Objective: level.Objective, Prompt: level.Prompt, Options: level.Options})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"problemId": access.problemID,
-		"pluginId": definition.Descriptor.PluginID, "gameId": definition.Descriptor.GameID,
-		"title": definition.Descriptor.Title, "summary": definition.Descriptor.Summary,
-		"contentVersion": definition.ContentVersion, "levels": levels, "progress": progress})
+	httputil.WriteJSON(w, http.StatusOK, recallDojoResponse{
+		ProblemID:      access.problemID,
+		PluginID:       definition.Descriptor.PluginID,
+		GameID:         definition.Descriptor.GameID,
+		Title:          definition.Descriptor.Title,
+		Summary:        definition.Descriptor.Summary,
+		ContentVersion: definition.ContentVersion,
+		Levels:         levels,
+		Progress:       progress,
+	})
 }
 
 type recallDojoGradeRequest struct {
@@ -226,11 +228,20 @@ func (h *Handler) handleGradeRecallDojo(w http.ResponseWriter, r *http.Request) 
 		progress := recallDojoProgress{CompletedLevelIDs: completed,
 			Completed: correct && len(completed) == len(definition.Levels)}
 		h.recordLearnerActivity(r.Context(), access.profile, ActivityRecall)
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"problemId": access.problemID,
-			"pluginId": definition.Descriptor.PluginID, "gameId": definition.Descriptor.GameID,
-			"contentVersion": definition.ContentVersion, "levelId": level.ID, "optionId": body.OptionID,
-			"correct": correct, "correctOptionId": level.AnswerID, "explanation": level.Explanation,
-			"progress": progress, "saved": false})
+		saved := false
+		httputil.WriteJSON(w, http.StatusOK, recallDojoGradeResponse{
+			ProblemID:       access.problemID,
+			PluginID:        definition.Descriptor.PluginID,
+			GameID:          definition.Descriptor.GameID,
+			ContentVersion:  definition.ContentVersion,
+			LevelID:         level.ID,
+			OptionID:        body.OptionID,
+			Correct:         correct,
+			CorrectOptionID: level.AnswerID,
+			Explanation:     level.Explanation,
+			Progress:        progress,
+			Saved:           &saved,
+		})
 		return
 	}
 	locker, ok := h.repo.(checkpointGradeLocker)
@@ -291,10 +302,18 @@ func (h *Handler) handleGradeRecallDojo(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	h.recordLearnerActivity(r.Context(), access.profile, ActivityRecall)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"problemId": access.problemID,
-		"pluginId": definition.Descriptor.PluginID, "gameId": definition.Descriptor.GameID,
-		"contentVersion": definition.ContentVersion, "levelId": level.ID, "optionId": body.OptionID,
-		"correct": correct, "correctOptionId": level.AnswerID, "explanation": level.Explanation, "progress": progress})
+	httputil.WriteJSON(w, http.StatusOK, recallDojoGradeResponse{
+		ProblemID:       access.problemID,
+		PluginID:        definition.Descriptor.PluginID,
+		GameID:          definition.Descriptor.GameID,
+		ContentVersion:  definition.ContentVersion,
+		LevelID:         level.ID,
+		OptionID:        body.OptionID,
+		Correct:         correct,
+		CorrectOptionID: level.AnswerID,
+		Explanation:     level.Explanation,
+		Progress:        progress,
+	})
 }
 
 func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request) {
@@ -308,8 +327,13 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if freeLearningPolicy(r.Context(), h.engine) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "cost": 0,
-			"unlimited": true, "already_unlocked": true, "target_id": access.definition.Descriptor.GameID})
+		httputil.WriteJSON(w, http.StatusOK, tokenUnlockResponse{
+			OK:              true,
+			Cost:            0,
+			Unlimited:       true,
+			AlreadyUnlocked: true,
+			TargetID:        access.definition.Descriptor.GameID,
+		})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -335,7 +359,7 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 	result, err := h.engine.SpendForUnlock(r.Context(), tokenResolveOptions(access.profile),
 		entitlementkit.TokenActionDojoSession, access.definition.Descriptor.GameID, *body.ExpectedCost)
 	if errors.Is(err, entitlementkit.ErrTokenPriceChanged) {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"error": "token price changed", "cost": result.Cost})
+		httputil.WriteJSON(w, http.StatusConflict, tokenPriceChangedResponse{Error: "token price changed", Cost: result.Cost})
 		return
 	}
 	if errors.Is(err, entitlementkit.ErrTokenActionUnknown) {
@@ -347,7 +371,7 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if errors.Is(err, entitlementkit.ErrInsufficientTokens) {
-		httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{"error": "insufficient tokens", "cost": result.Cost, "balance": result.Balance})
+		httputil.WriteJSON(w, http.StatusPaymentRequired, insufficientTokensResponse{Error: "insufficient tokens", Cost: result.Cost, Balance: result.Balance})
 		return
 	}
 	if err != nil {
@@ -356,11 +380,19 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 	}
 	h.notifyIfWalletJustEmptied(r.Context(), access.profile, result)
 	h.notifyIfWalletLow(r.Context(), access.profile, result)
-	response := map[string]any{"ok": true, "action_key": entitlementkit.TokenActionDojoSession,
-		"target_id": access.definition.Descriptor.GameID, "cost": result.Cost, "balance": result.Balance,
-		"unlimited": result.Unlimited, "already_unlocked": result.AlreadyUnlocked}
+	balance := result.Balance
+	response := tokenUnlockResponse{
+		OK:              true,
+		ActionKey:       entitlementkit.TokenActionDojoSession,
+		TargetID:        access.definition.Descriptor.GameID,
+		Cost:            result.Cost,
+		Balance:         &balance,
+		Unlimited:       result.Unlimited,
+		AlreadyUnlocked: result.AlreadyUnlocked,
+	}
 	if !result.ExpiresAt.IsZero() {
-		response["expires_at"] = result.ExpiresAt
+		expiresAt := result.ExpiresAt
+		response.ExpiresAt = &expiresAt
 	}
 	httputil.WriteJSON(w, http.StatusOK, response)
 }

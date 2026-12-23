@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { Coins, Sparkles } from 'lucide-react';
+import { CoinsIcon, SparklesIcon } from 'lucide-react';
 // runnerTypes directly: the `@/lib/run` barrel drags the Go/Java/Python harness
 // builders (~44 KB gzip) into whatever chunk imports it for one lookup.
 import { insufficientTokenMessage } from '@/lib/run/runToken';
@@ -399,6 +399,7 @@ export function RunWalletPendingNotice({
         <>
           {' '}
           <button
+            tabIndex={checking || !refresh ? -1 : 0}
             type="button"
             className="font-semibold text-ink underline disabled:opacity-60"
             disabled={checking || !refresh}
@@ -509,7 +510,7 @@ export function OutOfTokensNotice({
           <p className="text-[length:var(--fs-xs)] text-ink3">It refills {refillAt}.</p>
         ) : null}
         <p className="text-[length:var(--fs-xs)] text-ink3">{denial.message}</p>
-        <button type="button" onClick={onDismiss} className={DISMISS_CLASS}>
+        <button tabIndex={0} type="button" onClick={onDismiss} className={DISMISS_CLASS}>
           Dismiss
         </button>
       </div>
@@ -519,7 +520,7 @@ export function OutOfTokensNotice({
   return (
     <div role="status" data-testid="run-out-of-tokens" className={cn(NOTICE_CLASS, className)}>
       <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-        <Coins className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+        <CoinsIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
         {balance > 0 ? 'Not enough tokens' : 'Out of tokens'}
       </p>
       <p className="text-[length:var(--fs-xs)] text-ink3">
@@ -537,6 +538,7 @@ export function OutOfTokensNotice({
       <div className="flex flex-wrap items-center gap-2">
         {isStaff ? null : (
           <button
+            tabIndex={0}
             type="button"
             onClick={() =>
               promptLockedAccess({
@@ -549,11 +551,11 @@ export function OutOfTokensNotice({
             }
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+            <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
             Become Pro
           </button>
         )}
-        <button type="button" onClick={onDismiss} className={DISMISS_CLASS}>
+        <button tabIndex={0} type="button" onClick={onDismiss} className={DISMISS_CLASS}>
           Dismiss
         </button>
       </div>

@@ -39,33 +39,45 @@ func handlerBodies(t *testing.T, filename string) map[string]string {
 // marketing surface, and create/update/delete/publication left no trace of who
 // changed them even though the audit verbs already existed.
 func TestPageMutationsAreAudited(t *testing.T) {
-	bodies := handlerBodies(t, "handler.go")
-	for _, name := range []string{
-		"handleCreatePage", "handleUpdatePage", "handleDeletePage", "handlePagePublished",
-	} {
-		body, ok := bodies[name]
+	handler := handlerBodies(t, "handler.go")
+	store := handlerBodies(t, "handler_store.go")
+	calls := map[string]string{
+		"handleCreatePage":    "createPageWithAudit",
+		"handleUpdatePage":    "updatePageWithAudit",
+		"handleDeletePage":    "deletePageWithAudit",
+		"handlePagePublished": "setPagePublishedWithAudit",
+	}
+	for name, storeFn := range calls {
+		body, ok := handler[name]
 		if !ok {
 			t.Fatalf("%s not found in handler.go", name)
 		}
-		if !strings.Contains(body, "commitPageMutation(") {
-			t.Errorf("%s does not atomically commit its audit row", name)
+		if !strings.Contains(body, storeFn+"(") {
+			t.Errorf("%s does not delegate to %s", name, storeFn)
+		}
+		storeBody, ok := store[storeFn]
+		if !ok {
+			t.Fatalf("%s not found in handler_store.go", storeFn)
+		}
+		if !strings.Contains(storeBody, "commitPageMutationWithMeta(") {
+			t.Errorf("%s does not atomically commit its audit row", storeFn)
 		}
 	}
-	commitBody := bodies["commitPageMutation"]
-	insertAuditIndex := strings.Index(commitBody, "insertAudit(")
+	commitBody := store["commitPageMutationWithMeta"]
+	insertAuditIndex := strings.Index(commitBody, "insertAuditWithMeta(")
 	commitIndex := strings.Index(commitBody, "tx.Commit(")
 	if insertAuditIndex < 0 || commitIndex < insertAuditIndex {
-		t.Error("commitPageMutation must insert the audit row before committing")
+		t.Error("commitPageMutationWithMeta must insert the audit row before committing")
 	}
 }
 
 // TestPagePublicationUsesExplicitVerbs keeps both publication verbs from going dead.
 func TestPagePublicationUsesExplicitVerbs(t *testing.T) {
-	bodies := handlerBodies(t, "handler.go")
-	body := bodies["handlePagePublished"]
+	bodies := handlerBodies(t, "handler_store.go")
+	body := bodies["setPagePublishedWithAudit"]
 	for _, verb := range []string{"auditPagePublish", "auditPageUnpublish"} {
 		if !strings.Contains(body, verb) {
-			t.Errorf("handlePagePublished should record %s", verb)
+			t.Errorf("setPagePublishedWithAudit should record %s", verb)
 		}
 	}
 }

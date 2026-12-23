@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
-  FileText,
-  GripVertical,
-  LayoutGrid,
-  List,
-  Search,
-  Star,
-  Table2,
-  X,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  FileTextIcon,
+  GripVerticalIcon,
+  LayoutGridIcon,
+  ListIcon,
+  SearchIcon,
+  StarIcon,
+  Table2Icon,
+  XIcon,
 } from 'lucide-react';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import type { TechPrepController } from './useTechPrepController';
@@ -175,6 +175,7 @@ export function TechCommandGrid({
           const active = domain === preset.id;
           return (
             <button
+              tabIndex={0}
               key={preset.id}
               type="button"
               aria-pressed={active}
@@ -189,7 +190,7 @@ export function TechCommandGrid({
 
       <div className="tech-command-toolbar">
         <div className="tech-command-search">
-          <Search className="tech-command-search__icon h-3.5 w-3.5" aria-hidden />
+          <SearchIcon className="tech-command-search__icon h-3.5 w-3.5" aria-hidden />
           <input
             ref={searchRef}
             type="search"
@@ -200,6 +201,7 @@ export function TechCommandGrid({
           />
           {inlineQuery ? (
             <button
+              tabIndex={0}
               type="button"
               className="tech-command-search__clear"
               aria-label="Clear topic filter"
@@ -208,7 +210,7 @@ export function TechCommandGrid({
                 searchRef.current?.focus();
               }}
             >
-              <X className="h-3.5 w-3.5" />
+              <XIcon className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
@@ -216,56 +218,62 @@ export function TechCommandGrid({
         <div className="tech-command-controls">
           <div className="tech-view-switch" role="group" aria-label="Topic layout">
             <button
+              tabIndex={0}
               type="button"
               className={viewMode === 'grouped' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'grouped'}
               onClick={() => setViewMode('grouped')}
               title="Group by category"
             >
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+              <LayoutGridIcon className="h-3.5 w-3.5" aria-hidden />
               Grouped
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={viewMode === 'table' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'table'}
               onClick={() => setViewMode('table')}
               title="One line per topic"
             >
-              <Table2 className="h-3.5 w-3.5" aria-hidden />
+              <Table2Icon className="h-3.5 w-3.5" aria-hidden />
               Table
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={viewMode === 'flat' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'flat'}
               onClick={() => setViewMode('flat')}
               title="One sorted list"
             >
-              <List className="h-3.5 w-3.5" aria-hidden />
+              <ListIcon className="h-3.5 w-3.5" aria-hidden />
               A–Z
             </button>
             {(resumeSkillIds?.size ?? 0) > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={viewMode === 'resume' ? 'is-active' : undefined}
                 aria-pressed={viewMode === 'resume'}
                 onClick={() => setViewMode('resume')}
               >
-                <FileText className="h-3.5 w-3.5" aria-hidden />
+                <FileTextIcon className="h-3.5 w-3.5" aria-hidden />
                 On Resume ({matches.resume.length})
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className={viewMode === 'starred' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'starred'}
               onClick={() => setViewMode('starred')}
             >
-              <Star className="h-3.5 w-3.5" aria-hidden />
+              <StarIcon className="h-3.5 w-3.5" aria-hidden />
               Starred ({matches.starred.length})
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={viewMode === 'progress' ? 'is-active' : undefined}
               aria-pressed={viewMode === 'progress'}
@@ -304,6 +312,7 @@ export function TechCommandGrid({
                 : 'Try clearing your filter or switching to All domains.'}
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="tech-related-chip mt-3"
             onClick={() => {
@@ -344,23 +353,25 @@ export function TechCommandGrid({
                   </span>
                   <div className="tech-category-folder__reorder">
                     <span aria-hidden title="Drag to reorder">
-                      <GripVertical className="size-4" />
+                      <GripVerticalIcon className="size-4" />
                     </span>
                     <button
+                      tabIndex={0}
                       type="button"
                       disabled={groupIndex === 0}
                       aria-label={`Move ${group.category?.title ?? 'category'} up`}
                       onClick={() => moveCategory(catId, -1)}
                     >
-                      <ArrowUp className="size-4" aria-hidden />
+                      <ArrowUpIcon className="size-4" aria-hidden />
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       disabled={groupIndex === orderedGroups.length - 1}
                       aria-label={`Move ${group.category?.title ?? 'category'} down`}
                       onClick={() => moveCategory(catId, 1)}
                     >
-                      <ArrowDown className="size-4" aria-hidden />
+                      <ArrowDownIcon className="size-4" aria-hidden />
                     </button>
                   </div>
                 </div>

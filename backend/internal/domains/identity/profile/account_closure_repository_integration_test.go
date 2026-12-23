@@ -25,7 +25,7 @@ func TestAnonymizeProfileRemovesEveryLoginAndSecret(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := newServerPool(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ values ($1, 'image/webp', 800, 600, 4, '\x52494646'::bytea)`, closureFeedbackID)
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	found, err := repo.AnonymizeProfile(ctx, closureRepositoryProfileID)
 	if err != nil || !found {
 		t.Fatalf("anonymize found=%v err=%v", found, err)
@@ -157,7 +157,7 @@ func TestExportProfileDataFailsWhenTheJobsArchiveIsUnavailable(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := newServerPool(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,14 +184,14 @@ select 'product_feedback', 'new', 'normal', 'FB-EXJ001-' || n, $1, 'bug', 'Expor
 from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 
 	archive, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	archive.Close()
-	repo.SetLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})
+	WithLegacyJobsPrivacy(&LegacyJobsPrivacy{pool: archive})(repo)
 
 	data, err := repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err == nil {
@@ -201,7 +201,7 @@ from generate_series(1, 201) n`, exportJobsProfileID); err != nil {
 		t.Fatalf("export error = %v, want it to say the Jobs section is unavailable", err)
 	}
 
-	repo.SetLegacyJobsPrivacy(nil)
+	WithLegacyJobsPrivacy(nil)(repo)
 	data, err = repo.ExportProfileData(ctx, exportJobsProfileID)
 	if err != nil || data["account"] == nil {
 		t.Fatalf("export without a Jobs service: %v, keys %v", err, exportKeys(data))

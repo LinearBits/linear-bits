@@ -1,33 +1,21 @@
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  BookMarked,
-  Boxes,
-  FolderTree,
-  HelpCircle,
-  LibraryBig,
-  ListOrdered,
-  Loader2,
-  Network,
-  PenLine,
-  RefreshCw,
-  Sparkles,
-  type LucideIcon,
+  BookMarkedIcon,
+  BoxesIcon,
+  FolderTreeIcon,
+  HelpCircleIcon,
+  LibraryBigIcon,
+  ListOrderedIcon,
+  Loader2Icon,
+  NetworkIcon,
+  RefreshCwIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { pullAdminContentCatalogSummary } from '@linearbits/shared/api/contentApi';
 import { consoleChrome } from '@admin/shell/console';
 import { useAdminDetail } from '@admin/shell/detail/adminDetailContext';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
-import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import {
   ACCESS_PAGE_TAB,
   ACCESS_TABS,
@@ -43,12 +31,19 @@ import {
 } from './contentWorkbenchTabs';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { Popover } from '@admin/shell/overlays';
-import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
+import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import { useAdminPermission, useAdminRole } from '@admin/shell/useAdminPermission';
 import { useLatestRequest } from '@admin/lib/latestRequest';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFreeSetModel } from './freeSet/useFreeSetModel';
 import { invalidateAdminCatalogPull } from './contentSelection';
+import {
+  AuthoringTips,
+  DeferredPanel,
+  TabbedWorkspace,
+  WorkspacePanel,
+} from './ContentWorkbenchChrome';
 
 const ContentModule = lazy(() =>
   import('./ContentModule').then((module) => ({ default: module.ContentModule })),
@@ -118,126 +113,8 @@ const PlanTemplatesPanel = lazy(() =>
   import('./plans/PlanTemplatesPanel').then((module) => ({ default: module.PlanTemplatesPanel })),
 );
 
-function DeferredPanel({ children }: { children: ReactNode }) {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex h-full min-h-24 items-center justify-center">
-          <LoadingLine>Loading panel…</LoadingLine>
-        </div>
-      }
-    >
-      {children}
-    </Suspense>
-  );
-}
-
-function WorkspacePanel({
-  id,
-  title,
-  info,
-  icon: Icon,
-  children,
-  className,
-  bodyClassName,
-}: {
-  id: string;
-  title: string;
-  /** What the panel is for, behind the eye beside its title. */
-  info: AdminInfo;
-  icon: LucideIcon;
-  children: ReactNode;
-  className?: string;
-  bodyClassName?: string;
-}) {
-  return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-edge bg-panel',
-        className,
-      )}
-    >
-      <header className="flex min-w-0 items-center gap-2 border-b border-edge px-3 py-1.5">
-        <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-        <h2 id={`${id}-title`} className="min-w-0 truncate text-sm font-semibold text-ink">
-          {title}
-        </h2>
-        <InfoButton info={{ title, ...info }} label={`About ${title}`} icon={Icon} />
-      </header>
-      <div className={cn('min-h-0 flex-1 overflow-auto p-3', bodyClassName)}>{children}</div>
-    </section>
-  );
-}
-
-/**
- * A titled workspace with its own sub-tabs. Each sub-panel mounts on first visit
- * and then stays mounted (hidden), so switching back keeps unsaved work. What
- * each sub-tab is for sits behind the tab strip's eye button.
- */
-function TabbedWorkspace<T extends string>({
-  id,
-  title,
-  label,
-  tabs,
-  value,
-  onValueChange,
-  visited,
-  render,
-}: {
-  id: string;
-  title: string;
-  label: string;
-  tabs: readonly AdminTabOption<T>[];
-  value: T;
-  onValueChange: (value: T) => void;
-  /** Sub-tab ids that have been opened at least once. */
-  visited: (tab: T) => boolean;
-  render: (tab: T) => ReactNode;
-}) {
-  return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-edge bg-panel">
-      <div className="flex shrink-0 flex-col gap-2 border-b border-edge px-3 py-2 lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="min-w-0 truncate text-sm font-semibold text-ink">{title}</h2>
-        <AdminTabs id={id} label={label} tabs={tabs} value={value} onValueChange={onValueChange} />
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto p-3">
-        {tabs.map((tab) => (
-          <section
-            key={tab.id}
-            id={`${id}-panel-${tab.id}`}
-            role="tabpanel"
-            aria-labelledby={`${id}-tab-${tab.id}`}
-            hidden={value !== tab.id}
-          >
-            {visited(tab.id) ? render(tab.id) : null}
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function AuthoringTips() {
-  return (
-    <div className="space-y-1.5 text-xs text-ink3">
-      <p className={consoleChrome.metaLabel}>Authoring</p>
-      <p>
-        Use Create content on the catalog overview (or the + buttons in the tree) to add records.
-      </p>
-      <p>Select a problem item in the tree to edit its solutions and quiz.</p>
-      <p>
-        After creating a course, add a Structure → Taxonomy category with{' '}
-        <code className="text-ink">sources: courseId</code> so it appears in Browse.
-      </p>
-      <p className="flex items-center gap-1">
-        <PenLine className="h-3 w-3" /> Cmd/Ctrl+S saves the open editor.
-      </p>
-    </div>
-  );
-}
-
 export function ContentWorkbench() {
+  const runtime = useAppRuntime();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statsLabel, setStatsLabel] = useState('Loading catalog…');
   const [memoryTab, setMemoryTab] = useState<MemoryTab>('scenes');
@@ -375,12 +252,12 @@ export function ContentWorkbench() {
   return (
     <div className="admin-workbench-shell admin-content-page bg-bg" data-admin-layout="panels">
       <ModuleHeader
-        icon={FolderTree}
+        icon={FolderTreeIcon}
         title="Content Studio"
         accent="#34d399"
         meta={
           <span className={consoleChrome.badge} role={statsLoading ? 'status' : undefined}>
-            {statsLoading ? <Loader2 className="me-1 inline h-2.5 w-2.5 animate-spin" /> : null}
+            {statsLoading ? <Loader2Icon className="me-1 inline h-2.5 w-2.5 animate-spin" /> : null}
             {statsLabel}
           </span>
         }
@@ -396,6 +273,7 @@ export function ContentWorkbench() {
         actions={
           <>
             <button
+              tabIndex={0}
               ref={guideButtonRef}
               type="button"
               className={btnCls}
@@ -403,18 +281,20 @@ export function ContentWorkbench() {
               aria-expanded={guideOpen}
               onClick={() => setGuideOpen((open) => !open)}
             >
-              <HelpCircle className="h-3.5 w-3.5" /> Authoring guide
+              <HelpCircleIcon className="h-3.5 w-3.5" /> Authoring guide
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => {
                 setStatsLabel('Refreshing catalog…');
-                invalidateAdminCatalogPull();
+                invalidateAdminCatalogPull(runtime);
                 window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
               }}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} />{' '}
+              Refresh
             </button>
           </>
         }
@@ -453,7 +333,7 @@ export function ContentWorkbench() {
                     ],
                     note: 'Writes refresh every open Content Studio view through the catalog refresh event.',
                   }}
-                  icon={FolderTree}
+                  icon={FolderTreeIcon}
                   className="min-h-0 flex-1"
                   bodyClassName="overflow-hidden p-0"
                 >
@@ -472,7 +352,7 @@ export function ContentWorkbench() {
                   id="content-courses"
                   title="Courses"
                   info={COURSES_INFO}
-                  icon={LibraryBig}
+                  icon={LibraryBigIcon}
                   className="min-h-[24rem]"
                 >
                   {deferred(<CoursesPanel onEditCourse={() => selectPage('catalog')} />)}
@@ -498,7 +378,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A successful browse API response is authoritative; the bundled taxonomy is only a fallback when the API is down.',
                     }}
-                    icon={Network}
+                    icon={NetworkIcon}
                     className="min-h-[36rem]"
                   >
                     {deferred(<TaxonomyPanel />)}
@@ -515,7 +395,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A deleted card stays hidden after the enrichment seed runs again.',
                     }}
-                    icon={Sparkles}
+                    icon={SparklesIcon}
                     className="min-h-[36rem]"
                   >
                     {deferred(<PatternsPanel />)}
@@ -532,7 +412,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'Saved as the version-checked site-config field libraryPins, so saving needs Site Config edit. Families are curated in code.',
                     }}
-                    icon={ListOrdered}
+                    icon={ListOrderedIcon}
                     className="min-h-[24rem] lg:col-span-2"
                   >
                     {deferred(<LibraryOrderPanel />)}
@@ -549,7 +429,7 @@ export function ContentWorkbench() {
                       ],
                       note: 'A fresh database serves the bundled catalog; the first save copies it into the database, which is authoritative from then on.',
                     }}
-                    icon={Boxes}
+                    icon={BoxesIcon}
                     className="min-h-[36rem] lg:col-span-2"
                   >
                     {deferred(<TechSkillsPanel />)}
@@ -654,7 +534,7 @@ export function ContentWorkbench() {
                   id="content-plan-templates"
                   title="Plan templates"
                   info={PLANS_INFO}
-                  icon={BookMarked}
+                  icon={BookMarkedIcon}
                   className="h-full min-h-0"
                 >
                   {deferred(<PlanTemplatesPanel />)}

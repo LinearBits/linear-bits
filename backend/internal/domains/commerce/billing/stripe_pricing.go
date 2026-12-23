@@ -450,7 +450,7 @@ func stripeCheckoutIdempotencyKey(r *http.Request, profileID, intent string) str
 // the loser must use that winner rather than starting a subscription on an
 // untracked customer whose portal and invoice events cannot be reconciled.
 func (h *Handler) bindOrLoadStripeCustomer(ctx context.Context, profileID, candidateID string) (string, error) {
-	if err := h.repo.SetStripeCustomerID(ctx, profileID, candidateID); err == nil {
+	if err := h.repo.SaveStripeCustomerID(ctx, profileID, candidateID); err == nil {
 		return candidateID, nil
 	} else if !errors.Is(err, ErrStripeCustomerConflict) {
 		return "", err

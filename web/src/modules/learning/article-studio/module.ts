@@ -1,4 +1,4 @@
-import { FilePenLine } from 'lucide-react';
+import { FilePenLineIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 /**
@@ -10,7 +10,7 @@ export default defineModule({
   suite: 'kernel',
   title: 'Articles Studio',
   description: 'Write technical articles, track revisions and publish interactive guides.',
-  icon: FilePenLine,
+  icon: FilePenLineIcon,
   category: 'Learning',
   order: 84,
   scope: 'both',
@@ -25,7 +25,7 @@ export default defineModule({
       title: 'Open Articles Studio',
       subtitle: 'Read and compose technical articles and visual guides',
       keywords: ['articles', 'studio', 'docs', 'knowledge', 'writing', 'composer'],
-      icon: FilePenLine,
+      icon: FilePenLineIcon,
       run: (host) => host.navigate('/learn/articles'),
     },
   ],

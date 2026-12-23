@@ -5,8 +5,12 @@
  * reference implementation, not an authorization boundary, and must never be
  * used as a fallback for a paid comparison surface.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { problemContentIdForItem } from '@/content/catalog';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { Item } from '@/content/types';
 import {
   isPrimaryChainVariant,
@@ -63,21 +67,33 @@ export type MemoryRoomSolution = Readonly<{
   unlock?: Item['unlock'];
 }>;
 
-const cache = new AsyncLruCache<string, MemoryRoomSolution>({
-  maxResolved: 16,
-  ttlMs: 5 * 60_000,
-  keep: (solution) => !solution.unavailable,
-});
-subscribeMemoryRoomCacheInvalidation(() => cache.clear());
-registerContentAudienceCacheClearer(() => cache.clear());
+const MEMORY_ROOM_SOLUTION_TOKEN = createRuntimeToken<AsyncLruCache<string, MemoryRoomSolution>>(
+  'learning/memory-room-solution-cache',
+);
+
+function solutionCacheOf(runtime: AppRuntime): AsyncLruCache<string, MemoryRoomSolution> {
+  return runtime.get(MEMORY_ROOM_SOLUTION_TOKEN, (rt) => {
+    const cache = new AsyncLruCache<string, MemoryRoomSolution>({
+      maxResolved: 16,
+      ttlMs: 5 * 60_000,
+      keep: (solution) => !solution.unavailable,
+    });
+    const clear = () => cache.clear();
+    subscribeMemoryRoomCacheInvalidation(clear);
+    registerContentAudienceCacheClearer(clear, rt);
+    rt.onAccountReset(clear);
+    return cache;
+  });
+}
 
 function solutionCacheKey(
   itemId: string,
   contentId: string,
   allowLocalStandalone: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
 ): { audienceKey: string; isStandalone: boolean; key: string } {
   const isStandalone = STANDALONE_AUTHOR_BEAST_ITEM_IDS.has(itemId);
-  const audienceKey = memoryRoomCacheAudience();
+  const audienceKey = memoryRoomCacheAudience(runtime);
   const key = audienceKey
     ? `${audienceKey}\0${isStandalone ? (allowLocalStandalone ? '1' : '0') : ''}\0${itemId}\0${contentId}`
     : '';
@@ -88,26 +104,29 @@ function solutionCacheKey(
 export function peekMemoryRoomSolution(
   itemId: string,
   contentId: string,
-  options?: Readonly<{ allowLocalStandalone?: boolean }>,
+  options?: Readonly<{ allowLocalStandalone?: boolean; runtime?: AppRuntime }>,
 ): MemoryRoomSolution | undefined {
+  const runtime = options?.runtime ?? currentAppRuntime();
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
-  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone);
+  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone, runtime);
   if (!key) return undefined;
-  return cache.peek(key);
+  return solutionCacheOf(runtime).peek(key);
 }
 
 export function loadMemoryRoomSolution(
   itemId: string,
   contentId: string,
-  options?: Readonly<{ allowLocalStandalone?: boolean }>,
+  options?: Readonly<{ allowLocalStandalone?: boolean; runtime?: AppRuntime }>,
 ): Promise<MemoryRoomSolution> {
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
+  const runtime = options?.runtime ?? currentAppRuntime();
   const { audienceKey, isStandalone, key } = solutionCacheKey(
     itemId,
     contentId,
     allowLocalStandalone,
+    runtime,
   );
   const load = () => {
     if (isStandalone) {
@@ -118,7 +137,7 @@ export function loadMemoryRoomSolution(
       // the authoring modules in a local build. Never a bundled chunk.
       return loadDepthRooms(itemId).then(
         (lookup): MemoryRoomSolution => {
-          if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
+          if (audienceKey && memoryRoomCacheAudience(runtime) !== audienceKey) {
             return { itemId, variants: [], unavailable: true, unreachable: false };
           }
           const variants = solutionCodeVariants(lookup?.solutions ?? []);
@@ -135,7 +154,7 @@ export function loadMemoryRoomSolution(
     return pullProblemSolutions(contentId, itemId).then((result): MemoryRoomSolution => {
       // An account or entitlement switch can happen while the request is in
       // flight. Never deliver the previous audience's answer into the new tree.
-      if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
+      if (audienceKey && memoryRoomCacheAudience(runtime) !== audienceKey) {
         return { itemId, variants: [], unavailable: true, unreachable: false };
       }
       const unreachable = !result.ok && (result.status === 0 || result.status >= 500);
@@ -156,7 +175,7 @@ export function loadMemoryRoomSolution(
 
   // No resolved auth/billing audience means there is no safe cache namespace.
   if (!key) return load();
-  return cache.getOrLoad(key, load);
+  return solutionCacheOf(runtime).getOrLoad(key, load);
 }
 
 /** Keep the code on the approach encoded by the room. */
@@ -213,8 +232,7 @@ export function sharedLanguages(
 export function useMemoryRoomSolution(
   subject: Readonly<{ itemId: string; pluginId?: string | undefined }> | null,
 ): { solution: MemoryRoomSolution | null; retry: () => void } {
-  const [solution, setSolution] = useState<MemoryRoomSolution | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const runtime = useAppRuntime();
   const itemId = subject?.itemId;
   const pluginId = subject?.pluginId;
   const { allowed: scenesAllowed } = usePremiumFeature(PROBLEM_SCENES);
@@ -235,40 +253,50 @@ export function useMemoryRoomSolution(
   // Synchronously match the cache key so switching back to a recently viewed
   // problem (or reopening the dialog) renders immediately with no skeleton flash.
   const cachedSolution = itemId
-    ? peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone })
+    ? peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone, runtime })
     : undefined;
 
-  useEffect(() => {
-    if (!itemId) {
-      setSolution(null);
-      return;
-    }
-    const cached = peekMemoryRoomSolution(itemId, contentId, { allowLocalStandalone });
-    if (cached && attempt === 0) {
-      setSolution(cached);
-      return;
-    }
-    let cancelled = false;
-    setSolution(null);
-    loadMemoryRoomSolution(itemId, contentId, { allowLocalStandalone }).then(
-      (loaded) => {
-        if (!cancelled) setSolution(loaded);
-      },
-      () => {
-        // A throw is an outage, not an absence: settle as unreachable so the
-        // pane offers its retry instead of loading forever.
-        if (!cancelled) {
-          setSolution({ itemId, variants: [], unavailable: true, unreachable: true });
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [allowLocalStandalone, attempt, cacheEpoch, contentId, itemId]);
+  const query = useMemo(
+    () =>
+      itemId
+        ? accountQuery<MemoryRoomSolution>(
+            [
+              'learning',
+              'memory-room-solution',
+              itemId,
+              contentId,
+              allowLocalStandalone,
+              cacheEpoch,
+            ],
+            async () => {
+              const cached = peekMemoryRoomSolution(itemId, contentId, {
+                allowLocalStandalone,
+                runtime,
+              });
+              if (cached) return cached;
+              try {
+                return await loadMemoryRoomSolution(itemId, contentId, {
+                  allowLocalStandalone,
+                  runtime,
+                });
+              } catch {
+                // A throw is an outage, not an absence: settle as unreachable so the
+                // pane offers its retry instead of loading forever.
+                return { itemId, variants: [], unavailable: true, unreachable: true };
+              }
+            },
+            { staleTime: 0 },
+          )
+        : null,
+    [allowLocalStandalone, cacheEpoch, contentId, itemId, runtime],
+  );
+  const result = useAccountQuery(query, { enabled: Boolean(itemId && !cachedSolution) });
+  const refetch = result.refetch;
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-
-  const currentSolution = solution?.itemId === itemId ? solution : (cachedSolution ?? null);
+  const currentSolution =
+    itemId && result.data?.itemId === itemId ? result.data : (cachedSolution ?? null);
   return { solution: currentSolution, retry };
 }

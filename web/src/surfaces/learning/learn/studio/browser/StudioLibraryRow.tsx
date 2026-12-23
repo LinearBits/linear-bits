@@ -1,5 +1,5 @@
 import { memo, useMemo, type MouseEvent } from 'react';
-import { Bookmark, CheckCircle2, Circle, CircleDot, Pin } from 'lucide-react';
+import { BookmarkIcon, CheckCircle2Icon, CircleIcon, CircleDotIcon, PinIcon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import type { CatalogAccessVerdict } from '@/content/catalogLock';
 import { DifficultyChip } from '@linearbits/design/components';
@@ -42,10 +42,10 @@ import { canonicalItemId } from '@/lib/content/itemAliases';
 import { useProblemVerifiedAt } from '@/lib/problem/problemVerificationStore';
 
 const STATUS_ICON = {
-  'not-started': Circle,
-  'in-progress': CircleDot,
-  completed: CheckCircle2,
-  mastered: CheckCircle2,
+  'not-started': CircleIcon,
+  'in-progress': CircleDotIcon,
+  completed: CheckCircle2Icon,
+  mastered: CheckCircle2Icon,
 } as const;
 
 const KIND_MARK: Readonly<Record<string, string>> = {
@@ -265,6 +265,7 @@ export const LibraryRow = memo(function LibraryRow({
           </span>
           {item.kind === 'problem' && onSetLibraryLead ? (
             <button
+              tabIndex={libraryPinBusy ? -1 : 0}
               type="button"
               className={cn(
                 'studio-library-table__operator-pin nodrag nowheel',
@@ -285,7 +286,7 @@ export const LibraryRow = memo(function LibraryRow({
                 onSetLibraryLead(item.id);
               }}
             >
-              <Pin className="h-3.5 w-3.5" aria-hidden />
+              <PinIcon className="h-3.5 w-3.5" aria-hidden />
             </button>
           ) : null}
           {marksOn ? (
@@ -298,6 +299,7 @@ export const LibraryRow = memo(function LibraryRow({
                 />
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 data-library-save
                 className={cn('studio-library-table__save nodrag nowheel', saved && 'is-on')}
@@ -312,7 +314,7 @@ export const LibraryRow = memo(function LibraryRow({
                   if (!bookmarkPending) toggleBookmark(item.id);
                 }}
               >
-                <Bookmark className="h-3.5 w-3.5" aria-hidden />
+                <BookmarkIcon className="h-3.5 w-3.5" aria-hidden />
               </button>
             </>
           ) : null}
@@ -330,6 +332,7 @@ export const LibraryRow = memo(function LibraryRow({
           ) : topicId && onPickTopic ? (
             <LibraryHoverCard disabled={hoverOff} content={<p>{`Filter the table to ${topic}`}</p>}>
               <button
+                tabIndex={0}
                 type="button"
                 className="studio-library-table__topic-btn"
                 onClick={(event) => {

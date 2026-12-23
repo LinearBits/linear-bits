@@ -31,9 +31,7 @@ func signupSpike(day string) MetricAnomaly {
 }
 
 func newAnomalyWorker(n *Notifier, clock *fakeClock, source AnomalySource) *Worker {
-	w := NewWorker(WorkerOptions{Notifier: n, Now: clock.now})
-	w.SetAnomalySource(source)
-	return w
+	return NewWorker(WorkerOptions{Notifier: n, Now: clock.now, AnomalySource: source})
 }
 
 func TestAnomalyScanPagesOncePerMetricAndDay(t *testing.T) {

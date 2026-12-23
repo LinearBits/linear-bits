@@ -20,11 +20,12 @@ import (
 	"errors"
 	"log/slog"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 // Usage is one upstream call's token counts.
@@ -95,7 +96,7 @@ func NewPriceTable() *PriceTable {
 	for k, v := range DefaultPrices {
 		t.prices[k] = v
 	}
-	if raw := strings.TrimSpace(os.Getenv("AI_PRICE_OVERRIDES_JSON")); raw != "" {
+	if raw := config.LoadAISpend().PriceOverridesJSON; raw != "" {
 		if err := t.ApplyOverrides(raw); err != nil {
 			slog.Warn("aispend: ignoring malformed AI_PRICE_OVERRIDES_JSON", "error", err)
 		}
@@ -226,7 +227,7 @@ func NewGuard(opts GuardOptions) *Guard {
 // NewGuardFromEnv reads OPENAI_MONTHLY_CEILING_CENTS and OPENAI_KILL_SWITCH.
 func NewGuardFromEnv(ledger Ledger, alerts Alerter) *Guard {
 	var ceiling int64
-	if raw := strings.TrimSpace(os.Getenv("OPENAI_MONTHLY_CEILING_CENTS")); raw != "" {
+	if raw := config.LoadAISpend().MonthlyCeilingRaw; raw != "" {
 		if n, err := strconv.ParseInt(raw, 10, 64); err == nil && n > 0 {
 			ceiling = n
 		} else {
@@ -241,7 +242,7 @@ func NewGuardFromEnv(ledger Ledger, alerts Alerter) *Guard {
 		Alerts:       alerts,
 		CeilingCents: ceiling,
 		KillSwitch: func() bool {
-			return strings.EqualFold(strings.TrimSpace(os.Getenv("OPENAI_KILL_SWITCH")), "true")
+			return config.LoadAISpend().KillSwitch
 		},
 	})
 }

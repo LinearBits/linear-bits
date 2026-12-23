@@ -17,7 +17,7 @@ type noteArchiveCaptureStore struct {
 	found    bool
 }
 
-func (s *noteArchiveCaptureStore) SetNoteArchived(
+func (s *noteArchiveCaptureStore) UpdateNoteArchived(
 	_ context.Context, ownerID, itemID, kind string, archived bool,
 ) (*time.Time, bool, error) {
 	s.calls++

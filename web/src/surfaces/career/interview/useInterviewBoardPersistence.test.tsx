@@ -1,8 +1,12 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useInterviewBoardPersistence } from './useInterviewBoardPersistence';
 import { clearBoardSaveError, getStudioState } from './console/studioStore';
 import { composeSessionCanvas, flushInterviewBoard } from './boardFlushRegistry';
@@ -56,7 +60,13 @@ const savedElementIds = (call: number) =>
 
 const savedSessionId = (call: number) => (mocks.update.mock.calls[call] as [string])[0];
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   mocks.update.mockReset();
   mocks.update.mockResolvedValue({ ok: true, status: 200, data: null });
   mocks.subDocs = board(1);
@@ -84,12 +94,12 @@ describe('useInterviewBoardPersistence', () => {
           acknowledge = resolve;
         }),
     );
-    renderHook(() => useInterviewBoardPersistence());
+    renderHook(() => useInterviewBoardPersistence(), { wrapper });
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     expect(mocks.update).toHaveBeenCalledOnce();
 
     let ended = false;
-    const flush = flushInterviewBoard(mocks.sessionId).then(() => {
+    const flush = flushInterviewBoard(mocks.sessionId, runtime).then(() => {
       ended = true;
     });
     await vi.advanceTimersByTimeAsync(0);
@@ -128,8 +138,8 @@ describe('useInterviewBoardPersistence', () => {
   // snapshot, and the server replaces it whole: the scene alone dropped the rest.
   it('keeps the room board’s copy in the canvas it saves', () => {
     mocks.sessionId = 'sess-composed';
-    composeSessionCanvas('sess-composed', { ideaBoard: { notes: [] } }, { code: 'kept' });
-    renderHook(() => useInterviewBoardPersistence());
+    composeSessionCanvas('sess-composed', { ideaBoard: { notes: [] } }, { code: 'kept' }, runtime);
+    renderHook(() => useInterviewBoardPersistence(), { wrapper });
     act(() => {
       vi.advanceTimersByTime(3000);
     });

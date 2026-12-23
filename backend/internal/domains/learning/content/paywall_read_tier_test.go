@@ -53,8 +53,8 @@ func readTierHandler(t *testing.T, auth stubAuth) *Handler {
 		problem:       fullyPopulatedProblem(),
 		itemIDsByProb: map[string][]string{"two-sum": {"p6"}},
 	}, auth)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 	return h
 }
 
@@ -105,8 +105,8 @@ func TestReadTierHintAlwaysPromptsSignIn(t *testing.T) {
 				problem:       fullyPopulatedProblem(),
 				itemIDsByProb: map[string][]string{"two-sum": {tc.placement}},
 			}, freeSetGuest)
-			h.SetEntitlementEngine(premiumMemoryEngine(nil))
-			h.SetFreeSet(curatedSet())
+			h.engine = premiumMemoryEngine(nil)
+			h.freeSet = curatedSet()
 
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			assertProblemReadTier(t, got, tc.name)
@@ -206,10 +206,10 @@ func TestAuthoredPaywallRowStaysAFullWall(t *testing.T) {
 				problem:       fullyPopulatedProblem(),
 				itemIDsByProb: map[string][]string{"two-sum": {"p6"}},
 			}, tc.auth)
-			h.SetEntitlementEngine(premiumMemoryEngine([]entitlement.Paywall{{
+			h.engine = premiumMemoryEngine([]entitlement.Paywall{{
 				RefType: "item", RefID: "p6",
 				RequiredEntitlement: entitlementkit.FlagPremiumContent,
-			}}))
+			}})
 
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			assertProblemLockedStripped(t, got, tc.name)

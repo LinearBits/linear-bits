@@ -35,7 +35,7 @@ func (h *Handler) handleMLStaffModels(w http.ResponseWriter, r *http.Request) {
 		writeMLUnavailable(w, mlFailureReason(err))
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "models": models})
+	httputil.WriteJSON(w, http.StatusOK, mlModelsResponse{Available: true, Models: models})
 }
 
 // handleMLStaffPredict answers POST /api/learning/ml/staff/predict/{module}: a
@@ -187,12 +187,12 @@ func (h *Handler) handleMLStaffAnomalies(w http.ResponseWriter, r *http.Request)
 		writeMLUnavailable(w, reason)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available":   true,
-		"days":        days,
-		"from":        from.Format(time.DateOnly),
-		"to":          to.Format(time.DateOnly),
-		"metrics":     metrics,
-		"unavailable": unavailable,
+	httputil.WriteJSON(w, http.StatusOK, mlAnomaliesResponse{
+		Available:   true,
+		Days:        days,
+		From:        from.Format(time.DateOnly),
+		To:          to.Format(time.DateOnly),
+		Metrics:     metrics,
+		Unavailable: unavailable,
 	})
 }

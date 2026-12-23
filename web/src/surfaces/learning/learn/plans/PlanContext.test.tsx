@@ -139,6 +139,7 @@ import {
 } from '@/store/guestPersistence';
 import { GUEST_DATA_MIGRATED_EVENT } from '@/store/guestPersistence/events';
 import { createAccountPlanActivePointer, planActivePointer } from '@/store/study/planActivePointer';
+import { STORAGE_KEYS } from '@/store/storageKeys';
 import { readPlanSaveRetry } from './planState/planSaveRetryStorage';
 
 const mockGet = vi.mocked(getPrepPlan);
@@ -1457,20 +1458,25 @@ describe('PlanContext', () => {
     act(() => {
       result.current.startRun(0);
     });
-    const write = vi.spyOn(createAccountPlanActivePointer('user-1'), 'write');
+    const key = STORAGE_KEYS.PREP_PLAN_ACTIVE_FOR_ACCOUNT('user-1');
+    const setItem = vi.spyOn(localStorage, 'setItem');
+    const pointerWrites = () =>
+      setItem.mock.calls
+        .filter(([written]) => written === key)
+        .map(([, value]) => JSON.parse(value));
     try {
       act(() => {
         result.current.nextItem();
       });
-      expect(write).toHaveBeenCalledTimes(1);
-      expect(write).toHaveBeenCalledWith({ planId: 'plan-1', running: true, index: 1 });
+      const step = { planId: 'plan-1', running: true, index: 1 };
+      expect(pointerWrites()).toEqual([step]);
       // Already on the last item: nothing moved, nothing written.
       act(() => {
         result.current.nextItem();
       });
-      expect(write).toHaveBeenCalledTimes(1);
+      expect(pointerWrites()).toEqual([step]);
     } finally {
-      write.mockRestore();
+      setItem.mockRestore();
     }
   });
 

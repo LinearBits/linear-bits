@@ -139,8 +139,7 @@ func bookingContractFixture() (*bookingContractStore, Booking) {
 }
 
 func bookingContractMux(store *bookingContractStore, ownerID string) *http.ServeMux {
-	h := NewHandler(store, bookingContractAuth{ownerID: ownerID}, nil, nil)
-	h.SetLinkTargetVerifier(bookingContractLinks{})
+	h := NewHandler(store, bookingContractAuth{ownerID: ownerID}, nil, nil, WithLinkTargetVerifier(bookingContractLinks{}))
 	h.publicBaseURL = "https://app.example.com"
 	mux := http.NewServeMux()
 	h.Register(mux)

@@ -2,15 +2,53 @@ package learning
 
 import (
 	"context"
+	"errors"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
+
+func (r *Repository) hydrateAssignment(ctx context.Context, a *Assignment) (*Assignment, error) {
+	if a == nil || r.profiles == nil {
+		return a, nil
+	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, []string{a.CreatedBy})
+	if err != nil {
+		return nil, err
+	}
+	if p, ok := profs[a.CreatedBy]; ok {
+		a.CreatedByName = p.DisplayName
+	}
+	return a, nil
+}
+
+func (r *Repository) hydrateAssignments(ctx context.Context, items []Assignment) error {
+	if len(items) == 0 || r.profiles == nil {
+		return nil
+	}
+	ids := make([]string, len(items))
+	for i := range items {
+		ids[i] = items[i].CreatedBy
+	}
+	profs, err := r.profiles.CoachingProfilesByIDs(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if p, ok := profs[items[i].CreatedBy]; ok {
+			items[i].CreatedByName = p.DisplayName
+		}
+	}
+	return nil
+}
 
 func (r *Repository) CreateAssignment(
 	ctx context.Context,
 	educatorID string,
 	input AssignmentInput,
 ) (*Assignment, error) {
+	if r.profiles == nil {
+		return nil, errors.New("learning profile port not configured")
+	}
 	educator, err := database.ParseUUID(educatorID)
 	if err != nil {
 		return nil, err
@@ -19,15 +57,20 @@ func (r *Repository) CreateAssignment(
 	if err != nil {
 		return nil, err
 	}
+	learnerExists, err := r.profiles.NonAnonymousProfileExists(ctx, input.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	if !learnerExists {
+		return nil, ErrCoachingConsentRequired
+	}
 	row := r.db.Pool().QueryRow(ctx, `
 with active_share as (
   select s.learner_profile_id, s.educator_profile_id
   from public.learning_coaching_shares s
-  join public.profiles p on p.id = s.learner_profile_id
   where s.learner_profile_id = $1
     and s.educator_profile_id = $2
     and ('assignments' = any(s.scopes))
-    and p.is_anonymous = false
   for update of s
 ),
 inserted as (
@@ -38,16 +81,18 @@ inserted as (
   returning *
 )
 select i.id::text, i.learner_profile_id::text, i.educator_profile_id::text,
-       p.display_name, i.title, i.item_ids, i.due_at, i.status, i.created_at, i.updated_at
-from inserted i
-join public.profiles p on p.id = i.educator_profile_id`,
+       ''::text, i.title, i.item_ids, i.due_at, i.status, i.created_at, i.updated_at
+from inserted i`,
 		learner, educator, input.Title, input.ItemIDs, input.DueAt, input.Status,
 	)
 	out, err := scanAssignment(row)
 	if database.IsNoRows(err) {
 		return nil, ErrCoachingConsentRequired
 	}
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return r.hydrateAssignment(ctx, out)
 }
 
 const updateAssignmentSQL = `
@@ -77,9 +122,8 @@ updated as (
   returning a.*
 )
 select u.id::text, u.learner_profile_id::text, u.educator_profile_id::text,
-       p.display_name, u.title, u.item_ids, u.due_at, u.status, u.created_at, u.updated_at
-from updated u
-join public.profiles p on p.id = u.educator_profile_id`
+       ''::text, u.title, u.item_ids, u.due_at, u.status, u.created_at, u.updated_at
+from updated u`
 
 func (r *Repository) UpdateAssignment(
 	ctx context.Context,
@@ -115,5 +159,8 @@ func (r *Repository) UpdateAssignment(
 		}
 		return nil, ErrCoachingConsentRequired
 	}
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return r.hydrateAssignment(ctx, out)
 }

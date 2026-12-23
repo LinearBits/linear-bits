@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { setLivePatterns } from './patternsLive';
 import { ALL_PATTERN_CARDS, getPatternCard, patternsForTags } from './patterns';
 import { authoringCatalog } from '@/plugins/authoringCatalog.testSupport';
@@ -11,10 +12,6 @@ function catalogProblemTags(): string[] {
   }
   return [...tags].sort();
 }
-
-afterEach(() => {
-  setLivePatterns(null);
-});
 
 describe('patternsForTags', () => {
   // The regression this guards: card ids and the catalog tag vocabulary were
@@ -62,14 +59,15 @@ describe('patternsForTags', () => {
   });
 
   it('keeps deleted authored cards absent from a live corpus', () => {
+    const runtime = createTestRuntime();
     const bfs = ALL_PATTERN_CARDS.find((c) => c.id === 'bfs')!;
-    setLivePatterns([{ ...bfs, idea: 'live idea' }]);
+    setLivePatterns([{ ...bfs, idea: 'live idea' }], runtime);
 
-    expect(patternsForTags(['bfs'])[0]?.idea).toBe('live idea');
-    expect(patternsForTags(['string'])).toEqual([]);
-    expect(getPatternCard('string')).toBeUndefined();
-    setLivePatterns([]);
-    expect(patternsForTags(['bfs'])).toEqual([]);
+    expect(patternsForTags(['bfs'], runtime)[0]?.idea).toBe('live idea');
+    expect(patternsForTags(['string'], runtime)).toEqual([]);
+    expect(getPatternCard('string', runtime)).toBeUndefined();
+    setLivePatterns([], runtime);
+    expect(patternsForTags(['bfs'], runtime)).toEqual([]);
   });
 });
 
@@ -81,10 +79,11 @@ describe('getPatternCard', () => {
   });
 
   it('prefers a live card over the static one', () => {
+    const runtime = createTestRuntime();
     const dp = ALL_PATTERN_CARDS.find((c) => c.id === 'dp')!;
-    setLivePatterns([{ ...dp, title: 'Live DP' }]);
+    setLivePatterns([{ ...dp, title: 'Live DP' }], runtime);
 
-    expect(getPatternCard('dynamic-programming')?.title).toBe('Live DP');
+    expect(getPatternCard('dynamic-programming', runtime)?.title).toBe('Live DP');
   });
 });
 

@@ -117,7 +117,7 @@ on conflict (id) do nothing`, actorID); err != nil {
 	})
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, siteConfigIntegrationAuth{}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, siteConfigIntegrationAuth{}, TestOwnership(database.NewDB(pool))).Register(mux)
 	do := func(method, body string) (int, map[string]any) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, "/api/admin/config/site", strings.NewReader(body))

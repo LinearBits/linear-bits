@@ -52,7 +52,7 @@ type Worker struct {
 	erp              erpcontract.OperationsPort
 	lastERPAuditLost int64
 
-	// The daily anomaly check (anomaly.go); off until SetAnomalySource.
+	// The daily anomaly check (anomaly.go); off unless AnomalySource is set.
 	anomalies      AnomalySource
 	anomalyLock    scanLocker
 	anomalyDone    string
@@ -62,16 +62,48 @@ type Worker struct {
 // WorkerOptions configures a Worker. Nil Counter skips the 5xx check; nil pool
 // skips the Stripe check; no probes skips probing.
 type WorkerOptions struct {
-	Notifier   *Notifier
-	Counter    Counter
-	Pool       *pgxpool.Pool
-	ProbeURLs  []string
-	Client     *http.Client
-	Thresholds Thresholds
-	Interval   time.Duration
-	Now        func() time.Time
+	Notifier             *Notifier
+	Counter              Counter
+	Pool                 *pgxpool.Pool
+	ProbeURLs            []string
+	Client               *http.Client
+	Thresholds           Thresholds
+	Interval             time.Duration
+	Now                  func() time.Time
+	ErrorCollectorHealth func() uint64
+	AnomalySource        AnomalySource
+	WebhookBacklog       WebhookBacklog
+	ErrorReportSource    ErrorReportSource
 	// ERP reports what has stopped in the mounted ERP; nil skips its checks.
 	ERP erpcontract.OperationsPort
+}
+
+// WorkerOption configures optional Worker dependencies on NewWorkerFromEnv.
+type WorkerOption func(*WorkerOptions)
+
+// WithErrorCollectorHealth wires the per-replica dropped error report counter.
+func WithErrorCollectorHealth(dropped func() uint64) WorkerOption {
+	return func(o *WorkerOptions) { o.ErrorCollectorHealth = dropped }
+}
+
+// WithAnomalySource enables the daily metric anomaly check.
+func WithAnomalySource(source AnomalySource) WorkerOption {
+	return func(o *WorkerOptions) { o.AnomalySource = source }
+}
+
+// WithWebhookBacklog wires the Stripe webhook backlog reader owned by billing.
+func WithWebhookBacklog(source WebhookBacklog) WorkerOption {
+	return func(o *WorkerOptions) { o.WebhookBacklog = source }
+}
+
+// WithERP adds the checks on the mounted ERP; nil, without one, skips them.
+func WithERP(erp erpcontract.OperationsPort) WorkerOption {
+	return func(o *WorkerOptions) { o.ERP = erp }
+}
+
+// WithErrorReportSource wires the recent error reports reader owned by admin/clienterror.
+func WithErrorReportSource(source ErrorReportSource) WorkerOption {
+	return func(o *WorkerOptions) { o.ErrorReportSource = source }
 }
 
 const (
@@ -86,21 +118,27 @@ const (
 // NewWorker builds a worker.
 func NewWorker(opts WorkerOptions) *Worker {
 	w := &Worker{
-		notifier:   opts.Notifier,
-		counter:    opts.Counter,
-		client:     opts.Client,
-		thresholds: opts.Thresholds,
-		interval:   opts.Interval,
-		now:        opts.Now,
-		strikes:    map[string]int{},
-		fired:      map[string]bool{},
-		ledgerRead: map[string]bool{},
-		erp:        opts.ERP,
+		notifier:         opts.Notifier,
+		counter:          opts.Counter,
+		collectorDropped: opts.ErrorCollectorHealth,
+		anomalies:        opts.AnomalySource,
+		client:           opts.Client,
+		thresholds:       opts.Thresholds,
+		interval:         opts.Interval,
+		now:              opts.Now,
+		strikes:          map[string]int{},
+		fired:            map[string]bool{},
+		ledgerRead:       map[string]bool{},
+		erp:              opts.ERP,
+	}
+	if opts.WebhookBacklog != nil {
+		w.backlog = opts.WebhookBacklog
 	}
 	if opts.Pool != nil {
-		w.backlog = pgWebhookBacklog{pool: opts.Pool}
-		w.errorReports = pgErrorReportCounts{pool: opts.Pool}
+		w.errorReports = triagedErrorReportCounts{pool: opts.Pool, source: opts.ErrorReportSource}
 		w.anomalyLock = pgAdvisoryLock{pool: opts.Pool}
+	} else if opts.ErrorReportSource != nil {
+		w.errorReports = triagedErrorReportCounts{source: opts.ErrorReportSource}
 	}
 	for _, raw := range opts.ProbeURLs {
 		if u := strings.TrimSpace(raw); u != "" {
@@ -130,15 +168,20 @@ func NewWorker(opts WorkerOptions) *Worker {
 
 // NewWorkerFromEnv reads OPS_ALERT_PROBE_URLS (comma-separated) and the
 // threshold overrides.
-func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool, erp erpcontract.OperationsPort) *Worker {
-	return NewWorker(WorkerOptions{
+func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool, extra ...WorkerOption) *Worker {
+	opts := WorkerOptions{
 		Notifier:   notifier,
 		Counter:    counter,
 		Pool:       pool,
 		ProbeURLs:  config.LoadOpsAlert().ProbeURLs,
 		Thresholds: ThresholdsFromEnv(),
-		ERP:        erp,
-	})
+	}
+	for _, opt := range extra {
+		if opt != nil {
+			opt(&opts)
+		}
+	}
+	return NewWorker(opts)
 }
 
 // Run ticks until ctx ends. The first tick waits one interval so a deploy's
@@ -309,20 +352,6 @@ func (w *Worker) probe(ctx context.Context, url string) (bool, string) {
 	return false, fmt.Sprintf("HTTP %d", res.StatusCode)
 }
 
-// stuckWebhooksQuery lists webhook rows that are neither processed nor being
-// processed inside the lease, newest first, with how many there are in all: a
-// claim older than the window is a worker that died, and a failed row is a
-// retry Stripe may already have given up on. Both leave a customer's
-// entitlement state wrong until a person looks. A row an operator dismissed in
-// Admin → System → Webhooks (migration 347) has been looked at; it stays listed
-// there but no longer pages. Failing again clears the dismissal.
-const stuckWebhooksQuery = `select event_id, event_type, status, count(*) over ()
- from billing.stripe_webhook_events
- where status in ('processing', 'failed') and processed_at < now() - $1::interval
-   and dismissed_at is null
- order by processed_at desc
- limit $2`
-
 // webhookEventRepage is how often one stuck Stripe webhook may page. A
 // permanently failed event used to page again every debounce window (30
 // minutes) until someone resent it from Stripe. Admin → System → Webhooks and
@@ -344,34 +373,12 @@ type StuckWebhook struct {
 	Status string
 }
 
-// webhookBacklog reads the stuck Stripe webhooks: the newest up to limit, and
-// the total.
-type webhookBacklog interface {
+// WebhookBacklog reads stuck Stripe webhooks owned by domains/commerce/billing.
+type WebhookBacklog interface {
 	StuckWebhooks(ctx context.Context, olderThan time.Duration, limit int) (int, []StuckWebhook, error)
 }
 
-type pgWebhookBacklog struct{ pool *pgxpool.Pool }
-
-func (b pgWebhookBacklog) StuckWebhooks(ctx context.Context, olderThan time.Duration, limit int) (int, []StuckWebhook, error) {
-	window := fmt.Sprintf("%d seconds", int(olderThan.Seconds()))
-	rows, err := b.pool.Query(ctx, stuckWebhooksQuery, window, limit)
-	if err != nil {
-		return 0, nil, err
-	}
-	defer rows.Close()
-	var (
-		total  int
-		events []StuckWebhook
-	)
-	for rows.Next() {
-		var e StuckWebhook
-		if err := rows.Scan(&e.ID, &e.Type, &e.Status, &total); err != nil {
-			return 0, nil, err
-		}
-		events = append(events, e)
-	}
-	return total, events, rows.Err()
-}
+type webhookBacklog = WebhookBacklog
 
 // webhookEventKey is the per-event debounce key. Event ids are Stripe's, not
 // secrets.

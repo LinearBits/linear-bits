@@ -73,11 +73,11 @@ func mintClaims(t *testing.T, h *Handler, body string) *claims {
 }
 
 func freeformHandler(id string, rooms *fakeRooms) *Handler {
-	h := NewHandler(fakeAuth{profile: &identitykit.Profile{ID: id}}, activeSession())
+	var opts []HandlerOption
 	if rooms != nil {
-		h.SetRoomAccess(rooms)
+		opts = append(opts, WithRoomAccess(rooms))
 	}
-	return h
+	return NewHandler(fakeAuth{profile: &identitykit.Profile{ID: id}}, activeSession(), opts...)
 }
 
 // A spectator, or anyone but the host while the board is locked, used to get
@@ -171,8 +171,7 @@ func TestMintToken_InterviewSpectatorIsReadOnly(t *testing.T) {
 	rooms := &fakeRooms{code: code, host: ownerID, spectators: map[string]bool{strangerID: true}, state: lockedEnvelope}
 	guestBody := `{"documentName":"` + ownedDoc + `","guestToken":"` + inviteToken + `"}`
 
-	guest := NewHandler(fakeAuth{profile: &identitykit.Profile{ID: strangerID}}, interviews)
-	guest.SetRoomAccess(rooms)
+	guest := NewHandler(fakeAuth{profile: &identitykit.Profile{ID: strangerID}}, interviews, WithRoomAccess(rooms))
 	if c := mintClaims(t, guest, guestBody); !c.RO {
 		t.Fatal("interview spectator got a writable token")
 	}
@@ -187,8 +186,7 @@ func TestMintToken_InterviewSpectatorIsReadOnly(t *testing.T) {
 		t.Fatalf("locked interview guest status = %d, want 403", rec.Code)
 	}
 
-	host := NewHandler(fakeAuth{profile: &identitykit.Profile{ID: ownerID}}, interviews)
-	host.SetRoomAccess(rooms)
+	host := NewHandler(fakeAuth{profile: &identitykit.Profile{ID: ownerID}}, interviews, WithRoomAccess(rooms))
 	if c := mintClaims(t, host, `{"documentName":"`+ownedDoc+`"}`); c.RO {
 		t.Fatal("interview host got a read-only token")
 	}

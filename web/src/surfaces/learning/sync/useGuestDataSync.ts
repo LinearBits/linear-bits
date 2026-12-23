@@ -1,4 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAuth } from '@/platform/session/authContext';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -41,14 +42,16 @@ import {
  * still migrates into the right account (and only that one).
  */
 function useGuestProductMigration(enabled: boolean): void {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading } = useAuth();
   const { can } = useEntitlements();
   const { push } = useToast();
-  const registry = useSyncExternalStore(
-    subscribeGuestProductMigrators,
-    guestProductMigratorsVersion,
-    () => 0,
+  const subscribeMigrators = useCallback(
+    (listener: () => void) => subscribeGuestProductMigrators(runtime, listener),
+    [runtime],
   );
+  const readMigratorsVersion = useCallback(() => guestProductMigratorsVersion(runtime), [runtime]);
+  const registry = useSyncExternalStore(subscribeMigrators, readMigratorsVersion, () => 0);
   const canRef = useRef(can);
   canRef.current = can;
   // Tri-state like the plan migration: null until the first resolved session.
@@ -60,11 +63,11 @@ function useGuestProductMigration(enabled: boolean): void {
     if (!enabled || loading) return;
     if (!userId || isAnonymous) {
       sawGuestRef.current = true;
-      clearGuestMigrationRetry('products');
+      clearGuestMigrationRetry('products', runtime);
       return;
     }
     // A cold signed-in load may be the return leg of an OAuth sign-in a guest started.
-    if (sawGuestRef.current === null) sawGuestRef.current = consumePendingGuestMigration();
+    if (sawGuestRef.current === null) sawGuestRef.current = consumePendingGuestMigration(runtime);
     if (sawGuestRef.current) {
       claimGuestProductData(userId);
       sawGuestRef.current = false;
@@ -72,16 +75,18 @@ function useGuestProductMigration(enabled: boolean): void {
       releaseGuestProductClaimUnlessOwnedBy(userId);
     }
     if (!isGuestProductDataClaimedBy(userId)) return;
-    void runGuestProductMigrators({ userId, can: canRef.current }).then(({ messages, retry }) => {
-      if (activeUserRef.current !== userId) return;
-      if (messages.length > 0) {
-        dispatchGuestDataMigrated({ prepPlans: 0, failedPlans: 0, skippedPlans: false });
-        push(messages.join(' '), retry ? 'bad' : 'good');
-      }
-      if (retry) markGuestMigrationRetry('products');
-      else clearGuestMigrationRetry('products');
-    });
-  }, [enabled, loading, userId, isAnonymous, registry, push]);
+    void runGuestProductMigrators({ userId, can: canRef.current }, runtime).then(
+      ({ messages, retry }) => {
+        if (activeUserRef.current !== userId) return;
+        if (messages.length > 0) {
+          dispatchGuestDataMigrated({ prepPlans: 0, failedPlans: 0, skippedPlans: false });
+          push(messages.join(' '), retry ? 'bad' : 'good');
+        }
+        if (retry) markGuestMigrationRetry('products', runtime);
+        else clearGuestMigrationRetry('products', runtime);
+      },
+    );
+  }, [enabled, loading, userId, isAnonymous, registry, push, runtime]);
 }
 
 /**
@@ -91,6 +96,7 @@ function useGuestProductMigration(enabled: boolean): void {
  * Must be called inside <AuthProvider> and <ToastProvider>.
  */
 export function useGuestDataSync(opts?: { enabled?: boolean }): void {
+  const runtime = useAppRuntime();
   const enabled = opts?.enabled !== false;
   useGuestProductMigration(enabled);
   const { userId, isAnonymous, loading } = useAuth();
@@ -142,12 +148,12 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
       // likewise, global clearGuestMigrationRetry() here wiped active 'products'
       // and 'learning' retry banners for Free accounts.
       if (!userId || isAnonymous) {
-        clearGuestMigrationRetry();
-        if (userId) clearGuestMigrationDone(userId);
-        else clearGuestMigrationDone();
+        clearGuestMigrationRetry(undefined, runtime);
+        if (userId) clearGuestMigrationDone(userId, runtime);
+        else clearGuestMigrationDone(undefined, runtime);
         prevAnonRef.current = true;
       } else {
-        clearGuestMigrationRetry('plans');
+        clearGuestMigrationRetry('plans', runtime);
       }
       return;
     }
@@ -156,10 +162,10 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
     // without migrating — unless this load is continuing an OAuth redirect that
     // started from a guest session (see markPendingGuestMigration).
     if (prevAnonRef.current === null) {
-      prevAnonRef.current = consumePendingGuestMigration();
+      prevAnonRef.current = consumePendingGuestMigration(runtime);
     }
 
-    const pendingEntitlements = isGuestMigrationPendingEntitlements(userId);
+    const pendingEntitlements = isGuestMigrationPendingEntitlements(userId, runtime);
     // Plans this account built on this device while it did not save to the
     // account (Free, or Pro keeping them here) go up the first time it does,
     // even on a cold signed-in load that never came from a guest session.
@@ -170,20 +176,20 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
     // Account switch while already signed in: drop leftover guest drafts, no migrate.
     if (!shouldMigrate && previousUser && previousUser !== userId) {
       clearAllGuestData();
-      clearGuestMigrationDone(previousUser);
+      clearGuestMigrationDone(previousUser, runtime);
       migratedForRef.current = userId;
       return;
     }
 
     // Already-signed-in refresh (never came from anon this mount cycle).
     if (!shouldMigrate) {
-      clearGuestMigrationEntitlementsWait(userId);
+      clearGuestMigrationEntitlementsWait(userId, runtime);
       migratedForRef.current = userId;
       return;
     }
 
-    if (isGuestMigrationDone(userId) && !pendingEntitlements && !ownDevicePlans) {
-      clearGuestMigrationEntitlementsWait(userId);
+    if (isGuestMigrationDone(userId, runtime) && !pendingEntitlements && !ownDevicePlans) {
+      clearGuestMigrationEntitlementsWait(userId, runtime);
       migratedForRef.current = userId;
       prevAnonRef.current = false;
       return;
@@ -198,10 +204,10 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
       // short timeout against it. Marking here is what lets that wait extend
       // instead of expiring before the catalog fetch this line just kicked off
       // even gets a chance to resolve. See Learn infra flaw audit item 9.
-      markGuestMigrationEntitlementsWait(userId);
+      markGuestMigrationEntitlementsWait(userId, runtime);
       return;
     }
-    clearGuestMigrationEntitlementsWait(userId);
+    clearGuestMigrationEntitlementsWait(userId, runtime);
 
     const catalogReady = catalog.length > 0;
     // After an empty-catalog skip, wait while a fetch is in flight. If the settled
@@ -209,48 +215,53 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
     if (pendingEntitlements && !catalogReady && entitlementsLoading) return;
 
     const retryPlans = () => {
-      markGuestMigrationRetry('plans');
+      markGuestMigrationRetry('plans', runtime);
       scheduleHydrateRetry({
         notify: () => push('Some practice plans haven’t synced. Retrying…', 'warn'),
       });
     };
 
-    void runGuestMigrationOnce(userId, async () => {
-      const result = await migrateGuestData({
-        canPlans: canRef.current('plans'),
-        userId,
-      });
-      // First pass with empty catalog: defer permanently marking done so a later
-      // catalog load can retry plans. Once catalog is ready, can()=false is real.
-      if (result.skippedPlans && !catalogReady && !pendingEntitlements) {
-        return 'retry';
-      }
+    void runGuestMigrationOnce(
+      userId,
+      async () => {
+        const result = await migrateGuestData({
+          canPlans: canRef.current('plans'),
+          userId,
+          runtime,
+        });
+        // First pass with empty catalog: defer permanently marking done so a later
+        // catalog load can retry plans. Once catalog is ready, can()=false is real.
+        if (result.skippedPlans && !catalogReady && !pendingEntitlements) {
+          return 'retry';
+        }
 
-      // A plan that never uploaded exists only on this device, and marking the
-      // migration done would let the next account switch clear the guest store
-      // and destroy it. Retry until nothing is left behind.
-      const outcome: GuestMigrationOutcome = result.failedPlans > 0 ? 'retry' : 'done';
+        // A plan that never uploaded exists only on this device, and marking the
+        // migration done would let the next account switch clear the guest store
+        // and destroy it. Retry until nothing is left behind.
+        const outcome: GuestMigrationOutcome = result.failedPlans > 0 ? 'retry' : 'done';
 
-      // The server rows landed under `userId`, so the module-level gate is still
-      // marked done; only the session-scoped effects are skipped when the user
-      // signed out or switched accounts while this was running.
-      if (activeUserRef.current !== userId) return outcome;
+        // The server rows landed under `userId`, so the module-level gate is still
+        // marked done; only the session-scoped effects are skipped when the user
+        // signed out or switched accounts while this was running.
+        if (activeUserRef.current !== userId) return outcome;
 
-      migratedForRef.current = userId;
-      prevAnonRef.current = false;
-      // Always notify — Strict Mode may cancel the first mount after success; remount
-      // sees isGuestMigrationDone and skips, so this is the only toast opportunity.
-      dispatchGuestDataMigrated(result);
-      if (outcome === 'retry') {
-        retryPlans();
-      } else {
-        resetHydrateRetryAttempts();
-        clearGuestMigrationRetry('plans');
-        const msg = buildMigrationMessage(result);
-        if (msg) push(msg, 'good');
-      }
-      return outcome;
-    }).catch((err) => {
+        migratedForRef.current = userId;
+        prevAnonRef.current = false;
+        // Always notify — Strict Mode may cancel the first mount after success; remount
+        // sees isGuestMigrationDone and skips, so this is the only toast opportunity.
+        dispatchGuestDataMigrated(result);
+        if (outcome === 'retry') {
+          retryPlans();
+        } else {
+          resetHydrateRetryAttempts();
+          clearGuestMigrationRetry('plans', runtime);
+          const msg = buildMigrationMessage(result);
+          if (msg) push(msg, 'good');
+        }
+        return outcome;
+      },
+      runtime,
+    ).catch((err) => {
       if (import.meta.env.DEV) {
         console.warn('[guest-migrate] migration failed; will retry on next opportunity', err);
       }
@@ -275,5 +286,6 @@ export function useGuestDataSync(opts?: { enabled?: boolean }): void {
     hydrateRetryTick,
     scheduleHydrateRetry,
     resetHydrateRetryAttempts,
+    runtime,
   ]);
 }

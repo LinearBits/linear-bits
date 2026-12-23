@@ -182,7 +182,9 @@ describe('SessionsListWidget', () => {
       await renderWith([ended()]);
 
       fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-      await vi.waitFor(() => expect(mocks.retainDebrief).toHaveBeenCalledWith('e1'));
+      await vi.waitFor(() =>
+        expect(mocks.retainDebrief).toHaveBeenCalledWith('e1', expect.anything()),
+      );
       expect(mocks.canRejoin).toHaveBeenCalledWith('e1', 'ROOM1');
       expect(mocks.resume).not.toHaveBeenCalled();
       expect(mocks.setIdentity).not.toHaveBeenCalled();

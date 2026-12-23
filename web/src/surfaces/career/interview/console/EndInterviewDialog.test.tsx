@@ -63,7 +63,7 @@ describe('EndInterviewDialog', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(screen.getByTestId('studio-end-confirm').textContent).toContain('End & debrief');
     fireEvent.click(screen.getByText('Keep going'));
-    expect(mocks.setOverlay).toHaveBeenCalledWith(null);
+    expect(mocks.setOverlay).toHaveBeenCalledWith(null, expect.anything());
   });
 
   it('warns that an unsaved interview lives only in this tab', () => {

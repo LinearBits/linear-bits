@@ -3,6 +3,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const mocks = vi.hoisted(() => {
   const makeCatalog = (title: string) => ({
@@ -107,7 +109,7 @@ vi.mock('@/content/taxonomyLive', () => ({
 }));
 vi.mock('@/content/patternsLive', () => ({ setLivePatterns: vi.fn() }));
 
-import { Code2 } from 'lucide-react';
+import { Code2Icon } from 'lucide-react';
 import {
   getLiveCatalog,
   resetLiveCatalogForTests,
@@ -121,6 +123,7 @@ import {
   subscribeMemoryRoomCacheInvalidation,
 } from '@/platform/api/memoryRoomsApi';
 import { setContentProblemAccessAudience } from '@/platform/api/contentBodyCache';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CatalogProvider } from './CatalogProvider';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 
@@ -138,6 +141,7 @@ function LiveCatalogSubscriber() {
 }
 
 function MountedMemoryRoomView() {
+  const runtime = useAppRuntime();
   const [invalidations, setInvalidations] = useState(0);
   useEffect(
     () =>
@@ -147,10 +151,10 @@ function MountedMemoryRoomView() {
       }),
     [],
   );
-  mocks.memoryRoomEvents.push(`render:${invalidations}:${memoryRoomCacheAudience()}`);
+  mocks.memoryRoomEvents.push(`render:${invalidations}:${memoryRoomCacheAudience(runtime)}`);
   return (
     <div data-testid="mounted-memory-room-view">
-      {invalidations}:{memoryRoomCacheAudience()}
+      {invalidations}:{memoryRoomCacheAudience(runtime)}
     </div>
   );
 }
@@ -223,10 +227,13 @@ describe('CatalogProvider bootstrap', () => {
       subscription_status: 'active',
     };
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const testRuntime = createTestRuntime();
     const rendered = render(
-      <CatalogProvider>
-        <MountedMemoryRoomView />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={testRuntime}>
+        <CatalogProvider>
+          <MountedMemoryRoomView />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     expect(screen.getByTestId('mounted-memory-room-view').textContent).toContain('0:');
@@ -237,9 +244,11 @@ describe('CatalogProvider bootstrap', () => {
       subscription_status: 'none',
     };
     rendered.rerender(
-      <CatalogProvider>
-        <MountedMemoryRoomView />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={testRuntime}>
+        <CatalogProvider>
+          <MountedMemoryRoomView />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     const view = screen.getByTestId('mounted-memory-room-view');
@@ -359,7 +368,9 @@ describe('CatalogProvider bootstrap', () => {
     expect(screen.getByText('api:ready:API item')).toBeTruthy();
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
     expect(mocks.clearContentBodyCaches).not.toHaveBeenCalled();
-    expect(vi.mocked(setContentProblemAccessAudience).mock.lastCall?.[1]).toEqual({ clear: false });
+    expect(vi.mocked(setContentProblemAccessAudience).mock.lastCall?.[1]).toEqual(
+      expect.objectContaining({ clear: false }),
+    );
   });
 
   it('does not drop lesson bodies when billing recovers for a plan the profile already held', async () => {
@@ -423,7 +434,10 @@ describe('CatalogProvider bootstrap', () => {
     );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     // The first pull may use the browser's short-lived cached catalog.
-    expect(mocks.pullContentCatalog).toHaveBeenLastCalledWith(expect.anything(), { fresh: false });
+    expect(mocks.pullContentCatalog).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ fresh: false }),
+    );
     mocks.clearContentBodyCaches.mockClear();
     mocks.pullContentCatalog.mockClear();
 
@@ -446,7 +460,10 @@ describe('CatalogProvider bootstrap', () => {
     expect(screen.getByText(/api:(loading|ready):API item/)).toBeTruthy();
     expect(mocks.clearContentBodyCaches).toHaveBeenCalledTimes(1);
     // The re-pull after the grant must not be answered by that cached copy.
-    expect(mocks.pullContentCatalog).toHaveBeenCalledWith(expect.anything(), { fresh: true });
+    expect(mocks.pullContentCatalog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ fresh: true }),
+    );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
   });
 
@@ -544,10 +561,13 @@ describe('CatalogProvider bootstrap', () => {
           resolveObsolete = resolve;
         }),
     );
+    const runtime = createTestRuntime();
     const tree = (
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>
     );
     const rendered = render(tree);
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
@@ -555,14 +575,16 @@ describe('CatalogProvider bootstrap', () => {
     mocks.backendHealth = 'offline';
     mocks.siteConfig.freeAccess = { enabled: true, itemIds: ['two-sum'], guestTasteCount: 1 };
     rendered.rerender(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     await act(async () => resolveObsolete({ ok: true, status: 200, data: [{ id: 'course' }] }));
 
     expect(screen.getByText('static:loading:Offline item')).toBeTruthy();
-    expect(getLiveCatalog()).toBe(mocks.staticCatalog);
+    expect(getLiveCatalog(runtime)).toBe(mocks.staticCatalog);
     expect(mocks.pullContentCatalog).toHaveBeenCalledOnce();
   });
 
@@ -653,7 +675,8 @@ describe('CatalogProvider bootstrap', () => {
     // A pack problem whose icon comes from its tags alone, not its title.
     const pack = Object.values(PACK_PROBLEM_META).find(
       (meta) =>
-        problemIconFor({ title: meta.title, tags: [] }) === Code2 && problemIconFor(meta) !== Code2,
+        problemIconFor({ title: meta.title, tags: [] }) === Code2Icon &&
+        problemIconFor(meta) !== Code2Icon,
     );
     if (!pack) throw new Error('expected an installed pack problem with a tag-derived icon');
     mocks.catalogFromApi.mockImplementation(catalogFromApi);
@@ -674,14 +697,17 @@ describe('CatalogProvider bootstrap', () => {
         },
       ],
     });
+    const runtime = createTestRuntime();
     render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
 
     expect(await screen.findByText(`api:ready:${pack.title}`)).toBeTruthy();
-    const item = getLiveCatalog().getItem(pack.id);
+    const item = getLiveCatalog(runtime).getItem(pack.id);
     expect(item?.tags).toEqual(expect.arrayContaining(pack.tags));
     expect(item?.summary).toBe(pack.summary);
     expect(item && problemIconFor(item)).toBe(problemIconFor(pack));
@@ -864,14 +890,17 @@ describe('CatalogProvider bootstrap', () => {
 
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     expect(mocks.catalogFromApi).toHaveBeenCalledWith([{ id: 'course' }], [], expect.any(Object));
-    expect(setLiveTaxonomy).toHaveBeenCalledWith(emptyTaxonomy);
+    expect(setLiveTaxonomy).toHaveBeenCalledWith(emptyTaxonomy, expect.anything());
   });
 
   it('paints a live API catalog immediately and refreshes after a remount', async () => {
+    const runtime = createTestRuntime();
     const first = render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     first.unmount();
@@ -880,9 +909,11 @@ describe('CatalogProvider bootstrap', () => {
     mocks.pullContentPatterns.mockClear();
 
     render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     expect(screen.getByText('api:loading:API item')).toBeTruthy();
     await act(async () => {

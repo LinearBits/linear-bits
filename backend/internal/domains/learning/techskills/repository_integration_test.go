@@ -40,7 +40,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		t.Skip("tech skills test requires an untouched catalog")
 	}
 
-	catalog, err := loadEmbedded()
+	catalog, err := parseEmbeddedCatalog(techSkillsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 	})
 
 	repo := NewRepository(database.NewDB(pool))
-	if err := repo.SeedCatalogIfEmpty(ctx, catalog); err != nil {
+	if err := repo.SeedCatalogIfEmpty(ctx, &catalog); err != nil {
 		t.Fatal(err)
 	}
 	seeded, err := repo.Catalog(ctx)
@@ -86,7 +86,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 	if _, err := pool.Exec(ctx, `delete from public.tech_skill_categories where id = any($1)`, categoryIDs); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SeedCatalogIfEmpty(ctx, catalog); err != nil {
+	if err := repo.SeedCatalogIfEmpty(ctx, &catalog); err != nil {
 		t.Fatal(err)
 	}
 	empty, err := repo.Catalog(ctx)
@@ -110,7 +110,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select title from public.tech_skill_categories where id = $1`, categoryIDs[0]).Scan(&keptTitle); err != nil || keptTitle != "Edited category" {
 		t.Fatalf("refused create changed the category: title=%q err=%v", keptTitle, err)
 	}
-	if err := repo.SeedCatalogIfEmpty(ctx, catalog); err != nil {
+	if err := repo.SeedCatalogIfEmpty(ctx, &catalog); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `select status from public.seed_runs where name = 'tech_skills'`).Scan(&seedStatus); err != nil {

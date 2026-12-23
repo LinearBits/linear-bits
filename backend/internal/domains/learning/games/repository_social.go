@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/games/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -22,7 +22,7 @@ func (r *Repository) ListFriends(ctx context.Context, profileID string) ([]map[s
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var row postgres.ListFriendsRow
+		var row sqlcgen.ListFriendsRow
 		if err := rows.Scan(&row.ProfileID, &row.FriendProfileID, &row.Status, &row.CreatedAt, &row.Incoming); err != nil {
 			return nil, err
 		}
@@ -48,15 +48,14 @@ func (r *Repository) AddFriend(ctx context.Context, profileID, friendID, status 
 	if uid.Bytes == fid.Bytes {
 		return nil
 	}
-	target, err := r.db.Q.GetProfileByID(ctx, fid)
+	if r.profiles == nil {
+		return ErrFriendNotFound
+	}
+	exists, isAnonymous, err := r.profiles.ProfileAnonymousStatus(ctx, friendID)
 	if err != nil {
-		if database.IsNoRows(err) {
-			return ErrFriendNotFound
-		}
 		return err
 	}
-	// A guest profile is throwaway and has no inbox to answer from.
-	if target.IsAnonymous {
+	if !exists || isAnonymous {
 		return ErrFriendNotFound
 	}
 	if status == "pending" {
@@ -69,7 +68,7 @@ func (r *Repository) AddFriend(ctx context.Context, profileID, friendID, status 
 			`select pg_advisory_xact_lock(hashtextextended('games-friend-budget:' || $1::uuid::text, 0))`, uid); err != nil {
 			return err
 		}
-		qtx := r.db.Q.WithTx(tx)
+		qtx := r.q.WithTx(tx)
 		sent, err := qtx.CountRecentFriendRequests(ctx, uid)
 		if err != nil {
 			return err
@@ -77,7 +76,7 @@ func (r *Repository) AddFriend(ctx context.Context, profileID, friendID, status 
 		if sent >= maxFriendRequestsPerDay {
 			return ErrFriendRequestLimit
 		}
-		if err := qtx.AddFriend(ctx, postgres.AddFriendParams{
+		if err := qtx.AddFriend(ctx, sqlcgen.AddFriendParams{
 			ProfileID:       uid,
 			FriendProfileID: fid,
 			Status:          status,
@@ -86,7 +85,7 @@ func (r *Repository) AddFriend(ctx context.Context, profileID, friendID, status 
 		}
 		return tx.Commit(ctx)
 	}
-	return r.db.Q.AddFriend(ctx, postgres.AddFriendParams{
+	return r.q.AddFriend(ctx, sqlcgen.AddFriendParams{
 		ProfileID:       uid,
 		FriendProfileID: fid,
 		Status:          status,
@@ -107,15 +106,15 @@ func (r *Repository) AcceptFriend(ctx context.Context, profileID, requesterID st
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	qtx := r.db.Q.WithTx(tx)
-	rows, err := qtx.AcceptFriendRequest(ctx, postgres.AcceptFriendRequestParams{
+	qtx := r.q.WithTx(tx)
+	rows, err := qtx.AcceptFriendRequest(ctx, sqlcgen.AcceptFriendRequestParams{
 		RequesterID: requester,
 		ProfileID:   uid,
 	})
 	if err != nil || rows == 0 {
 		return false, err
 	}
-	if err := qtx.AddFriend(ctx, postgres.AddFriendParams{
+	if err := qtx.AddFriend(ctx, sqlcgen.AddFriendParams{
 		ProfileID:       uid,
 		FriendProfileID: requester,
 		Status:          "accepted",
@@ -130,7 +129,7 @@ func (r *Repository) DeclineFriend(ctx context.Context, profileID, requesterID s
 	if err != nil {
 		return false, err
 	}
-	rows, err := r.db.Q.DeclineFriendRequest(ctx, postgres.DeclineFriendRequestParams{
+	rows, err := r.q.DeclineFriendRequest(ctx, sqlcgen.DeclineFriendRequestParams{
 		RequesterID: requester,
 		ProfileID:   uid,
 	})
@@ -154,7 +153,7 @@ func (r *Repository) GetOrCreateDailyChallenge(ctx context.Context, date string)
 	if err := d.Scan(date); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetOrCreateDailyChallenge(ctx, d)
+	row, err := r.q.GetOrCreateDailyChallenge(ctx, d)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +165,7 @@ func (r *Repository) GetDailyChallenge(ctx context.Context, date string) (map[st
 	if err := d.Scan(date); err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetDailyChallenge(ctx, d)
+	row, err := r.q.GetDailyChallenge(ctx, d)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -185,7 +184,7 @@ func (r *Repository) StartDailyAttempt(ctx context.Context, profileID, date, non
 	if err := d.Scan(date); err != nil {
 		return err
 	}
-	return r.db.Q.StartDailyAttempt(ctx, postgres.StartDailyAttemptParams{
+	return r.q.StartDailyAttempt(ctx, sqlcgen.StartDailyAttemptParams{
 		Nonce:         nonce,
 		ProfileID:     uid,
 		ChallengeDate: d,
@@ -215,7 +214,7 @@ limit 1`, uid, d).Scan(&nonce)
 }
 
 func (r *Repository) DailyAttemptByNonce(ctx context.Context, nonce string) (*DailyAttempt, error) {
-	row, err := r.db.Q.DailyAttemptByNonce(ctx, nonce)
+	row, err := r.q.DailyAttemptByNonce(ctx, nonce)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -275,8 +274,8 @@ func (r *Repository) ScoreDailyAttempt(ctx context.Context, nonce, profileID, da
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	qtx := r.db.Q.WithTx(tx)
-	rows, err := qtx.ConsumeDailyAttempt(ctx, postgres.ConsumeDailyAttemptParams{
+	qtx := r.q.WithTx(tx)
+	rows, err := qtx.ConsumeDailyAttempt(ctx, sqlcgen.ConsumeDailyAttemptParams{
 		Nonce:     nonce,
 		ProfileID: uid,
 	})
@@ -306,21 +305,17 @@ where challenge_date = $1 and profile_id = $2`, d, uid).Scan(&standing); err != 
 // ResetDojoProgress deletes the profile's Dojo aggregate rows, the
 // `dojo:<gameId>` rows the Dojo progress sync keeps in problem_progress.
 func (r *Repository) ResetDojoProgress(ctx context.Context, profileID string) (int64, error) {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
+	if _, err := database.ParseUUID(profileID); err != nil {
 		return 0, err
 	}
-	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.problem_progress
-where profile_id = $1 and problem_id like 'dojo:%'`, uid)
-	if err != nil {
-		return 0, err
+	if r.dojoProgress == nil {
+		return 0, errors.New("dojo progress store not configured")
 	}
-	return tag.RowsAffected(), nil
+	return r.dojoProgress.ResetDojoProgressRows(ctx, profileID)
 }
 
 func (r *Repository) ListGames(ctx context.Context) ([]map[string]any, error) {
-	rows, err := r.db.Q.ListActiveGames(ctx)
+	rows, err := r.q.ListActiveGames(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -332,7 +327,7 @@ func (r *Repository) ListGames(ctx context.Context) ([]map[string]any, error) {
 }
 
 func (r *Repository) GetGame(ctx context.Context, id string) (map[string]any, error) {
-	g, err := r.db.Q.GetGameByID(ctx, id)
+	g, err := r.q.GetGameByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
@@ -343,7 +338,7 @@ func (r *Repository) GetGame(ctx context.Context, id string) (map[string]any, er
 	return m, nil
 }
 
-func gameStatToMap(s postgres.GameStat) map[string]any {
+func gameStatToMap(s sqlcgen.GameStat) map[string]any {
 	return map[string]any{
 		"profile_id":     database.PgUUIDString(s.ProfileID),
 		"game_id":        s.GameID,
@@ -358,7 +353,7 @@ func gameStatToMap(s postgres.GameStat) map[string]any {
 	}
 }
 
-func roomToMap(r postgres.Room) map[string]any {
+func roomToMap(r sqlcgen.Room) map[string]any {
 	return map[string]any{
 		"code":            r.Code,
 		"host_profile_id": database.PgUUIDString(r.HostProfileID),
@@ -372,7 +367,7 @@ func roomToMap(r postgres.Room) map[string]any {
 	}
 }
 
-func friendToMap(f postgres.ListFriendsRow) map[string]any {
+func friendToMap(f sqlcgen.ListFriendsRow) map[string]any {
 	direction := "outgoing"
 	if f.Incoming {
 		direction = "incoming"
@@ -386,18 +381,7 @@ func friendToMap(f postgres.ListFriendsRow) map[string]any {
 	}
 }
 
-func achievementToMap(a postgres.ListAchievementsRow) map[string]any {
-	return map[string]any{
-		"id":          a.ID,
-		"title":       a.Title,
-		"description": a.Description,
-		"icon":        a.Icon,
-		"points":      a.Points,
-		"sort_order":  a.SortOrder,
-	}
-}
-
-func dailyChallengeToMap(d postgres.DailyChallenge) map[string]any {
+func dailyChallengeToMap(d sqlcgen.DailyChallenge) map[string]any {
 	return map[string]any{
 		"challenge_date": database.PgDateString(d.ChallengeDate),
 		"game_id":        d.GameID,
@@ -407,7 +391,7 @@ func dailyChallengeToMap(d postgres.DailyChallenge) map[string]any {
 	}
 }
 
-func matchHistoryToMap(r postgres.MatchHistoryRow) map[string]any {
+func matchHistoryToMap(r sqlcgen.MatchHistoryRow) map[string]any {
 	return map[string]any{
 		"id":           database.PgUUIDString(r.ID),
 		"match_id":     database.PgUUIDString(r.MatchID),
@@ -422,13 +406,13 @@ func matchHistoryToMap(r postgres.MatchHistoryRow) map[string]any {
 	}
 }
 
-func leaderboardGameToMap(r postgres.LeaderboardGameRow) map[string]any {
+func leaderboardGameToMap(r sqlcgen.LeaderboardGameRowsRow, p LeaderboardProfile) map[string]any {
 	return map[string]any{
 		"rank":           r.Rank,
 		"profile_id":     database.PgUUIDString(r.ProfileID),
-		"display_name":   r.DisplayName,
-		"avatar_seed":    r.AvatarSeed,
-		"level":          database.PgInt4Int(r.Level),
+		"display_name":   p.DisplayName,
+		"avatar_seed":    p.AvatarSeed,
+		"level":          p.Level,
 		"mmr":            r.Mmr,
 		"wins":           r.Wins,
 		"losses":         r.Losses,
@@ -436,24 +420,24 @@ func leaderboardGameToMap(r postgres.LeaderboardGameRow) map[string]any {
 	}
 }
 
-func leaderboardGlobalToMap(r postgres.LeaderboardGlobalAccountsRow) map[string]any {
+func leaderboardGlobalToMap(rank int, p LeaderboardProfile) map[string]any {
 	return map[string]any{
-		"rank":         r.Rank,
-		"profile_id":   database.PgUUIDString(r.ProfileID),
-		"display_name": r.DisplayName,
-		"avatar_seed":  r.AvatarSeed,
-		"level":        database.PgInt4Int(r.Level),
-		"xp":           r.Xp,
+		"rank":         int64(rank),
+		"profile_id":   p.ID,
+		"display_name": p.DisplayName,
+		"avatar_seed":  p.AvatarSeed,
+		"level":        p.Level,
+		"xp":           p.XP,
 	}
 }
 
-func leaderboardRecentToMap(r postgres.LeaderboardRecentRow) map[string]any {
+func leaderboardRecentToMap(r sqlcgen.LeaderboardRecentRowsRow, p LeaderboardProfile) map[string]any {
 	return map[string]any{
 		"rank":         r.Rank,
 		"profile_id":   database.PgUUIDString(r.ProfileID),
-		"display_name": r.DisplayName,
-		"avatar_seed":  r.AvatarSeed,
-		"level":        database.PgInt4Int(r.Level),
+		"display_name": p.DisplayName,
+		"avatar_seed":  p.AvatarSeed,
+		"level":        p.Level,
 		"wins":         r.Wins,
 	}
 }

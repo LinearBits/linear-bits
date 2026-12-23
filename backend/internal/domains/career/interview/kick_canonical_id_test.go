@@ -25,7 +25,7 @@ func TestKickByUppercaseIDEjectsTheLiveSocket(t *testing.T) {
 		},
 	}
 	host := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-	host.SetRoomEjector(store)
+	WithRoomEjector(store)(host)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/interviews/sessions/sess-1/participants/x/kick", nil)
@@ -78,7 +78,7 @@ func TestEjectGuestsAfterEndRecoversPanicInScheduledCallback(t *testing.T) {
 	room := "PERSONALROOM1"
 	store := &panicSessionLookupStore{admissionStore: &admissionStore{}}
 	host := NewHandler(store, pageAuth{})
-	host.SetRoomEjector(store)
+	WithRoomEjector(store)(host)
 
 	// Must recover the timer callback panic instead of crashing the process.
 	host.ejectGuestsAfterEnd(&InterviewSession{ID: "sess-panic", RoomCode: &room})

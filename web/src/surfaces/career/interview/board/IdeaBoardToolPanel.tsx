@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Check, Maximize2, X } from 'lucide-react';
+import { CheckIcon, Maximize2Icon, XIcon } from 'lucide-react';
 import { pokerShareUrl } from '../planning-poker/share';
 import { POKER_RAIL_ID, usePokerMount } from '../toolkit/pokerMountLock';
 import { copyText } from '../toolkit/shared';
@@ -33,10 +33,11 @@ function InviteButton({
     const timer = window.setTimeout(() => setCopied(false), 1800);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  const Icon = copied ? Check : TOOLKIT_ICONS.invite;
+  const Icon = copied ? CheckIcon : TOOLKIT_ICONS.invite;
   return (
     <>
       <button
+        tabIndex={0}
         type="button"
         className={className}
         title={copyFailed ? inviteUrl : 'Copy an invite link that opens this tool'}
@@ -155,6 +156,7 @@ export function ToolPanel({
           <strong>{tool.title}</strong>
         </span>
         <button
+          tabIndex={hostPin ? -1 : 0}
           type="button"
           className="idea-tool-panel__icon"
           aria-pressed={personalPin || sharedPin}
@@ -178,22 +180,24 @@ export function ToolPanel({
           {hostPin ? <ForEveryone size={15} /> : <PinIcon size={15} />}
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-tool-panel__icon"
           aria-label={`Open ${tool.title} full size`}
           title="Open full size in Tools"
           onClick={onOpenFull}
         >
-          <Maximize2 size={15} />
+          <Maximize2Icon size={15} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="idea-tool-panel__icon"
           aria-label={`Close ${tool.title}`}
           title="Close (Esc)"
           onClick={onClose}
         >
-          <X size={15} />
+          <XIcon size={15} />
         </button>
       </header>
       <div className="idea-tool-panel__strip" data-live={room.live || undefined}>
@@ -224,6 +228,7 @@ export function ToolPanel({
             <GoLive size={12} aria-hidden />
             <span className="idea-tool-panel__strip-text">Live session {advertised}</span>
             <button
+              tabIndex={connecting ? -1 : 0}
               type="button"
               className="idea-tool-panel__chip"
               data-primary
@@ -240,6 +245,7 @@ export function ToolPanel({
             </span>
             {tool.shared !== 'private' ? (
               <button
+                tabIndex={connecting ? -1 : 0}
                 type="button"
                 className="idea-tool-panel__chip"
                 data-primary
@@ -262,6 +268,7 @@ export function ToolPanel({
       {shared && facilitator && sharable(tool.id) ? (
         <div className="idea-tool-panel__facilitate" role="group" aria-label="For everyone">
           <button
+            tabIndex={0}
             type="button"
             className="idea-tool-panel__chip"
             aria-pressed={sharedPin}
@@ -272,6 +279,7 @@ export function ToolPanel({
             {sharedPin ? TOOLKIT_COPY.pinnedForEveryone : TOOLKIT_COPY.pinForEveryone}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-tool-panel__chip"
             title="Open this tool on everyone's screen"
@@ -288,6 +296,7 @@ export function ToolPanel({
         <footer className="idea-tool-panel__foot">
           <span className="idea-tool-panel__hint">Drag items onto the board or a card</span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-tool-panel__btn"
             title="Put this tool’s results on the board as cards — or drag them where they belong"

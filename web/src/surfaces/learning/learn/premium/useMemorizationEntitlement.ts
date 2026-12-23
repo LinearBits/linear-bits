@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -33,6 +34,7 @@ export interface MemorizationEntitlement {
  * which this hook writes once the answer resolves.
  */
 export function useMemorizationEntitlement(): MemorizationEntitlement {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const { canSave, pending } = usePersonalizationAccess();
   const planReadFailed = useOptionalEntitlements()?.meError === true;
@@ -50,7 +52,7 @@ export function useMemorizationEntitlement(): MemorizationEntitlement {
   const resolved =
     identityResolved && settled && !pending && plan.resolved && !(signedIn && planReadFailed);
   useEffect(() => {
-    if (resolved) setMemorizationAllowed(allowed);
-  }, [allowed, resolved]);
+    if (resolved) setMemorizationAllowed(allowed, runtime);
+  }, [allowed, resolved, runtime]);
   return { allowed, resolved, planUnavailable: identityResolved && signedIn && planReadFailed };
 }

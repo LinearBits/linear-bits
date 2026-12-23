@@ -21,7 +21,7 @@ import {
   type HeatLevel,
 } from './logic';
 import { getNumberDuelStrings } from './strings';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 
 export type Attempt = { value: number; result: GuessResult; heat: HeatLevel; frac: number };
 
@@ -97,6 +97,7 @@ function guestPhase(phase: NdPhase): NdPhase {
 }
 
 export function useNumberDuelGame() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const strings = useMemo(() => getNumberDuelStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -302,7 +303,7 @@ export function useNumberDuelGame() {
     setPending(true);
     playCue('click');
     send({ kind: 'guess', value: clampNumber(num) });
-  }, [pending, phase, num, send]);
+  }, [pending, phase, num, playCue, send]);
 
   const rematch = useRematch(resetMatch, send);
 

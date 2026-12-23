@@ -12,7 +12,7 @@ import (
 func TestNeverStartedSubscriptionLeavesNoTrialHistoryPostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
-	promos := NewPromoCodeStore(pool)
+	promos := newOwnedPromoCodeStore(pool)
 	check := func(step string, want bool) {
 		t.Helper()
 		prior, err := repo.HasPriorPlanSubscription(ctx, profileID)

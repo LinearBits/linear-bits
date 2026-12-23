@@ -17,7 +17,12 @@ function CopyPayload({ json }: { json: string }) {
   const { copied, copy } = useCopyFeedback(2500);
   return (
     <div className="lb-bot-copy">
-      <button type="button" className="lb-bot-copy-btn" onClick={() => void copy(json)}>
+      <button
+        tabIndex={0}
+        type="button"
+        className="lb-bot-copy-btn"
+        onClick={() => void copy(json)}
+      >
         Copy Webhook Payload JSON
       </button>
       <span role="status">{copied ? 'Copied JSON to clipboard' : ''}</span>
@@ -62,6 +67,7 @@ export function DiscordIntegrationPage() {
           </label>
           <div className="lb-bot-navigation">
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setActiveRiddleIndex(
@@ -72,6 +78,7 @@ export function DiscordIntegrationPage() {
               Previous riddle
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() =>
                 setActiveRiddleIndex((current) => (current + 1) % DAILY_RIDDLES.length)

@@ -79,11 +79,18 @@ type BrowseCategoryInput struct {
 	Sources            []BrowseCategorySource `json:"sources"`
 }
 
-var (
-	browseEmbedOnce sync.Once
-	browseEmbedData BrowseTaxonomy
-	browseEmbedErr  error
-)
+type browseEmbedCache struct {
+	once sync.Once
+	data BrowseTaxonomy
+	err  error
+}
+
+func (c *browseEmbedCache) load() (BrowseTaxonomy, error) {
+	c.once.Do(func() {
+		c.data, c.err = parseEmbeddedBrowseTaxonomy(browseTaxonomyJSON)
+	})
+	return c.data, c.err
+}
 
 // cloneBrowseTaxonomy deep-copies the payload. slices.Clone keeps an empty
 // non-nil slice non-nil: categoryIds and sources carry no omitempty, so the
@@ -193,13 +200,6 @@ func validateEmbeddedBrowseTaxonomy(data BrowseTaxonomy) error {
 	return nil
 }
 
-func loadEmbeddedBrowseTaxonomy() (BrowseTaxonomy, error) {
-	browseEmbedOnce.Do(func() {
-		browseEmbedData, browseEmbedErr = parseEmbeddedBrowseTaxonomy(browseTaxonomyJSON)
-	})
-	return browseEmbedData, browseEmbedErr
-}
-
 func setBrowseNoStore(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 }
@@ -237,7 +237,7 @@ func (h *Handler) loadPublicBrowse(ctx context.Context) (BrowseTaxonomy, error) 
 		}
 		return loaded.(BrowseTaxonomy), nil
 	}
-	data, err := loadEmbeddedBrowseTaxonomy()
+	data, err := h.browseEmbed.load()
 	if err != nil {
 		return BrowseTaxonomy{}, err
 	}

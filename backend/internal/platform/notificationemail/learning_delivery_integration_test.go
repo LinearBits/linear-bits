@@ -65,7 +65,7 @@ func TestLearningEmailRequiresAVerifiedRecipientAtDelivery(t *testing.T) {
 		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id) })
 	}
 
-	store := &postgresStore{pool: pool, prefs: optedInDigests{}}
+	store := &postgresStore{pool: pool, prefs: optedInDigests{}, recipients: testRecipients}
 	deliveryTime := time.Date(2026, time.November, 3, 12, 0, 0, 0, time.UTC)
 	for _, profile := range profiles {
 		disposition, _, err := store.Reevaluate(ctx, delivery{

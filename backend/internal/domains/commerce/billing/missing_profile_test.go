@@ -105,8 +105,11 @@ func TestReconcileLockEndsSessionEvenWhenWorkIsCanceledPostgres(t *testing.T) {
 	if !ran || !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled callback: ran=%v error=%v", ran, err)
 	}
-	if err := probe.QueryRow(ctx, `select pg_try_advisory_lock(`+subscriptionReconcileLockSQL+`)`).Scan(&got); err != nil {
-		t.Fatal(err)
+	// Postgres lets go of the lock shortly after the holding session is closed.
+	for deadline := time.Now().Add(5 * time.Second); !got && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if err := probe.QueryRow(ctx, `select pg_try_advisory_lock(`+subscriptionReconcileLockSQL+`)`).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if !got {
 		t.Fatal("reconcile lock still held after cancellation")

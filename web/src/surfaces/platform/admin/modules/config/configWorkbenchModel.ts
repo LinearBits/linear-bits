@@ -1,15 +1,15 @@
 import {
-  AlertTriangle,
-  Briefcase,
-  Code2,
-  Eye,
-  Flag,
-  Globe,
-  Layout,
-  Mail,
-  Megaphone,
-  Scale,
-  SlidersHorizontal,
+  AlertTriangleIcon,
+  BriefcaseIcon,
+  Code2Icon,
+  EyeIcon,
+  FlagIcon,
+  GlobeIcon,
+  LayoutIcon,
+  MailIcon,
+  MegaphoneIcon,
+  ScaleIcon,
+  SlidersHorizontalIcon,
 } from 'lucide-react';
 import { type SiteConfig } from '@linearbits/shared/api/usersApi';
 import { type AdminChannelDef, type AdminLayoutPreset } from '@admin/shell/console';
@@ -472,42 +472,48 @@ export function buildSiteConfigPatch(
 }
 
 export const CHANNELS: AdminChannelDef[] = [
-  { kind: 'layout', label: 'Layout', icon: Layout, accent: '#38bdf8', weight: 0.85 },
+  { kind: 'layout', label: 'Layout', icon: LayoutIcon, accent: '#38bdf8', weight: 0.85 },
   {
     kind: 'maintenance',
     label: 'Maintenance notice',
-    icon: AlertTriangle,
+    icon: AlertTriangleIcon,
     accent: '#fbbf24',
     weight: 1,
   },
   {
     kind: 'reports',
     label: 'Daily report',
-    icon: Mail,
+    icon: MailIcon,
     accent: '#a78bfa',
     weight: 1.15,
     fill: true,
   },
-  { kind: 'legal', label: 'Legal terms', icon: Scale, accent: '#f472b6', weight: 0.9 },
-  { kind: 'banner', label: 'Announcement banner', icon: Megaphone, accent: '#fb923c', weight: 1 },
-  { kind: 'brand', label: 'Brand & contact', icon: Globe, accent: '#38bdf8', weight: 0.8 },
+  { kind: 'legal', label: 'Legal terms', icon: ScaleIcon, accent: '#f472b6', weight: 0.9 },
+  {
+    kind: 'banner',
+    label: 'Announcement banner',
+    icon: MegaphoneIcon,
+    accent: '#fb923c',
+    weight: 1,
+  },
+  { kind: 'brand', label: 'Brand & contact', icon: GlobeIcon, accent: '#38bdf8', weight: 0.8 },
   {
     kind: 'limits',
     label: 'Operational limits',
-    icon: SlidersHorizontal,
+    icon: SlidersHorizontalIcon,
     accent: '#a3e635',
     weight: 1.05,
   },
   {
     kind: 'languages',
     label: 'Solution languages',
-    icon: Code2,
+    icon: Code2Icon,
     accent: '#10b981',
     weight: 0.8,
   },
-  { kind: 'jobs', label: 'Jobs', icon: Briefcase, accent: '#60a5fa', weight: 0.9 },
-  { kind: 'flags', label: 'Flags', icon: Flag, accent: '#22d3ee', weight: 0.9 },
-  { kind: 'preview', label: 'Preview', icon: Eye, accent: '#34d399', weight: 0.7, fill: true },
+  { kind: 'jobs', label: 'Jobs', icon: BriefcaseIcon, accent: '#60a5fa', weight: 0.9 },
+  { kind: 'flags', label: 'Flags', icon: FlagIcon, accent: '#22d3ee', weight: 0.9 },
+  { kind: 'preview', label: 'Preview', icon: EyeIcon, accent: '#34d399', weight: 0.7, fill: true },
 ];
 
 const SAVE_NOTE =

@@ -145,7 +145,7 @@ func TestReconcileHoldsMissingSubscriptionsWhenTheKeyCannotSeeTheCustomer(t *tes
 	store := newPerProfileClearStore(3)
 	h := NewHandler(store, nil, config.Config{StripeSecretKey: "sk_test_reconcile"})
 	sink := &capturingAlertSink{}
-	h.SetAlertSink(sink)
+	WithAlertSink(sink)(h)
 
 	h.reconcileOnce(context.Background(), store)
 
@@ -168,7 +168,7 @@ func TestReconcileCapsClearsPerPassAndAlerts(t *testing.T) {
 	store := newPerProfileClearStore(reconcileBatch)
 	h := NewHandler(store, nil, config.Config{StripeSecretKey: "sk_test_reconcile"})
 	sink := &capturingAlertSink{}
-	h.SetAlertSink(sink)
+	WithAlertSink(sink)(h)
 
 	h.reconcileOnce(context.Background(), store)
 

@@ -27,6 +27,7 @@ export function ColorSwatches<T extends string>({
     <div className="idea-settings__swatches" role="group" aria-label={label}>
       {allowDefault ? (
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           className="idea-settings__swatch idea-settings__swatch--auto"
           aria-pressed={!value}
@@ -40,6 +41,7 @@ export function ColorSwatches<T extends string>({
       ) : null}
       {palette.map((option) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={option.id}
           type="button"
           className="idea-settings__swatch"

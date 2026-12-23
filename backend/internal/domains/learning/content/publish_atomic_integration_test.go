@@ -58,8 +58,8 @@ insert into public.items (
 			t.Fatal(err)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
-	if _, err := repo.SetItemPublished(ctx, prerequisite, true); err != nil {
+	repo := TestRepository(database.NewDB(pool))
+	if _, err := repo.UpdateItemPublished(ctx, prerequisite, true); err != nil {
 		t.Fatalf("publish prerequisite: %v", err)
 	}
 
@@ -75,7 +75,7 @@ insert into public.items (
 
 	done := make(chan error, 1)
 	go func() {
-		_, err := repo.SetItemPublished(ctx, dependent, true)
+		_, err := repo.UpdateItemPublished(ctx, dependent, true)
 		done <- err
 	}()
 	select {
@@ -144,7 +144,7 @@ insert into public.items (
 			t.Fatal(err)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	blocker, err := pool.Begin(ctx)
 	if err != nil {
@@ -158,7 +158,7 @@ insert into public.items (
 	results := make(chan error, 2)
 	for _, id := range []string{first, second} {
 		go func() {
-			_, err := repo.SetItemPublished(ctx, id, true)
+			_, err := repo.UpdateItemPublished(ctx, id, true)
 			results <- err
 		}()
 	}

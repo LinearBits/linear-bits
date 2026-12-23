@@ -1,4 +1,15 @@
-export * from './index';
+export {
+  DesignJigsaw,
+  GROUP_LOADERS,
+  PLUGIN_GROUPS,
+  curatedPlugins,
+  getDesignMermaid,
+  hasDesignJigsaw,
+  hasDesignMermaid,
+  isAlgorithmCanvasView,
+  markAlgorithmCanvasView,
+} from './index';
+export type { DesignMermaidPage, DesignMermaidSpec, PluginGroup } from './index';
 export {
   loadAnimation,
   invalidateAnimation,

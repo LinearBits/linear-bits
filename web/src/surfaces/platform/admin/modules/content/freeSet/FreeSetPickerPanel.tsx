@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, ChevronRight, Search } from 'lucide-react';
+import { BookOpenIcon, CheckIcon, ChevronRightIcon, SearchIcon } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import { cn } from '@admin/lib/cn';
@@ -88,7 +88,7 @@ function PickerBody({ model }: { model: FreeSetModel }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex items-center gap-2">
-        <Search className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+        <SearchIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
         <input
           className={inputCls}
           value={query}
@@ -181,14 +181,15 @@ function PickerRow({ row, expanded, selected, onToggle }: PickerRowProps) {
     return (
       <div role="treeitem" aria-level={1} aria-expanded={open} className="flex items-center gap-1">
         <button
+          tabIndex={0}
           type="button"
           className="grid h-6 w-6 place-items-center rounded-lg text-ink3 hover:bg-panel2"
           aria-label={`${open ? 'Collapse' : 'Expand'} ${row.course.title}`}
           onClick={() => onToggle(row.course.id)}
         >
-          <ChevronRight className={cn('h-3.5 w-3.5 transition', open && 'rotate-90')} />
+          <ChevronRightIcon className={cn('h-3.5 w-3.5 transition', open && 'rotate-90')} />
         </button>
-        <BookOpen className="h-3 w-3 shrink-0 text-ink3" aria-hidden />
+        <BookOpenIcon className="h-3 w-3 shrink-0 text-ink3" aria-hidden />
         <span className="truncate text-xs font-medium">{row.course.title}</span>
       </div>
     );
@@ -204,12 +205,13 @@ function PickerRow({ row, expanded, selected, onToggle }: PickerRowProps) {
         className="flex items-center gap-1 ps-5"
       >
         <button
+          tabIndex={0}
           type="button"
           className="grid h-5 w-5 place-items-center rounded-md text-ink3 hover:bg-panel2"
           aria-label={`${open ? 'Collapse' : 'Expand'} ${row.topic.title}`}
           onClick={() => onToggle(row.topic.id)}
         >
-          <ChevronRight className={cn('h-3 w-3 transition', open && 'rotate-90')} />
+          <ChevronRightIcon className={cn('h-3 w-3 transition', open && 'rotate-90')} />
         </button>
         <span className="truncate text-[11px] text-ink2">{row.topic.title}</span>
       </div>
@@ -226,7 +228,7 @@ function PickerRow({ row, expanded, selected, onToggle }: PickerRowProps) {
       </span>
       {added ? (
         <span className="flex shrink-0 items-center gap-1 pe-1 text-[10px] font-semibold uppercase tracking-wider text-good">
-          <Check className="h-3 w-3" aria-hidden /> In set
+          <CheckIcon className="h-3 w-3" aria-hidden /> In set
         </span>
       ) : null}
     </div>

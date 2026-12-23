@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const platform = vi.hoisted(() => ({
@@ -53,7 +53,7 @@ describe('useDojoProgressSync', () => {
     await vi.waitFor(() => expect(platform.pullProgress).toHaveBeenCalledTimes(1));
 
     await act(async () => completePull({ ok: false, status: 503, error: 'offline' }));
-    expect(result.current).toBe(false);
+    await waitFor(() => expect(result.current).toBe(false));
   });
 
   it('re-enables sync for the signed-in account after an account reset clears progress', async () => {

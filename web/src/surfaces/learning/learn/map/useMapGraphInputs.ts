@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useCatalog } from '@/content/catalogLive';
 import { planWalledBy } from '@/content/catalogLock';
-import { itemUnlocked, unmetPrereqs } from '@/content/unlock';
+import { buildProblemUnlockGraph, getUnmetPrerequisites, isItemUnlocked } from '@/content/taxonomy';
 import { statFor, useProgressStats, useSrsData } from '@/store/persistence';
 import {
   canonicalSrsCards,
@@ -55,8 +55,11 @@ export function useMapGraphInputs(): GraphInputs {
     };
     const proficiency = (id: string): number =>
       proficiencyOf(toReviewCard(cardFor(id)), statFor(progress, id), now);
-    const unlocked = (id: string): boolean => itemUnlocked(id, isComplete);
-    const blockedBy = (id: string): string[] => unmetPrereqs(id, isComplete);
+    const unlockGraph = buildProblemUnlockGraph(catalog.items, (id) => catalog.getItem(id)?.id);
+    const unlocked = (id: string): boolean =>
+      isItemUnlocked(catalog.getItem(id)?.id ?? id, unlockGraph, isComplete);
+    const blockedBy = (id: string): string[] =>
+      getUnmetPrerequisites(catalog.getItem(id)?.id ?? id, unlockGraph, isComplete);
     const nextUp = selectNextUp(catalog.items, {
       isComplete,
       unlocked,

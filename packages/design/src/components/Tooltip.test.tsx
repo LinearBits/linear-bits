@@ -13,7 +13,9 @@ describe('Tooltip', () => {
   it('keeps the in-flow bubble as a hidden descendant when portal is off', () => {
     render(
       <Tooltip portal={false} label="Hint">
-        <button type="button">Go</button>
+        <button tabIndex={0} type="button">
+          Go
+        </button>
       </Tooltip>,
     );
     const bubble = screen.getByRole('tooltip', { hidden: true });
@@ -28,7 +30,9 @@ describe('Tooltip', () => {
     vi.useFakeTimers();
     render(
       <Tooltip label="Next: Trees (→)">
-        <button type="button">Next</button>
+        <button tabIndex={0} type="button">
+          Next
+        </button>
       </Tooltip>,
     );
     expect(document.body.querySelector('.design-tooltip__bubble--portal')).toBeNull();
@@ -46,7 +50,9 @@ describe('Tooltip', () => {
     vi.useFakeTimers();
     render(
       <Tooltip label="Hint">
-        <button type="button">Go</button>
+        <button tabIndex={0} type="button">
+          Go
+        </button>
       </Tooltip>,
     );
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'Go' }).closest('.design-tooltip')!);
@@ -62,7 +68,9 @@ describe('Tooltip', () => {
     vi.useFakeTimers();
     render(
       <Tooltip label="Orbit" disabled>
-        <button type="button">Open</button>
+        <button tabIndex={0} type="button">
+          Open
+        </button>
       </Tooltip>,
     );
     const wrap = screen.getByRole('button', { name: 'Open' }).closest('.design-tooltip');

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { SIDEBAR_RAIL_W } from '@linearbits/design/sidebarMetrics';
 
@@ -35,12 +35,13 @@ export function ProblemCollapsedRail({ onExpand }: { onExpand: () => void }) {
     >
       <Tooltip label="Show problem statement (\)" side="right">
         <button
+          tabIndex={0}
           type="button"
           onClick={onExpand}
           aria-label="Show problem statement (\)"
           className="problem-collapsed-rail__button grid h-[var(--row)] w-[var(--row)] place-items-center rounded-md border border-transparent text-ink3 transition-colors hover:border-edge hover:bg-panel2 hover:text-accent"
         >
-          <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
+          <ChevronDownIcon className="h-3.5 w-3.5 -rotate-90" />
         </button>
       </Tooltip>
       <span

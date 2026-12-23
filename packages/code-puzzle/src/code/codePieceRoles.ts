@@ -1,4 +1,11 @@
-import { Braces, Code, CornerDownLeft, GitBranch, Repeat, type LucideIcon } from 'lucide-react';
+import {
+  BracesIcon,
+  CodeIcon,
+  CornerDownLeftIcon,
+  GitBranchIcon,
+  RepeatIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import type { CodePiece } from './codePieces';
 
 export type BlockKind = 'def' | 'loop' | 'branch' | 'return' | 'close' | 'stmt';
@@ -19,7 +26,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   def: {
     label: 'signature',
     shape: 'blk--start',
-    icon: Braces,
+    icon: BracesIcon,
     glyph: 'ƒ',
     bg: 'var(--blk-def-bg)',
     stroke: 'var(--blk-def-stroke)',
@@ -28,7 +35,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   loop: {
     label: 'loop',
     shape: 'blk--tab',
-    icon: Repeat,
+    icon: RepeatIcon,
     glyph: '↻',
     bg: 'var(--blk-loop-bg)',
     stroke: 'var(--blk-loop-stroke)',
@@ -37,7 +44,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   branch: {
     label: 'branch',
     shape: 'blk--branch',
-    icon: GitBranch,
+    icon: GitBranchIcon,
     glyph: '?',
     bg: 'var(--blk-branch-bg)',
     stroke: 'var(--blk-branch-stroke)',
@@ -46,7 +53,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   return: {
     label: 'return',
     shape: 'blk--return',
-    icon: CornerDownLeft,
+    icon: CornerDownLeftIcon,
     glyph: '↩',
     bg: 'var(--blk-return-bg)',
     stroke: 'var(--blk-return-stroke)',
@@ -55,7 +62,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   close: {
     label: 'block end',
     shape: 'blk--tab',
-    icon: Braces,
+    icon: BracesIcon,
     glyph: '}',
     bg: 'var(--blk-close-bg)',
     stroke: 'var(--blk-close-stroke)',
@@ -64,7 +71,7 @@ export const BLOCK_META: Record<BlockKind, BlockMeta> = {
   stmt: {
     label: 'statement',
     shape: 'blk--tab',
-    icon: Code,
+    icon: CodeIcon,
     glyph: '·',
     bg: 'var(--blk-stmt-bg)',
     stroke: 'var(--blk-stmt-stroke)',

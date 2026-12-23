@@ -52,7 +52,7 @@ func (s *scopedStore) GetByStripeCustomerID(context.Context, string) (*BillingSt
 	return s.state, nil
 }
 
-func (s *scopedStore) SetStripeCustomerID(context.Context, string, string) error { return nil }
+func (s *scopedStore) SaveStripeCustomerID(context.Context, string, string) error { return nil }
 
 func (s *scopedStore) UpdateSubscription(_ context.Context, profileID, planID, status, subscriptionID string, periodEnd *time.Time) error {
 	s.updates = append(s.updates, scopedUpdate{profileID, planID, status, subscriptionID, periodEnd})
@@ -288,7 +288,7 @@ func TestMarkInvoicePastDueRecordsSubscriptionTransition(t *testing.T) {
 	store := &scopedStore{state: proSubscriberState()}
 	spy := &supportOpsStoreSpy{}
 	h := NewHandler(store, nil, config.Config{})
-	h.SetSupportOpsStore(spy)
+	WithSupportOpsStore(spy)(h)
 
 	inv := &stripe.Invoice{
 		ID:       "in_transition",
@@ -428,7 +428,7 @@ func TestSecondBillingPlanSubscriptionPagesTheOperator(t *testing.T) {
 			store := &switchingPlanStore{scopedStore{state: tc.state}}
 			h := NewHandler(store, nil, config.Config{})
 			sink := &capturingAlertSink{}
-			h.SetAlertSink(sink)
+			WithAlertSink(sink)(h)
 
 			if err := h.applySubscriptionForProfile(scopedRequest(), "profile-1", activeProSubscription(tc.incoming), time.Time{}); err != nil {
 				t.Fatal(err)

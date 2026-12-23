@@ -36,7 +36,7 @@ func codeExecutionTestEngine(active bool) *entitlement.Engine {
 func postGatedRunToken(t *testing.T, auth memoryRoomBookAuth, engine *entitlement.Engine, action string) *httptest.ResponseRecorder {
 	t.Helper()
 	h := NewHandler(nil, auth)
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -106,7 +106,7 @@ func TestDebugTraceFlagBlocksFreeAndStarterEvenWithCodeExecution(t *testing.T) {
 			t.Fatalf("%s debug status=%d body=%s", tc.name, rec.Code, rec.Body.String())
 		}
 		h := NewHandler(nil, tc.auth)
-		h.SetEntitlementEngine(engine)
+		h.applyEntitlementEngine(engine)
 		h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 		mux := http.NewServeMux()
 		h.Register(mux)
@@ -283,7 +283,7 @@ func TestRunTokenUnpricedDebugActionIncludesActionFieldAndOpensGate(t *testing.T
 	delete(defs, entitlementkit.FlagCodeExecution)
 	engine := entitlement.NewMemoryEngine(nil, nil, defs)
 	h := NewHandler(nil, freeAuth())
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	mux := http.NewServeMux()
 	h.Register(mux)

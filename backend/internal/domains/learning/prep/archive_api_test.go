@@ -19,7 +19,7 @@ type prepArchiveStore struct {
 	calls    int
 }
 
-func (s *prepArchiveStore) SetPrepPlanArchived(
+func (s *prepArchiveStore) UpdatePrepPlanArchived(
 	_ context.Context, id, ownerID string, archived bool,
 ) (*time.Time, bool, error) {
 	s.calls++
@@ -142,8 +142,7 @@ func TestListPrepPlansCarriesArchivedAt(t *testing.T) {
 			{ID: "filed", Items: []PrepPlanItem{}, ArchivedAt: &at},
 		},
 	}
-	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner"}}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	for _, path := range []string{"/api/prep-plans", "/api/prep-plans?view=full"} {
@@ -170,7 +169,7 @@ func TestListPrepPlansCarriesArchivedAt(t *testing.T) {
 
 func TestSetPrepPlanArchivedMalformedIDIsAbsence(t *testing.T) {
 	repo := NewRepository(nil)
-	at, ok, err := repo.SetPrepPlanArchived(
+	at, ok, err := repo.UpdatePrepPlanArchived(
 		context.Background(),
 		"local-03355958-e0b1-4202-9d0d-3d1894d88a71",
 		"00000000-0000-0000-0000-000000000001",

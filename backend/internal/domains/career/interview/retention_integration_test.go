@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -104,7 +105,7 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := NewRepository(database.NewDB(pool))
+	store := NewRepository(database.NewDB(pool), WithBookedSessionLookup(calendly.ListConfirmedBookingSessionIDs))
 	cutoff := time.Now().UTC().Add(-7 * 24 * time.Hour)
 
 	closed, err := store.EndSessionsIdleSince(ctx, cutoff, 1)

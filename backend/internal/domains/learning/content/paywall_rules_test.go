@@ -37,9 +37,7 @@ func ruleTestCourses() []ContentCourse {
 
 func ruleHandler(t *testing.T, set FreeSet, auth stubAuth) *Handler {
 	t.Helper()
-	h := NewHandler(&stubStore{courses: ruleTestCourses()}, auth)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(set)
+	h := NewHandler(&stubStore{courses: ruleTestCourses()}, auth, WithEntitlementEngine(premiumMemoryEngine(nil)), WithFreeSet(set))
 	return h
 }
 
@@ -136,7 +134,7 @@ func TestRuleOnlyPolicyFailsClosedOnCatalogLoadError(t *testing.T) {
 			LessonBody: json.RawMessage(`{"secret":"lesson"}`),
 		}),
 	}}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
+	h.engine = premiumMemoryEngine(nil)
 	// Rule-only: no curated ids at all. If d1 resolved normally it would be
 	// rule-freed via a whole-course rule on "design" — but RuleFree needs
 	// course/difficulty from the (unavailable) snapshot to even be asked.
@@ -144,7 +142,7 @@ func TestRuleOnlyPolicyFailsClosedOnCatalogLoadError(t *testing.T) {
 	set.ids = nil
 	set.guestRules = true
 	set.keepStarter = true
-	h.SetFreeSet(set)
+	h.freeSet = set
 
 	got := fetchContentItem(t, h, "/api/content/items/d1")
 	if !got.Locked {

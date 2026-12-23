@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Circle,
-  Sparkles,
-  Tag,
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  SparklesIcon,
+  TagIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { nodeText } from './typography';
@@ -15,12 +15,12 @@ import { cx } from './cx';
 
 /** Semantic leading icon per tone — colored via the chip's tone `currentColor`. */
 const TONE_ICON: Readonly<Record<UiTone, LucideIcon>> = {
-  default: Tag,
-  accent: Sparkles,
-  good: CheckCircle2,
-  warn: AlertTriangle,
-  bad: AlertCircle,
-  muted: Circle,
+  default: TagIcon,
+  accent: SparklesIcon,
+  good: CheckCircle2Icon,
+  warn: AlertTriangleIcon,
+  bad: AlertCircleIcon,
+  muted: CircleIcon,
 };
 
 export function Chip({

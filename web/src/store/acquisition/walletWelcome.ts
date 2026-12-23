@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 /**
@@ -17,26 +20,45 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * welcome belongs to the tab that signed up, not to every tab this browser ever
  * opens afterwards.
  */
-const listeners = new Set<() => void>();
-let memoryLatch = false;
+const WALLET_WELCOME_EVENT = 'linear-pad:wallet-welcome-changed';
 
-function emit(): void {
-  for (const listener of [...listeners]) listener();
+interface WalletWelcomeState {
+  memoryLatch: boolean;
 }
 
-function readLatch(): boolean {
-  if (memoryLatch) return true;
+const WALLET_WELCOME_TOKEN = createRuntimeToken<WalletWelcomeState>(
+  'store/acquisition/walletWelcome',
+);
+
+function stateOf(runtime: AppRuntime): WalletWelcomeState {
+  return runtime.get(WALLET_WELCOME_TOKEN, (rt) => {
+    const state: WalletWelcomeState = { memoryLatch: false };
+    rt.onAccountReset(() => {
+      state.memoryLatch = false;
+    });
+    return state;
+  });
+}
+
+function emit(): void {
+  if (typeof window !== 'undefined' && typeof Event === 'function') {
+    window.dispatchEvent(new Event(WALLET_WELCOME_EVENT));
+  }
+}
+
+function readLatch(runtime: AppRuntime = currentAppRuntime()): boolean {
+  if (stateOf(runtime).memoryLatch) return true;
   try {
     return globalThis.sessionStorage?.getItem(STORAGE_KEYS.PENDING_WALLET_WELCOME) === '1';
   } catch {
-    // Private mode: the in-memory latch still covers the in-place sign-up.
+    // Private mode: the per-runtime latch still covers the in-place sign-up.
     return false;
   }
 }
 
 /** Called by the auth layer when the SERVER reports a brand-new account. */
-export function markWalletWelcomePending(): void {
-  memoryLatch = true;
+export function markWalletWelcomePending(runtime: AppRuntime = currentAppRuntime()): void {
+  if (runtime) stateOf(runtime).memoryLatch = true;
   try {
     globalThis.sessionStorage?.setItem(STORAGE_KEYS.PENDING_WALLET_WELCOME, '1');
   } catch {
@@ -46,9 +68,9 @@ export function markWalletWelcomePending(): void {
 }
 
 /** The welcome was shown and answered, or the session it belonged to ended. */
-export function clearWalletWelcome(): void {
-  const was = readLatch();
-  memoryLatch = false;
+export function clearWalletWelcome(runtime: AppRuntime = currentAppRuntime()): void {
+  const was = readLatch(runtime);
+  if (runtime) stateOf(runtime).memoryLatch = false;
   try {
     globalThis.sessionStorage?.removeItem(STORAGE_KEYS.PENDING_WALLET_WELCOME);
   } catch {
@@ -58,20 +80,23 @@ export function clearWalletWelcome(): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(WALLET_WELCOME_EVENT, handler);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener(WALLET_WELCOME_EVENT, handler);
   };
 }
 
 export function useWalletWelcomePending(): boolean {
-  return useSyncExternalStore(subscribe, readLatch, () => false);
+  const runtime = useAppRuntime();
+  const getSnapshot = useCallback(() => readLatch(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 /** @internal */
-export function resetWalletWelcomeForTests(): void {
-  memoryLatch = false;
-  listeners.clear();
+export function resetWalletWelcomeForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  if (runtime) stateOf(runtime).memoryLatch = false;
   try {
     globalThis.sessionStorage?.removeItem(STORAGE_KEYS.PENDING_WALLET_WELCOME);
   } catch {

@@ -263,7 +263,7 @@ func TestDailyStreakWithFreezesMathAndMonthlyAllowance(t *testing.T) {
 		_ = actStore.RecordActivityDay(context.Background(), freeAuth().profile.ID, ActivityRecall, now.AddDate(0, 0, -2))
 		_ = actStore.RecordActivityDay(context.Background(), freeAuth().profile.ID, ActivityRecall, now)
 		h := NewHandler(&commercialLearningFakeStore{}, freeAuth())
-		h.SetActivityDayStore(actStore)
+		h.activityDays = actStore
 		h.now = func() time.Time { return clock }
 		mux := http.NewServeMux()
 		h.Register(mux)

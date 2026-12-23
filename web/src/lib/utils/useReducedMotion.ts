@@ -9,23 +9,32 @@
  * this snapshot is a second answer waiting to disagree with the first.
  */
 import { useSyncExternalStore } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-// One MediaQueryList per tab. `getSnapshot` runs on every render of every
-// consumer (14 call sites, several on the boot path), and each call used to
-// allocate and parse a fresh list through window.matchMedia. Keyed on the
-// matchMedia function itself so a replaced implementation (tests stub one per
-// case) gets a fresh list instead of the previous stub's answer.
-let cachedMatchMedia: typeof window.matchMedia | undefined;
-let cachedQuery: MediaQueryList | null = null;
+interface ReducedMotionQuery {
+  matchMedia: typeof window.matchMedia | null;
+  list: MediaQueryList | null;
+}
 
+const REDUCED_MOTION_TOKEN = createRuntimeToken<ReducedMotionQuery>('lib/utils/reducedMotion');
+
+// One MediaQueryList per tab: `getSnapshot` runs on every render of every
+// consumer. Keyed on the matchMedia function itself so a replaced
+// implementation (tests stub one per case) gets a fresh list.
 function mediaQuery(): MediaQueryList | null {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
-  if (cachedQuery && cachedMatchMedia === window.matchMedia) return cachedQuery;
-  cachedMatchMedia = window.matchMedia;
-  cachedQuery = window.matchMedia(REDUCED_MOTION_QUERY);
-  return cachedQuery;
+  const cached = currentAppRuntime().get(REDUCED_MOTION_TOKEN, (): ReducedMotionQuery => ({
+    matchMedia: null,
+    list: null,
+  }));
+  if (!cached.list || cached.matchMedia !== window.matchMedia) {
+    cached.matchMedia = window.matchMedia;
+    cached.list = window.matchMedia(REDUCED_MOTION_QUERY);
+  }
+  return cached.list;
 }
 
 function subscribeReducedMotion(listener: () => void): () => void {

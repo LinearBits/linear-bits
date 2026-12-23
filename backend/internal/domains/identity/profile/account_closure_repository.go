@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5"
@@ -23,34 +24,6 @@ import (
 type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
-
-// feedbackScreenshotDeleteSQL and feedbackContactScrubSQL scrub the personal
-// data a support report carries. Each takes the profile id as $1. They are named
-// constants rather than an inline list because erasure_plan.go carries them as
-// the classification for public.product_feedback, and a second copy of this SQL
-// is exactly the drift this file exists to prevent.
-const (
-	// The report itself is kept: the bug it describes is still real and the
-	// thread may be mid-conversation. Everything identifying on it is not.
-	//
-	// The attached screenshot goes first. It is a picture of their screen — the
-	// most sensitive thing this account ever gave us — and there is no
-	// operational reason to hold one for somebody who has left.
-	feedbackScreenshotDeleteSQL = `delete from crm_ops.product_feedback_screenshots
-       where feedback_id in (select id from crm_ops.tickets where reporter_profile_id = $1)`
-
-	// contact_email is the address they typed: unreachable now and PII either
-	// way. Clearing reporter_profile_id detaches the report from the erased
-	// account, and clearing allow_contact stops an operator reply being posted
-	// to an erased account. client_ip and user_agent were captured with the
-	// report and are personal data exactly as they are on a crash report; both
-	// columns are NOT NULL, so they are blanked, not nulled.
-	feedbackContactScrubSQL = `update crm_ops.tickets
-        set contact_email = '', allow_contact = false, client_ip = '', user_agent = '',
-            reporter_profile_id = null, updated_at = now()
-      where reporter_profile_id = $1
-        and (reporter_profile_id is not null or contact_email <> '' or allow_contact or client_ip <> '' or user_agent <> '')`
-)
 
 // ErasureReady reports whether AnonymizeProfile can run: it needs the RLS
 // bypass pool, so callers check before deleting anything that cannot be
@@ -93,7 +66,7 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 	if isAnon && accountStatus == "suspended" {
 		return true, nil
 	}
-	if err := EraseUnclaimedCompInvitations(ctx, tx, uid); err != nil {
+	if err := r.erasePreScrubByEmail(ctx, tx, uid); err != nil {
 		return false, err
 	}
 	if err := r.plan.EraseBeforeProfileScrub(ctx, tx, uid); err != nil {
@@ -138,16 +111,8 @@ func (r *Repository) RecordClosureAudit(ctx context.Context, profileID, summary 
 	// identifier — stays null. Writing the address here restored, permanently,
 	// the one identifier the request had just removed. The IP and user agent
 	// stay null for the same reason: the plan blanks them as personal data.
-	_, err = r.db.Pool().Exec(ctx, closureAuditInsertSQL, uid, profileID, summary)
-	return err
+	return audit.RecordClosureAudit(ctx, r.db.Pool(), uid, profileID, summary)
 }
-
-const closureAuditInsertSQL = `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, ip_address, user_agent)
-values (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, null, null, 'self', 'self',
-   'anonymize', 'profiles', $2, $2, $3, null, null)`
 
 // ExportProfileData assembles the portability payload.
 //
@@ -304,23 +269,6 @@ func exportValue(value any) any {
 	return value
 }
 
-const exportSupportTicketsSQL = `
-select f.id::text, f.reference, f.kind, f.status, f.subject, f.description,
-       coalesce(f.resolution, ''), f.created_at,
-       coalesce(
-         (select json_agg(json_build_object(
-             'author', case when x.author_role = 'operator' then 'support' else 'you' end,
-             'body', x.body, 'at', x.created_at) order by x.created_at)
-          from crm_ops.ticket_comments x
-          where x.ticket_id = f.id
-            and not coalesce(x.internal, false)
-            and not coalesce(x.voided, false)
-            and not coalesce(x.archived, false)), '[]'::json)
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and f.reporter_profile_id = $1
-order by f.created_at desc`
-
 // exportSupportTickets returns the person's own reports with their public threads —
 // internal staff notes, voided replies, and archived replies are excluded.
 func (r *Repository) exportSupportTickets(ctx context.Context, profileID string) ([]map[string]any, error) {
@@ -332,38 +280,14 @@ func (r *Repository) exportSupportTickets(ctx context.Context, profileID string)
 }
 
 func (r *Repository) exportSupportTicketsWithPool(ctx context.Context, pool exportQuerier, profileID string) ([]map[string]any, error) {
+	if r.supportTicketsExporter == nil {
+		return nil, errors.New("profile: support ticket exporter is not configured")
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := pool.Query(ctx, exportSupportTicketsSQL, uid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	out := make([]map[string]any, 0, 16)
-	for rows.Next() {
-		var (
-			id, reference, kind, status, subject, message, resolution string
-			createdAt                                                 any
-			replies                                                   []byte
-		)
-		if err := rows.Scan(&id, &reference, &kind, &status, &subject, &message,
-			&resolution, &createdAt, &replies); err != nil {
-			return nil, err
-		}
-		row := map[string]any{
-			"reference": reference, "kind": kind, "status": status,
-			"subject": subject, "message": message, "created_at": createdAt,
-			"replies": rawJSON(replies),
-		}
-		if resolution != "" {
-			row["resolution"] = resolution
-		}
-		out = append(out, row)
-	}
-	return out, rows.Err()
+	return r.supportTicketsExporter(ctx, pool, uid)
 }
 
 // rawJSON hands stored jsonb straight through instead of round-tripping it

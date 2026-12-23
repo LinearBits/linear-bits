@@ -57,25 +57,39 @@ export function sameEntity<T>(current: T | undefined, next: T): boolean {
  * list can lag the document (a peer's update lands before React re-renders),
  * so making the map equal to it deleted peers' new entities and reverted their
  * edits for everyone. Writes are deltas against this instead.
+ *
+ * Stored directly on each `Y.Map` under a non-enumerable symbol so it is
+ * invisible to enumeration/serialization and shares the map's lifetime without
+ * any module-level collection.
  */
-const writtenByMap = new WeakMap<object, ReadonlyMap<string, unknown>>();
+const WRITTEN_ENTITIES_KEY = Symbol('yjs.writtenEntities');
 
-const NOTHING_WRITTEN: ReadonlyMap<string, unknown> = new Map();
+type WithWrittenEntities = object & {
+  [WRITTEN_ENTITIES_KEY]?: ReadonlyMap<string, unknown>;
+};
+
+const NOTHING_WRITTEN: ReadonlyMap<string, unknown> = new Map<string, unknown>([]);
 
 export function writtenEntities<V>(map: Y.Map<V>): ReadonlyMap<string, unknown> {
-  return writtenByMap.get(map) ?? NOTHING_WRITTEN;
+  return (map as WithWrittenEntities)[WRITTEN_ENTITIES_KEY] ?? NOTHING_WRITTEN;
 }
 
 export function rememberWrittenEntities<V, T extends { id: string }>(
   map: Y.Map<V>,
   next: readonly T[],
 ): void {
-  writtenByMap.set(map, new Map(next.map((entity) => [entity.id, entity])));
+  const snapshot = new Map<string, unknown>(next.map((entity) => [entity.id, entity]));
+  Object.defineProperty(map, WRITTEN_ENTITIES_KEY, {
+    value: snapshot,
+    configurable: true,
+    writable: true,
+    enumerable: false,
+  });
 }
 
 /** After a hard replace the map no longer holds what this client wrote. */
 export function forgetWrittenEntities<V>(map: Y.Map<V>): void {
-  writtenByMap.delete(map);
+  delete (map as WithWrittenEntities)[WRITTEN_ENTITIES_KEY];
 }
 
 /**

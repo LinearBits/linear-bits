@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Box } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BlockNotesEditor } from './BlockNotesEditor';
 import { blockRegistry } from './blockRegistry';
@@ -25,7 +25,7 @@ describe('Block plugin error boundary', () => {
       type: FRAGILE,
       label: 'Fragile',
       desc: 'Throws on bad rows',
-      icon: Box,
+      icon: BoxIcon,
       category: 'Data & Layout',
       Renderer: FragileBlock,
       createInitialData: () => ({ rows: [] }),
@@ -80,7 +80,7 @@ describe('lazy block chunk that fails to load', () => {
       type: LAZY,
       label: 'Lazy',
       desc: 'Loads from a chunk',
-      icon: Box,
+      icon: BoxIcon,
       category: 'Data & Layout',
       Renderer: lazyBlockRenderer(async () => {
         attempts += 1;

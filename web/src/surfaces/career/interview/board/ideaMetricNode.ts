@@ -5,6 +5,8 @@
  * `note.meta`; rolled-up values come from INCOMING links, weighted by the
  * link's signed `weight` (null counts as 1).
  */
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { IdeaKind, IdeaLink, IdeaNote, IdeaNoteMetaPatch } from './ideaBoardDocument';
 
 export type MetricTier = 'input' | 'kpi' | 'north-star' | 'criterion';
@@ -429,24 +431,34 @@ function evaluate(
   return result;
 }
 
-/**
- * The board snapshot last rolled up. Every metric card re-renders on any edit,
- * and all of them read the same `notes` / `links` arrays, so they share one
- * graph and each card's result instead of rebuilding the graph per card.
- */
 interface MetricSnapshot {
   notes: readonly IdeaNote[];
   links: readonly IdeaLink[];
   graph: MetricGraph;
   results: Map<string, MetricRollup>;
 }
-let snapshot: MetricSnapshot | null = null;
-/** One per input list (the whole board, its shared cards), so the two never rebuild each other. */
-const snapshots = new WeakMap<readonly IdeaNote[], MetricSnapshot>();
-
-const sharedOnly = new WeakMap<readonly IdeaNote[], readonly IdeaNote[]>();
-/** The whole board the cards last rolled up from (see `lastMetricRollup`). */
-let lastBoard: readonly IdeaNote[] | null = null;
+interface MetricCache {
+  snapshot: MetricSnapshot | null;
+  snapshots: WeakMap<readonly IdeaNote[], MetricSnapshot>;
+  sharedOnly: WeakMap<readonly IdeaNote[], readonly IdeaNote[]>;
+  lastBoard: readonly IdeaNote[] | null;
+}
+const METRIC_ROLLUP_TOKEN = createRuntimeToken<MetricCache>('career/idea-metric-cache');
+function metricCacheOf(runtime: AppRuntime): MetricCache {
+  return runtime.get(METRIC_ROLLUP_TOKEN, (rt) => {
+    const cache: MetricCache = {
+      snapshot: null,
+      snapshots: new WeakMap(),
+      sharedOnly: new WeakMap(),
+      lastBoard: null,
+    };
+    rt.onAccountReset(() => {
+      cache.snapshot = null;
+      cache.lastBoard = null;
+    });
+    return cache;
+  });
+}
 
 /**
  * The cards a metric may total. A shared metric reads shared cards only: a
@@ -456,15 +468,20 @@ let lastBoard: readonly IdeaNote[] | null = null;
 export function metricInputs(
   note: Pick<IdeaNote, 'visibility'>,
   notes: readonly IdeaNote[],
+  runtime: AppRuntime = currentAppRuntime(),
 ): readonly IdeaNote[] {
-  lastBoard = notes;
+  const cache = metricCacheOf(runtime);
+  if (cache) cache.lastBoard = notes;
   if (note.visibility) return notes;
-  let shared = sharedOnly.get(notes);
+  if (!cache) {
+    return notes.some((item) => item.visibility) ? notes.filter((item) => !item.visibility) : notes;
+  }
+  let shared = cache.sharedOnly.get(notes);
   if (!shared) {
     shared = notes.some((item) => item.visibility)
       ? notes.filter((item) => !item.visibility)
       : notes;
-    sharedOnly.set(notes, shared);
+    cache.sharedOnly.set(notes, shared);
   }
   return shared;
 }
@@ -474,20 +491,22 @@ export function rollupMetric(
   id: string,
   notes: readonly IdeaNote[],
   links: readonly IdeaLink[],
+  runtime: AppRuntime = currentAppRuntime(),
 ): MetricRollup {
-  if (!snapshot || snapshot.notes !== notes || snapshot.links !== links) {
-    const known = snapshots.get(notes);
-    snapshot =
+  const cache = metricCacheOf(runtime);
+  if (!cache.snapshot || cache.snapshot.notes !== notes || cache.snapshot.links !== links) {
+    const known = cache.snapshots.get(notes);
+    cache.snapshot =
       known && known.links === links
         ? known
         : { notes, links, graph: metricGraph(notes, links), results: new Map() };
-    snapshots.set(notes, snapshot);
+    cache.snapshots.set(notes, cache.snapshot);
   }
-  const cached = snapshot.results.get(id);
+  const cached = cache.snapshot.results.get(id);
   if (cached) return cached;
   // A fresh memo per card: inside a cycle the value depends on where the walk starts.
-  const result = evaluate(id, snapshot.graph, new Map(), new Set());
-  snapshot.results.set(id, result);
+  const result = evaluate(id, cache.snapshot.graph, new Map(), new Set());
+  cache.snapshot.results.set(id, result);
   return result;
 }
 
@@ -497,13 +516,17 @@ export function rollupMetric(
  */
 export function lastMetricRollup(
   note: Pick<IdeaNote, 'id' | 'visibility'>,
+  runtime: AppRuntime = currentAppRuntime(),
+  notes?: readonly IdeaNote[],
+  links?: readonly IdeaLink[],
 ): MetricRollup | undefined {
-  // The same inputs the card itself read: a shared metric's summary (exports,
-  // search, Session Notes) never counts a private card.
-  if (!lastBoard) return undefined;
-  const known = snapshots.get(metricInputs(note, lastBoard));
+  if (notes && links)
+    return rollupMetric(note.id, metricInputs(note, notes, runtime), links, runtime);
+  const cache = metricCacheOf(runtime);
+  if (!cache.lastBoard) return undefined;
+  const known = cache.snapshots.get(metricInputs(note, cache.lastBoard, runtime));
   if (!known || known.graph.byId.get(note.id) !== note) return undefined;
-  return rollupMetric(note.id, known.notes, known.links);
+  return rollupMetric(note.id, known.notes, known.links, runtime);
 }
 
 /** "Rolled up from 3 inputs · 2 evidence · 1 against" — empty when there is nothing to say. */

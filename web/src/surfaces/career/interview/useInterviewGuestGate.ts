@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  getInterviewSession,
-  requestInterviewAdmission,
-  type BoardPurpose,
-  type InterviewSummary,
-} from '@/platform/api/interviewApi';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
+import { requestInterviewAdmission, type BoardPurpose } from '@/platform/api/interviewApi';
 import { consumeGuestTokenFromUrl, readShareFromUrl } from '@/store/navigation/shareState';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
-import { readHostInterviewSession } from '@/surfaces/collaboration/collab/state/hostSessionStore';
 import { probePublicInterviewSession } from './guestGateProbe';
 import {
   bindGuestInviteRoom,
@@ -17,125 +14,13 @@ import {
 } from '@/store/session/guestInviteToken';
 import { rememberGuestName, setGuestSessionContext } from '@/store/session/guestSessionStore';
 import { isPersistedInterviewHostRoom } from '@/store/interview/hostRoom';
-import { findActiveHostedInterview } from '@/hooks/interviewSession';
-
-type GuestGatePhase = 'inactive' | 'loading' | 'name' | 'waiting' | 'closed' | 'denied' | 'error';
+import { useHostRoomRejoin, type GuestGatePhase } from './useHostRoomRejoin';
 
 /** How often the waiting room first asks the server whether it is still waiting. */
 export const WAITING_ROOM_POLL_MS = 5_000;
 /** Where the poll settles while the answer stays the same (×1.5 per probe). */
 export const WAITING_ROOM_MAX_POLL_MS = 30_000;
 const WAITING_ROOM_BACKOFF = 1.5;
-
-interface HostRejoinApi {
-  joinSession: (room: string) => void;
-  resumeInterviewSession: (row: InterviewSummary) => void;
-  setSessionIdentity: (identity: { guestToken?: string }) => void;
-  setPhase: (phase: GuestGatePhase) => void;
-  setPurpose: (purpose: BoardPurpose) => void;
-}
-
-/**
- * One host join per room. A later `closed` — including the seat being taken by
- * a newer tab — must not open another socket: that socket evicts the newer
- * one, which joins again, and the board reloads on every swap.
- *
- * The guard is dropped only when this attempt is cancelled before it opens a
- * socket (auth still settling, strict mode). After the socket is open the room
- * stays claimed for this mount.
- */
-function useHostRoomRejoin(input: {
-  enabled: boolean;
-  linkRoom: string | null;
-  isCollaborating: boolean;
-  status: string;
-  seatReplaced: boolean;
-  authLoading: boolean;
-  attempt: number;
-  api: HostRejoinApi;
-}): void {
-  const { enabled, linkRoom, isCollaborating, status, seatReplaced, authLoading, attempt, api } =
-    input;
-  const openedRoomRef = useRef<string | null>(null);
-  const replacedRef = useRef(seatReplaced);
-  replacedRef.current = seatReplaced;
-  const apiRef = useRef(api);
-  apiRef.current = api;
-
-  useEffect(() => {
-    if (!enabled || !linkRoom || isCollaborating || authLoading || seatReplaced) return;
-    if (status !== 'idle' && status !== 'closed') return;
-    if (openedRoomRef.current === linkRoom) return;
-
-    let current = true;
-    let opened = false;
-    const stillCurrent = () => current && !replacedRef.current;
-    const openSocket = () => {
-      if (!stillCurrent()) return false;
-      opened = true;
-      openedRoomRef.current = linkRoom;
-      return true;
-    };
-
-    const timer = window.setTimeout(() => {
-      if (!stillCurrent()) return;
-      const { joinSession, resumeInterviewSession, setSessionIdentity, setPhase } = apiRef.current;
-      if (readHostInterviewSession(linkRoom)?.sessionId) {
-        if (!openSocket()) return;
-        joinSession(linkRoom);
-        return;
-      }
-      setPhase('loading');
-      void findActiveHostedInterview(linkRoom)
-        .then(async (row) => {
-          if (!stillCurrent()) {
-            if (replacedRef.current) setPhase('inactive');
-            return;
-          }
-          if (!row) {
-            setPhase('inactive');
-            if (!openSocket()) return;
-            joinSession(linkRoom);
-            return;
-          }
-          const result = await getInterviewSession(row.id);
-          if (!stillCurrent()) {
-            if (replacedRef.current) setPhase('inactive');
-            return;
-          }
-          if (!result.ok || !result.data) throw new Error('Could not load this interview.');
-          const saved = result.data;
-          apiRef.current.setPurpose(saved.purpose === 'study' ? 'study' : 'interview');
-          const savedRoom = saved.roomCode;
-          if (
-            !savedRoom ||
-            saved.status !== 'active' ||
-            savedRoom.toUpperCase() !== linkRoom.toUpperCase()
-          ) {
-            setPhase('closed');
-            return;
-          }
-          setPhase('inactive');
-          if (!openSocket()) return;
-          resumeInterviewSession({
-            ...row,
-            roomCode: savedRoom,
-            ...(saved.purpose ? { purpose: saved.purpose } : {}),
-          });
-          setSessionIdentity({ guestToken: saved.guestToken });
-        })
-        .catch(() => {
-          if (current && !replacedRef.current) apiRef.current.setPhase('error');
-        });
-    }, 0);
-
-    return () => {
-      current = false;
-      window.clearTimeout(timer);
-      if (!opened) openedRoomRef.current = null;
-    };
-  }, [enabled, linkRoom, isCollaborating, status, seatReplaced, authLoading, attempt]);
-}
 
 export interface InterviewGuestGate {
   phase: GuestGatePhase;
@@ -169,6 +54,7 @@ export interface InterviewGuestGate {
  * guest over the collab document, seeded by the host on connect.
  */
 export function useInterviewGuestGate(): InterviewGuestGate {
+  const runtime = useAppRuntime();
   const {
     joinSession,
     resumeInterviewSession,
@@ -246,6 +132,25 @@ export function useInterviewGuestGate(): InterviewGuestGate {
     api: { joinSession, resumeInterviewSession, setSessionIdentity, setPhase, setPurpose },
   });
 
+  const probeQuery = useQuery(
+    {
+      queryKey: ['guest-interview-probe', guestToken, attempt],
+      enabled: Boolean(isInterviewLink && !hostReturning && guestToken),
+      ...LIVE_QUERY,
+      queryFn: async () => {
+        // Mint the guest identity before the name form, not after it: the collab
+        // tree is keyed on the identity epoch, so a profile appearing mid-join
+        // remounted the room and the candidate's typed name with it. A failed mint
+        // falls through to the probe — the admission POST retries it below.
+        await Promise.resolve()
+          .then(() => ensureSignedInRef.current?.())
+          .catch(() => null);
+        return probePublicInterviewSession(guestToken!);
+      },
+    },
+    runtime.queryClient,
+  );
+
   useEffect(() => {
     if (!isInterviewLink || hostReturning) return;
     if (!guestToken) {
@@ -255,51 +160,55 @@ export function useInterviewGuestGate(): InterviewGuestGate {
       setPhase('closed');
       return;
     }
-    let cancelled = false;
-    setPhase('loading');
-    // Mint the guest identity before the name form, not after it: the collab
-    // tree is keyed on the identity epoch, so a profile appearing mid-join
-    // remounted the room and the candidate's typed name with it. A failed mint
-    // falls through to the probe — the admission POST retries it below.
-    void Promise.resolve()
-      .then(() => ensureSignedInRef.current?.())
-      .catch(() => null)
-      .then(() => probePublicInterviewSession(guestToken))
-      .then((probe) => {
-        if (cancelled) return;
-        if (probe.kind === 'unreachable') {
-          setPhase('error');
-          return;
-        }
-        if (probe.kind === 'closed') {
-          setPhase('closed');
-          return;
-        }
-        const s = probe.session;
-        setRoom(s.roomCode ?? linkRoom);
-        setSessionId(s.id);
-        setTitle(s.title || 'Interview');
-        setPurpose(s.purpose === 'study' ? 'study' : 'interview');
-        setGuestSessionContext({
-          title: s.title || null,
-          roomCode: s.roomCode ?? linkRoom,
-          sessionId: s.id,
-        });
-        pendingLock.current = !!s.canvasLocked;
-        // The latch now belongs to this room: a plain link to another room
-        // later in this tab is not this invite.
-        bindGuestInviteRoom(s.roomCode ?? linkRoom);
-        // Already latched by useGuestInviteToken, so it can leave the address bar.
-        consumeGuestTokenFromUrl();
-        setPhase(s.roomCode || linkRoom ? 'name' : 'closed');
-      })
-      .catch(() => {
-        if (!cancelled) setPhase('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isInterviewLink, hostReturning, guestToken, linkRoom, attempt]);
+    if (probeQuery.isFetching) {
+      setPhase('loading');
+      return;
+    }
+    if (probeQuery.isError) {
+      setPhase('error');
+      return;
+    }
+    const probe = probeQuery.data;
+    if (!probe) return;
+    if (probe.kind === 'unreachable') {
+      setPhase('error');
+      return;
+    }
+    if (probe.kind === 'closed') {
+      setPhase('closed');
+      return;
+    }
+    const s = probe.session;
+    setRoom(s.roomCode ?? linkRoom);
+    setSessionId(s.id);
+    setTitle(s.title || 'Interview');
+    setPurpose(s.purpose === 'study' ? 'study' : 'interview');
+    setGuestSessionContext(
+      {
+        title: s.title || null,
+        roomCode: s.roomCode ?? linkRoom,
+        sessionId: s.id,
+      },
+      runtime,
+    );
+    pendingLock.current = !!s.canvasLocked;
+    // The latch now belongs to this room: a plain link to another room
+    // later in this tab is not this invite.
+    bindGuestInviteRoom(s.roomCode ?? linkRoom, runtime);
+    // Already latched by useGuestInviteToken, so it can leave the address bar.
+    consumeGuestTokenFromUrl();
+    setPhase(s.roomCode || linkRoom ? 'name' : 'closed');
+  }, [
+    isInterviewLink,
+    hostReturning,
+    guestToken,
+    linkRoom,
+    probeQuery.data,
+    probeQuery.dataUpdatedAt,
+    probeQuery.isError,
+    probeQuery.isFetching,
+    runtime,
+  ]);
 
   useEffect(() => {
     if (!isCollaborating || !pendingLock.current) return;
@@ -426,85 +335,125 @@ export function useInterviewGuestGate(): InterviewGuestGate {
   // 30 s while the answer stays the same, and a hidden tab skips the probe and
   // sends it on return. It does not give up: the host can still admit the guest
   // an hour in, and the same probe is what notices a kick after joining.
+  const waitingPollStateRef = useRef<{
+    failures: number;
+    delay: number;
+    lastAnswer: string | undefined;
+    dueWhileHidden: boolean;
+    inFlight: boolean;
+  }>({
+    failures: 0,
+    delay: WAITING_ROOM_POLL_MS,
+    lastAnswer: undefined,
+    dueWhileHidden: false,
+    inFlight: false,
+  });
+  const waitingPollEnabled = Boolean(
+    phase === 'waiting' && !isCollaborating && liveTokenRef.current && submittedNameRef.current,
+  );
+  const waitingPollGenRef = useRef(0);
+  const queryClient = runtime.queryClient;
+
   useEffect(() => {
-    if (phase !== 'waiting' || isCollaborating) return;
-    const token = liveTokenRef.current;
+    if (!waitingPollEnabled) {
+      waitingPollStateRef.current = {
+        failures: 0,
+        delay: WAITING_ROOM_POLL_MS,
+        lastAnswer: undefined,
+        dueWhileHidden: false,
+        inFlight: false,
+      };
+      return;
+    }
+    const token = liveTokenRef.current!;
     const name = submittedNameRef.current;
-    if (!token || !name) return;
-    let inFlight = false;
-    let cancelled = false;
-    let failures = 0;
-    let delay = WAITING_ROOM_POLL_MS;
-    let lastAnswer: string | undefined;
-    let dueWhileHidden = false;
+    const pollKey = ['guest-admission-poll', token, name] as const;
+    const pollGen = ++waitingPollGenRef.current;
+    const isCurrent = () => waitingPollGenRef.current === pollGen;
     let timer: number | undefined;
     const schedule = () => {
+      if (!isCurrent()) return;
       timer = window.setTimeout(() => {
         timer = undefined;
+        if (!isCurrent()) return;
         if (document.visibilityState === 'hidden') {
-          dueWhileHidden = true;
+          waitingPollStateRef.current.dueWhileHidden = true;
           return;
         }
         probe();
-      }, delay);
+      }, waitingPollStateRef.current.delay);
     };
-    /** `answer` is the admission status, or undefined when the probe got none. */
     const next = (answer?: string) => {
-      delay =
-        answer !== undefined && lastAnswer !== undefined && answer !== lastAnswer
+      const state = waitingPollStateRef.current;
+      state.delay =
+        answer !== undefined && state.lastAnswer !== undefined && answer !== state.lastAnswer
           ? WAITING_ROOM_POLL_MS
-          : Math.min(Math.round(delay * WAITING_ROOM_BACKOFF), WAITING_ROOM_MAX_POLL_MS);
-      if (answer !== undefined) lastAnswer = answer;
+          : Math.min(Math.round(state.delay * WAITING_ROOM_BACKOFF), WAITING_ROOM_MAX_POLL_MS);
+      if (answer !== undefined) state.lastAnswer = answer;
       schedule();
     };
     const probe = () => {
-      if (inFlight) return;
-      inFlight = true;
-      void requestInterviewAdmission(token, name)
-        .then((res) => {
-          inFlight = false;
-          if (cancelled) return;
-          if (res.ok) {
-            failures = 0;
-            setWaitingCheckFailed(false);
-            if (res.data?.admissionStatus === 'approved') setAdmitted(true);
-          } else if (res.status !== 404) {
-            failures += 1;
-            if (failures >= 2) setWaitingCheckFailed(true);
-          }
-          if (res.ok && res.data?.admissionStatus === 'kicked') {
-            setPhase('denied');
-            return;
-          }
-          // A guest who was already in the room gets the end-of-session
-          // summary when the host closes it; the gate must not stack a
-          // "closed" card on top of that, and must stop polling/reconnecting.
-          if (!res.ok && res.status === 404) {
-            setPhase(joinedRef.current ? 'inactive' : 'closed');
-            return;
-          }
-          next(res.ok ? (res.data?.admissionStatus ?? 'ok') : undefined);
+      const state = waitingPollStateRef.current;
+      if (state.inFlight || !isCurrent()) return;
+      state.inFlight = true;
+      void queryClient
+        .fetchQuery({
+          queryKey: pollKey,
+          staleTime: 0,
+          gcTime: 0,
+          retry: false,
+          queryFn: () => requestInterviewAdmission(token, name),
         })
-        .catch(() => {
-          inFlight = false;
-          if (cancelled) return;
-          if (++failures >= 2) setWaitingCheckFailed(true);
-          next();
-        });
+        .then(
+          (res) => {
+            state.inFlight = false;
+            if (!isCurrent()) return;
+            if (res.ok) {
+              state.failures = 0;
+              setWaitingCheckFailed(false);
+              if (res.data?.admissionStatus === 'approved') setAdmitted(true);
+            } else if (res.status !== 404) {
+              state.failures += 1;
+              if (state.failures >= 2) setWaitingCheckFailed(true);
+            }
+            if (res.ok && res.data?.admissionStatus === 'kicked') {
+              setPhase('denied');
+              return;
+            }
+            // A guest who was already in the room gets the end-of-session
+            // summary when the host closes it; the gate must not stack a
+            // "closed" card on top of that, and must stop polling/reconnecting.
+            if (!res.ok && res.status === 404) {
+              setPhase(joinedRef.current ? 'inactive' : 'closed');
+              return;
+            }
+            next(res.ok ? (res.data?.admissionStatus ?? 'ok') : undefined);
+          },
+          () => {
+            state.inFlight = false;
+            if (!isCurrent()) return;
+            state.failures += 1;
+            if (state.failures >= 2) setWaitingCheckFailed(true);
+            next();
+          },
+        );
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' || !dueWhileHidden) return;
-      dueWhileHidden = false;
+      if (document.visibilityState === 'hidden' || !waitingPollStateRef.current.dueWhileHidden) {
+        return;
+      }
+      waitingPollStateRef.current.dueWhileHidden = false;
       probe();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     schedule();
     return () => {
-      cancelled = true;
+      waitingPollGenRef.current += 1;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      void queryClient.cancelQueries({ queryKey: pollKey });
     };
-  }, [phase, isCollaborating]);
+  }, [waitingPollEnabled, queryClient]);
 
   // Once in the room the gate stays out of the way through relay blips — except
   // for a kick: the hub drops the seat, the relay retries 403 forever, and the

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -51,7 +51,7 @@ func itemFromFields(
 	return it
 }
 
-func itemUpsertParams(in ItemInput) postgres.UpsertItemParams {
+func itemUpsertParams(in ItemInput) sqlcgen.UpsertItemParams {
 	var prereqs any
 	if in.Prereqs != nil {
 		prereqs = in.Prereqs
@@ -64,7 +64,7 @@ func itemUpsertParams(in ItemInput) postgres.UpsertItemParams {
 	if in.LearningObjectives != nil {
 		learningObjectives = in.LearningObjectives
 	}
-	return postgres.UpsertItemParams{
+	return sqlcgen.UpsertItemParams{
 		ID:                    in.ID,
 		CourseID:              in.CourseID,
 		TopicID:               database.OptionalText(in.TopicID),
@@ -88,7 +88,7 @@ func itemUpsertParams(in ItemInput) postgres.UpsertItemParams {
 	}
 }
 
-func itemFromUpsertRow(row postgres.UpsertItemRow) *ContentItem {
+func itemFromUpsertRow(row sqlcgen.UpsertItemRow) *ContentItem {
 	return itemFromFields(
 		row.ID, row.CourseID, row.TopicID, row.Kind, row.Title, row.Summary, row.Svg, row.Icon,
 		row.ProblemID, row.Difficulty, row.CurriculumRole,
@@ -99,7 +99,7 @@ func itemFromUpsertRow(row postgres.UpsertItemRow) *ContentItem {
 	)
 }
 
-func itemFromUpdateRow(row postgres.UpdateItemRow, updatedAt *time.Time) *ContentItem {
+func itemFromUpdateRow(row sqlcgen.UpdateItemRow, updatedAt *time.Time) *ContentItem {
 	it := itemFromFields(
 		row.ID, row.CourseID, row.TopicID, row.Kind, row.Title, row.Summary, row.Svg, row.Icon,
 		row.ProblemID, row.Difficulty, row.CurriculumRole,
@@ -114,7 +114,7 @@ func itemFromUpdateRow(row postgres.UpdateItemRow, updatedAt *time.Time) *Conten
 
 // validateItemPlacement runs inside the item write's transaction and locks the
 // rows it reads, so a concurrent topic move cannot slip between check and write.
-func validateItemPlacement(ctx context.Context, conn postgres.DBTX, id string, in ItemInput) error {
+func validateItemPlacement(ctx context.Context, conn sqlcgen.DBTX, id string, in ItemInput) error {
 	courseID := in.CourseID
 	var topicID pgtype.Text
 	if in.TopicID != nil && *in.TopicID != "" {
@@ -157,7 +157,7 @@ func (r *Repository) ArchiveItem(ctx context.Context, id string) (bool, error) {
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	row, err := qtx.ItemTopicAndProblem(ctx, id)
 	if database.IsNoRows(err) {
@@ -177,7 +177,7 @@ func (r *Repository) ArchiveItem(ctx context.Context, id string) (bool, error) {
 
 	// Archive the linked problem only when no other active items still reference it.
 	if row.ProblemID.Valid && row.ProblemID.String != "" {
-		remaining, err := qtx.CountOtherActiveItemsForProblem(ctx, postgres.CountOtherActiveItemsForProblemParams{
+		remaining, err := qtx.CountOtherActiveItemsForProblem(ctx, sqlcgen.CountOtherActiveItemsForProblemParams{
 			ProblemID: row.ProblemID,
 			ExcludeID: id,
 		})
@@ -207,7 +207,7 @@ func (r *Repository) ArchiveItem(ctx context.Context, id string) (bool, error) {
 // share a sort_order (an import leaves every row at 0), the whole list is first
 // renumbered densely in its current order: giving only the moved pair fresh
 // values would sort them against the rest by stale ones.
-func reorderSortOrders(siblings []postgres.ListTopicItemSortOrdersRow, idx, swap int) map[string]int32 {
+func reorderSortOrders(siblings []sqlcgen.ListTopicItemSortOrdersRow, idx, swap int) map[string]int32 {
 	collides := false
 	for i := 1; i < len(siblings); i++ {
 		if siblings[i].SortOrder == siblings[i-1].SortOrder {
@@ -248,7 +248,7 @@ func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*Co
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	row, err := qtx.ItemTopicAndProblem(ctx, id)
 	if database.IsNoRows(err) {
@@ -290,7 +290,7 @@ func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*Co
 			return nil, err
 		}
 		for _, itemID := range ids {
-			if _, err := qtx.SetItemSortOrder(ctx, postgres.SetItemSortOrderParams{
+			if _, err := qtx.SetItemSortOrder(ctx, sqlcgen.SetItemSortOrderParams{
 				ID: itemID, SortOrder: writes[itemID],
 			}); err != nil {
 				return nil, err
@@ -301,7 +301,7 @@ func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*Co
 		return nil, err
 	}
 
-	updated, err := r.db.Q.GetItemByID(ctx, id)
+	updated, err := r.q.GetItemByID(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -345,7 +345,7 @@ func (r *Repository) UnarchiveItem(ctx context.Context, id string) (bool, error)
 			return false, err
 		}
 	}
-	n, err := r.db.Q.WithTx(tx).UnarchiveItem(ctx, id)
+	n, err := r.q.WithTx(tx).UnarchiveItem(ctx, id)
 	if err != nil || n == 0 {
 		return false, err
 	}
@@ -384,22 +384,14 @@ where q.problem_id = $1 and q.archived_at = r.archived_at`
 // Archive the item instead.
 var errItemHasLearnerRows = errors.New("item still has learner progress")
 
-const itemLearnerRowsQuery = `select exists(select 1 from public.lesson_reads where item_id = $1)
-	or exists(select 1 from public.assessment_results where checkpoint_id = $1)
-	or exists(select 1 from public.bookmarks where item_id = $1)
-	or exists(select 1 from public.learning_notes where item_id = $1)
-	or exists(select 1 from public.code_drafts where item_id = $1)
-	or exists(select 1 from public.course_enrollments where last_item_id = $1)`
-
-type rowQuerier interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
 // refuseItemWithLearnerRows returns errItemHasLearnerRows when any learner
-// progress row names the item.
-func refuseItemWithLearnerRows(ctx context.Context, q rowQuerier, id string) error {
-	var held bool
-	if err := q.QueryRow(ctx, itemLearnerRowsQuery, id).Scan(&held); err != nil {
+// progress row names the item, delegating the cross-domain check to checker.
+func refuseItemWithLearnerRows(ctx context.Context, tx pgx.Tx, checker LearnerProgressChecker, id string) error {
+	if checker == nil {
+		return nil
+	}
+	held, err := checker(ctx, tx, id)
+	if err != nil {
 		return err
 	}
 	if held {
@@ -418,10 +410,10 @@ func (r *Repository) DeleteItem(ctx context.Context, id string) (bool, error) {
 	if _, err := tx.Exec(ctx, `select 1 from public.items where id = $1 for update`, id); err != nil {
 		return false, err
 	}
-	if err := refuseItemWithLearnerRows(ctx, tx, id); err != nil {
+	if err := refuseItemWithLearnerRows(ctx, tx, r.hasLearnerRows, id); err != nil {
 		return false, err
 	}
-	n, err := r.db.Q.WithTx(tx).DeleteItem(ctx, id)
+	n, err := r.q.WithTx(tx).DeleteItem(ctx, id)
 	if err != nil {
 		return false, err
 	}

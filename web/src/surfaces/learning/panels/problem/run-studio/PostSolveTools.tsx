@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { Gauge, MessageSquareQuote, Sparkles, Telescope } from 'lucide-react';
+import { GaugeIcon, MessageSquareQuoteIcon, SparklesIcon, TelescopeIcon } from 'lucide-react';
 import type { Item } from '@/content';
 import { perfLabSupports } from '@/lib/run/perfLab';
 import {
@@ -165,7 +165,7 @@ export function PostSolveProvider({
       list.push({
         id: 'follow-ups',
         label: 'Interviewer follow-ups',
-        icon: <MessageSquareQuote className="h-3 w-3" aria-hidden />,
+        icon: <MessageSquareQuoteIcon className="h-3 w-3" aria-hidden />,
         badge: String(followUps.length),
         content: (
           <>
@@ -187,7 +187,7 @@ export function PostSolveProvider({
       list.push({
         id: 'performance',
         label: 'Measure growth',
-        icon: <Gauge className="h-3 w-3" aria-hidden />,
+        icon: <GaugeIcon className="h-3 w-3" aria-hidden />,
         content: (
           <PerformanceLab
             code={solvedSource}
@@ -201,7 +201,7 @@ export function PostSolveProvider({
       list.push({
         id: 'review',
         label: 'Review my solution',
-        icon: <Sparkles className="h-3 w-3" aria-hidden />,
+        icon: <SparklesIcon className="h-3 w-3" aria-hidden />,
         content: (
           <div className="flex flex-col gap-2">
             {accepted ? <SolutionReviewSection {...solutionReview} /> : null}
@@ -261,7 +261,7 @@ export function PostSolveProvider({
           open={open}
           onClose={() => setOpen(false)}
           title="Go further"
-          icon={<Telescope className="h-4 w-4 text-ink3" aria-hidden />}
+          icon={<TelescopeIcon className="h-4 w-4 text-ink3" aria-hidden />}
         >
           {tools.length > 1 ? (
             <div
@@ -326,6 +326,7 @@ export function PostSolveBar() {
       <span className="font-semibold text-ink2">Go further</span>
       {api.tools.map((tool) => (
         <button
+          tabIndex={0}
           key={tool.id}
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}

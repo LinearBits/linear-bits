@@ -4,32 +4,32 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 // reader is what a single-statement read runs on: the pool, or the batch of a
 // readTogether call. A read that goes to the pool directly still works inside
 // one, as its own round trip.
-func (r *Repository) reader() postgres.DBTX {
+func (r *Repository) reader() database.DBTX {
 	if r.batch != nil {
 		return r.batch
 	}
 	return r.db.Pool()
 }
 
-func (r *Repository) queries() *postgres.Queries {
+func (r *Repository) queries() *sqlcgen.Queries {
 	if r.batch != nil {
-		return postgres.New(r.batch)
+		return sqlcgen.New(r.batch)
 	}
-	return r.db.Q
+	return r.q
 }
 
 // together runs independent single-statement reads in one round trip, in
 // order. See database.Together.
 func (r *Repository) together(ctx context.Context, reads ...func(*Repository) error) error {
-	on := make([]func(postgres.DBTX) error, len(reads))
+	on := make([]func(database.DBTX) error, len(reads))
 	for i, read := range reads {
-		on[i] = func(q postgres.DBTX) error {
+		on[i] = func(q database.DBTX) error {
 			batched := *r
 			batched.batch = q
 			return read(&batched)

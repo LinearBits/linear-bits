@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { IdeaWhiteboardCardBody, SKETCH_NODE } from './IdeaWhiteboardCardBody';
 import { isIdeaStroke, type IdeaNote } from './ideaBoardDocument';
 import { SYSTEM_PRIMITIVE_TYPES } from './ideaSystemPrimitives';
@@ -93,9 +95,10 @@ function setup(
     selected?: boolean;
   } = {},
 ) {
+  const runtime = createTestRuntime();
   const note = makeNote(options.note);
   const board = makeBoard(options.board);
-  const env = makeEnv(board);
+  const env = { ...makeEnv(board), runtime };
   const setEditing = vi.fn();
   const props: IdeaNodeBodyProps = {
     note,
@@ -106,8 +109,12 @@ function setup(
     selected: options.selected ?? true,
     far: false,
   };
-  const view = render(<IdeaWhiteboardCardBody {...props} />);
-  return { note, board, env, setEditing, props, view };
+  const view = render(
+    <RuntimeProvider runtime={runtime}>
+      <IdeaWhiteboardCardBody {...props} />
+    </RuntimeProvider>,
+  );
+  return { note, board, env, setEditing, props, view, runtime };
 }
 
 /** The canvas is 500×300 CSS px, so 1 px = 2 canvas units. */
@@ -289,7 +296,7 @@ describe('Sketch card body', () => {
 
   it('undoes only my last stroke', () => {
     stubCanvasRect();
-    const { board, note, view, props } = setup({
+    const { board, note, view, props, runtime } = setup({
       editing: true,
       note: { strokes: ['#7c3aed|4|1,1 2,2'] },
     });
@@ -302,7 +309,11 @@ describe('Sketch card body', () => {
     const mine = (board.addStroke as ReturnType<typeof vi.fn>).mock.calls[0]![1] as string;
 
     const next = { ...note, strokes: [...note.strokes, mine, '#dc2626|4|9,9'] };
-    view.rerender(<IdeaWhiteboardCardBody {...props} note={next} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaWhiteboardCardBody {...props} note={next} />
+      </RuntimeProvider>,
+    );
     expect((undo() as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(undo());
     expect(board.removeStrokes).toHaveBeenCalledWith(note.id, [1]);
@@ -416,9 +427,10 @@ describe('Sketch node module', () => {
       editing?: boolean;
     } = {},
   ) {
+    const runtime = createTestRuntime();
     const note = makeNote(overrides.note);
     const board = makeBoard(overrides.board);
-    const env = makeEnv(board);
+    const env = { ...makeEnv(board), runtime };
     const setEditing = vi.fn();
     const props: IdeaNodeBodyProps = {
       note,

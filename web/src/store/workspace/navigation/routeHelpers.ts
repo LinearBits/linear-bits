@@ -1,10 +1,12 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   browseBreadcrumbForItem,
   getCategoriesForTrack,
   getTrackById,
   type TrackId,
 } from '@/content/browse';
-import { catalog, getLiveCatalog, getLiveCatalogSource } from '@/content/catalogStore';
+import { getLiveCatalog, getLiveCatalogSource } from '@/content/catalogStore';
 import {
   catalogAccessVerdict,
   catalogLockVerdict,
@@ -233,12 +235,13 @@ export function resolveBackToBrowseTarget(
   activeTrackId: TrackId | null,
   activeCategoryId: string | null,
   returnScope?: { trackId: TrackId | null; categoryId: string | null } | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): { trackId: TrackId | null; categoryId: string | null } {
   if (returnScope) return validBrowseSelection(returnScope.trackId, returnScope.categoryId);
   const activeBrowse = validBrowseSelection(activeTrackId, activeCategoryId);
   if (activeBrowse.trackId) return activeBrowse;
 
-  const crumb = browseBreadcrumbForItem(activeItemId, getLiveCatalog());
+  const crumb = browseBreadcrumbForItem(activeItemId, getLiveCatalog(runtime), runtime);
   if (crumb.category?.id) {
     return {
       trackId: crumb.track?.id ? (crumb.track.id as TrackId) : null,
@@ -271,9 +274,10 @@ export function initialHubPage(
   problemFocused: boolean,
   itemId: string,
   shared?: ShareState | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): HubPage {
   if (problemFocused) {
-    const item = catalog.getItem(itemId);
+    const item = getLiveCatalog(runtime).getItem(itemId);
     return hubPageForItemKind(item?.kind);
   }
   const page = shared?.page;
@@ -286,15 +290,22 @@ export function initialHubPage(
 export function catalogItemLockVerdict(
   itemId: string,
   viewer: CatalogLockViewer,
+  runtime: AppRuntime = currentAppRuntime(),
 ): CatalogLockVerdict {
-  return catalogLockVerdict(getLiveCatalog(), itemId, viewer, getLiveCatalogSource());
+  return catalogLockVerdict(getLiveCatalog(runtime), itemId, viewer, getLiveCatalogSource(runtime));
 }
 
 export function catalogItemAccessVerdict(
   itemId: string,
   viewer: CatalogLockViewer,
+  runtime: AppRuntime = currentAppRuntime(),
 ): CatalogAccessVerdict {
-  return catalogAccessVerdict(getLiveCatalog(), itemId, viewer, getLiveCatalogSource());
+  return catalogAccessVerdict(
+    getLiveCatalog(runtime),
+    itemId,
+    viewer,
+    getLiveCatalogSource(runtime),
+  );
 }
 
 export { isHardPlanWall };
@@ -303,6 +314,7 @@ export function isCatalogItemLocked(
   itemId: string,
   viewerPlan: PlanId = 'free',
   isAnonymous = true,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
-  return catalogItemLockVerdict(itemId, { plan: viewerPlan, isAnonymous }).locked;
+  return catalogItemLockVerdict(itemId, { plan: viewerPlan, isAnonymous }, runtime).locked;
 }

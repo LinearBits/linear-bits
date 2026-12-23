@@ -86,7 +86,7 @@ func (s *submissionTestStore) GetSubmission(
 
 func newSubmissionsMux(store Store, p *identitykit.Profile) *http.ServeMux {
 	handler := NewHandler(store, coachingTestAuth{profile: p})
-	handler.SetProblemGate(openProblemGate{})
+	handler.problemGate = openProblemGate{}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux

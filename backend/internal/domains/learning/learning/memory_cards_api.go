@@ -191,7 +191,7 @@ func (h *Handler) handleGetProblemMemoryCards(w http.ResponseWriter, r *http.Req
 	if len(cards) > limit {
 		cards = cards[:limit]
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": cards, "tombstones": memoryCardTombstoneDTOs(tombstones)})
+	httputil.WriteJSON(w, http.StatusOK, memoryCardsListResponse{Cards: cards, Tombstones: memoryCardTombstoneDTOs(tombstones)})
 }
 
 func (h *Handler) handlePutProblemMemoryCards(w http.ResponseWriter, r *http.Request) {
@@ -214,7 +214,7 @@ func (h *Handler) handlePutProblemMemoryCards(w http.ResponseWriter, r *http.Req
 	// one used to 400, which the client cannot retry — so a signed-in user with no cards
 	// took a hard failure on every page load and stayed permanently dirty.
 	if len(body.Cards) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": []ProblemMemoryCardDTO{}})
+		httputil.WriteJSON(w, http.StatusOK, memoryCardsOnlyResponse{Cards: []ProblemMemoryCardDTO{}})
 		return
 	}
 	if len(body.Cards) > maxProblemMemoryCardsPush {
@@ -281,17 +281,17 @@ func (h *Handler) handlePutProblemMemoryCards(w http.ResponseWriter, r *http.Req
 	// stored so the client keeps them pending and sends its remaining chunks
 	// (a 400 is non-retryable and stopped every chunk after this one).
 	if len(accepted) == 0 && lockedRejections == len(rejected) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"cards":    []ProblemMemoryCardDTO{},
-			"rejected": rejected,
+		httputil.WriteJSON(w, http.StatusOK, memoryCardsLockedResponse{
+			Cards:    []ProblemMemoryCardDTO{},
+			Rejected: rejected,
 		})
 		return
 	}
 	// Only a wholly-unusable batch is a client error worth failing on.
 	if len(accepted) == 0 {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error":    "no valid cards",
-			"rejected": rejected,
+		httputil.WriteJSON(w, http.StatusBadRequest, rejectedErrorResponse{
+			Error:    "no valid cards",
+			Rejected: rejected,
 		})
 		return
 	}
@@ -334,7 +334,7 @@ func (h *Handler) handlePutProblemMemoryCards(w http.ResponseWriter, r *http.Req
 			return
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": cards, "rejected": rejected, "tombstones": superseded})
+	httputil.WriteJSON(w, http.StatusOK, memoryCardsWriteResponse{Cards: cards, Rejected: rejected, Tombstones: superseded})
 }
 
 func decodeProblemMemoryCards(w http.ResponseWriter, r *http.Request, dst any) bool {

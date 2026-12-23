@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
@@ -35,18 +34,4 @@ func (b *jobsBridge) DashboardMetrics(ctx context.Context) (jobcontract.Dashboar
 		return jobcontract.DashboardMetrics{}, errJobsNotMounted
 	}
 	return b.rt.DashboardMetrics(ctx)
-}
-
-// wireJobsCrossModule hands billing and the admin dashboard the Jobs figures
-// they show. Without a mounted Jobs runtime they report them unavailable.
-func wireJobsCrossModule(jobsHub *jobsBridge, billingHandler *billing.Handler, platformHandler *admin.Handler) {
-	if !jobsHub.Mounted() {
-		return
-	}
-	if billingHandler != nil {
-		billingHandler.SetJobsProgress(jobsHub)
-	}
-	if platformHandler != nil {
-		platformHandler.SetJobsMetrics(jobsHub)
-	}
 }

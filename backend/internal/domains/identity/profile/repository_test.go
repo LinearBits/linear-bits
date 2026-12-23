@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -26,7 +26,7 @@ func TestPersistedAdminIdentityRequiresCompanyEmail(t *testing.T) {
 		{"missing email", "", identitykit.RoleAdmin, false, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			row := postgres.GetProfileByIDRow{
+			row := sqlcgen.GetProfileByIDRow{
 				ID:        "00000000-0000-4000-8000-000000000001",
 				Email:     pgtype.Text{String: tc.email, Valid: tc.email != ""},
 				AdminRole: pgtype.Text{String: tc.role, Valid: tc.role != ""},
@@ -69,7 +69,7 @@ func TestPersistedOwnerUsesConfiguredEmail(t *testing.T) {
 		{"selected-owner@linearbits.com", identitykit.RoleOwner},
 		{identitykit.PlatformAdminEmail, ""},
 	} {
-		row := postgres.GetProfileByIDRow{
+		row := sqlcgen.GetProfileByIDRow{
 			ID:        "00000000-0000-4000-8000-000000000001",
 			Email:     pgtype.Text{String: tc.email, Valid: true},
 			AdminRole: pgtype.Text{String: identitykit.RoleOwner, Valid: true},

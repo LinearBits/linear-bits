@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, nodeIconGlyph, RADIUS_CTRL } from '@linearbits/design/ui/typography';
 import { INPUT_CLS } from '@/components/shared/formControls';
@@ -15,7 +15,7 @@ export function SearchInput({
 }) {
   return (
     <div className="node-search-input relative">
-      <Search
+      <SearchIcon
         className={cn(
           'node-search-input__icon pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink3',
           nodeIconGlyph,
@@ -55,6 +55,7 @@ export function Option({
   }[state];
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       disabled={disabled}
       data-state={state}
@@ -93,6 +94,7 @@ export function Row({
   );
   return onClick ? (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={active}
       onClick={onClick}

@@ -107,7 +107,7 @@ func dripTestPool(t *testing.T) *pgxpool.Pool {
 }
 
 func dripTestWorker(pool *pgxpool.Pool, mailer Mailer, pageSize int) *Worker {
-	return &Worker{
+	w := &Worker{
 		unsubscribeBase: "https://api.example",
 		pool:            pool,
 		mail:            mailer,
@@ -117,6 +117,10 @@ func dripTestWorker(pool *pgxpool.Pool, mailer Mailer, pageSize int) *Worker {
 		enabled:         true,
 		pageSize:        pageSize,
 	}
+	for _, opt := range TestOwnership(database.NewDB(pool)) {
+		opt(w)
+	}
+	return w
 }
 
 type dripAccount struct {
@@ -235,6 +239,53 @@ func TestCancelOfferOnlyFollowsTheLatestProCancellation(t *testing.T) {
 	}
 	if got := mailer.deliveries(formerPro.email, title); got != 0 {
 		t.Fatalf("later Starter cancellation deliveries = %d, want 0", got)
+	}
+}
+
+// Accounts already mailed, or never mailable, stay at the head of every
+// candidate list. A pass that looked at a fixed number of rows and then dropped
+// them never reached anybody behind them.
+func TestSettledAccountsDoNotHideTheOnesBehindThem(t *testing.T) {
+	pool := dripTestPool(t)
+	ctx := context.Background()
+	mailer := newRecordingMailer(0)
+	worker := dripTestWorker(pool, mailer, 1)
+	const settled = 9
+	var last dripAccount
+	for rank := range settled + 1 {
+		last = seedDripAccount(t, pool, rank-7200, rank == settled)
+		id := last.id
+		t.Cleanup(func() {
+			_, _ = pool.Exec(context.Background(), `delete from billing.subscription_events where profile_id=$1::uuid`, id)
+		})
+		if _, err := pool.Exec(ctx, `
+insert into billing.subscription_events (
+  profile_id, status, previous_status, plan_id, previous_plan, stripe_subscription_id, created_at
+) values ($1::uuid, 'canceled', 'active', 'free', 'pro', 'sub_settled_test', now() - interval '5000 days' + $2 * interval '1 second')`,
+			id, rank); err != nil {
+			t.Fatal(err)
+		}
+		if rank < settled {
+			if _, err := pool.Exec(ctx, `insert into public.learning_winback_offer (profile_id, sent_at) values ($1::uuid, now() - interval '30 days')`, id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := worker.sendCancelOffer(ctx); err != nil {
+		t.Fatal(err)
+	}
+	title, _, _, _ := cancelOfferCopy(dripRecipient{})
+	if got := mailer.deliveries(last.email, title); got != 1 {
+		t.Errorf("cancel offer behind %d mailed accounts was delivered %d times, want 1", settled, got)
+	}
+	if _, err := pool.Exec(ctx, `delete from public.learning_winback_offer where profile_id = $1::uuid`, last.id); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.sendStep(ctx, "recall"); err != nil {
+		t.Fatal(err)
+	}
+	if !sentAt(t, pool, last.id, "recall_sent_at") {
+		t.Errorf("recall behind %d unverified accounts was not sent", settled)
 	}
 }
 

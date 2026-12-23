@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -52,10 +51,10 @@ func TestCatalogReadCannotMixOfferAndGrantRevisions(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	reg := NewRegistry(database.NewDB(pool))
+	reg := newOwnedEngine(pool).Registry
 	check := func(wantTitle string, want int) {
 		t.Helper()
-		snap, err := reg.loadFromDB(ctx, true)
+		snap, err := reg.allLoader(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -221,7 +220,6 @@ func TestStartRefreshLogsFailures(t *testing.T) {
 	fresh := &catalogSnapshot{Version: "v2", LoadedAt: time.Now()}
 	reg := &Registry{
 		ttl:    time.Hour,
-		db:     nil,
 		loader: func(context.Context) (*catalogSnapshot, error) { return fresh, nil },
 	}
 	ctx, cancel := context.WithCancel(context.Background())

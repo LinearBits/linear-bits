@@ -69,7 +69,7 @@ values
 	}
 	mux := http.NewServeMux()
 	NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil,
-		xpTestAuth{actor: support}).Register(mux)
+		xpTestAuth{actor: support}, TestOwnership(database.NewDB(pool))).Register(mux)
 	post := func(target, key, body string) (int, map[string]any) {
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+target+"/xp", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")

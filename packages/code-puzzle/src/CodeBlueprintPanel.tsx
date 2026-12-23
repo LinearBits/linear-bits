@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { ScanEye, X } from 'lucide-react';
+import { ScanEyeIcon, XIcon } from 'lucide-react';
 import type { CodePiece } from './code/index';
 import { cn } from '@linearbits/design/ui/cn';
 import { CodePieceOverview } from './CodePieceOverview';
@@ -36,7 +36,7 @@ export function CodeBlueprintPanel({
     >
       <header className="code-blueprint-header">
         <div className="code-blueprint-title-wrap">
-          <ScanEye className="code-blueprint-title-icon" aria-hidden />
+          <ScanEyeIcon className="code-blueprint-title-icon" aria-hidden />
           <div className="min-w-0">
             <h2 className="code-blueprint-title">Solution blueprint</h2>
             <p className="code-blueprint-subtitle">
@@ -45,13 +45,14 @@ export function CodeBlueprintPanel({
           </div>
         </div>
         <button
+          tabIndex={0}
           ref={closeRef}
           type="button"
           className="code-blueprint-close"
           aria-label="Close blueprint"
           onClick={onClose}
         >
-          <X className="h-4 w-4" />
+          <XIcon className="h-4 w-4" />
         </button>
       </header>
       <div className="code-blueprint-body">

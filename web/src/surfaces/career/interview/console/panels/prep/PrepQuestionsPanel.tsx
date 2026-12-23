@@ -4,7 +4,15 @@
  * JD-autofill suggestion tray and "place on board" live here too.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { HelpCircle, Library, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import {
+  HelpCircleIcon,
+  LibraryIcon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -22,6 +30,8 @@ import {
   setQuestionsOverride,
   usePrepConfig,
 } from '@/store/interview/prepDraftStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { dismissSuggestedQuestion, useSuggestedQuestions } from '../../prepAutofill';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { DerivedBadge, PrepSection } from './prepUi';
@@ -37,22 +47,26 @@ const ICON_BTN =
   'grid h-6 w-6 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:text-ink disabled:opacity-30';
 
 /** Append to the bank, detaching the auto bank first if needed. */
-function appendQuestion(text: string, category: QuestionCategory) {
+function appendQuestion(text: string, category: QuestionCategory, runtime: AppRuntime) {
   const trimmed = text.trim();
   if (!trimmed) return;
-  if (!isQuestionsDetached()) detachQuestions();
-  const current = getPrepConfig().questions;
+  if (!isQuestionsDetached(runtime)) detachQuestions(runtime);
+  const current = getPrepConfig(runtime).questions;
   if (current.some((question) => question.text === trimmed)) return;
-  setQuestionsOverride([...current, { id: newId('prepq'), text: trimmed, category, asked: false }]);
+  setQuestionsOverride(
+    [...current, { id: newId('prepq'), text: trimmed, category, asked: false }],
+    runtime,
+  );
 }
 
 function SuggestedTray() {
+  const runtime = useAppRuntime();
   const suggested = useSuggestedQuestions();
   if (suggested.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 rounded-theme border border-warn bg-warnbg p-1.5">
       <span className={cn('flex items-center gap-1 font-semibold text-warn', chromeText['2xs'])}>
-        <Sparkles className="h-2.5 w-2.5" />
+        <SparklesIcon className="h-2.5 w-2.5" />
         Suggested from the job post
       </span>
       {suggested.map((item) => (
@@ -65,25 +79,27 @@ function SuggestedTray() {
           </span>
           <Tooltip label="Add to bank">
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Add suggested question to bank`}
               onClick={() => {
-                appendQuestion(item.text, item.category as QuestionCategory);
-                dismissSuggestedQuestion(item.id);
+                appendQuestion(item.text, item.category as QuestionCategory, runtime);
+                dismissSuggestedQuestion(item.id, runtime);
               }}
               className={ICON_BTN}
             >
-              <Plus className="h-3 w-3" />
+              <PlusIcon className="h-3 w-3" />
             </button>
           </Tooltip>
           <Tooltip label="Dismiss">
             <button
+              tabIndex={0}
               type="button"
               aria-label="Dismiss suggestion"
-              onClick={() => dismissSuggestedQuestion(item.id)}
+              onClick={() => dismissSuggestedQuestion(item.id, runtime)}
               className={ICON_BTN}
             >
-              <X className="h-3 w-3" />
+              <XIcon className="h-3 w-3" />
             </button>
           </Tooltip>
         </div>
@@ -93,6 +109,7 @@ function SuggestedTray() {
 }
 
 function LibrarySearch() {
+  const runtime = useAppRuntime();
   const [query, setQuery] = useState('');
   const results = useMemo(
     () => (query.trim() ? searchLibrary({ query, category: 'all' }).slice(0, 6) : []),
@@ -101,7 +118,7 @@ function LibrarySearch() {
   return (
     <div className="flex flex-col gap-1">
       <span className="relative">
-        <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
         <TextInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -122,12 +139,13 @@ function LibrarySearch() {
           </span>
           <Tooltip label="Add to bank">
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Add "${question.text}" to bank`}
-              onClick={() => appendQuestion(question.text, question.category)}
+              onClick={() => appendQuestion(question.text, question.category, runtime)}
               className={ICON_BTN}
             >
-              <Plus className="h-3 w-3" />
+              <PlusIcon className="h-3 w-3" />
             </button>
           </Tooltip>
         </div>
@@ -137,16 +155,20 @@ function LibrarySearch() {
 }
 
 export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean }) {
+  const runtime = useAppRuntime();
   const config = usePrepConfig();
-  const detached = isQuestionsDetached();
+  const detached = isQuestionsDetached(runtime);
   const libraryEnabled = useFeatureEnabled('questionLibrary');
   const [text, setText] = useState('');
   const [category, setCategory] = useState<QuestionCategory>('general');
   const questions = config.questions;
 
   const removeQuestion = (id: string) => {
-    if (!isQuestionsDetached()) detachQuestions();
-    setQuestionsOverride(getPrepConfig().questions.filter((question) => question.id !== id));
+    if (!isQuestionsDetached(runtime)) detachQuestions(runtime);
+    setQuestionsOverride(
+      getPrepConfig(runtime).questions.filter((question) => question.id !== id),
+      runtime,
+    );
   };
 
   // Pre-session: the question becomes a question card on the board, through
@@ -164,7 +186,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
   return (
     <PrepSection
       kind="prep-questions"
-      icon={HelpCircle}
+      icon={HelpCircleIcon}
       title="Questions"
       hideTitle={hideTitle}
       meta={
@@ -177,14 +199,18 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
         )
       }
       actions={
-        <DerivedBadge detached={detached} onDetach={detachQuestions} onResync={resyncQuestions} />
+        <DerivedBadge
+          detached={detached}
+          onDetach={() => detachQuestions(runtime)}
+          onResync={() => resyncQuestions(runtime)}
+        />
       }
     >
       <SuggestedTray />
 
       {questions.length === 0 ? (
         <p className={cn('py-2 text-center text-muted-foreground', chromeText.xs)}>
-          <Library className="mx-auto mb-1 h-4 w-4" />
+          <LibraryIcon className="mx-auto mb-1 h-4 w-4" />
           The bank is empty — add questions below or re-sync to Auto.
         </p>
       ) : (
@@ -203,6 +229,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               {canSend ? (
                 <Tooltip label="Place on the shared board now">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Place "${question.text}" on the board`}
                     onClick={() => place(question)}
@@ -214,12 +241,13 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               ) : null}
               <Tooltip label="Remove from bank">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label={`Remove "${question.text}"`}
                   onClick={() => removeQuestion(question.id)}
                   className={cn(ICON_BTN, 'hover:bg-badbg hover:text-bad')}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2Icon className="h-3 w-3" />
                 </button>
               </Tooltip>
             </li>
@@ -251,9 +279,10 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
             className="min-w-0 flex-1"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
-              appendQuestion(text, category);
+              appendQuestion(text, category, runtime);
               setText('');
             }}
             disabled={!text.trim()}
@@ -262,7 +291,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
               chromeText.xs,
             )}
           >
-            <Plus className="h-3 w-3" /> Add
+            <PlusIcon className="h-3 w-3" /> Add
           </button>
         </div>
       </div>

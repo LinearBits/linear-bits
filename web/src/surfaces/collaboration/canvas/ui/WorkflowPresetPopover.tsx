@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LayoutTemplate } from 'lucide-react';
+import { LayoutTemplateIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
@@ -40,13 +40,14 @@ export function WorkflowPresetPopover({
     <div className="workflow-preset relative">
       <Tooltip label="Workflow presets">
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-label="Workflow presets"
           className="project-action-btn workflow-preset__trigger flex items-center gap-1 rounded-md border border-edge px-2 py-1 text-ink2 hover:bg-panel2"
         >
-          <LayoutTemplate className="h-3.5 w-3.5" />
+          <LayoutTemplateIcon className="h-3.5 w-3.5" />
           {!dense && <span className={chromeText.sm}>Workflows</span>}
         </button>
       </Tooltip>
@@ -64,6 +65,7 @@ export function WorkflowPresetPopover({
             <h4 className={cn('mb-1 font-semibold text-ink', chromeText.sm)}>Workflow presets</h4>
             {WORKFLOW_PRESET_ACTIONS.map((p) => (
               <button
+                tabIndex={0}
                 key={p.id}
                 type="button"
                 onClick={() => apply(p)}

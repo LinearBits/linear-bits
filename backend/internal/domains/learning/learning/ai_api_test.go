@@ -17,7 +17,7 @@ import (
 
 func newAIEnabledHandler(repo Store, auth identitykit.Authenticator) *Handler {
 	h := NewHandler(repo, auth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: true})
+	h.flags = featureflags.StaticGate{featureflags.AICoach: true, featureflags.AICoachCustomers: true}
 	return h
 }
 
@@ -39,9 +39,9 @@ func TestLearningAICustomerRollout(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(nil, coachingTestAuth{profile: &identitykit.Profile{ID: "signed-in", AdminRole: tc.role}})
-			h.SetFeatureGate(featureflags.StaticGate{
+			h.flags = featureflags.StaticGate{
 				featureflags.AICoach: tc.masterEnabled, featureflags.AICoachCustomers: tc.customerOn,
-			})
+			}
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -114,7 +114,7 @@ func TestLearningAIUsesAuthenticatedOwnerAndServerGrounding(t *testing.T) {
 	handler.aiGrounding = grounding
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -163,7 +163,7 @@ func TestLearningAIOptOutAvoidsGroundingAndProvider(t *testing.T) {
 	handler.aiGrounding = grounding
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -200,7 +200,7 @@ func TestLearnerWrongAnswerExplanationDoesNotReadPeerMistakes(t *testing.T) {
 		ID: "two-sum", Title: "Two Sum",
 	})}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -233,7 +233,7 @@ func TestLearningAIWithoutConfiguredProviderDoesNotConsumeQuota(t *testing.T) {
 		ID: "two-sum", Title: "Two Sum",
 	})}
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -263,7 +263,7 @@ func TestTeacherLearningAIModeRequiresEditorRole(t *testing.T) {
 		ID: "learner-1", IsAnonymous: false,
 	}})
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()
@@ -288,7 +288,7 @@ func TestLearningAIRejectsSkippedHintLevel(t *testing.T) {
 	})}
 	handler.aiGateway = NewSafeLearningAIGateway(&learningAIProviderStub{}, 3)
 	// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -313,7 +313,7 @@ func TestLearningAIRefusesMissingCatalogItem(t *testing.T) {
 	})
 	handler.aiGrounding = &learningAIGroundingStub{item: nil}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -356,7 +356,7 @@ func TestLearningAIDoesNotGroundNonPublicItems(t *testing.T) {
 			handler.aiGrounding = &learningAIGroundingStub{item: tt.item}
 			handler.aiGateway = NewSafeLearningAIGateway(provider, 3)
 			// Grounding requires a paywall gate; these cases exercise grounding, not the paywall.
-			handler.SetAIItemGate(stubAIItemGate{locked: false})
+			handler.aiItemGate = stubAIItemGate{locked: false}
 			mux := http.NewServeMux()
 			handler.Register(mux)
 
@@ -384,7 +384,7 @@ func TestLearningAIConfirmedToolValidationAndHintProgression(t *testing.T) {
 		anonHandler := newAIEnabledHandler(&coachingTestStore{}, coachingTestAuth{
 			profile: &identitykit.Profile{ID: "anon-1", IsAnonymous: true},
 		})
-		anonHandler.SetAIItemGate(stubAIItemGate{locked: false})
+		anonHandler.aiItemGate = stubAIItemGate{locked: false}
 		anonMux := http.NewServeMux()
 		anonHandler.Register(anonMux)
 
@@ -404,7 +404,7 @@ func TestLearningAIConfirmedToolValidationAndHintProgression(t *testing.T) {
 		handler := newAIEnabledHandler(&coachingTestStore{}, coachingTestAuth{
 			profile: &identitykit.Profile{ID: "learner-1", IsAnonymous: false},
 		})
-		handler.SetAIItemGate(stubAIItemGate{locked: false})
+		handler.aiItemGate = stubAIItemGate{locked: false}
 		mux := http.NewServeMux()
 		handler.Register(mux)
 
@@ -451,7 +451,7 @@ func TestLearningAIConfirmedToolValidationAndHintProgression(t *testing.T) {
 			ID: "two-sum", Title: "Two Sum",
 		})}
 		handler.aiGateway = gw
-		handler.SetAIItemGate(stubAIItemGate{locked: false})
+		handler.aiItemGate = stubAIItemGate{locked: false}
 		mux := http.NewServeMux()
 		handler.Register(mux)
 

@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { Braces, FunctionSquare, Map as MapIcon, Shapes } from 'lucide-react';
+import { BracesIcon, FunctionSquareIcon, MapIcon as MapIcon, ShapesIcon } from 'lucide-react';
 import { codeStats, outlineSymbols, type OutlineSymbol } from './codeOutline';
 import { ToolbarPopover } from '@/components/shared/ToolbarPopover';
 
 function kindIcon(kind: OutlineSymbol['kind']) {
-  if (kind === 'type' || kind === 'class') return <Shapes aria-hidden />;
-  if (kind === 'method') return <Braces aria-hidden />;
-  return <FunctionSquare aria-hidden />;
+  if (kind === 'type' || kind === 'class') return <ShapesIcon aria-hidden />;
+  if (kind === 'method') return <BracesIcon aria-hidden />;
+  return <FunctionSquareIcon aria-hidden />;
 }
 
 /** Slice the code: symbol map with click-to-jump plus at-a-glance structure stats. */
@@ -76,6 +76,7 @@ function OutlinePanel({
           {symbols.map((symbol) => (
             <li key={`${symbol.name}-${symbol.line}`}>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   onJump(symbol.line);

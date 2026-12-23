@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Loader2, Upload } from 'lucide-react';
+import { Loader2Icon, UploadIcon } from 'lucide-react';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { downloadTextFile } from './resourceExport';
 import { bulkCreateResource, type ResourceMeta, type ResourceRow } from './resourceApi';
@@ -97,6 +97,7 @@ export function ResourceImportPanel({
         are accepted. Every row saves together, or none do.
       </p>
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         onClick={() =>
@@ -113,7 +114,7 @@ export function ResourceImportPanel({
           chooseFiles(event.dataTransfer.files);
         }}
       >
-        <Upload className="size-5" aria-hidden="true" />
+        <UploadIcon className="size-5" aria-hidden="true" />
         <span>{filename || 'Choose or drop a CSV or JSON file'}</span>
         <span className="text-xs">Maximum 100 rows · 512 KiB</span>
         <input
@@ -177,15 +178,16 @@ export function ResourceImportPanel({
         </>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className={primaryBtnCls}
         disabled={saving || needsNewFile || rows.length === 0}
         onClick={() => void submit()}
       >
         {saving ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Upload className="size-4" aria-hidden="true" />
+          <UploadIcon className="size-4" aria-hidden="true" />
         )}
         Import {rows.length} {rows.length === 1 ? 'row' : 'rows'}
       </button>

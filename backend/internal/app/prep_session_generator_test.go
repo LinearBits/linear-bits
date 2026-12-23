@@ -13,14 +13,15 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	contentsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
+	learningsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 const generatorTestOwner = "00000000-0000-0000-0000-000000000001"
 
 type generatorTestCatalog struct {
-	rows      []postgres.ListSessionCandidateItemsRow
-	progress  []postgres.ListSessionProblemProgressRow
+	rows      []contentsqlc.ListSessionCandidateItemsRow
+	progress  []learningsqlc.ListSessionProblemProgressRow
 	courseIDs []string
 	profileID pgtype.UUID
 }
@@ -28,12 +29,12 @@ type generatorTestCatalog struct {
 func (c *generatorTestCatalog) ListSessionCandidateItems(
 	_ context.Context,
 	courseIDs []string,
-) ([]postgres.ListSessionCandidateItemsRow, error) {
+) ([]contentsqlc.ListSessionCandidateItemsRow, error) {
 	c.courseIDs = courseIDs
 	if courseIDs == nil {
 		return c.rows, nil
 	}
-	out := []postgres.ListSessionCandidateItemsRow{}
+	out := []contentsqlc.ListSessionCandidateItemsRow{}
 	for _, row := range c.rows {
 		if slices.Contains(courseIDs, row.CourseID) {
 			out = append(out, row)
@@ -45,17 +46,17 @@ func (c *generatorTestCatalog) ListSessionCandidateItems(
 func (c *generatorTestCatalog) ListSessionProblemProgress(
 	_ context.Context,
 	profileID pgtype.UUID,
-) ([]postgres.ListSessionProblemProgressRow, error) {
+) ([]learningsqlc.ListSessionProblemProgressRow, error) {
 	c.profileID = profileID
 	return c.progress, nil
 }
 
 // masteredProgress builds mastered progress rows (attempted, passed) for the
 // given problem ids — the server's mastered signal now rides on real rows.
-func masteredProgress(ids ...string) []postgres.ListSessionProblemProgressRow {
-	rows := make([]postgres.ListSessionProblemProgressRow, 0, len(ids))
+func masteredProgress(ids ...string) []learningsqlc.ListSessionProblemProgressRow {
+	rows := make([]learningsqlc.ListSessionProblemProgressRow, 0, len(ids))
 	for _, id := range ids {
-		rows = append(rows, postgres.ListSessionProblemProgressRow{
+		rows = append(rows, learningsqlc.ListSessionProblemProgressRow{
 			ProblemID: id, Attempts: 1, Correct: 1, Streak: 1, Mastered: true,
 		})
 	}
@@ -64,8 +65,8 @@ func masteredProgress(ids ...string) []postgres.ListSessionProblemProgressRow {
 
 // attemptedProgress builds one attempted-but-unmastered row. runPassed marks an
 // attested pass (recent-pass exclusion when lastAttempt is recent).
-func attemptedProgress(id string, attempts int32, runPassed bool, lastAttempt time.Time) postgres.ListSessionProblemProgressRow {
-	row := postgres.ListSessionProblemProgressRow{
+func attemptedProgress(id string, attempts int32, runPassed bool, lastAttempt time.Time) learningsqlc.ListSessionProblemProgressRow {
+	row := learningsqlc.ListSessionProblemProgressRow{
 		ProblemID: id, Attempts: attempts, RunPassed: runPassed,
 	}
 	if !lastAttempt.IsZero() {
@@ -108,8 +109,8 @@ func candidateRow(
 	id, courseID, difficulty string,
 	minutes int32,
 	skills, prereqs []string,
-) postgres.ListSessionCandidateItemsRow {
-	return postgres.ListSessionCandidateItemsRow{
+) contentsqlc.ListSessionCandidateItemsRow {
+	return contentsqlc.ListSessionCandidateItemsRow{
 		ID: id, ProblemID: id, CourseID: courseID, TopicID: "topic",
 		Difficulty: difficulty, EstimatedMinutes: minutes,
 		SkillIds: skills, Prereqs: prereqs,
@@ -146,7 +147,7 @@ func draftItemIDs(draft *learning.SessionDraft) []string {
 }
 
 func TestGenerateDraftMarksDueReviews(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("two-sum", "prep-arrays", "Medium", 15, nil, nil),
 		candidateRow("three-sum", "prep-arrays", "Medium", 15, nil, nil),
 	}}
@@ -165,7 +166,7 @@ func TestGenerateDraftMarksDueReviews(t *testing.T) {
 }
 
 func TestGenerateDraftSkipsDueReviewsWhenDisabled(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("two-sum", "prep-arrays", "Medium", 15, nil, nil),
 		candidateRow("three-sum", "prep-arrays", "Medium", 15, nil, nil),
 	}}
@@ -180,7 +181,7 @@ func TestGenerateDraftSkipsDueReviewsWhenDisabled(t *testing.T) {
 }
 
 func TestGenerateDraftExcludesMasteredUntilIncluded(t *testing.T) {
-	rows := []postgres.ListSessionCandidateItemsRow{
+	rows := []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("aced-already", "prep-arrays", "Easy", 12, nil, nil),
 	}
 
@@ -213,11 +214,11 @@ func TestGenerateDraftMergesItemAndProblemProgressRows(t *testing.T) {
 	attested := attemptedProgress("pos-two-sum", 3, true, now.Add(-time.Hour))
 	attested.Mastered = true
 	client := attemptedProgress("two-sum", 1, false, now.Add(-48*time.Hour))
-	for _, progress := range [][]postgres.ListSessionProblemProgressRow{
+	for _, progress := range [][]learningsqlc.ListSessionProblemProgressRow{
 		{attested, client},
 		{client, attested},
 	} {
-		catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{row}, progress: progress}
+		catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{row}, progress: progress}
 		draft := generateTestDraft(t, catalog, &generatorTestSignals{}, prep.GenerateSessionRequest{
 			BudgetMinutes: 15, Now: now,
 		})
@@ -240,7 +241,7 @@ func ptrBool(v bool) *bool    { return &v }
 
 func TestGenerateDraftUnlocksMasteredPrereqs(t *testing.T) {
 	catalog := &generatorTestCatalog{
-		rows: []postgres.ListSessionCandidateItemsRow{
+		rows: []contentsqlc.ListSessionCandidateItemsRow{
 			candidateRow("graph-clone", "prep-arrays", "Medium", 10, nil, []string{"graph-intro"}),
 		},
 		progress: masteredProgress("graph-intro"),
@@ -259,7 +260,7 @@ func TestGenerateDraftUnlocksMasteredPrereqs(t *testing.T) {
 // DB-side course pre-filter (the full mixed pool is fetched with a nil filter),
 // and the pure algorithm's inFocus filter keeps the draft inside focus.
 func TestGenerateDraftFocusIsAppliedInAlgorithmNotDB(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("arr-1", "prep-arrays", "Medium", 10, nil, nil),
 		candidateRow("arr-2", "prep-arrays", "Medium", 10, nil, nil),
 		candidateRow("str-1", "prep-strings", "Medium", 10, nil, nil),
@@ -289,7 +290,7 @@ func TestGenerateDraftFocusIsAppliedInAlgorithmNotDB(t *testing.T) {
 // still fall back to out-of-focus items server-side (R4) — impossible when a DB
 // pre-filter hid them.
 func TestGenerateDraftFocusRelaxationReachable(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("arr-1", "prep-arrays", "Medium", 10, nil, nil),
 		candidateRow("str-1", "prep-strings", "Medium", 10, nil, nil),
 		candidateRow("str-2", "prep-strings", "Medium", 10, nil, nil),
@@ -313,13 +314,13 @@ func TestGenerateDraftFocusRelaxationReachable(t *testing.T) {
 // progress row and this ordering was impossible to express.
 func TestGenerateDraftFeedsFreshnessFromRealProgress(t *testing.T) {
 	now := time.UnixMilli(1_700_000_000_000)
-	rows := []postgres.ListSessionCandidateItemsRow{
+	rows := []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("arr-fresh", "prep-arrays", "Medium", 10, nil, nil),
 		candidateRow("arr-stale", "prep-arrays", "Medium", 10, nil, nil),
 	}
 	// Budget 15 leaves room for exactly one coverage pick; freshness (0.16 gap)
 	// dominates jitter (<0.1), so the fresh item wins deterministically.
-	catalog := &generatorTestCatalog{rows: rows, progress: []postgres.ListSessionProblemProgressRow{
+	catalog := &generatorTestCatalog{rows: rows, progress: []learningsqlc.ListSessionProblemProgressRow{
 		attemptedProgress("arr-stale", 1, false, now.Add(-time.Hour)),
 	}}
 	draft := generateTestDraft(t, catalog, &generatorTestSignals{}, prep.GenerateSessionRequest{
@@ -330,7 +331,7 @@ func TestGenerateDraftFeedsFreshnessFromRealProgress(t *testing.T) {
 	}
 
 	// Flip the recent attempt onto arr-fresh; the pick must follow the freshness.
-	catalog = &generatorTestCatalog{rows: rows, progress: []postgres.ListSessionProblemProgressRow{
+	catalog = &generatorTestCatalog{rows: rows, progress: []learningsqlc.ListSessionProblemProgressRow{
 		attemptedProgress("arr-fresh", 1, false, now.Add(-time.Hour)),
 	}}
 	draft = generateTestDraft(t, catalog, &generatorTestSignals{}, prep.GenerateSessionRequest{
@@ -347,10 +348,10 @@ func TestGenerateDraftFeedsFreshnessFromRealProgress(t *testing.T) {
 func TestGenerateDraftRecentPassExclusionReachable(t *testing.T) {
 	now := time.UnixMilli(1_700_000_000_000)
 	catalog := &generatorTestCatalog{
-		rows: []postgres.ListSessionCandidateItemsRow{
+		rows: []contentsqlc.ListSessionCandidateItemsRow{
 			candidateRow("arr-passed", "prep-arrays", "Easy", 12, nil, nil),
 		},
-		progress: []postgres.ListSessionProblemProgressRow{
+		progress: []learningsqlc.ListSessionProblemProgressRow{
 			attemptedProgress("arr-passed", 3, true, now.Add(-time.Hour)),
 		},
 	}
@@ -367,7 +368,7 @@ func TestGenerateDraftRecentPassExclusionReachable(t *testing.T) {
 // the degenerate 'coverage' fallback, while a warm start actively covers it as
 // a weak skill.
 func TestGenerateDraftColdStartClearsWithAttempts(t *testing.T) {
-	rows := []postgres.ListSessionCandidateItemsRow{
+	rows := []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("str-1", "prep-strings", "Medium", 10, nil, nil),
 		candidateRow("str-2", "prep-strings", "Medium", 10, nil, nil),
 	}
@@ -380,7 +381,7 @@ func TestGenerateDraftColdStartClearsWithAttempts(t *testing.T) {
 
 	warm := generateTestDraft(t, &generatorTestCatalog{
 		rows:     rows,
-		progress: []postgres.ListSessionProblemProgressRow{attemptedProgress("str-1", 2, false, time.Time{})},
+		progress: []learningsqlc.ListSessionProblemProgressRow{attemptedProgress("str-1", 2, false, time.Time{})},
 	}, &generatorTestSignals{}, prep.GenerateSessionRequest{BudgetMinutes: 15})
 	if len(warm.Items) == 0 || warm.Items[0].Reason != learning.SessionReasonWeakSkill {
 		t.Fatalf("attempts should clear cold start and cover the weak skill: %+v", warm.Items)
@@ -388,7 +389,7 @@ func TestGenerateDraftColdStartClearsWithAttempts(t *testing.T) {
 }
 
 func TestGenerateDraftUnknownFocusFallsBackToFullPool(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("arr-1", "prep-arrays", "Easy", 10, nil, nil),
 	}}
 
@@ -405,13 +406,13 @@ func TestGenerateDraftUnknownFocusFallsBackToFullPool(t *testing.T) {
 
 func TestGenerateDraftIntersectsMasteryWithPoolSkills(t *testing.T) {
 	catalog := &generatorTestCatalog{
-		rows: []postgres.ListSessionCandidateItemsRow{
+		rows: []contentsqlc.ListSessionCandidateItemsRow{
 			candidateRow("arr-1", "prep-arrays", "Medium", 10, []string{"skill-two-pointers"}, nil),
 		},
 		// One prior attempt clears cold start so the weak-skill label (which the
 		// algorithm withholds during a first session) is reachable — the point
 		// here is the mastery-intersection wiring, not cold start.
-		progress: []postgres.ListSessionProblemProgressRow{attemptedProgress("arr-1", 1, false, time.Time{})},
+		progress: []learningsqlc.ListSessionProblemProgressRow{attemptedProgress("arr-1", 1, false, time.Time{})},
 	}
 	signals := &generatorTestSignals{stats: []learning.SkillMasteryStat{
 		// A stray stat sharing a category id must not masquerade as category
@@ -427,7 +428,7 @@ func TestGenerateDraftIntersectsMasteryWithPoolSkills(t *testing.T) {
 }
 
 func TestGenerateDraftFiltersDifficulty(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("easy-1", "prep-arrays", "Easy", 10, nil, nil),
 		candidateRow("hard-1", "prep-arrays", "Hard", 10, nil, nil),
 	}}
@@ -448,7 +449,7 @@ func TestGenerateDraftFiltersDifficulty(t *testing.T) {
 func TestGenerateDraftMapsReviewProblemIDToCatalogItemID(t *testing.T) {
 	row := candidateRow("catalog-item", "prep-arrays", "Medium", 10, nil, nil)
 	row.ProblemID = "problem-record"
-	draft := generateTestDraft(t, &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{row}},
+	draft := generateTestDraft(t, &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{row}},
 		&generatorTestSignals{due: []learning.ReviewCardDTO{{ProblemID: "problem-record"}}},
 		prep.GenerateSessionRequest{BudgetMinutes: 15, IncludeDueReviews: true})
 	if len(draft.Items) != 1 || draft.Items[0].ItemID != "catalog-item" || draft.Items[0].Reason != learning.SessionReasonOverdueReview {
@@ -457,7 +458,7 @@ func TestGenerateDraftMapsReviewProblemIDToCatalogItemID(t *testing.T) {
 }
 
 func TestGenerateDraftIgnoresDueCardsOutsideCandidatePool(t *testing.T) {
-	catalog := &generatorTestCatalog{rows: []postgres.ListSessionCandidateItemsRow{
+	catalog := &generatorTestCatalog{rows: []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("str-1", "prep-strings", "Medium", 10, nil, nil),
 		candidateRow("str-2", "prep-strings", "Medium", 10, nil, nil),
 	}}
@@ -470,7 +471,7 @@ func TestGenerateDraftIgnoresDueCardsOutsideCandidatePool(t *testing.T) {
 }
 
 func TestGenerateDraftWidensDueReadPastLockedCards(t *testing.T) {
-	rows := []postgres.ListSessionCandidateItemsRow{
+	rows := []contentsqlc.ListSessionCandidateItemsRow{
 		candidateRow("free-due", "prep-arrays", "Medium", 10, nil, nil),
 		candidateRow("free-other", "prep-arrays", "Medium", 10, nil, nil),
 	}

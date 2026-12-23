@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { MEMORY_HUB_ALGORITHM_IDS } from '@/surfaces/learning/learn/memory-scenes/memoryHubTypes';
 import {
@@ -16,10 +17,13 @@ import {
 } from './memoryHubState';
 
 describe('algorithm memory hub state', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     for (const familyId of MEMORY_HUB_ALGORITHM_IDS) {
-      writeAlgorithmMemoryState(familyId, createEmptyAlgorithmMemoryState());
+      writeAlgorithmMemoryState(runtime, familyId, createEmptyAlgorithmMemoryState());
     }
   });
 
@@ -55,19 +59,20 @@ describe('algorithm memory hub state', () => {
 
   it('namespaces notes and active cards by algorithm family', () => {
     const backtracking = addAlgorithmMemoryNote(
+      runtime,
       'backtracking',
       { title: 'Undo receipt', body: 'Restore only what this frame changed.' },
       100,
     );
     const noteId = backtracking.notes[0]?.id;
-    setAlgorithmMemoryLastCard('backtracking', noteId ? `note:${noteId}` : null);
-    setAlgorithmMemoryLastCard('graphs', 'dijkstra');
+    setAlgorithmMemoryLastCard(runtime, 'backtracking', noteId ? `note:${noteId}` : null);
+    setAlgorithmMemoryLastCard(runtime, 'graphs', 'dijkstra');
 
-    expect(readAlgorithmMemoryState('backtracking')).toMatchObject({
+    expect(readAlgorithmMemoryState(runtime, 'backtracking')).toMatchObject({
       lastCardId: expect.stringContaining('note:backtracking-'),
       notes: [{ title: 'Undo receipt' }],
     });
-    expect(readAlgorithmMemoryState('graphs')).toEqual({
+    expect(readAlgorithmMemoryState(runtime, 'graphs')).toEqual({
       version: 1,
       notes: [],
       lastCardId: 'dijkstra',
@@ -82,8 +87,9 @@ describe('algorithm memory hub state', () => {
 
   it('publishes changes and removes only the requested family note', () => {
     const listener = vi.fn();
-    const unsubscribe = subscribeAlgorithmMemoryState('sorting', listener);
+    const unsubscribe = subscribeAlgorithmMemoryState(runtime, 'sorting', listener);
     const next = addAlgorithmMemoryNote(
+      runtime,
       'sorting',
       { title: 'Pivot border', body: 'Everything left obeys the partition contract.' },
       200,
@@ -91,15 +97,15 @@ describe('algorithm memory hub state', () => {
     const noteId = next.notes[0]?.id;
 
     expect(listener).toHaveBeenCalled();
-    expect(removeAlgorithmMemoryNote('sorting', noteId ?? '').notes).toEqual([]);
-    expect(readAlgorithmMemoryState('graphs').notes).toEqual([]);
+    expect(removeAlgorithmMemoryNote(runtime, 'sorting', noteId ?? '').notes).toEqual([]);
+    expect(readAlgorithmMemoryState(runtime, 'graphs').notes).toEqual([]);
     unsubscribe();
   });
 
   it('rejects empty notes and invalid persisted versions', () => {
-    const before = readAlgorithmMemoryState('math');
-    expect(addAlgorithmMemoryNote('math', { title: ' ', body: 'Keep this' })).toBe(before);
-    expect(addAlgorithmMemoryNote('math', { title: 'Keep this', body: ' ' })).toBe(before);
+    const before = readAlgorithmMemoryState(runtime, 'math');
+    expect(addAlgorithmMemoryNote(runtime, 'math', { title: ' ', body: 'Keep this' })).toBe(before);
+    expect(addAlgorithmMemoryNote(runtime, 'math', { title: 'Keep this', body: ' ' })).toBe(before);
     expect(hydrateAlgorithmMemoryState({ version: 99, notes: [] })).toEqual(
       createEmptyAlgorithmMemoryState(),
     );

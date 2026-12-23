@@ -41,7 +41,7 @@ on conflict (id) do update set email = excluded.email, email_verified_at = null`
 	if _, err := db.ExecContext(ctx, `delete from public.email_activation_tokens where profile_id = $1::uuid`, activationProbeID); err != nil {
 		t.Fatal(err)
 	}
-	handler := &Handler{sqlDB: db}
+	handler := &Handler{sqlDB: db, profileAuth: testProfileAuth}
 	activate := func(token string) int {
 		req := httptest.NewRequest(http.MethodPost, "/api/auth/activate", strings.NewReader(`{"token":"`+token+`"}`))
 		rec := httptest.NewRecorder()

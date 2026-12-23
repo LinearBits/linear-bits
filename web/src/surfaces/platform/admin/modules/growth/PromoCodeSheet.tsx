@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Loader2, Save, TicketPercent } from 'lucide-react';
+import { Loader2Icon, SaveIcon, TicketPercentIcon } from 'lucide-react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@admin/lib/cn';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
@@ -164,7 +164,7 @@ export function PromoCodeSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      icon={TicketPercent}
+      icon={TicketPercentIcon}
       title={editing ? `Edit ${editing.code}` : 'New promo code'}
       description="A free trial at Checkout. The customer always enters a card."
       width="w-[min(96vw,36rem)]"
@@ -173,6 +173,7 @@ export function PromoCodeSheet({
         <>
           {dirty ? <UnsavedPill className="me-auto" /> : null}
           <button
+            tabIndex={saving ? -1 : 0}
             type="button"
             className={btnCls}
             onClick={() => {
@@ -189,11 +190,17 @@ export function PromoCodeSheet({
           >
             Cancel
           </button>
-          <button type="submit" form={formId} className={primaryBtnCls} disabled={saving}>
+          <button
+            tabIndex={saving ? -1 : 0}
+            type="submit"
+            form={formId}
+            className={primaryBtnCls}
+            disabled={saving}
+          >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {editing ? 'Save changes' : 'Create code'}
           </button>

@@ -43,7 +43,7 @@ func TestCreateItemWithProblemAtomicPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	kind, title, role, difficulty := "problem", "New problem", "core", "Medium"
 	required := true
 	badTopic := "missing-atomic-topic-test"

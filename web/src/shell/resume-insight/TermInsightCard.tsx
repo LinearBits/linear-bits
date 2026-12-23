@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowUpRightIcon, CheckIcon, PlusIcon } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 import { TechSkillIcon } from '@/surfaces/learning/learn/tech/TechSkillIcon';
 import {
@@ -33,11 +34,12 @@ function Prose({ text }: { text: string }) {
 const withoutCodeMarks = (text: string) => text.replaceAll('`', '');
 
 export function TermHeader({ insight, children }: { insight: TermInsight; children?: ReactNode }) {
+  const runtime = useAppRuntime();
   return (
     <header className="term-card__header">
       <span className="term-card__icon">
         <TechSkillIcon
-          skillId={skillIdFor(insight.key) ?? insight.encyclopediaId ?? undefined}
+          skillId={skillIdFor(insight.key, runtime) ?? insight.encyclopediaId ?? undefined}
           lucideName={insight.icon}
           size="md"
         />
@@ -238,7 +240,8 @@ export function TermInsightCard({
   onAddQuestion?: ((question: string) => void) | undefined;
   isAdded?: ((question: string) => boolean) | undefined;
 }) {
-  const insight = termInsight(termKey, resume, finder);
+  const runtime = useAppRuntime();
+  const insight = termInsight(termKey, resume, finder, runtime);
   return (
     <div className="term-card">
       <TermHeader insight={insight} />

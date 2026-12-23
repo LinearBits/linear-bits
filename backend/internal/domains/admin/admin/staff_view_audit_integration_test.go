@@ -53,7 +53,7 @@ values ($1, 'staff-view-401@linearbits.com', 'Support', false, false, 'support',
 	db := database.NewDB(pool)
 	NewHandler(db, profile.NewRepository(db, nil), nil, nil, communityTestAuth{p: &identitykit.Profile{
 		ID: actorID, Email: "staff-view-401@linearbits.com", AdminRole: identitykit.RoleSupport,
-	}}).Register(mux)
+	}}, TestOwnership(db)).Register(mux)
 	read := func(block string) {
 		t.Helper()
 		rec := httptest.NewRecorder()

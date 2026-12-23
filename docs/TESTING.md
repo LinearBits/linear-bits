@@ -290,7 +290,7 @@ missing or stale generated data still fails its parity tests. The backend Recall
 export assertions always remain in the web audit scope.
 
 `make backend-check` covers every backend module whose tests are hermetic. It first runs
-`make backend-sqlc-diff`, which fails when the generated code in a domain's `sqlcgen/` folder
+`make backend-sqlc-diff`, which fails when the generated code in the per-owner `sqlcgen` packages under `backend/internal/`
 is stale against `backend/db/queries/`. `backend/sqlc.yaml` lists the baseline migrations and a
 timestamped migration pattern. `scripts/db/check-backend-sqlc.py` requires those inputs to cover
 every canonical migration exactly once, in version order, including ERP migrations. It rejects

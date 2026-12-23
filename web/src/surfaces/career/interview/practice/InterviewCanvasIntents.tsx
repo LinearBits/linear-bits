@@ -17,6 +17,7 @@ import {
   reopenInterviewSession,
   type InterviewSummary,
 } from '@/platform/api/interviewApi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { exitPractice, setDebriefMode } from '../console/studioStore';
 import { docFromSessionBoard, sessionBoardOf } from '../board/ideaBoardSessionCopy';
 import { setRoomBoardSnapshot } from '../board/localIdeaBoardDoc';
@@ -32,6 +33,7 @@ import { retainDebriefSession } from '@/store/interview/debriefSession';
 import { canRejoinEndedRoom } from '@/hooks/interviewSession';
 
 export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: boolean }) {
+  const runtime = useAppRuntime();
   const { resumeInterviewSession, setSessionIdentity, isCollaborating } = useCanvasCollab();
   const toast = useToast();
   const startedRef = useRef(false);
@@ -82,17 +84,17 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
           return;
         }
         if (purpose === 'study') {
-          exitPractice();
-          setDebriefMode(false);
+          exitPractice(runtime);
+          setDebriefMode(false, runtime);
         }
         const ended = full?.status === 'ended' || row.status === 'ended';
         // A newer interview may be live in the same room: review offline then.
         const reviewOffline =
           purpose === 'interview' && ended && !(await canRejoinEndedRoom(row.id, next.roomCode));
         // Hand the read to StudioSessionProvider so binding the id does not refetch it.
-        if (full && purpose === 'interview') seedStudioSession(full);
+        if (full && purpose === 'interview') seedStudioSession(full, runtime);
         if (reviewOffline) {
-          retainDebriefSession(row.id);
+          retainDebriefSession(row.id, runtime);
         } else {
           resumeInterviewSession(next);
           if (guestToken) setSessionIdentity({ guestToken });
@@ -105,8 +107,8 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         if (purpose === 'interview' && ended) {
           // The debrief shows the board as the interview left it (saved in the session).
           const saved = sessionBoardOf(full?.canvas);
-          if (saved) setRoomBoardSnapshot(docFromSessionBoard(saved));
-          setDebriefMode(true);
+          if (saved) setRoomBoardSnapshot(docFromSessionBoard(saved), runtime);
+          setDebriefMode(true, runtime);
         }
       } catch {
         toast.push('Something went wrong opening this board. Try again.', 'bad');
@@ -117,13 +119,13 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         startedRef.current = false;
       }
     },
-    [resumeInterviewSession, setSessionIdentity, toast],
+    [resumeInterviewSession, runtime, setSessionIdentity, toast],
   );
 
   useEffect(() => {
     const consume = () => {
       if (startedRef.current) return;
-      if (!peekResumeRequest()) return;
+      if (!peekResumeRequest(runtime)) return;
       // A request that lands while a session is already live cannot be honoured
       // without dropping the room. Say so instead of swallowing it; the request
       // stays queued so leaving the room still opens it.
@@ -131,15 +133,15 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         toast.push('Leave the current room first, then open that session.', 'info');
         return;
       }
-      const row = takeResumeRequest();
+      const row = takeResumeRequest(runtime);
       if (!row) return;
       startedRef.current = true;
       void runResume(row);
     };
     consume();
     // Search can ask for a session after this canvas is already mounted.
-    return subscribeResumeRequest(consume);
-  }, [runResume, isCollaborating, toast]);
+    return subscribeResumeRequest(runtime, consume);
+  }, [runResume, isCollaborating, runtime, toast]);
 
   return studyBoard ? null : <PracticeHud />;
 }

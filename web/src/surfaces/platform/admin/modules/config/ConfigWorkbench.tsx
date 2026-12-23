@@ -1,24 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  getAdminSiteConfig,
-  listAdminPages,
-  putAdminSiteConfig,
-} from '@linearbits/shared/api/adminUsersApi';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/adminUsersApi';
 import { AdminConsoleCanvas } from '@admin/shell/console';
-import {
-  useAdminSaveShortcut,
-  useUnsavedChangesWarning,
-  ErrorRetry,
-  LoadingLine,
-} from '@admin/shell/forms/adminFormUi';
+import { useAdminSaveShortcut, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
-import {
-  fetchAdminFeatureFlags,
-  type AdminFeatureFlagSnapshot,
-} from '@admin/modules/flags/featureFlagsApi';
-import { DailyReportSettingsPanel } from './DailyReportSettingsPanel';
 import { ConfigSectionNavigation } from './ConfigSectionNavigation';
 import {
   CHANNELS,
@@ -44,40 +30,20 @@ import {
   type SaveConflict,
   type VersionedSiteConfig,
 } from './configWorkbenchModel';
-import { BrandConfigPanel, RuntimeLimitsPanel } from './ConfigBrandAndLimitsPanels';
 import { resolveConfigBlockedReason, restoreLimitsFromDraft } from './configBrandLimitsModel';
 import { ConfigDialogs, ConfigToolbarActions } from './ConfigToolbarActions';
 import { SaveConflictBanner } from './ConfigWorkbenchPanels';
-import {
-  AnnouncementBannerConfigPanel,
-  LayoutConfigPanel,
-  LegalTermsConfigPanel,
-  MaintenanceConfigPanel,
-} from './ConfigCoreFormPanels';
-import {
-  ConfigPreviewPanel,
-  FlagsSummaryPanel,
-  JobsSettingsPanel,
-  SolutionLanguagesPanel,
-} from './ConfigFeatureAndPreviewPanels';
+import { renderConfigWorkbenchPanel } from './ConfigPanelRenderer';
+import { useConfigWorkbenchLoader } from './useConfigWorkbenchLoader';
 
 export function ConfigWorkbench() {
   const { toast } = useToast();
-  // GET /api/admin/config/site is Config `view` and the PUT is `manage`; the
-  // flag summary reads a route gated on the Flags module. A view grant reads
-  // the stored config with every control locked, and a missing grant is named
-  // instead of offering a Retry that could never succeed.
   const canViewConfig = useAdminModulePermission('config', 'view');
   const canManageConfig = useAdminModulePermission('config', 'manage');
   const readOnly = !canManageConfig;
   const canViewFlags = useAdminModulePermission('flags', 'view');
   const { refresh: refreshSiteConfig } = useSiteConfig();
   const [cfg, setCfg] = useState<VersionedSiteConfig | null>(null);
-  const [flagSnapshot, setFlagSnapshot] = useState<AdminFeatureFlagSnapshot | null>(null);
-  const [flagLoadError, setFlagLoadError] = useState('');
-  const [flagsLoading, setFlagsLoading] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveNote, setSaveNote] = useState('');
   const [heroSlug, setHeroSlug] = useState('');
@@ -98,11 +64,7 @@ export function ConfigWorkbench() {
   const [brand, setBrand] = useState({ contactEmail: '', authorName: '' });
   const [limits, setLimits] = useState<Record<string, number>>({});
   const limitDefs = useMemo(() => cfg?.limitDefs ?? [], [cfg?.limitDefs]);
-  // Once the operator types an id by hand it stops following the message.
   const [bannerIdTouched, setBannerIdTouched] = useState(false);
-  const [pageSlugs, setPageSlugs] = useState<string[]>([]);
-  const [pagesLoading, setPagesLoading] = useState(true);
-  const [pagesError, setPagesError] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
@@ -162,8 +124,6 @@ export function ConfigWorkbench() {
     (message: string) => {
       setBannerMessage(message);
       if (bannerIdTouched) return;
-      // Edited back to the stored message: keep its id. A fresh one shows the
-      // banner again to every learner who dismissed it, for no change at all.
       const stored = cfg?.announcement;
       if (stored?.id && message.trim() === (stored.message ?? '').trim()) {
         setBannerId(stored.id);
@@ -174,101 +134,20 @@ export function ConfigWorkbench() {
     [bannerIdTouched, cfg],
   );
 
-  // Extracted from the mount effect so the error branch and the console bar can
-  // both re-fire it: this is the module an operator opens while the platform is
-  // already degraded, and a browser reload is the only other way back.
-  const aliveRef = useRef(true);
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => {
-      aliveRef.current = false;
-    };
-  }, []);
-
-  const loadConfig = useCallback(async () => {
-    if (!canViewConfig) {
-      setLoadError('Site config needs view access to the Config module.');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setLoadError('');
-    try {
-      const c = await getAdminSiteConfig();
-      if (!aliveRef.current) return;
-      if (!c) {
-        setLoadError('Site config could not be loaded.');
-        return;
-      }
-      syncFromConfig(c);
-    } catch (err) {
-      if (!aliveRef.current) return;
-      setLoadError(err instanceof Error ? err.message : 'Failed to load site config');
-    } finally {
-      if (aliveRef.current) setLoading(false);
-    }
-  }, [canViewConfig, syncFromConfig]);
-
-  useEffect(() => {
-    void loadConfig();
-  }, [loadConfig]);
-
-  // Read-only, and on its own request: the flag summary is a signpost to the
-  // Feature Flags module, so a failing snapshot must not take the maintenance
-  // switch down with it.
-  const loadFlags = useCallback(async () => {
-    if (!canViewFlags) return;
-    setFlagsLoading(true);
-    setFlagLoadError('');
-    try {
-      const result = await fetchAdminFeatureFlags();
-      if (!aliveRef.current) return;
-      if (result.ok) setFlagSnapshot(result.data);
-      else setFlagLoadError(result.error || 'Feature flags could not be loaded.');
-    } catch (error) {
-      if (!aliveRef.current) return;
-      setFlagLoadError(
-        error instanceof Error ? error.message : 'Feature flags could not be loaded.',
-      );
-    } finally {
-      if (aliveRef.current) setFlagsLoading(false);
-    }
-  }, [canViewFlags]);
-
-  useEffect(() => {
-    void loadFlags();
-  }, [loadFlags]);
-
-  // Both reads, or the flag summary is unrecoverable: after the split, Refresh
-  // and Retry called `loadConfig` only, so a 503 from the flag endpoint left
-  // the panel's error banner and its stale counts up until a browser reload.
-  // The page list powers nothing but the hero-slug datalist and its
-  // validation, so it is fetched on its own: a failing /api/admin/pages must
-  // not take down the maintenance switch an operator opens this module to
-  // reach while the platform is already degraded.
-  const loadPages = useCallback(async () => {
-    setPagesLoading(true);
-    try {
-      const pages = await listAdminPages();
-      if (!aliveRef.current) return;
-      setPageSlugs(pages.filter((page) => page.published).map((page) => page.slug));
-      setPagesError('');
-    } catch (err) {
-      if (!aliveRef.current) return;
-      setPageSlugs([]);
-      setPagesError(err instanceof Error ? err.message : 'Page list could not be loaded.');
-    } finally {
-      if (aliveRef.current) setPagesLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadPages();
-  }, [loadPages]);
-
-  const reloadAll = useCallback(async () => {
-    await Promise.all([loadConfig(), loadFlags(), loadPages()]);
-  }, [loadConfig, loadFlags, loadPages]);
+  const {
+    aliveRef,
+    loading,
+    loadError,
+    flagSnapshot,
+    flagLoadError,
+    flagsLoading,
+    pageSlugs,
+    pagesLoading,
+    pagesError,
+    loadFlags,
+    loadPages,
+    reloadAll,
+  } = useConfigWorkbenchLoader({ canViewConfig, canViewFlags, syncFromConfig });
 
   const baseline = useMemo(() => (cfg ? hydrateConfig(cfg) : null), [cfg]);
   const form = useMemo<ConfigFormState>(
@@ -310,21 +189,14 @@ export function ConfigWorkbench() {
   );
   const changes = useMemo(() => (baseline ? configChanges(baseline, form) : []), [baseline, form]);
   const dirty = changes.length > 0;
-  // Each section validates on its own and, like the hero slug, an invalid one
-  // drops out of the patch rather than blocking the maintenance banner.
   const legalDirty = changes.some((c) => isLegalKey(c.key));
   const legalError = legalTermsError(form, legalDirty);
   const bannerError = announcementBannerError(form);
   const brandError = brandConfigError(form);
   const limitsError = runtimeLimitsError(limits, limitDefs);
 
-  // Only a verified page list can disprove a slug. While it is loading, or when
-  // its request failed, the field degrades to unverified rather than flagging a
-  // slug the operator has no way to check.
   const slugsChecked = !pagesLoading && !pagesError;
   const slugValid = !heroSlug || !slugsChecked || pageSlugs.includes(heroSlug);
-  // One field's validity is not the document's: an unresolvable stored slug must
-  // never block the maintenance banner, so the slug alone drops out of the patch.
   const pendingChanges = useMemo(
     () =>
       changes.filter(
@@ -337,8 +209,6 @@ export function ConfigWorkbench() {
       ),
     [bannerError, brandError, changes, legalError, limitsError, slugValid],
   );
-  // A refused save stays refused until the operator has looked at what is live:
-  // saving the same draft against the same stale version would only 409 again.
   const conflictBlocksSave = conflict !== null && !conflict.reloaded;
   const canSave =
     !readOnly &&
@@ -374,8 +244,6 @@ export function ConfigWorkbench() {
         }
         setConflict(null);
         syncFromConfig(result.data);
-        // A section held out of the patch (invalid banner, unknown slug) is
-        // still the operator's draft: the save must not reset it to stored.
         const heldBack = new Set(
           changes.filter((change) => !pendingChanges.includes(change)).map((c) => c.key),
         );
@@ -424,7 +292,6 @@ export function ConfigWorkbench() {
     setSaveNote('');
   }, [cfg, saving, syncFromConfig]);
 
-  /** Loads what is live into the form; the refused draft stays in the banner. */
   const reloadLatest = useCallback(async () => {
     setReloadingLatest(true);
     try {
@@ -443,14 +310,8 @@ export function ConfigWorkbench() {
     } finally {
       if (aliveRef.current) setReloadingLatest(false);
     }
-  }, [syncFromConfig, toast]);
+  }, [aliveRef, syncFromConfig, toast]);
 
-  /**
-   * Puts the refused edits back on top of the reloaded config, unsaved — only
-   * the fields this operator moved from the config they loaded. Writing the
-   * whole stale form back would silently undo the other operator's change to
-   * every field this one never touched.
-   */
   const reapplyDraft = useCallback(() => {
     if (!conflict) return;
     const moved = new Set(conflict.changes.map((change) => change.key));
@@ -460,15 +321,14 @@ export function ConfigWorkbench() {
   }, [conflict, restoreDraftFields]);
 
   useAdminSaveShortcut(requestSave, canSave);
-  // Gated on `dirty` (draft vs stored), not on what can be published: a section
-  // held out of the patch as invalid — an http:// banner link, an unresolvable
-  // slug — is still typed text that leaving would silently throw away. An
-  // untouched form, even over an invalid stored value, is not dirty.
   useUnsavedChangesWarning(dirty);
-  const onToggleLanguage = (langId: string) =>
-    setFreeSolutionLanguages((p) =>
-      p.includes(langId) ? p.filter((x) => x !== langId) : [...p, langId],
-    );
+  const onToggleLanguage = useCallback(
+    (langId: string) =>
+      setFreeSolutionLanguages((p) =>
+        p.includes(langId) ? p.filter((x) => x !== langId) : [...p, langId],
+      ),
+    [],
+  );
   const blockedReason = resolveConfigBlockedReason({
     readOnly,
     loading,
@@ -484,155 +344,73 @@ export function ConfigWorkbench() {
   });
 
   const renderPanel = useCallback(
-    (kind: string): ReactNode => {
-      if (loading && kind !== 'flags' && kind !== 'reports')
-        return <LoadingLine>Loading site config…</LoadingLine>;
-      if (loadError && kind !== 'flags' && kind !== 'reports')
-        return <ErrorRetry message={loadError} onRetry={() => void reloadAll()} />;
-      switch (kind) {
-        case 'reports':
-          return <DailyReportSettingsPanel />;
-        case 'flags':
-          return (
-            <FlagsSummaryPanel
-              canViewFlags={canViewFlags}
-              flagSnapshot={flagSnapshot}
-              flagsLoading={flagsLoading}
-              flagLoadError={flagLoadError}
-              onRetry={() => void loadFlags()}
-            />
-          );
-        case 'layout':
-          return (
-            <LayoutConfigPanel
-              heroSlug={heroSlug}
-              pageSlugs={pageSlugs}
-              slugValid={slugValid}
-              slugsChecked={slugsChecked}
-              pagesLoading={pagesLoading}
-              pagesError={pagesError}
-              saving={saving}
-              readOnly={readOnly}
-              canSave={canSave}
-              onHeroSlugChange={setHeroSlug}
-              onRetryPages={() => void loadPages()}
-              onSubmit={requestSave}
-            />
-          );
-        case 'maintenance':
-          return (
-            <MaintenanceConfigPanel
-              maintenanceEnabled={maintenanceEnabled}
-              maintenanceMessage={maintenanceMessage}
-              saving={saving}
-              readOnly={readOnly}
-              canSave={canSave}
-              onEnabledChange={setMaintenanceEnabled}
-              onMessageChange={setMaintenanceMessage}
-              onSubmit={requestSave}
-            />
-          );
-        case 'legal':
-          return (
-            <LegalTermsConfigPanel
-              legalVersion={legalVersion}
-              legalUrl={legalUrl}
-              legalEffectiveAt={legalEffectiveAt}
-              legalError={legalError}
-              saving={saving}
-              readOnly={readOnly}
-              canSave={canSave}
-              onVersionChange={setLegalVersion}
-              onUrlChange={setLegalUrl}
-              onEffectiveAtChange={setLegalEffectiveAt}
-              onSubmit={requestSave}
-            />
-          );
-        case 'banner':
-          return (
-            <AnnouncementBannerConfigPanel
-              bannerEnabled={bannerEnabled}
-              bannerId={bannerId}
-              bannerMessage={bannerMessage}
-              bannerHref={bannerHref}
-              bannerTone={bannerTone}
-              bannerDismissible={bannerDismissible}
-              bannerError={bannerError}
-              saving={saving}
-              readOnly={readOnly}
-              canSave={canSave}
-              onEnabledChange={setBannerEnabled}
-              onMessageChange={changeBannerMessage}
-              onIdChange={(value) => {
-                setBannerIdTouched(true);
-                setBannerId(value);
-              }}
-              onHrefChange={setBannerHref}
-              onToneChange={setBannerTone}
-              onDismissibleChange={setBannerDismissible}
-              onSubmit={requestSave}
-            />
-          );
-        case 'languages':
-          return (
-            <SolutionLanguagesPanel
-              freeSolutionLanguages={freeSolutionLanguages}
-              saving={saving}
-              readOnly={readOnly}
-              canSave={canSave}
-              onToggleLanguage={onToggleLanguage}
-              onSubmit={requestSave}
-            />
-          );
-        case 'brand':
-          return (
-            <BrandConfigPanel
-              contactEmail={brand.contactEmail}
-              authorName={brand.authorName}
-              brandError={brandError}
-              saving={saving}
-              readOnly={readOnly}
-              onContactEmailChange={(e) => setBrand((p) => ({ ...p, contactEmail: e }))}
-              onAuthorNameChange={(a) => setBrand((p) => ({ ...p, authorName: a }))}
-              onSubmit={requestSave}
-            />
-          );
-        case 'limits':
-          return (
-            <RuntimeLimitsPanel
-              limitDefs={limitDefs}
-              limits={limits}
-              limitsError={limitsError}
-              saving={saving}
-              readOnly={readOnly}
-              onLimitChange={(key, value) => setLimits((prev) => ({ ...prev, [key]: value }))}
-              onResetAll={() =>
-                setLimits(Object.fromEntries(limitDefs.map((def) => [def.key, def.default])))
-              }
-              onSubmit={requestSave}
-            />
-          );
-        case 'jobs':
-          return <JobsSettingsPanel readOnly={readOnly} />;
-        case 'preview':
-          return (
-            <ConfigPreviewPanel
-              heroSlug={heroSlug}
-              maintenanceEnabled={maintenanceEnabled}
-              legalVersion={legalVersion}
-              bannerEnabled={bannerEnabled}
-              pendingChanges={pendingChanges}
-              slugValid={slugValid}
-              legalError={legalError}
-              bannerError={bannerError}
-              dirty={dirty}
-              saveNote={saveNote}
-            />
-          );
-        default:
-          return null;
-      }
-    },
+    (kind: string): ReactNode =>
+      renderConfigWorkbenchPanel({
+        kind,
+        loading,
+        loadError,
+        reloadAll: () => void reloadAll(),
+        canViewFlags,
+        flagSnapshot,
+        flagsLoading,
+        flagLoadError,
+        onRetryFlags: () => void loadFlags(),
+        heroSlug,
+        pageSlugs,
+        slugValid,
+        slugsChecked,
+        pagesLoading,
+        pagesError,
+        saving,
+        readOnly,
+        canSave,
+        onHeroSlugChange: setHeroSlug,
+        onRetryPages: () => void loadPages(),
+        onSubmit: requestSave,
+        maintenanceEnabled,
+        maintenanceMessage,
+        onMaintenanceEnabledChange: setMaintenanceEnabled,
+        onMaintenanceMessageChange: setMaintenanceMessage,
+        legalVersion,
+        legalUrl,
+        legalEffectiveAt,
+        legalError,
+        onLegalVersionChange: setLegalVersion,
+        onLegalUrlChange: setLegalUrl,
+        onLegalEffectiveAtChange: setLegalEffectiveAt,
+        bannerEnabled,
+        bannerId,
+        bannerMessage,
+        bannerHref,
+        bannerTone,
+        bannerDismissible,
+        bannerError,
+        onBannerEnabledChange: setBannerEnabled,
+        onBannerMessageChange: changeBannerMessage,
+        onBannerIdChange: (value) => {
+          setBannerIdTouched(true);
+          setBannerId(value);
+        },
+        onBannerHrefChange: setBannerHref,
+        onBannerToneChange: setBannerTone,
+        onBannerDismissibleChange: setBannerDismissible,
+        freeSolutionLanguages,
+        onToggleLanguage,
+        brandContactEmail: brand.contactEmail,
+        brandAuthorName: brand.authorName,
+        brandError,
+        onContactEmailChange: (e) => setBrand((p) => ({ ...p, contactEmail: e })),
+        onAuthorNameChange: (a) => setBrand((p) => ({ ...p, authorName: a })),
+        limitDefs,
+        limits,
+        limitsError,
+        onLimitChange: (key, value) => setLimits((prev) => ({ ...prev, [key]: value })),
+        onResetLimits: () =>
+          setLimits(Object.fromEntries(limitDefs.map((def) => [def.key, def.default]))),
+        pendingChanges,
+        dirty,
+        saveNote,
+      }),
     [
       bannerDismissible,
       bannerEnabled,
@@ -665,6 +443,7 @@ export function ConfigWorkbench() {
       loading,
       maintenanceEnabled,
       maintenanceMessage,
+      onToggleLanguage,
       pageSlugs,
       pagesError,
       pagesLoading,

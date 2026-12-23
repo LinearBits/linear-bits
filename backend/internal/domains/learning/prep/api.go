@@ -159,9 +159,9 @@ type Store interface {
 	// the stored set, leaving every other item's completion as it is.
 	ApplyPrepPlanCompletion(ctx context.Context, id, ownerID string, add, remove []string) (*PrepPlan, bool, error)
 	DeletePrepPlan(ctx context.Context, id, ownerID string) (bool, error)
-	// SetPrepPlanArchived hides a plan from the working list or restores it.
+	// UpdatePrepPlanArchived hides a plan from the working list or restores it.
 	// It reports false when the plan is missing or owned by someone else.
-	SetPrepPlanArchived(ctx context.Context, id, ownerID string, archived bool) (*time.Time, bool, error)
+	UpdatePrepPlanArchived(ctx context.Context, id, ownerID string, archived bool) (*time.Time, bool, error)
 }
 
 type Handler struct {
@@ -173,10 +173,32 @@ type Handler struct {
 	templates planTemplateCache
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// HandlerOption configures optional dependencies on a prep Handler.
+type HandlerOption func(*Handler)
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+// WithFeatureGate wires the release flag gate for prep plans.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
+
+// WithSessionGenerator wires draft session generation into prep handlers.
+func WithSessionGenerator(g SessionDraftGenerator) HandlerOption {
+	return func(h *Handler) { h.generator = g }
+}
+
+// WithItemAccessGate wires the content policy bridge for plan items.
+func WithItemAccessGate(gate ItemAccessGate) HandlerOption {
+	return func(h *Handler) { h.itemGate = gate }
+}
+
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 func (h *Handler) ownerProfile(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {

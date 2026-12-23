@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Briefcase, GraduationCap, Play } from 'lucide-react';
+import { ArrowRightIcon, BriefcaseIcon, GraduationCapIcon, PlayIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { learningProfileWithEdit } from '@/surfaces/learning/learn/dashboard/learningInsights';
@@ -20,6 +21,7 @@ function futureIsoDate(daysAhead: number): string {
  * specific `#room` or `?pattern=` forward straight into the room as before.
  */
 export function OnboardingPage() {
+  const runtime = useAppRuntime();
   const { navigateToAppUrl, enterCourseMap, enterPlans } = useWorkspaceNavigation();
   const deviceProfile = useDeviceLearnProfile();
   const [goal, setGoal] = useState<GoalChoice>('interview');
@@ -31,9 +33,9 @@ export function OnboardingPage() {
 
   useEffect(() => {
     if (!hasSpecificTarget) return;
-    requestWelcomeDock();
+    requestWelcomeDock(runtime);
     navigateToAppUrl(FREE_ROOM_HREF, { replace: true });
-  }, [hasSpecificTarget, navigateToAppUrl]);
+  }, [hasSpecificTarget, navigateToAppUrl, runtime]);
 
   if (hasSpecificTarget) return null;
 
@@ -60,7 +62,7 @@ export function OnboardingPage() {
     } else if (destination === 'practice') {
       enterPlans();
     } else {
-      requestWelcomeDock();
+      requestWelcomeDock(runtime);
       navigateToAppUrl(FREE_ROOM_HREF, { replace: true });
     }
   };
@@ -88,6 +90,7 @@ export function OnboardingPage() {
           aria-label="Learning goal"
         >
           <button
+            tabIndex={0}
             type="button"
             role="radio"
             aria-checked={goal === 'student'}
@@ -98,7 +101,7 @@ export function OnboardingPage() {
                 : 'border-edge bg-bg hover:border-border-control-hover'
             }`}
           >
-            <GraduationCap className="size-5 text-accent" aria-hidden="true" />
+            <GraduationCapIcon className="size-5 text-accent" aria-hidden="true" />
             <span className="text-sm font-semibold text-ink">CS fundamentals &amp; coursework</span>
             <span className="text-xs leading-relaxed text-ink2">
               Build lasting intuition for arrays, trees, graphs, DP, and core CS systems.
@@ -106,6 +109,7 @@ export function OnboardingPage() {
           </button>
 
           <button
+            tabIndex={0}
             type="button"
             role="radio"
             aria-checked={goal === 'interview'}
@@ -116,7 +120,7 @@ export function OnboardingPage() {
                 : 'border-edge bg-bg hover:border-border-control-hover'
             }`}
           >
-            <Briefcase className="size-5 text-accent" aria-hidden="true" />
+            <BriefcaseIcon className="size-5 text-accent" aria-hidden="true" />
             <span className="text-sm font-semibold text-ink">Technical interview prep</span>
             <span className="text-xs leading-relaxed text-ink2">
               Drill high-signal patterns, company loops, timed mocks, and full-stack Q&amp;A.
@@ -136,6 +140,7 @@ export function OnboardingPage() {
                 ] as const
               ).map((opt) => (
                 <button
+                  tabIndex={0}
                   key={opt.id}
                   type="button"
                   aria-pressed={timeline === opt.id}
@@ -155,19 +160,21 @@ export function OnboardingPage() {
 
         <div className="mt-6 flex flex-col gap-2.5 border-t border-edge pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => persistAndContinue(goal === 'student' ? 'courses' : 'practice')}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:w-auto"
           >
             <span>{goal === 'student' ? 'Open Courses' : 'Open Practice & Company Loops'}</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => persistAndContinue('room')}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-edge bg-bg px-4 py-2 text-xs font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink sm:w-auto"
           >
-            <Play className="size-3.5" aria-hidden="true" />
+            <PlayIcon className="size-3.5" aria-hidden="true" />
             <span>Skip straight to Two Sum</span>
           </button>
         </div>

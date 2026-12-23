@@ -1,11 +1,11 @@
 import {
-  Binary,
-  Check,
-  Gauge,
-  OctagonAlert,
-  Ruler,
-  ShieldCheck,
-  TriangleAlert,
+  BinaryIcon,
+  CheckIcon,
+  GaugeIcon,
+  OctagonAlertIcon,
+  RulerIcon,
+  ShieldCheckIcon,
+  TriangleAlertIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type {
@@ -24,10 +24,10 @@ function bitPct(bits: number): number {
 }
 
 export const CATEGORY_ICONS: Readonly<Record<BoundCategory, LucideIcon>> = {
-  size: Ruler,
-  value: Gauge,
-  bitwidth: ShieldCheck,
-  charset: Binary,
+  size: RulerIcon,
+  value: GaugeIcon,
+  bitwidth: ShieldCheckIcon,
+  charset: BinaryIcon,
 };
 
 export const CATEGORY_LABELS: Readonly<Record<BoundCategory, string>> = {
@@ -98,9 +98,9 @@ function shortStatusLabel(status: BoundCapacityStatus, fullLabel: string): strin
 }
 
 function statusIconFor(status: BoundCapacityStatus): LucideIcon {
-  if (status === 'safe-32') return Check;
-  if (status === 'needs-bigint') return OctagonAlert;
-  return TriangleAlert;
+  if (status === 'safe-32') return CheckIcon;
+  if (status === 'needs-bigint') return OctagonAlertIcon;
+  return TriangleAlertIcon;
 }
 
 /** Crisp inline SVG emblem for Java, Go, or Python. */

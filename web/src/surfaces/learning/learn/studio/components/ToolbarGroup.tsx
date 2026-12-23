@@ -41,6 +41,7 @@ export function ToolbarGroupBtn({
     <button
       type="button"
       // Expose toggle state to assistive tech (blind/vim/diff toggles are on/off buttons).
+      tabIndex={0}
       {...(typeof active === 'boolean' && !isMenuItem ? { 'aria-pressed': active } : {})}
       {...(accessibleName !== undefined ? { 'aria-label': accessibleName } : {})}
       className={cn(

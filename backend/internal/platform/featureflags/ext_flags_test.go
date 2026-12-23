@@ -7,14 +7,14 @@ import (
 )
 
 func TestExtensionFlagRegistrationAndEvaluation(t *testing.T) {
-	extFlagsMu.Lock()
-	saved := extFlags
-	extFlags = map[Key]Definition{}
-	extFlagsMu.Unlock()
+	extFlags.mu.Lock()
+	saved := extFlags.defs
+	extFlags.defs = map[Key]Definition{}
+	extFlags.mu.Unlock()
 	t.Cleanup(func() {
-		extFlagsMu.Lock()
-		extFlags = saved
-		extFlagsMu.Unlock()
+		extFlags.mu.Lock()
+		extFlags.defs = saved
+		extFlags.mu.Unlock()
 	})
 
 	if err := RegisterExtensionFlag(Definition{Key: "bad_prefix"}); err == nil {
@@ -62,14 +62,14 @@ func TestExtensionFlagRegistrationAndEvaluation(t *testing.T) {
 // whichever order the extension flags registered in: a pack that builds on a
 // switched-off module goes dark on the server, not only in the browser.
 func TestExtensionFlagDependenciesCloseTheFlag(t *testing.T) {
-	extFlagsMu.Lock()
-	saved := extFlags
-	extFlags = map[Key]Definition{}
-	extFlagsMu.Unlock()
+	extFlags.mu.Lock()
+	saved := extFlags.defs
+	extFlags.defs = map[Key]Definition{}
+	extFlags.mu.Unlock()
 	t.Cleanup(func() {
-		extFlagsMu.Lock()
-		extFlags = saved
-		extFlagsMu.Unlock()
+		extFlags.mu.Lock()
+		extFlags.defs = saved
+		extFlags.mu.Unlock()
 	})
 	for _, def := range []Definition{
 		// "a_" sorts first, so it is evaluated before the flag it depends on.
@@ -113,14 +113,14 @@ func TestExtensionFlagDependenciesCloseTheFlag(t *testing.T) {
 // must not recurse forever on a cycle, and a second registration of a key must
 // match the first in full.
 func TestExtensionFlagDependenciesAreValidatedAtStartup(t *testing.T) {
-	extFlagsMu.Lock()
-	saved := extFlags
-	extFlags = map[Key]Definition{}
-	extFlagsMu.Unlock()
+	extFlags.mu.Lock()
+	saved := extFlags.defs
+	extFlags.defs = map[Key]Definition{}
+	extFlags.mu.Unlock()
 	t.Cleanup(func() {
-		extFlagsMu.Lock()
-		extFlags = saved
-		extFlagsMu.Unlock()
+		extFlags.mu.Lock()
+		extFlags.defs = saved
+		extFlags.mu.Unlock()
 	})
 	MustRegisterExtensionFlag(Definition{Key: "ext_ok_enabled", DefaultEnabled: true, Dependencies: []Key{Jobs}})
 	if err := ValidateExtensionFlags(); err != nil {
@@ -134,9 +134,9 @@ func TestExtensionFlagDependenciesAreValidatedAtStartup(t *testing.T) {
 	if err := ValidateExtensionFlags(); err == nil || !strings.Contains(err.Error(), `depends on "jbos"`) {
 		t.Fatalf("err = %v, want the unknown dependency named", err)
 	}
-	extFlagsMu.Lock()
-	delete(extFlags, "ext_typo_enabled")
-	extFlagsMu.Unlock()
+	extFlags.mu.Lock()
+	delete(extFlags.defs, "ext_typo_enabled")
+	extFlags.mu.Unlock()
 
 	MustRegisterExtensionFlag(Definition{Key: "ext_one_enabled", DefaultEnabled: true, Dependencies: []Key{"ext_two_enabled"}})
 	MustRegisterExtensionFlag(Definition{Key: "ext_two_enabled", DefaultEnabled: true, Dependencies: []Key{"ext_one_enabled"}})

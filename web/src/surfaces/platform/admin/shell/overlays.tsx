@@ -17,7 +17,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, X, type LucideIcon } from 'lucide-react';
+import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
@@ -181,12 +181,13 @@ function OverlayHeader({
         ) : null}
       </div>
       <button
+        tabIndex={0}
         type="button"
         onClick={onClose}
         aria-label={`Close ${title}`}
         className="admin-overlay__close grid size-7 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink"
       >
-        <X className="h-3.5 w-3.5" />
+        <XIcon className="h-3.5 w-3.5" />
       </button>
     </header>
   );
@@ -532,10 +533,17 @@ export function ConfirmDialog({
       description={description}
       footer={
         <>
-          <button type="button" className={btnCls} disabled={busy} onClick={onClose}>
+          <button
+            tabIndex={busy ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={busy}
+            onClick={onClose}
+          >
             Cancel
           </button>
           <button
+            tabIndex={busy ? -1 : 0}
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
             disabled={busy}
@@ -561,7 +569,7 @@ export function ConfirmDialog({
                 });
             }}
           >
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
             {confirmLabel}
           </button>
         </>

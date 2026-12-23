@@ -13,9 +13,6 @@ import (
 // ListVerifiedProblems returns the public mirror: every problem currently
 // marked verified, oldest review first so the payload is stable between calls.
 func (r *Repository) ListVerifiedProblems(ctx context.Context) ([]publicProblemVerification, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errProblemVerificationStoreUnavailable
-	}
 	rows, err := r.db.Pool().Query(ctx, `
 select item_id, verified_at
 from public.problem_verifications
@@ -42,9 +39,6 @@ order by verified_at, item_id`)
 // reviewed yet answers verified=false at version 0, the CAS value a first write
 // must send.
 func (r *Repository) ProblemVerification(ctx context.Context, itemID string) (problemVerificationRecord, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return problemVerificationRecord{}, errProblemVerificationStoreUnavailable
-	}
 	return scanProblemVerification(ctx, r.db.Pool(), itemID, false)
 }
 
@@ -83,19 +77,16 @@ where item_id = $1`
 	return record, nil
 }
 
-// SetProblemVerification marks or clears one problem's verification inside a
+// SaveProblemVerification marks or clears one problem's verification inside a
 // single transaction: lock the row, check CAS, upsert, and write one audit
 // entry named after the transition. Re-verifying an already verified problem
 // refreshes the reviewer and date — a second review is still a review.
-func (r *Repository) SetProblemVerification(
+func (r *Repository) SaveProblemVerification(
 	ctx context.Context,
 	itemID string,
 	req problemVerificationRequest,
 	audit memoryRoomAuditContext,
 ) (problemVerificationRecord, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return problemVerificationRecord{}, errProblemVerificationStoreUnavailable
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return problemVerificationRecord{}, err
@@ -176,17 +167,9 @@ func insertProblemVerificationAudit(
 	if after.Note != "" {
 		summary += ": " + after.Note
 	}
-	_, err = tx.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values
-  (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   $4, 'problem_verifications', $5, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)`,
-		audit.ActorProfileID, sceneNullIfEmpty(audit.ActorEmail), sceneNullIfEmpty(audit.ActorRole),
-		action, itemID, summary,
-		string(beforeJSON), string(afterJSON),
-		sceneNullIfEmpty(audit.IP), sceneNullIfEmpty(audit.UserAgent), sceneNullIfEmpty(audit.RequestID),
+	return insertLearningAuditTx(ctx, tx,
+		audit.ActorProfileID, audit.ActorEmail, audit.ActorRole,
+		audit.IP, audit.UserAgent, audit.RequestID,
+		action, "problem_verifications", itemID, summary, beforeJSON, afterJSON,
 	)
-	return err
 }

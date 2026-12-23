@@ -1,11 +1,11 @@
-import { Layers, Users } from 'lucide-react';
+import { LayersIcon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { countLabel, plural } from '@/lib/utils/plural';
 import { useAllAllowances } from './useAllAllowances';
 
 const LIMIT_ICON = {
-  interview_boards: Layers,
-  board_guests: Users,
+  interview_boards: LayersIcon,
+  board_guests: UsersIcon,
 } as const;
 
 /**

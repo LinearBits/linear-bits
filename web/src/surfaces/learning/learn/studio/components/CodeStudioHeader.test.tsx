@@ -14,7 +14,7 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
     },
   }),
   PanelHeaderAction: ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <button type="button" aria-label={title}>
+    <button tabIndex={0} type="button" aria-label={title}>
       {children}
     </button>
   ),
@@ -48,7 +48,11 @@ vi.mock('@/surfaces/learning/learn/problems/ProblemRecallDojo', () => ({
   // The real chip renders null when the problem has no game; the mock mirrors
   // that gate so the toolbar's availability logic is what gets exercised.
   ProblemGameDojoChip: () =>
-    recallDojo.game.hasGame ? <button type="button">Game Dojo</button> : null,
+    recallDojo.game.hasGame ? (
+      <button tabIndex={0} type="button">
+        Game Dojo
+      </button>
+    ) : null,
 }));
 import { CodeStudioToolbar } from './CodeStudioHeader';
 

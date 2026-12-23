@@ -14,7 +14,7 @@ import (
 func TestListFriendsShowsTheAddresseeTheirPendingRequests(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	me := gamesTestProfile(t, pool, "Friend list addressee")
 	requester := gamesTestProfile(t, pool, "Friend list requester")
 	if err := repo.AddFriend(ctx, requester, me, "pending"); err != nil {
@@ -41,7 +41,7 @@ func TestListFriendsShowsTheAddresseeTheirPendingRequests(t *testing.T) {
 func TestAddFriendRefusesGuestsAndCapsDailyRequests(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	requester := gamesTestProfile(t, pool, "Friend cap requester")
 
 	var guest string
@@ -83,7 +83,7 @@ select $1::uuid, id, 'pending' from targets`, requester, maxFriendRequestsPerDay
 func TestListFriendsBoundsIncomingRequests(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	me := gamesTestProfile(t, pool, "Friend swarm addressee")
 	mine := gamesTestProfile(t, pool, "Friend swarm own request")
 	if err := repo.AddFriend(ctx, me, mine, "pending"); err != nil {

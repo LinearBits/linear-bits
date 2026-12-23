@@ -1,4 +1,11 @@
-import { Award, BarChart3, BookOpen, Code2, Compass, StickyNote } from 'lucide-react';
+import {
+  AwardIcon,
+  BarChart3Icon,
+  BookOpenIcon,
+  Code2Icon,
+  CompassIcon,
+  StickyNoteIcon,
+} from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 export default defineModule({
@@ -6,41 +13,41 @@ export default defineModule({
   suite: 'kernel',
   title: 'LinearBits Learn',
   description: 'Open Code Studio, browse courses and track your progress in My Learning.',
-  icon: Code2,
+  icon: Code2Icon,
   category: 'Learning',
   order: 10,
   scope: 'both',
   featureFlag: 'learn',
   backendModules: [],
   pages: [
-    { path: '', href: '/learn/studio', title: 'Code Studio', icon: Code2 },
-    { path: 'dashboard', href: '/learn', title: 'My Learning', icon: BookOpen },
+    { path: '', href: '/learn/studio', title: 'Code Studio', icon: Code2Icon },
+    { path: 'dashboard', href: '/learn', title: 'My Learning', icon: BookOpenIcon },
     {
       path: 'map',
       href: '/learn/map',
       title: 'Courses',
-      icon: Compass,
+      icon: CompassIcon,
       featureFlag: 'learn',
     },
     {
       path: 'scratch',
       href: '/learn/scratch',
       title: 'My Scratch',
-      icon: StickyNote,
+      icon: StickyNoteIcon,
       featureFlag: 'scratch',
     },
     {
       path: 'analytics',
       href: '/learn/analytics',
       title: 'Learning Analytics',
-      icon: BarChart3,
+      icon: BarChart3Icon,
       featureFlag: 'learning_analytics',
     },
     {
       path: 'certifications',
       href: '/learn/certifications',
       title: 'Certifications',
-      icon: Award,
+      icon: AwardIcon,
       featureFlag: 'certifications',
     },
   ],

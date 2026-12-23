@@ -68,6 +68,9 @@ type Deps struct {
 	Pool                  *pgxpool.Pool
 	Auth                  Authenticator
 	Profiles              ProfileStore
+	ProfileLookup         ProfileLookup
+	UserFiles             UserFileStore
+	LearningEvidence      LearningEvidenceReader
 	Entitlements          EntitlementEngine
 	Mail                  *mail.Service
 	AI                    *llm.Client
@@ -127,10 +130,42 @@ type Runtime interface {
 // Opener boots an in-process Jobs runtime from host dependencies and config.
 type Opener func(deps Deps, cfg Config) Runtime
 
+// RowCountProbe counts rows in a Jobs-owned table within tx.
+type RowCountProbe func(ctx context.Context, tx pgx.Tx) (int64, error)
+
 var (
-	providerMu sync.RWMutex
-	provider   Opener
+	providerMu        sync.RWMutex
+	provider          Opener
+	companyCountProbe RowCountProbe
 )
+
+// RegisterCompanyCountProbe installs the boot-time linear_job.jobtrace_companies
+// row-count probe registered by github.com/LinearBits/linear-job.
+func RegisterCompanyCountProbe(fn RowCountProbe) {
+	providerMu.Lock()
+	companyCountProbe = fn
+	providerMu.Unlock()
+}
+
+// HasCompanyCountProbe reports whether a Jobs company-count probe is registered.
+func HasCompanyCountProbe() bool {
+	providerMu.RLock()
+	ok := companyCountProbe != nil
+	providerMu.RUnlock()
+	return ok
+}
+
+// CountJobtraceCompanies invokes the registered linear-job company count probe.
+// Returns ErrNotCompiled when this binary was built without Jobs embedded.
+func CountJobtraceCompanies(ctx context.Context, tx pgx.Tx) (int64, error) {
+	providerMu.RLock()
+	fn := companyCountProbe
+	providerMu.RUnlock()
+	if fn == nil {
+		return 0, ErrNotCompiled
+	}
+	return fn(ctx, tx)
+}
 
 // RegisterProvider installs the Jobs runtime opener for this binary.
 // github.com/LinearBits/linear-job registers itself via init(), enabling Pad

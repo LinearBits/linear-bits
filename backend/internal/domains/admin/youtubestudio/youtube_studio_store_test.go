@@ -336,8 +336,7 @@ func TestStudioAIOnTheServerKeyIsMeteredAndCapped(t *testing.T) {
 
 	guard := &stubStudioSpendGuard{err: aispend.ErrSpendCeiling}
 	meter := &stubStudioMeter{}
-	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-spend-guard-admin", AdminRole: "owner"}})
-	h.SetStudioAISpend(guard, meter)
+	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-spend-guard-admin", AdminRole: "owner"}}, WithInMemoryStore(), WithStudioAISpend(guard, meter))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	const body = `{"action":"script_polish","title":"Two Sum","transcript":"[00:00] Hook"}`
@@ -404,9 +403,17 @@ func TestStudioBundledArticleSlugsMatchTheLearnCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	companion, err := os.ReadFile(filepath.Join(learn, "companionArticles.ts"))
-	if err != nil {
-		t.Fatal(err)
+	companionFiles, err := filepath.Glob(filepath.Join(learn, "companion*Articles.ts"))
+	if err != nil || len(companionFiles) == 0 {
+		t.Fatalf("found no companion article files (err %v)", err)
+	}
+	var companion []byte
+	for _, file := range companionFiles {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		companion = append(companion, body...)
 	}
 	want := map[string]bool{}
 	for _, m := range regexp.MustCompile(`"slug":\s*"([^"]+)"`).FindAllStringSubmatch(string(generated), -1) {

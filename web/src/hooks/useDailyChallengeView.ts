@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useProgressStats } from '@/store/persistence/progress';
@@ -47,6 +50,7 @@ export function useAccountAudience(): {
   key: string;
   localFallbackAllowed: boolean;
 } {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const userId = auth?.userId ?? null;
   const isAnonymous = auth?.isAnonymous ?? true;
@@ -58,8 +62,8 @@ export function useAccountAudience(): {
     typeof entitlements?.can === 'function' ? entitlements.can('personalization') : false;
   const speculate = canSave && canSpeculateSignedInSession({ loading, authUnavailable });
   useEffect(() => {
-    if (speculate) speculateProgressionReads();
-  }, [speculate]);
+    if (speculate) speculateProgressionReads(runtime);
+  }, [runtime, speculate]);
   const kind = loading
     ? 'loading'
     : isAnonymous
@@ -98,12 +102,32 @@ interface ProgressEvidenceBoundary {
   masteredAt: Record<string, number>;
 }
 
-let dailyProgressBoundary: ProgressEvidenceBoundary | null = null;
-let lastDailyProgressAudience: string | null | undefined;
+interface DailyProgressBoundaryState {
+  boundary: ProgressEvidenceBoundary | null;
+  lastAudience: string | null | undefined;
+}
 
-export function resetDailyProgressBoundaryForTests(): void {
-  dailyProgressBoundary = null;
-  lastDailyProgressAudience = undefined;
+const DAILY_PROGRESS_BOUNDARY_TOKEN = createRuntimeToken<DailyProgressBoundaryState>(
+  'hooks/dailyProgressBoundary',
+);
+
+function dailyBoundaryState(runtime: AppRuntime): DailyProgressBoundaryState {
+  return runtime.get(DAILY_PROGRESS_BOUNDARY_TOKEN, (rt) => {
+    const state: DailyProgressBoundaryState = { boundary: null, lastAudience: undefined };
+    rt.onAccountReset(() => {
+      state.boundary = null;
+      state.lastAudience = undefined;
+    });
+    return state;
+  });
+}
+
+export function resetDailyProgressBoundaryForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const state = dailyBoundaryState(runtime);
+  state.boundary = null;
+  state.lastAudience = undefined;
 }
 
 function captureProgressEvidence(
@@ -125,6 +149,74 @@ function fellOn(timestamps: Array<number | undefined>, date: string): boolean {
   );
 }
 
+interface RefreshRun {
+  audienceKey: string;
+  failures: number;
+  promise: Promise<boolean> | null;
+}
+
+function startDailyChallengeRefreshLoop({
+  accountId,
+  authAudienceKey,
+  refreshKey,
+  currentAudience,
+  refreshRun,
+  onConfirmed,
+}: {
+  accountId: string;
+  authAudienceKey: string;
+  refreshKey: string;
+  currentAudience: { current: string };
+  refreshRun: { current: RefreshRun | null };
+  onConfirmed: (audienceKey: string) => void;
+}): () => void {
+  let live = true;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const start = (): void => {
+    if (!live || currentAudience.current !== refreshKey) return;
+    activateDailyChallengeAudience(accountId, authAudienceKey);
+    let run = refreshRun.current;
+    if (!run || run.audienceKey !== refreshKey) {
+      run = { audienceKey: refreshKey, failures: 0, promise: null };
+      refreshRun.current = run;
+    }
+    const promise =
+      run.promise ??
+      refreshDailyChallenge(() => currentAudience.current === refreshKey, authAudienceKey);
+    run.promise = promise;
+    void promise.then(
+      (applied) => {
+        if (refreshRun.current === run && run.promise === promise) run.promise = null;
+        if (!live || currentAudience.current !== refreshKey) return;
+        if (applied) {
+          run.failures = 0;
+          onConfirmed(authAudienceKey);
+          return;
+        }
+        const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+        if (delay === undefined) return;
+        run.failures += 1;
+        retryTimer = setTimeout(start, delay);
+      },
+      () => {
+        if (refreshRun.current === run && run.promise === promise) run.promise = null;
+        if (!live || currentAudience.current !== refreshKey) return;
+        const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+        if (delay === undefined) return;
+        run.failures += 1;
+        retryTimer = setTimeout(start, delay);
+      },
+    );
+  };
+
+  start();
+  return () => {
+    live = false;
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
+  };
+}
+
 /**
  * Today's daily challenge, its streak and a short history.
  *
@@ -136,6 +228,8 @@ export function useDailyChallengeView(
   fallbackItemId?: string,
   isUsable?: (itemId: string) => boolean,
 ): DailyChallengeView {
+  const runtime = useAppRuntime();
+  const boundaryState = dailyBoundaryState(runtime);
   const daily = useDailyChallenge();
   const stats = useProgressStats();
   const date = useUtcDayKey();
@@ -157,84 +251,47 @@ export function useDailyChallengeView(
   const resolvedAudience = accountId !== null || localFallbackAllowed;
   const crossedFromAnotherAccount =
     resolvedAudience &&
-    lastDailyProgressAudience !== undefined &&
-    lastDailyProgressAudience !== null &&
-    lastDailyProgressAudience !== accountId;
+    boundaryState.lastAudience !== undefined &&
+    boundaryState.lastAudience !== null &&
+    boundaryState.lastAudience !== accountId;
 
   useEffect(() => {
-    if (resolvedAudience) lastDailyProgressAudience = accountId;
+    if (resolvedAudience) boundaryState.lastAudience = accountId;
     if (crossedFromAnotherAccount) bumpBoundaryRevision((revision) => revision + 1);
     if (!accountId) {
       refreshRun.current = null;
       setConfirmedAccountAudience(null);
       if (localFallbackAllowed) {
         if (crossedFromAnotherAccount || dailyChallengeAudienceWillDiscard(null)) {
-          dailyProgressBoundary = captureProgressEvidence('local', progressStats.current);
+          boundaryState.boundary = captureProgressEvidence('local', progressStats.current);
         }
         const transition = activateDailyChallengeAudience(null);
-        if (!transition.discardedAccountData && dailyProgressBoundary?.audienceKey !== 'local') {
-          dailyProgressBoundary = null;
+        if (!transition.discardedAccountData && boundaryState.boundary?.audienceKey !== 'local') {
+          boundaryState.boundary = null;
         }
       }
       return;
     }
     if (crossedFromAnotherAccount || dailyChallengeAudienceWillDiscard(accountId)) {
-      dailyProgressBoundary = captureProgressEvidence(accountId, progressStats.current);
+      boundaryState.boundary = captureProgressEvidence(accountId, progressStats.current);
     }
     const transition = activateDailyChallengeAudience(accountId, authAudienceKey);
-    if (transition.migratedLocalData && dailyProgressBoundary?.audienceKey === 'local') {
-      dailyProgressBoundary = { ...dailyProgressBoundary, audienceKey: accountId };
+    if (transition.migratedLocalData && boundaryState.boundary?.audienceKey === 'local') {
+      boundaryState.boundary = { ...boundaryState.boundary, audienceKey: accountId };
     }
-    const refreshKey = audienceKey;
-    let live = true;
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const start = (): void => {
-      if (!live || currentAudience.current !== refreshKey) return;
-      activateDailyChallengeAudience(accountId, authAudienceKey);
-      let run = refreshRun.current;
-      if (!run || run.audienceKey !== refreshKey) {
-        run = { audienceKey: refreshKey, failures: 0, promise: null };
-        refreshRun.current = run;
-      }
-      const promise =
-        run.promise ??
-        refreshDailyChallenge(() => currentAudience.current === refreshKey, authAudienceKey);
-      run.promise = promise;
-      void promise.then(
-        (applied) => {
-          if (refreshRun.current === run && run.promise === promise) run.promise = null;
-          if (!live || currentAudience.current !== refreshKey) return;
-          if (applied) {
-            run.failures = 0;
-            setConfirmedAccountAudience(authAudienceKey);
-            return;
-          }
-          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
-          if (delay === undefined) return;
-          run.failures += 1;
-          retryTimer = setTimeout(start, delay);
-        },
-        () => {
-          if (refreshRun.current === run && run.promise === promise) run.promise = null;
-          if (!live || currentAudience.current !== refreshKey) return;
-          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
-          if (delay === undefined) return;
-          run.failures += 1;
-          retryTimer = setTimeout(start, delay);
-        },
-      );
-    };
-
-    start();
-    return () => {
-      live = false;
-      if (retryTimer !== undefined) clearTimeout(retryTimer);
-    };
+    return startDailyChallengeRefreshLoop({
+      accountId,
+      authAudienceKey,
+      refreshKey: audienceKey,
+      currentAudience,
+      refreshRun,
+      onConfirmed: setConfirmedAccountAudience,
+    });
   }, [
     accountId,
     audienceKey,
     authAudienceKey,
+    boundaryState,
     crossedFromAnotherAccount,
     localFallbackAllowed,
     resolvedAudience,
@@ -260,7 +317,9 @@ export function useDailyChallengeView(
 
   const stat = audienceSettled && itemId ? stats[itemId] : undefined;
   const boundary =
-    dailyProgressBoundary?.audienceKey === progressAudienceKey ? dailyProgressBoundary : undefined;
+    boundaryState.boundary?.audienceKey === progressAudienceKey
+      ? boundaryState.boundary
+      : undefined;
   const solvedToday = Boolean(
     stat &&
     ((stat.runPassed === true &&

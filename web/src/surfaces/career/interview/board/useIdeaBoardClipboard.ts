@@ -5,6 +5,7 @@
  * its live card, images as image cards.
  */
 import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNotePreset, IdeaSection } from './ideaBoardDocument';
 import type { Point } from './ideaBoardGeometry';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
@@ -66,6 +67,7 @@ export function useIdeaBoardClipboard(context: IdeaBoardClipboardContext) {
     hideRoomNames = false,
     notify,
   } = context;
+  const runtime = useAppRuntime();
   // Copy, cut and paste (React Flow's copy-paste example): cards and the links
   // between them travel as JSON on the system clipboard, so they paste into
   // another board too. Plain text pastes as a note, images as image cards.
@@ -83,7 +85,7 @@ export function useIdeaBoardClipboard(context: IdeaBoardClipboardContext) {
       if (!copied) return;
       // A reference solution this viewer may not read travels without its code.
       const withheld = new Set(
-        board.notes.filter((note) => referenceCodeHidden(note)).map((note) => note.id),
+        board.notes.filter((note) => referenceCodeHidden(note, runtime)).map((note) => note.id),
       );
       const notes = withheld.size
         ? copied.notes.map((note) =>

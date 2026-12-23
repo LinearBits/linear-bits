@@ -5,7 +5,10 @@
  * shows. Until then the card draws a light placeholder in its own frame;
  * `ideaNodeManifest` covers what the board needs sooner.
  */
-import { useSyncExternalStore, type ComponentType } from 'react';
+import { useCallback, useSyncExternalStore, type ComponentType } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaKind, IdeaNote } from './ideaBoardDocument';
 import type { LazyIdeaKind } from './ideaNodeManifest';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
@@ -56,80 +59,112 @@ export function isReferenceSolution(note: Pick<IdeaNote, 'kind' | 'meta'>): bool
 /** `waiting`: not asked for yet, or on the way. Changes only when a load settles. */
 type KindStatus = 'ready' | 'waiting' | 'failed';
 
-const loaded = new Map<IdeaKind, IdeaNodeKindModule>();
-const pending = new Map<IdeaKind, Promise<IdeaNodeKindModule>>();
-const failed = new Set<IdeaKind>();
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
+interface NodeLoaderStore {
+  loaded: Map<IdeaKind, IdeaNodeKindModule>;
+  pending: Map<IdeaKind, Promise<IdeaNodeKindModule>>;
+  failed: Set<IdeaKind>;
+  listeners: Set<() => void>;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+const NODE_LOADER_TOKEN = createRuntimeToken<NodeLoaderStore>('career/idea-node-loader');
+
+function storeOf(runtime: AppRuntime): NodeLoaderStore {
+  return runtime.get(NODE_LOADER_TOKEN, () => ({
+    loaded: new Map(),
+    pending: new Map(),
+    failed: new Set(),
+    listeners: new Set(),
+  }));
+}
+
+function emit(store: NodeLoaderStore): void {
+  for (const listener of store.listeners) listener();
 }
 
 function isLazyKind(kind: IdeaKind): kind is LazyIdeaKind {
   return Object.hasOwn(LOADERS, kind);
 }
 
-function statusOf(kind: IdeaKind): KindStatus {
-  if (!isLazyKind(kind) || loaded.has(kind)) return 'ready';
-  return failed.has(kind) ? 'failed' : 'waiting';
+function statusOf(store: NodeLoaderStore, kind: IdeaKind): KindStatus {
+  if (!isLazyKind(kind) || store.loaded.has(kind)) return 'ready';
+  return store.failed.has(kind) ? 'failed' : 'waiting';
 }
 
 /** The kind's full module once it has loaded; eager kinds never appear here. */
-export function loadedNodeKind(kind: IdeaKind): IdeaNodeKindModule | undefined {
-  return loaded.get(kind);
+export function loadedNodeKind(
+  kind: IdeaKind,
+  runtime: AppRuntime = currentAppRuntime(),
+): IdeaNodeKindModule | undefined {
+  return storeOf(runtime).loaded.get(kind);
 }
 
 /**
  * Import a kind's module (once; a failed chunk load is retried on the next
  * call). Resolves at once for the board's own kinds.
  */
-export function loadNodeKind(kind: IdeaKind): Promise<void> {
-  if (!isLazyKind(kind) || loaded.has(kind)) return Promise.resolve();
-  const inFlight = pending.get(kind);
+export function loadNodeKind(
+  kind: IdeaKind,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
+  if (!isLazyKind(kind) || !runtime) return Promise.resolve();
+  const store = storeOf(runtime);
+  if (store.loaded.has(kind)) return Promise.resolve();
+  const inFlight = store.pending.get(kind);
   if (inFlight) return inFlight.then(() => undefined);
   const next = LOADERS[kind]();
-  pending.set(kind, next);
-  // A card's first render starts its load: say nothing then (no store update
-  // mid-render). A retry after a failure does flip the card back to waiting.
-  if (failed.delete(kind)) emit();
+  store.pending.set(kind, next);
+  if (store.failed.delete(kind)) emit(store);
   return next.then(
     (module) => {
-      loaded.set(kind, module);
-      pending.delete(kind);
-      emit();
+      store.loaded.set(kind, module);
+      store.pending.delete(kind);
+      emit(store);
     },
     (error: unknown) => {
-      pending.delete(kind);
-      failed.add(kind);
-      emit();
+      store.pending.delete(kind);
+      store.failed.add(kind);
+      emit(store);
       throw error;
     },
   );
 }
 
 /** Warm several kinds at once; never rejects (a card that still fails says so itself). */
-export function preloadNodeKinds(kinds: Iterable<IdeaKind>): Promise<void> {
-  const wanted = [...new Set(kinds)].filter((kind) => statusOf(kind) !== 'ready');
-  return Promise.allSettled(wanted.map(loadNodeKind)).then(() => undefined);
+export function preloadNodeKinds(
+  kinds: Iterable<IdeaKind>,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
+  const store = storeOf(runtime);
+  const wanted = [...new Set(kinds)].filter((kind) => statusOf(store, kind) !== 'ready');
+  return Promise.allSettled(wanted.map((kind) => loadNodeKind(kind, runtime))).then(
+    () => undefined,
+  );
 }
 
 /**
- * Every code-split kind, one after another. For tests that render cards and
- * query their bodies straight away (overlapping first imports of a
- * `vi.mock`ed module can resolve to the real one).
+ * Every code-split kind, one after another.
  */
-export async function preloadAllNodeKinds(): Promise<void> {
-  for (const kind of Object.keys(LOADERS) as LazyIdeaKind[]) await loadNodeKind(kind);
+export async function preloadAllNodeKinds(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
+  for (const kind of Object.keys(LOADERS) as LazyIdeaKind[]) await loadNodeKind(kind, runtime);
 }
 
 /** Re-renders when the kind's module arrives (or fails). */
 export function useNodeKindStatus(kind: IdeaKind): KindStatus {
-  return useSyncExternalStore(subscribe, () => statusOf(kind));
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => statusOf(storeOf(runtime), kind), [kind, runtime]);
+  return useSyncExternalStore(subscribe, read, () => 'waiting');
 }
 
 /** What a card shows while its kind's code is on the way: its own text, muted. */
@@ -137,17 +172,19 @@ function NodeBodyPlaceholder({
   note,
   far,
   status,
-}: Pick<IdeaNodeBodyProps, 'note' | 'far'> & { status: KindStatus }) {
+  runtime,
+}: Pick<IdeaNodeBodyProps, 'note' | 'far'> & { status: KindStatus; runtime: AppRuntime }) {
   if (status === 'failed') {
     return (
       <div className="idea-node__lazy" role="alert">
         <p className="idea-node__lazy-text">This card could not load.</p>
         <button
+          tabIndex={0}
           type="button"
           className="idea-node__lazy-retry nodrag"
           onClick={(event) => {
             event.stopPropagation();
-            void loadNodeKind(note.kind).catch(() => {});
+            void loadNodeKind(note.kind, runtime).catch(() => {});
           }}
         >
           Try again
@@ -155,7 +192,6 @@ function NodeBodyPlaceholder({
       </div>
     );
   }
-  // The placeholder knows nothing of the viewer: a reference solution's code waits for its gate.
   const text = isReferenceSolution(note)
     ? REFERENCE_SOLUTION_LINE
     : far || note.body.startsWith('data:')
@@ -169,16 +205,20 @@ function NodeBodyPlaceholder({
 }
 
 /**
- * A kind's body that loads its module on first render. The component itself
- * never changes, so a card keeps its body mounted when the module arrives.
+ * A kind's body that loads its module on first render.
  */
 export function lazyNodeBody(kind: LazyIdeaKind): ComponentType<IdeaNodeBodyProps> {
   function LazyNodeBody(props: IdeaNodeBodyProps) {
+    const runtime = useAppRuntime();
+    const store = storeOf(runtime);
     const status = useNodeKindStatus(kind);
-    const module = loaded.get(kind);
-    if (status === 'waiting' && !pending.has(kind)) void loadNodeKind(kind).catch(() => {});
+    const module = store.loaded.get(kind);
+    if (status === 'waiting' && !store.pending.has(kind))
+      void loadNodeKind(kind, runtime).catch(() => {});
     if (module) return <module.Body {...props} />;
-    return <NodeBodyPlaceholder note={props.note} far={props.far} status={status} />;
+    return (
+      <NodeBodyPlaceholder note={props.note} far={props.far} status={status} runtime={runtime} />
+    );
   }
   LazyNodeBody.displayName = `LazyNodeBody(${kind})`;
   return LazyNodeBody;

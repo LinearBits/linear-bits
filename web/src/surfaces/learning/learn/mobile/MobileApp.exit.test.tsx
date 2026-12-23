@@ -57,7 +57,7 @@ vi.mock('@/shell/chrome/GlobalCodeLanguageSelect', () => ({
 vi.mock('./MobileBrowse', () => ({ MobileBrowse: () => <div>Mobile browse</div> }));
 vi.mock('./deck/MobileDeck', () => ({
   MobileDeck: ({ onExit }: { onExit: () => void }) => (
-    <button type="button" onClick={onExit}>
+    <button tabIndex={0} type="button" onClick={onExit}>
       Mobile deck
     </button>
   ),

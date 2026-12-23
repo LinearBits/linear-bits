@@ -19,6 +19,8 @@ import {
   setItemNote,
 } from '@/store/persistence/notes';
 import { resetMultiScratchesForTests } from '@/store/persistence/multiScratchStore';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { ScratchPadContent } from './ScratchPadContent';
 import { requestScratchView } from '@/store/persistence/scratchViews';
 
@@ -546,8 +548,13 @@ describe('ScratchPadContent', () => {
     expect(window.location.search).toBe('');
     second.unmount();
 
-    requestScratchView('notes');
-    render(<ScratchPadContent />);
+    const testRuntime = createTestRuntime();
+    requestScratchView('notes', testRuntime);
+    render(
+      <RuntimeProvider runtime={testRuntime}>
+        <ScratchPadContent />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('region', { name: 'Problem notes' })).toBeTruthy();
   });
 

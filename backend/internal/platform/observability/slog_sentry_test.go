@@ -17,7 +17,7 @@ import (
 
 func resetObservability(t *testing.T) {
 	t.Helper()
-	initOnce = sync.Once{}
+	sentryRT.initOnce = sync.Once{}
 	runtimeEnabled := &sentryRT.enabled
 	runtimeEnabled.Store(false)
 	setTestCaptureSink(nil)
@@ -25,7 +25,7 @@ func resetObservability(t *testing.T) {
 	sentryWarnBudget = newEventBudget("warning", defaultWarnBudgetPerDay)
 	sentryErrorBudget = newEventBudget("error", defaultErrorBudgetPerDay)
 	t.Cleanup(func() {
-		initOnce = sync.Once{}
+		sentryRT.initOnce = sync.Once{}
 		runtimeEnabled.Store(false)
 		setTestCaptureSink(nil)
 	})

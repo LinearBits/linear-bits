@@ -28,7 +28,7 @@ func TestSubscriptionReconcilerCanQuerySingleConnectionPool(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(database.NewDB(pool))
 	ran, err := repo.WithSubscriptionReconcileLock(ctx, func(ctx context.Context) error {
 		_, err := repo.ListStaleSubscriptions(ctx, time.Now(), 2)
 		return err

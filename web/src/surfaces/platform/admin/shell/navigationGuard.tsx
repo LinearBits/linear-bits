@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { hasAdminUnsavedChanges } from './forms/adminFormUi';
 import { ConfirmDialog } from './overlays';
 
@@ -68,6 +69,7 @@ export function GuardedLink({
   children: ReactNode;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const runtime = useAppRuntime();
   const guardedNavigate = useGuardedNavigate();
   return (
     <Link
@@ -77,7 +79,7 @@ export function GuardedLink({
         onClick?.(event);
         if (event.defaultPrevented || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (!hasAdminUnsavedChanges()) return;
+        if (!hasAdminUnsavedChanges(runtime)) return;
         event.preventDefault();
         guardedNavigate(to);
       }}
@@ -101,6 +103,7 @@ function historyIndex(): number | null {
  * confirms. Outside a browser history (tests under `MemoryRouter`) it is inert.
  */
 function usePopStateGuard(request: GuardedAction) {
+  const runtime = useAppRuntime();
   const location = useLocation();
   const lastIndex = useRef<number | null>(null);
   useEffect(() => {
@@ -123,7 +126,7 @@ function usePopStateGuard(request: GuardedAction) {
       }
       const previous = lastIndex.current;
       if (previous === null || next === null || next === previous) return;
-      if (!hasAdminUnsavedChanges()) return;
+      if (!hasAdminUnsavedChanges(runtime)) return;
       const delta = next - previous;
       event.stopImmediatePropagation();
       reverting = true;
@@ -135,19 +138,23 @@ function usePopStateGuard(request: GuardedAction) {
     };
     window.addEventListener('popstate', onPopState, true);
     return () => window.removeEventListener('popstate', onPopState, true);
-  }, [request]);
+  }, [request, runtime]);
 }
 
 export function AdminNavigationGuard({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const [pending, setPending] = useState<{ run: () => void } | null>(null);
 
-  const request = useCallback<GuardedAction>((run) => {
-    if (!hasAdminUnsavedChanges()) {
-      run();
-      return;
-    }
-    setPending({ run });
-  }, []);
+  const request = useCallback<GuardedAction>(
+    (run) => {
+      if (!hasAdminUnsavedChanges(runtime)) {
+        run();
+        return;
+      }
+      setPending({ run });
+    },
+    [runtime],
+  );
 
   usePopStateGuard(request);
 

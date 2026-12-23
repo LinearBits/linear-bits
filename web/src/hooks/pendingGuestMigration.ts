@@ -1,7 +1,28 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
-let pendingGuestMigrateCache: boolean | null = null;
-let guestSignInsThisPage = 0;
+interface PendingGuestMigrationState {
+  pendingGuestMigrateCache: boolean | null;
+  guestSignInsThisPage: number;
+}
+
+const PENDING_GUEST_MIGRATION_TOKEN = createRuntimeToken<PendingGuestMigrationState>(
+  'hooks/pendingGuestMigration',
+);
+
+function pendingMigrationState(runtime: AppRuntime): PendingGuestMigrationState {
+  return runtime.get(PENDING_GUEST_MIGRATION_TOKEN, (rt) => {
+    const state: PendingGuestMigrationState = {
+      pendingGuestMigrateCache: null,
+      guestSignInsThisPage: 0,
+    };
+    rt.onAccountReset(() => {
+      state.pendingGuestMigrateCache = null;
+    });
+    return state;
+  });
+}
 
 /**
  * OAuth sign-in does a full-page redirect, which remounts the SPA and loses the
@@ -10,11 +31,14 @@ let guestSignInsThisPage = 0;
  * same way when it happens on a route that never mounts the sync hooks. Call
  * this on any sign-in made while the current session is still a guest.
  */
-export function markPendingGuestMigration(): void {
-  guestSignInsThisPage += 1;
-  // An in-page sign-in can mark after an earlier consume already memoized false;
-  // drop the memo so the fresh intent isn't short-circuited.
-  pendingGuestMigrateCache = null;
+export function markPendingGuestMigration(runtime: AppRuntime = currentAppRuntime()): void {
+  if (runtime) {
+    const state = pendingMigrationState(runtime);
+    state.guestSignInsThisPage += 1;
+    // An in-page sign-in can mark after an earlier consume already memoized false;
+    // drop the memo so the fresh intent isn't short-circuited.
+    state.pendingGuestMigrateCache = null;
+  }
   try {
     sessionStorage.setItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE, '1');
   } catch {
@@ -27,17 +51,18 @@ export function markPendingGuestMigration(): void {
  * reaches this one as a re-verify and never moves it, so a surface can tell
  * "the guest here signed in" from "someone signed in elsewhere on this browser".
  */
-export function guestSignInsFromThisPage(): number {
-  return guestSignInsThisPage;
+export function guestSignInsFromThisPage(runtime: AppRuntime = currentAppRuntime()): number {
+  return pendingMigrationState(runtime).guestSignInsThisPage;
 }
 
 /**
  * Reads and clears the pending-guest-migrate flag exactly once per page load —
- * memoized so every caller across the same load (both sync hooks) agrees on the
- * same answer regardless of which one asks first.
+ * memoized on the runtime so every caller across the same load (both sync hooks)
+ * agrees on the same answer regardless of which one asks first.
  */
-export function consumePendingGuestMigration(): boolean {
-  if (pendingGuestMigrateCache !== null) return pendingGuestMigrateCache;
+export function consumePendingGuestMigration(runtime: AppRuntime = currentAppRuntime()): boolean {
+  const state = pendingMigrationState(runtime);
+  if (state && state.pendingGuestMigrateCache !== null) return state.pendingGuestMigrateCache;
   let value = false;
   try {
     value = sessionStorage.getItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE) === '1';
@@ -45,13 +70,19 @@ export function consumePendingGuestMigration(): boolean {
   } catch {
     value = false;
   }
-  pendingGuestMigrateCache = value;
+  if (state) state.pendingGuestMigrateCache = value;
   return value;
 }
 
 /** Clears the memoized pending-guest-migrate read (used by the test reset). */
-export function resetPendingGuestMigrationForTests(): void {
-  pendingGuestMigrateCache = null;
+export function resetPendingGuestMigrationForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  if (runtime) {
+    const state = pendingMigrationState(runtime);
+    state.pendingGuestMigrateCache = null;
+    state.guestSignInsThisPage = 0;
+  }
   try {
     sessionStorage.removeItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE);
   } catch {

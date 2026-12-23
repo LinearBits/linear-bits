@@ -280,11 +280,10 @@ func verifiedMember(owner bool) *identitykit.Profile {
 
 func TestOuterMountGatesOnERPFeatureFlag(t *testing.T) {
 	rt := &stubRuntime{}
-	h := NewHandler(rt, nil, stubSessions{})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{}, WithFeatureGate(stubGate{featureflags.Erp: false}))
 	outer := http.NewServeMux()
 	h.MountERPHTTP(outer)
 
-	h.SetFeatureGate(stubGate{featureflags.Erp: false})
 	rec := httptest.NewRecorder()
 	outer.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/public/ping", nil))
 	if rec.Code != http.StatusServiceUnavailable {
@@ -294,7 +293,7 @@ func TestOuterMountGatesOnERPFeatureFlag(t *testing.T) {
 		t.Fatalf("expected Retry-After: 60, got %q", rec.Header().Get("Retry-After"))
 	}
 
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h.flags = stubGate{featureflags.Erp: true}
 	rec = httptest.NewRecorder()
 	outer.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/public/ping", nil))
 	if rec.Code != http.StatusOK {
@@ -308,8 +307,7 @@ func TestBridgeSecurityGuards(t *testing.T) {
 	}
 
 	t.Run("guest refused", func(t *testing.T) {
-		h := NewHandler(rt, nil, stubSessions{profile: &identitykit.Profile{IsAnonymous: true}})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: &identitykit.Profile{IsAnonymous: true}}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()
@@ -320,8 +318,7 @@ func TestBridgeSecurityGuards(t *testing.T) {
 	})
 
 	t.Run("unverified member refused", func(t *testing.T) {
-		h := NewHandler(rt, nil, stubSessions{profile: &identitykit.Profile{Email: "u@example.com"}})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: &identitykit.Profile{Email: "u@example.com"}}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()
@@ -332,8 +329,7 @@ func TestBridgeSecurityGuards(t *testing.T) {
 	})
 
 	t.Run("impersonating refused", func(t *testing.T) {
-		h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(true), impersonating: true})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true), impersonating: true}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()
@@ -344,8 +340,7 @@ func TestBridgeSecurityGuards(t *testing.T) {
 	})
 
 	t.Run("non-owner refused admin overview and self-serve when flag off", func(t *testing.T) {
-		h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(false)})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: false})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(false)}, WithFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: false}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -363,8 +358,7 @@ func TestBridgeSecurityGuards(t *testing.T) {
 	})
 
 	t.Run("verified member lists workspaces without handoff", func(t *testing.T) {
-		h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(false)})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(false)}, WithFeatureGate(stubGate{featureflags.Erp: true, featureflags.ErpSelfServeWorkspaces: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -396,7 +390,7 @@ func TestERPReadinessDelegation(t *testing.T) {
 	}
 
 	healthBoom := errors.New("erp pool down")
-	h := NewHandler(&stubRuntime{healthErr: healthBoom}, nil, stubSessions{})
+	h := NewHandlerWithRepo(&stubRuntime{healthErr: healthBoom}, nil, stubSessions{})
 	if err := h.CheckHealth(ctx); !errors.Is(err, healthBoom) {
 		t.Fatalf("CheckHealth = %v, want %v", err, healthBoom)
 	}
@@ -436,8 +430,7 @@ func TestPadSessionResolverMapsTheLinearBitsSession(t *testing.T) {
 	}
 
 	// Delegated viewer opens /api/erp/admin/overview (canManage=false), while regular member gets 403.
-	h := NewHandler(&stubRuntime{}, nil, stubSessions{profile: delegated})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(&stubRuntime{}, nil, stubSessions{profile: delegated}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -452,8 +445,7 @@ func TestPadSessionResolverMapsTheLinearBitsSession(t *testing.T) {
 }
 
 func TestCertificationsRefusesImpersonation(t *testing.T) {
-	h := NewHandler(&stubRuntime{}, nil, stubSessions{profile: verifiedMember(true), impersonating: true})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(&stubRuntime{}, nil, stubSessions{profile: verifiedMember(true), impersonating: true}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -501,8 +493,7 @@ func TestCertificationsScopeToAdministeredCompanies(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rt := &stubRuntime{presence: tc.presence}
-			h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(false)})
-			h.SetFeatureGate(stubGate{featureflags.Erp: true})
+			h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(false)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -537,8 +528,7 @@ func TestCertificationsRestrictMembersToLinkedEmployees(t *testing.T) {
 				},
 				Employees: []erp.MemberRecord{{ID: tc.linked}},
 			}}}
-			h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(false)})
-			h.SetFeatureGate(stubGate{featureflags.Erp: true})
+			h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(false)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -569,8 +559,7 @@ func TestHostRoutesCarryTheSignInIntoTheWorkspace(t *testing.T) {
 	at := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
 	want := erp.SignIn{Method: erp.SignInPassword, At: at}
 	rt := &stubRuntime{presence: []erp.PersonWorkspace{{WorkspaceSummary: erp.WorkspaceSummary{TenantID: tenantID, Role: "owner", ERPUserID: "user-1"}}}}
-	h := NewHandler(rt, nil, signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInPassword})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(rt, nil, signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInPassword}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 
 	if _, err := h.SearchWorkspaceEntities(context.Background(), "p", "ada@example.com", tenantID, "acme", 5); err != nil || rt.checkedSignIn != want {
 		t.Fatalf("search carried %+v (%v), want %+v", rt.checkedSignIn, err, want)

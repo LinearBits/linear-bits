@@ -2,6 +2,8 @@ import type { Catalog } from '@/content/catalog';
 import type { Item } from '@/content/types';
 import { categoryIdForItem, getCategoryById, trackForCategory } from '@/content/browse';
 import type { TrackId } from '@/content/taxonomy';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   categoryPagerItems,
   pagerItemsForItem,
@@ -62,10 +64,11 @@ function resolvePracticeContext(
   catalog: Catalog,
   browseTrackId: TrackId | null,
   browseCategoryId: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SidebarProblemContext | null {
-  const source = pagerScopeSourceForItem(itemId);
+  const source = pagerScopeSourceForItem(itemId, runtime);
   if (source !== 'practice' && source !== 'run') return null;
-  const plan = readPlanScope();
+  const plan = readPlanScope(runtime);
   const session = readGalleryPagerSession();
   const memberIds = source === 'run' ? plan.itemIds : (session?.itemIds ?? []);
   const items = memberIds
@@ -73,7 +76,8 @@ function resolvePracticeContext(
     .filter((item): item is Item => Boolean(item));
   const index = findIndex(items, ids);
   if (index < 0) return null;
-  const walk = pagerItemsForItem(catalog, itemId, browseTrackId, browseCategoryId) ?? items;
+  const walk =
+    pagerItemsForItem(catalog, itemId, browseTrackId, browseCategoryId, runtime) ?? items;
   const walkIndex = findIndex(walk, ids);
   const title = source === 'run' ? plan.title : session?.filterDescription;
   return {
@@ -102,6 +106,7 @@ export function resolveSidebarProblemContext(
   itemId: string,
   catalog: Catalog,
   scope: SidebarProblemScope = {},
+  runtime: AppRuntime = currentAppRuntime(),
 ): SidebarProblemContext | null {
   if (!itemId || !Array.isArray(catalog.courses) || catalog.courses.length === 0) return null;
   const canonical = catalog.getItem(itemId)?.id ?? itemId;
@@ -109,7 +114,14 @@ export function resolveSidebarProblemContext(
   const browseTrackId = scope.trackId ?? null;
   const browseCategoryId = scope.categoryId ?? null;
 
-  const practice = resolvePracticeContext(itemId, ids, catalog, browseTrackId, browseCategoryId);
+  const practice = resolvePracticeContext(
+    itemId,
+    ids,
+    catalog,
+    browseTrackId,
+    browseCategoryId,
+    runtime,
+  );
   if (practice) return practice;
 
   const candidates = [browseCategoryId, categoryIdForItem(itemId, catalog)];
@@ -123,7 +135,7 @@ export function resolveSidebarProblemContext(
     // Neighbours come from the pager's own list (the course walk when no topic
     // was picked, the item's category when the browse scope is stale), so the
     // step buttons answer exactly as ←/→ do.
-    const walk = pagerItemsForItem(catalog, itemId, browseTrackId, browseCategoryId);
+    const walk = pagerItemsForItem(catalog, itemId, browseTrackId, browseCategoryId, runtime);
     const walkIndex = walk ? findIndex(walk, ids) : -1;
     const stepList = walk && walkIndex >= 0 ? walk : items;
     const stepIndex = walk && walkIndex >= 0 ? walkIndex : index;

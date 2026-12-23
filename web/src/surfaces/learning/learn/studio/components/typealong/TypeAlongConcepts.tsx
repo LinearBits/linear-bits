@@ -3,7 +3,7 @@
  * (time / space / difficulty), and concept-glyph cards. A standalone canvas
  * node that reads one session by id.
  */
-import { Workflow } from 'lucide-react';
+import { WorkflowIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import {
@@ -32,7 +32,7 @@ function ConceptsInner({ session, prefs }: { session: TaSession; prefs: TypeAlon
       {brief.pattern && (
         <div className="tal-concept__pattern">
           <div className="tal-concept__pattern-name">
-            <Workflow className="h-4 w-4 text-accent" />
+            <WorkflowIcon className="h-4 w-4 text-accent" />
             {brief.pattern}
           </div>
           {brief.summary && <p className="tal-concept__pattern-sum">{brief.summary}</p>}

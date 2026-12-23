@@ -104,8 +104,7 @@ func (g prepLockedItemGate) ItemsLockedForProfileIDs(
 }
 
 func prepCompletionMux(store Store, owner string, gate ItemAccessGate) *http.ServeMux {
-	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: owner, IsAdmin: true}})
-	h.SetItemAccessGate(gate)
+	h := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: owner, IsAdmin: true}}, WithItemAccessGate(gate))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

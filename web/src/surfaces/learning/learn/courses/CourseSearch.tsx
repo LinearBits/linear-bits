@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { ArrowDown, Search, X } from 'lucide-react';
+import { ArrowDownIcon, SearchIcon, XIcon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 
 export function useCourseSearch() {
@@ -57,7 +57,7 @@ export function CourseSearch({
 
   return (
     <div className="courses-search">
-      <Search size={15} aria-hidden />
+      <SearchIcon size={15} aria-hidden />
       <input
         id={inputId}
         name="course-search"
@@ -93,6 +93,7 @@ export function CourseSearch({
       />
       {query ? (
         <button
+          tabIndex={0}
           type="button"
           aria-label="Clear search"
           onClick={() => {
@@ -100,20 +101,21 @@ export function CourseSearch({
             inputRef.current?.focus();
           }}
         >
-          <X size={15} aria-hidden />
+          <XIcon size={15} aria-hidden />
         </button>
       ) : (
         <kbd aria-hidden>/</kbd>
       )}
       {query.trim() ? (
         <button
+          tabIndex={0}
           type="button"
           aria-label="Show search results"
           title="Show search results"
           aria-controls={summaryId}
           onClick={showResults}
         >
-          <ArrowDown size={16} aria-hidden />
+          <ArrowDownIcon size={16} aria-hidden />
         </button>
       ) : null}
     </div>
@@ -152,6 +154,7 @@ export function CourseMatches({
       </span>
       {filtered ? (
         <button
+          tabIndex={0}
           type="button"
           className="courses-link"
           onClick={() => {
@@ -159,7 +162,7 @@ export function CourseMatches({
             inputRef.current?.focus();
           }}
         >
-          <X size={14} aria-hidden />
+          <XIcon size={14} aria-hidden />
           Clear filters
         </button>
       ) : null}

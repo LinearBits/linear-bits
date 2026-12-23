@@ -1,5 +1,5 @@
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
-import { Clock, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ClockIcon, PauseIcon, PlayIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import type {
   RecordingArrowStyle,
   RecordingBlurStyle,
@@ -369,16 +369,18 @@ export function RecordingStageOverlays({
 
       {timerVisible ? (
         <div className="recording-tools-timer-widget" data-testid="recording-timer-widget">
-          <Clock size={14} />
+          <ClockIcon size={14} />
           <strong>{formatTimerClock(timerSeconds)}</strong>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setTimerRunning((r) => !r)}
             aria-label={timerRunning ? 'Pause presenter timer' : 'Start presenter timer'}
           >
-            {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+            {timerRunning ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               setTimerRunning(false);
@@ -386,7 +388,7 @@ export function RecordingStageOverlays({
             }}
             aria-label="Reset presenter timer"
           >
-            <RotateCcw size={12} />
+            <RotateCcwIcon size={12} />
           </button>
         </div>
       ) : null}
@@ -396,11 +398,12 @@ export function RecordingStageOverlays({
           <div className="recording-tools-agenda-head">
             <strong>Session Agenda</strong>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setAgendaCard(false)}
               aria-label="Close session agenda"
             >
-              <X size={12} />
+              <XIcon size={12} />
             </button>
           </div>
           <ul>

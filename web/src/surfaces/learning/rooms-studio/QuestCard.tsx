@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRoundIcon } from 'lucide-react';
 import type { Room } from '@linearbits/rooms-3d/rooms';
 import { sceneCues } from './RoomGuide';
 import { roomNumber } from './studioRoute';
@@ -44,7 +44,7 @@ export function QuestCard({
     <section className="rooms-studio__quest-card" aria-label="Quest recall challenge">
       <div className="rooms-studio__quest-intro">
         <span className="rooms-studio__quest-key">
-          <KeyRound size={22} aria-hidden="true" />
+          <KeyRoundIcon size={22} aria-hidden="true" />
         </span>
         <div>
           <span className="rooms-studio__eyebrow">Door {roomNumber(room.order)}</span>
@@ -87,7 +87,7 @@ export function QuestCard({
               onChange={(event) => onAnswerChange(event.target.value)}
               placeholder="Name the pattern from memory"
             />
-            <button type="submit" disabled={!answer.trim()}>
+            <button tabIndex={0} type="submit" disabled={!answer.trim()}>
               Compare answer
             </button>
           </div>
@@ -102,10 +102,10 @@ export function QuestCard({
           </p>
           <p>Did you name the same pattern? Judge your recall before taking the key.</p>
           <div>
-            <button ref={actionRef} type="button" onClick={onOpenDoor}>
+            <button tabIndex={0} ref={actionRef} type="button" onClick={onOpenDoor}>
               I recalled it — open the door
             </button>
-            <button type="button" onClick={() => moveTo('study')}>
+            <button tabIndex={0} type="button" onClick={() => moveTo('study')}>
               Study, then try again
             </button>
           </div>
@@ -114,6 +114,7 @@ export function QuestCard({
         <div className="rooms-studio__quest-result" role="status">
           <p>Study the room guide below, then recall the pattern without looking.</p>
           <button
+            tabIndex={0}
             ref={actionRef}
             type="button"
             onClick={() => {

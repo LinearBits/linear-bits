@@ -33,7 +33,7 @@ func TestLeaderboardRecentRunsWithAndWithoutAGameFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	since := time.Now().Add(-24 * time.Hour)
 
 	if _, err := repo.LeaderboardRecent(ctx, since, nil, 50); err != nil {
@@ -94,7 +94,7 @@ values ($1::uuid, $2::uuid, 'Recent leaderboard winner', 1, 100)`, matchID, winn
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	since := time.Now().Add(-time.Hour)
 
 	rows, err := repo.LeaderboardRecent(ctx, since, &gameID, 50)

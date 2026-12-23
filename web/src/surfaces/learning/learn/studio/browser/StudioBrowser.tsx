@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Code2 } from 'lucide-react';
+import { Code2Icon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { writeStudioGalleryHash } from '@/lib/navigation/studioGalleryRoute';
 import { browseBreadcrumbForItem } from '@/content/browse';
@@ -463,7 +463,7 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
     <div className="studio-gallery-body relative flex h-full w-full min-h-0 flex-col overflow-clip bg-studio">
       <WorkspacePageHeader
         containerSize="full"
-        icon={<Code2 className="h-4 w-4" aria-hidden />}
+        icon={<Code2Icon className="h-4 w-4" aria-hidden />}
         title="Studio library"
         subtitle="Browse coding problems, system design drills, and topic tracks"
       />

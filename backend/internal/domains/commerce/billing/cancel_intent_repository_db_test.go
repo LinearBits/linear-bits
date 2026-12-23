@@ -43,7 +43,7 @@ func TestCancelIntentUsesStoredIntervalAndCurrentPlan(t *testing.T) {
 		_, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profileID)
 	})
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(database.NewDB(pool))
 	interval, err := repo.BillingInterval(ctx, profileID)
 	if err != nil || interval != "year" {
 		t.Fatalf("billing interval = %q, err = %v; want year", interval, err)

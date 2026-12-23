@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRight, Check, ClipboardPaste, Loader2 } from 'lucide-react';
+import { ArrowUpRightIcon, CheckIcon, ClipboardPasteIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { AIProviderId } from '@/lib/integrations/aiProviderLabels';
 import { AI_PROVIDER_KEY_GUIDES, type ProviderKeyHandoff } from './aiKeyProviders';
@@ -37,7 +37,7 @@ function Step({
           state === 'todo' && 'border-edge bg-panel text-ink3',
         )}
       >
-        {state === 'done' ? <Check className="size-3" /> : n}
+        {state === 'done' ? <CheckIcon className="size-3" /> : n}
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
         <p
@@ -110,6 +110,7 @@ export function ProviderKeyHandoffSteps({
         >
           <div className="flex flex-wrap items-center gap-2">
             <button
+              tabIndex={disabled ? -1 : 0}
               type="button"
               disabled={disabled}
               onClick={() => handoff.start(provider)}
@@ -125,7 +126,7 @@ export function ProviderKeyHandoffSteps({
                 : configured
                   ? `Create a new key on ${guide.appName}`
                   : `Open ${guide.appName}`}
-              <ArrowUpRight className="size-3.5" aria-hidden />
+              <ArrowUpRightIcon className="size-3.5" aria-hidden />
             </button>
             {guideHost ? (
               <span className="truncate text-[length:var(--fs-2xs)] text-ink3">{guideHost}</span>
@@ -166,19 +167,23 @@ export function ProviderKeyHandoffSteps({
           {children}
           {onPasteFromClipboard ? (
             <button
+              tabIndex={disabled || connecting ? -1 : 0}
               type="button"
               disabled={disabled || connecting}
               onClick={onPasteFromClipboard}
               className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-edge bg-panel px-2.5 py-1 text-[length:var(--fs-2xs)] font-semibold text-ink2 hover:border-edge2 hover:text-ink disabled:opacity-50"
             >
-              <ClipboardPaste className="size-3.5" aria-hidden />
+              <ClipboardPasteIcon className="size-3.5" aria-hidden />
               Paste copied key
             </button>
           ) : null}
           <p role="status" className="text-[length:var(--fs-2xs)] text-ink3">
             {connecting ? (
               <span className="inline-flex items-center gap-1 text-ink2">
-                <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
+                <Loader2Icon
+                  className="size-3 animate-spin motion-reduce:animate-none"
+                  aria-hidden
+                />
                 Checking the key with {label}…
               </span>
             ) : phase === 'waiting' ? (

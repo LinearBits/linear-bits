@@ -5,24 +5,40 @@ import (
 	"strconv"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/jackc/pgx/v5"
 )
 
 func (h *Handler) queryUnifiedRevenueLedger(
 	ctx context.Context,
 	f ledgerFilter,
+	searchQuery string,
 	start, end int,
 ) ([]unifiedRevenueRow, []unifiedRevenueTotal, int, error) {
-	from := `
-from billing.unified_revenue_ledger u
-left join kernel.tenants t on t.id = u.tenant_id
-where ` + f.sql()
-
 	totals := make([]unifiedRevenueTotal, 0, 4)
 	out := make([]unifiedRevenueRow, 0, 32)
 	total := 0
 
 	err := database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
+		if searchQuery != "" {
+			matchedTenantIDs, err := erpcontract.SearchTenantIDsByName(ctx, tx, likeContains(searchQuery))
+			if err != nil {
+				return err
+			}
+			if len(matchedTenantIDs) > 0 {
+				// Expand the trailing text search OR clause to include matching ERP tenants.
+				lastIdx := len(f.where) - 1
+				if lastIdx >= 0 {
+					tph := f.arg(matchedTenantIDs)
+					f.where[lastIdx] = "(" + f.where[lastIdx] + " or u.tenant_id::text = any(" + tph + "::text[]))"
+				}
+			}
+		}
+
+		from := `
+from billing.unified_revenue_ledger u
+where ` + f.sql()
+
 		totalRows, err := tx.Query(ctx, `
 			select u.source, u.currency, count(*)::int, coalesce(sum(u.amount_minor), 0)::bigint`+from+`
 			group by u.source, u.currency
@@ -51,7 +67,6 @@ where ` + f.sql()
 			       coalesce(u.external_id, ''),
 			       u.entry_kind,
 			       u.tenant_id::text,
-			       coalesce(t.name, ''),
 			       u.amount_minor,
 			       u.currency,
 			       u.erp_invoice_id,
@@ -65,18 +80,38 @@ where ` + f.sql()
 			return err
 		}
 		defer rows.Close()
+		tenantIDSet := map[string]struct{}{}
 		for rows.Next() {
 			var row unifiedRevenueRow
 			if err := rows.Scan(
-				&row.Source, &row.ExternalID, &row.EntryKind, &row.TenantID, &row.TenantName,
+				&row.Source, &row.ExternalID, &row.EntryKind, &row.TenantID,
 				&row.AmountMinor, &row.Currency, &row.ERPInvoiceID, &row.ERPInvoiceNumber,
 				&row.Status, &row.OccurredAt, &row.PostedAt,
 			); err != nil {
 				return err
 			}
+			if row.TenantID != "" {
+				tenantIDSet[row.TenantID] = struct{}{}
+			}
 			out = append(out, row)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if len(tenantIDSet) > 0 {
+			ids := make([]string, 0, len(tenantIDSet))
+			for id := range tenantIDSet {
+				ids = append(ids, id)
+			}
+			names, err := erpcontract.TenantNamesByIDs(ctx, tx, ids)
+			if err != nil {
+				return err
+			}
+			for i := range out {
+				out[i].TenantName = names[out[i].TenantID]
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, nil, 0, err

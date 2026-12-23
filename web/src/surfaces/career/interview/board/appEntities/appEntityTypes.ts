@@ -6,6 +6,7 @@
  * the board chunk: `load` and `search` dynamic-import the store they read.
  */
 import type { LucideIcon } from 'lucide-react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { CatalogLockReason } from '@/content/catalogLock';
 
 export type AppEntityType =
@@ -64,7 +65,7 @@ export interface AppEntityAdapter {
   /** Default card colour. */
   color: 'sun' | 'sky' | 'mint' | 'rose' | 'lavender' | 'amber';
   /** Card face for `id`, or null when the entity no longer exists. */
-  load: (id: string) => Promise<AppEntityLoaded | null>;
+  load: (id: string, runtime?: AppRuntime) => Promise<AppEntityLoaded | null>;
   /** Where the entity opens in the app (absolute path + query/hash); null when it has no page. */
   href: (id: string) => string | null;
   /**
@@ -82,7 +83,7 @@ export interface AppEntityAdapter {
    */
   watch?: ((onChange: () => void) => () => void) | undefined;
   /** Text search over this type; best first. */
-  search: (query: string, limit: number) => Promise<AppEntityHit[]>;
+  search: (query: string, limit: number, runtime?: AppRuntime) => Promise<AppEntityHit[]>;
   /** The entity id an in-app URL names, if it names one of this type. */
   parseUrl: (url: URL) => string | null;
 }

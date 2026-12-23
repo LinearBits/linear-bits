@@ -1,7 +1,15 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
-import { Check, Coins, Crown, Loader2, Lock, ShieldCheck, X } from 'lucide-react';
+import {
+  CheckIcon,
+  CoinsIcon,
+  CrownIcon,
+  Loader2Icon,
+  LockIcon,
+  ShieldCheckIcon,
+  XIcon,
+} from 'lucide-react';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -35,6 +43,7 @@ import {
   type UnlockTarget,
 } from '@/surfaces/learning/learn/premium/unlockOutcome';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import './PlanProblemAccessDialog.css';
 
@@ -130,6 +139,7 @@ function SignInAccess({
       </p>
       <BenefitList benefits={signInBenefits(allowances)} />
       <button
+        tabIndex={0}
         type="button"
         className="plan-problem-access-dialog__primary"
         onClick={() => {
@@ -153,6 +163,7 @@ function PlanHold({ problem, titleId }: { problem: string; titleId: string }) {
         A subscription you already have stays open, so {problem} stayed shut. Nothing was charged.
       </p>
       <button
+        tabIndex={0}
         type="button"
         className="plan-problem-access-dialog__primary"
         onClick={() => void entitlements?.refresh?.()}
@@ -164,6 +175,7 @@ function PlanHold({ problem, titleId }: { problem: string; titleId: string }) {
 }
 
 function UnreadBalance({ problem, titleId }: { problem: string; titleId: string }) {
+  const runtime = useAppRuntime();
   return (
     <>
       <p className="plan-problem-access-dialog__eyebrow">Learn tokens</p>
@@ -172,9 +184,10 @@ function UnreadBalance({ problem, titleId }: { problem: string; titleId: string 
         Your token balance could not be read just now, so {problem} stayed shut. Nothing was spent.
       </p>
       <button
+        tabIndex={0}
         type="button"
         className="plan-problem-access-dialog__primary"
-        onClick={() => void refreshTokens()}
+        onClick={() => void refreshTokens(undefined, runtime)}
       >
         Try again
       </button>
@@ -262,6 +275,7 @@ function PlanAccess({
             >
               {cycles.map((option) => (
                 <button
+                  tabIndex={0}
                   key={option}
                   type="button"
                   aria-pressed={activeCycle === option}
@@ -289,7 +303,7 @@ function PlanAccess({
                 )}
               </p>
             </div>
-            <ShieldCheck aria-hidden />
+            <ShieldCheckIcon aria-hidden />
           </div>
           {livePriceConfirmed && price !== null ? (
             <>
@@ -320,12 +334,15 @@ function PlanAccess({
       )}
       {included ? null : (
         <button
+          tabIndex={blocked || busy || current ? -1 : 0}
           type="button"
           className="plan-problem-access-dialog__primary"
           disabled={blocked || busy || current}
           onClick={() => paidPlan && selectPlan(paidPlan)}
         >
-          {busy ? <Loader2 className="plan-problem-access-dialog__spinner" aria-hidden /> : null}
+          {busy ? (
+            <Loader2Icon className="plan-problem-access-dialog__spinner" aria-hidden />
+          ) : null}
           {current
             ? 'Pro is already active'
             : busy
@@ -401,7 +418,12 @@ function TokenAccess({
         className="plan-problem-access-dialog__spend"
       />
       {staffIncluded ? null : (
-        <button type="button" className="plan-problem-access-dialog__secondary" onClick={onPlan}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="plan-problem-access-dialog__secondary"
+          onClick={onPlan}
+        >
           Or go unlimited
         </button>
       )}
@@ -415,7 +437,7 @@ function BenefitList({ benefits }: { benefits: readonly string[] }) {
       {benefits.map((benefit) => (
         <li key={benefit}>
           <span aria-hidden>
-            <Check />
+            <CheckIcon />
           </span>
           {benefit}
         </li>
@@ -451,6 +473,7 @@ export function PlanProblemAccessDialog({
   return (
     <div className="plan-problem-access-dialog" role="presentation">
       <button
+        tabIndex={0}
         type="button"
         className="plan-problem-access-dialog__backdrop"
         aria-label="Close access dialog"
@@ -465,20 +488,21 @@ export function PlanProblemAccessDialog({
       >
         <div className="plan-problem-access-dialog__glow" aria-hidden />
         <button
+          tabIndex={0}
           type="button"
           className="plan-problem-access-dialog__close"
           aria-label="Close"
           onClick={onClose}
         >
-          <X aria-hidden />
+          <XIcon aria-hidden />
         </button>
         <div className="plan-problem-access-dialog__mark" aria-hidden>
           {spending || reason === 'unread' ? (
-            <Coins />
+            <CoinsIcon />
           ) : reason === 'sign-in' || reason === 'plan-hold' ? (
-            <Lock />
+            <LockIcon />
           ) : (
-            <Crown />
+            <CrownIcon />
           )}
         </div>
         <div className="plan-problem-access-dialog__content">

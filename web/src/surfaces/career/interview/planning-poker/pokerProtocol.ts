@@ -22,7 +22,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useGameRoom, type RelayOptions } from '@/surfaces/collaboration/realtime';
 import type { VoteConfidence } from './logic';
 
-type PokerFrame =
+export type PokerFrame =
   // voter → room (host acts): I locked / retracted a vote (value withheld)
   | { __poker: 'lock'; round: number }
   | { __poker: 'unlock'; round: number }

@@ -1,15 +1,15 @@
 import {
-  Anvil,
-  Award,
-  Calendar,
-  Flame,
-  Lock,
-  Medal,
-  Moon,
-  Repeat,
-  Sparkles,
-  Target,
-  Trophy,
+  AnvilIcon,
+  AwardIcon,
+  CalendarIcon,
+  FlameIcon,
+  LockIcon,
+  MedalIcon,
+  MoonIcon,
+  RepeatIcon,
+  SparklesIcon,
+  TargetIcon,
+  TrophyIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { Meter, Tooltip } from '@linearbits/design/components';
@@ -18,15 +18,15 @@ import type { ProgressionBadge, ProgressionView } from '@/hooks/useProgression';
 
 /** Icon names from the server's badge catalog (migration 135); unknown → Award. */
 const BADGE_ICONS: Record<string, LucideIcon> = {
-  sparkles: Sparkles,
-  flame: Flame,
-  anvil: Anvil,
-  calendar: Calendar,
-  trophy: Trophy,
-  target: Target,
-  repeat: Repeat,
-  medal: Medal,
-  moon: Moon,
+  sparkles: SparklesIcon,
+  flame: FlameIcon,
+  anvil: AnvilIcon,
+  calendar: CalendarIcon,
+  trophy: TrophyIcon,
+  target: TargetIcon,
+  repeat: RepeatIcon,
+  medal: MedalIcon,
+  moon: MoonIcon,
 };
 
 // One formatter for every badge: `toLocaleDateString` with options builds a new
@@ -67,7 +67,7 @@ export function DashboardLevelWidget({ progression }: { progression: Progression
       {progression.badges.length > 0 ? (
         <ul className="lw-badges">
           {progression.badges.map((badge) => {
-            const BadgeIcon = badge.earned ? (BADGE_ICONS[badge.icon] ?? Award) : Lock;
+            const BadgeIcon = badge.earned ? (BADGE_ICONS[badge.icon] ?? AwardIcon) : LockIcon;
             return (
               <li key={badge.id} data-earned={badge.earned ? 'yes' : 'no'}>
                 {/* The bubble is aria-hidden by contract, so the badge's name

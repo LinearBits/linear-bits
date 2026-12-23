@@ -6,7 +6,11 @@
  * board card, then the Tools view kept in the background (so a host still
  * folds votes while looking at the board). The rest show where the table is.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export const POKER_TOOLS_VIEW_ID = 'tools-view';
 /** The board tool rail's side panel, which outranks a board card while open. */
@@ -17,30 +21,41 @@ interface Claim {
   priority: number;
 }
 
-let claims: Claim[] = [];
-const listeners = new Set<() => void>();
-
-function emit() {
-  for (const listener of listeners) listener();
+interface PokerMountStore {
+  claims: Claim[];
+  listeners: Set<() => void>;
 }
 
-function owner(): string | null {
+const POKER_MOUNT_TOKEN = createRuntimeToken<PokerMountStore>('career/poker-mount-lock');
+
+function storeOf(runtime: AppRuntime): PokerMountStore {
+  return runtime.get(POKER_MOUNT_TOKEN, (rt) => {
+    const store: PokerMountStore = { claims: [], listeners: new Set() };
+    onAccountDeparture(rt, () => {
+      store.claims = [];
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function emit(store: PokerMountStore) {
+  for (const listener of store.listeners) listener();
+}
+
+function ownerOf(store: PokerMountStore): string | null {
   let best: Claim | null = null;
-  for (const claim of claims) if (!best || claim.priority > best.priority) best = claim;
+  for (const claim of store.claims) if (!best || claim.priority > best.priority) best = claim;
   return best?.id ?? null;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function claim(id: string, priority: number): () => void {
-  claims = [...claims.filter((entry) => entry.id !== id), { id, priority }];
-  emit();
+function claim(runtime: AppRuntime, id: string, priority: number): () => void {
+  const store = storeOf(runtime);
+  store.claims = [...store.claims.filter((entry) => entry.id !== id), { id, priority }];
+  emit(store);
   return () => {
-    claims = claims.filter((entry) => entry.id !== id);
-    emit();
+    store.claims = store.claims.filter((entry) => entry.id !== id);
+    emit(store);
   };
 }
 
@@ -53,8 +68,23 @@ export type PokerMount = 'self' | 'tools-view' | 'rail' | 'card' | 'pending';
  * table for a frame). Null while `id` is not claiming. Only 'self' mounts it.
  */
 export function usePokerMount(id: string, claiming: boolean, priority = 1): PokerMount | null {
-  useEffect(() => (claiming ? claim(id, priority) : undefined), [id, claiming, priority]);
-  const current = useSyncExternalStore(subscribe, owner, owner);
+  const runtime = useAppRuntime();
+  useEffect(
+    () => (claiming ? claim(runtime, id, priority) : undefined),
+    [runtime, id, claiming, priority],
+  );
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => ownerOf(storeOf(runtime)), [runtime]);
+  const current = useSyncExternalStore(subscribe, read, read);
   if (!claiming) return null;
   if (current === null) return 'pending';
   if (current === id) return 'self';
@@ -63,7 +93,8 @@ export function usePokerMount(id: string, claiming: boolean, priority = 1): Poke
 }
 
 /** Test seam: forget every claim. */
-export function resetPokerMounts(): void {
-  claims = [];
-  emit();
+export function resetPokerMounts(runtime: AppRuntime = currentAppRuntime()): void {
+  const store = storeOf(runtime);
+  store.claims = [];
+  emit(store);
 }

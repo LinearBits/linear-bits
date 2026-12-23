@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeftIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { studioChrome } from '@/shell/studioChrome';
 import './experiments-chrome.css';
@@ -34,12 +34,13 @@ export function ExperimentsChromeStrip({
   return (
     <div className={cn('experiments-chrome-strip nodrag', className)}>
       <button
+        tabIndex={0}
         type="button"
         onClick={onBack}
         aria-label={backLabel}
         className="experiments-chrome-strip__back"
       >
-        <ChevronLeft size={15} />
+        <ChevronLeftIcon size={15} />
       </button>
       <div className="experiments-chrome-strip__identity">
         <span className={studioChrome.metaLabel}>{meta}</span>
@@ -52,6 +53,7 @@ export function ExperimentsChromeStrip({
         >
           {spine.map((item) => (
             <button
+              tabIndex={0}
               key={item.id}
               type="button"
               onClick={item.onClick}

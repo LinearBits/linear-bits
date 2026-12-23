@@ -177,8 +177,7 @@ func TestBookingEffectRetryIsBounded(t *testing.T) {
 func TestInterviewEffectUsesIdempotentProvisioner(t *testing.T) {
 	store := &effectQueueStore{booking: Booking{ID: "booking-1", OwnerProfileID: releaseOwnerID, Status: "confirmed"}}
 	creator := &effectInterviewCreator{}
-	h := NewHandler(store, nil, nil, nil)
-	h.SetInterviewCreator(creator)
+	h := NewHandler(store, nil, nil, nil, WithInterviewCreator(creator))
 	err := h.dispatchBookingEffect(context.Background(), bookingEffect{
 		ID: 7, Kind: effectCreateInterview,
 		Payload: bookingEffectPayload{
@@ -274,8 +273,7 @@ func TestRescheduleNoticeForAnAbandonedSlotIsDropped(t *testing.T) {
 func TestInterviewEffectSkipsACanceledBooking(t *testing.T) {
 	store := &effectQueueStore{booking: Booking{ID: "booking-1", OwnerProfileID: releaseOwnerID, Status: "canceled"}}
 	creator := &effectInterviewCreator{}
-	h := NewHandler(store, nil, nil, nil)
-	h.SetInterviewCreator(creator)
+	h := NewHandler(store, nil, nil, nil, WithInterviewCreator(creator))
 	if err := h.dispatchBookingEffect(context.Background(), bookingEffect{ID: 8, Kind: effectCreateInterview,
 		Payload: bookingEffectPayload{Booking: store.booking, EventType: EventType{OwnerProfileID: releaseOwnerID}}}); err != nil {
 		t.Fatal(err)
@@ -292,8 +290,7 @@ func TestInterviewEffectEndsABoardWhoseBookingWasCanceledMidProvision(t *testing
 		booking:    Booking{ID: "booking-1", OwnerProfileID: releaseOwnerID, Status: "confirmed"},
 		linkStatus: "canceled",
 	}
-	h := NewHandler(store, nil, nil, nil)
-	h.SetInterviewCreator(&effectInterviewCreator{})
+	h := NewHandler(store, nil, nil, nil, WithInterviewCreator(&effectInterviewCreator{}))
 	if err := h.dispatchBookingEffect(context.Background(), bookingEffect{ID: 9, Kind: effectCreateInterview,
 		Payload: bookingEffectPayload{Booking: store.booking, EventType: EventType{OwnerProfileID: releaseOwnerID}}}); err != nil {
 		t.Fatal(err)
@@ -414,8 +411,7 @@ func TestInterviewEffectKeepsABoardTheOwnerLinkedMeanwhile(t *testing.T) {
 		booking:    Booking{ID: "booking-1", OwnerProfileID: releaseOwnerID, Status: "confirmed"},
 		ownerLinks: "owner-board",
 	}
-	h := NewHandler(store, nil, nil, nil)
-	h.SetInterviewCreator(&effectInterviewCreator{})
+	h := NewHandler(store, nil, nil, nil, WithInterviewCreator(&effectInterviewCreator{}))
 	err := h.dispatchBookingEffect(context.Background(), bookingEffect{
 		ID: 7, Kind: effectCreateInterview,
 		Payload: bookingEffectPayload{
@@ -454,8 +450,7 @@ func TestBookingChangeIsAnnouncedOncePerRecipientAcrossChannels(t *testing.T) {
 		}
 		announced.Add(1)
 	})
-	h := NewHandler(store, nil, nil, &effectNotifier{})
-	h.SetEventBus(bus)
+	h := NewHandler(store, nil, nil, &effectNotifier{}, WithEventBus(bus))
 	h.runBookingEffectPass(context.Background(), store, "worker-1")
 	bus.Wait()
 	if len(store.completed) != 2 {

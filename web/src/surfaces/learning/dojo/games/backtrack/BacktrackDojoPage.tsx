@@ -1,5 +1,5 @@
 import './backtrack.css';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangleIcon } from 'lucide-react';
 import { DojoGamePage } from '@/surfaces/learning/dojo/ui/DojoGamePage';
 import { DojoMessage } from '@/surfaces/learning/dojo/ui/DojoStage';
 import type { DojoGameInstanceProps } from '@/surfaces/learning/dojo/ui/dojoLevelSet';
@@ -26,7 +26,7 @@ function StageMessage() {
     <div className="flex flex-col items-center gap-1.5">
       {deadEnd ? (
         <div className="flex items-center gap-2 rounded-[var(--radius)] border border-bad/30 bg-badbg px-3 py-1.5 text-sm font-medium text-bad">
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+          <AlertTriangleIcon className="h-4 w-4 shrink-0" aria-hidden />
           <span>
             Dead end — every column is attacked. Backtrack with{' '}
             <DojoKbd className="mx-0.5">u</DojoKbd>

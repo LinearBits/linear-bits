@@ -5,7 +5,7 @@
  * real one and screen readers get the suggestion list for free.
  */
 import { forwardRef, useId, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { PlusIcon, XIcon } from 'lucide-react';
 import { type FeedbackTagCount } from '@linearbits/shared/feedback/types';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -70,12 +70,13 @@ export const TagInput = forwardRef<
       />
       <TagSuggestions id={listId} catalog={catalog} />
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         disabled={disabled || !normalizeTag(draft)}
         onClick={submit}
       >
-        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Tag
       </button>
     </span>
@@ -117,12 +118,13 @@ export function TagEditor({
           )}
           {disabled ? null : (
             <button
+              tabIndex={0}
               type="button"
               className="rounded-full p-0.5 text-ink3 transition hover:text-bad focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
               aria-label={`Remove tag ${tag}`}
               onClick={() => onChange(tags.filter((t) => t !== tag))}
             >
-              <X className="h-3 w-3" aria-hidden="true" />
+              <XIcon className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
         </span>

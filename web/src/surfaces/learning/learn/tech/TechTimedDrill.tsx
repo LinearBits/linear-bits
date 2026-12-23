@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Play } from 'lucide-react';
+import { ClockIcon, PlayIcon } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { InlineText } from './prep/InlineText';
 import type { PrepQuestion } from './prep/prepQuestions';
@@ -75,6 +75,7 @@ export function TechTimedDrill({
         <div className="flex items-center gap-2">
           {([3, 5, 10] as const).map((min) => (
             <button
+              tabIndex={0}
               key={min}
               type="button"
               className={`tech-duration-pill ${durationMinutes === min ? 'is-active' : ''}`}
@@ -87,7 +88,7 @@ export function TechTimedDrill({
             </button>
           ))}
           <span className="tech-clock-badge" aria-live="polite">
-            <Clock className="h-3 w-3" aria-hidden />
+            <ClockIcon className="h-3 w-3" aria-hidden />
             {formattedClock}
           </span>
         </div>
@@ -108,12 +109,18 @@ export function TechTimedDrill({
       ) : (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="tech-primary-btn" onClick={startTimedDrill}>
-              <Play className="h-3.5 w-3.5" aria-hidden />
+            <button
+              tabIndex={0}
+              type="button"
+              className="tech-primary-btn"
+              onClick={startTimedDrill}
+            >
+              <PlayIcon className="h-3.5 w-3.5" aria-hidden />
               {running ? 'Restart timer' : 'Start timed drill'}
             </button>
             {questions.length > 1 ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="tech-header-action"
                 onClick={() => {
@@ -140,6 +147,7 @@ export function TechTimedDrill({
 
           {!rubricRevealed ? (
             <button
+              tabIndex={0}
               type="button"
               className="tech-header-action"
               onClick={() => {
@@ -159,6 +167,7 @@ export function TechTimedDrill({
                 <span className="text-2xs font-medium text-ink3">Self-grade:</span>
                 {(['strong', 'partial', 'miss'] as const).map((g) => (
                   <button
+                    tabIndex={0}
                     key={g}
                     type="button"
                     className={`tech-header-action ${gradeSaved === g ? 'is-accent-active' : ''}`}

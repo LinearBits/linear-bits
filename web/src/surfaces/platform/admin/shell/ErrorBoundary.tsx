@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcwIcon } from 'lucide-react';
 import { ErrorDisplay } from '@linearbits/design/ui/StatePanels';
 import { getAdminUrl } from '@/lib/adminUrl';
 import { isRecoverableBootError, reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
@@ -83,8 +83,8 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={this.reset}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Try again
+            <button tabIndex={0} type="button" className={btnCls} onClick={this.reset}>
+              <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Try again
             </button>
             <a className={btnCls} href={getAdminUrl()}>
               Back to all modules

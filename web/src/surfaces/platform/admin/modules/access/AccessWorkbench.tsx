@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { RefreshCwIcon, ShieldCheckIcon } from 'lucide-react';
 import {
   btnCls,
   ErrorRetry,
@@ -86,18 +86,19 @@ export function AccessWorkbench() {
   return (
     <div data-testid="access-page" className="admin-access-page admin-workbench-shell bg-bg">
       <ModuleHeader
-        icon={ShieldCheck}
+        icon={ShieldCheckIcon}
         title={ACCESS_TITLE}
         subtitle={ACCESS_SUBTITLE}
         accent="#a78bfa"
         actions={
           <button
+            tabIndex={model.loading || model.saving ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={model.loading || model.saving}
             onClick={requestReload}
           >
-            <RefreshCw
+            <RefreshCwIcon
               className={cn('h-3.5 w-3.5', model.loading && 'animate-spin')}
               aria-hidden="true"
             />{' '}

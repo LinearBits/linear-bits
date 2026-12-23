@@ -27,7 +27,12 @@ export function StudioLibraryEmptyState({
         {query ? 'Try another search or clear your filters.' : describeGalleryExclusion(facets)}
       </p>
       {onClearFilters ? (
-        <button type="button" className="studio-gallery-facet" onClick={onClearFilters}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="studio-gallery-facet"
+          onClick={onClearFilters}
+        >
           Clear filters
         </button>
       ) : null}

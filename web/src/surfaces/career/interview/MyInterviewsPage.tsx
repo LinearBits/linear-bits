@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LayoutGrid, Users } from 'lucide-react';
+import { ArrowLeftIcon, LayoutGridIcon, UsersIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -80,7 +80,7 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
           className="grid size-11 place-items-center rounded-xl bg-accentbg text-accent"
           aria-hidden
         >
-          <Users className="size-5" />
+          <UsersIcon className="size-5" />
         </span>
         <div className="space-y-1">
           <h1 className="m-0 text-lg font-bold tracking-tight text-ink">Collaboration Hub</h1>
@@ -91,20 +91,21 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           <Button variant="primary" size="md" onClick={() => openHub(targetTab)}>
-            <Users className="size-4" aria-hidden />
+            <UsersIcon className="size-4" aria-hidden />
             {hubOpen ? 'Collaboration Hub open' : 'Open Collaboration Hub'}
           </Button>
           <Button variant="ghost" size="md" onClick={() => enterCanvas({ view: 'ideas' })}>
-            <LayoutGrid className="size-4" aria-hidden />
+            <LayoutGridIcon className="size-4" aria-hidden />
             Open live board
           </Button>
         </div>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => enterLearn()}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-ink3 transition-colors hover:text-ink"
         >
-          <ArrowLeft className="size-3.5" aria-hidden />
+          <ArrowLeftIcon className="size-3.5" aria-hidden />
           Back to Learn
         </button>
       </div>

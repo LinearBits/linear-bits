@@ -1,4 +1,4 @@
-import { Box, Clapperboard, FileEdit } from 'lucide-react';
+import { BoxIcon, ClapperboardIcon, FileEditIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 export default defineModule({
@@ -6,7 +6,7 @@ export default defineModule({
   suite: 'kernel',
   title: 'Studios & Authoring',
   description: 'Create content in Articles Studio, 3D Rooms Studio and Animation Hub.',
-  icon: FileEdit,
+  icon: FileEditIcon,
   category: 'Learning',
   order: 80,
   scope: 'both',
@@ -17,7 +17,7 @@ export default defineModule({
       path: '',
       href: '/learn/articles',
       title: 'Articles Studio',
-      icon: FileEdit,
+      icon: FileEditIcon,
       featureFlag: 'articles',
       access: 'adminTier',
     },
@@ -25,14 +25,14 @@ export default defineModule({
       path: 'rooms-studio',
       href: '/learn/memory/worlds',
       title: '2D/3D Worlds',
-      icon: Box,
+      icon: BoxIcon,
       featureFlag: 'rooms_studio',
     },
     {
       path: 'animation-hub',
       href: '/learn/animation-hub',
       title: 'Animation Hub',
-      icon: Clapperboard,
+      icon: ClapperboardIcon,
       featureFlag: 'animation_hub',
       access: 'admin',
     },

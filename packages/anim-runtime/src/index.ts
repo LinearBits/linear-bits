@@ -1,13 +1,66 @@
 /** @linear-anim/runtime — viz runtime singleton for Linear Pad animations. */
 
 // Core contract + playback
-export * from './core/types';
-export * from './core/usePlayer';
-export * from './core/effectTypes';
+export { CANVAS_MODES, definePlugin, isCanvasMode, normalizeCanvasMode } from './core/types';
+export type {
+  CanvasMode,
+  CanvasModeParam,
+  Difficulty,
+  EditableField,
+  Frame,
+  InspectorProps,
+  Move,
+  PanelProps,
+  PluginCode,
+  PluginMeta,
+  PluginTab,
+  PluginTabMode,
+  PluginViewProps,
+  PluginWire,
+  PluginWires,
+  ProblemPlugin,
+  QuizChoice,
+  QuizQuestion,
+  RunnerCase,
+  RunnerCaseComparator,
+  RunnerJsonValue,
+  SampleInput,
+  Tone,
+  Verdict,
+  VizTransition,
+} from './core/types';
+export { usePlayer } from './core/usePlayer';
+export type { Player } from './core/usePlayer';
+export { defineEffect } from './core/effectTypes';
+export type { EffectCategory, EffectPlugin, InputBuilderKind } from './core/effectTypes';
 export type { AnimationMeta, ProblemMeta } from './loader';
 
 // Boards
-export * from './board';
+export {
+  ArrayBars,
+  ArrayRow,
+  GraphBoard,
+  GridBoard,
+  NaryTreeBoard,
+  QueueTape,
+  TreeBoard,
+  resolveGridCellSize,
+} from './board';
+export type {
+  ArrayBarsProps,
+  ArrayPointer,
+  ArrayRowProps,
+  BarTone,
+  GraphBoardProps,
+  GridBoardProps,
+  NaryNode,
+  NaryTreeBoardProps,
+  NodeBadgeData,
+  NodeBadgeProp,
+  NodeBadgeTone,
+  QueueTapeProps,
+  TreeBoardProps,
+} from './board';
 
 // Shared viz kit / recorders
 export { createRecorder, type Recorder } from './shared/createRecorder';
@@ -19,22 +72,124 @@ export {
   type PrepRecorder,
   type LoosePartial,
 } from './shared/strictHelpers';
-export * from './shared/vizKit';
+export {
+  CharCell,
+  CollapsibleDetails,
+  DpCell,
+  DpHeader,
+  ExprToken,
+  PathDisplay,
+  RailGroup,
+  RailResult,
+  RailSection,
+  RailStack,
+  RailStat,
+  RailSteps,
+  RailSubsection,
+  VizBoard,
+  VizCaption,
+  VizEmpty,
+  VizHint,
+  VizInspector,
+  VizStage,
+  VizStat,
+  VizStatGroup,
+  VizStatRow,
+  VizStatStrip,
+  VizTree,
+  VizValue,
+  captionFromMove,
+  resolveRailRootIcon,
+  resolveRailRootTone,
+  useFrameState,
+} from './shared/vizKit';
+export type {
+  RailRootTone,
+  RailStackItem,
+  RailStep,
+  StatKVInput,
+  TreeNode,
+  VizBoardProps,
+} from './shared/vizKit';
 export { vizText, vizPad } from './shared/vizTokens';
-export * from './shared/verdictKit';
-export * from './shared/graphRecord';
-export * from './shared/gridRecord';
-export * from './shared/treeRecord';
-export * from './shared/graphLayout';
-export * from './shared/sortRecorder';
-export * from './shared/sortInspector';
-export * from './shared/graphInspector';
-export * from './shared/arrayPatterns';
-export * from './shared/bitUtils';
-export * from './shared/dualHeapBoard';
-export * from './shared/dualHeapMedianRecord';
-export * from './shared/withInspectorNotes';
-export * from './shared/vizIcons';
+export { verdictAlwaysOk, verdictLastFrameTone } from './shared/verdictKit';
+export { createGraphRecorder, recordGraphBfs } from './shared/graphRecord';
+export type { GraphEmit, GraphRecordState } from './shared/graphRecord';
+export { createGridRecorder, recordDpFill, recordGridBfs } from './shared/gridRecord';
+export type { GridEmit, GridRecordState } from './shared/gridRecord';
+export {
+  createTreeRecorder,
+  leftChild,
+  nodeValue,
+  parent,
+  recordTreeDfs,
+  rightChild,
+} from './shared/treeRecord';
+export type { LevelOrderTree, TreeEmit, TreeWalkState } from './shared/treeRecord';
+export {
+  circleLayout,
+  forceDirectedLayout,
+  gridLayout,
+  hierarchicalDagLayout,
+  layeredLayout,
+} from './shared/graphLayout';
+export type { ForceLayoutOptions } from './shared/graphLayout';
+export {
+  createInsertionSortRecorder,
+  createSelectionSortRecorder,
+  createSortRecorder,
+} from './shared/sortRecorder';
+export type {
+  InsertionSortState,
+  SelectionSortState,
+  SortEmit,
+  SortInput,
+  SortState,
+} from './shared/sortRecorder';
+export { SortInspector } from './shared/sortInspector';
+export type { SortInspectorOptions, SortInspectorState } from './shared/sortInspector';
+export { GraphInspector, GraphStatRow } from './shared/graphInspector';
+export {
+  ArrayPatternInspector,
+  ArrayPatternView,
+  createArrayRecorder,
+} from './shared/arrayPatterns';
+export type { ArrayPatternViewProps } from './shared/arrayPatterns';
+export { exponentBitStrings, toBitNumbers, toBitStrings } from './shared/bitUtils';
+export {
+  DualHeapBoard,
+  maxHeapPop,
+  maxHeapPush,
+  medianFromHeaps,
+  minHeapPop,
+  minHeapPopGeneric,
+  minHeapPush,
+  minHeapPushGeneric,
+} from './shared/dualHeapBoard';
+export type { DualHeapBoardProps } from './shared/dualHeapBoard';
+export { recordDualHeapMedian } from './shared/dualHeapMedianRecord';
+export type { DualHeapMedianOptions, DualHeapMedianState } from './shared/dualHeapMedianRecord';
+export { withInspectorNotes } from './shared/withInspectorNotes';
+export type { InspectorNoteSection } from './shared/withInspectorNotes';
+export {
+  IconBit,
+  IconBranch,
+  IconBucket,
+  IconDup,
+  IconFileTree,
+  IconFlag,
+  IconFocus,
+  IconGhost,
+  IconMap,
+  IconOrder,
+  IconPath,
+  IconPhase,
+  IconQueue,
+  IconRange,
+  IconSpark,
+  IconStack,
+  IconXor,
+} from './shared/vizIcons';
 export {
   wireTeachingStack,
   codePiecesFromSource,

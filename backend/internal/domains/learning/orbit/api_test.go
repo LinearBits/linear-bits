@@ -242,9 +242,7 @@ func guest() *identitykit.Profile {
 }
 
 func handler(store Store, p *identitykit.Profile) *Handler {
-	h := NewHandler(store, stubAuth{p: p})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Orbit: true})
-	return h
+	return NewHandler(store, stubAuth{p: p}, WithFeatureGate(featureflags.StaticGate{featureflags.Orbit: true}))
 }
 
 func serve(t *testing.T, h *Handler, method, path string, body any) *httptest.ResponseRecorder {

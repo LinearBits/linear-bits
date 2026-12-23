@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { ComponentType } from 'react';
 import { COMPLEXITY_CALC_NODE, crossoverAt, fitAt, parseInputN } from './IdeaComplexityCardBody';
 import { DOJO_MINI_NODE } from './IdeaDojoMiniCardBody';
@@ -100,7 +102,9 @@ function setup(
     updateNote: vi.fn(),
     checkpoint: vi.fn(),
   } as unknown as IdeaBoardApi;
+  const runtime = createTestRuntime();
   const env = {
+    runtime,
     board: () => board,
     selfName: () => 'Ada',
     peers: () => [],
@@ -126,16 +130,18 @@ function setup(
     onStage: options.onStage,
   };
   const view = render(
-    options.inCard ? (
-      <article data-note-id={note.id} tabIndex={-1}>
+    <RuntimeProvider runtime={runtime}>
+      {options.inCard ? (
+        <article data-note-id={note.id} tabIndex={-1}>
+          <Component {...props} />
+        </article>
+      ) : (
         <Component {...props} />
-      </article>
-    ) : (
-      <Component {...props} />
-    ),
+      )}
+    </RuntimeProvider>,
   );
   const metaCalls = () => vi.mocked(board.setNoteMeta).mock.calls;
-  return { note, board, env, props, view, metaCalls };
+  return { note, board, env, props, view, metaCalls, runtime };
 }
 
 const guest = (hideSolutions: boolean): Partial<IdeaNodeEnv> => ({
@@ -789,11 +795,15 @@ describe('algorithm cards — fields, keys and clocks', () => {
   });
 
   it('lets an untouched focused field follow a peer and never writes it back', () => {
-    const { props, view, metaCalls } = setup(COMPLEXITY_CALC_NODE.Body, 'complexity-calc');
+    const { props, view, metaCalls, runtime } = setup(COMPLEXITY_CALC_NODE.Body, 'complexity-calc');
     const field = screen.getByLabelText('Input size N') as HTMLInputElement;
     fireEvent.focus(field);
     const note = { ...props.note, meta: { inputN: '500' } };
-    view.rerender(<COMPLEXITY_CALC_NODE.Body {...props} note={note} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <COMPLEXITY_CALC_NODE.Body {...props} note={note} />
+      </RuntimeProvider>,
+    );
     expect(field.value).toBe('500');
     fireEvent.blur(field);
     expect(metaCalls()).toHaveLength(0);
@@ -829,11 +839,15 @@ describe('algorithm cards — fields, keys and clocks', () => {
   });
 
   it('focuses the first field of a step added from the card', () => {
-    const { props, view } = setup(TRACE_TABLE_NODE.Body, 'trace-table');
+    const { props, view, runtime } = setup(TRACE_TABLE_NODE.Body, 'trace-table');
     fireEvent.click(screen.getByRole('button', { name: /Add step/ }));
     const rows = vi.mocked(props.board.setNoteMeta).mock.calls[0]![1].traceRows as string;
     const note = { ...props.note, meta: { traceRows: rows, tracePreset: 'custom' } };
-    view.rerender(<TRACE_TABLE_NODE.Body {...props} note={note} editing />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <TRACE_TABLE_NODE.Body {...props} note={note} editing />
+      </RuntimeProvider>,
+    );
     expect(document.activeElement).toBe(screen.getByLabelText('Step 6 variables'));
   });
 

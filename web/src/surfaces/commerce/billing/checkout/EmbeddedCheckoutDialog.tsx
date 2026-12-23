@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
-import { ArrowLeft, Crown, ShieldCheck, Undo2, X } from 'lucide-react';
+import { ArrowLeftIcon, CrownIcon, ShieldCheckIcon, Undo2Icon, XIcon } from 'lucide-react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { learnErrors } from '@/lib/errors/learnErrors';
@@ -27,20 +29,25 @@ const CYCLE_PER: Record<BillingInterval, string> = {
   year: '/year',
 };
 
-let stripePromise: Promise<Stripe | null> | null = null;
+interface StripeLoaderState {
+  promise: Promise<Stripe | null> | null;
+}
 
-function getStripe(): Promise<Stripe | null> {
-  if (!stripePromise) {
+const STRIPE_LOADER_TOKEN = createRuntimeToken<StripeLoaderState>('commerce/stripe-loader');
+
+function getStripe(runtime: AppRuntime): Promise<Stripe | null> {
+  const loader = runtime.get(STRIPE_LOADER_TOKEN, () => ({ promise: null }));
+  if (!loader.promise) {
     const key = stripePublishableKey();
     const pending = key ? loadStripe(key) : Promise.resolve(null);
     // js.stripe.com is a common ad-blocker target. Caching the rejection would
     // keep every later checkout in this session blank, retry or not.
     pending.catch(() => {
-      if (stripePromise === pending) stripePromise = null;
+      if (loader.promise === pending) loader.promise = null;
     });
-    stripePromise = pending;
+    loader.promise = pending;
   }
-  return stripePromise;
+  return loader.promise;
 }
 
 type Props = {
@@ -62,6 +69,7 @@ export function EmbeddedCheckoutDialog({
   restoreFocusTo,
   onClose,
 }: Props) {
+  const runtime = useAppRuntime();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(restoreFocusTo ?? null);
@@ -74,11 +82,11 @@ export function EmbeddedCheckoutDialog({
   // Started on open, not at mount: this dialog stays mounted app-wide and
   // Stripe.js should not be fetched on pages that never reach checkout.
   const loadCheckout = useCallback(() => {
-    const pending = getStripe();
+    const pending = getStripe(runtime);
     setStripe(pending);
     setLoadFailed(false);
     pending.catch(() => setLoadFailed(true));
-  }, []);
+  }, [runtime]);
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +118,7 @@ export function EmbeddedCheckoutDialog({
         role="presentation"
       >
         <button
+          tabIndex={0}
           type="button"
           className="embedded-checkout__backdrop"
           aria-label="Close"
@@ -125,17 +134,18 @@ export function EmbeddedCheckoutDialog({
           <header className="embedded-checkout__header">
             {onBack ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="embedded-checkout__back"
                 aria-label="Back to plans"
                 onClick={onBack}
               >
-                <ArrowLeft aria-hidden />
+                <ArrowLeftIcon aria-hidden />
               </button>
             ) : null}
             <div className="embedded-checkout__heading">
               <span className="embedded-checkout__mark" aria-hidden>
-                <Crown />
+                <CrownIcon />
               </span>
               <div>
                 <span>LinearBits Pro</span>
@@ -143,12 +153,13 @@ export function EmbeddedCheckoutDialog({
               </div>
             </div>
             <button
+              tabIndex={0}
               type="button"
               className="embedded-checkout__close"
               aria-label="Close"
               onClick={onClose}
             >
-              <X aria-hidden />
+              <XIcon aria-hidden />
             </button>
           </header>
           <p className="embedded-checkout__error" role="alert">
@@ -166,6 +177,7 @@ export function EmbeddedCheckoutDialog({
       role="presentation"
     >
       <button
+        tabIndex={0}
         type="button"
         className="embedded-checkout__backdrop"
         aria-label="Close checkout"
@@ -185,17 +197,18 @@ export function EmbeddedCheckoutDialog({
         <header className="embedded-checkout__header">
           {onBack ? (
             <button
+              tabIndex={0}
               type="button"
               className="embedded-checkout__back"
               aria-label="Back to plans"
               onClick={onBack}
             >
-              <ArrowLeft aria-hidden />
+              <ArrowLeftIcon aria-hidden />
             </button>
           ) : null}
           <div className="embedded-checkout__heading">
             <span className="embedded-checkout__mark" aria-hidden>
-              <Crown />
+              <CrownIcon />
             </span>
             <div>
               <span>LinearBits Pro</span>
@@ -203,12 +216,13 @@ export function EmbeddedCheckoutDialog({
             </div>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="embedded-checkout__close"
             aria-label="Close"
             onClick={onClose}
           >
-            <X aria-hidden />
+            <XIcon aria-hidden />
           </button>
         </header>
         <div className="embedded-checkout__content">
@@ -246,10 +260,10 @@ export function EmbeddedCheckoutDialog({
             ) : null}
             <ul className="embedded-checkout__trust" aria-label="Checkout assurances">
               <li>
-                <ShieldCheck aria-hidden /> Payment handled by Stripe
+                <ShieldCheckIcon aria-hidden /> Payment handled by Stripe
               </li>
               <li>
-                <Undo2 aria-hidden /> Cancel anytime
+                <Undo2Icon aria-hidden /> Cancel anytime
               </li>
             </ul>
           </aside>
@@ -257,7 +271,12 @@ export function EmbeddedCheckoutDialog({
             {loadFailed ? (
               <div className="embedded-checkout__error" role="alert">
                 <p>Checkout could not load. Disable your ad blocker or try again.</p>
-                <button type="button" className="embedded-checkout__retry" onClick={loadCheckout}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="embedded-checkout__retry"
+                  onClick={loadCheckout}
+                >
                   Try again
                 </button>
               </div>

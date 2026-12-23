@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CalendarClock, Building2, X } from 'lucide-react';
+import { CalendarClockIcon, Building2Icon, XIcon } from 'lucide-react';
 import { INTERVIEW_COMPANIES } from '@/content/interviewCompanies';
 import { track } from '@/lib/analytics/track';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -125,6 +125,7 @@ export function InterviewSetupDialog({
   return (
     <div className="interview-setup-dialog ph-no-capture" data-analytics-sensitive="true">
       <button
+        tabIndex={0}
         type="button"
         className="interview-setup-dialog__backdrop"
         aria-label="Skip interview setup"
@@ -140,7 +141,7 @@ export function InterviewSetupDialog({
         <header className="interview-setup-dialog__header">
           <div>
             <span className="interview-setup-dialog__eyebrow">
-              <CalendarClock aria-hidden /> Your interview
+              <CalendarClockIcon aria-hidden /> Your interview
             </span>
             <h2 id={titleId}>What are you preparing for?</h2>
             <p>
@@ -148,12 +149,13 @@ export function InterviewSetupDialog({
             </p>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="interview-setup-dialog__close"
             aria-label="Close"
             onClick={skip}
           >
-            <X aria-hidden />
+            <XIcon aria-hidden />
           </button>
         </header>
 
@@ -188,6 +190,7 @@ export function InterviewSetupDialog({
                 const selected = when === option.id;
                 return (
                   <button
+                    tabIndex={0}
                     key={option.id}
                     type="button"
                     role="radio"
@@ -226,16 +229,22 @@ export function InterviewSetupDialog({
         </div>
 
         <footer className="interview-setup-dialog__foot">
-          <button type="button" className="interview-setup-dialog__skip" onClick={skip}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="interview-setup-dialog__skip"
+            onClick={skip}
+          >
             Skip for now
           </button>
           <button
+            tabIndex={busy ? -1 : 0}
             type="button"
             className="interview-setup-dialog__save"
             disabled={busy}
             onClick={() => void save()}
           >
-            <Building2 aria-hidden />
+            <Building2Icon aria-hidden />
             {busy ? 'Saving…' : request.source === 'chip' ? 'Save interview' : 'Use this interview'}
           </button>
         </footer>

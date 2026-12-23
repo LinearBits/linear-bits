@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -53,5 +54,15 @@ describe('consent cross-tab synchronization', () => {
     window.dispatchEvent(new Event('linear-pad:consent-storage'));
     expect(analyticsAllowed()).toBe(true);
     expect(getConsent()).toMatchObject({ analytics: true });
+  });
+
+  it('gives a subscriber that never read the store the new decision', () => {
+    const fresh = createTestRuntime();
+    const seen: boolean[] = [];
+    subscribeConsent(() => seen.push(analyticsAllowed(fresh)), fresh);
+    getConsent(fresh);
+    decision = { v: 1, analytics: true, ts: 2 };
+    window.dispatchEvent(new Event('linear-pad:consent-storage'));
+    expect(seen).toEqual([true]);
   });
 });

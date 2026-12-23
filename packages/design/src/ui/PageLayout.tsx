@@ -3,7 +3,7 @@
  * `PageBreadcrumbs`, `PageNav`, width-tiered `PageContainer`, and
  * `PageSplitSection` (vertical or 1:2 horizontal split).
  */
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import {
   forwardRef,
   useCallback,
@@ -130,7 +130,7 @@ export function PageBreadcrumbsSeparator({
       aria-hidden="true"
       className={cn('inline-flex shrink-0 items-center text-ink3/60', className)}
     >
-      <ChevronRight className="size-3 rtl:rotate-180" strokeWidth={1.75} />
+      <ChevronRightIcon className="size-3 rtl:rotate-180" strokeWidth={1.75} />
     </li>
   );
 }
@@ -284,6 +284,7 @@ export function PageNavItem({
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
       className={itemClass}
+      tabIndex={0}
       {...rest}
     >
       {inner}

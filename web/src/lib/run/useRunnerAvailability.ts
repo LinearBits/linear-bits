@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   probeRunnerStatus,
   runnerBlockedByDeployment,
@@ -19,21 +20,19 @@ import { runDisabledReason, runEngineFor, runnableLang } from './runnerTypes';
  * so probing for either would be a request whose answer changes nothing.
  */
 export function useRunnerAvailability(lang?: string): RunnerAvailability {
+  const runtime = useAppRuntime();
   const sandboxed = runEngineFor(lang) === 'piston';
-  const [availability, setAvailability] = useState<RunnerAvailability>('unknown');
+  const query = useQuery(
+    {
+      queryKey: ['runner-availability'],
+      queryFn: () => probeRunnerStatus(runtime),
+      enabled: sandboxed,
+      staleTime: 0,
+    },
+    runtime.queryClient,
+  );
 
-  useEffect(() => {
-    if (!sandboxed) return;
-    let active = true;
-    void probeRunnerStatus().then((next) => {
-      if (active) setAvailability(next);
-    });
-    return () => {
-      active = false;
-    };
-  }, [sandboxed]);
-
-  return sandboxed ? availability : 'unknown';
+  return sandboxed ? (query.data ?? 'unknown') : 'unknown';
 }
 
 /**

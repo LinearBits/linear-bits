@@ -8,17 +8,17 @@
  */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpenText,
-  Clapperboard,
-  Film,
-  Link2,
-  LogIn,
-  Play,
-  RotateCcw,
-  Shuffle,
-  SkipForward,
-  Sparkles,
-  SquareArrowOutUpRight,
+  BookOpenTextIcon,
+  ClapperboardIcon,
+  FilmIcon,
+  Link2Icon,
+  LogInIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  ShuffleIcon,
+  SkipForwardIcon,
+  SparklesIcon,
+  SquareArrowOutUpRightIcon,
 } from 'lucide-react';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
@@ -52,6 +52,8 @@ import { publishReplayFrame } from './ideaReplayFrames';
 import { candidatePolicy } from './ideaBoardViewer';
 import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { AnimationSettings } from './IdeaAnimationSettings';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import '@/surfaces/learning/panels/problem/ProblemAnimationDialog.css';
@@ -75,9 +77,15 @@ interface LivePlayer {
   inputId: string;
   setInputId: (id: string) => void;
 }
-const livePlayers = new Map<string, LivePlayer>();
+const LIVE_PLAYERS_TOKEN = createRuntimeToken<Map<string, LivePlayer>>(
+  'career/animation-live-players',
+);
 /** Replay cards this viewer may not open: their transport actions stay off. */
-const lockedReplays = new Set<string>();
+const LOCKED_REPLAYS_TOKEN = createRuntimeToken<Set<string>>('career/animation-locked-replays');
+const livePlayersOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LIVE_PLAYERS_TOKEN, () => new Map());
+const lockedReplaysOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LOCKED_REPLAYS_TOKEN, () => new Set());
 
 function openInNewTab(url: string): void {
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -139,15 +147,13 @@ const ReplayStage = memo(function ReplayStage({
   useEffect(() => {
     setRecorded(null);
     if (!plugin) return;
-    let cancelled = false;
     // Off the render path: recording a walk can take a few frames' worth of work.
+    // Clearing the timeout guarantees cleanup cancels the queued work.
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
       const result = recordWorkspaceFrames(plugin, sampleValue);
-      if (!cancelled) setRecorded({ plugin, input: sampleValue, ...result });
+      setRecorded({ plugin, input: sampleValue, ...result });
     }, 0);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
     };
   }, [plugin, sampleValue]);
@@ -201,19 +207,25 @@ const ReplayStage = memo(function ReplayStage({
   }, [player.index, settled]);
 
   // The animation-code card beside this one lights the line of the frame on screen.
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (settled)
-      publishReplayFrame(note.id, { animationId, move: frame?.move, index: player.index, total });
-  }, [note.id, animationId, settled, frame, player.index, total]);
-  useEffect(() => () => publishReplayFrame(note.id, null), [note.id]);
+      publishReplayFrame(
+        note.id,
+        { animationId, move: frame?.move, index: player.index, total },
+        runtime,
+      );
+  }, [note.id, animationId, settled, frame, player.index, total, runtime]);
+  useEffect(() => () => publishReplayFrame(note.id, null, runtime), [note.id, runtime]);
 
   useEffect(() => {
     if (!plugin) return;
+    const livePlayers = livePlayersOf(runtime)!;
     livePlayers.set(note.id, { player, inputs: plugin.inputs, inputId, setInputId: chooseInput });
     return () => {
       livePlayers.delete(note.id);
     };
-  }, [note.id, player, plugin, inputId, chooseInput]);
+  }, [note.id, player, plugin, inputId, chooseInput, runtime]);
 
   const staticValue = useMemo((): CanvasStatic | null => {
     if (!plugin) return null;
@@ -337,14 +349,16 @@ function AnimationBody(props: IdeaNodeBodyProps) {
   const animations = useMemo(() => (item ? listProblemAnimations(item) : []), [item]);
   const animationId = resolveAnimationId(note, animations);
   const variant = animations.find((entry) => entry.id === animationId);
+  const runtime = useAppRuntime();
   const locked = !!item && !access.read;
   useEffect(() => {
     if (!locked) return;
+    const lockedReplays = lockedReplaysOf(runtime)!;
     lockedReplays.add(note.id);
     return () => {
       lockedReplays.delete(note.id);
     };
-  }, [locked, note.id]);
+  }, [locked, note.id, runtime]);
 
   if (!note.referenceId || !item) {
     return (
@@ -357,7 +371,7 @@ function AnimationBody(props: IdeaNodeBodyProps) {
     return <p className="idea-anim__status">This problem has no replay yet.</p>;
   }
   if (!access.read) {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-anim__status idea-anim__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -369,7 +383,7 @@ function AnimationBody(props: IdeaNodeBodyProps) {
     // Far out or off the canvas: no sense recording a walk nobody can see.
     return (
       <p className="idea-anim__status">
-        <Film size={12} aria-hidden /> {variant?.variant ?? variant?.title ?? 'Replay'}
+        <FilmIcon size={12} aria-hidden /> {variant?.variant ?? variant?.title ?? 'Replay'}
       </p>
     );
   }
@@ -401,9 +415,9 @@ function AnimationBadge({ note }: IdeaNodeBodyProps) {
           title={access.reason === 'sign-in' ? 'Sign in to open' : 'Part of Pro'}
         >
           {access.reason === 'sign-in' ? (
-            <LogIn size={10} aria-label="Sign in to open" />
+            <LogInIcon size={10} aria-label="Sign in to open" />
           ) : (
-            <Sparkles size={10} aria-label="Pro" />
+            <SparklesIcon size={10} aria-label="Pro" />
           )}
         </span>
       ) : null}
@@ -432,10 +446,10 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const problemCard = ref ? findProblemCard(board.notes, ref) : undefined;
   const nextVariant = nextAnimationId(animationId, animations);
   // Far out (or walled) the stage is not mounted; a loaded player with one example stays so.
-  const noStage = far || !animationId || lockedReplays.has(note.id);
-  const known = livePlayers.get(note.id);
+  const noStage = far || !animationId || !!lockedReplaysOf(env.runtime)?.has(note.id);
+  const known = livePlayersOf(env.runtime)?.get(note.id);
   const withPlayer = (act: (live: LivePlayer) => void) => () => {
-    const live = livePlayers.get(note.id);
+    const live = livePlayersOf(env.runtime)?.get(note.id);
     if (live) act(live);
     else env.notify('The replay is still loading');
   };
@@ -444,7 +458,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'play',
       label: 'Play or pause replay',
-      icon: Play,
+      icon: PlayIcon,
       group: 'edit',
       primary: true,
       disabled: noStage,
@@ -453,7 +467,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'step',
       label: 'Next step',
-      icon: SkipForward,
+      icon: SkipForwardIcon,
       group: 'edit',
       primary: true,
       disabled: noStage,
@@ -462,7 +476,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'restart',
       label: 'Restart replay',
-      icon: RotateCcw,
+      icon: RotateCcwIcon,
       group: 'edit',
       disabled: noStage,
       run: withPlayer((live) => live.player.reset()),
@@ -470,7 +484,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'next-input',
       label: 'Next example',
-      icon: Shuffle,
+      icon: ShuffleIcon,
       group: 'edit',
       disabled: noStage || (!!known && known.inputs.length < 2),
       run: withPlayer((live) => {
@@ -485,7 +499,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       label: nextVariant
         ? `Switch replay · ${animations.find((entry) => entry.id === nextVariant)?.variant ?? 'next'}`
         : 'Only one replay',
-      icon: Clapperboard,
+      icon: ClapperboardIcon,
       group: 'edit',
       disabled: !nextVariant || !board.canEdit,
       run: () => {
@@ -497,7 +511,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'problem',
       label: problemCard ? 'Show the problem card' : 'Add the problem card',
-      icon: BookOpenText,
+      icon: BookOpenTextIcon,
       group: 'create',
       primary: true,
       disabled: !ref || (!problemCard && !board.canEdit),
@@ -522,14 +536,14 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       {
         id: 'open-replay',
         label: 'Open the full replay',
-        icon: SquareArrowOutUpRight,
+        icon: SquareArrowOutUpRightIcon,
         group: 'app',
         run: () => openInNewTab(href),
       },
       {
         id: 'copy-replay-link',
         label: 'Copy replay link',
-        icon: Link2,
+        icon: Link2Icon,
         group: 'share',
         run: () => {
           void copyTextToClipboard(new URL(href, window.location.origin).toString()).then((ok) =>
@@ -545,7 +559,7 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
 export const ANIMATION_NODE: IdeaNodeKindModule = {
   kind: 'animation',
   label: 'Animation',
-  icon: Film,
+  icon: FilmIcon,
   size: ANIMATION_CARD_SIZE,
   minSize: { width: 440, height: 480 },
   Body: AnimationBody,

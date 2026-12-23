@@ -6,26 +6,53 @@
  * screen — scrolled away, on another page — hide or show the code the same
  * way. Nothing recorded reads as hidden.
  */
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { IdeaNote } from './ideaBoardDocument';
 
-/** Per card: the verdict of its mounted gates (counted: two copies, one unmounts). */
-const mounted = new Map<string, { mounts: number; open: boolean }>();
-/** Per problem: the live verdict for this viewer. */
-const byProblem = new Map<string, boolean>();
+interface ReferenceAccessStore {
+  mounted: Map<string, { mounts: number; open: boolean }>;
+  byProblem: Map<string, boolean>;
+}
+
+const REFERENCE_ACCESS_TOKEN = createRuntimeToken<ReferenceAccessStore>(
+  'career/idea-reference-access',
+);
+
+function storeOf(runtime: AppRuntime): ReferenceAccessStore {
+  return runtime.get(REFERENCE_ACCESS_TOKEN, (rt) => {
+    const store: ReferenceAccessStore = { mounted: new Map(), byProblem: new Map() };
+    rt.onAccountReset(() => {
+      store.mounted.clear();
+      store.byProblem.clear();
+    });
+    return store;
+  });
+}
 
 export function referenceProblemOf(note: Pick<IdeaNote, 'meta'>): string {
   return typeof note.meta.problem === 'string' ? note.meta.problem : '';
 }
 
 /** The verdict for `problemId`; `null` forgets it (it reads as hidden). */
-export function setReferenceAccess(problemId: string, open: boolean | null): void {
-  if (!problemId) return;
+export function setReferenceAccess(
+  problemId: string,
+  open: boolean | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  if (!problemId || !runtime) return;
+  const { byProblem } = storeOf(runtime);
   if (open === null) byProblem.delete(problemId);
   else byProblem.set(problemId, open);
 }
 
 /** A mounted gate's verdict for one card; the returned function takes it back. */
-export function holdReferenceCard(noteId: string, open: boolean): () => void {
+export function holdReferenceCard(
+  noteId: string,
+  open: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const { mounted } = storeOf(runtime);
   const entry = mounted.get(noteId) ?? { mounts: 0, open };
   entry.mounts += 1;
   entry.open = open;
@@ -37,13 +64,18 @@ export function holdReferenceCard(noteId: string, open: boolean): () => void {
 }
 
 /** Whether a reference card's code may show to this viewer (false for unknown). */
-export function referenceReadable(note: Pick<IdeaNote, 'id' | 'meta'>): boolean {
+export function referenceReadable(
+  note: Pick<IdeaNote, 'id' | 'meta'>,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  const { mounted, byProblem } = storeOf(runtime);
   const card = mounted.get(note.id);
   if (card) return card.open;
   return byProblem.get(referenceProblemOf(note)) === true;
 }
 
-export function resetReferenceAccessForTests(): void {
+export function resetReferenceAccessForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const { mounted, byProblem } = storeOf(runtime);
   mounted.clear();
   byProblem.clear();
 }

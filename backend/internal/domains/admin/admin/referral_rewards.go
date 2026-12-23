@@ -53,6 +53,9 @@ type referralRewardMailer interface {
 type ReferralRewardWorker struct {
 	pool     *pgxpool.Pool
 	mail     referralRewardMailer
+	profiles H1ProfilePort
+	billing  H1BillingPort
+	learning H2LearningPort
 	onReward func(profileID string)
 	now      func() time.Time
 	pageSize int
@@ -64,9 +67,34 @@ type ReferralRewardWorker struct {
 	resumeID string
 }
 
+// ReferralRewardWorkerOption configures optional behavior on a ReferralRewardWorker.
+type ReferralRewardWorkerOption func(*ReferralRewardWorker)
+
+// WithOnReward registers an invalidation callback fired after a referrer's comp
+// or milestone grant commits so auth and entitlement caches drop stale Free
+// snapshots immediately.
+func WithOnReward(fn func(profileID string)) ReferralRewardWorkerOption {
+	return func(w *ReferralRewardWorker) { w.onReward = fn }
+}
+
+// WithReferralOwnershipPorts injects profile and billing ports for referral payouts.
+func WithReferralOwnershipPorts(profiles H1ProfilePort, billing H1BillingPort) ReferralRewardWorkerOption {
+	return func(w *ReferralRewardWorker) {
+		w.profiles = profiles
+		w.billing = billing
+	}
+}
+
+// WithReferralLearningPort injects the learning port used for invitee activation checks.
+func WithReferralLearningPort(learning H2LearningPort) ReferralRewardWorkerOption {
+	return func(w *ReferralRewardWorker) {
+		w.learning = learning
+	}
+}
+
 // NewReferralRewardWorker returns nil without a pool. mailer may be nil or
 // any value; only one that satisfies referralRewardMailer is used.
-func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any) *ReferralRewardWorker {
+func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any, opts ...ReferralRewardWorkerOption) *ReferralRewardWorker {
 	if pool == nil {
 		return nil
 	}
@@ -77,16 +105,12 @@ func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any) *ReferralRewardWork
 	if m, ok := mailer.(referralRewardMailer); ok && m != nil && m.Available() {
 		w.mail = m
 	}
-	return w
-}
-
-// SetOnReward registers an invalidation callback fired after a referrer's comp
-// or milestone grant commits so auth and entitlement caches drop stale Free
-// snapshots immediately.
-func (w *ReferralRewardWorker) SetOnReward(fn func(profileID string)) {
-	if w != nil {
-		w.onReward = fn
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
 	}
+	return w
 }
 
 func (w *ReferralRewardWorker) notifyRewardCommitted(profileID string) {
@@ -208,6 +232,7 @@ func (w *ReferralRewardWorker) withLock(ctx context.Context, fn func(context.Con
 type dueReferral struct {
 	ID         string
 	ReferrerID string
+	ClaimantID string
 	RedeemedAt time.Time
 }
 
@@ -216,6 +241,12 @@ type dueReferral struct {
 // past them by key, up to this many pages, and the next pass resumes after the
 // last one it read.
 const referralRewardMaxPages = 20
+
+// referralRewardScanPage bounds one read of the pending queue. Whether an
+// invitee has activated is the learning domain's to answer, so it is asked
+// after the read: claims it turns away do not count against the page a pass
+// pays from, or idle claims would hide the payable ones behind them.
+const referralRewardScanPage = 500
 
 // RewardDue pays every referrer whose invitee has activated, oldest claim
 // first, and reports how many weeks were applied. Exported for tests, which
@@ -278,8 +309,39 @@ func (w *ReferralRewardWorker) duePage(
 	afterAt *time.Time,
 	afterID string,
 ) ([]dueReferral, error) {
+	if w.learning == nil {
+		return nil, errH2PortsUnavailable
+	}
+	page := make([]dueReferral, 0, w.limit())
+	for {
+		pending, err := w.pendingClaims(ctx, program, now, afterAt, afterID)
+		if err != nil {
+			return nil, err
+		}
+		payable, err := w.payableClaims(ctx, pending)
+		if err != nil {
+			return nil, err
+		}
+		page = append(page, payable[:min(len(payable), w.limit()-len(page))]...)
+		if len(page) == w.limit() || len(pending) < referralRewardScanPage {
+			return page, nil
+		}
+		last := pending[len(pending)-1]
+		afterAt, afterID = &last.RedeemedAt, last.ID
+	}
+}
+
+// pendingClaims reads the next referralRewardScanPage unpaid claims after the
+// cursor, activated or not.
+func (w *ReferralRewardWorker) pendingClaims(
+	ctx context.Context,
+	program referralProgram,
+	now time.Time,
+	afterAt *time.Time,
+	afterID string,
+) ([]dueReferral, error) {
 	rows, err := w.pool.Query(ctx, `
-select c.id::text, c.referrer_profile_id::text, c.redeemed_at
+select c.id::text, c.referrer_profile_id::text, c.redeemed_by_profile_id::text, c.redeemed_at
 from public.comp_invitations c
 where c.source = 'referral'
   and c.referrer_profile_id is not null
@@ -298,21 +360,65 @@ where c.source = 'referral'
     select 1 from public.referral_codes rc
     where rc.profile_id = c.referrer_profile_id and rc.disabled_at is not null
   )
-  and not exists (
-    select 1 from public.profiles rp
-    where rp.id = c.referrer_profile_id and rp.account_status = 'suspended'
-  )
-  and (
-    exists (select 1 from public.problem_attempts pa where pa.profile_id = c.redeemed_by_profile_id)
-    or exists (select 1 from public.problem_submissions ps where ps.profile_id = c.redeemed_by_profile_id)
-  )
   and ($4::timestamptz is null or (c.redeemed_at, c.id) > ($4::timestamptz, $5::uuid))
 order by c.redeemed_at, c.id
-limit $3`, now.Add(-program.window()), program.RewardCap, w.limit(), afterAt, nullUUIDText(afterID))
+limit $3`, now.Add(-program.window()), program.RewardCap, referralRewardScanPage, afterAt, nullUUIDText(afterID))
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[dueReferral])
+}
+
+// payableClaims keeps the claims whose invitee has activated and whose referrer
+// is not suspended, in the order given.
+func (w *ReferralRewardWorker) payableClaims(ctx context.Context, due []dueReferral) ([]dueReferral, error) {
+	if len(due) == 0 {
+		return nil, nil
+	}
+	claimantSet := make(map[string]struct{}, len(due))
+	for _, d := range due {
+		claimantSet[d.ClaimantID] = struct{}{}
+	}
+	claimantIDs := make([]string, 0, len(claimantSet))
+	for id := range claimantSet {
+		claimantIDs = append(claimantIDs, id)
+	}
+	activated, err := w.learning.ActivatedProfileIDs(ctx, claimantIDs)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]dueReferral, 0, len(due))
+	for _, d := range due {
+		if activated[d.ClaimantID] {
+			filtered = append(filtered, d)
+		}
+	}
+	due = filtered
+	if len(due) == 0 || w.profiles == nil {
+		return due, nil
+	}
+	idSet := make(map[string]struct{}, len(due))
+	for _, d := range due {
+		idSet[d.ReferrerID] = struct{}{}
+	}
+	ids := make([]string, 0, len(idSet))
+	for id := range idSet {
+		ids = append(ids, id)
+	}
+	suspended, err := w.profiles.SuspendedProfileIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	if len(suspended) == 0 {
+		return due, nil
+	}
+	out := make([]dueReferral, 0, len(due))
+	for _, d := range due {
+		if !suspended[d.ReferrerID] {
+			out = append(out, d)
+		}
+	}
+	return out, nil
 }
 
 func nullUUIDText(id string) *string {
@@ -368,37 +474,34 @@ where source = 'referral' and referrer_profile_id = $1::uuid and referrer_reward
 		return false, nil
 	}
 
-	var email, name string
-	var held bool
-	if err := tx.QueryRow(ctx, `
-select lower(coalesce(p.email, '')), coalesce(p.display_name, ''),
-  p.account_status = 'suspended' or exists (
-    select 1 from public.referral_codes rc where rc.profile_id = p.id and rc.disabled_at is not null)
-from public.profiles p where p.id = $1::uuid and not p.is_anonymous for update of p`, claim.ReferrerID,
-	).Scan(&email, &name, &held); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			// The referrer is gone (erased); nothing to pay and nothing to retry.
-			_, err := tx.Exec(ctx, `
-update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`, claim.ID, now)
-			if err != nil {
-				return false, err
-			}
-			return false, tx.Commit(ctx)
-		}
+	email, name, suspended, found, err := w.profiles.LockReferrerForRewardTx(ctx, tx, claim.ReferrerID)
+	if err != nil {
 		return false, err
 	}
-	// Re-read under the referrer's lock: a code disabled (or an account
-	// suspended) since the page was read holds the reward too.
-	if held {
+	if !found {
+		_, err := tx.Exec(ctx, `
+update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`, claim.ID, now)
+		if err != nil {
+			return false, err
+		}
+		return false, tx.Commit(ctx)
+	}
+	var codeDisabled bool
+	if err := tx.QueryRow(ctx, `
+select exists (select 1 from public.referral_codes rc where rc.profile_id = $1::uuid and rc.disabled_at is not null)`,
+		claim.ReferrerID).Scan(&codeDisabled); err != nil {
+		return false, err
+	}
+	if suspended || codeDisabled {
 		return false, nil
 	}
 
-	billingBefore, err := billingProfileAuditSnapshot(ctx, tx, claim.ReferrerID, false)
+	billingBefore, _, err := w.profiles.BillingProfileAuditSnapshot(ctx, tx, claim.ReferrerID, false)
 	if err != nil {
 		return false, err
 	}
 	reward := program.ReferrerReward
-	window, err := applyCompOnTx(ctx, tx, claim.ReferrerID, referralPlanID, reward)
+	window, err := applyCompWithPorts(ctx, w.profiles, tx, claim.ReferrerID, referralPlanID, reward)
 	if errors.Is(err, errLiveStripeSubscription) {
 		slog.DebugContext(ctx, "referrals: referrer is Stripe-billed; reward deferred",
 			"claim", claim.ID, "referrer", claim.ReferrerID)
@@ -424,17 +527,17 @@ update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid
 		claim.ID, now); err != nil {
 		return false, err
 	}
-	milestones, err := awardReferralMilestonesOnTx(ctx, tx, claim.ReferrerID, email, program.Milestones, now)
+	milestones, err := awardReferralMilestonesOnTx(ctx, w.profiles, tx, claim.ReferrerID, email, program.Milestones, now)
 	if err != nil {
 		return false, err
 	}
 	// The reward comps the referrer like a console comp does, and the paying
 	// series and funnel read that move only from this log.
-	billingAfter, err := billingProfileAuditSnapshot(ctx, tx, claim.ReferrerID, false)
+	billingAfter, _, err := w.profiles.BillingProfileAuditSnapshot(ctx, tx, claim.ReferrerID, false)
 	if err != nil {
 		return false, err
 	}
-	if err := recordBillingOverrideTransition(ctx, tx, claim.ReferrerID, billingBefore, billingAfter); err != nil {
+	if err := recordBillingOverrideTransitionWith(ctx, w.billing, tx, claim.ReferrerID, billingBefore, billingAfter); err != nil {
 		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -449,92 +552,6 @@ update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid
 			m.Referrals))
 	}
 	return true, nil
-}
-
-// referralMilestoneGrant is one milestone bonus applied in a pass.
-type referralMilestoneGrant struct {
-	referralMilestone
-	Until time.Time
-}
-
-// referralMilestoneNote is the ledger note on a milestone bonus row.
-func referralMilestoneNote(referrals int) string {
-	return fmt.Sprintf("Referral milestone: %d friends", referrals)
-}
-
-// awardReferralMilestonesOnTx pays every milestone the referrer has reached
-// and not been paid, inside the caller's transaction (which already holds the
-// referrer's profile row). The count is the member's activated, unrevoked
-// invitees, read after this pass's own reward was marked. The award row is
-// written first and its primary key decides: a row that already exists means
-// somebody paid this milestone, and nothing is applied twice.
-func awardReferralMilestonesOnTx(
-	ctx context.Context, tx pgx.Tx, referrerID, email string, milestones []referralMilestone, now time.Time,
-) ([]referralMilestoneGrant, error) {
-	if len(milestones) == 0 {
-		return nil, nil
-	}
-	var rewarded int
-	if err := tx.QueryRow(ctx, `
-select count(*) from public.comp_invitations
-where source = 'referral' and referrer_profile_id = $1::uuid
-  and referrer_rewarded_at is not null and revoked_at is null`, referrerID,
-	).Scan(&rewarded); err != nil {
-		return nil, err
-	}
-	rows, err := tx.Query(ctx,
-		`select referrals from public.referral_milestone_awards where profile_id = $1::uuid`, referrerID)
-	if err != nil {
-		return nil, err
-	}
-	awarded := map[int]bool{}
-	for rows.Next() {
-		var n int
-		if err := rows.Scan(&n); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		awarded[n] = true
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	var grants []referralMilestoneGrant
-	for _, m := range referralMilestonesDue(milestones, rewarded, awarded) {
-		tag, err := tx.Exec(ctx, `
-insert into public.referral_milestone_awards (profile_id, referrals, reward, awarded_at)
-values ($1::uuid, $2, $3, $4)
-on conflict (profile_id, referrals) do nothing`, referrerID, m.Referrals, m.Reward, now)
-		if err != nil {
-			return nil, err
-		}
-		if tag.RowsAffected() == 0 {
-			continue
-		}
-		window, err := applyCompOnTx(ctx, tx, referrerID, referralPlanID, m.Reward)
-		if err != nil {
-			return nil, err
-		}
-		var compID string
-		if err := tx.QueryRow(ctx, `
-insert into public.comp_invitations
-  (email, plan_id, duration, note, expires_at, redeemed_at, redeemed_by_profile_id,
-   granted_until, source, granted_from)
-values ($1, $2, $3, $4, $5, $5, $6::uuid, $7, 'referral', $8)
-returning id::text`,
-			email, referralPlanID, m.Reward, referralMilestoneNote(m.Referrals), now, referrerID, window.Until, window.From,
-		).Scan(&compID); err != nil {
-			return nil, err
-		}
-		if _, err := tx.Exec(ctx, `
-update public.referral_milestone_awards set comp_invitation_id = $3::uuid
-where profile_id = $1::uuid and referrals = $2`, referrerID, m.Referrals, compID); err != nil {
-			return nil, err
-		}
-		grants = append(grants, referralMilestoneGrant{referralMilestone: m, Until: window.Until})
-	}
-	return grants, nil
 }
 
 func (w *ReferralRewardWorker) sendRewardMail(

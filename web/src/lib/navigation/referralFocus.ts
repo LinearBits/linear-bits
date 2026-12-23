@@ -14,25 +14,45 @@
 export const REFERRAL_SECTION_ID = 'invite-friends';
 
 const EVENT = 'linearbits:referral-focus';
+const STORAGE_KEY = 'linearbits:referral-focus';
 
-let requested = typeof window !== 'undefined' && window.location.hash === `#${REFERRAL_SECTION_ID}`;
+function readStoredFocus(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredFocus(value: boolean): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (value) sessionStorage.setItem(STORAGE_KEY, '1');
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage unavailable.
+  }
+}
 
 /** Ask the referral card to scroll into view and take focus on its next paint. */
 export function requestReferralFocus(): void {
-  requested = true;
+  writeStoredFocus(true);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT));
 }
 
 /** True once per request; the card calls this when it is ready to be shown. */
 export function consumeReferralFocus(): boolean {
-  const was = requested;
-  requested = false;
+  const was = referralFocusRequested();
+  writeStoredFocus(false);
   return was;
 }
 
 /** Whether a request is waiting, without consuming it. */
 export function referralFocusRequested(): boolean {
-  return requested;
+  return (
+    readStoredFocus() ||
+    (typeof window !== 'undefined' && window.location.hash === `#${REFERRAL_SECTION_ID}`)
+  );
 }
 
 export function subscribeReferralFocus(listener: () => void): () => void {

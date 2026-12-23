@@ -38,7 +38,9 @@ describe('InterviewStageTimer Space shortcut', () => {
   it('leaves Space to a focused button', () => {
     render(
       <>
-        <button type="button">Share board</button>
+        <button tabIndex={0} type="button">
+          Share board
+        </button>
         <InterviewStageTimer />
       </>,
     );

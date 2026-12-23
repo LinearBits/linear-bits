@@ -83,6 +83,7 @@ export function FilterChip({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       aria-pressed={active}

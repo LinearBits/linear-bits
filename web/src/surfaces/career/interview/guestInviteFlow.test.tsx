@@ -12,6 +12,7 @@
  */
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { buildInterviewInviteUrl, consumeGuestTokenFromUrl } from '@/store/navigation/shareState';
 import { GuestNameGate } from './GuestNameGate';
 import { InterviewAccountGate } from './InterviewAccountGate';
@@ -92,7 +93,7 @@ beforeEach(() => {
     data: { profileId: 'p1', role: 'guest', admissionStatus: 'pending', displayName: 'Ada' },
   });
   mocks.auth = anonymousGuest();
-  clearGuestSessionContext();
+  clearGuestSessionContext(createTestRuntime());
   clearGuestInviteToken();
   openInvite();
 });

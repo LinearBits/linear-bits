@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import { SendIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 export interface ChatComposerProps {
@@ -61,6 +61,7 @@ export function ChatComposer({
         </span>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         onClick={onSubmit}
         disabled={!value.trim()}
@@ -72,7 +73,7 @@ export function ChatComposer({
         )}
         aria-label={sendLabel}
       >
-        <Send className="h-3.5 w-3.5" />
+        <SendIcon className="h-3.5 w-3.5" />
       </button>
     </div>
   );

@@ -136,24 +136,17 @@ func TestIdleConfigFallsBackRatherThanDisabling(t *testing.T) {
 }
 
 func TestIdleClosePredicateSparesUpcomingBookings(t *testing.T) {
-	got := idleCloseWhere("s", "$1")
-	if !strings.Contains(got, "crm_ops.appointments") || !strings.Contains(got, "appointment_end") {
-		t.Fatal("idle close must spare a confirmed booking that has not finished")
+	got := idleCloseWhere("s", "$1", "$2")
+	if !strings.Contains(got, "not (s.id = any($2::uuid[]))") {
+		t.Fatal("idle close must spare confirmed booked session IDs supplied by calendly")
 	}
 	if !strings.Contains(got, "interview_participants") || !strings.Contains(got, "last_seen_at") {
 		t.Fatal("idle close must spare a session a participant is still in")
 	}
 }
 
-func TestSweeperWithoutADatabaseIsANoOp(t *testing.T) {
-	if NewSweeper(nil) != nil {
-		t.Fatal("a sweeper without a database must be nil, not a live worker")
-	}
-	NewSweeper(nil).Run(context.Background())
-
-	if _, err := (*Repository)(nil).EndSessionsIdleSince(context.Background(), fixedNow(), 10); err == nil {
-		t.Fatal("a store with no database reported a successful close")
-	}
+func TestNilSweeperRunIsANoOp(t *testing.T) {
+	(*Sweeper)(nil).Run(context.Background())
 }
 
 func TestSessionMayBeIdle(t *testing.T) {

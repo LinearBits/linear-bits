@@ -1,5 +1,5 @@
 import { type ReactNode, type RefObject } from 'react';
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 
@@ -10,12 +10,13 @@ function LockOverlay({ onUnlock }: { onUnlock: (() => void) | null }) {
         role="status"
         className="pointer-events-auto flex items-center gap-2 rounded-full border border-edge bg-[var(--surface-glass)] px-3 py-1.5 shadow-theme-md backdrop-blur-xl"
       >
-        <Lock className="h-3.5 w-3.5 text-ink3" aria-hidden />
+        <LockIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
         <span className={cn('font-medium text-ink2', chromeText.xs)}>
           {onUnlock ? 'Board locked' : 'The host locked the board'}
         </span>
         {onUnlock ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onUnlock}
             className="rounded-full bg-accent px-2.5 py-0.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"

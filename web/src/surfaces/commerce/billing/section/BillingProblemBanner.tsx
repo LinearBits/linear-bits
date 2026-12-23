@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangleIcon } from 'lucide-react';
 import { effectivePlanId, planHeldDuringOutage } from '@/platform';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { scrollToBillingAnchor } from '@/lib/navigation/scrollToBillingAnchor';
@@ -71,6 +71,7 @@ export function BillingProblemBanner() {
           again if something still looks locked.
         </span>
         <button
+          tabIndex={checking ? -1 : 0}
           type="button"
           className="font-semibold text-ink underline transition hover:text-accent active:scale-95 disabled:opacity-60 touch-manipulation"
           disabled={checking}
@@ -94,9 +95,10 @@ export function BillingProblemBanner() {
       data-testid="billing-problem-banner"
       className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warn/40 bg-warn/10 px-4 py-1.5 text-center text-sm text-warn [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+      <AlertTriangleIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden />
       <span className="min-w-0">{message}</span>
       <button
+        tabIndex={0}
         type="button"
         className="font-semibold underline transition hover:text-ink active:scale-95 touch-manipulation"
         onClick={() => {

@@ -69,14 +69,20 @@ type Worker struct {
 
 // NewWorker delivers the outbox through sender, rechecking each email against
 // prefs (see Enqueue) at delivery time.
-func NewWorker(pool *pgxpool.Pool, sender Sender, prefs PreferenceSource) *Worker {
+func NewWorker(pool *pgxpool.Pool, sender Sender, prefs PreferenceSource, opts ...WorkerOption) *Worker {
 	if pool == nil || sender == nil {
 		return nil
 	}
-	return &Worker{
+	w := &Worker{
 		store:  &postgresStore{pool: pool, prefs: prefs},
 		sender: sender,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
+	}
+	return w
 }
 
 func (w *Worker) Run(ctx context.Context) {
@@ -337,8 +343,9 @@ func leaseLost(ctx context.Context, item delivery, stage string) {
 }
 
 type postgresStore struct {
-	pool  *pgxpool.Pool
-	prefs PreferenceSource
+	pool       *pgxpool.Pool
+	prefs      PreferenceSource
+	recipients RecipientPort
 }
 
 // leaseUpdate maps the no-row result of a lease-guarded `returning true`
@@ -403,31 +410,28 @@ func (s *postgresStore) Reevaluate(
 	item delivery,
 	now time.Time,
 ) (deliveryDisposition, time.Time, error) {
-	var eligible bool
-	err := s.pool.QueryRow(ctx, `
-		select exists (
-		  select 1
-		  from public.profiles p
-		  where p.id=$1::uuid
-		    and not p.is_anonymous
-		    and p.account_status = 'active'
-		    and nullif(btrim(p.email), '') is not null
-		    and lower(btrim(p.email))=$3
-		    and $2 <> 'employer'
-		    and ($4 not in ('review_digest', 'progress_summary', 'product_updates') or p.email_verified_at is not null or exists (
-		      select 1 from public.auth_identities i
-		      where i.profile_id = p.id and i.email_verified
-		        and lower(btrim(i.email)) = lower(btrim(p.email))
-		    ))
-		)`,
-		item.ProfileID, item.Workspace,
-		strings.ToLower(strings.TrimSpace(item.ToAddress)), item.Event,
-	).Scan(&eligible)
+	if item.Workspace == string(WorkspaceEmployer) {
+		return suppressDelivery, time.Time{}, nil
+	}
+	recipients := recipientPortFrom(ctx, s.recipients)
+	if recipients == nil {
+		return suppressDelivery, time.Time{}, fmt.Errorf("notificationemail recipient port not configured")
+	}
+	status, err := recipients.CheckEligibility(ctx, s.pool, item.ProfileID, item.ToAddress)
 	if err != nil {
 		return suppressDelivery, time.Time{}, err
 	}
-	if !eligible {
+	if !status.Eligible {
 		return suppressDelivery, time.Time{}, nil
+	}
+	if (item.Event == EventReviewDigest || item.Event == EventProgressSummary || item.Event == EventProductUpdates) && !status.EmailVerified {
+		verified, err := recipients.HasVerifiedEmailIdentity(ctx, s.pool, item.ProfileID, status.Email)
+		if err != nil {
+			return suppressDelivery, time.Time{}, err
+		}
+		if !verified {
+			return suppressDelivery, time.Time{}, nil
+		}
 	}
 	params := Params{
 		ProfileID:      item.ProfileID,

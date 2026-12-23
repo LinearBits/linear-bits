@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -193,7 +193,7 @@ func (r *Repository) EndInterviewSession(ctx context.Context, id, ownerID string
 	if err != nil {
 		return nil, false, err
 	}
-	row, err := r.db.Q.EndInterviewSession(ctx, postgres.EndInterviewSessionParams{
+	row, err := r.q.EndInterviewSession(ctx, sqlcgen.EndInterviewSessionParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 	})
@@ -212,7 +212,7 @@ func (r *Repository) ReopenInterviewSession(ctx context.Context, id, ownerID str
 		session *InterviewSession
 		found   bool
 	)
-	err := r.withTx(ctx, func(q *postgres.Queries) error {
+	err := r.withTx(ctx, func(q *sqlcgen.Queries) error {
 		var err error
 		session, found, err = reopenInterviewSession(ctx, q, id, ownerID)
 		return err
@@ -222,7 +222,7 @@ func (r *Repository) ReopenInterviewSession(ctx context.Context, id, ownerID str
 
 // reopenInterviewSession reopens a board inside the caller's transaction. A
 // board that is not the owner's is found=false, not an error.
-func reopenInterviewSession(ctx context.Context, q *postgres.Queries, id, ownerID string) (*InterviewSession, bool, error) {
+func reopenInterviewSession(ctx context.Context, q *sqlcgen.Queries, id, ownerID string) (*InterviewSession, bool, error) {
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return nil, false, err
@@ -238,7 +238,7 @@ func reopenInterviewSession(ctx context.Context, q *postgres.Queries, id, ownerI
 	// The fresh token only revokes the old link; admission lives on the
 	// participant row, so previously approved guests are sent back to the
 	// waiting room in the same transaction. Kicked guests stay kicked.
-	row, err := q.ReopenInterviewSession(ctx, postgres.ReopenInterviewSessionParams{
+	row, err := q.ReopenInterviewSession(ctx, sqlcgen.ReopenInterviewSessionParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
 		GuestToken:     token,
@@ -270,10 +270,10 @@ func (r *Repository) RotateInterviewToken(ctx context.Context, id, ownerID strin
 	}
 	// Rotating exists to cut off everyone holding the old link; an approved
 	// participant row would let them back in without it. Same reset as reopen.
-	var row postgres.RotateInterviewTokenRow
-	err = r.withTx(ctx, func(q *postgres.Queries) error {
+	var row sqlcgen.RotateInterviewTokenRow
+	err = r.withTx(ctx, func(q *sqlcgen.Queries) error {
 		var txErr error
-		row, txErr = q.RotateInterviewToken(ctx, postgres.RotateInterviewTokenParams{
+		row, txErr = q.RotateInterviewToken(ctx, sqlcgen.RotateInterviewTokenParams{
 			ID:             planID,
 			OwnerProfileID: ownerUUID,
 			GuestToken:     token,
@@ -336,7 +336,7 @@ func (r *Repository) EnsurePersonalInterviewSession(
 			session = existing
 		}
 	} else {
-		active, activeErr := r.db.Q.GetActiveInterviewSessionByOwner(ctx, ownerUUID)
+		active, activeErr := r.q.GetActiveInterviewSessionByOwner(ctx, ownerUUID)
 		if activeErr != nil && !database.IsNoRows(activeErr) {
 			return nil, activeErr
 		}
@@ -354,7 +354,7 @@ func (r *Repository) EnsurePersonalInterviewSession(
 	// fails cleanly with a unique violation the handler maps to 409.
 	if session != nil {
 		var bound *InterviewSession
-		err := r.withTx(ctx, func(q *postgres.Queries) error {
+		err := r.withTx(ctx, func(q *sqlcgen.Queries) error {
 			var txErr error
 			bound, txErr = bindPersonalRoomQ(ctx, q, session, ownerUUID, roomCode)
 			return txErr
@@ -375,15 +375,15 @@ func (r *Repository) EnsurePersonalInterviewSession(
 		return nil, err
 	}
 	var created *InterviewSession
-	err = r.withTx(ctx, func(q *postgres.Queries) error {
-		if err := q.ClearInterviewRoomCode(ctx, postgres.ClearInterviewRoomCodeParams{
+	err = r.withTx(ctx, func(q *sqlcgen.Queries) error {
+		if err := q.ClearInterviewRoomCode(ctx, sqlcgen.ClearInterviewRoomCodeParams{
 			RoomCode:       pgtype.Text{String: roomCode, Valid: true},
 			OwnerProfileID: ownerUUID,
 			ExceptID:       exceptID,
 		}); err != nil {
 			return err
 		}
-		row, err := q.CreateInterviewSessionWithRoom(ctx, postgres.CreateInterviewSessionWithRoomParams{
+		row, err := q.CreateInterviewSessionWithRoom(ctx, sqlcgen.CreateInterviewSessionWithRoomParams{
 			OwnerProfileID: ownerUUID,
 			Title:          title,
 			GuestToken:     token,
@@ -407,7 +407,7 @@ func (r *Repository) EnsurePersonalInterviewSession(
 
 func bindPersonalRoomQ(
 	ctx context.Context,
-	q *postgres.Queries,
+	q *sqlcgen.Queries,
 	session *InterviewSession,
 	ownerUUID pgtype.UUID,
 	roomCode string,
@@ -426,14 +426,14 @@ func bindPersonalRoomQ(
 		}
 		return session, nil
 	}
-	if err := q.ClearInterviewRoomCode(ctx, postgres.ClearInterviewRoomCodeParams{
+	if err := q.ClearInterviewRoomCode(ctx, sqlcgen.ClearInterviewRoomCodeParams{
 		RoomCode:       pgtype.Text{String: roomCode, Valid: true},
 		OwnerProfileID: ownerUUID,
 		ExceptID:       sid,
 	}); err != nil {
 		return nil, err
 	}
-	bound, err := q.BindInterviewRoomCode(ctx, postgres.BindInterviewRoomCodeParams{
+	bound, err := q.BindInterviewRoomCode(ctx, sqlcgen.BindInterviewRoomCodeParams{
 		RoomCode:       pgtype.Text{String: roomCode, Valid: true},
 		ID:             sid,
 		OwnerProfileID: ownerUUID,

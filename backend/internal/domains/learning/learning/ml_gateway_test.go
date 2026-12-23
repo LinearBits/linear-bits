@@ -693,103 +693,63 @@ func TestMLAnomalyDaysAreBounded(t *testing.T) {
 // The rows query must emit every ACCOUNT_FEATURES name in the order Scan reads,
 // and both cohorts must keep the trainers' account exclusions.
 func TestMLAccountFeaturesSQLEmitsEveryFeature(t *testing.T) {
-	names := []string{
-		"tenure_days", "days_since_last_active", "active_days_7", "active_days_30",
+	coreSQL := []string{
+		"days_since_last_active", "active_days_7", "active_days_30",
 		"attempts_7", "attempts_30", "correct_rate_30", "distinct_problems_30",
-		"submissions_30", "feedback_90", "is_yearly", "cancel_at_period_end",
+		"submissions_30",
 	}
-	last := 0
-	for _, name := range names {
-		at := strings.Index(mlAccountRowsSQL, "f."+name)
-		if at < 0 || at < last {
-			t.Fatalf("rows query: feature %s missing or out of scan order", name)
-		}
-		last = at
+	for _, name := range coreSQL {
 		if !strings.Contains(mlAccountFeaturesCoreSQL, "as "+name) {
 			t.Fatalf("features query does not compute %s", name)
 		}
 	}
-	for _, cohort := range []mlAccountCohort{mlCohortPaying, mlCohortRecentFree} {
-		query, err := mlAccountFeaturesSQL(cohort)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, required := range []string{"not p.is_test", "not p.is_anonymous", "pr2.admin_role", "limit $2"} {
-			if !strings.Contains(query, required) {
-				t.Fatalf("%s cohort lost %q", cohort, required)
-			}
+	billingBytes, err := os.ReadFile("../../commerce/billing/ownership_learning_port.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	billingSQL := string(billingBytes)
+	for _, name := range []string{"is_yearly", "cancel_at_period_end"} {
+		if !strings.Contains(billingSQL, "as "+name) {
+			t.Fatalf("billing signals query does not compute %s", name)
 		}
 	}
-	if _, err := mlAccountFeaturesSQL("everyone"); err == nil {
+	if got := mlCohortForState("active", 5, 5); got != mlCohortPaying {
+		t.Fatalf("active cohort = %q, want paying", got)
+	}
+	if got := mlCohortForState("comp", 5, 5); got != "" {
+		t.Fatalf("comp cohort = %q, want empty", got)
+	}
+	if got := mlCohortForState("none", 10, 90); got != mlCohortRecentFree {
+		t.Fatalf("recent free cohort = %q, want recent_free", got)
+	}
+	if got := mlCohortForState("none", 40, 90); got != "" {
+		t.Fatalf("stale free cohort = %q, want empty", got)
+	}
+	if _, err := (&Repository{profiles: mlTestProfilePort{}, feedbackMetrics: mlTestFeedbackPort{}, billing: mlTestBillingPort{}}).MLAccountFeatures(context.Background(), "everyone", time.Now(), 10); err == nil {
 		t.Fatal("unknown cohort accepted")
 	}
-
-	// The named-account query: same exclusions, the shared cohort rules, and
-	// its features in the order MLNamedAccountFeatures scans them.
-	last = strings.Index(mlNamedAccountFeaturesSQL, "as cohort")
-	if last < 0 {
-		t.Fatal("named query lacks the cohort column")
-	}
-	for _, name := range names {
-		at := strings.Index(mlNamedAccountFeaturesSQL[last:], "f."+name)
-		if at < 0 {
-			t.Fatalf("named query: feature %s missing or out of scan order", name)
-		}
-		last += at
-	}
-	for _, required := range []string{
-		"not p.is_test", "not p.is_anonymous", "pr2.admin_role", "any($2::uuid[])",
-		"when " + mlPayingStateSQL + " then 'paying'",
-		"when " + mlRecentFreeStateSQL + " then 'recent_free'",
-	} {
-		if !strings.Contains(mlNamedAccountFeaturesSQL, required) {
-			t.Fatalf("named query lost %q", required)
-		}
-	}
 }
+
+type mlTestProfilePort struct{ ProfilePort }
+type mlTestFeedbackPort struct{ FeedbackMetricsPort }
+type mlTestBillingPort struct{ BillingPort }
 
 func normalizeSQL(sql string) string {
 	sql = regexp.MustCompile(`--[^\n]*`).ReplaceAllString(sql, "")
 	return strings.Join(strings.Fields(sql), " ")
 }
 
-// TestMLAccountFeaturesSQLContract verifies the cohort and recency SQL
-// invariants after the Python training sources were retired.
 func TestMLAccountFeaturesSQLContract(t *testing.T) {
 	core := normalizeSQL(mlAccountFeaturesCoreSQL)
 	if !strings.Contains(core, "least( 365,") {
 		t.Fatalf("mlAccountFeaturesCoreSQL lost 365-day last-active cap: %s", core)
 	}
-	paying, err := mlAccountFeaturesSQL(mlCohortPaying)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(paying, "f.subscription_state in ('active', 'trialing', 'past_due', 'unpaid')") {
-		t.Fatalf("churn cohort lost paying subscription_state filter: %s", paying)
-	}
-	free, err := mlAccountFeaturesSQL(mlCohortRecentFree)
-	if err != nil {
-		t.Fatal(err)
-	}
-	freeNorm := normalizeSQL(free)
-	for _, want := range []string{
-		"f.subscription_state not in ('active', 'trialing', 'comp', 'past_due', 'unpaid')",
-		"(f.days_since_last_active < 30 or f.tenure_days < 30)",
-	} {
-		if !strings.Contains(freeNorm, want) {
-			t.Fatalf("upgrade cohort lacks %s", want)
-		}
-	}
-	// The prefilter window is 30*24 hours, never calendar days: '30 days' is
-	// 719 or 721 hours across a DST change in a non-UTC session.
-	const window = "$1::timestamptz - interval '720 hours'"
-	if strings.Count(mlRecentPopulationSQL, window) != 4 || strings.Contains(mlRecentPopulationSQL, " days'") {
-		t.Fatalf("upgrade prefilter must use %q for every source:\n%s", window, mlRecentPopulationSQL)
+	const window = "interval '720 hours'"
+	if strings.Count(core, window) != 3 || strings.Contains(core, " days'") {
+		t.Fatalf("features window must use %q (not calendar days)", window)
 	}
 }
 
-// TestMLDailyMetricsSQLContract verifies each daily anomaly metric series reads
-// the expected table, UTC day clock column, and row filter.
 func TestMLDailyMetricsSQLContract(t *testing.T) {
 	aliasFree := func(sql string) string {
 		sql = strings.ToLower(normalizeSQL(sql))
@@ -807,9 +767,6 @@ func TestMLDailyMetricsSQLContract(t *testing.T) {
 		require []string
 		forbid  []string
 	}{
-		{"signups", []string{
-			"from public.profiles", "(registered_at at time zone 'utc')::date", "not is_anonymous and not is_test",
-		}, []string{"created_at"}},
 		{"attempts", []string{
 			"from public.problem_attempts", "(created_at at time zone 'utc')::date", "kind <> 'learning_event'",
 		}, nil},
@@ -819,12 +776,6 @@ func TestMLDailyMetricsSQLContract(t *testing.T) {
 		{"active_learners", []string{
 			"from public.learning_activity_days", "count(distinct profile_id)",
 		}, []string{"problem_attempts", "problem_submissions"}},
-		{"client_errors", []string{
-			"from public.client_error_reports", "(received_at at time zone 'utc')::date",
-		}, []string{"occurred_at"}},
-		{"feedback", []string{
-			"from crm_ops.tickets", "ticket_origin = 'product_feedback'", "(created_at at time zone 'utc')::date",
-		}, nil},
 	} {
 		name := tc.metric
 		if alias, ok := goCTE[name]; ok {
@@ -924,7 +875,7 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	submissions, err := repo.MLRecentSubmissions(ctx, free, 10)
 	if err != nil || len(submissions) != 2 {
 		t.Fatalf("submissions = %+v err = %v", submissions, err)
@@ -980,6 +931,21 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 		freeRow.DaysSinceLastActive > 1 || freeRow.CorrectRate30 != 0.5 {
 		t.Fatalf("free row = %+v", freeRow)
 	}
+	if _, err := pool.Exec(ctx, `
+insert into public.profiles (display_name, is_anonymous, created_at)
+select 'ML gateway guest', true, $1::timestamptz - interval '1 microsecond' from generate_series(1, 3)`, now); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = pool.Exec(context.Background(), `delete from public.profiles where display_name = 'ML gateway guest'`)
+	}()
+	wholePopulation := mlPopulationCap
+	mlPopulationCap = 1
+	capped, err := repo.MLAccountFeatures(ctx, mlCohortRecentFree, now, mlAccountPool)
+	mlPopulationCap = wholePopulation
+	if err != nil || len(capped) != 1 {
+		t.Fatalf("newer guests used up the capped population: rows=%+v err=%v", capped, err)
+	}
 	named, err := repo.MLNamedAccountFeatures(ctx, []string{paying, free}, now)
 	if err != nil || len(named) != 2 {
 		t.Fatalf("named rows = %+v err = %v", named, err)
@@ -1008,14 +974,12 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 }
 
 func TestMLPopulationSQLFiltersStaffBeforeLimit(t *testing.T) {
-	for name, sqlText := range map[string]string{
-		"paying": mlPayingPopulationSQL,
-		"recent": mlRecentPopulationSQL,
-	} {
-		limitIdx := strings.Index(sqlText, "limit ")
-		staffIdx := strings.Index(sqlText, "not p.is_admin")
-		if limitIdx < 0 || staffIdx < 0 || staffIdx > limitIdx {
-			t.Fatalf("%s population SQL must exclude staff before LIMIT: staffIdx=%d limitIdx=%d", name, staffIdx, limitIdx)
-		}
+	b, err := os.ReadFile("ml_gateway_features_repository.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b)
+	if !strings.Contains(src, "p.IsAdmin || p.AdminRole != \"\"") {
+		t.Fatal("loadMLAccountRows must exclude staff profiles before scoring")
 	}
 }

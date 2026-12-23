@@ -4,7 +4,10 @@
  * engine, and which feature modules are enabled. Persisted locally and exposed
  * through a tiny useSyncExternalStore slice (mirrors studioStore's shape).
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { DEFAULT_ANALYSIS_PROVIDER_ID } from './analysis/analysisProvider';
@@ -211,55 +214,92 @@ export function normalizeConsoleConfig(raw: unknown): InterviewConsoleConfig {
   };
 }
 
-let state: InterviewConsoleConfig =
-  typeof window !== 'undefined'
+interface ConsoleConfigStore {
+  state: InterviewConsoleConfig;
+  listeners: Set<() => void>;
+}
+
+const CONSOLE_CONFIG_TOKEN = createRuntimeToken<ConsoleConfigStore>('career/console-config');
+
+function readInitialConsoleConfig(): InterviewConsoleConfig {
+  return typeof window !== 'undefined'
     ? readStored('local', CONFIG_KEY, (raw) => normalizeConsoleConfig(raw), defaultConsoleConfig)
     : defaultConsoleConfig();
+}
 
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+function configStoreOf(runtime: AppRuntime): ConsoleConfigStore {
+  return runtime.get(CONSOLE_CONFIG_TOKEN, (rt) => {
+    const store: ConsoleConfigStore = { state: readInitialConsoleConfig(), listeners: new Set() };
+    const reset = () => {
+      store.state = defaultConsoleConfig();
+      store.listeners.forEach((l) => l());
+    };
+    registerAccountSessionReset(reset);
+    onAccountStateCleared(reset);
+    rt.onAccountReset(reset);
+    return store;
+  });
+}
 
-function persist() {
+function persistConfig(state: InterviewConsoleConfig) {
   writeStored('local', CONFIG_KEY, state);
 }
 
-export function getConsoleConfig(): InterviewConsoleConfig {
-  return state;
+export function getConsoleConfig(
+  runtime: AppRuntime = currentAppRuntime(),
+): InterviewConsoleConfig {
+  return configStoreOf(runtime).state;
 }
 
-function subscribeConsoleConfig(l: () => void): () => void {
-  listeners.add(l);
-  return () => listeners.delete(l);
+export function setConsoleConfig(
+  next: InterviewConsoleConfig,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const normalized = normalizeConsoleConfig(next);
+  const store = configStoreOf(runtime);
+  store.state = normalized;
+  persistConfig(normalized);
+  store.listeners.forEach((l) => l());
 }
 
-export function setConsoleConfig(next: InterviewConsoleConfig): void {
-  state = normalizeConsoleConfig(next);
-  persist();
-  emit();
+export function patchConsoleConfig(
+  partial: Partial<InterviewConsoleConfig>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const base = getConsoleConfig(runtime);
+  setConsoleConfig(
+    { ...base, ...partial, features: { ...base.features, ...partial.features } },
+    runtime,
+  );
 }
 
-export function patchConsoleConfig(partial: Partial<InterviewConsoleConfig>): void {
-  setConsoleConfig({ ...state, ...partial, features: { ...state.features, ...partial.features } });
+export function setFeatureEnabled(
+  key: FeatureKey,
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const base = getConsoleConfig(runtime);
+  patchConsoleConfig({ features: { ...base.features, [key]: enabled } }, runtime);
 }
 
-export function setFeatureEnabled(key: FeatureKey, enabled: boolean): void {
-  patchConsoleConfig({ features: { ...state.features, [key]: enabled } });
-}
-
-function resetConsoleConfigInMemory(): void {
-  state = defaultConsoleConfig();
-  emit();
-}
-
-registerAccountSessionReset(resetConsoleConfigInMemory);
-onAccountStateCleared(resetConsoleConfigInMemory);
-
-export function resetConsoleConfig(): void {
-  setConsoleConfig(defaultConsoleConfig());
+export function resetConsoleConfig(runtime: AppRuntime = currentAppRuntime()): void {
+  setConsoleConfig(defaultConsoleConfig(), runtime);
 }
 
 export function useConsoleConfig(): InterviewConsoleConfig {
-  return useSyncExternalStore(subscribeConsoleConfig, getConsoleConfig, getConsoleConfig);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (l: () => void) => {
+      const { listeners } = configStoreOf(runtime);
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => configStoreOf(runtime).state, [runtime]);
+  return useSyncExternalStore(subscribe, read, defaultConsoleConfig);
 }
 
 /** Convenience hook: is a given feature turned on? */

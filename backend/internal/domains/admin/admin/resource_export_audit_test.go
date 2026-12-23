@@ -108,8 +108,8 @@ func TestInterviewEventTypesExportFollowsTheSchedulingRead(t *testing.T) {
 		"interview:view": {identitykit.ModuleInterview: identitykit.GrantView},
 		"config:manage":  {identitykit.ModuleConfig: identitykit.GrantManage},
 	} {
-		if code := post(grants); code != http.StatusServiceUnavailable {
-			t.Errorf("%s = %d, want 503 (past the gate, no database)", name, code)
+		if code := post(grants); code != http.StatusInternalServerError {
+			t.Errorf("%s = %d, want 500 (past the gate, no database)", name, code)
 		}
 	}
 	for name, grants := range map[string]map[string]string{
@@ -149,7 +149,7 @@ values ($1, $2, 'Export Auditor', false, true, 'owner')`, actorID, actorEmail); 
 	}
 	actor := &identitykit.Profile{ID: actorID, Email: actorEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner}
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, accessTestAuth{actor: actor}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, accessTestAuth{actor: actor}, TestOwnership(database.NewDB(pool))).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/admin/resources/games/exports",
 		strings.NewReader(`{"format":"json","rows":42,"filters":{"title":"Snake","bogus":"x"}}`)))

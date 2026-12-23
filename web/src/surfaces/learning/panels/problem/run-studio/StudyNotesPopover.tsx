@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import {
   getItemNote,
   setItemNote,
@@ -42,7 +42,7 @@ export function StudyNotesPopover({ itemId }: { itemId: string }) {
 
   return (
     <ToolbarPopover
-      icon={<NotebookPen aria-hidden className="h-3.5 w-3.5 shrink-0" />}
+      icon={<NotebookPenIcon aria-hidden className="h-3.5 w-3.5 shrink-0" />}
       label="Study notes"
       shortLabel="Notes"
       title="Study notes · saved per problem"

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useMemo } from 'react';
-import { FileText, Hash, AlignLeft, Clock } from 'lucide-react';
+import { FileTextIcon, HashIcon, AlignLeftIcon, ClockIcon } from 'lucide-react';
 import type { Block } from './types';
 import { stripHtml } from './serialize';
 
@@ -82,10 +82,10 @@ export default function EditorStatusBar({ blocks = [], isDark }: EditorStatusBar
   }, [blocks]);
 
   const items = [
-    { icon: FileText, label: `${stats.blocks} ${stats.blocks === 1 ? 'block' : 'blocks'}` },
-    { icon: AlignLeft, label: `${stats.words} ${stats.words === 1 ? 'word' : 'words'}` },
-    { icon: Hash, label: `${stats.chars} ${stats.chars === 1 ? 'char' : 'chars'}` },
-    { icon: Clock, label: `${stats.readTime} min read` },
+    { icon: FileTextIcon, label: `${stats.blocks} ${stats.blocks === 1 ? 'block' : 'blocks'}` },
+    { icon: AlignLeftIcon, label: `${stats.words} ${stats.words === 1 ? 'word' : 'words'}` },
+    { icon: HashIcon, label: `${stats.chars} ${stats.chars === 1 ? 'char' : 'chars'}` },
+    { icon: ClockIcon, label: `${stats.readTime} min read` },
   ];
 
   return (

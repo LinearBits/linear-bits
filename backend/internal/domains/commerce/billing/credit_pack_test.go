@@ -29,7 +29,7 @@ func (noopBillingStore) GetByProfileID(context.Context, string) (*BillingState, 
 func (noopBillingStore) GetByStripeCustomerID(context.Context, string) (*BillingState, error) {
 	return nil, nil
 }
-func (noopBillingStore) SetStripeCustomerID(context.Context, string, string) error { return nil }
+func (noopBillingStore) SaveStripeCustomerID(context.Context, string, string) error { return nil }
 func (noopBillingStore) UpdateSubscription(context.Context, string, string, string, string, *time.Time) error {
 	return nil
 }
@@ -132,7 +132,7 @@ func TestCreditPackCatalogRespectsConfiguredPriceIDs(t *testing.T) {
 func TestRetiredApplyCreditPackIsNotAdvertisedOrSold(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
 	h.creditPack50 = "price_retired_pack"
-	h.SetEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -203,7 +203,7 @@ values ('offer', $1, $2, 5)`, id, meter); err != nil {
 	learnPack := seed(entitlement.OfferPackOneTime, entitlementkit.MeterSandboxRuns)
 
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewEngine(database.NewDB(pool)))
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	listed := httptest.NewRecorder()

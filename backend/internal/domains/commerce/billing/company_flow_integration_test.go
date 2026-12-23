@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -297,10 +297,10 @@ func newCompanyWorld(t *testing.T) *companyWorld {
 		tag: strconv.FormatInt(time.Now().UnixNano(), 36),
 	}
 	h := NewHandler(repo, w.auth, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewEngine(database.NewDB(pool)))
-	h.SetLifecycleMailer(w.mail)
-	h.SetAlertSink(w.alerts)
-	w.plans = NewCompanyPlans(h, NewCompanyStore(database.NewDB(pool)))
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
+	WithLifecycleMailer(w.mail)(h)
+	WithAlertSink(w.alerts)(h)
+	w.plans = NewCompanyPlans(h, NewCompanyStore(database.NewDB(pool), WithCompanyProfileStore(profile.NewBillingProfileStore())))
 	w.mail.settle = h.WaitNotifications
 	h.Register(w.mux)
 	w.plans.Register(w.mux)

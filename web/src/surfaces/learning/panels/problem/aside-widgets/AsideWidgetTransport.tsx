@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Layers } from 'lucide-react';
+import { LayersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 export function AsideWidgetTransport({
@@ -25,10 +25,11 @@ export function AsideWidgetTransport({
       aria-label="Manage widgets"
       aria-haspopup="dialog"
       aria-expanded={manageOpen}
+      tabIndex={0}
       {...(manageOpen ? { 'aria-controls': managePanelId } : {})}
       onClick={onToggleManage}
     >
-      <Layers className="h-3.5 w-3.5" aria-hidden />
+      <LayersIcon className="h-3.5 w-3.5" aria-hidden />
     </button>
   );
 }

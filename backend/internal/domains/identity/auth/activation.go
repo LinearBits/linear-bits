@@ -185,16 +185,12 @@ returning profile_id::text, email`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
-	result, err := tx.ExecContext(r.Context(), `
-update public.profiles
-set email_verified_at = coalesce(email_verified_at, now()), updated_at = now()
-where id = $1::uuid and lower(coalesce(email, '')) = lower($2)`,
-		profileID, email)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+	port := s.requireProfileAuth()
+	if port == nil {
+		httputil.LogAndWriteErr(w, errProfileAuthPortUnavailable, http.StatusInternalServerError, "activation failed")
 		return
 	}
-	updated, err := result.RowsAffected()
+	updated, err := port.MarkEmailVerifiedSQLTx(r.Context(), tx, profileID, email)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
 		return
@@ -209,7 +205,7 @@ where id = $1::uuid and lower(coalesce(email, '')) = lower($2)`,
 		return
 	}
 	s.InvalidateAuthCache(profileID)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "email": email})
+	httputil.WriteJSON(w, http.StatusOK, activationConfirmedResponse{OK: true, Email: email})
 }
 
 func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request) {
@@ -248,7 +244,7 @@ func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request)
 	if p.EmailVerifiedAt != nil {
 		// Not an error: re-clicking "resend" after activating in another tab
 		// should read as done, not as a failure.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "already_verified": true})
+		httputil.WriteJSON(w, http.StatusOK, activationResendResponse{OK: true, AlreadyVerified: true})
 		return
 	}
 	// Sign-up may skip the mail silently; an explicit resend must not report
@@ -261,7 +257,17 @@ func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "activation email is temporarily unavailable")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, activationResendResponse{OK: true})
+}
+
+type activationConfirmedResponse struct {
+	OK    bool   `json:"ok"`
+	Email string `json:"email"`
+}
+
+type activationResendResponse struct {
+	OK              bool `json:"ok"`
+	AlreadyVerified bool `json:"already_verified,omitempty"`
 }
 
 // activationRequired reports whether unverified accounts are blocked, from the

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, List } from 'lucide-react';
+import { ArrowUpIcon, ListIcon } from 'lucide-react';
 import { cn } from './cn';
 
 export interface DocumentSection {
@@ -102,7 +102,7 @@ export function DocumentReader({
             className="sticky top-[var(--document-header,0px)] z-10 min-w-0 self-start bg-bg py-2 lg:top-[calc(var(--document-header,0px)+1.5rem)] lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:border-s lg:border-edge lg:bg-transparent lg:py-0 lg:ps-4 print:hidden"
           >
             <label className="flex items-center gap-2 rounded-md border border-edge bg-panel ps-2 text-sm font-medium lg:hidden">
-              <List aria-hidden="true" className="size-4 shrink-0 text-ink2" />
+              <ListIcon aria-hidden="true" className="size-4 shrink-0 text-ink2" />
               <span className="sr-only">Jump to section</span>
               <select
                 className="min-h-11 min-w-0 flex-1 truncate rounded-md bg-panel px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -168,7 +168,7 @@ export function DocumentReader({
               href="#document-start"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm font-medium text-ink2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent print:hidden"
             >
-              <ArrowUp className="size-3.5" aria-hidden="true" />
+              <ArrowUpIcon className="size-3.5" aria-hidden="true" />
               Back to top
             </a>
           )}

@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent, type MutableRefObject, type RefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from '@/content/catalog';
 import {
   PROBLEM_DND_KEY,
@@ -65,6 +66,7 @@ export function useIdeaBoardStageDnd({
   centredAt: Placement['centredAt'];
 }) {
   /** Where a palette tile, library item or file would land (HTML5 drag). */
+  const runtime = useAppRuntime();
   const [dropGhost, setDropGhost] = useState<{
     x: number;
     y: number;
@@ -118,13 +120,13 @@ export function useIdeaBoardStageDnd({
       );
       const title = notesById.get(target.id)?.title.trim();
       if (!ids.length) return;
-      markToolCardsLanded();
+      markToolCardsLanded(runtime);
       notify(
         `Connected ${countLabel(ids.length, 'card')} to ${title ? `“${title.slice(0, 40)}”` : 'the card'}`,
       );
       return;
     }
-    if (placeCards(presets, point)) markToolCardsLanded();
+    if (placeCards(presets, point)) markToolCardsLanded(runtime);
   };
   // The tool panel and rail sit on the stage: nothing lands under them.
   const overToolChrome = (target: EventTarget | null) =>

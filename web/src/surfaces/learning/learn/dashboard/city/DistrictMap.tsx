@@ -1,4 +1,4 @@
-import { Check, Clock3, Compass, Zap } from 'lucide-react';
+import { CheckIcon, Clock3Icon, CompassIcon, ZapIcon } from 'lucide-react';
 import { Meter } from '@linearbits/design/components';
 import type { TopicJourney } from '../learningInsights';
 import { CityGuideMark } from '@/components/shared/CityGuideMark';
@@ -13,11 +13,11 @@ const STATE_LABEL: Record<DistrictState, string> = {
   fresh: 'Unexplored',
 };
 
-const STATE_ICON: Record<DistrictState, typeof Check> = {
-  mastered: Check,
-  fading: Clock3,
-  active: Zap,
-  fresh: Compass,
+const STATE_ICON: Record<DistrictState, typeof CheckIcon> = {
+  mastered: CheckIcon,
+  fading: Clock3Icon,
+  active: ZapIcon,
+  fresh: CompassIcon,
 };
 
 function cardLabel(journey: TopicJourney, due: number, state: DistrictState): string {
@@ -88,6 +88,7 @@ export function DistrictMap({
         return (
           <li key={journey.id} className="city-districts__cell">
             <button
+              tabIndex={0}
               type="button"
               className="city-district"
               data-state={state}
@@ -140,16 +141,16 @@ export function DistrictLegend() {
   return (
     <p className="city-legend">
       <span>
-        <Check aria-hidden="true" /> complete — nothing due
+        <CheckIcon aria-hidden="true" /> complete — nothing due
       </span>
       <span>
-        <Clock3 aria-hidden="true" /> needs review
+        <Clock3Icon aria-hidden="true" /> needs review
       </span>
       <span>
-        <Zap aria-hidden="true" /> in progress
+        <ZapIcon aria-hidden="true" /> in progress
       </span>
       <span>
-        <Compass aria-hidden="true" /> unexplored
+        <CompassIcon aria-hidden="true" /> unexplored
       </span>
     </p>
   );

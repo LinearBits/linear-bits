@@ -31,9 +31,9 @@ func memoryRoomBookMuxWithGate(
 	auth memoryRoomBookAuth, gate featureflags.StaticGate, engines ...*entitlement.Engine,
 ) *http.ServeMux {
 	h := NewHandler(nil, auth)
-	h.SetFeatureGate(gate)
+	h.flags = gate
 	if len(engines) > 0 {
-		h.SetEntitlementEngine(engines[0])
+		h.applyEntitlementEngine(engines[0])
 	}
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -345,8 +345,8 @@ func memoryRoomBookMuxWithItemGate(
 	auth memoryRoomBookAuth, gate MemoryRoomItemGate,
 ) *http.ServeMux {
 	h := NewHandler(nil, auth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
-	h.SetMemoryRoomItemGate(gate)
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
+	h.memoryRoomItems = gate
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -392,9 +392,9 @@ func TestMemoryRoomBookMemoryRoomsFlagStopsAPI(t *testing.T) {
 	h := NewHandler(nil, memoryRoomBookAuth{profile: &identitykit.Profile{
 		ID: "22222222-2222-4222-8222-222222222222", IsAdmin: true,
 	}})
-	h.SetFeatureGate(featureflags.StaticGate{
+	h.flags = featureflags.StaticGate{
 		featureflags.Scenes: true, featureflags.MemoryRooms: false,
-	})
+	}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := requestMemoryRoom(mux, "two-sum-sorted")
@@ -506,9 +506,9 @@ func TestMemoryRoomBookKeepsProLibraryRoomsBehindPremiumContent(t *testing.T) {
 	gate := memoryRoomItemGateStub{"two-sum-sorted": true}
 	mux := func(auth memoryRoomBookAuth) *http.ServeMux {
 		h := NewHandler(nil, auth)
-		h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true, featureflags.MemoryRooms: true})
-		h.SetEntitlementEngine(engine)
-		h.SetMemoryRoomItemGate(gate)
+		h.flags = featureflags.StaticGate{featureflags.Scenes: true, featureflags.MemoryRooms: true}
+		h.applyEntitlementEngine(engine)
+		h.memoryRoomItems = gate
 		m := http.NewServeMux()
 		h.Register(m)
 		return m

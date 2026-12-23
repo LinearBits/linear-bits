@@ -1,30 +1,59 @@
 import type { Catalog } from '@/content/catalog';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { SrsCard } from '@/store/persistence/srs';
 import { mergeSrsCard } from '@/store/persistence/sync/mergeStrategies';
 
-// One-entry memo: useReviewQueue + useDueCount both call with the same
-// (cards, catalog) pair on every minute tick, and each call walked the whole
-// catalog to rebuild the plugin-id map.
-let lastCards: Record<string, SrsCard> | null = null;
-let lastCatalog: Catalog | null = null;
-let lastCanonical: Record<string, SrsCard> | null = null;
+interface ReviewCatalogMemo {
+  lastCards: Record<string, SrsCard> | null;
+  lastCatalog: Catalog | null;
+  lastCanonical: Record<string, SrsCard> | null;
+  lastSchedulableInput: Record<string, SrsCard> | null;
+  lastSchedulableCatalog: Catalog | null;
+  lastSchedulable: Record<string, SrsCard> | null;
+}
+
+const REVIEW_CATALOG_TOKEN = createRuntimeToken<ReviewCatalogMemo>('store/study/reviewCatalog');
+
+function memoOf(runtime: AppRuntime): ReviewCatalogMemo {
+  return runtime.get(REVIEW_CATALOG_TOKEN, (rt) => {
+    const memo: ReviewCatalogMemo = {
+      lastCards: null,
+      lastCatalog: null,
+      lastCanonical: null,
+      lastSchedulableInput: null,
+      lastSchedulableCatalog: null,
+      lastSchedulable: null,
+    };
+    rt.onAccountReset(() => {
+      memo.lastCards = null;
+      memo.lastCatalog = null;
+      memo.lastCanonical = null;
+      memo.lastSchedulableInput = null;
+      memo.lastSchedulableCatalog = null;
+      memo.lastSchedulable = null;
+    });
+    return memo;
+  });
+}
 
 /** Drop deleted review ids and translate legacy plugin ids to current catalog item ids. */
 export function canonicalSrsCards(
   cards: Record<string, SrsCard>,
   catalog: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, SrsCard> {
-  if (lastCanonical && cards === lastCards && catalog === lastCatalog) return lastCanonical;
+  const memo = memoOf(runtime);
+  if (memo.lastCanonical && cards === memo.lastCards && catalog === memo.lastCatalog) {
+    return memo.lastCanonical;
+  }
   const result = buildCanonicalSrsCards(cards, catalog);
-  lastCards = cards;
-  lastCatalog = catalog;
-  lastCanonical = result;
+  memo.lastCards = cards;
+  memo.lastCatalog = catalog;
+  memo.lastCanonical = result;
   return result;
 }
-
-let lastSchedulableInput: Record<string, SrsCard> | null = null;
-let lastSchedulableCatalog: Catalog | null = null;
-let lastSchedulable: Record<string, SrsCard> | null = null;
 
 /**
  * The cards a learner can actually be sent to.
@@ -39,10 +68,18 @@ let lastSchedulable: Record<string, SrsCard> | null = null;
 export function schedulableSrsCards(
   cards: Record<string, SrsCard>,
   catalog: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, SrsCard> {
-  const canonical = canonicalSrsCards(cards, catalog);
-  if (lastSchedulable && canonical === lastSchedulableInput && catalog === lastSchedulableCatalog) {
-    return lastSchedulable;
+  const canonical = canonicalSrsCards(cards, catalog, runtime);
+  if (runtime) {
+    const memo = memoOf(runtime);
+    if (
+      memo.lastSchedulable &&
+      canonical === memo.lastSchedulableInput &&
+      catalog === memo.lastSchedulableCatalog
+    ) {
+      return memo.lastSchedulable;
+    }
   }
   const out: Record<string, SrsCard> = {};
   // Canonicalization has already mapped legacy plugin ids onto item ids, so a
@@ -50,25 +87,24 @@ export function schedulableSrsCards(
   for (const [id, card] of Object.entries(canonical)) {
     if (catalog.getItem(id)) out[id] = card;
   }
-  lastSchedulableInput = canonical;
-  lastSchedulableCatalog = catalog;
-  lastSchedulable = out;
+  if (runtime) {
+    const memo = memoOf(runtime);
+    memo.lastSchedulableInput = canonical;
+    memo.lastSchedulableCatalog = catalog;
+    memo.lastSchedulable = out;
+  }
   return out;
 }
 
-const pluginItemsCache = new WeakMap<Catalog, Map<string, Catalog['items'][number]>>();
-
-function getPluginItems(catalog: Catalog): Map<string, Catalog['items'][number]> {
-  let map = pluginItemsCache.get(catalog);
-  if (!map) {
-    map = new Map();
+const getPluginItems = memoizeByObject(
+  (catalog: Catalog): Map<string, Catalog['items'][number]> => {
+    const map = new Map<string, Catalog['items'][number]>();
     for (const item of catalog.items) {
       if (item.pluginId) map.set(item.pluginId, item);
     }
-    pluginItemsCache.set(catalog, map);
-  }
-  return map;
-}
+    return map;
+  },
+);
 
 function buildCanonicalSrsCards(
   cards: Record<string, SrsCard>,

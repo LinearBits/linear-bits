@@ -162,7 +162,7 @@ func (r *Repository) importGuestSnapshot(
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	q := r.db.Q.WithTx(tx)
+	q := r.q.WithTx(tx)
 
 	if replay != nil && replay.Key != "" {
 		if err := claimOnlyGuestImport(ctx, tx, uid, replay.Key); err != nil {
@@ -216,7 +216,11 @@ func (r *Repository) importGuestSnapshot(
 			return len(out), err
 		}},
 		{"reads", func() (int, error) {
-			out, err := upsertReadRows(ctx, tx, uid, snapshot.Reads)
+			readMeta, err := r.loadReadItemMeta(ctx, snapshot.Reads)
+			if err != nil {
+				return 0, err
+			}
+			out, err := upsertReadRows(ctx, tx, uid, snapshot.Reads, readMeta)
 			return len(out), err
 		}},
 		{"assessments", func() (int, error) {

@@ -71,13 +71,11 @@ export interface PokerState {
  */
 export const MAX_STORIES = 200;
 
-let idSeq = 0;
 /** Stable across reloads so persisted/shared backlogs cannot reuse story ids. */
 export function pokerId(prefix = 's'): string {
   const uuid = globalThis.crypto?.randomUUID?.();
   if (uuid) return `${prefix}${uuid.replace(/-/g, '')}`;
-  idSeq += 1;
-  return `${prefix}${Date.now().toString(36)}${(performance.now() | 0).toString(36)}${idSeq.toString(36)}`;
+  return `${prefix}${Date.now().toString(36)}${(performance.now() | 0).toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function initialPokerState(deckId: PokerDeckId = DEFAULT_DECK_ID): PokerState {

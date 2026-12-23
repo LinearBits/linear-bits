@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from './catalog';
 import { getLiveCatalogSource, isLiveCatalogReady, useLiveCatalog } from './catalogStore';
 export {
-  catalog,
   getLiveCatalog,
   getLiveCatalogSource,
   initializeLiveCatalog,
@@ -29,19 +29,18 @@ const CatalogContext = createContext<CatalogState | null>(null);
 
 /**
  * Subscribe to live catalog swaps without needing CatalogProvider.
- * Components that still import `catalog` can call this to force a re-render
- * when the API bootstrap completes.
  */
 const NOOP_REFRESH = async () => undefined;
 
 export function useCatalog(): CatalogState {
   const ctx = useContext(CatalogContext);
+  const runtime = useAppRuntime();
   // Always subscribe so fallback path still re-renders on live swaps.
   const live = useLiveCatalog();
   // Stable identity for the no-provider fallback — a fresh object every render
   // defeated memoization in the 37 call sites downstream.
-  const source = getLiveCatalogSource();
-  const loading = !isLiveCatalogReady();
+  const source = getLiveCatalogSource(runtime);
+  const loading = !isLiveCatalogReady(runtime);
   const fallback = useMemo<CatalogState>(
     () => ({
       catalog: live,

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   peekSkillMasteryCache,
   pullSkillMastery,
@@ -14,8 +15,10 @@ vi.mock('./platformClient', () => ({
 }));
 
 describe('pullSkillMastery cache', () => {
+  let runtime = createTestRuntime();
   beforeEach(() => {
-    resetSkillMasteryCacheForTests();
+    runtime = createTestRuntime();
+    resetSkillMasteryCacheForTests(runtime);
     platformFetchAudience = 'user:default';
     platformFetchResult.mockReset();
   });
@@ -27,8 +30,8 @@ describe('pullSkillMastery cache', () => {
       data: { skills: [{ skillId: 'arrays', masteryPct: 70 }] },
     });
 
-    const first = pullSkillMastery('user-1');
-    const second = pullSkillMastery('user-1');
+    const first = pullSkillMastery('user-1', runtime);
+    const second = pullSkillMastery('user-1', runtime);
     const [a, b] = await Promise.all([first, second]);
 
     expect(platformFetchResult).toHaveBeenCalledTimes(1);
@@ -45,19 +48,19 @@ describe('pullSkillMastery cache', () => {
         data: { skills: [] },
       });
 
-    expect((await pullSkillMastery('user-2')).ok).toBe(false);
-    expect((await pullSkillMastery('user-2')).ok).toBe(true);
+    expect((await pullSkillMastery('user-2', runtime)).ok).toBe(false);
+    expect((await pullSkillMastery('user-2', runtime)).ok).toBe(true);
     expect(platformFetchResult).toHaveBeenCalledTimes(2);
   });
 
   it('evicts older owner snapshots after the recent owner limit', async () => {
     platformFetchResult.mockResolvedValue({ ok: true, status: 200, data: { skills: [] } });
 
-    for (let index = 0; index < 17; index += 1) await pullSkillMastery(`owner-${index}`);
-    expect(peekSkillMasteryCache('owner-0')).toBeUndefined();
-    expect(peekSkillMasteryCache('owner-16')).toEqual([]);
+    for (let index = 0; index < 17; index += 1) await pullSkillMastery(`owner-${index}`, runtime);
+    expect(peekSkillMasteryCache('owner-0', runtime)).toBeUndefined();
+    expect(peekSkillMasteryCache('owner-16', runtime)).toEqual([]);
 
-    await pullSkillMastery('owner-0');
+    await pullSkillMastery('owner-0', runtime);
     expect(platformFetchResult).toHaveBeenCalledTimes(18);
   });
 
@@ -73,8 +76,8 @@ describe('pullSkillMastery cache', () => {
       }),
     );
 
-    const first = pullSkillMastery('hint');
-    const second = pullSkillMastery('["learner-1",1]');
+    const first = pullSkillMastery('hint', runtime);
+    const second = pullSkillMastery('["learner-1",1]', runtime);
     resolve({
       ok: true,
       status: 200,
@@ -107,9 +110,9 @@ describe('pullSkillMastery cache', () => {
     });
 
     platformFetchAudience = 'user:a:1';
-    const accountA = pullSkillMastery('same-owner');
+    const accountA = pullSkillMastery('same-owner', runtime);
     platformFetchAudience = 'user:b:1';
-    const accountB = pullSkillMastery('same-owner');
+    const accountB = pullSkillMastery('same-owner', runtime);
     resolveAccountA({
       ok: true,
       status: 200,
@@ -141,11 +144,11 @@ describe('pullSkillMastery cache', () => {
       });
 
     platformFetchAudience = 'user:a:1';
-    const accountA = await pullSkillMastery('same-owner');
+    const accountA = await pullSkillMastery('same-owner', runtime);
     platformFetchAudience = 'user:b:1';
-    const accountB = await pullSkillMastery('same-owner');
+    const accountB = await pullSkillMastery('same-owner', runtime);
     platformFetchAudience = 'user:a:1';
-    const replacementA = await pullSkillMastery('same-owner');
+    const replacementA = await pullSkillMastery('same-owner', runtime);
 
     expect(accountA.ok && accountA.data?.[0]?.masteryPct).toBe(90);
     expect(accountB.ok && accountB.data?.[0]?.masteryPct).toBe(10);
@@ -177,33 +180,33 @@ describe('pullSkillMastery cache', () => {
       });
 
     // 1. Confirmed cold-boot hint (`anon\00` -> `user:a\01\0boot`): reuses hint without refetching.
-    resetSkillMasteryCacheForTests();
+    resetSkillMasteryCacheForTests(runtime);
     platformFetchAudience = 'anon\u{0}0';
-    await pullSkillMastery('signed-in-hint');
+    await pullSkillMastery('signed-in-hint', runtime);
     platformFetchAudience = 'user:a\u{0}1\0boot';
-    const confirmedBoot = await pullSkillMastery('user-a');
+    const confirmedBoot = await pullSkillMastery('user-a', runtime);
     expect(confirmedBoot.ok && confirmedBoot.data?.[0]?.masteryPct).toBe(95);
     expect(platformFetchResult).toHaveBeenCalledTimes(1);
 
     // 2. Post-logout (`user:a\01\0boot` -> `anon\02` -> `user:b\03`): does NOT migrate hint.
     platformFetchAudience = 'anon\u{0}2';
-    await pullSkillMastery('hint');
+    await pullSkillMastery('hint', runtime);
     platformFetchAudience = 'user:b\u{0}3';
-    const postLogoutUserB = await pullSkillMastery('user-b');
+    const postLogoutUserB = await pullSkillMastery('user-b', runtime);
     expect(postLogoutUserB.ok && postLogoutUserB.data?.[0]?.masteryPct).toBe(80);
     expect(platformFetchResult).toHaveBeenCalledTimes(3);
 
     // 3. Unconfirmed direct sign-in over stale boot hint (`anon\00` -> `user:b\01`): does NOT migrate hint.
-    resetSkillMasteryCacheForTests();
+    resetSkillMasteryCacheForTests(runtime);
     platformFetchAudience = 'anon\u{0}0';
     platformFetchResult.mockResolvedValueOnce({
       ok: true,
       status: 200,
       data: { skills: [{ skillId: 'arrays', masteryPct: 12 }] },
     });
-    await pullSkillMastery('signed-in-hint');
+    await pullSkillMastery('signed-in-hint', runtime);
     platformFetchAudience = 'user:b\u{0}1';
-    const unconfirmedSignIn = await pullSkillMastery('user-b');
+    const unconfirmedSignIn = await pullSkillMastery('user-b', runtime);
     expect(unconfirmedSignIn.ok && unconfirmedSignIn.data?.[0]?.masteryPct).toBe(12);
     expect(platformFetchResult).toHaveBeenCalledTimes(5);
   });

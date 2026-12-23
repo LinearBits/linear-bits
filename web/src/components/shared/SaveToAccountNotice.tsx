@@ -1,5 +1,5 @@
 import { cn } from '@linearbits/shared/ui/cn';
-import { Cloud, HardDrive } from 'lucide-react';
+import { CloudIcon, HardDriveIcon } from 'lucide-react';
 
 /** Where Profile explains, and lets the learner change, where learning is saved. */
 const LEARNING_DATA_PROFILE_HREF = '/profile#data';
@@ -32,7 +32,7 @@ export function SaveToAccountNotice({
     return null;
   }
   const chosen = access.canMark && !access.needsSignIn;
-  const Icon = chosen ? HardDrive : Cloud;
+  const Icon = chosen ? HardDriveIcon : CloudIcon;
   return (
     <p
       role="note"
@@ -54,6 +54,7 @@ export function SaveToAccountNotice({
         </a>
       ) : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => access.requireAccount()}
           className={actionClassName}

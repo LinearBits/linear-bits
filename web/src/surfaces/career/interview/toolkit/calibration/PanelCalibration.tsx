@@ -1,5 +1,5 @@
 /** Panel calibration card — lives inside the scorecard's side column. */
-import { Eye, EyeOff, Send, Trash2, Users } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, SendIcon, Trash2Icon, UsersIcon } from 'lucide-react';
 import { useToolkitTool } from '../toolkitStore';
 import { Btn, ConfirmBtn, PeerAvatar } from '../ui';
 import { CALIBRATION_TOOL, calibrationSpread } from './calibrationLogic';
@@ -33,7 +33,7 @@ export function PanelCalibration({
     <section className="tk-card" aria-label="Panel calibration">
       <div className="tk-card-head">
         <h4>
-          <Users size={14} aria-hidden style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <UsersIcon size={14} aria-hidden style={{ verticalAlign: '-2px', marginRight: 4 }} />
           Panel calibration
         </h4>
         <span className="tk-label">{entries.length} submitted</span>
@@ -55,7 +55,7 @@ export function PanelCalibration({
               disabled={!canSubmit || state.revealed}
               onClick={() => dispatch({ type: 'submit', pct, label, templateId })}
             >
-              <Send size={13} /> {mine ? `Update mine (${pct}%)` : `Submit mine (${pct}%)`}
+              <SendIcon size={13} /> {mine ? `Update mine (${pct}%)` : `Submit mine (${pct}%)`}
             </Btn>
             {mine && !state.revealed ? (
               <Btn size="sm" variant="ghost" onClick={() => dispatch({ type: 'withdraw' })}>
@@ -70,7 +70,7 @@ export function PanelCalibration({
                 aria-pressed={state.revealed}
                 onClick={() => dispatch({ type: 'setRevealed', revealed: !state.revealed })}
               >
-                {state.revealed ? <EyeOff size={13} /> : <Eye size={13} />}{' '}
+                {state.revealed ? <EyeOffIcon size={13} /> : <EyeIcon size={13} />}{' '}
                 {state.revealed ? 'Hide from panel' : 'Reveal to panel'}
               </Btn>
               <ConfirmBtn
@@ -80,7 +80,7 @@ export function PanelCalibration({
                 disabled={entries.length === 0}
                 onConfirm={() => dispatch({ type: 'clear' })}
               >
-                <Trash2 size={13} />
+                <Trash2Icon size={13} />
               </ConfirmBtn>
             </div>
           ) : null}

@@ -63,7 +63,7 @@ func TestProblemMemoryCardsBatchChecksAccessWithoutLosingPartialWrites(t *testin
 			store := &memoryCardTestStore{}
 			owner := &identitykit.Profile{ID: "learner-batch", IsAnonymous: false}
 			handler := NewHandler(store, coachingTestAuth{profile: owner})
-			handler.SetProblemGate(gate)
+			handler.problemGate = gate
 			mux := http.NewServeMux()
 			handler.Register(mux)
 			res := serveMemoryCards(t, mux, http.MethodPut, string(body))

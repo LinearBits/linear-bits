@@ -7,6 +7,8 @@ import { isSyncActive } from '@/store/persistence/sync/syncSession';
 import { learningEventQueueScope } from '@/store/persistence/learningEventQueue';
 import { gradeReview, pullReviews, pushReviews, type ReviewCardRow } from '@/platform';
 import { SYNC_OK, syncFailure, type SyncResult } from '@/lib/network/syncResult';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { canonicalSrsCards } from '@/store/study/reviewCatalog';
 import { isMemorizationAllowed } from '@/store/study/memorizationGate';
@@ -473,12 +475,25 @@ export const REVIEW_NEW_CARD_LIMIT_COPY =
 export type DueReviewGradeResult =
   { ok: true; rating: Rating; card: SrsCard } | { ok: false; status: number; error: string };
 
-const dueGradeInFlight = new Map<string, Promise<DueReviewGradeResult>>();
+const DUE_GRADE_IN_FLIGHT_TOKEN = createRuntimeToken<Map<string, Promise<DueReviewGradeResult>>>(
+  'store/srs/dueGradeInFlight',
+);
+
+function dueGradeFlights(runtime: AppRuntime): Map<string, Promise<DueReviewGradeResult>> {
+  return runtime.get(DUE_GRADE_IN_FLIGHT_TOKEN, (rt) => {
+    const map = new Map<string, Promise<DueReviewGradeResult>>();
+    rt.onAccountReset(() => {
+      map.clear();
+    });
+    return map;
+  });
+}
 
 /** Await the server-owned FSRS grade and apply only its authoritative returned card. */
 export function gradeDueReviewRating(
   problemId: string,
   rating: Rating,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<DueReviewGradeResult> {
   const id = normalizeProblemId(problemId);
   if (!id || !canPostReviewGrade()) {
@@ -488,7 +503,8 @@ export function gradeDueReviewRating(
   // not be handed to the next one as its own result.
   const scope = learningEventQueueScope();
   const flightKey = `${scope}\u0000${id}`;
-  const existing = dueGradeInFlight.get(flightKey);
+  const inFlight = dueGradeFlights(runtime);
+  const existing = inFlight?.get(flightKey);
   if (existing) return existing;
   const promise = (async (): Promise<DueReviewGradeResult> => {
     const previous = store.get().cards[id];
@@ -528,8 +544,10 @@ export function gradeDueReviewRating(
     }
     logActivityToday();
     return { ok: true, rating, card: authoritative };
-  })().finally(() => dueGradeInFlight.delete(flightKey));
-  dueGradeInFlight.set(flightKey, promise);
+  })().finally(() => {
+    inFlight?.delete(flightKey);
+  });
+  inFlight?.set(flightKey, promise);
   return promise;
 }
 

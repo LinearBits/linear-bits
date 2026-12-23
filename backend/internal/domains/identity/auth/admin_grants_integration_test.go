@@ -45,7 +45,7 @@ on conflict (id) do update set admin_role = excluded.admin_role,
 		_, _ = db.ExecContext(ctx, `delete from public.profiles where id = $1::uuid`, grantProbeID)
 	})
 
-	handler := &Handler{sqlDB: db}
+	handler := &Handler{sqlDB: db, profileAuth: testProfileAuth}
 
 	staff := &identitykit.Profile{ID: grantProbeID, AdminRole: identitykit.RoleAdmin}
 	handler.hydrateAccountFlags(ctx, staff)

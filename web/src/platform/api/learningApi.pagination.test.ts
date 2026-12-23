@@ -269,44 +269,50 @@ describe('large learner-state pagination', () => {
   });
 
   it('reuses a settled mistake window across overlapping hydrates in one page load', async () => {
+    const { createTestRuntime } = await import('@/lib/runtime/createAppRuntime');
+    const runtime = createTestRuntime();
     platformFetchResult.mockResolvedValue({
       ok: true,
       status: 200,
       data: { mistakes: [{ id: 'm1', problemId: 'two-sum', correct: false, createdAt: 'x' }] },
     });
-    const first = await pullMistakes(50);
-    const second = await pullMistakes(50);
+    const first = await pullMistakes(50, runtime);
+    const second = await pullMistakes(50, runtime);
     expect(second).toEqual(first);
     expect(platformFetchResult).toHaveBeenCalledTimes(1);
 
     // Another account never reads this one's window.
     platformFetchAudience = 'user:b';
-    await pullMistakes(50);
+    await pullMistakes(50, runtime);
     expect(platformFetchResult).toHaveBeenCalledTimes(2);
   });
 
   it('re-reads the mistake window after a failure or once attempts land', async () => {
+    const { createTestRuntime } = await import('@/lib/runtime/createAppRuntime');
+    const runtime = createTestRuntime();
     platformFetchResult.mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
-    await expect(pullMistakes(50)).resolves.toMatchObject({ ok: false });
+    await expect(pullMistakes(50, runtime)).resolves.toMatchObject({ ok: false });
     platformFetchResult.mockResolvedValue({ ok: true, status: 200, data: { mistakes: [] } });
-    await expect(pullMistakes(50)).resolves.toMatchObject({ ok: true, data: [] });
+    await expect(pullMistakes(50, runtime)).resolves.toMatchObject({ ok: true, data: [] });
     expect(platformFetchResult).toHaveBeenCalledTimes(2);
 
     platformSyncRequest.mockResolvedValue({ ok: true, retryable: false, status: 200 });
-    await pushAttempts([]);
-    await pullMistakes(50);
+    await pushAttempts([], runtime);
+    await pullMistakes(50, runtime);
     expect(platformFetchResult).toHaveBeenCalledTimes(3);
   });
 
   it('shares one in-flight review pull between overlapping hydrates', async () => {
+    const { createTestRuntime } = await import('@/lib/runtime/createAppRuntime');
+    const runtime = createTestRuntime();
     let release!: (value: unknown) => void;
     platformFetchResult.mockReturnValueOnce(
       new Promise((resolve) => {
         release = resolve;
       }),
     );
-    const first = pullReviews();
-    const second = pullReviews();
+    const first = pullReviews(runtime);
+    const second = pullReviews(runtime);
     expect(platformFetchResult).toHaveBeenCalledTimes(1);
     release({ ok: true, status: 200, data: { cards: [] } });
     await expect(first).resolves.toEqual({ ok: true, status: 200, data: [] });

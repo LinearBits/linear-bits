@@ -39,7 +39,7 @@ returning id::text`).Scan(&profileID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, profileID)
 	})
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	amount := 3
 	grant, err := engine.AdminCreateGrantWithAudit(ctx, AdminCreateGrantParams{
 		ProfileID: profileID, ActorProfileID: profileID, EntitlementKey: entitlementkit.MeterAIRequests,

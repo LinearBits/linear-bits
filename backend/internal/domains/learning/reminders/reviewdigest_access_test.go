@@ -1,17 +1,18 @@
 package reminders
 
 import (
-	"fmt"
+	"os"
 	"strings"
 	"testing"
-
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func TestReviewDigestSignalCountsOnlyAccessiblePublishedReviews(t *testing.T) {
-	query := strings.ToLower(reviewDigestSignalQuery)
+	catalogBytes, err := os.ReadFile("../content/ownership_catalog_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := strings.ToLower(string(catalogBytes))
 	for _, required := range []string{
-		"accessible_reviews as",
 		"join public.problems problem",
 		"problem.archived_at is null",
 		"join public.courses course",
@@ -20,30 +21,35 @@ func TestReviewDigestSignalCountsOnlyAccessiblePublishedReviews(t *testing.T) {
 		"topic.archived_at is null",
 		"i.published_at is not null",
 		"i.archived_at is null",
-		"from public.plan_template_items pti",
-		"pt.id = 'free-practice'",
-		"pt.is_free_set",
-		"pt.published_at is not null",
-		"pt.archived_at is null",
-		"sc.key = 'freeaccess'",
-		fmt.Sprintf(
-			`sc.value @> '{"enabled":true,"guesttastecount":%d,"templateid":"free-practice","keepstarterproblems":false}'::jsonb`,
-			database.CanonicalFreePracticeGuestTasteCount,
-		),
-		"lower(btrim(coalesce(p.plan_id, ''))) = 'pro'",
-		"in ('active', 'trialing')",
-		"in ('past_due', 'unpaid')",
-		"p.current_period_end > $2",
+		"i.id = any($3::text[])",
 		"when 'memory-house:two-pointers' then 'two-sum-sorted'",
 	} {
-		if !strings.Contains(query, required) {
-			t.Errorf("review digest signal query missing access guard %q", required)
+		if !strings.Contains(catalog, required) {
+			t.Errorf("catalog review access query missing guard %q", required)
 		}
 	}
-	if got := strings.Count(query, "from accessible_reviews"); got != 2 {
-		t.Fatalf("review digest counts must come only from accessible_reviews; got %d references", got)
+
+	authBytes, err := os.ReadFile("../../identity/auth/ownership_learning_ports.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(query, "select count(*) from public.review_schedule") {
+	authSQL := strings.ToLower(string(authBytes))
+	for _, required := range []string{
+		"sc.key = 'freeaccess'",
+		"'templateid', 'free-practice'",
+		"'keepstarterproblems', false",
+	} {
+		if !strings.Contains(authSQL, required) {
+			t.Errorf("auth freeAccess query missing guard %q", required)
+		}
+	}
+
+	storeBytes, err := os.ReadFile("reviewdigest_store.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := strings.ToLower(string(storeBytes))
+	if strings.Contains(store, "select count(*) from public.review_schedule") {
 		t.Fatal("review digest counts raw review_schedule rows without an access filter")
 	}
 }

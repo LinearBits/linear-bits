@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import {
   RuntimeErrorFallback,
   WorkspaceLoadingFallback,
@@ -21,6 +21,7 @@ import {
   seedStudioStage,
   writeStudioStageShare,
 } from '@/surfaces/learning/learn/studio/canvas/studioProblemCanvasModel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   registerStudioStageNav,
   unregisterStudioStageNav,
@@ -149,8 +150,6 @@ export function CheckpointBranch({ item }: { item: Item }) {
   );
 }
 
-const EMPTY_COMPLETED = new Set<string>();
-
 /**
  * Understand stays on one book. The studio canvas is a second copy of that
  * spread, so it mounts only after the learner leaves Understand (or opens a
@@ -184,6 +183,7 @@ function ProblemHubStage({
   problemReady: boolean;
   backToBrowse: () => void;
 }) {
+  const runtime = useAppRuntime();
   const [leaveOverview, setLeaveOverview] = useState(() => seedStudioStage() !== 'overview');
   const [requestedStage, setRequestedStage] = useState<string | null>(null);
   const [canvasLayoutItemId, setCanvasLayoutItemId] = useState<string | null>(null);
@@ -211,7 +211,7 @@ function ProblemHubStage({
     if (leaveOverview) return;
     const sourceId = item.pluginId?.trim() || item.id;
     const presentNodeIds = studioSpineIds({
-      hasSource: getProblemSourceAvailability(sourceId) !== 'unavailable',
+      hasSource: getProblemSourceAvailability(sourceId, runtime) !== 'unavailable',
       hasPieces: false,
     });
     const openStage = (stage: string) => {
@@ -225,15 +225,15 @@ function ProblemHubStage({
     setStudioSpineApi({
       presentNodeIds,
       activeNodeId: 'overview',
-      completedNodeIds: EMPTY_COMPLETED,
+      completedNodeIds: new Set<string>(),
       onSelect: openStage,
     });
-    registerStudioStageNav(openStage, prefetchRunStage);
+    registerStudioStageNav(runtime, openStage, prefetchRunStage);
     return () => {
       releaseStudioSpineApi(openStage);
-      unregisterStudioStageNav(openStage);
+      unregisterStudioStageNav(runtime, openStage);
     };
-  }, [item.id, item.pluginId, leaveOverview]);
+  }, [item.id, item.pluginId, leaveOverview, runtime]);
 
   const showCanvas = Boolean(leaveOverview && problemReady && plugin && frame && !runtimeError);
   // Keep the book mounted while Run is up so coming back does not rebuild it.
@@ -360,7 +360,7 @@ function ProblemHubStage({
             selectInput={setInputId}
             firstInputId={plugin?.inputs[0]?.id}
             fallbackActionLabel="Back to learning"
-            fallbackActionIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+            fallbackActionIcon={<ArrowLeftIcon className="h-3.5 w-3.5" />}
             onFallbackAction={backToBrowse}
           />
         ) : null}

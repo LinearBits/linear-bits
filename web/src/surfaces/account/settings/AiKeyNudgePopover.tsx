@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  X,
+  CheckCircle2Icon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  Loader2Icon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 import {
@@ -46,41 +48,16 @@ export {
   snoozeAiKeyNudge,
 };
 
-// Per-session cache so route changes never spam `/api/profiles/me/integrations`.
-let cachedAccountKey = '';
-let cachedHasKey: boolean | null = null;
-let inflightCheck: Promise<boolean | null> | null = null;
+const AI_KEY_QUERY_PREFIX = ['account', 'ai-key-configured'] as const;
 
 export function resetAiKeyNudgeCache(): void {
-  cachedAccountKey = '';
-  cachedHasKey = null;
-  inflightCheck = null;
+  queryClient.removeQueries({ queryKey: AI_KEY_QUERY_PREFIX });
 }
 
-async function checkUserHasAiKey(accountKey: string): Promise<boolean | null> {
-  if (cachedAccountKey === accountKey && cachedHasKey !== null) {
-    return cachedHasKey;
-  }
-  if (cachedAccountKey === accountKey && inflightCheck) {
-    return inflightCheck;
-  }
-  cachedAccountKey = accountKey;
-  inflightCheck = getProfileIntegrations()
-    .then((res) => {
-      if (!res.ok) return null;
-      const configured = hasConfiguredAIProvider(res.data);
-      if (cachedAccountKey === accountKey) {
-        cachedHasKey = configured;
-      }
-      return configured;
-    })
-    .catch(() => null)
-    .finally(() => {
-      if (cachedAccountKey === accountKey) {
-        inflightCheck = null;
-      }
-    });
-  return inflightCheck;
+async function fetchUserHasAiKey(): Promise<boolean> {
+  const res = await getProfileIntegrations();
+  if (!res.ok) throw new Error('ai-key-check-failed');
+  return hasConfiguredAIProvider(res.data);
 }
 
 /**
@@ -109,7 +86,16 @@ export function AiKeyNudgePopover({
   const [suppressed, setSuppressed] = useState<boolean>(() =>
     userId ? isAiKeyNudgeSuppressed(userId) : true,
   );
-  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const aiKeyQuery = useQuery(
+    {
+      queryKey: [...AI_KEY_QUERY_PREFIX, accountKey],
+      enabled: Boolean(accountKey && surface && !suppressed),
+      staleTime: Infinity,
+      queryFn: async () => fetchUserHasAiKey(),
+    },
+    queryClient,
+  );
+  const hasKey = accountKey ? (aiKeyQuery.data ?? null) : null;
   const [view, setView] = useState<'prompt' | 'connect' | 'done'>('prompt');
   const [providerId, setProviderId] = useState<AIProviderId>('openai');
   const customPresets = useCustomEndpointPresets(view === 'connect' && providerId === 'custom');
@@ -158,7 +144,6 @@ export function AiKeyNudgePopover({
     setProviderId('openai');
     if (!userId) {
       setSuppressed(true);
-      setHasKey(null);
       return;
     }
     setSuppressed(isAiKeyNudgeSuppressed(userId));
@@ -167,28 +152,12 @@ export function AiKeyNudgePopover({
   }, [userId, identityEpoch]);
 
   useEffect(() => {
-    if (!accountKey || !surface || suppressed) return;
-    let alive = true;
-    void checkUserHasAiKey(accountKey).then((configured) => {
-      if (alive) setHasKey(configured);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [accountKey, surface, suppressed]);
-
-  useEffect(() => {
     if (typeof window === 'undefined' || !accountKey) return;
-    let alive = true;
     const onChanged = () => {
-      resetAiKeyNudgeCache();
-      void checkUserHasAiKey(accountKey).then((configured) => {
-        if (alive) setHasKey(configured);
-      });
+      void queryClient.invalidateQueries({ queryKey: [...AI_KEY_QUERY_PREFIX, accountKey] });
     };
     window.addEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
     return () => {
-      alive = false;
       window.removeEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
     };
   }, [accountKey]);
@@ -256,11 +225,9 @@ export function AiKeyNudgePopover({
       }
       setApiKey('');
       setView('done');
-      cachedHasKey = true;
+      queryClient.setQueryData([...AI_KEY_QUERY_PREFIX, accountKey], true);
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = window.setTimeout(() => {
-        setHasKey(true);
-      }, 1800);
+      hideTimerRef.current = window.setTimeout(() => setView('prompt'), 1800);
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -308,7 +275,7 @@ export function AiKeyNudgePopover({
     }
   };
 
-  if (!userId || !surface || suppressed || hasKey !== false) {
+  if (!userId || !surface || suppressed || (hasKey !== false && view !== 'done')) {
     return null;
   }
 
@@ -328,7 +295,7 @@ export function AiKeyNudgePopover({
     >
       {view === 'done' ? (
         <div className="flex items-start gap-3 py-1">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
+          <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{provider.label} connected</p>
             <p className="mt-0.5 text-xs text-ink2">AI tools are on across your workspace.</p>
@@ -338,7 +305,7 @@ export function AiKeyNudgePopover({
         <>
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
-              <Sparkles className="size-3.5" aria-hidden />
+              <SparklesIcon className="size-3.5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
               <h3 className="text-[length:var(--fs-sm,13px)] font-semibold leading-snug text-ink">
@@ -347,27 +314,30 @@ export function AiKeyNudgePopover({
               <p className="mt-0.5 text-xs leading-snug text-ink3">{surface.description}</p>
             </div>
             <button
+              tabIndex={0}
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss AI key prompt"
               title="Don’t show again"
               className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <X className="size-4" aria-hidden />
+              <XIcon className="size-4" aria-hidden />
             </button>
           </div>
 
           {view === 'prompt' ? (
             <div className="mt-2.5 flex items-center gap-1.5 pl-[2.375rem]">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setView('connect')}
                 className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-brand bg-primary-solid px-2.5 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
               >
-                <KeyRound className="size-3.5" aria-hidden />
+                <KeyRoundIcon className="size-3.5" aria-hidden />
                 Connect key
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleSnooze}
                 className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -378,7 +348,7 @@ export function AiKeyNudgePopover({
                 className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[length:var(--fs-tight,11px)] text-ink3"
                 title="Encrypted at rest · used only for your account · switch or revoke anytime"
               >
-                <ShieldCheck className="size-3.5 text-good" aria-hidden />
+                <ShieldCheckIcon className="size-3.5 text-good" aria-hidden />
                 Private
               </span>
             </div>
@@ -422,6 +392,7 @@ export function AiKeyNudgePopover({
                     <div className="flex flex-wrap gap-1">
                       {customPresets.map((preset) => (
                         <button
+                          tabIndex={0}
                           key={preset.id}
                           type="button"
                           onClick={() => {
@@ -481,15 +452,16 @@ export function AiKeyNudgePopover({
                       className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                     />
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
                       aria-label={showKey ? 'Hide API key' : 'Show API key'}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                     >
                       {showKey ? (
-                        <EyeOff className="size-3.5" aria-hidden />
+                        <EyeOffIcon className="size-3.5" aria-hidden />
                       ) : (
-                        <Eye className="size-3.5" aria-hidden />
+                        <EyeIcon className="size-3.5" aria-hidden />
                       )}
                     </button>
                   </div>
@@ -528,15 +500,16 @@ export function AiKeyNudgePopover({
                         className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                       />
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setShowKey((s) => !s)}
                         aria-label={showKey ? 'Hide API key' : 'Show API key'}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                       >
                         {showKey ? (
-                          <EyeOff className="size-3.5" aria-hidden />
+                          <EyeOffIcon className="size-3.5" aria-hidden />
                         ) : (
-                          <Eye className="size-3.5" aria-hidden />
+                          <EyeIcon className="size-3.5" aria-hidden />
                         )}
                       </button>
                     </div>
@@ -561,14 +534,16 @@ export function AiKeyNudgePopover({
 
               <div className="flex items-center gap-2 pt-0.5">
                 <button
+                  tabIndex={0}
                   type="submit"
                   disabled={saving || (!apiKey.trim() && !isKeyOptionalProvider(provider.id))}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover disabled:opacity-50"
                 >
-                  {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                  {saving ? <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> : null}
                   {saving ? 'Verifying…' : 'Test & Connect'}
                 </button>
                 <button
+                  tabIndex={saving ? -1 : 0}
                   type="button"
                   onClick={() => {
                     setView('prompt');

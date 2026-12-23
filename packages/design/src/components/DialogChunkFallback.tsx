@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 
 /**
  * What a click shows while a lazily loaded dialog's chunk is still on its way:
@@ -18,7 +18,7 @@ export function DialogChunkFallback({ label }: Readonly<{ label: string }>) {
         aria-busy="true"
         className="flex items-center gap-2 rounded-xl border border-edge bg-panel px-4 py-3 text-[length:var(--fs-sm)] text-ink2 shadow-xl"
       >
-        <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+        <Loader2Icon className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
         {label}
       </p>
     </div>

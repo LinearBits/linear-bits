@@ -43,7 +43,7 @@ func TestPostAttemptsRejectsValuesThatCannotBePersisted(t *testing.T) {
 func TestPostAttemptsBoundsAndCanonicalizesAttemptDetail(t *testing.T) {
 	store := &attemptCaptureStore{}
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetProblemGate(lockedSyncGate{})
+	h.problemGate = lockedSyncGate{}
 	big := strings.Repeat("x", maxAttemptDetailBytes)
 	rec := postAttempts(h, `{"attempts":[
 		{"id":"3f2504e0-4f89-11d3-9a0c-0305e82c3501","problemId":"p1","kind":"quiz",

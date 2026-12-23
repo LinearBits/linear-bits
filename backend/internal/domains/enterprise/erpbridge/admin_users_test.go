@@ -16,8 +16,7 @@ import (
 const memberProfileID = "44444444-4444-4444-4444-444444444444"
 
 func adminUsersMux(rt *stubRuntime, actor *identitykit.Profile, email string, verified, found bool) *http.ServeMux {
-	h := NewHandler(rt, nil, stubSessions{profile: actor})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: actor}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	h.profileEmail = func(_ context.Context, id string) (string, bool, bool, error) {
 		if id != memberProfileID {
 			return "", false, false, errors.New("unexpected profile id " + id)

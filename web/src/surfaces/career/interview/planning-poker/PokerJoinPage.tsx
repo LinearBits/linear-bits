@@ -1,4 +1,4 @@
-import { ArrowUpRight, Spade } from 'lucide-react';
+import { ArrowUpRightIcon, SpadeIcon } from 'lucide-react';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
@@ -15,14 +15,14 @@ export function PokerJoinPage() {
   useAppHeader({ title: 'Planning Poker' });
   const canvasLink = (
     <a className="interview-poker-join-page__canvas" href={pagePath('interview')}>
-      Open canvas <ArrowUpRight size={15} aria-hidden="true" />
+      Open canvas <ArrowUpRightIcon size={15} aria-hidden="true" />
     </a>
   );
   return (
     <div className="interview-poker-join-page">
       <header className="interview-poker-join-page__header">
         <h1>
-          <Spade size={17} aria-hidden="true" /> Planning Poker
+          <SpadeIcon size={17} aria-hidden="true" /> Planning Poker
         </h1>
         {canvasLink}
       </header>

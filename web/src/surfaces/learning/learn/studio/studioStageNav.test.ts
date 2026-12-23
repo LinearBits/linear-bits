@@ -2,7 +2,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   registerStudioStageNav,
   requestStudioStage,
@@ -21,7 +23,7 @@ function stageLiterals(dir: string): { file: string; stage: string }[] {
     if (statSync(full).isDirectory()) return entry === 'node_modules' ? [] : stageLiterals(full);
     if (!/\.tsx?$/.test(entry) || /\.test\.tsx?$/.test(entry)) return [];
     const source = readFileSync(full, 'utf8');
-    return [...source.matchAll(/requestStudioStage\(\s*'([^']*)'/g)].map((m) => ({
+    return [...source.matchAll(/requestStudioStage\(\s*[^,]+,\s*'([^']*)'/g)].map((m) => ({
       file: full.replace(SRC, 'src'),
       stage: m[1] as string,
     }));
@@ -29,31 +31,38 @@ function stageLiterals(dir: string): { file: string; stage: string }[] {
 }
 
 describe('studioStageNav', () => {
+  let runtime: AppRuntime;
+
+  beforeEach(() => {
+    runtime = createTestRuntime();
+  });
+
   afterEach(() => {
-    registerStudioStageNav(null);
+    registerStudioStageNav(runtime, null);
+    runtime.dispose();
   });
 
   it('returns false when no navigator is registered', () => {
-    expect(requestStudioStage('run')).toBe(false);
+    expect(requestStudioStage(runtime, 'run')).toBe(false);
   });
 
   it('forwards the stage to the registered navigator', () => {
     const nav = vi.fn();
-    registerStudioStageNav(nav);
-    expect(requestStudioStage('run')).toBe(true);
+    registerStudioStageNav(runtime, nav);
+    expect(requestStudioStage(runtime, 'run')).toBe(true);
     expect(nav).toHaveBeenCalledWith('run');
   });
 
   it('drops a navigator only while it is still registered', () => {
     const first = vi.fn();
     const second = vi.fn();
-    registerStudioStageNav(first);
-    unregisterStudioStageNav(first);
-    expect(requestStudioStage('run')).toBe(false);
+    registerStudioStageNav(runtime, first);
+    unregisterStudioStageNav(runtime, first);
+    expect(requestStudioStage(runtime, 'run')).toBe(false);
 
-    registerStudioStageNav(second);
-    unregisterStudioStageNav(first);
-    expect(requestStudioStage('run')).toBe(true);
+    registerStudioStageNav(runtime, second);
+    unregisterStudioStageNav(runtime, first);
+    expect(requestStudioStage(runtime, 'run')).toBe(true);
     expect(second).toHaveBeenCalledWith('run');
     expect(first).not.toHaveBeenCalled();
   });
@@ -61,12 +70,12 @@ describe('studioStageNav', () => {
   it('warms Run only through the registered navigator', () => {
     const nav = vi.fn();
     const warm = vi.fn();
-    warmRunStage();
-    registerStudioStageNav(nav, warm);
-    warmRunStage();
+    warmRunStage(runtime);
+    registerStudioStageNav(runtime, nav, warm);
+    warmRunStage(runtime);
     expect(warm).toHaveBeenCalledTimes(1);
-    unregisterStudioStageNav(nav);
-    warmRunStage();
+    unregisterStudioStageNav(runtime, nav);
+    warmRunStage(runtime);
     expect(warm).toHaveBeenCalledTimes(1);
   });
 });

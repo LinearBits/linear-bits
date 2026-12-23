@@ -2,6 +2,7 @@
 
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 type AuthState = {
   userId: string | null;
@@ -85,7 +86,11 @@ describe('useMlInsight', () => {
     expect(result.current.status).toBe('loading');
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current.data).toEqual(study);
-    expect(fetchMlInsight).toHaveBeenCalledWith('study_time', { tz_offset_minutes: 120 });
+    expect(fetchMlInsight).toHaveBeenCalledWith(
+      'study_time',
+      { tz_offset_minutes: 120 },
+      currentAppRuntime(),
+    );
   });
 
   it('surfaces available:false as unavailable', async () => {

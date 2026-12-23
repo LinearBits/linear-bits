@@ -7,7 +7,7 @@ import {
 } from '@/store/dojo/dojoProgress';
 import { trimToNull } from '@/lib/utils/trimToNull';
 
-const store = getDojoProgressStore('vim');
+const vimStore = () => getDojoProgressStore('vim');
 
 type LevelProgress = DojoLevelProgress;
 export type VimProgress = DojoProgress;
@@ -60,15 +60,15 @@ function normalizeLevelIds(levelIds: readonly string[]): string[] {
 }
 
 export function readVimProgress(): VimProgress {
-  return normalizeProgress(store.read());
+  return normalizeProgress(vimStore().read());
 }
 
 export function writeVimProgress(progress: VimProgress): void {
-  store.write(normalizeProgress(progress));
+  vimStore().write(normalizeProgress(progress));
 }
 
 export function useVimProgress(): VimProgress {
-  const progress = store.use();
+  const progress = vimStore().use();
   return useMemo(() => normalizeProgress(progress), [progress]);
 }
 
@@ -76,7 +76,7 @@ export function markLevelComplete(levelId: string, moves: number, stars: number)
   const id = normalizeLevelId(levelId);
   const moveCount = normalizeBestMoves(moves);
   if (!id || moveCount === null) return readVimProgress();
-  const next = store.markLevelComplete(id, moveCount, normalizeStars(stars));
+  const next = vimStore().markLevelComplete(id, moveCount, normalizeStars(stars));
   return next;
 }
 

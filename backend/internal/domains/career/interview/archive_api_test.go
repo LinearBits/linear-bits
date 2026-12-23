@@ -50,7 +50,7 @@ func (s *archiveStore) CountArchivedInterviewSessions(_ context.Context, ownerID
 	return n, nil
 }
 
-func (s *archiveStore) SetInterviewSessionArchived(
+func (s *archiveStore) UpdateInterviewSessionArchived(
 	_ context.Context, id, ownerID string, archived bool,
 ) (*time.Time, bool, error) {
 	s.archiveCalls++

@@ -1,5 +1,4 @@
 export { staticCatalog } from './staticCatalog';
-export { catalog } from './catalogLive';
 export type { Catalog } from './catalog';
 export type * from './types';
 export type { TrackId } from './taxonomy';

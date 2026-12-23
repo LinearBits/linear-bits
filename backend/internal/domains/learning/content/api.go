@@ -38,11 +38,8 @@ type Store interface {
 	// checks (progress/attempts/reviews sync). Keys missing from the map have no
 	// published placements; a non-nil error means discovery failed entirely.
 	PublicItemIDsByProblemIDs(ctx context.Context, problemIDs []string) (map[string][]string, error)
-	// PublicItemKindsByIDs batches the existence+kind half of the item paywall
-	// check for lesson-read sync/guest import (learning package), avoiding one
-	// PublicContentItemByID query per row. Same visibility rule as
-	// PublicContentItemByID; ids missing from the result are unpublished,
-	// archived, or unknown.
+	// PublicItemKindsByIDs batches existence+kind checks for lesson-read sync
+	// and guest import; missing ids are unpublished, archived, or unknown.
 	PublicItemKindsByIDs(ctx context.Context, ids []string) (map[string]string, error)
 	RowExists(ctx context.Context, entity, id string) (bool, error)
 
@@ -118,11 +115,8 @@ type Handler struct {
 	resolveCache     map[string]resolvedCacheEntry
 	publicPreviews   publicPreviewCache
 	freeLanguages    freeLanguageCache
-}
-
-// NewHandler constructs a content Handler. auth may be nil (reads still work; writes will 401).
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth, cache: resolveContentCache(repo)}
+	browseEmbed      browseEmbedCache
+	scribbleSpecs    scribbleSpecCache
 }
 
 func requireAdmin(p *identitykit.Profile) (int, string) {

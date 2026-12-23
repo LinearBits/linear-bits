@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { BoardToolkitBridge, sendBoardToToolkit, timerChangeRefusal } from './boardToolkitBridge';
 
 const store = vi.hoisted(() => ({
@@ -22,7 +24,12 @@ afterEach(() => {
 
 describe('board → toolkit bridge, live and not the facilitator', () => {
   it('says the timer is the facilitator’s instead of claiming a change the room drops', () => {
-    const view = render(<BoardToolkitBridge onOpenTool={vi.fn()} />);
+    const runtime = createTestRuntime();
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <BoardToolkitBridge onOpenTool={vi.fn()} />
+      </RuntimeProvider>,
+    );
     const errors: string[] = [];
     act(() => {
       sendBoardToToolkit({
@@ -40,9 +47,9 @@ describe('board → toolkit bridge, live and not the facilitator', () => {
       'notes',
       expect.objectContaining({ type: 'add' }),
     );
-    expect(timerChangeRefusal()).toBe('Only the facilitator can change the timer');
+    expect(timerChangeRefusal(runtime)).toBe('Only the facilitator can change the timer');
     view.unmount();
-    expect(timerChangeRefusal()).toBeNull();
+    expect(timerChangeRefusal(runtime)).toBeNull();
   });
 
   it('lets the facilitator change the timer', () => {

@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import {
-  AlertTriangle,
-  AppWindow,
-  FileCode2,
-  Info,
-  Mail,
-  RefreshCw,
-  Send,
-  ShieldCheck,
+  AlertTriangleIcon,
+  AppWindowIcon,
+  FileCode2Icon,
+  InfoIcon,
+  MailIcon,
+  RefreshCwIcon,
+  SendIcon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
@@ -43,7 +43,7 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
   return (
     <StatGrid className="xl:grid-cols-5">
       <StatCard
-        icon={Mail}
+        icon={MailIcon}
         label="Email messages"
         value={model.mailRegistryLoaded ? counts.messages : '—'}
         sub={
@@ -63,7 +63,7 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
         info={{ summary: 'Every email the API can send, each with its subject and trigger.' }}
       />
       <StatCard
-        icon={FileCode2}
+        icon={FileCode2Icon}
         label="Email templates"
         value={model.mailRegistryLoaded ? counts.templates : '—'}
         tone="info"
@@ -80,7 +80,7 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
         }}
       />
       <StatCard
-        icon={AppWindow}
+        icon={AppWindowIcon}
         label="In-app templates"
         value={counts.inApp}
         tone="neutral"
@@ -91,7 +91,7 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
         }}
       />
       <StatCard
-        icon={Send}
+        icon={SendIcon}
         label="Outbound mail"
         value={delivery ? (delivery.configured ? 'Live' : 'Off') : '—'}
         tone={delivery ? (delivery.configured ? 'good' : 'bad') : 'neutral'}
@@ -108,7 +108,7 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
         }}
       />
       <StatCard
-        icon={ShieldCheck}
+        icon={ShieldCheckIcon}
         label="Health notes"
         value={model.warnings.length}
         tone={attention > 0 ? 'warn' : 'good'}
@@ -125,8 +125,8 @@ export function DeliveryPanel({ model }: { model: TemplatesModel }) {
     return (
       <div className={consoleChrome.empty}>
         <span>Delivery status comes from the API, which has not answered yet on this load.</span>
-        <button type="button" className={btnCls} onClick={() => void model.reload()}>
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        <button tabIndex={0} type="button" className={btnCls} onClick={() => void model.reload()}>
+          <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Retry
         </button>
       </div>
@@ -142,7 +142,7 @@ export function DeliveryPanel({ model }: { model: TemplatesModel }) {
             : 'border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)]',
         )}
       >
-        <Mail
+        <MailIcon
           className={cn('h-4 w-4 shrink-0', delivery.configured ? 'text-good' : 'text-bad')}
           aria-hidden="true"
         />
@@ -192,7 +192,7 @@ export function HealthPanel({ model }: { model: TemplatesModel }) {
       return {
         title: warning.title,
         subtitle: 'Registry health',
-        icon: warning.severity === 'warn' ? AlertTriangle : Info,
+        icon: warning.severity === 'warn' ? AlertTriangleIcon : InfoIcon,
         badges: (
           <span
             className={cn(
@@ -216,11 +216,12 @@ export function HealthPanel({ model }: { model: TemplatesModel }) {
           ? {
               actions: (
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   onClick={() => setSelectedKey(templateKey)}
                 >
-                  <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <FileCode2Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   Show the template
                 </button>
               ),
@@ -252,9 +253,12 @@ export function HealthPanel({ model }: { model: TemplatesModel }) {
           )}
         >
           {warning.severity === 'warn' ? (
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
+            <AlertTriangleIcon
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn"
+              aria-hidden="true"
+            />
           ) : (
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+            <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
           )}
           <div className="min-w-0">
             <p className="text-xs font-semibold text-ink">{warning.title}</p>

@@ -44,7 +44,9 @@ describe('ScratchBlockNote', () => {
           onFocusLeave={onFocusLeave}
           label="Scratch note"
         />
-        <button type="button">Elsewhere</button>
+        <button tabIndex={0} type="button">
+          Elsewhere
+        </button>
       </>,
     );
     await waitFor(() => expect(document.getElementById('editor-block-p1')).not.toBeNull());

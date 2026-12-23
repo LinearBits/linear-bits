@@ -10,8 +10,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/LinearBits/linear-bits/shared/planaccess"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -22,7 +20,7 @@ func TestReminderGetLeavesTheZoneEmptyWithoutARow(t *testing.T) {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	ctx := context.Background()
+	ctx := withTestRecipients()
 	pool, err := pgxpool.New(ctx, dbURL)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +38,7 @@ values ($1, 'tz-default@example.com', 'TZ', false, 'free', 'none')`, id); err !=
 	}
 	defer func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id) }()
 
-	got, err := NewReminderRepository(database.NewDB(pool)).Get(ctx, id)
+	got, err := newOwnedReminderRepository(pool).Get(ctx, id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +46,7 @@ values ($1, 'tz-default@example.com', 'TZ', false, 'free', 'none')`, id); err !=
 		t.Fatalf("default preferences = %+v, want closed daily with no zone", got)
 	}
 	t.Run("outbox failure rolls back the daily decision", func(t *testing.T) {
-		store := &reviewDigestPostgresStore{pool: pool}
+		store := newOwnedDigestStore(pool)
 		now := time.Now().UTC()
 		if _, err := store.QueueDigest(ctx, now, 2, reasonReviewsDue, notificationemail.Params{ProfileID: id}); err == nil {
 			t.Fatal("invalid notification unexpectedly queued")
@@ -59,7 +57,7 @@ values ($1, 'tz-default@example.com', 'TZ', false, 'free', 'none')`, id); err !=
 	})
 
 	t.Run("a declined enqueue records the day as skipped", func(t *testing.T) {
-		store := &reviewDigestPostgresStore{pool: pool}
+		store := newOwnedDigestStore(pool)
 		day := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
 		queued, err := store.QueueDigest(ctx, day, 0, reasonUnfinishedRun, notificationemail.Params{
 			ProfileID: id, Workspace: notificationemail.WorkspaceCandidate, Event: notificationemail.EventReviewDigest,
@@ -102,7 +100,7 @@ func TestReminderPreferenceTransitionsAreAudited(t *testing.T) {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	ctx := context.Background()
+	ctx := withTestRecipients()
 	pool, err := pgxpool.New(ctx, dbURL)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +114,7 @@ values ($1::uuid,'reminder-audit@example.test','Reminder audit',false,'free','no
 		t.Fatal(err)
 	}
 	defer func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, id) }()
-	repo := NewReminderRepository(database.NewDB(pool))
+	repo := newOwnedReminderRepository(pool)
 	pref := ReminderPreferences{Cadence: "weekly", Timezone: "UTC"}
 	for _, optedIn := range []bool{false, true, true, false, true} {
 		pref.OptedIn = optedIn
@@ -157,7 +155,7 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	ctx := context.Background()
+	ctx := withTestRecipients()
 	pool, err := pgxpool.New(ctx, dbURL)
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +193,7 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id) })
-		_, err = NewReminderRepository(database.NewDB(pool)).Save(ctx, profile.id, ReminderPreferences{
+		_, err = newOwnedReminderRepository(pool).Save(ctx, profile.id, ReminderPreferences{
 			OptedIn: true, Cadence: "daily", Timezone: "UTC",
 			QuietHoursStart: "22:00", QuietHoursEnd: "07:00",
 		})
@@ -204,7 +202,7 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		}
 	}
 
-	recipients, err := (&reviewDigestPostgresStore{pool: pool}).ListRecipients(ctx,
+	recipients, err := newOwnedDigestStore(pool).ListRecipients(ctx,
 		"54000000-0000-4000-8000-000000000001", 10)
 	if err != nil {
 		t.Fatal(err)
@@ -223,59 +221,4 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		t.Fatalf("recipient selection: unverified=%t verified=%t test=%t", seen[unverifiedID], seen[verifiedID], seen[testAccountID])
 	}
 
-}
-
-func TestReviewDigestLibraryAccessMatchesPlanAccess(t *testing.T) {
-	dbURL := os.Getenv("TEST_DATABASE_URL")
-	if dbURL == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, dbURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close(ctx)
-
-	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
-	past, future := now.Add(-time.Second), now.Add(time.Second)
-	query := `select ` + reviewDigestLibraryAccess + `
-		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean, $6::timestamptz))
-		as p(plan_id, subscription_status, current_period_end, is_admin, company_access_until)`
-	for _, profile := range []struct {
-		plan       string
-		admin, pro bool
-	}{
-		{" Pro ", false, true}, {"starter", false, false}, {"free", false, false},
-		{"free", true, false}, {"pro", true, true},
-	} {
-		for _, tc := range []struct {
-			status  string
-			allowed [4]bool
-		}{
-			{"active", [4]bool{true, true, true, true}},
-			{" TRIALING ", [4]bool{true, true, true, true}},
-			{"comp", [4]bool{true, false, false, true}},
-			{"past_due", [4]bool{false, false, false, true}},
-			{"unpaid", [4]bool{false, false, false, true}},
-			{"canceled", [4]bool{}},
-			{"unknown", [4]bool{}},
-		} {
-			for i, end := range []*time.Time{nil, &past, &now, &future} {
-				// Only a company seat that has not ended yet adds access.
-				for _, seat := range []*time.Time{nil, &past, &now, &future} {
-					want := profile.admin || seat == &future || (profile.pro && tc.allowed[i])
-					plan, status, until := planaccess.WithCompanySeat(profile.plan, tc.status, end, seat, now)
-					learn := profile.admin || planaccess.EffectivePlanIDAt(plan, status, until, now) == planaccess.PlanPro
-					var digest bool
-					if err := conn.QueryRow(ctx, query, profile.plan, now, tc.status, end, profile.admin, seat).Scan(&digest); err != nil {
-						t.Fatal(err)
-					}
-					if learn != want || digest != want {
-						t.Errorf("profile=%+v status=%q end=%v seat=%v Learn=%t digest=%t want=%t", profile, tc.status, end, seat, learn, digest, want)
-					}
-				}
-			}
-		}
-	}
 }

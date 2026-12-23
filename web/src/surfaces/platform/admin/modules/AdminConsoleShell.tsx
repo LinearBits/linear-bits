@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminGate } from '../shell/AdminGate';
 import { AdminRouteGuard } from '../shell/AdminRouteGuard';
@@ -26,12 +26,8 @@ const CategoryMemoryRoomsGridPage = lazy(() =>
   })),
 );
 
-const moduleInfoCache = new Map<string, AdminInfo>();
-
 /** The registry's own description of a module, as its header's "about" card. */
 function moduleInfo(mod: AdminModule): AdminInfo {
-  const cached = moduleInfoCache.get(mod.id);
-  if (cached) return cached;
   const access = mod.ownerOnly
     ? 'Platform owner only.'
     : mod.viaModule
@@ -39,19 +35,17 @@ function moduleInfo(mod: AdminModule): AdminInfo {
         ? `Opens with the ${mod.viaModule} manage grant, which every read and write here needs.`
         : `Opens with the ${mod.viaModule} grant; writes need its manage level.`
       : "View reads; every change needs the module's manage grant and is audited.";
-  const info: AdminInfo = {
+  return {
     summary: mod.description,
     points: mod.capabilities,
     note: `${mod.group} · ${access}`,
   };
-  moduleInfoCache.set(mod.id, info);
-  return info;
 }
 
 function ModuleFallback() {
   return (
     <div className="flex h-full items-center justify-center gap-2 text-sm text-ink3">
-      <Loader2 className="h-4 w-4 animate-spin" />
+      <Loader2Icon className="h-4 w-4 animate-spin" />
       Loading module…
     </div>
   );

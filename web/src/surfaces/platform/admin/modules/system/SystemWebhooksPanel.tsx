@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Check, Loader2, Webhook } from 'lucide-react';
+import { CheckIcon, Loader2Icon, WebhookIcon } from 'lucide-react';
 import { DataInput } from '@linearbits/design/ui/DataInput';
 import { TimestampInfo } from '@linearbits/design/ui/TelemetryPrimitives';
 import { cn } from '@admin/lib/cn';
@@ -274,7 +274,7 @@ export function WebhooksPanel({ reload, onRetry }: { reload: number; onRetry: ()
       <Sheet
         open={open !== null}
         onClose={() => update({ open: null }, false)}
-        icon={Webhook}
+        icon={WebhookIcon}
         title={open ? open.event_type || 'Webhook event' : 'Webhook event'}
         {...(open ? { description: open.event_id } : {})}
       >
@@ -319,15 +319,16 @@ export function WebhooksPanel({ reload, onRetry }: { reload: number; onRetry: ()
               again.
             </p>
             <button
+              tabIndex={0}
               type="button"
               className={cn(btnCls, 'self-start')}
               disabled={dismissBusy !== null}
               onClick={() => void dismiss(open)}
             >
               {dismissBusy === open.event_id ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
               ) : (
-                <Check className="h-3 w-3" aria-hidden="true" />
+                <CheckIcon className="h-3 w-3" aria-hidden="true" />
               )}
               Dismiss
             </button>

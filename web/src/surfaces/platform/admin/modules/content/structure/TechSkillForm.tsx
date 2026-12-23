@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { Plus, X } from 'lucide-react';
+import { PlusIcon, XIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import type { CategoryDraft, Row, SkillDraft } from './techSkillDraft';
@@ -36,8 +36,13 @@ function RowList({
           {label}
         </span>
         {editable ? (
-          <button type="button" className={btnCls} onClick={() => onChange([...rows, blank()])}>
-            <Plus className="h-3 w-3" /> Add {singular.toLowerCase()}
+          <button
+            tabIndex={0}
+            type="button"
+            className={btnCls}
+            onClick={() => onChange([...rows, blank()])}
+          >
+            <PlusIcon className="h-3 w-3" /> Add {singular.toLowerCase()}
           </button>
         ) : null}
       </div>
@@ -69,12 +74,13 @@ function RowList({
           </div>
           {editable ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               aria-label={`Remove ${singular} ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
-              <X className="h-3 w-3" />
+              <XIcon className="h-3 w-3" />
             </button>
           ) : null}
         </div>

@@ -10,6 +10,8 @@
  * name the provider — so the button that started it leaves a note behind.
  */
 import { clearOfferCheckoutSnapshot } from '@linearbits/shared/billing/offerCheckoutSnapshot';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { track, type AnalyticsParams } from '@/lib/analytics/track';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
@@ -78,13 +80,17 @@ export function clearAccountEntryContinuations(): void {
  * counting a returning member as a sign-up inflates every conversion number
  * downstream of it.
  */
-export function trackAccountEntry(created: boolean, method: AccountEntryMethod | null): void {
-  track(created ? 'sign_up' : 'sign_in', method ? { method } : {});
+export function trackAccountEntry(
+  created: boolean,
+  method: AccountEntryMethod | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  track(created ? 'sign_up' : 'sign_in', method ? { method } : {}, runtime);
   // Same authority as the event: only the server's "created" may welcome
   // anybody, or a returning member is told they just received an allowance.
   if (created) markWalletWelcomePending();
   completePublicProblemSignIn(created, method);
-  if (created) void claimPendingReferral();
+  if (created) void claimPendingReferral(runtime);
 }
 
 /**
@@ -97,16 +103,18 @@ export function trackAccountEntry(created: boolean, method: AccountEntryMethod |
  * unverified address keeps it for the next sign-in, where the profile card
  * can try again.
  */
-export async function claimPendingReferral(): Promise<boolean> {
+export async function claimPendingReferral(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   // Paused, not dropped: the parked code is claimed once the switch is back on.
-  if (!isReferralsEnabled()) return false;
+  if (!isReferralsEnabled(runtime)) return false;
   const code = pendingReferralCode();
   if (!code) return false;
   const { claimReferral } = await import('@/platform/api/referralsApi');
   const result = await claimReferral(code);
   if (result.ok) {
     clearPendingReferralCode();
-    track('referral_claim', { surface: 'onboarding' });
+    track('referral_claim', { surface: 'onboarding' }, runtime);
     // The claim granted a Pro week; the plan snapshot read at sign-in is Free.
     announceAccessGranted();
     return true;

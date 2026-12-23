@@ -20,7 +20,7 @@ func TestEnqueueDedupesPerRecipientNotAcrossLearnersPostgres(t *testing.T) {
 	if dbURL == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
-	ctx := context.Background()
+	ctx := ContextWithRecipientPort(context.Background(), testRecipients)
 	pool, err := pgxpool.New(ctx, dbURL)
 	if err != nil {
 		t.Fatal(err)

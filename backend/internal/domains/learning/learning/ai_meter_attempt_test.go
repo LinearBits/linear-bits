@@ -61,9 +61,9 @@ func (p *flakyAIProvider) Generate(context.Context, LearningAIProviderRequest) (
 
 func meteredTestGateway(provider LearningAIProvider, meter *ledgerMeter) *SafeLearningAIGateway {
 	gateway := NewSafeLearningAIGateway(provider, 20)
-	gateway.SetLimitResolver(func(context.Context, LearningAIRequest) (int, error) { return 5, nil })
-	gateway.SetMeterSpender(meter.spend)
-	gateway.SetMeterRefunder(meter.refund)
+	gateway.limitResolver = func(context.Context, LearningAIRequest) (int, error) { return 5, nil }
+	gateway.meterSpender = meter.spend
+	gateway.meterRefunder = meter.refund
 	return gateway
 }
 
@@ -124,13 +124,13 @@ returning id::text`).Scan(&ownerID); err != nil {
 
 	meter := newLedgerMeter()
 	gateway := meteredTestGateway(&flakyAIProvider{}, meter)
-	gateway.SetSafetyStore(NewRepository(database.NewDB(pool)))
+	gateway.safetyStore = TestRepository(database.NewDB(pool))
 	request := quotaTestRequest(ownerID, "request-stalled")
 
 	var takeover LearningAIResponse
 	var takeoverErr error
 	stalled := true
-	gateway.SetMeterSpender(func(spendCtx context.Context, owner, ref string, limit int) (int, bool, error) {
+	gateway.meterSpender = func(spendCtx context.Context, owner, ref string, limit int) (int, bool, error) {
 		if stalled {
 			stalled = false
 			if _, err := pool.Exec(ctx, `
@@ -141,7 +141,7 @@ where profile_id = $1 and request_id = $2`, ownerID, request.RequestID); err != 
 			takeover, takeoverErr = gateway.Generate(ctx, request)
 		}
 		return meter.spend(spendCtx, owner, ref, limit)
-	})
+	}
 
 	if _, err := gateway.Generate(ctx, request); !errors.Is(err, ErrLearningAIRequestDuplicate) {
 		t.Fatalf("stalled attempt err = %v, want duplicate", err)

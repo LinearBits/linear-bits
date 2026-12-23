@@ -1,4 +1,6 @@
 import { eachStorageKey } from '@/lib/persistence/safeStorage';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { readStorageJson, removeStorageValue } from '@/store/persistence/storage';
 import { createSyncStore, type SyncStore } from '@/store/createSyncStore';
 import {
@@ -84,12 +86,7 @@ function normalizedView(progress: DojoProgress): DojoProgress {
   return normalizedProgress.has(progress) ? progress : normalizeProgress(progress);
 }
 
-/** Level id lists are static per level set, so each is cleaned once. */
-const normalizedLevelIds = new WeakMap<readonly string[], readonly string[]>();
-
 function normalizeLevelIds(levelIds: readonly string[]): readonly string[] {
-  const cached = normalizedLevelIds.get(levelIds);
-  if (cached) return cached;
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const rawId of levelIds) {
@@ -98,32 +95,9 @@ function normalizeLevelIds(levelIds: readonly string[]): readonly string[] {
     seen.add(id);
     ids.push(id);
   }
-  normalizedLevelIds.set(levelIds, ids);
   return ids;
 }
 
-let onLevelComplete: ((gameId: string) => void) | null = null;
-let onProgressCleared: (() => void) | null = null;
-
-/**
- * Register a callback fired after a level completes. Used by
- * `dojoProgressSync` to trigger a server push without this module having to
- * import it back (which would create a store/store import cycle).
- */
-export function setDojoLevelCompleteListener(cb: ((gameId: string) => void) | null): void {
-  onLevelComplete = cb;
-}
-
-/**
- * Register a callback fired when `clearDojoProgress` drops every game's progress
- * (sign-out / account reset). `dojoProgressSync` uses it to forget the account it
- * hydrated, so the next enable pulls again instead of trusting wiped local stores.
- */
-export function setDojoProgressClearedListener(cb: (() => void) | null): void {
-  onProgressCleared = cb;
-}
-
-const stores = new Map<string, DojoProgressStore>();
 const DOJO_PROGRESS_STORAGE_PREFIX = STORAGE_KEYS.DOJO_PROGRESS('');
 
 function gameIdFromProgressStorageKey(key: string): string | null {
@@ -133,89 +107,138 @@ function gameIdFromProgressStorageKey(key: string): string | null {
   return STORAGE_KEYS.DOJO_PROGRESS(gameId) === key ? gameId : null;
 }
 
-/**
- * Game ids with a live or persisted store: one storage scan seeds the set, then
- * store creation and other tabs' writes keep it current, so a sync flush no
- * longer walks every localStorage key. Null means "scan on next read".
- */
-let knownGameIds: Set<string> | null = null;
-let watchingOtherTabs = false;
-
-/**
- * One counter for "some game's progress moved": every store write, another
- * tab's write, and a sign-out clear bump it. Views that summarize many games
- * (the Library's Game column and filters) watch this instead of opening a
- * store — and a storage listener — for every game in the catalog.
- */
-let progressEpoch = 0;
-const epochListeners = new Set<() => void>();
-
-function bumpProgressEpoch(): void {
-  progressEpoch += 1;
-  for (const listener of epochListeners) listener();
+interface DojoProgressRuntimeState {
+  onLevelComplete: ((gameId: string) => void) | null;
+  onProgressCleared: (() => void) | null;
+  readonly stores: Map<string, DojoProgressStore>;
+  /**
+   * Game ids with a live or persisted store: one storage scan seeds the set, then
+   * store creation and other tabs' writes keep it current, so a sync flush no
+   * longer walks every localStorage key. Null means "scan on next read".
+   */
+  knownGameIds: Set<string> | null;
+  watchingOtherTabs: boolean;
+  /**
+   * One counter for "some game's progress moved": every store write, another
+   * tab's write, and a sign-out clear bump it. Views that summarize many games
+   * (the Library's Game column and filters) watch this instead of opening a
+   * store — and a storage listener — for every game in the catalog.
+   */
+  progressEpoch: number;
+  readonly epochListeners: Set<() => void>;
 }
 
-export function getDojoProgressEpoch(): number {
-  return progressEpoch;
+const DOJO_PROGRESS_TOKEN = createRuntimeToken<DojoProgressRuntimeState>('store/dojo/dojoProgress');
+
+function stateOf(runtime: AppRuntime): DojoProgressRuntimeState {
+  return runtime.get(DOJO_PROGRESS_TOKEN, (rt) => {
+    const state: DojoProgressRuntimeState = {
+      onLevelComplete: null,
+      onProgressCleared: null,
+      stores: new Map(),
+      knownGameIds: null,
+      watchingOtherTabs: false,
+      progressEpoch: 0,
+      epochListeners: new Set(),
+    };
+    rt.onAccountReset(() => {
+      state.knownGameIds = null;
+      bumpProgressEpoch(state);
+    });
+    return state;
+  });
 }
 
-export function subscribeDojoProgressEpoch(listener: () => void): () => void {
-  epochListeners.add(listener);
+function bumpProgressEpoch(state: DojoProgressRuntimeState): void {
+  state.progressEpoch += 1;
+  for (const listener of [...state.epochListeners]) listener();
+}
+
+/**
+ * Register a callback fired after a level completes. Used by
+ * `dojoProgressSync` to trigger a server push without this module having to
+ * import it back (which would create a store/store import cycle).
+ */
+export function setDojoLevelCompleteListener(
+  cb: ((gameId: string) => void) | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  stateOf(runtime).onLevelComplete = cb;
+}
+
+/**
+ * Register a callback fired when `clearDojoProgress` drops every game's progress
+ * (sign-out / account reset). `dojoProgressSync` uses it to forget the account it
+ * hydrated, so the next enable pulls again instead of trusting wiped local stores.
+ */
+export function setDojoProgressClearedListener(
+  cb: (() => void) | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  stateOf(runtime).onProgressCleared = cb;
+}
+
+export function getDojoProgressEpoch(runtime: AppRuntime = currentAppRuntime()): number {
+  return stateOf(runtime).progressEpoch;
+}
+
+export function subscribeDojoProgressEpoch(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const state = stateOf(runtime);
+  state.epochListeners.add(listener);
   return () => {
-    epochListeners.delete(listener);
+    state.epochListeners.delete(listener);
   };
 }
 
-function scanKnownGameIds(): Set<string> {
+function scanKnownGameIds(state: DojoProgressRuntimeState): Set<string> {
   // Unreadable storage visits nothing: in-memory stores still converge.
-  const gameIds = new Set(stores.keys());
+  const gameIds = new Set(state.stores.keys());
   eachStorageKey(DOJO_PROGRESS_STORAGE_PREFIX, (key) => {
     const gameId = gameIdFromProgressStorageKey(key);
     if (gameId) gameIds.add(gameId);
   });
-  if (!watchingOtherTabs && typeof window !== 'undefined') {
-    watchingOtherTabs = true;
+  if (!state.watchingOtherTabs && typeof window !== 'undefined') {
+    state.watchingOtherTabs = true;
     window.addEventListener('storage', (event) => {
       if (event.key === null) {
-        knownGameIds = null;
-        bumpProgressEpoch();
+        state.knownGameIds = null;
+        bumpProgressEpoch(state);
         return;
       }
       const gameId = gameIdFromProgressStorageKey(event.key);
       if (!gameId) return;
-      if (knownGameIds) {
-        if (event.newValue !== null) knownGameIds.add(gameId);
-        else if (!stores.has(gameId)) knownGameIds.delete(gameId);
+      if (state.knownGameIds) {
+        if (event.newValue !== null) state.knownGameIds.add(gameId);
+        else if (!state.stores.has(gameId)) state.knownGameIds.delete(gameId);
       }
       // A live store bumps through its own reload; a game this tab never opened cannot.
-      if (!stores.has(gameId)) bumpProgressEpoch();
+      if (!state.stores.has(gameId)) bumpProgressEpoch(state);
     });
   }
   return gameIds;
 }
 
 /** Exact game ids with a live or persisted local progress store. */
-export function listPersistedDojoGameIds(): string[] {
-  knownGameIds ??= scanKnownGameIds();
-  return [...knownGameIds].sort();
+export function listPersistedDojoGameIds(runtime: AppRuntime = currentAppRuntime()): string[] {
+  const state = stateOf(runtime);
+  state.knownGameIds ??= scanKnownGameIds(state);
+  return [...state.knownGameIds].sort();
 }
 
-/**
- * Per-game persisted progress for Dojo Hub games, keyed by game id.
- * Same shape as the Vim Dojo progress so star logic is shared.
- */
-export function getDojoProgressStore(gameId: string): DojoProgressStore {
-  const normalizedGameId = normalizeId(gameId) ?? 'dojo';
-  const existing = stores.get(normalizedGameId);
-  if (existing) return existing;
-
+function createDojoProgressApi(
+  normalizedGameId: string,
+  state?: DojoProgressRuntimeState,
+): DojoProgressStore {
   const key = STORAGE_KEYS.DOJO_PROGRESS(normalizedGameId);
   const store: SyncStore<DojoProgress> = createSyncStore(key, () =>
     normalizeProgress(readStorageJson(key, emptyProgress())),
   );
-  store.subscribe(bumpProgressEpoch);
+  if (state) store.subscribe(() => bumpProgressEpoch(state));
 
-  const api: DojoProgressStore = {
+  return {
     read: () => store.get(),
     write: (progress) => store.set(normalizeProgress(progress)),
     use: () => store.use(),
@@ -238,13 +261,28 @@ export function getDojoProgressStore(gameId: string): DojoProgressStore {
         });
         return next;
       });
-      onLevelComplete?.(normalizedGameId);
+      state?.onLevelComplete?.(normalizedGameId);
       return next;
     },
   };
+}
 
-  stores.set(normalizedGameId, api);
-  knownGameIds?.add(normalizedGameId);
+/**
+ * Per-game persisted progress for Dojo Hub games, keyed by game id.
+ * Same shape as the Vim Dojo progress so star logic is shared.
+ */
+export function getDojoProgressStore(
+  gameId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): DojoProgressStore {
+  const normalizedGameId = normalizeId(gameId) ?? 'dojo';
+  const state = stateOf(runtime);
+  const existing = state.stores.get(normalizedGameId);
+  if (existing) return existing;
+
+  const api = createDojoProgressApi(normalizedGameId, state);
+  state.stores.set(normalizedGameId, api);
+  state.knownGameIds?.add(normalizedGameId);
   return api;
 }
 
@@ -261,16 +299,19 @@ const DOJO_SETTINGS_KEYS = new Set<string>([
  * in-memory value intact, and the next write would persist it again. Theme,
  * accent and mute belong to the device and are kept.
  */
-export function clearDojoProgress(): void {
-  for (const store of stores.values()) store.write(emptyProgress());
-  knownGameIds = null;
+export function clearDojoProgress(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = stateOf(runtime);
+  if (state) {
+    for (const store of state.stores.values()) store.write(emptyProgress());
+    state.knownGameIds = null;
+  }
   eachStorageKey('', (key) => {
     if (DOJO_SETTINGS_KEYS.has(key)) return;
     if (key.startsWith(STORAGE_DOJO_PREFIX) || STORAGE_DOJO_EXTRA_PROGRESS_KEYS.includes(key)) {
       removeStorageValue(key);
     }
   });
-  onProgressCleared?.();
+  state?.onProgressCleared?.();
 }
 
 /** A level is unlocked when it is first or its predecessor is complete. */

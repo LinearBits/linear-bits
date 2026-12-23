@@ -6,7 +6,7 @@
  * missing price with an untargeted 500, which reads as a broken server.
  */
 import { useState } from 'react';
-import { Plus, Tags } from 'lucide-react';
+import { PlusIcon, TagsIcon } from 'lucide-react';
 import { upsertAdminBillingOffer } from '@linearbits/shared/billing/adminApi';
 import { type BillingOffer } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -63,7 +63,7 @@ export function OffersPanel({ model }: { model: BillingCatalogModel }) {
     <Panel title="Offers" dirty={dirty} onFocus={() => setFocusedKind('offers')}>
       <CatalogList
         label="Offers"
-        icon={Tags}
+        icon={TagsIcon}
         rows={offers}
         selectedKey={selectedId}
         getKey={(row) => row.id}
@@ -81,6 +81,7 @@ export function OffersPanel({ model }: { model: BillingCatalogModel }) {
         }}
       />
       <button
+        tabIndex={busy ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={busy}
@@ -91,7 +92,7 @@ export function OffersPanel({ model }: { model: BillingCatalogModel }) {
           });
         }}
       >
-        <Plus className="h-3.5 w-3.5" /> New offer
+        <PlusIcon className="h-3.5 w-3.5" /> New offer
       </button>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <Field label="ID">
@@ -226,6 +227,7 @@ export function OffersPanel({ model }: { model: BillingCatalogModel }) {
         />
       </Field>
       <button
+        tabIndex={busy || !valid ? -1 : 0}
         type="button"
         className={primaryBtnCls}
         disabled={busy || !valid}

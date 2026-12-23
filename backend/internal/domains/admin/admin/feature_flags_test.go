@@ -50,7 +50,7 @@ func TestCoreFeatureFlagRouteRefusesExtensionFlags(t *testing.T) {
 	h := NewHandler(database.NewDB(nil), nil, nil, nil, featureFlagAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", AdminRole: identitykit.RoleAdmin,
 		AdminModules: map[string]string{identitykit.ModuleFlags: identitykit.GrantManage},
-	}})
+	}}, WithFeatureFlagService(featureflags.NewService(nil)))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	body := `{"reason":"route probe","changes":[{"key":"` + string(key) + `","enabled":false,"expectedVersion":0}]}`

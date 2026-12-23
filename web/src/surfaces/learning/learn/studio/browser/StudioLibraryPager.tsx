@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { keepFocusWhenDisabled } from '@/lib/utils/keepFocusWhenDisabled';
 import { libraryPageWindow } from '@/store/study/studioLibraryRows';
@@ -15,6 +20,7 @@ function PageButton({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => onPage(page)}
       aria-current={current ? 'page' : undefined}
@@ -62,19 +68,21 @@ export function StudioLibraryPager({
     <nav className="studio-library-pager" aria-label="Library pages">
       <button
         type="button"
+        tabIndex={0}
         {...keepFocusWhenDisabled(page === 0, () => onGoToPage(0))}
         aria-label="First page"
         className="studio-library-pager__btn"
       >
-        <ChevronsLeft className="h-3.5 w-3.5" />
+        <ChevronsLeftIcon className="h-3.5 w-3.5" />
       </button>
       <button
         type="button"
+        tabIndex={0}
         {...keepFocusWhenDisabled(page === 0, () => onGoToPage(page - 1))}
         aria-label="Previous page"
         className="studio-library-pager__btn"
       >
-        <ChevronLeft className="h-3.5 w-3.5" />
+        <ChevronLeftIcon className="h-3.5 w-3.5" />
       </button>
       <select
         className="studio-library-pager__jump"
@@ -99,19 +107,21 @@ export function StudioLibraryPager({
       )}
       <button
         type="button"
+        tabIndex={0}
         {...keepFocusWhenDisabled(page >= pageCount - 1, () => onGoToPage(page + 1))}
         aria-label="Next page"
         className="studio-library-pager__btn"
       >
-        <ChevronRight className="h-3.5 w-3.5" />
+        <ChevronRightIcon className="h-3.5 w-3.5" />
       </button>
       <button
         type="button"
+        tabIndex={0}
         {...keepFocusWhenDisabled(page >= pageCount - 1, () => onGoToPage(pageCount - 1))}
         aria-label="Last page"
         className="studio-library-pager__btn"
       >
-        <ChevronsRight className="h-3.5 w-3.5" />
+        <ChevronsRightIcon className="h-3.5 w-3.5" />
       </button>
     </nav>
   );

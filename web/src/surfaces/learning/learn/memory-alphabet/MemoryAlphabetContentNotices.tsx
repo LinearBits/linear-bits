@@ -1,4 +1,4 @@
-import { BookA, RotateCcw } from 'lucide-react';
+import { BookAIcon, RotateCcwIcon } from 'lucide-react';
 import type { MemoryAlphabetChoiceApi } from '@/store/user-prefs/memoryAlphabetPrefs';
 import type { StudioText } from './memoryAlphabetContentModel';
 
@@ -44,12 +44,17 @@ export function MemoryAlphabetContentNotices({
       ) : null}
       {prefs.isSignedIn && prefs.hasGuestDraft ? (
         <div className="mas-account-note">
-          <BookA aria-hidden />
+          <BookAIcon aria-hidden />
           <div>
             <strong>{t.draft}</strong>
             <p>{t.draftDetail}</p>
           </div>
-          <button className="mas-button" disabled={actionsDisabled} onClick={onImportGuestDraft}>
+          <button
+            tabIndex={actionsDisabled ? -1 : 0}
+            className="mas-button"
+            disabled={actionsDisabled}
+            onClick={onImportGuestDraft}
+          >
             {t.importDraft}
           </button>
         </div>
@@ -58,7 +63,12 @@ export function MemoryAlphabetContentNotices({
       {prefs.saveStatus === 'error' ? (
         <div className="mas-error" role="alert">
           <span>{prefs.error || t.saveError}</span>
-          <button className="mas-button" disabled={impersonating} onClick={onRetry}>
+          <button
+            tabIndex={impersonating ? -1 : 0}
+            className="mas-button"
+            disabled={impersonating}
+            onClick={onRetry}
+          >
             {t.retry}
           </button>
         </div>
@@ -72,8 +82,8 @@ export function MemoryAlphabetContentNotices({
         <div className="mas-status" role="status">
           {status}
           {canUndo ? (
-            <button onClick={onUndo} disabled={actionsDisabled}>
-              <RotateCcw aria-hidden />
+            <button tabIndex={actionsDisabled ? -1 : 0} onClick={onUndo} disabled={actionsDisabled}>
+              <RotateCcwIcon aria-hidden />
               {t.undo}
             </button>
           ) : null}
@@ -83,10 +93,15 @@ export function MemoryAlphabetContentNotices({
       {confirmUndo ? (
         <div className="mas-reset" role="group" aria-label={t.undoStoryConfirm}>
           <p>{t.undoStoryConfirm}</p>
-          <button className="mas-button" onClick={onCancelUndo}>
+          <button tabIndex={0} className="mas-button" onClick={onCancelUndo}>
             {t.cancel}
           </button>
-          <button className="mas-button" disabled={actionsDisabled} onClick={onConfirmUndo}>
+          <button
+            tabIndex={actionsDisabled ? -1 : 0}
+            className="mas-button"
+            disabled={actionsDisabled}
+            onClick={onConfirmUndo}
+          >
             {t.undoDiscard}
           </button>
         </div>

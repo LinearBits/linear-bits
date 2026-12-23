@@ -322,4 +322,14 @@ describe('useSpacedRepetitionDeck memorization gate', () => {
     expect(deck.assembly).toEqual([]);
     expect(deck.totalQuiz).toBe(0);
   });
+
+  it('builds the deck again when the learner comes back to the topic', async () => {
+    const first = renderHook(() => useSpacedRepetitionDeck(topic));
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    buildDeckMock.mockClear();
+    await renderDeck();
+    expect(buildDeckMock).toHaveBeenCalledTimes(1);
+  });
 });

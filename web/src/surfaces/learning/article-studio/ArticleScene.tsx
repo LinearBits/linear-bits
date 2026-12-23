@@ -62,11 +62,11 @@ export const ArticleScene = memo(function ArticleScene({
           ) : null}
           <div className="article-scene__recall-actions">
             {clue < 2 ? (
-              <button type="button" onClick={() => setClue(clue + 1)}>
+              <button tabIndex={0} type="button" onClick={() => setClue(clue + 1)}>
                 Need a clue
               </button>
             ) : null}
-            <button type="button" onClick={() => setRevealed(true)}>
+            <button tabIndex={0} type="button" onClick={() => setRevealed(true)}>
               Reveal room
             </button>
           </div>
@@ -74,6 +74,7 @@ export const ArticleScene = memo(function ArticleScene({
       ) : (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="article-scene__art-button"
             onClick={() => dialogRef.current?.showModal()}
@@ -93,7 +94,7 @@ export const ArticleScene = memo(function ArticleScene({
           <div className="article-scene__inference">
             <p>{scene.probe}</p>
             {!decoded ? (
-              <button type="button" onClick={() => setDecoded(true)}>
+              <button tabIndex={0} type="button" onClick={() => setDecoded(true)}>
                 Check the meaning
               </button>
             ) : (
@@ -121,7 +122,7 @@ export const ArticleScene = memo(function ArticleScene({
               if (event.target === dialogRef.current) dialogRef.current.close();
             }}
           >
-            <button type="button" onClick={() => dialogRef.current?.close()}>
+            <button tabIndex={0} type="button" onClick={() => dialogRef.current?.close()}>
               Close
             </button>
             <img

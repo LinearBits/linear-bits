@@ -287,7 +287,7 @@ func (h *Handler) handleAdminBookings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, adminBookingsResponse{Rows: rows, Total: total})
 }
 
 func (h *Handler) handleAdminEventTypes(w http.ResponseWriter, r *http.Request) {
@@ -321,7 +321,7 @@ func (h *Handler) handleAdminEventTypes(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, adminEventTypesResponse{Rows: rows, Total: total})
 }
 
 type adminEventTypeBody struct {
@@ -368,7 +368,7 @@ func (h *Handler) handleAdminCreateEventType(w http.ResponseWriter, r *http.Requ
 	if adminWriteError(w, err) {
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusCreated, adminEventTypeResponse{EventType: et})
 }
 
 // adminEventPatchIsDeEscalationOnly reports whether a patch does nothing but
@@ -442,5 +442,5 @@ func (h *Handler) handleAdminUpdateEventType(w http.ResponseWriter, r *http.Requ
 	if adminWriteError(w, err) {
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"eventType": et})
+	httputil.WriteJSON(w, http.StatusOK, adminEventTypeResponse{EventType: et})
 }

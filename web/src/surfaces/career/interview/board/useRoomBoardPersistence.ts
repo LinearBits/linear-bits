@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { saveInterviewSessionPatch } from '@/platform/api/interviewApi';
 import { onPageHidden } from '@/lib/utils/onPageHidden';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -35,6 +36,7 @@ const SESSION_CANVAS_BYTES = 2 << 20;
  * failing says so in the session health strip.
  */
 export function useRoomBoardPersistence(): void {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { doc, synced } = useYjsCollab();
   const { canvas } = useStudioSessionData();
@@ -51,12 +53,14 @@ export function useRoomBoardPersistence(): void {
     synced;
 
   const room = collab.room;
+  const activeWriterRef = useRef(0);
   useEffect(() => {
     if (!active || !doc || !sessionId) return;
+    const writerId = ++activeWriterRef.current;
     const maps = ideaBoardMaps(doc);
     // Interviewer cards kept in the host layer belong in the debrief too, and
     // so do the speaker notes kept there.
-    const hostLayer = privateLayerDoc(privateLayerKey(room));
+    const hostLayer = privateLayerDoc(privateLayerKey(room), runtime);
     const hostMaps = ideaBoardMaps(hostLayer);
     const observed = [
       maps.notes,
@@ -74,7 +78,6 @@ export function useRoomBoardPersistence(): void {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let dirty = false;
     let failures = 0;
-    let disposed = false;
     /** The PATCH on its way: copies go out one at a time, in order. */
     let inFlight: Promise<void> | null = null;
     const send = async (opts?: { keepalive?: boolean }) => {
@@ -86,6 +89,7 @@ export function useRoomBoardPersistence(): void {
           sessionId,
           withSessionBoard(null, doc, hostLayer, maxBytes),
           canvasRef.current,
+          runtime,
         );
       let next = compose();
       // The server refuses a canvas over its cap, and would refuse every later
@@ -101,7 +105,7 @@ export function useRoomBoardPersistence(): void {
       if (result?.ok) {
         failures = 0;
         // Only this copy's warning: the whiteboard's goes in the same slot.
-        if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
+        if (getStudioState(runtime).boardSaveError === NOT_SAVED) clearBoardSaveError(runtime);
         return;
       }
       // 409: the session has ended and the server sealed the board; nothing
@@ -111,10 +115,13 @@ export function useRoomBoardPersistence(): void {
       dirty = true;
       // The browser can refuse a keepalive flush to a hidden or closing tab on
       // its own; the next ordinary save says whether copies are really failing.
-      if (opts?.keepalive || disposed) return;
+      if (opts?.keepalive || activeWriterRef.current !== writerId) return;
       failures += 1;
-      if (failures >= FAILURES_BEFORE_NOTICE && getStudioState().boardSaveError !== NOT_SAVED) {
-        markBoardSaveError(NOT_SAVED);
+      if (
+        failures >= FAILURES_BEFORE_NOTICE &&
+        getStudioState(runtime).boardSaveError !== NOT_SAVED
+      ) {
+        markBoardSaveError(NOT_SAVED, runtime);
       }
     };
     /**
@@ -128,7 +135,9 @@ export function useRoomBoardPersistence(): void {
       timer = null;
       while (wait && inFlight) await inFlight;
       if (!dirty) return;
-      const run = wait ? queueInterviewCanvasSave(sessionId, () => send(opts)) : send(opts);
+      const run = wait
+        ? queueInterviewCanvasSave(sessionId, () => send(opts), runtime)
+        : send(opts);
       inFlight = run;
       try {
         await run;
@@ -144,7 +153,7 @@ export function useRoomBoardPersistence(): void {
     for (const map of observed) map.observeDeep(onChange);
     // The first copy goes out once the room's board has loaded.
     onChange();
-    const unregister = registerInterviewBoardFlush(() => save(), sessionId);
+    const unregister = registerInterviewBoardFlush(() => save(), sessionId, runtime);
     // The debounce dies with the tab: keepalive lets the last PATCH outlive it.
     // A PATCH still in flight when the page goes may die with it, so the copy
     // goes again.
@@ -159,8 +168,8 @@ export function useRoomBoardPersistence(): void {
       void save();
       // The warning goes with this writer (a relay drop re-runs the effect): the
       // next one raises it again if its copies still fail.
-      disposed = true;
-      if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
+      activeWriterRef.current += 1;
+      if (getStudioState(runtime).boardSaveError === NOT_SAVED) clearBoardSaveError(runtime);
     };
-  }, [active, doc, sessionId, room]);
+  }, [active, doc, runtime, sessionId, room]);
 }

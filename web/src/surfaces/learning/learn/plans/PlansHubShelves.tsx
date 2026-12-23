@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany, INTERVIEW_COMPANIES } from '@/content/interviewCompanies';
@@ -149,7 +149,7 @@ export function CompanyShelf({
 
         {showSearch && (
           <div className="company-practice__search">
-            <Search aria-hidden className="size-3.5 shrink-0" />
+            <SearchIcon aria-hidden className="size-3.5 shrink-0" />
             <input
               id={searchId}
               name="company-filter"
@@ -167,12 +167,13 @@ export function CompanyShelf({
             />
             {companyQuery && (
               <button
+                tabIndex={0}
                 type="button"
                 className="company-practice__search-clear"
                 aria-label="Clear company filter"
                 onClick={() => setCompanyQuery('')}
               >
-                <X aria-hidden className="size-3" />
+                <XIcon aria-hidden className="size-3" />
               </button>
             )}
           </div>
@@ -182,7 +183,7 @@ export function CompanyShelf({
           {visibleListed === 0 ? (
             <div className="company-practice__list-empty">
               <p>No companies match &ldquo;{companyQuery.trim()}&rdquo;.</p>
-              <button type="button" onClick={() => setCompanyQuery('')}>
+              <button tabIndex={0} type="button" onClick={() => setCompanyQuery('')}>
                 Show all companies
               </button>
             </div>
@@ -193,6 +194,7 @@ export function CompanyShelf({
                   const active = option.id === template.id;
                   return (
                     <button
+                      tabIndex={0}
                       key={option.id}
                       type="button"
                       aria-label={employer.name}
@@ -222,6 +224,7 @@ export function CompanyShelf({
                   <span className="company-practice__rail-sublabel">Playbook only</span>
                   {filteredPlaybookOnly.map((employer) => (
                     <button
+                      tabIndex={0}
                       key={employer.id}
                       type="button"
                       className="company-practice__playbook-link"
@@ -231,7 +234,7 @@ export function CompanyShelf({
                     >
                       <CompanyAvatar company={employer} />
                       <span className="company-practice__list-name">{employer.name}</span>
-                      <ChevronRight aria-hidden className="size-3.5 shrink-0 opacity-50" />
+                      <ChevronRightIcon aria-hidden className="size-3.5 shrink-0 opacity-50" />
                     </button>
                   ))}
                 </div>
@@ -259,7 +262,7 @@ export function CompanyShelf({
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden className="size-4" />
+          <ChevronDownIcon aria-hidden className="size-4" />
         </label>
 
         <CompanyPracticeCard
@@ -286,6 +289,7 @@ export function CompanyShelf({
             <div className="company-practice__mobile-playbook-row">
               {playbookOnlyCompanies.map((employer) => (
                 <button
+                  tabIndex={0}
                   key={employer.id}
                   type="button"
                   className="company-practice__mobile-playbook-chip"
@@ -293,7 +297,7 @@ export function CompanyShelf({
                 >
                   <CompanyAvatar company={employer} />
                   <span>{employer.name} playbook</span>
-                  <ChevronRight aria-hidden className="size-3.5 opacity-55" />
+                  <ChevronRightIcon aria-hidden className="size-3.5 opacity-55" />
                 </button>
               ))}
             </div>

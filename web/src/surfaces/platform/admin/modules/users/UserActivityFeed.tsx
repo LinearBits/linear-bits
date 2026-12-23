@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Loader2, StickyNote } from 'lucide-react';
+import { useState } from 'react';
+import { Loader2Icon, StickyNoteIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { stampedTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -20,6 +21,8 @@ const STAFF_NOTE_MAX_LENGTH = 2000;
  * The account's audit trail with staff notes drawn as notes (author + body)
  * rather than as one more action line, and a composer for adding one.
  */
+const EMPTY_ACTIVITY: UserActivityRow[] = [];
+
 export function UserActivityFeed({
   userId,
   revision,
@@ -30,36 +33,23 @@ export function UserActivityFeed({
   revision: number;
   canWriteNotes: boolean;
 }) {
-  const [activity, setActivity] = useState<UserActivityRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [noteRevision, setNoteRevision] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-    setError('');
-    setLoading(true);
-    void fetchUserActivity(userId)
-      .then((res) => {
-        if (!alive) return;
-        if (res.ok) setActivity(res.data);
-        else {
-          setActivity([]);
-          setError(res.status === 403 ? 'your role may not read the audit log' : res.error);
+  const activityQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'users', 'activity', userId, revision, noteRevision],
+      async () => {
+        const res = await fetchUserActivity(userId);
+        if (!res.ok) {
+          throw new Error(res.status === 403 ? 'your role may not read the audit log' : res.error);
         }
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setActivity([]);
-        setError(err instanceof Error ? err.message : 'Could not load activity');
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, revision, noteRevision]);
+        return res.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const activity = activityQuery.data ?? EMPTY_ACTIVITY;
+  const loading = activityQuery.isFetching;
+  const error = activityQuery.error ? activityQuery.error.message || 'Could not load activity' : '';
 
   return (
     // Rendered unconditionally: hiding the whole section made "still loading",
@@ -120,7 +110,7 @@ function NoteEntry({
       data-activity-kind="note"
     >
       <div className="flex flex-wrap items-center gap-1">
-        <StickyNote className="h-3 w-3 text-warn" aria-hidden="true" />
+        <StickyNoteIcon className="h-3 w-3 text-warn" aria-hidden="true" />
         <span className="font-semibold text-ink2">
           {aboutThisAccount ? 'Staff note' : `Note on ${entry.record_id ?? 'another account'}`}
         </span>
@@ -186,11 +176,16 @@ function NoteComposer({ userId, onAdded }: { userId: string; onAdded: () => void
         <span className="text-[10px] tabular-nums text-ink3">
           {draft.length.toLocaleString()} / {STAFF_NOTE_MAX_LENGTH.toLocaleString()}
         </span>
-        <button type="submit" className={btnCls} disabled={!body || saving}>
+        <button
+          tabIndex={!body || saving ? -1 : 0}
+          type="submit"
+          className={btnCls}
+          disabled={!body || saving}
+        >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <StickyNote className="h-3.5 w-3.5" />
+            <StickyNoteIcon className="h-3.5 w-3.5" />
           )}
           Add note
         </button>

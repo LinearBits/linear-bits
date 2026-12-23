@@ -50,7 +50,9 @@ describe('CanvasToolsMenu', () => {
     render(
       <>
         <CanvasToolsMenu boardView="ideas" onBoardViewChange={vi.fn()} />
-        <button type="button">After tools</button>
+        <button tabIndex={0} type="button">
+          After tools
+        </button>
       </>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tools' }));

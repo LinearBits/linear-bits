@@ -9,10 +9,14 @@ it('names a titled toolbar group as a group, and leaves an untitled one generic'
   const { container } = render(
     <>
       <ToolbarGroup title="Recall editor controls">
-        <button type="button">Blind</button>
+        <button tabIndex={0} type="button">
+          Blind
+        </button>
       </ToolbarGroup>
       <ToolbarGroup>
-        <button type="button">Plain</button>
+        <button tabIndex={0} type="button">
+          Plain
+        </button>
       </ToolbarGroup>
     </>,
   );

@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Item } from '@/content/types';
 import type { SimilarProblem } from '@/content/similarProblems';
@@ -38,13 +38,15 @@ const loadStub = () =>
     default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
       open ? (
         <div role="dialog" aria-label="Similar stub">
-          <button type="button" onClick={onClose}>
+          <button tabIndex={0} type="button" onClick={onClose}>
             Close similar stub
           </button>
         </div>
       ) : null,
   });
-registerProblemSimilarDialog(loadStub);
+beforeEach(() => {
+  registerProblemSimilarDialog(loadStub);
+});
 
 const source = {
   id: 'two-sum',

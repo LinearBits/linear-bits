@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/platform/api/query/queryClient';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { loadDepthRooms, type DepthRoomCard, type DepthRoomLookup } from './depthRoomScene';
 
 /** The door a viewer sees: the catalog title when there is one, as the authored rooms name it. */
@@ -19,6 +22,7 @@ type Loaded = Readonly<{
   key: string;
   own: DepthRoomLookup | null;
   plugin: DepthRoomLookup | null;
+  failed: boolean;
 }>;
 
 const RETRY_DELAYS_MS = [2_000, 8_000] as const;
@@ -46,30 +50,33 @@ export function useDepthRooms(
   label: string,
   enabled: boolean,
 ): DepthRoomsForDoor {
+  const identity = useAccountIdentity();
   const plugin = pluginId && pluginId !== itemId ? pluginId : undefined;
   const key = `${itemId}\0${plugin ?? ''}`;
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async (attempt: number) => {
-      const [own, fromPlugin] = await Promise.all([lookup(itemId), lookup(plugin)]);
-      if (!active) return;
-      setLoaded({ key, own: own.lookup, plugin: fromPlugin.lookup });
-      const delay = RETRY_DELAYS_MS[attempt];
-      if ((own.failed || fromPlugin.failed) && delay !== undefined) {
-        timer = setTimeout(() => void load(attempt + 1), delay);
-      }
-    };
-    void load(0);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [enabled, itemId, key, plugin]);
+  const result = useQuery<Loaded>(
+    {
+      queryKey: [identity, 'learning', 'depth-rooms', key],
+      queryFn: enabled
+        ? async () => {
+            const [own, fromPlugin] = await Promise.all([lookup(itemId), lookup(plugin)]);
+            return {
+              key,
+              own: own.lookup,
+              plugin: fromPlugin.lookup,
+              failed: own.failed || fromPlugin.failed,
+            };
+          }
+        : skipToken,
+      refetchInterval: ({ state }) =>
+        state.data?.failed ? (RETRY_DELAYS_MS[state.dataUpdateCount - 1] ?? false) : false,
+      refetchIntervalInBackground: true,
+    },
+    queryClient,
+  );
+  const loaded = result.data ?? null;
+  const settled = enabled && loaded?.key === key;
   return useMemo(() => {
-    if (!enabled || !loaded || loaded.key !== key) return NONE;
+    if (!settled) return NONE;
     const door = (own?: DepthRoomCard | null, fromPlugin?: DepthRoomCard | null) =>
       own
         ? depthRoomDoor(own, itemId, label)
@@ -78,8 +85,8 @@ export function useDepthRooms(
           : null;
     return {
       loaded: true,
-      primary: door(loaded.own?.primary, loaded.plugin?.primary),
-      second: door(loaded.own?.second, loaded.plugin?.second),
+      primary: door(loaded?.own?.primary, loaded?.plugin?.primary),
+      second: door(loaded?.own?.second, loaded?.plugin?.second),
     };
-  }, [enabled, itemId, key, label, loaded, plugin]);
+  }, [itemId, label, loaded, plugin, settled]);
 }

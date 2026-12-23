@@ -3,8 +3,8 @@ package admin
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -34,45 +34,25 @@ func maxPlaceholder(sql string) int {
 // log.
 func TestUserActivityQueryScopesANonOwner(t *testing.T) {
 	t.Parallel()
-	const id = "11111111-1111-4111-8111-111111111111"
-
-	ownerSQL, ownerArgs := userActivityQuery(id, true)
-	if !strings.Contains(ownerSQL, "actor_profile_id = $1::uuid or record_id = $2") {
-		t.Errorf("owner feed lost the actor half of the trail:\n%s", ownerSQL)
+	auditSrcBytes, err := os.ReadFile("../../../platform/audit/admin_queries.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got := maxPlaceholder(ownerSQL); got != len(ownerArgs) {
-		t.Errorf("owner query binds %d args for %d placeholders", len(ownerArgs), got)
-	}
-
-	sql, args := userActivityQuery(id, false)
-	if strings.Contains(sql, "actor_profile_id =") {
-		t.Errorf("non-owner feed still includes the account's own console actions:\n%s", sql)
-	}
-	for _, clause := range []string{"record_id = $1", "resource = 'profiles'", "action <> all($2::text[])"} {
-		if !strings.Contains(sql, clause) {
-			t.Errorf("non-owner feed is missing %q:\n%s", clause, sql)
+	auditSrc := string(auditSrcBytes)
+	for _, want := range []string{
+		"where actor_profile_id = $1::uuid or record_id = $2",
+		"where record_id = $1 and resource = 'profiles' and action <> all($2::text[])",
+	} {
+		if !strings.Contains(auditSrc, want) {
+			t.Errorf("platform/audit/admin_queries.go missing %q", want)
 		}
 	}
-	if got := maxPlaceholder(sql); got != len(args) {
-		t.Fatalf("non-owner query binds %d args for %d placeholders", len(args), got)
+	repoSrcBytes, err := os.ReadFile("users_ops_repository.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if args[0] != id {
-		t.Errorf("record arg = %v, want %s", args[0], id)
-	}
-	hidden, ok := args[1].([]string)
-	if !ok {
-		t.Fatalf("hidden actions arg = %T, want []string", args[1])
-	}
-	for _, action := range []string{auditBilling, auditRole} {
-		if !slices.Contains(hidden, action) {
-			t.Errorf("non-owner feed shows %q rows", action)
-		}
-	}
-	// The feed exists for these; hiding them would empty the panel.
-	for _, action := range []string{"note", "account_suspend", "force_logout", auditUpdate} {
-		if slices.Contains(hidden, action) {
-			t.Errorf("non-owner feed hides the account operation %q", action)
-		}
+	if !strings.Contains(string(repoSrcBytes), "[]string{auditBilling, auditRole}") {
+		t.Errorf("non-owner activity feed must exclude billing and role actions")
 	}
 }
 

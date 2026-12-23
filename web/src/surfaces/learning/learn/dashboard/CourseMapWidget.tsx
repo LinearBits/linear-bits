@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Map as MapIcon } from 'lucide-react';
+import { MapIcon as MapIcon } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import { LearnWidget } from './widgets/LearnWidget';
 import type { TopicJourney } from './learningInsights';
@@ -42,7 +42,13 @@ export function CourseMapWidget({
   onEnterMap: (courseId?: string) => void;
 }) {
   const openMap = (
-    <button type="button" className="lw-btn" data-weight="ghost" onClick={() => onEnterMap()}>
+    <button
+      tabIndex={0}
+      type="button"
+      className="lw-btn"
+      data-weight="ghost"
+      onClick={() => onEnterMap()}
+    >
       <MapIcon aria-hidden="true" />
       Open map
     </button>
@@ -86,7 +92,13 @@ export function CourseMapWidget({
         />
       </Suspense>
       {hidden > 0 ? (
-        <button type="button" className="lw-btn" data-weight="ghost" onClick={() => onEnterMap()}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="lw-btn"
+          data-weight="ghost"
+          onClick={() => onEnterMap()}
+        >
           +{hidden} more {plural(hidden, 'district', 'districts')}
         </button>
       ) : null}

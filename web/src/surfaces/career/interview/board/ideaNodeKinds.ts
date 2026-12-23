@@ -5,6 +5,8 @@
  * that loads the module, and its badge, settings, actions, link and summary
  * read through to the module once it is in.
  */
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { BoardDensity } from './ideaBoardAppearance';
 import type { IdeaKind, IdeaNote } from './ideaBoardDocument';
 import { DECISION_NODE, IDEA_NODE, QUESTION_NODE } from './IdeaTextCardBody';
@@ -112,25 +114,42 @@ export function settingsKinds(): IdeaNodeKindModule[] {
   );
 }
 
-export function nodeKind(kind: IdeaKind): IdeaNodeKindModule {
-  return IDEA_NODE_KINDS[kind] ?? IDEA_NODE;
+export function nodeKind(
+  kind: IdeaKind,
+  runtime: AppRuntime = currentAppRuntime(),
+): IdeaNodeKindModule {
+  const base = IDEA_NODE_KINDS[kind] ?? IDEA_NODE;
+  const loaded = loadedNodeKind(kind, runtime);
+  if (!loaded) return base;
+  return {
+    ...base,
+    Badge: loaded.Badge,
+    Settings: loaded.Settings,
+    Edge: loaded.Edge,
+    actions: loaded.actions,
+    href: loaded.href,
+    summary: loaded.summary,
+  };
 }
 
 /**
  * A card's plain text for exports and outlines: its kind's summary, else its
  * body (never a reference solution's code before its kind can gate it).
  */
-export function cardSummary(note: IdeaNote): string {
-  if (referenceCodeHidden(note)) return REFERENCE_SOLUTION_LINE;
-  return nodeKind(note.kind).summary?.(note) ?? note.body;
+export function cardSummary(note: IdeaNote, runtime: AppRuntime = currentAppRuntime()): string {
+  if (referenceCodeHidden(note, runtime)) return REFERENCE_SOLUTION_LINE;
+  return nodeKind(note.kind, runtime).summary?.(note, runtime) ?? note.body;
 }
 
 /**
  * Whether this viewer may not read a reference solution's code (copy, export):
  * hidden until the code kind's gate says otherwise.
  */
-export function referenceCodeHidden(note: IdeaNote): boolean {
-  return isReferenceSolution(note) && !referenceReadable(note);
+export function referenceCodeHidden(
+  note: IdeaNote,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  return isReferenceSolution(note) && !referenceReadable(note, runtime);
 }
 
 /** Default card size for a kind (new cards and cards that were never resized). */

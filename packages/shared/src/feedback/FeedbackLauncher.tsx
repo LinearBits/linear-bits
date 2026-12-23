@@ -7,7 +7,7 @@ import {
   useState,
   type ComponentType,
 } from 'react';
-import { ClipboardList, MessageSquarePlus } from 'lucide-react';
+import { ClipboardListIcon, MessageSquarePlusIcon } from 'lucide-react';
 import { onOpenFeedback, type OpenFeedbackOptions } from './feedbackBus';
 import { normalizeFeedbackTarget } from './feedbackTarget';
 import { capturePageContext, installFeedbackErrorCapture } from './pageContext';
@@ -170,6 +170,7 @@ export function FeedbackLauncher({
     () =>
       triggerHidden ? null : (
         <button
+          tabIndex={0}
           type="button"
           className="lb-fb lb-fb-launcher"
           data-placement={placement}
@@ -188,7 +189,7 @@ export function FeedbackLauncher({
           onClick={() => openWith()}
         >
           <span className="lb-fb-launcher__icon" aria-hidden="true">
-            {operator ? <ClipboardList size={16} /> : <MessageSquarePlus size={16} />}
+            {operator ? <ClipboardListIcon size={16} /> : <MessageSquarePlusIcon size={16} />}
           </span>
           {compact ? null : (
             <span className="lb-fb-launcher__label">

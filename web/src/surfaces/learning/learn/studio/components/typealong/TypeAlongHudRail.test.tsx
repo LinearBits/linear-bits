@@ -86,7 +86,7 @@ vi.mock('@/surfaces/learning/learn/studio/hooks/useCodeStudio', () => ({
 
 vi.mock('./TypeAlongCustomize', () => ({
   TypeAlongCustomize: () => (
-    <button type="button" aria-label="Customize">
+    <button tabIndex={0} type="button" aria-label="Customize">
       cz
     </button>
   ),
@@ -94,7 +94,7 @@ vi.mock('./TypeAlongCustomize', () => ({
 
 vi.mock('./TypeAlongHelp', () => ({
   TypeAlongHelp: () => (
-    <button type="button" aria-label="Help">
+    <button tabIndex={0} type="button" aria-label="Help">
       ?
     </button>
   ),

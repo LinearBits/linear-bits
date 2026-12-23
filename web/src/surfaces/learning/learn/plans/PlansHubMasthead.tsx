@@ -1,4 +1,4 @@
-import { BookMarked } from 'lucide-react';
+import { BookMarkedIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
@@ -26,7 +26,7 @@ export function PlansHubMasthead({
       <WorkspacePageHeader
         className="plans-hub__masthead-bar"
         innerClassName="plans-hub__masthead-inner"
-        icon={<BookMarked className="h-4 w-4" aria-hidden />}
+        icon={<BookMarkedIcon className="h-4 w-4" aria-hidden />}
         title="Practice"
         subtitle="Company playbooks, curated problem sets, and custom drill sessions"
         tabsLabel="Practice views"
@@ -40,6 +40,7 @@ export function PlansHubMasthead({
                   aria-pressed={view === id}
                   aria-controls={`practice-${id}`}
                   onClick={() => onChange(id)}
+                  tabIndex={0}
                   {...tourAnchor(anchor)}
                 >
                   {label}

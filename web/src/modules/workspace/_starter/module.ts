@@ -1,4 +1,4 @@
-import { Compass, PanelRight, Shield, Sparkles } from 'lucide-react';
+import { CompassIcon, PanelRightIcon, ShieldIcon, SparklesIcon } from 'lucide-react';
 import { defineModule, moduleHomePath } from '@linearbits/sdk';
 
 export default defineModule({
@@ -7,7 +7,7 @@ export default defineModule({
   title: 'Starter',
   description:
     'Reference @linearbits/sdk drop-in platform module covering every contribution surface.',
-  icon: Compass,
+  icon: CompassIcon,
   category: 'Workspace',
   order: 999,
   scope: 'both',
@@ -26,7 +26,7 @@ export default defineModule({
     {
       path: '',
       title: 'Starter',
-      icon: Compass,
+      icon: CompassIcon,
       featureFlag: 'ext_starter_enabled',
       load: () => import('./HomePage'),
     },
@@ -37,7 +37,7 @@ export default defineModule({
       title: 'Open Starter Module',
       subtitle: 'Reference module',
       keywords: ['starter', 'sdk', 'demo'],
-      icon: Sparkles,
+      icon: SparklesIcon,
       featureFlag: 'ext_starter_enabled',
       run: (host) =>
         host.navigate(moduleHomePath('starter', { workspaceMode: host.workspace.mode })),
@@ -67,7 +67,7 @@ export default defineModule({
       id: 'ext-starter-studio',
       label: 'Starter',
       surfaces: ['problem', 'lesson'],
-      icon: Sparkles,
+      icon: SparklesIcon,
       featureFlag: 'ext_starter_enabled',
       load: () => import('./StudioDrawer'),
     },
@@ -120,7 +120,7 @@ export default defineModule({
       title: 'Starter',
       category: 'Practice',
       modes: ['learn'],
-      icon: PanelRight,
+      icon: PanelRightIcon,
       size: { w: 420, estH: 280 },
       tier: 'standard',
       featureFlag: 'ext_starter_enabled',
@@ -144,7 +144,7 @@ export default defineModule({
       capabilities: ['Diagnostics'],
       group: 'Platform',
       path: 'ext-starter-ops',
-      icon: Shield,
+      icon: ShieldIcon,
       accent: '#38bdf8',
       load: () => import('./AdminPanel'),
     },

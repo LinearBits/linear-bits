@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRightIcon } from 'lucide-react';
 import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
 import { FEATURE_GROUPS, visibleByFlag, type FeatureGroup, type HomeFlags } from './homeContent';
 
@@ -84,7 +84,7 @@ export function FeatureAtlas({ flags }: { readonly flags: HomeFlags }) {
                             {tile.line}
                           </span>
                         </span>
-                        <ArrowUpRight
+                        <ArrowUpRightIcon
                           className="size-3.5 shrink-0 text-foreground-lighter group-hover:text-accent"
                           aria-hidden="true"
                         />

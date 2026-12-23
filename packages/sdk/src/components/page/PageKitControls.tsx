@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { PanelRightClose, PanelRightOpen, type LucideIcon } from 'lucide-react';
+import { PanelRightCloseIcon, PanelRightOpenIcon, type LucideIcon } from 'lucide-react';
 import { chromeText, cn, focusRing, RADIUS_CTRL } from './base';
 import { useScreenPref } from './pagePrefs';
 import { usePageKeys } from './pageKeys';
@@ -39,6 +39,7 @@ export function ViewToggle<T extends string>({
         const active = optionValue === value;
         return (
           <button
+            tabIndex={0}
             key={optionValue}
             type="button"
             aria-pressed={active}
@@ -123,6 +124,7 @@ export function ToggleSwitch({
         )}
       </span>
       <button
+        tabIndex={disabled ? -1 : 0}
         ref={ref}
         id={switchId}
         type="button"
@@ -266,6 +268,7 @@ export function SplitView({
             </h2>
             {inspectorActions}
             <button
+              tabIndex={0}
               ref={hideRef}
               type="button"
               aria-expanded
@@ -280,7 +283,7 @@ export function SplitView({
                 'grid size-7 place-items-center text-ink3 hover:bg-panel2 hover:text-ink',
               )}
             >
-              <PanelRightClose aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
+              <PanelRightCloseIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
             </button>
           </header>
           <PanelBoundary
@@ -294,6 +297,7 @@ export function SplitView({
         </aside>
       ) : (
         <button
+          tabIndex={0}
           ref={showRef}
           type="button"
           aria-expanded={false}
@@ -306,7 +310,7 @@ export function SplitView({
             'erp-split__reopen inline-flex items-center gap-1.5 self-start border border-edge bg-panel px-2 py-1.5 text-ink3 hover:border-[var(--eh-line)] hover:text-ink',
           )}
         >
-          <PanelRightOpen aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
+          <PanelRightOpenIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
           <span className={cn(chromeText.xs, 'font-medium lg:sr-only')}>{inspectorTitle}</span>
         </button>
       )}

@@ -80,9 +80,7 @@ func fetchContentItem(t *testing.T, h *Handler, path string) ContentItem {
 
 func freeSetHandler(t *testing.T, set FreeSet, auth stubAuth) *Handler {
 	t.Helper()
-	h := NewHandler(&stubStore{courses: positionalTestCourses()}, auth)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(set)
+	h := NewHandler(&stubStore{courses: positionalTestCourses()}, auth, WithEntitlementEngine(premiumMemoryEngine(nil)), WithFreeSet(set))
 	return h
 }
 
@@ -108,8 +106,7 @@ func freeLearningContentEngine() *entitlement.Engine {
 }
 
 func TestPublishedCatalogIsPublicAfterPersonalizationMigration(t *testing.T) {
-	h := NewHandler(&stubStore{courses: positionalTestCourses()}, freeSetGuest)
-	h.SetEntitlementEngine(freeLearningContentEngine())
+	h := NewHandler(&stubStore{courses: positionalTestCourses()}, freeSetGuest, WithEntitlementEngine(freeLearningContentEngine()))
 	items := catalogItemsByID(fetchCatalog(t, h))
 	for _, id := range []string{"p1", "p4", "q3", "q6"} {
 		if items[id].Locked {
@@ -122,7 +119,7 @@ func TestPublishedProblemIncludesSolutionsForGuests(t *testing.T) {
 	h := NewHandler(&stubStore{problem: fullyPopulatedProblem(), itemIDsByProb: map[string][]string{
 		"two-sum": {"published-item"},
 	}}, freeSetGuest)
-	h.SetEntitlementEngine(freeLearningContentEngine())
+	h.engine = freeLearningContentEngine()
 	access := h.evaluateProblemAccess(context.Background(), nil, "two-sum", "published-item")
 	if access.locked || !access.includeSecrets {
 		t.Fatalf("guest published problem must include full learning content: %+v", access)
@@ -174,8 +171,8 @@ func TestOpenLibraryForFreeAccountsAndGuestTasterOnNonEasyProblems(t *testing.T)
 				mediumProbID: {mediumItem.ID},
 			},
 		}, auth)
-		h.SetEntitlementEngine(engine)
-		h.SetFreeSet(freeSet)
+		h.engine = engine
+		h.freeSet = freeSet
 		return h
 	}
 
@@ -245,7 +242,7 @@ func TestLegacyItemRowWallsGuestPageLikeItsCard(t *testing.T) {
 			problem:       fullyPopulatedProblem(),
 			itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
 		}, auth)
-		h.SetEntitlementEngine(engine)
+		h.engine = engine
 		return h
 	}
 
@@ -272,8 +269,7 @@ func TestLegacyItemRowWallsGuestPageLikeItsCard(t *testing.T) {
 }
 
 func TestFreeLearningProblemWithoutPublishedPlacementStaysStripped(t *testing.T) {
-	h := NewHandler(&stubStore{problem: fullyPopulatedProblem()}, freeSetGuest)
-	h.SetEntitlementEngine(freeLearningContentEngine())
+	h := NewHandler(&stubStore{problem: fullyPopulatedProblem()}, freeSetGuest, WithEntitlementEngine(freeLearningContentEngine()))
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	if !got.Locked || got.Narrative != "" || got.Solutions != nil || got.Quiz != nil {
 		t.Fatalf("unpublished problem leaked learning content: %+v", got)
@@ -359,9 +355,7 @@ func TestCuratedDenialKeepsCardAndStripsCurriculum(t *testing.T) {
 			item.PluginID = "secret-plugin"
 		}
 	}
-	h := NewHandler(&stubStore{courses: courses}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h := NewHandler(&stubStore{courses: courses}, freeSetGuest, WithEntitlementEngine(premiumMemoryEngine(nil)), WithFreeSet(curatedSet()))
 	items := catalogItemsByID(fetchCatalog(t, h))
 
 	// p6 is uncurated and carries a body in the fixture.
@@ -419,8 +413,8 @@ func TestProblemDetailCuratedDenialServesReadTier(t *testing.T) {
 		problem:       prob,
 		itemIDsByProb: map[string][]string{"two-sum": {"p2"}},
 	}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	assertProblemReadTier(t, got, "curated denial")
@@ -437,8 +431,8 @@ func TestCuratedPlacementFanOutFreesTheProblem(t *testing.T) {
 		// p2 is uncurated, p4 is curated; the problem lives at both.
 		itemIDsByProb: map[string][]string{"two-sum": {"p2", "p4"}},
 	}, freeSetFree)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	if got.Locked {
@@ -474,9 +468,7 @@ func TestCuratedFanOutAgreesOnTheCatalogCard(t *testing.T) {
 		{name: "signed-in free", auth: freeSetFree},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(&stubStore{courses: courses}, tc.auth)
-			h.SetEntitlementEngine(premiumMemoryEngine(nil))
-			h.SetFreeSet(curatedSet())
+			h := NewHandler(&stubStore{courses: courses}, tc.auth, WithEntitlementEngine(premiumMemoryEngine(nil)), WithFreeSet(curatedSet()))
 
 			items := catalogItemsByID(fetchCatalog(t, h))
 			if items["p1"].Locked {
@@ -497,8 +489,8 @@ func TestSignedInUncuratedProblemsAcceptWritePaths(t *testing.T) {
 		problem:       premiumProblemForTest(),
 		itemIDsByProb: map[string][]string{"two-sum": {"p2"}},
 	}, freeSetFree)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 
 	if h.ProblemLockedForProfile(context.Background(), freeSetFree.profile, "two-sum") {
 		t.Fatal("an uncurated problem must be open for submission/attestation write paths")
@@ -587,13 +579,13 @@ func TestGuestTasteCountZeroLocksEveryCuratedProblem(t *testing.T) {
 // synthetic curated gate.
 func TestExplicitPaywallRowOverridesTheCuratedSet(t *testing.T) {
 	h := NewHandler(&stubStore{courses: positionalTestCourses()}, freeSetFree)
-	h.SetEntitlementEngine(premiumMemoryEngine(
+	h.engine = premiumMemoryEngine(
 		[]entitlement.Paywall{{
 			RefType: "item", RefID: "p6", RequiredEntitlement: entitlementkit.FlagLearn, Preview: false,
 		}},
 		entitlement.GrantRule{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagLearn},
-	))
-	h.SetFreeSet(curatedSet())
+	)
+	h.freeSet = curatedSet()
 
 	items := catalogItemsByID(fetchCatalog(t, h))
 	if items["p6"].Locked {
@@ -611,8 +603,8 @@ func TestCuratedSetSurvivesCatalogLoadFailure(t *testing.T) {
 			LessonBody: json.RawMessage(`{"secret":"lesson"}`),
 		}),
 	}}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 
 	got := fetchContentItem(t, h, "/api/content/items/p4")
 	if got.Locked {
@@ -625,8 +617,8 @@ func TestCuratedSetSurvivesCatalogLoadFailure(t *testing.T) {
 			LessonBody: json.RawMessage(`{"secret":"lesson"}`),
 		}),
 	}}, freeSetGuest)
-	h2.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h2.SetFreeSet(curatedSet())
+	h2.engine = premiumMemoryEngine(nil)
+	h2.freeSet = curatedSet()
 
 	locked := fetchContentItem(t, h2, "/api/content/items/p6")
 	if !locked.Locked {
@@ -649,8 +641,8 @@ func TestTopicLessItemIsGatedByTheCuratedSet(t *testing.T) {
 			LessonBody: json.RawMessage(`{"secret":"lesson"}`),
 		}),
 	}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 
 	got := fetchContentItem(t, h, "/api/content/items/orphan")
 	if !got.Locked {
@@ -711,9 +703,7 @@ func TestProblemGetByCatalogItemIDAppliesTheSamePaywall(t *testing.T) {
 		aliases: map[string]string{itemID: problemID},
 	}
 
-	h := NewHandler(store, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"two-sum-sorted", itemID}, tasteCount: 1})
+	h := NewHandler(store, freeSetGuest, WithEntitlementEngine(premiumMemoryEngine(nil)), WithFreeSet(&stubFreeSet{active: true, ids: []string{"two-sum-sorted", itemID}, tasteCount: 1}))
 
 	byProblem := fetchProblem(t, h, "/api/content/problems/"+problemID)
 	byItem := fetchProblem(t, h, "/api/content/problems/"+itemID)

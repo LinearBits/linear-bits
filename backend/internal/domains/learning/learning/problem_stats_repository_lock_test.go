@@ -57,7 +57,7 @@ func TestProblemStatsRefreshLockIsTransactionScopedAndNonBlocking(t *testing.T) 
 	}
 
 	start := time.Now()
-	n, err := NewRepository(database.NewDB(pool)).RefreshProblemStats(ctx)
+	n, err := TestRepository(database.NewDB(pool)).RefreshProblemStats(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

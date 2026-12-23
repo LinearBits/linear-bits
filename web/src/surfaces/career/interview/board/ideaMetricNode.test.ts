@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { IdeaKind, IdeaLink, IdeaNote } from './ideaBoardDocument';
 import {
   METRIC_HISTORY_LIMIT,
@@ -209,15 +210,21 @@ describe('rollupMetric', () => {
     const shared = notes[0]!;
     const priv = { ...notes[1]!, visibility: 'private' as const };
     const board = [shared, priv, notes[2]!, notes[3]!];
-    expect(rollupMetric('kpi', metricInputs(shared, board), links).value).toBe(10);
-    expect(rollupMetric('mine', metricInputs(priv, board), links).value).toBe(100);
+    const runtime = createTestRuntime();
+    expect(rollupMetric('kpi', metricInputs(shared, board, runtime), links, runtime).value).toBe(
+      10,
+    );
+    expect(rollupMetric('mine', metricInputs(priv, board, runtime), links, runtime).value).toBe(
+      100,
+    );
     // The shared view of one board is one list, so the graph is built once for it.
-    expect(metricInputs(shared, board)).toBe(metricInputs(shared, board));
+    expect(metricInputs(shared, board, runtime)).toBe(metricInputs(shared, board, runtime));
     const allShared = [shared, notes[2]!];
-    expect(metricInputs(shared, allShared)).toBe(allShared);
+    expect(metricInputs(shared, allShared, runtime)).toBe(allShared);
   });
 
   it('summarises a shared metric from shared cards even right after a private one rolled up', () => {
+    const runtime = createTestRuntime();
     const shared = note('kpi', { tier: 'kpi', agg: 'sum' });
     const priv = { ...note('mine', { tier: 'kpi', agg: 'sum' }), visibility: 'private' as const };
     const board = [
@@ -227,10 +234,10 @@ describe('rollupMetric', () => {
       { ...note('secret', { value: 90 }), visibility: 'private' as const },
     ];
     const links = [link('a', 'kpi'), link('secret', 'kpi'), link('secret', 'mine')];
-    rollupMetric('kpi', metricInputs(shared, board), links);
-    rollupMetric('mine', metricInputs(priv, board), links);
-    expect(lastMetricRollup(shared)?.value).toBe(10);
-    expect(lastMetricRollup(priv)?.value).toBe(90);
+    rollupMetric('kpi', metricInputs(shared, board, runtime), links, runtime);
+    rollupMetric('mine', metricInputs(priv, board, runtime), links, runtime);
+    expect(lastMetricRollup(shared, runtime)?.value).toBe(10);
+    expect(lastMetricRollup(priv, runtime)?.value).toBe(90);
   });
 
   it('sums incoming metric cards by link weight (null counts as 1)', () => {

@@ -14,10 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,23 +42,23 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	member := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	profiles := newJobsProfileStoreAdapter(profile.NewRepository(db, nil))
+	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	repos := newWiredRepositories(db)
+	profiles := newJobsProfileStoreAdapter(repos.profiles)
 	session := mcpConsentSession{}
 	if session.member, err = profiles.ProfileByID(ctx, member); err != nil || session.member == nil {
 		t.Fatalf("member: %v", err)
 	}
-	engine := entitlement.NewEngine(db)
+	engine := NewEntitlementEngine(db)
 	open := func(auth jobcontract.Authenticator) *http.ServeMux {
 		t.Helper()
-		runtime, err := jobcontract.Open(jobcontract.Deps{
-			Pool: pool, Profiles: profiles, Auth: auth, Entitlements: newJobsEntitlementAdapter(engine),
-		}, jobcontract.Config{})
+		deps := repos.jobsDeps(db, auth)
+		deps.Entitlements = newJobsEntitlementAdapter(engine)
+		runtime, err := jobcontract.Open(deps, jobcontract.Config{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		hub := newJobsBridge(runtime)
-		hub.SetFeatureGate(featureflags.StaticGate{featureflags.Jobs: true, featureflags.JobsCustomers: true})
+		hub := newJobsBridge(runtime, featureflags.StaticGate{featureflags.Jobs: true, featureflags.JobsCustomers: true})
 		mux := http.NewServeMux()
 		hub.Register(mux)
 		return mux

@@ -8,7 +8,14 @@ import {
   type RefObject,
 } from 'react';
 import { countLabel } from '@/lib/utils/plural';
-import { FileCode2, GraduationCap, LayoutDashboard, LayoutGrid, Maximize } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  FileCode2Icon,
+  GraduationCapIcon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  MaximizeIcon,
+} from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content';
 import { useSendToBoard, buildNativeQuestionCard } from '@/surfaces/career/interview';
@@ -70,6 +77,7 @@ export function useCanvasCommandPalette({
   onProblemDrop,
   collab,
 }: UseCanvasCommandPaletteOptions) {
+  const runtime = useAppRuntime();
   const [menu, setMenu] = useState<CanvasContextMenuState | null>(null);
   // On-canvas command palette (double-click empty pane / Cmd-K).
   const [cmdMenu, setCmdMenu] = useState<CmdMenuState | null>(null);
@@ -121,7 +129,7 @@ export function useCanvasCommandPalette({
           {
             id: 'act:fit',
             label: 'Fit view',
-            icon: <Maximize className="h-4 w-4" />,
+            icon: <MaximizeIcon className="h-4 w-4" />,
             keywords: 'zoom fit center',
             onSelect: () => fitCanvas(),
           },
@@ -130,7 +138,7 @@ export function useCanvasCommandPalette({
                 {
                   id: 'act:tidy',
                   label: 'Tidy layout',
-                  icon: <LayoutGrid className="h-4 w-4" />,
+                  icon: <LayoutGridIcon className="h-4 w-4" />,
                   keywords: 'auto arrange organize',
                   onSelect: () => tidyCanvas(),
                 },
@@ -143,7 +151,7 @@ export function useCanvasCommandPalette({
                 {
                   id: 'act:fill',
                   label: 'Fill canvas with panels',
-                  icon: <LayoutDashboard className="h-4 w-4" />,
+                  icon: <LayoutDashboardIcon className="h-4 w-4" />,
                   keywords: 'tile spread',
                   onSelect: () => onFillCanvas(),
                 },
@@ -190,7 +198,7 @@ export function useCanvasCommandPalette({
               elements: [],
             };
           });
-          recordEvent('question', `Prompt: ${p.title}`);
+          recordEvent('question', `Prompt: ${p.title}`, undefined, runtime);
           return;
         }
       }
@@ -207,6 +215,7 @@ export function useCanvasCommandPalette({
       enterProblemInMode,
       onProblemDrop,
       nodesRef,
+      runtime,
     ],
   );
   const commandCatalog = useMemo<CommandSection[]>(() => {
@@ -225,7 +234,7 @@ export function useCanvasCommandPalette({
           id: `problem:${p.id}`,
           label: p.title,
           hint,
-          icon: (<FileCode2 className="h-4 w-4" />) as ReactNode,
+          icon: (<FileCode2Icon className="h-4 w-4" />) as ReactNode,
           keywords: `${p.tags.join(' ')} ${course?.title ?? ''} ${p.difficulty ?? ''} problem`,
           onSelect: () => pickProblem(p),
         };
@@ -237,7 +246,7 @@ export function useCanvasCommandPalette({
         id: `course:${c.id}`,
         label: c.title,
         hint: `${countLabel(count, 'item')} · course`,
-        icon: (<GraduationCap className="h-4 w-4" />) as ReactNode,
+        icon: (<GraduationCapIcon className="h-4 w-4" />) as ReactNode,
         keywords: `${c.id} topic`,
         onSelect: () => first && pickProblem(first),
       };

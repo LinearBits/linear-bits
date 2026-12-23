@@ -269,7 +269,7 @@ describe('CollabOverviewPanel', () => {
       target: { value: 'Graphs Sprint' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Create board/ }));
-    expect(mockRequestStudyBoard).toHaveBeenCalledWith('Graphs Sprint');
+    expect(mockRequestStudyBoard).toHaveBeenCalledWith('Graphs Sprint', expect.anything());
     expect(mockEnterCanvas).toHaveBeenCalledTimes(1);
     expect(mockCloseHub).toHaveBeenCalledTimes(1);
   });
@@ -330,7 +330,10 @@ describe('CollabBoardsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Study boards' }));
     expect(screen.queryByText('Candidate 1')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open study board Graph study group' }));
-    expect(mockResume).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'study' }));
+    expect(mockResume).toHaveBeenCalledWith(
+      expect.objectContaining({ purpose: 'study' }),
+      expect.anything(),
+    );
     expect(mockCloseHub).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'All rooms' }));

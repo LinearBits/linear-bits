@@ -10,6 +10,7 @@ import {
   isCatalogBroadcastMessage,
   notifyCatalogChanged,
 } from '@linearbits/shared/catalogSync';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 /** What the content workbench is currently editing. */
 export type ContentSelection =
@@ -18,42 +19,64 @@ export type ContentSelection =
   | { kind: 'item'; course: ApiContentCourse; topic: ApiContentTopic | null; item: ApiContentItem }
   | null;
 
+interface AdminCatalogPullState {
+  inflightCatalogPull: Promise<ApiContentCourse[] | null> | null;
+  settledCatalog: { courses: ApiContentCourse[]; at: number } | null;
+  crossTabWatch: BroadcastChannel | null;
+}
+
+const ADMIN_CATALOG_PULL_TOKEN = createRuntimeToken<AdminCatalogPullState>(
+  'admin/contentCatalogPull',
+);
+
+function catalogPullState(runtime: AppRuntime): AdminCatalogPullState {
+  return runtime.get(ADMIN_CATALOG_PULL_TOKEN, (rt) => {
+    const state: AdminCatalogPullState = {
+      inflightCatalogPull: null,
+      settledCatalog: null,
+      crossTabWatch: null,
+    };
+    rt.onAccountReset(() => {
+      state.inflightCatalogPull = null;
+      state.settledCatalog = null;
+      state.crossTabWatch?.close();
+      state.crossTabWatch = null;
+    });
+    return state;
+  });
+}
+
 /**
  * Announce a catalog write. The BroadcastChannel never delivers to the context
  * that posted it, so the same-tab event is what the sibling Content Studio
  * channels (Create, Course health, the header counts) actually listen on.
  */
-export function refreshAdminCatalog() {
-  invalidateAdminCatalogPull();
+export function refreshAdminCatalog(runtime: AppRuntime) {
+  invalidateAdminCatalogPull(runtime);
   notifyCatalogChanged();
   window.dispatchEvent(new Event('linear-pad-admin-catalog-refresh'));
 }
 
-let inflightCatalogPull: Promise<ApiContentCourse[] | null> | null = null;
-let settledCatalog: { courses: ApiContentCourse[]; at: number } | null = null;
-
 /** How long a read-only side panel may reuse the last full catalog. */
 const SETTLED_CATALOG_TTL_MS = 60_000;
-
-let crossTabWatch: BroadcastChannel | null = null;
 
 /**
  * A write in another console tab announces itself on the catalog channel (the
  * one learner tabs refresh from); drop the settled copy so a side panel here
  * does not keep showing the pre-write tree for the rest of the TTL.
  */
-function watchCrossTabCatalogWrites() {
-  if (crossTabWatch || typeof BroadcastChannel === 'undefined') return;
+function watchCrossTabCatalogWrites(runtime: AppRuntime, state: AdminCatalogPullState) {
+  if (state.crossTabWatch || typeof BroadcastChannel === 'undefined') return;
   try {
-    crossTabWatch = new BroadcastChannel(CATALOG_BROADCAST_CHANNEL);
+    state.crossTabWatch = new BroadcastChannel(CATALOG_BROADCAST_CHANNEL);
   } catch {
     return;
   }
-  crossTabWatch.addEventListener('message', (event: MessageEvent) => {
-    if (isCatalogBroadcastMessage(event.data)) invalidateAdminCatalogPull();
+  state.crossTabWatch.addEventListener('message', (event: MessageEvent) => {
+    if (isCatalogBroadcastMessage(event.data)) invalidateAdminCatalogPull(runtime);
   });
   // Node's channel holds the test worker's event loop open; browsers have no unref.
-  (crossTabWatch as { unref?: () => void }).unref?.();
+  (state.crossTabWatch as { unref?: () => void }).unref?.();
 }
 
 /**
@@ -67,29 +90,31 @@ function watchCrossTabCatalogWrites() {
  * omit it and always get a fresh read. Any catalog write invalidates it.
  */
 export function pullAdminCatalogShared(
+  runtime: AppRuntime,
   options: { reuseSettled?: boolean } = {},
 ): Promise<ApiContentCourse[] | null> {
+  const state = catalogPullState(runtime);
   if (
     options.reuseSettled &&
-    settledCatalog &&
-    Date.now() - settledCatalog.at < SETTLED_CATALOG_TTL_MS
+    state.settledCatalog &&
+    Date.now() - state.settledCatalog.at < SETTLED_CATALOG_TTL_MS
   ) {
-    return Promise.resolve(settledCatalog.courses);
+    return Promise.resolve(state.settledCatalog.courses);
   }
-  if (inflightCatalogPull) return inflightCatalogPull;
+  if (state.inflightCatalogPull) return state.inflightCatalogPull;
   const pull: Promise<ApiContentCourse[] | null> = Promise.resolve(pullAdminContentCatalog())
     .then((courses) => {
       // A pull invalidated mid-flight may hold the pre-write tree; never keep it.
-      if (courses && inflightCatalogPull === pull) {
-        settledCatalog = { courses, at: Date.now() };
-        watchCrossTabCatalogWrites();
+      if (courses && state.inflightCatalogPull === pull) {
+        state.settledCatalog = { courses, at: Date.now() };
+        watchCrossTabCatalogWrites(runtime, state);
       }
       return courses;
     })
     .finally(() => {
-      if (inflightCatalogPull === pull) inflightCatalogPull = null;
+      if (state.inflightCatalogPull === pull) state.inflightCatalogPull = null;
     });
-  inflightCatalogPull = pull;
+  state.inflightCatalogPull = pull;
   return pull;
 }
 
@@ -98,9 +123,10 @@ export function pullAdminCatalogShared(
  * that began earlier may already hold the pre-write catalog, so it is not joined,
  * and the settled copy side panels reuse is dropped.
  */
-export function invalidateAdminCatalogPull() {
-  inflightCatalogPull = null;
-  settledCatalog = null;
+export function invalidateAdminCatalogPull(runtime: AppRuntime) {
+  const state = catalogPullState(runtime);
+  state.inflightCatalogPull = null;
+  state.settledCatalog = null;
 }
 
 /** Defaults every create path must send for the completion contract. */

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/voiceclone/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -25,9 +25,12 @@ type Store interface {
 	MarkCleanupPending(context.Context, string) error
 }
 
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db *database.DB
+	q  *sqlcgen.Queries
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB) *Repository { return &Repository{db: db, q: sqlcgen.New(db.Pool())} }
 
 type JobCleanup struct {
 	ID         string
@@ -35,7 +38,7 @@ type JobCleanup struct {
 }
 
 func (r *Repository) ListJobsForCleanup(ctx context.Context) ([]JobCleanup, error) {
-	rows, err := r.db.Q.ListVoiceJobsForCleanup(ctx)
+	rows, err := r.q.ListVoiceJobsForCleanup(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -47,13 +50,13 @@ func (r *Repository) ListJobsForCleanup(ctx context.Context) ([]JobCleanup, erro
 }
 
 func (r *Repository) FailInterruptedWork(ctx context.Context) error {
-	return r.db.Q.FailInterruptedVoiceWork(ctx)
+	return r.q.FailInterruptedVoiceWork(ctx)
 }
 
 // ListFailedJobsPendingCleanup returns terminal 'failed' jobs whose on-disk
 // cleanup did not succeed the one time failJob tried it.
 func (r *Repository) ListFailedJobsPendingCleanup(ctx context.Context) ([]JobCleanup, error) {
-	rows, err := r.db.Q.ListFailedVoiceJobsPendingCleanup(ctx)
+	rows, err := r.q.ListFailedVoiceJobsPendingCleanup(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +116,7 @@ func (r *Repository) MarkCleanupPending(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	return r.db.Q.MarkVoiceJobCleanupPending(ctx, uid)
+	return r.q.MarkVoiceJobCleanupPending(ctx, uid)
 }
 
 // ClearCleanupPending un-flags a job once its on-disk cleanup has succeeded.
@@ -122,7 +125,7 @@ func (r *Repository) ClearCleanupPending(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	return r.db.Q.ClearVoiceJobCleanupPending(ctx, uid)
+	return r.q.ClearVoiceJobCleanupPending(ctx, uid)
 }
 
 func parseID(id string) (pgtype.UUID, error) {
@@ -160,7 +163,7 @@ func (r *Repository) CreateProfile(
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	queries := r.db.Q.WithTx(tx)
+	queries := r.q.WithTx(tx)
 	if err := queries.LockVoiceJobOwner(ctx, "voice-profile:"+ownerKey); err != nil {
 		return nil, err
 	}
@@ -173,7 +176,7 @@ func (r *Repository) CreateProfile(
 	if existing >= maxProfilesPerOwner {
 		return nil, ErrTooManyProfiles
 	}
-	row, err := queries.CreateVoiceProfile(ctx, postgres.CreateVoiceProfileParams{
+	row, err := queries.CreateVoiceProfile(ctx, sqlcgen.CreateVoiceProfileParams{
 		OwnerKey: ownerKey, Name: name, SamplePath: samplePath, SampleMime: requiredText(sampleMIME),
 		ConsentVersion: requiredText(consentVersion),
 	})
@@ -188,7 +191,7 @@ func (r *Repository) CreateProfile(
 }
 
 func (r *Repository) ListProfiles(ctx context.Context, ownerKey string) ([]VoiceProfile, error) {
-	rows, err := r.db.Q.ListVoiceProfilesByOwner(ctx, ownerKey)
+	rows, err := r.q.ListVoiceProfilesByOwner(ctx, ownerKey)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +207,7 @@ func (r *Repository) GetProfile(ctx context.Context, id, ownerKey string) (*Voic
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetVoiceProfileByIDForOwner(ctx, postgres.GetVoiceProfileByIDForOwnerParams{
+	row, err := r.q.GetVoiceProfileByIDForOwner(ctx, sqlcgen.GetVoiceProfileByIDForOwnerParams{
 		ID: uid, OwnerKey: ownerKey,
 	})
 	if database.IsNoRows(err) {
@@ -226,7 +229,7 @@ func (r *Repository) MarkProfileReady(
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.MarkVoiceProfileReady(ctx, postgres.MarkVoiceProfileReadyParams{
+	affected, err := r.q.MarkVoiceProfileReady(ctx, sqlcgen.MarkVoiceProfileReadyParams{
 		ArtifactPath: requiredText(artifactPath),
 		DurationMs:   pgtype.Int4{Int32: int32(durationMS), Valid: true},
 		ID:           uid,
@@ -243,7 +246,7 @@ func (r *Repository) MarkProfileFailed(
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.MarkVoiceProfileFailed(ctx, postgres.MarkVoiceProfileFailedParams{
+	affected, err := r.q.MarkVoiceProfileFailed(ctx, sqlcgen.MarkVoiceProfileFailedParams{
 		Error: requiredText(message), ID: uid, OwnerKey: ownerKey,
 	})
 	return affected > 0, err
@@ -254,7 +257,7 @@ func (r *Repository) DeleteProfile(ctx context.Context, id, ownerKey string) (bo
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.DeleteVoiceProfile(ctx, postgres.DeleteVoiceProfileParams{
+	affected, err := r.q.DeleteVoiceProfile(ctx, sqlcgen.DeleteVoiceProfileParams{
 		ID: uid, OwnerKey: ownerKey,
 	})
 	return affected > 0, err
@@ -265,9 +268,9 @@ func (r *Repository) CountActiveJobsForProfile(ctx context.Context, profileID, o
 	if err != nil {
 		return 0, err
 	}
-	count, err := r.db.Q.CountActiveVoiceJobsForProfile(
+	count, err := r.q.CountActiveVoiceJobsForProfile(
 		ctx,
-		postgres.CountActiveVoiceJobsForProfileParams{ProfileID: uid, OwnerKey: ownerKey},
+		sqlcgen.CountActiveVoiceJobsForProfileParams{ProfileID: uid, OwnerKey: ownerKey},
 	)
 	return int(count), err
 }
@@ -295,7 +298,7 @@ func (r *Repository) CreateJob(
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	queries := r.db.Q.WithTx(tx)
+	queries := r.q.WithTx(tx)
 	if err := queries.LockVoiceJobOwner(ctx, "voice-job:"+ownerKey); err != nil {
 		return nil, err
 	}
@@ -306,7 +309,7 @@ func (r *Repository) CreateJob(
 	if active >= maxActiveJobsPerOwner {
 		return nil, ErrTooManyActiveJobs
 	}
-	row, err := queries.CreateVoiceJob(ctx, postgres.CreateVoiceJobParams{
+	row, err := queries.CreateVoiceJob(ctx, sqlcgen.CreateVoiceJobParams{
 		ID:              jobUUID,
 		OwnerKey:        ownerKey,
 		ProfileID:       profileUUID,
@@ -329,7 +332,7 @@ func (r *Repository) GetJob(ctx context.Context, id, ownerKey string) (*VoiceJob
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.GetVoiceJobByIDForOwner(ctx, postgres.GetVoiceJobByIDForOwnerParams{
+	row, err := r.q.GetVoiceJobByIDForOwner(ctx, sqlcgen.GetVoiceJobByIDForOwnerParams{
 		ID: uid, OwnerKey: ownerKey,
 	})
 	if database.IsNoRows(err) {
@@ -347,7 +350,7 @@ func (r *Repository) MarkJobRunning(ctx context.Context, id, ownerKey string) (b
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.MarkVoiceJobRunning(ctx, postgres.MarkVoiceJobRunningParams{
+	affected, err := r.q.MarkVoiceJobRunning(ctx, sqlcgen.MarkVoiceJobRunningParams{
 		ID: uid, OwnerKey: ownerKey,
 	})
 	return affected > 0, err
@@ -361,7 +364,7 @@ func (r *Repository) CompleteJob(
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.CompleteVoiceJob(ctx, postgres.CompleteVoiceJobParams{
+	affected, err := r.q.CompleteVoiceJob(ctx, sqlcgen.CompleteVoiceJobParams{
 		OutputPath: requiredText(outputPath),
 		OutputMime: requiredText(outputMIME),
 		ID:         uid,
@@ -375,13 +378,13 @@ func (r *Repository) FailJob(ctx context.Context, id, ownerKey, message string) 
 	if err != nil {
 		return false, err
 	}
-	affected, err := r.db.Q.FailVoiceJob(ctx, postgres.FailVoiceJobParams{
+	affected, err := r.q.FailVoiceJob(ctx, sqlcgen.FailVoiceJobParams{
 		Error: requiredText(message), ID: uid, OwnerKey: ownerKey,
 	})
 	return affected > 0, err
 }
 
-func voiceProfileFromRow(row postgres.VoiceProfile) VoiceProfile {
+func voiceProfileFromRow(row sqlcgen.VoiceProfile) VoiceProfile {
 	profile := VoiceProfile{
 		ID:           database.PgUUIDString(row.ID),
 		OwnerKey:     row.OwnerKey,
@@ -406,7 +409,7 @@ func voiceProfileFromRow(row postgres.VoiceProfile) VoiceProfile {
 	return profile
 }
 
-func voiceJobFromRow(row postgres.VoiceJob) VoiceJob {
+func voiceJobFromRow(row sqlcgen.VoiceJob) VoiceJob {
 	return VoiceJob{
 		ID:              database.PgUUIDString(row.ID),
 		OwnerKey:        row.OwnerKey,

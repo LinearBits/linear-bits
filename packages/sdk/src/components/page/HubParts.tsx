@@ -8,13 +8,13 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  BarChart3,
-  CloudOff,
-  EyeOff,
-  Search,
-  SearchX,
-  X,
+  ArrowRightIcon,
+  BarChart3Icon,
+  CloudOffIcon,
+  EyeOffIcon,
+  SearchIcon,
+  SearchXIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -95,6 +95,7 @@ export function KpiRow({
   if (!showKpis) {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => {
           focusRow.current = true;
@@ -107,7 +108,7 @@ export function KpiRow({
           'erp-kpis-hidden inline-flex items-center gap-2 self-start border border-dashed border-edge2 bg-panel2/40 px-2.5 py-1 text-ink3 hover:border-[var(--eh-line)] hover:text-ink pointer-coarse:min-h-11',
         )}
       >
-        <BarChart3 aria-hidden="true" className="size-3.5 text-[var(--eh-ink)]" />
+        <BarChart3Icon aria-hidden="true" className="size-3.5 text-[var(--eh-ink)]" />
         <span>Show {label.toLowerCase()}</span>
         <MiniBarHistogramSvg values={[3, 6, 4, 8, 7]} width={32} height={11} tone="accent" />
         <kbd aria-hidden="true" className="erp-kbd text-[9px]">
@@ -120,6 +121,7 @@ export function KpiRow({
     <div className="group/kpis relative">
       {!essential && (
         <button
+          tabIndex={0}
           type="button"
           data-print="hide"
           onClick={() => prefs.setFlag('showKpis', false)}
@@ -130,7 +132,7 @@ export function KpiRow({
             'absolute -top-2 end-1.5 z-10 inline-flex items-center gap-1 rounded-full border border-edge bg-panel px-1.5 py-0.5 text-[10px] font-medium text-ink3 opacity-0 shadow-xs transition-opacity group-hover/kpis:opacity-100 focus-visible:opacity-100 hover:border-[var(--eh-line)] hover:text-ink pointer-coarse:opacity-100 pointer-coarse:min-h-11 pointer-coarse:px-2.5',
           )}
         >
-          <EyeOff aria-hidden="true" className="size-2.5" />
+          <EyeOffIcon aria-hidden="true" className="size-2.5" />
           <span>Hide</span>
         </button>
       )}
@@ -186,7 +188,7 @@ export function HubLink({
           {meta}
         </span>
       )}
-      <ArrowRight
+      <ArrowRightIcon
         aria-hidden="true"
         className="size-3.5 shrink-0 text-ink3 group-hover:text-[var(--eh-ink)] group-focus-visible:text-[var(--eh-ink)] rtl:-scale-x-100"
       />
@@ -236,7 +238,7 @@ export function LoadFailed({
     >
       <div className="flex items-center gap-2.5 px-3.5 py-2.5">
         <span className="grid size-5 shrink-0 place-items-center rounded-[4px] bg-warn text-[var(--warn-contrast)]">
-          <CloudOff aria-hidden="true" className="size-3" strokeWidth={2} />
+          <CloudOffIcon aria-hidden="true" className="size-3" strokeWidth={2} />
         </span>
         <p className="m-0 min-w-0 text-xs font-semibold text-ink">{title}</p>
       </div>
@@ -390,7 +392,7 @@ export function noMatchesEmpty({
   clearLabel = 'Clear filters',
   title,
   hint = 'Try fewer filters or a different search.',
-  icon = <SearchX />,
+  icon = <SearchXIcon />,
   action,
   focusAfterClear,
 }: NoMatchesOptions): {
@@ -521,7 +523,7 @@ export function SearchField({
       data-print-text={query ? `${printLabel ?? label}: “${query}”` : undefined}
       className={cn('erp-search relative min-w-0', className)}
     >
-      <Search
+      <SearchIcon
         aria-hidden="true"
         className={cn(
           'pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-ink3',
@@ -546,6 +548,7 @@ export function SearchField({
       />
       {clearable ? (
         <button
+          tabIndex={0}
           type="button"
           aria-label={clearLabel}
           title={clearLabel}
@@ -559,7 +562,7 @@ export function SearchField({
             'absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center text-ink3 hover:bg-panel2 hover:text-ink pointer-coarse:size-8',
           )}
         >
-          <X aria-hidden="true" className="size-3.5" />
+          <XIcon aria-hidden="true" className="size-3.5" />
         </button>
       ) : (
         slashFocus &&

@@ -37,7 +37,7 @@ func duplicateCheckoutMux(t *testing.T) *http.ServeMux {
 		ProfileID: viewer.ID, PlanID: "free", SubscriptionStatus: "none", StripeCustomerID: "cus_dup",
 	}}
 	h := NewHandler(store, addonTestAuth{p: viewer}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+	WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

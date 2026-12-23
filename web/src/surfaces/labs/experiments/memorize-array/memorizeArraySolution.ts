@@ -5,6 +5,7 @@ import {
 } from '@/domain/learn/codeVariants';
 import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
 import { resolveCodePieces, type CodePiece } from '@/lib/code';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import {
   filterRunnerVerifiedVariants,
@@ -20,26 +21,38 @@ export type MemorizeArraySolution = {
   warning?: string;
 };
 
-const cache = new AsyncLruCache<string, MemorizeArraySolution>({
-  maxResolved: 16,
-  ttlMs: 5 * 60_000,
-  keep: (solution) => solution.source === 'api',
-});
-// Reference solutions are painted per viewer. This map sits beside the shared
-// body cache, so a sign-in would otherwise keep serving the guest solution.
-registerContentAudienceCacheClearer(() => cache.clear());
+const SOLUTION_TOKEN = createRuntimeToken<AsyncLruCache<string, MemorizeArraySolution>>(
+  'labs/memorize-array-solution-cache',
+);
+
+function cacheOf(runtime: AppRuntime): AsyncLruCache<string, MemorizeArraySolution> {
+  return runtime.get(SOLUTION_TOKEN, (rt) => {
+    const cache = new AsyncLruCache<string, MemorizeArraySolution>({
+      maxResolved: 16,
+      ttlMs: 5 * 60_000,
+      keep: (solution) => solution.source === 'api',
+    });
+    // Reference solutions are painted per viewer. This map sits beside the shared
+    // body cache, so a sign-in would otherwise keep serving the guest solution.
+    const clear = () => cache.clear();
+    registerContentAudienceCacheClearer(clear, rt);
+    rt.onAccountReset(clear);
+    return cache;
+  });
+}
 
 function cacheKey(problemId: string, pluginId: string, language: ProgrammingLanguage): string {
   return `${problemId}:${pluginId}:${language}`;
 }
 
 export function loadMemorizeArraySolution(
+  runtime: AppRuntime,
   problemId: string,
   pluginId: string,
   language: ProgrammingLanguage,
 ): Promise<MemorizeArraySolution> {
   const key = cacheKey(problemId, pluginId, language);
-  return cache.getOrLoad(key, () => {
+  return cacheOf(runtime).getOrLoad(key, () => {
     // Runner support is sharded and loads on demand; the filter below default-denies
     // until this problem's shard has arrived.
     return Promise.allSettled([
@@ -76,10 +89,11 @@ export function prefetchMemorizeArraySolution(
 }
 
 export function retryMemorizeArraySolution(
+  runtime: AppRuntime,
   problemId: string,
   pluginId: string,
   language: ProgrammingLanguage,
 ): Promise<MemorizeArraySolution> {
-  cache.delete(cacheKey(problemId, pluginId, language));
-  return loadMemorizeArraySolution(problemId, pluginId, language);
+  cacheOf(runtime).delete(cacheKey(problemId, pluginId, language));
+  return loadMemorizeArraySolution(runtime, problemId, pluginId, language);
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, CheckCircle2Icon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 
 export function CheckpointPagination({
@@ -28,11 +28,21 @@ export function CheckpointPagination({
   return (
     <>
       <nav className="checkpoint-pagination" aria-label="Question navigation">
-        <button type="button" onClick={() => goTo(0)} disabled={isFirst}>
+        <button
+          tabIndex={isFirst ? -1 : 0}
+          type="button"
+          onClick={() => goTo(0)}
+          disabled={isFirst}
+        >
           First
         </button>
-        <button type="button" onClick={() => goTo(index - 1)} disabled={isFirst}>
-          <ArrowLeft aria-hidden="true" />
+        <button
+          tabIndex={isFirst ? -1 : 0}
+          type="button"
+          onClick={() => goTo(index - 1)}
+          disabled={isFirst}
+        >
+          <ArrowLeftIcon aria-hidden="true" />
           Previous
         </button>
         <span aria-live="off">
@@ -40,22 +50,24 @@ export function CheckpointPagination({
         </span>
         {isLast ? (
           <button
+            tabIndex={!allAnswered ? -1 : 0}
             type="button"
             onClick={submit}
             disabled={!allAnswered}
             className="checkpoint-pagination__primary"
           >
             Submit checkpoint
-            <CheckCircle2 aria-hidden="true" />
+            <CheckCircle2Icon aria-hidden="true" />
           </button>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => goTo(index + 1)}
             className="checkpoint-pagination__primary"
           >
             Next
-            <ArrowRight aria-hidden="true" />
+            <ArrowRightIcon aria-hidden="true" />
           </button>
         )}
       </nav>
@@ -67,21 +79,23 @@ export function CheckpointPagination({
         </p>
         {nextUnanswered >= 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className="checkpoint-question__jump"
             onClick={() => goTo(nextUnanswered)}
           >
             Next unanswered
-            <ArrowRight aria-hidden size={14} />
+            <ArrowRightIcon aria-hidden size={14} />
           </button>
         ) : allAnswered && !isLast ? (
           <button
+            tabIndex={0}
             type="button"
             className="checkpoint-question__jump"
             onClick={() => goTo(total - 1)}
           >
             Go to final question
-            <ArrowRight aria-hidden size={14} />
+            <ArrowRightIcon aria-hidden size={14} />
           </button>
         ) : null}
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { BadgeCheck, Check, Loader2 } from 'lucide-react';
+import { BadgeCheckIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { absoluteVerifyUrl } from '@linearbits/shared/api/appLinks';
 import { issueProblemCredential } from '@linearbits/shared/api/credentialsApi';
 import { copyText } from '@/platform/clipboard';
@@ -103,15 +103,16 @@ export function IssueCredentialButton({ item }: { item: Item }) {
           : 'Copy verify link';
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void copyLink()}
         aria-label={copyLabel}
         className={cn(base, 'hover:bg-panel', copyState === 'failed' ? 'text-bad' : 'text-good')}
       >
         {copyState === 'copied' ? (
-          <Check className="h-3.5 w-3.5" />
+          <CheckIcon className="h-3.5 w-3.5" />
         ) : (
-          <BadgeCheck className="h-3.5 w-3.5" />
+          <BadgeCheckIcon className="h-3.5 w-3.5" />
         )}
         <span className="hidden sm:inline">
           {copyState === 'copied'
@@ -131,7 +132,7 @@ export function IssueCredentialButton({ item }: { item: Item }) {
       return (
         <Tooltip label={message}>
           <span className={cn(base, 'cursor-default text-bad')} role="status">
-            <BadgeCheck className="h-3.5 w-3.5" />
+            <BadgeCheckIcon className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Needs a fresh run</span>
           </span>
         </Tooltip>
@@ -140,12 +141,13 @@ export function IssueCredentialButton({ item }: { item: Item }) {
     return (
       <Tooltip label={message}>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void issue()}
           aria-label={message ? `Retry — ${message}` : 'Retry issuing the credential'}
           className={cn(base, 'text-bad hover:bg-panel')}
         >
-          <BadgeCheck className="h-3.5 w-3.5" />
+          <BadgeCheckIcon className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Retry</span>
         </button>
       </Tooltip>
@@ -155,6 +157,7 @@ export function IssueCredentialButton({ item }: { item: Item }) {
   return (
     <Tooltip label="Issue a verifiable proof-of-mastery credential">
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void issue()}
         disabled={phase === 'issuing' || access.pending}
@@ -162,10 +165,10 @@ export function IssueCredentialButton({ item }: { item: Item }) {
         className={cn(base, 'text-ink2 hover:bg-panel hover:text-ink disabled:opacity-50')}
       >
         {phase === 'issuing' ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <ProLockGlyph locked={issueLocked}>
-            <BadgeCheck className="h-3.5 w-3.5 text-accent" />
+            <BadgeCheckIcon className="h-3.5 w-3.5 text-accent" />
           </ProLockGlyph>
         )}
         <span className="hidden sm:inline">Get credential</span>

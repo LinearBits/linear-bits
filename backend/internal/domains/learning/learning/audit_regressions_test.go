@@ -57,10 +57,10 @@ func TestGradeCheckpointThrottlesRepeatAttempts(t *testing.T) {
 		t.Fatalf("throttled response has no Retry-After header")
 	}
 	// A different checkpoint is a different budget.
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{key: &CheckpointGradeKey{
+	h.checkpointKeys = gradeTestKeys{key: &CheckpointGradeKey{
 		ID: "cp-2", PassPct: 100, QuestionIDs: []string{"q1"},
 		CorrectChoiceByQuestion: map[string]string{"q1": "a"},
-	}})
+	}}
 	if rec := postGradeRaw(h, `{"checkpointId":"cp-2","answers":{"q1":"a"}}`); rec.Code != http.StatusOK {
 		t.Fatalf("throttle leaked across checkpoints: status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -142,7 +142,7 @@ func TestPostAttemptsRejectsBatchWithNothingUsable(t *testing.T) {
 	// One invalid row no longer fails the batch: the client discards a 400
 	// batch wholesale, which took every good queued event with the bad one.
 	// The bad row is named in "rejected"; the good one is still decided on.
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 	rec = postAttempts(h, `{"attempts":[
 		{"id":"3f2504e0-4f89-11d3-9a0c-0305e82c3303","problemId":"p1","kind":"quiz"},
 		{"id":"3f2504e0-4f89-11d3-9a0c-0305e82c3304","problemId":"p1","kind":"bogus"}
@@ -172,7 +172,7 @@ func TestPostAttemptsKeepsTheBatchWhenOneIDConflicts(t *testing.T) {
 	const conflictID = "3f2504e0-4f89-11d3-9a0c-0305e82c3401"
 	store := &attemptCaptureStore{conflictID: conflictID}
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetProblemGate(lockedSyncGate{})
+	h.problemGate = lockedSyncGate{}
 
 	rec := postAttempts(h, `{"attempts":[
 		{"id":"`+conflictID+`","problemId":"p1","kind":"quiz"},

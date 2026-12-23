@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Columns2, GitCompare } from 'lucide-react';
+import { Columns2Icon, GitCompareIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { JsonBlock } from '@/components/code/JsonBlock';
@@ -90,6 +90,7 @@ function DiffContent() {
         right={
           <Tooltip label="Compare captions and state keys to the previous frame" side="left">
             <button
+              tabIndex={0}
               type="button"
               onClick={toggleHighlight}
               className={cn(
@@ -122,6 +123,7 @@ function DiffContent() {
             Side-by-side boards for two inputs of this plugin, synced to one scrubber.
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={openDualCompare}
             className={cn(
@@ -129,7 +131,7 @@ function DiffContent() {
               nodeText.xs,
             )}
           >
-            <Columns2 className="h-3.5 w-3.5" />
+            <Columns2Icon className="h-3.5 w-3.5" />
             Open dual compare
           </button>
         </ControlsAccordion>
@@ -137,13 +139,13 @@ function DiffContent() {
 
       {i === 0 ? (
         <EmptyState
-          icon={<GitCompare className="h-5 w-5" />}
+          icon={<GitCompareIcon className="h-5 w-5" />}
           title="First frame"
           hint="Nothing to compare against yet."
         />
       ) : changed.length === 0 ? (
         <EmptyState
-          icon={<GitCompare className="h-5 w-5" />}
+          icon={<GitCompareIcon className="h-5 w-5" />}
           title="Nothing changed"
           hint="This step mutated no state fields."
         />

@@ -4,6 +4,8 @@
  * instead of relying solely on N sequential converge-pushes.
  */
 import { randomId } from '@linearbits/shared/randomId';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { guestImportLearnerState, type SyncResult } from '@/platform';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { utf8Bytes } from '@/store/persistence/sync/requestBudget';
@@ -52,13 +54,36 @@ function hasEntries(payload: Record<string, unknown>): boolean {
  */
 const MAX_IMPORT_BYTES = 1_500_000;
 
-let warnedOversizedImport = false;
-let lastTrimmedSections: string[] = [];
+interface GuestImportState {
+  warnedOversizedImport: boolean;
+  lastTrimmedSections: string[];
+}
+
+const GUEST_IMPORT_STATE_TOKEN = createRuntimeToken<GuestImportState>(
+  'store/guestImportLearning/state',
+);
+
+function stateOf(runtime: AppRuntime): GuestImportState {
+  return runtime.get(GUEST_IMPORT_STATE_TOKEN, (rt) => {
+    const state: GuestImportState = {
+      warnedOversizedImport: false,
+      lastTrimmedSections: [],
+    };
+    rt.onAccountReset(() => {
+      state.warnedOversizedImport = false;
+      state.lastTrimmedSections = [];
+    });
+    return state;
+  });
+}
 
 /** Sections dropped to fit the import budget. Consumed once by the sync toast. */
-export function takeGuestImportTrimmedSections(): string[] {
-  const dropped = lastTrimmedSections;
-  lastTrimmedSections = [];
+export function takeGuestImportTrimmedSections(
+  runtime: AppRuntime = currentAppRuntime(),
+): string[] {
+  const state = stateOf(runtime);
+  const dropped = state.lastTrimmedSections;
+  state.lastTrimmedSections = [];
   return dropped;
 }
 
@@ -70,7 +95,10 @@ export function takeGuestImportTrimmedSections(): string[] {
  * profile, the daily challenge and XP already rely on. Losing atomicity for the
  * largest section beats losing the entire import to a 413.
  */
-export function trimGuestImportPayload(payload: Record<string, unknown>): Record<string, unknown> {
+export function trimGuestImportPayload(
+  payload: Record<string, unknown>,
+  runtime: AppRuntime = currentAppRuntime(),
+): Record<string, unknown> {
   const size = (value: unknown): number => utf8Bytes(JSON.stringify(value ?? null));
   if (size(payload) <= MAX_IMPORT_BYTES) return payload;
   const heaviestFirst = Object.keys(payload)
@@ -83,9 +111,10 @@ export function trimGuestImportPayload(payload: Record<string, unknown>): Record
     dropped.push(key);
     if (size(trimmed) <= MAX_IMPORT_BYTES) break;
   }
-  lastTrimmedSections = dropped;
-  if (!warnedOversizedImport) {
-    warnedOversizedImport = true;
+  const state = stateOf(runtime);
+  if (state) state.lastTrimmedSections = dropped;
+  if (!state?.warnedOversizedImport) {
+    if (state) state.warnedOversizedImport = true;
     console.warn(
       `[storage] Guest import exceeds the ${MAX_IMPORT_BYTES}-byte cap; ` +
         `${dropped.join(', ')} will migrate through hydrate instead.`,
@@ -95,7 +124,9 @@ export function trimGuestImportPayload(payload: Record<string, unknown>): Record
 }
 
 /** Build the guest-import body from current local learner stores. */
-export function buildGuestImportPayload(): Record<string, unknown> {
+export function buildGuestImportPayload(
+  runtime: AppRuntime = currentAppRuntime(),
+): Record<string, unknown> {
   const progress = progressStatsToRows(progressSnapshot().stats);
   const reviews = srsCardsToRows(srsSnapshot());
   const notes = notesToRows(notesSnapshot());
@@ -105,7 +136,7 @@ export function buildGuestImportPayload(): Record<string, unknown> {
   const reads = readingToRows(readingSnapshot());
   const assessments = assessmentsToRows(assessmentsSnapshot());
   const activity = activityToRows(activitySnapshot());
-  const memoryLanguage = memoryLanguageGuestProgressSnapshot();
+  const memoryLanguage = memoryLanguageGuestProgressSnapshot(runtime);
   flushTypeAlongProgress();
   const typeAlong = typeAlongProgressToRows(typeAlongProgressSnapshot());
   const memoryCards = problemMemoryCardsToRows(problemMemoryCardsSnapshot());
@@ -125,7 +156,7 @@ export function buildGuestImportPayload(): Record<string, unknown> {
   if (typeAlong.length) payload.typeAlong = typeAlong;
   if (memoryCards.length) payload.memoryCards = memoryCards;
   if (memoryRoomChoices.length) payload.memoryRoomChoices = memoryRoomChoices;
-  return trimGuestImportPayload(payload);
+  return trimGuestImportPayload(payload, runtime);
 }
 
 function guestImportIdempotencyKey(): string {
@@ -154,8 +185,10 @@ function forgetGuestImportIdempotencyKey(): void {
  * An import the server refused for good comes back ok, with its 409 code
  * (`guest_import_used` / `guest_import_closed`), so the caller can say so.
  */
-export async function importGuestLearningState(): Promise<SyncResult | null> {
-  const payload = buildGuestImportPayload();
+export async function importGuestLearningState(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<SyncResult | null> {
+  const payload = buildGuestImportPayload(runtime);
   let imported: SyncResult | null = null;
   let spent: SyncResult | null = null;
   if (hasEntries(payload)) {

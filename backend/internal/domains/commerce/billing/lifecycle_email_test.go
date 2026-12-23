@@ -36,9 +36,9 @@ func (m *capturingMailer) SendNotification(_ context.Context, _ string, data Lif
 
 func TestTrialEndingEmailDirectsCustomerToExactBillingTerms(t *testing.T) {
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	listedAmount := formatMoney(12345, string(stripe.CurrencyUSD))
 
 	h.notifyTrialWillEnd(context.Background(), &stripe.Subscription{
@@ -77,9 +77,9 @@ func TestTrialEndingEmailToCancelledTrialSaysNoCharge(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-			h.SetSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})
+			WithSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})(h)
 			mailer := &capturingMailer{}
-			h.SetLifecycleMailer(mailer)
+			WithLifecycleMailer(mailer)(h)
 			sub.Customer = &stripe.Customer{ID: "cus_trial"}
 
 			h.notifyTrialWillEnd(context.Background(), sub)
@@ -98,9 +98,9 @@ func TestTrialEndingEmailToCancelledTrialSaysNoCharge(t *testing.T) {
 	}
 
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "trial@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	h.notifyTrialWillEnd(context.Background(), &stripe.Subscription{
 		Customer: &stripe.Customer{ID: "cus_trial"}, Status: stripe.SubscriptionStatusCanceled, TrialEnd: trialEnd,
 	})
@@ -111,9 +111,9 @@ func TestTrialEndingEmailToCancelledTrialSaysNoCharge(t *testing.T) {
 
 func TestPaymentFailedEmailAvoidsSpeculationAndRestorationGuarantees(t *testing.T) {
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 
 	h.notifyPaymentFailed(context.Background(), &stripe.Invoice{
 		Customer:           &stripe.Customer{ID: "cus_failed"},
@@ -150,9 +150,9 @@ func TestPaymentFailedEmailAvoidsSpeculationAndRestorationGuarantees(t *testing.
 // tier — is what the copy should say instead.
 func TestSubscriptionCanceledEmailDoesNotPromiseSolvedProblemsStayFree(t *testing.T) {
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "cancelled@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "cancelled@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 
 	h.notifySubscriptionCanceled(context.Background(), &stripe.Subscription{
 		Customer: &stripe.Customer{ID: "cus_cancelled"},
@@ -227,9 +227,9 @@ func TestSubscriptionDeletedWebhookMailsOnlyForPlanSubscriptions(t *testing.T) {
 				StripeCustomerID: "cus_member", StripeSubscriptionID: tc.recorded,
 			}}
 			h := NewHandler(store, addonTestAuth{}, config.Config{})
-			h.SetSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})
+			WithSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})(h)
 			mailer := &capturingMailer{}
-			h.SetLifecycleMailer(mailer)
+			WithLifecycleMailer(mailer)(h)
 			raw, err := json.Marshal(map[string]any{
 				"id": "sub_" + tc.name, "object": "subscription", "status": "canceled",
 				"customer": "cus_member", "metadata": tc.metadata,
@@ -255,9 +255,9 @@ func TestSubscriptionDeletedWebhookMailsOnlyForPlanSubscriptions(t *testing.T) {
 // customer was never told their purchase did not go through.
 func TestAsyncCheckoutPaymentFailureMailsTheCustomer(t *testing.T) {
 	h := NewHandler(resolvingBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	raw, err := json.Marshal(map[string]any{
 		"id": "cs_async", "object": "checkout.session", "customer": "cus_async", "payment_status": "unpaid",
 	})

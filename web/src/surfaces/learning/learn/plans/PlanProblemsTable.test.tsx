@@ -181,7 +181,11 @@ describe('PlanProblemsTable lock chip', () => {
       }),
     );
 
-    expect(requestPlanProblemAccess).toHaveBeenCalledWith('group-anagrams', 'sign-in');
+    expect(requestPlanProblemAccess).toHaveBeenCalledWith(
+      'group-anagrams',
+      'sign-in',
+      expect.anything(),
+    );
     expect(openProblem).not.toHaveBeenCalled();
     expect(
       (
@@ -436,7 +440,11 @@ describe('PlanProblemsTable filters and practice scope', () => {
     verdicts.set('alien-dictionary', { locked: true, reason: 'sign-in' });
     render(<PlanProblemsTable />);
     fireEvent.click(screen.getByRole('button', { name: /^Open Alien dictionary, locked/ }));
-    expect(requestPlanProblemAccess).toHaveBeenCalledWith('alien-dictionary', 'sign-in');
+    expect(requestPlanProblemAccess).toHaveBeenCalledWith(
+      'alien-dictionary',
+      'sign-in',
+      expect.anything(),
+    );
     expect(openProblem).not.toHaveBeenCalled();
     expect(readGalleryPagerSession()?.source).toBe('practice');
   });

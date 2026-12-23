@@ -30,7 +30,7 @@ vi.mock('@/platform/api/mlApi', () => ({ fetchMlTool: ml.fetchMlTool }));
 
 vi.mock('./submissionsClient', () => ({
   submissionsApi: api,
-  subscribeSubmissionHistory(itemId: string, listener: () => void) {
+  subscribeSubmissionHistory(_runtime: unknown, itemId: string, listener: () => void) {
     const listeners = submissionListeners.get(itemId) ?? new Set<() => void>();
     submissionListeners.set(itemId, listeners);
     listeners.add(listener);
@@ -261,7 +261,7 @@ describe('SubmissionHistoryPopover', () => {
       for (const listener of submissionListeners.get('two-sum') ?? []) listener();
     });
     expect(api.list).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/Synced to your account/)).toBeTruthy();
+    expect(await screen.findByText(/Synced to your account/)).toBeTruthy();
     expect(screen.getAllByText('Wrong answer')).toHaveLength(1);
   });
 
@@ -723,10 +723,14 @@ describe('SubmissionHistoryPopover', () => {
       expect(await screen.findByTestId('submission-approach')).toBeTruthy();
       expect(screen.getByTestId('submission-approach').textContent).toContain('Hash map');
       expect(ml.fetchMlTool).toHaveBeenCalledTimes(1);
-      expect(ml.fetchMlTool).toHaveBeenCalledWith('approach', {
-        code: 'func twoSum() []int { seen := map[int]int{}; return nil }',
-        lang: 'go',
-      });
+      expect(ml.fetchMlTool).toHaveBeenCalledWith(
+        'approach',
+        {
+          code: 'func twoSum() []int { seen := map[int]int{}; return nil }',
+          lang: 'go',
+        },
+        expect.anything(),
+      );
 
       // A failed attempt never gets a chip, even when opened.
       await click(screen.getByText('Wrong answer'));

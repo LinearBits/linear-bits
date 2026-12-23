@@ -110,7 +110,7 @@ func (h *Handler) handleAdminTags(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tags failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackTagCountsResponse{Rows: rows})
 }
 
 // exportColumns is the CSV header. Operator fields are included: the export is
@@ -325,7 +325,7 @@ func (h *Handler) handleAdminDuplicates(w http.ResponseWriter, r *http.Request) 
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackRowsResponse{Rows: rows})
 }
 
 func (h *Handler) handleAdminActivity(w http.ResponseWriter, r *http.Request) {
@@ -351,7 +351,7 @@ func (h *Handler) handleAdminActivity(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activity failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackActivityResponse{Rows: rows})
 }
 
 func (h *Handler) handleSavedRepliesList(w http.ResponseWriter, r *http.Request) {
@@ -367,7 +367,7 @@ func (h *Handler) handleSavedRepliesList(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackSavedRepliesResponse{Rows: rows})
 }
 
 const (

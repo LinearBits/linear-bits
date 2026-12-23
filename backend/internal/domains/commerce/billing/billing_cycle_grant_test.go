@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"testing"
 	"time"
-
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 )
 
 // A mid-cycle upgrade raises the meter to the new allowance once; repeated
@@ -33,7 +31,7 @@ values ($1, $2, 'meter', 'billing_cycle', 'Cycle grant meter')`, meterKey, servi
 		_, _ = pool.Exec(bg, `delete from billing.services where id = $1`, serviceID)
 	})
 
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	spends := 0
 	spend := func(n int) {
 		t.Helper()

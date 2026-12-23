@@ -1,5 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -11,10 +14,11 @@ import { IdeaNodeTopPanel } from './IdeaNodeTopPanel';
 
 /** Stands in for the card's Draft editor: claims the dock and portals its bar into it. */
 function DockedEditor({ id }: { id: string }) {
+  const runtime = useAppRuntime();
   const dock = useFormatDock(id);
-  useLayoutEffect(() => claimFormatDock(id), [id]);
+  useLayoutEffect(() => claimFormatDock(id, runtime), [id, runtime]);
   const bar = (
-    <button type="button" aria-label="Bold">
+    <button tabIndex={0} type="button" aria-label="Bold">
       B
     </button>
   );
@@ -42,17 +46,20 @@ function setup({ editing, withEditor }: { editing: boolean; withEditor: boolean 
     selected: true,
     far: false,
   } as unknown as IdeaNodeBodyProps;
+  const runtime = createTestRuntime();
   const view = render(
-    <article data-note-id={note.id} tabIndex={-1}>
-      <IdeaNodeTopPanel
-        props={props}
-        actions={[]}
-        pendingSource={null}
-        onConnect={vi.fn()}
-        onDelete={vi.fn()}
-      />
-      {withEditor ? <DockedEditor id={note.id} /> : null}
-    </article>,
+    <RuntimeProvider runtime={runtime}>
+      <article data-note-id={note.id} tabIndex={-1}>
+        <IdeaNodeTopPanel
+          props={props}
+          actions={[]}
+          pendingSource={null}
+          onConnect={vi.fn()}
+          onDelete={vi.fn()}
+        />
+        {withEditor ? <DockedEditor id={note.id} /> : null}
+      </article>
+    </RuntimeProvider>,
   );
   return {
     setEditing,

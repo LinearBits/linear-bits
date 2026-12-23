@@ -14,6 +14,7 @@ import {
 import type { TypeAlongPrefs } from '@/store/typealong/typeAlongStats';
 import { cn } from '@/lib/utils/cn';
 import { SECTION_META, useTypeAlongDerived } from './typeAlongView';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { scrollToSection } from './typeAlongScroll';
 
 export function TypeAlongMinimap({ sessionId }: { sessionId: string }) {
@@ -32,6 +33,7 @@ function MinimapInner({
   session: TaSession;
   prefs: TypeAlongPrefs;
 }) {
+  const runtime = useAppRuntime();
   const { sections, lines, activeSectionIndex, activeLineIndex } = useTypeAlongDerived(
     session,
     prefs,
@@ -57,7 +59,7 @@ function MinimapInner({
               className={cn('tal-minimap__block', active && 'tal-minimap__block--active')}
               style={{ flexGrow: span }}
               title={`${sec.title} · ${SECTION_META[sec.kind].word}`}
-              onClick={() => scrollToSection(sessionId, si)}
+              onClick={() => scrollToSection(runtime, sessionId, si)}
             />
           );
         })}

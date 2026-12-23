@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -28,7 +27,7 @@ func scanTechPrepReview(row pgx.Row) (TechPrepReviewDTO, error) {
 	return out, nil
 }
 
-func listTechPrepReviews(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID) ([]TechPrepReviewDTO, error) {
+func listTechPrepReviews(ctx context.Context, conn database.DBTX, uid pgtype.UUID) ([]TechPrepReviewDTO, error) {
 	rows, err := conn.Query(ctx, `
 select `+techPrepReviewColumns+`
 from public.tech_prep_question_reviews

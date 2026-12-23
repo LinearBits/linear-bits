@@ -1,21 +1,12 @@
 import type { ReactNode } from 'react';
 import { escapeRegExp } from '@/lib/utils/escapeRegExp';
 
-const highlightPatternCache = new WeakMap<readonly string[], RegExp | null>();
-
 function patternForHighlights(highlights: readonly string[]): RegExp | null {
-  if (highlightPatternCache.has(highlights)) {
-    return highlightPatternCache.get(highlights) ?? null;
-  }
   const tokens = highlights
     .map((h) => h.trim())
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
-  const pattern = tokens.length
-    ? new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi')
-    : null;
-  highlightPatternCache.set(highlights, pattern);
-  return pattern;
+  return tokens.length ? new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi') : null;
 }
 
 /** Wrap case-insensitive highlight matches in `<mark>`. */

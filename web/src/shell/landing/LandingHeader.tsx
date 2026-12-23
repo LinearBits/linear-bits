@@ -1,18 +1,18 @@
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  BriefcaseBusiness,
-  Code2,
-  Cpu,
-  Layers,
-  Menu,
-  Moon,
-  Search,
-  Sparkles,
-  Sun,
-  X,
+  ArrowRightIcon,
+  BookOpenIcon,
+  BrainIcon,
+  BriefcaseBusinessIcon,
+  Code2Icon,
+  CpuIcon,
+  LayersIcon,
+  MenuIcon,
+  MoonIcon,
+  SearchIcon,
+  SparklesIcon,
+  SunIcon,
+  XIcon,
 } from 'lucide-react';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { cn } from '@/lib/utils/cn';
@@ -47,7 +47,7 @@ interface HeaderNavEntry {
   readonly id: string;
   readonly label: string;
   readonly href: string;
-  readonly icon: typeof BookOpen;
+  readonly icon: typeof BookOpenIcon;
   readonly visible: boolean;
 }
 
@@ -70,14 +70,14 @@ function suiteEntriesFor(pillar: LandingPillar): readonly HeaderNavEntry[] {
       id: 'linear-jobs',
       label: 'Linear Jobs',
       href: '/jobs/overview',
-      icon: BriefcaseBusiness,
+      icon: BriefcaseBusinessIcon,
       visible: true,
     },
     {
       id: 'linear-erp',
       label: 'Linear ERP',
       href: '/erp/site',
-      icon: Layers,
+      icon: LayersIcon,
       visible: true,
     },
   ];
@@ -93,38 +93,50 @@ function navEntriesFor(
         id: 'jobs-overview',
         label: 'Overview',
         href: '/jobs/overview',
-        icon: Layers,
+        icon: LayersIcon,
         visible: true,
       },
-      { id: 'jobs-search', label: 'Find Roles', href: '/jobs/search', icon: Search, visible: true },
+      {
+        id: 'jobs-search',
+        label: 'Find Roles',
+        href: '/jobs/search',
+        icon: SearchIcon,
+        visible: true,
+      },
       {
         id: 'jobs-resumes',
         label: 'Résumés',
         href: '/jobs/resumes',
-        icon: BookOpen,
+        icon: BookOpenIcon,
         visible: true,
       },
       {
         id: 'jobs-learn',
         label: 'Learn',
         href: '/home',
-        icon: Brain,
+        icon: BrainIcon,
         visible: viewer.canOpenLearn,
       },
     ].filter((entry) => entry.visible);
   }
   if (pillar === 'erp') {
     return [
-      { id: 'erp-overview', label: 'Overview', href: '/erp/site', icon: Layers, visible: true },
-      { id: 'erp-modules', label: 'Modules', href: '/erp/product', icon: Cpu, visible: true },
+      { id: 'erp-overview', label: 'Overview', href: '/erp/site', icon: LayersIcon, visible: true },
+      { id: 'erp-modules', label: 'Modules', href: '/erp/product', icon: CpuIcon, visible: true },
       {
         id: 'erp-pricing',
         label: 'Pricing',
         href: '/erp/pricing',
-        icon: Sparkles,
+        icon: SparklesIcon,
         visible: !viewer.isPaidOrStaff,
       },
-      { id: 'erp-learn', label: 'Learn', href: '/home', icon: Brain, visible: viewer.canOpenLearn },
+      {
+        id: 'erp-learn',
+        label: 'Learn',
+        href: '/home',
+        icon: BrainIcon,
+        visible: viewer.canOpenLearn,
+      },
     ].filter((entry) => entry.visible);
   }
   return [
@@ -132,24 +144,30 @@ function navEntriesFor(
       id: 'curriculum',
       label: 'Courses',
       href: '/learn/map',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       visible: viewer.canOpenLearn,
     },
     {
       id: 'memory-language',
       label: 'BigO City',
       href: '/learn/memory',
-      icon: Layers,
+      icon: LayersIcon,
       visible: viewer.canOpenMemoryLanguage,
     },
     {
       id: 'studio',
       label: 'Code Studio',
       href: '/learn/studio',
-      icon: Code2,
+      icon: Code2Icon,
       visible: viewer.canOpenLearn,
     },
-    { id: 'tech', label: 'Tech Prep', href: '/learn/tech', icon: Cpu, visible: viewer.canOpenTech },
+    {
+      id: 'tech',
+      label: 'Tech Prep',
+      href: '/learn/tech',
+      icon: CpuIcon,
+      visible: viewer.canOpenTech,
+    },
   ].filter((entry) => entry.visible);
 }
 
@@ -285,6 +303,7 @@ export function LandingHeader({
         <div className="lb-header__actions">
           {searchEnabled && (
             <button
+              tabIndex={0}
               type="button"
               onClick={(event) => openGlobalSearch(event.currentTarget)}
               aria-label="Search LinearBits"
@@ -292,7 +311,7 @@ export function LandingHeader({
               title={`Search LinearBits (${shortcutHint('K')})`}
               className="lb-header__icon-btn lb-header__search"
             >
-              <Search className="size-4" aria-hidden="true" />
+              <SearchIcon className="size-4" aria-hidden="true" />
               <kbd aria-hidden="true" className="lb-header__kbd">
                 {shortcutHint('K')}
               </kbd>
@@ -300,6 +319,7 @@ export function LandingHeader({
           )}
 
           <button
+            tabIndex={0}
             type="button"
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -307,9 +327,9 @@ export function LandingHeader({
             className="lb-header__icon-btn"
           >
             {isDark ? (
-              <Sun className="size-4" aria-hidden="true" />
+              <SunIcon className="size-4" aria-hidden="true" />
             ) : (
-              <Moon className="size-4" aria-hidden="true" />
+              <MoonIcon className="size-4" aria-hidden="true" />
             )}
           </button>
 
@@ -325,7 +345,7 @@ export function LandingHeader({
                 className="lb-btn lb-btn--primary lb-btn--sm lb-header__desktop-cta"
               >
                 <span>{workspaceAction.label}</span>
-                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
               </a>
               {auth ? (
                 <Suspense
@@ -340,6 +360,7 @@ export function LandingHeader({
           ) : (
             <>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => openAuthDialog({ tab: 'login', source: `landing-header:${pillar}` })}
                 className="lb-btn lb-btn--ghost lb-btn--sm lb-header__desktop-cta"
@@ -352,12 +373,13 @@ export function LandingHeader({
                 className="lb-btn lb-btn--primary lb-btn--sm lb-header__desktop-cta"
               >
                 <span>{guestAction.label}</span>
-                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
               </a>
             </>
           )}
 
           <button
+            tabIndex={0}
             ref={menuBtnRef}
             type="button"
             className="lb-header__icon-btn lb-header__menu-btn"
@@ -367,9 +389,9 @@ export function LandingHeader({
             onClick={() => setMenuOpen((was) => !was)}
           >
             {menuOpen ? (
-              <X className="size-4" aria-hidden="true" />
+              <XIcon className="size-4" aria-hidden="true" />
             ) : (
-              <Menu className="size-4" aria-hidden="true" />
+              <MenuIcon className="size-4" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -450,7 +472,7 @@ export function LandingHeader({
                     className="lb-btn lb-btn--primary w-full justify-center"
                   >
                     <span>{workspaceAction.label}</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   </a>
                 ) : (
                   <>
@@ -463,9 +485,10 @@ export function LandingHeader({
                       className="lb-btn lb-btn--primary w-full justify-center"
                     >
                       <span>{guestAction.label}</span>
-                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                      <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                     </a>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);

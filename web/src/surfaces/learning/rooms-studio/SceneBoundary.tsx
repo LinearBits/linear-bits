@@ -1,5 +1,5 @@
 import { Component, createRef, type ErrorInfo, type ReactNode, type RefObject } from 'react';
-import { Box } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import { reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 
@@ -83,10 +83,11 @@ export class SceneBoundary extends Component<SceneBoundaryProps, SceneBoundarySt
     const { roomName, hint } = this.props;
     return (
       <div className="rooms-studio__scene-fallback" role="alert">
-        <Box size={40} aria-hidden="true" />
+        <BoxIcon size={40} aria-hidden="true" />
         <strong>{roomName}</strong>
         <span>Could not show the 3D room. {hint}</span>
         <button
+          tabIndex={0}
           ref={this.retryRef}
           type="button"
           className="rooms-studio__empty-action"

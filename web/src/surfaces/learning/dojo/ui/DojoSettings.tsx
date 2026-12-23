@@ -1,7 +1,8 @@
-import { Download, RotateCcw, Upload, UserRound } from 'lucide-react';
+import { DownloadIcon, RotateCcwIcon, UploadIcon, UserRoundIcon } from 'lucide-react';
 import { memo, useCallback, useRef, useState } from 'react';
-import { Check, Monitor, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { CheckIcon, MonitorIcon, MoonIcon, SunIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { setDojoMuted, useDojoMuted } from '@/store/dojo/dojoAudio';
@@ -13,10 +14,10 @@ import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useDojoProgressHome } from '../useDojoProgressHome';
 import { eraseDojoProgress } from './dojoProgressReset';
 
-const THEME_OPTIONS: { id: DojoThemePref; label: string; icon: typeof Sun }[] = [
-  { id: 'light', label: 'Light', icon: Sun },
-  { id: 'dark', label: 'Dark', icon: Moon },
-  { id: 'system', label: 'Auto', icon: Monitor },
+const THEME_OPTIONS: { id: DojoThemePref; label: string; icon: typeof SunIcon }[] = [
+  { id: 'light', label: 'Light', icon: SunIcon },
+  { id: 'dark', label: 'Dark', icon: MoonIcon },
+  { id: 'system', label: 'Auto', icon: MonitorIcon },
 ];
 
 const ACCOUNT_ROW_CLASS =
@@ -40,7 +41,7 @@ const AccountRow = memo(function AccountRow({
     );
   }
   return (
-    <button type="button" onClick={onClick} className={ACCOUNT_ROW_CLASS}>
+    <button tabIndex={0} type="button" onClick={onClick} className={ACCOUNT_ROW_CLASS}>
       {children}
     </button>
   );
@@ -55,6 +56,7 @@ const SectionLabel = memo(function SectionLabel({ children }: { children: React.
 });
 
 export const DojoSettings = memo(function DojoSettings() {
+  const runtime = useAppRuntime();
   const { theme, setTheme, accentId, setAccent } = useDojoShell();
   const muted = useDojoMuted();
   const auth = useAuthOptional();
@@ -106,8 +108,8 @@ export const DojoSettings = memo(function DojoSettings() {
   const handleErase = useCallback(async () => {
     setResetState('erasing');
     // On success the page reloads, so only a failure comes back here.
-    if (!(await eraseDojoProgress(accountReset))) setResetState('failed');
-  }, [accountReset]);
+    if (!(await eraseDojoProgress(accountReset, runtime))) setResetState('failed');
+  }, [accountReset, runtime]);
 
   return (
     <div className="dojo-settings flex flex-col gap-4 px-1 py-1">
@@ -119,6 +121,7 @@ export const DojoSettings = memo(function DojoSettings() {
             const active = theme === opt.id;
             return (
               <button
+                tabIndex={0}
                 key={opt.id}
                 type="button"
                 onClick={() => setTheme(opt.id)}
@@ -146,6 +149,7 @@ export const DojoSettings = memo(function DojoSettings() {
             return (
               <Tooltip key={accent.id} label={accent.label}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => setAccent(accent.id)}
                   aria-label={accent.label}
@@ -162,7 +166,11 @@ export const DojoSettings = memo(function DojoSettings() {
                   }}
                 >
                   {active ? (
-                    <Check className="h-3.5 w-3.5" style={{ color: accent.contrast }} aria-hidden />
+                    <CheckIcon
+                      className="h-3.5 w-3.5"
+                      style={{ color: accent.contrast }}
+                      aria-hidden
+                    />
                   ) : null}
                 </button>
               </Tooltip>
@@ -174,15 +182,16 @@ export const DojoSettings = memo(function DojoSettings() {
       <section>
         <SectionLabel>Sound</SectionLabel>
         <button
+          tabIndex={0}
           type="button"
           onClick={handleToggleSound}
           className="flex w-full items-center justify-between rounded-lg border border-edge bg-panel2/50 px-3 py-2 text-left text-xs text-ink2 transition hover:bg-panel2"
         >
           <span className="flex items-center gap-2">
             {muted ? (
-              <VolumeX className="h-4 w-4 text-ink3" aria-hidden />
+              <VolumeXIcon className="h-4 w-4 text-ink3" aria-hidden />
             ) : (
-              <Volume2 className="h-4 w-4 text-accent" aria-hidden />
+              <Volume2Icon className="h-4 w-4 text-accent" aria-hidden />
             )}
             {muted ? 'Sound off' : 'Sound on'}
           </span>
@@ -212,7 +221,7 @@ export const DojoSettings = memo(function DojoSettings() {
               // app's sign-in panel here instead.
               { onClick: () => openAuthDialog({ tab: 'signup', source: 'dojo-settings' }) })}
         >
-          <UserRound className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <UserRoundIcon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           <span>
             <span className="block font-semibold text-ink">
               {signedIn ? auth?.profile?.display_name?.trim() || 'Manage account' : 'Sign in free'}
@@ -240,19 +249,21 @@ export const DojoSettings = memo(function DojoSettings() {
         </p>
         <div className="mb-1.5 flex gap-1.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={exportProgress}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge px-2 py-2 text-[length:var(--fs-2xs)] font-medium text-ink2 transition hover:bg-panel2 hover:text-ink"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden />
+            <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
             Export
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => fileRef.current?.click()}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge px-2 py-2 text-[length:var(--fs-2xs)] font-medium text-ink2 transition hover:bg-panel2 hover:text-ink"
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden />
+            <UploadIcon className="h-3.5 w-3.5" aria-hidden />
             Import
           </button>
           <input
@@ -281,6 +292,7 @@ export const DojoSettings = memo(function DojoSettings() {
             ) : null}
             <div className="flex gap-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => void handleErase()}
                 disabled={resetState === 'erasing'}
@@ -289,6 +301,7 @@ export const DojoSettings = memo(function DojoSettings() {
                 {resetState === 'erasing' ? 'Erasing…' : 'Erase all'}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleCancelReset}
                 disabled={resetState === 'erasing'}
@@ -300,11 +313,12 @@ export const DojoSettings = memo(function DojoSettings() {
           </div>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             onClick={handleSetConfirmReset}
             className="flex w-full items-center gap-2 rounded-lg border border-edge px-3 py-2 text-left text-xs text-ink2 transition hover:border-bad/40 hover:text-bad"
           >
-            <RotateCcw className="h-4 w-4" aria-hidden />
+            <RotateCcwIcon className="h-4 w-4" aria-hidden />
             Reset all progress
           </button>
         )}

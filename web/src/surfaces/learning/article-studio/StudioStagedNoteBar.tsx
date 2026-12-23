@@ -1,4 +1,4 @@
-import { Zap } from 'lucide-react';
+import { ZapIcon } from 'lucide-react';
 import {
   type StudioArticleSummaryRecord,
   flushStudioArticleStagedNote,
@@ -23,7 +23,7 @@ export function StudioStagedNoteBar({
   return (
     <details className="yt-staged-note-disclosure" data-testid="article-staged-note-bar">
       <summary>
-        <Zap size={11} aria-hidden="true" /> Current story note
+        <ZapIcon size={11} aria-hidden="true" /> Current story note
         {record.stagedNote ? <span>{record.stagedNote}</span> : null}
       </summary>
       <input

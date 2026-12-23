@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Puzzle, RotateCcw, Sparkles } from 'lucide-react';
+import { PuzzleIcon, RotateCcwIcon, SparklesIcon } from 'lucide-react';
 import { cn } from '@linear-anim/runtime';
 import { getDesignJigsaw, type DesignJigsawSpec, type JigsawTabShape } from './jigsawRegistry';
 import './design-jigsaw.css';
@@ -320,7 +320,7 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
   return (
     <div ref={rootRef} className="design-jigsaw nodrag nopan">
       <div className="jig-head">
-        <Puzzle className="jig-head__icon" aria-hidden />
+        <PuzzleIcon className="jig-head__icon" aria-hidden />
         <div className="jig-head__text">
           <span className="jig-head__prompt">{spec.prompt}</span>
         </div>
@@ -331,13 +331,14 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
           {progress}/{spec.pairs.length}
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="jig-head__reset"
           onClick={reset}
           title="Reset puzzle"
           aria-label="Reset puzzle"
         >
-          <RotateCcw aria-hidden />
+          <RotateCcwIcon aria-hidden />
         </button>
       </div>
 
@@ -353,6 +354,7 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
                   <PieceSvg bodyW={bodyW} kind="clue" shape={pair.shape} text={pair.clue} />
                 </div>
                 <button
+                  tabIndex={!!placedId ? -1 : 0}
                   type="button"
                   className={cn(
                     'jig-socket',
@@ -395,7 +397,7 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
       {done ? (
         <div className="jig-reveal">
           <div className="jig-reveal__head">
-            <Sparkles className="jig-reveal__icon" aria-hidden />
+            <SparklesIcon className="jig-reveal__icon" aria-hidden />
             <span>{spec.reveal.headline}</span>
           </div>
           {spec.reveal.code ? (
@@ -425,6 +427,7 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
               if (!piece) return null;
               return (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   className={cn(

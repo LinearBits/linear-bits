@@ -2,6 +2,9 @@
 import { StrictMode } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { FREE_ROOM_HREF, hasWelcomeDockRequest } from './freeRoom';
 
 const nav = {
@@ -17,7 +20,10 @@ vi.mock('@/store/workspace', () => ({
 import { OnboardingPage } from './OnboardingPage';
 
 describe('OnboardingPage (/start)', () => {
+  let runtime: AppRuntime;
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
     sessionStorage.clear();
     nav.navigateToAppUrl.mockReset();
@@ -29,8 +35,12 @@ describe('OnboardingPage (/start)', () => {
     'forwards deep link %s straight to the free room with the welcome dock asked for',
     (url) => {
       history.replaceState(null, '', url);
-      render(<OnboardingPage />);
-      expect(hasWelcomeDockRequest()).toBe(true);
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <OnboardingPage />
+        </RuntimeProvider>,
+      );
+      expect(hasWelcomeDockRequest(runtime)).toBe(true);
       expect(nav.navigateToAppUrl).toHaveBeenCalledTimes(1);
       expect(nav.navigateToAppUrl).toHaveBeenCalledWith(FREE_ROOM_HREF, { replace: true });
       expect(document.body.textContent).toBe('');
@@ -41,10 +51,12 @@ describe('OnboardingPage (/start)', () => {
     history.replaceState(null, '', '/start#room');
     render(
       <StrictMode>
-        <OnboardingPage />
+        <RuntimeProvider runtime={runtime}>
+          <OnboardingPage />
+        </RuntimeProvider>
       </StrictMode>,
     );
-    expect(hasWelcomeDockRequest()).toBe(true);
+    expect(hasWelcomeDockRequest(runtime)).toBe(true);
     for (const call of nav.navigateToAppUrl.mock.calls) {
       expect(call).toEqual([FREE_ROOM_HREF, { replace: true }]);
     }
@@ -52,7 +64,11 @@ describe('OnboardingPage (/start)', () => {
 
   it('renders the goal picker on plain /start and routes students to Courses', () => {
     history.replaceState(null, '', '/start');
-    render(<OnboardingPage />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <OnboardingPage />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('heading', { name: 'What are you preparing for?' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('radio', { name: /CS fundamentals/i }));
@@ -62,14 +78,18 @@ describe('OnboardingPage (/start)', () => {
 
   it('routes interview-prep learners to Practice and lets anyone skip straight to Two Sum', () => {
     history.replaceState(null, '', '/start');
-    render(<OnboardingPage />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <OnboardingPage />
+      </RuntimeProvider>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /2 weeks/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Practice & Company Loops' }));
     expect(nav.enterPlans).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByRole('button', { name: 'Skip straight to Two Sum' }));
-    expect(hasWelcomeDockRequest()).toBe(true);
+    expect(hasWelcomeDockRequest(runtime)).toBe(true);
     expect(nav.navigateToAppUrl).toHaveBeenCalledWith(FREE_ROOM_HREF, { replace: true });
   });
 });

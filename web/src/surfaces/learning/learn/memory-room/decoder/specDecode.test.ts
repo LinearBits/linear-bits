@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMemoryRoomSpec, memoryRoomSpecSummary } from '@/content/memoryRoomSpecs';
 import { buildMemoryRoomSceneSpec, validateMemoryRoomSceneSpec } from './roomDecodeRegistry';
 import { applyAuthoredHotspots, authoredPlacementFor } from './hotspotPlacement';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { decodeMemoryRoom, memoryRoomSceneSpecFromRoomSpec } from './specDecode';
 import type { MemoryRoomSceneBase } from './types';
 import { MEMORY_ROOM_LEXICON } from '@/content/_generated/memoryRoomLexicon';
@@ -370,7 +371,8 @@ describe('decodeMemoryRoom', () => {
   // and the asset lexicon stay behind an `import()` instead of riding into the
   // studio's static closure.
   it('decodes by id, accepting either name the problem goes by', async () => {
-    const byItemId = await decodeMemoryRoom('two-sum-sorted', undefined, base);
+    const runtime = createTestRuntime();
+    const byItemId = await decodeMemoryRoom('two-sum-sorted', undefined, base, 'legacy', runtime);
     expect(byItemId?.grammar).toBe('v2.0');
     expect(byItemId?.hotspots.length).toBeGreaterThan(0);
 
@@ -378,11 +380,14 @@ describe('decodeMemoryRoom', () => {
       'unknown-item',
       'imp-56-squares-of-a-sorted-array',
       base,
+      'legacy',
+      runtime,
     );
     expect(byPluginId?.verification).toBe('authored');
   });
 
   it('resolves null for an item with no authored room', async () => {
-    expect(await decodeMemoryRoom('not-a-problem', undefined, base)).toBeNull();
+    const runtime = createTestRuntime();
+    expect(await decodeMemoryRoom('not-a-problem', undefined, base, 'legacy', runtime)).toBeNull();
   });
 });

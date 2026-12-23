@@ -16,7 +16,7 @@ import (
 // replicas), and failed attempts back it off until a pass resets it.
 func TestCheckpointGradeThrottleIsSharedAndBacksOff(t *testing.T) {
 	pool := typeAlongTestPool(t)
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	key := "throttle-test\x00" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	t.Cleanup(func() {
@@ -77,7 +77,7 @@ func TestCheckpointGradeThrottleIsSharedAndBacksOff(t *testing.T) {
 func TestCheckpointPassRecordsTheVersionPassed(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Checkpoint pass version")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	now := time.Now().UTC()
 	if _, err := repo.UpsertAssessments(ctx, owner, []AssessmentResultDTO{{

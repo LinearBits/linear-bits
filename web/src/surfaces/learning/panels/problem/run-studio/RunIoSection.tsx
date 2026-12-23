@@ -1,18 +1,18 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import {
-  Check,
-  ChevronDown,
-  Columns2,
-  Copy,
-  Eraser,
-  FileDown,
-  Info,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  PanelBottom,
-  Plus,
-  TriangleAlert,
+  CheckIcon,
+  ChevronDownIcon,
+  Columns2Icon,
+  CopyIcon,
+  EraserIcon,
+  FileDownIcon,
+  InfoIcon,
+  Loader2Icon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PanelBottomIcon,
+  PlusIcon,
+  TriangleAlertIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -41,11 +41,11 @@ export type { RunConsoleTab } from './RunInspectorTabs';
 /** Colour of the always-visible verdict pill in the console head. */
 export type RunConsoleTone = 'idle' | 'busy' | 'ok' | 'bad';
 
-const TONE_ICON: Record<RunConsoleTone, typeof Check | null> = {
+const TONE_ICON: Record<RunConsoleTone, typeof CheckIcon | null> = {
   idle: null,
-  busy: Loader2,
-  ok: Check,
-  bad: TriangleAlert,
+  busy: Loader2Icon,
+  ok: CheckIcon,
+  bad: TriangleAlertIcon,
 };
 
 /** What kind of case a visible test case is, in the console's vocabulary. */
@@ -252,13 +252,14 @@ export const RunIoSection = memo(function RunIoSection({
     >
       <div className="tal-run__io-head nodrag nowheel">
         <button
+          tabIndex={0}
           type="button"
           className={cn('tal-run__io-toggle', nodeText['2xs'])}
           aria-label="Testcases & results"
           aria-expanded={ioOpen}
           onClick={() => setIoOpen((open) => !open)}
         >
-          <ChevronDown className={cn(!ioOpen && '-rotate-90')} aria-hidden />
+          <ChevronDownIcon className={cn(!ioOpen && '-rotate-90')} aria-hidden />
           Testcases
         </button>
         {ioOpen ? (
@@ -282,13 +283,14 @@ export const RunIoSection = memo(function RunIoSection({
                 side="top"
               >
                 <button
+                  tabIndex={savedCases.full ? -1 : 0}
                   type="button"
                   className="tal-run__case-add"
                   aria-label="Add testcase"
                   disabled={savedCases.full}
                   onClick={savedCases.add}
                 >
-                  <Plus aria-hidden />
+                  <PlusIcon aria-hidden />
                   <span>Add</span>
                 </button>
               </Tooltip>
@@ -310,6 +312,7 @@ export const RunIoSection = memo(function RunIoSection({
           <div className="tal-run__io-actions">
             {onPlacementChange ? (
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={
                   placement === 'right'
@@ -319,24 +322,30 @@ export const RunIoSection = memo(function RunIoSection({
                 title={placement === 'right' ? 'Dock below' : 'Dock beside'}
                 onClick={() => onPlacementChange(placement === 'right' ? 'bottom' : 'right')}
               >
-                {placement === 'right' ? <PanelBottom aria-hidden /> : <Columns2 aria-hidden />}
+                {placement === 'right' ? (
+                  <PanelBottomIcon aria-hidden />
+                ) : (
+                  <Columns2Icon aria-hidden />
+                )}
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               aria-label={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
               title={ioExpanded ? 'Compact testcase panel' : 'Expand testcase panel'}
               onClick={() => setIoExpanded((expanded) => !expanded)}
             >
-              {ioExpanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+              {ioExpanded ? <Minimize2Icon aria-hidden /> : <Maximize2Icon aria-hidden />}
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Collapse testcase panel"
               title="Collapse testcase panel"
               onClick={() => setIoOpen(() => false)}
             >
-              <ChevronDown aria-hidden />
+              <ChevronDownIcon aria-hidden />
             </button>
           </div>
         ) : null}
@@ -353,7 +362,7 @@ export const RunIoSection = memo(function RunIoSection({
               className={cn('tal-run__practice-note', nodeText['2xs'])}
               data-testid="run-practice-only-note"
             >
-              <Info className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+              <InfoIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               <span>
                 Practice problem — no case here can verify a specific correct answer, so runs are
                 checked for shape at most and completion isn’t tracked.
@@ -386,28 +395,31 @@ export const RunIoSection = memo(function RunIoSection({
                 {hasOutput ? (
                   <div className="tal-run__io-actions">
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Copy run output"
                       title="Copy output"
                       onClick={onCopyOutput}
                     >
-                      {outputCopied ? <Check className="text-good" /> : <Copy />}
+                      {outputCopied ? <CheckIcon className="text-good" /> : <CopyIcon />}
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Copy a Markdown run report (code + input + result)"
                       title="Copy run report"
                       onClick={onCopyMarkdown}
                     >
-                      {markdownCopied ? <Check className="text-good" /> : <FileDown />}
+                      {markdownCopied ? <CheckIcon className="text-good" /> : <FileDownIcon />}
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Clear run output"
                       title="Clear output"
                       onClick={onClearOutput}
                     >
-                      <Eraser />
+                      <EraserIcon />
                     </button>
                   </div>
                 ) : null}

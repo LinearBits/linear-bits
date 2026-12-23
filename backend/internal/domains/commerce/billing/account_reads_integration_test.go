@@ -62,8 +62,8 @@ func TestAccountPagesReadTheWalletInOneRoundTripPostgres(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	db := database.NewDB(pool)
-	engine := entitlement.NewEngine(db)
-	h := NewHandler(NewRepository(db), addonTestAuth{p: &identitykit.Profile{ID: profileID, PlanID: "free"}}, checkoutEnabledConfig())
+	engine := newOwnedEngine(db)
+	h := NewHandler(newOwnedRepository(db), addonTestAuth{p: &identitykit.Profile{ID: profileID, PlanID: "free"}}, checkoutEnabledConfig())
 	h.engine = engine
 
 	same := func(step string, wantTrial bool) {
@@ -115,7 +115,7 @@ values ($1::uuid, 'canceled', 'active')`, profileID); err != nil {
 func TestUsageLedgerIncludesTheClaimTheReadMadePostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID, PlanID: "free"}}, checkoutEnabledConfig())
-	h.engine = entitlement.NewEngine(database.NewDB(pool))
+	h.engine = newOwnedEngine(database.NewDB(pool))
 	usage := getJSON(t, h, "/api/billing/usage?ledger_meter="+entitlementkit.MeterSandboxRuns)
 	rows := usage["ledger"].([]any)
 	if len(rows) != 1 || rows[0].(map[string]any)["reason"] != "period_grant" {

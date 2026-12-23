@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Puzzle } from 'lucide-react';
+import { PuzzleIcon } from 'lucide-react';
 import '@/styles/assemble-games.css';
 import { ResizeHandle } from '@/components/shared/ResizablePanels';
 import { useResizeSplit } from '@/lib/hooks/useResizeSplit';
@@ -16,6 +16,7 @@ import {
   useCodeStudioContent,
   useCodeStudioPhase,
 } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadReassembleProgress, saveReassembleProgress } from '@/store/user-prefs';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { ReassemblePane } from '@linearbits/code-puzzle/ReassemblePane';
@@ -45,6 +46,7 @@ import { codeVariantIdentity } from '@/domain/learn/codeVariants';
  * the hidden Implement pane's clock running and moved the Code panel's place.
  */
 function ParsonsMode() {
+  const runtime = useAppRuntime();
   const { canMark: canSave } = usePersonalizationAccess();
   const { active, code } = useCodeStudioContent();
   const variantKey = code ? codeVariantIdentity(code, active) : `variant-${active}`;
@@ -53,9 +55,9 @@ function ParsonsMode() {
   const { item } = useCanvasStatic();
   // Seeds a pane keyed by reassembleKey; re-reading storage on every render is wasted work.
   const saved = useMemo(
-    () => loadReassembleProgress(item.id, variantKey, canSave),
+    () => loadReassembleProgress(item.id, variantKey, canSave, runtime),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read when the pane remounts
-    [item.id, variantKey, canSave, reassembleKey],
+    [item.id, variantKey, canSave, reassembleKey, runtime],
   );
   if (!pieces) return null;
   return (
@@ -65,7 +67,13 @@ function ParsonsMode() {
       lang={code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE}
       onComplete={markSolved}
       onProgress={(placedIds, trayIds, mistakes) =>
-        saveReassembleProgress(item.id, variantKey, { placedIds, trayIds, mistakes }, canSave)
+        saveReassembleProgress(
+          item.id,
+          variantKey,
+          { placedIds, trayIds, mistakes },
+          canSave,
+          runtime,
+        )
       }
       {...(saved
         ? {
@@ -108,7 +116,7 @@ export function AssembleModes() {
     return (
       <div className="assemble-mode-empty grid min-h-0 flex-1 place-items-center p-4">
         <SourceEmptyState
-          icon={<Puzzle className="h-4 w-4" />}
+          icon={<PuzzleIcon className="h-4 w-4" />}
           title="Nothing to assemble"
           hint="This problem has no source to break into pieces."
         />

@@ -6,7 +6,7 @@
  * per browser, turns it off; pointers that cannot hover never hide them.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PanelTopClose } from 'lucide-react';
+import { PanelTopCloseIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import './board-chrome-autohide.css';
@@ -231,13 +231,14 @@ export function BoardChromeToggle({ className }: { className?: string }) {
       }
     >
       <button
+        tabIndex={0}
         type="button"
         aria-label="Auto-hide top bars"
         aria-pressed={on}
         onClick={() => setOn(!on)}
         className={className}
       >
-        <PanelTopClose className="h-3.5 w-3.5" />
+        <PanelTopCloseIcon className="h-3.5 w-3.5" />
       </button>
     </Tooltip>
   );

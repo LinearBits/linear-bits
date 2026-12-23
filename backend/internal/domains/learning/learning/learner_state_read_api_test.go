@@ -144,8 +144,8 @@ func newLearnerReadMux(store Store) *http.ServeMux {
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-read", IsAnonymous: false,
 	}})
-	handler.SetProblemGate(openProblemGate{})
-	handler.SetMemoryRoomItemGate(openLearningItemGate{})
+	handler.problemGate = openProblemGate{}
+	handler.memoryRoomItems = openLearningItemGate{}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux

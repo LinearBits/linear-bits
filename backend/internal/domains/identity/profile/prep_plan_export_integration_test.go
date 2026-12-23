@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
-
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func TestExportProfileDataIncludesOwnedPrepPlanItems(t *testing.T) {
@@ -48,7 +46,7 @@ from plans p join (values
 		t.Fatal(err)
 	}
 
-	data, err := NewRepository(database.NewDB(pool), testPrivacyPlan(t)).ExportProfileData(ctx, owner)
+	data, err := newOwnedRepository(t, pool).ExportProfileData(ctx, owner)
 	if err != nil {
 		t.Fatal(err)
 	}

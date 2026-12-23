@@ -124,9 +124,6 @@ func TestRetentionConfigFallsBackRatherThanDisabling(t *testing.T) {
 
 func TestNilSweeperIsANoOp(t *testing.T) {
 	t.Parallel()
-	if NewSweeper(nil) != nil {
-		t.Fatal("a sweeper without a database must be nil, not a live worker")
-	}
 	var s *Sweeper
 	s.Run(context.Background()) // must not panic
 }

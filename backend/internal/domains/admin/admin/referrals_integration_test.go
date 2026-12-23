@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -76,8 +76,8 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 	db := database.NewDB(pool)
 	muxFor := func(id, email string) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}})
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}}, app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
 	}
@@ -91,10 +91,10 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 	referrer := muxFor(referrerID, "referrer-291@example.com")
 	claimant := muxFor(claimantID, "claimant-291@example.com")
 	readOnlyMux := http.NewServeMux()
-	readOnlyHandler := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	readOnlyHandler := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
 		readOnlyReferralAuth{billingOverrideAuth{actor: &identitykit.Profile{
 			ID: referrerID, Email: "referrer-291@example.com",
-		}}})
+		}}}, app.AdminOwnership(db))
 	readOnlyHandler.Register(readOnlyMux)
 	readOnly := request(readOnlyMux, http.MethodGet, "/api/referrals/me", "")
 	if readOnly.Code != http.StatusOK {
@@ -176,7 +176,7 @@ where source = 'referral' and redeemed_by_profile_id = $1 and referrer_profile_i
 	}
 
 	// Nothing is owed to the referrer until the claimant has studied.
-	worker := admin.NewReferralRewardWorker(pool, nil)
+	worker := admin.NewReferralRewardWorker(pool, nil, app.AdminReferralOwnership(database.NewDB(pool)))
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("reward before activation: n=%d err=%v", n, err)
 	}
@@ -285,8 +285,8 @@ values
 	db := database.NewDB(pool)
 	muxFor := func(id, email string) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}})
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+			billingOverrideAuth{actor: &identitykit.Profile{ID: id, Email: email}}, app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
 	}

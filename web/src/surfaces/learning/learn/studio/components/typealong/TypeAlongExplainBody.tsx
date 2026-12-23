@@ -1,4 +1,4 @@
-import { ChevronRight, MessageSquare, type LucideIcon } from 'lucide-react';
+import { ChevronRightIcon, MessageSquareIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import type { LineExplain } from '@linearbits/typealong/typeAlongExplain';
@@ -82,7 +82,7 @@ export function TypeAlongExplainBody({
             {activeExplain.pointers.slice(0, 4).map((p, i) => (
               <span key={i} className="inline-flex items-center gap-1">
                 <code className="tal-xp-code">{p.token}</code>
-                <ChevronRight className="h-3 w-3 shrink-0 opacity-40" />
+                <ChevronRightIcon className="h-3 w-3 shrink-0 opacity-40" />
                 <span>{withInlineCode(p.note)}</span>
               </span>
             ))}
@@ -96,7 +96,7 @@ export function TypeAlongExplainBody({
 
   return (
     <div className={cn(chromeText.tight, 'tal-xp__head flex items-center gap-1.5 text-ink3')}>
-      <MessageSquare className="h-3.5 w-3.5" />
+      <MessageSquareIcon className="h-3.5 w-3.5" />
       <span>Explanation appears as you reach each line of code.</span>
     </div>
   );

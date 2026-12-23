@@ -474,7 +474,7 @@ describe('IllustrationPhotoGallery', () => {
     expect(screen.getByLabelText(/Illustration 1 of 1: .* problem illustration/)).toBeTruthy();
     expect(document.querySelector('.problem-depiction')).toBeNull();
     expect(await screen.findByLabelText('Illustration 2 of 4: Three Doors')).toBeTruthy();
-    expect(sceneGate.loadSceneBookEntry).toHaveBeenCalledWith('heap-sort');
+    expect(sceneGate.loadSceneBookEntry).toHaveBeenCalledWith('heap-sort', expect.anything());
     expect(screen.getByTestId('scene-art-heap-sort-three-doors')).toBeTruthy();
     expect(document.querySelector('.problem-depiction')).toBeNull();
     expect(document.querySelector('.illustration-photo-gallery__scene-filmstrip')).toBeNull();
@@ -518,7 +518,7 @@ describe('IllustrationPhotoGallery', () => {
       expect(document.querySelector('[data-front-scene] [data-memory-scene]')).toBeTruthy();
     });
     expect(screen.queryByRole('button', { name: 'Next illustration' })).toBeNull();
-    expect(sceneGate.loadSceneBookEntry).toHaveBeenCalledWith('two-sum-sorted');
+    expect(sceneGate.loadSceneBookEntry).toHaveBeenCalledWith('two-sum-sorted', expect.anything());
   });
 
   it('steps from the first drawn plate into the next Scene Book plate', async () => {

@@ -52,7 +52,7 @@ returning id::text`, label).Scan(&id); err != nil {
 	// Refs are global (unique index); scope them to this run's profile.
 	ref := func(name string) string { return name + ":" + profileID }
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	audits := 0
 	audit := func(context.Context, audit.Executor, AdminGrantMutation) error {
 		audits++

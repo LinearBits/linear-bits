@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
@@ -168,14 +168,19 @@ vi.mock('@/store/persistence/learnProfile', () => ({
 
 vi.mock('../dashboard/cloud/DashboardTagCloudWidget', () => ({
   DashboardTagCloudWidget: ({ onFilterCatalog }: { onFilterCatalog?: (tag: string) => void }) => (
-    <button type="button" data-testid="mock-tag-cloud" onClick={() => onFilterCatalog?.('dp')}>
+    <button
+      tabIndex={0}
+      type="button"
+      data-testid="mock-tag-cloud"
+      onClick={() => onFilterCatalog?.('dp')}
+    >
       tag
     </button>
   ),
 }));
 
 describe('AnalyticsPage', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     setLiveCatalog(
       buildCatalog([
         {
@@ -202,7 +207,7 @@ describe('AnalyticsPage', () => {
       'static',
     );
   });
-  afterAll(() => resetLiveCatalogForTests());
+  afterEach(() => resetLiveCatalogForTests());
 
   it('keeps the analytics tab panel inside a single page main landmark', () => {
     const { container } = render(

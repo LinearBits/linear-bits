@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react';
-import { Check, ChevronDown, Lock } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, LockIcon } from 'lucide-react';
 import { HeaderMenuPanel } from './HeaderMenuPanel';
 import { useHeaderSplitMenu } from './useHeaderSplitMenu';
 import type { NavItem } from './navItems';
@@ -56,6 +56,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
       onPointerLeave={onHoverLeave}
     >
       <button
+        tabIndex={0}
         ref={caretRef}
         type="button"
         onClick={() => {
@@ -81,7 +82,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
         <Icon className="app-header-nav__leading-icon h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {!iconOnly && <span className="app-header-nav__label">{item.label}</span>}
         {entries.length > 0 && !iconOnly && (
-          <ChevronDown
+          <ChevronDownIcon
             className="app-header-tools-pill__chevron h-3 w-3 shrink-0"
             aria-hidden="true"
           />
@@ -138,7 +139,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
                       <span className="app-header-tools-pill__item-row">
                         <span className="app-header-tools-pill__item-label">{entry.label}</span>
                         {entry.planLocked && (
-                          <Lock className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+                          <LockIcon className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
                         )}
                         {entry.badge && (
                           <span className="app-header-tools-pill__item-badge">{entry.badge}</span>
@@ -151,7 +152,7 @@ export function ToolsNavPill({ item, iconOnly = false }: { item: NavItem; iconOn
                       )}
                     </span>
                     {entry.active && (
-                      <Check className="app-header-menu__current" aria-hidden="true" />
+                      <CheckIcon className="app-header-menu__current" aria-hidden="true" />
                     )}
                   </button>
                 );

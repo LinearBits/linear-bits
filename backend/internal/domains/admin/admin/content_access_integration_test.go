@@ -11,9 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -105,11 +104,10 @@ values ('problem', 'zz-ca-p3', null, false)`)
 
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}}, admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
 
 	call := func(t *testing.T, method, body string) (int, string) {

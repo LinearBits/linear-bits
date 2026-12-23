@@ -18,6 +18,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/jackc/pgx/v5"
 )
 
 // The referral program's terms (migration 337).
@@ -82,18 +83,35 @@ func (p referralProgram) window() time.Duration {
 // transaction: an absent table (a database behind on migrations) is answered
 // with the defaults, and inside a transaction that error would abort it.
 func loadReferralProgram(ctx context.Context, q compRowQueryer) (referralProgram, error) {
+	return loadReferralProgramWith(ctx, q, nil)
+}
+
+func loadReferralProgramWith(ctx context.Context, q compRowQueryer, profiles H1ProfilePort) (referralProgram, error) {
 	p := defaultReferralProgram()
 	var raw []byte
 	var updatedAt time.Time
 	var updatedBy *string
 	err := q.QueryRow(ctx, `
 select rp.enabled, rp.referee_reward, rp.referrer_reward, rp.reward_cap, rp.reward_window_days,
-       rp.milestones, rp.share_message, rp.updated_at, nullif(u.email, '')
+       rp.milestones, rp.share_message, rp.updated_at, rp.updated_by_profile_id::text
 from public.referral_program rp
-left join public.profiles u on u.id = rp.updated_by_profile_id
 where rp.id`,
 	).Scan(&p.Enabled, &p.RefereeReward, &p.ReferrerReward, &p.RewardCap, &p.RewardWindowDays,
 		&raw, &p.ShareMessage, &updatedAt, &updatedBy)
+	if updatedBy != nil && *updatedBy != "" && profiles != nil {
+		if qRows, ok := q.(interface {
+			Query(context.Context, string, ...any) (pgx.Rows, error)
+		}); ok {
+			if summaries, sErr := profiles.ProfileSummariesByIDs(ctx, qRows, []string{*updatedBy}); sErr == nil {
+				if s, ok := summaries[*updatedBy]; ok && s.Email != "" {
+					email := s.Email
+					updatedBy = &email
+				} else {
+					updatedBy = nil
+				}
+			}
+		}
+	}
 	if database.IsNoRows(err) || database.IsUndefinedTable(err) {
 		return defaultReferralProgram(), nil
 	}

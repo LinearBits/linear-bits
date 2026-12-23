@@ -105,7 +105,7 @@ func newDraftsMux(store Store) *http.ServeMux {
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-authenticated", IsAnonymous: false,
 	}})
-	handler.SetMemoryRoomItemGate(openLearningItemGate{})
+	handler.memoryRoomItems = openLearningItemGate{}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux

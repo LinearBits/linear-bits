@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, LoadingLine, Pager } from '@admin/shell/forms/adminFormUi';
@@ -31,8 +31,8 @@ export function ContentEditorLoadFailure({
       <p role="alert" className="text-xs text-bad">
         {error || fallback}
       </p>
-      <button type="button" className={btnCls} onClick={onRetry}>
-        <RefreshCw className="h-3.5 w-3.5" /> Retry
+      <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+        <RefreshCwIcon className="h-3.5 w-3.5" /> Retry
       </button>
     </div>
   );

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const platform = vi.hoisted(() => ({
   configured: () => Promise.resolve(true),
@@ -24,9 +24,17 @@ import {
   resetDojoProgressSync,
 } from './dojoProgressSync';
 import { clearDojoProgress, getDojoProgressStore } from './dojoProgress';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createAppRuntime();
+});
 
 afterEach(() => {
-  resetDojoProgressSync();
+  resetDojoProgressSync(runtime);
 });
 
 describe('dojoProgressSync teardown', () => {
@@ -37,14 +45,14 @@ describe('dojoProgressSync teardown', () => {
     });
     platform.me = () => profilePending;
 
-    const enabling = enableDojoProgressSync();
+    const enabling = enableDojoProgressSync(undefined, runtime);
     // Tab closed / hook unmounted while the profile lookup was still open.
     await Promise.resolve();
-    resetDojoProgressSync();
+    resetDojoProgressSync(runtime);
     releaseProfile();
 
     await expect(enabling).resolves.toBe(false);
-    expect(isDojoSyncEnabled()).toBe(false);
+    expect(isDojoSyncEnabled(runtime)).toBe(false);
     expect(platform.pullProgress).not.toHaveBeenCalled();
   });
 
@@ -57,10 +65,10 @@ describe('dojoProgressSync teardown', () => {
     );
     platform.pushProgress.mockClear();
 
-    const enabling = enableDojoProgressSync('u1');
+    const enabling = enableDojoProgressSync('u1', runtime);
     await vi.waitFor(() => expect(platform.pullProgress).toHaveBeenCalled());
     // Sign-out runs the account reset, which clears every Dojo store.
-    clearDojoProgress();
+    clearDojoProgress(runtime);
     releasePull({
       ok: true,
       status: 200,
@@ -68,8 +76,8 @@ describe('dojoProgressSync teardown', () => {
     });
 
     await expect(enabling).resolves.toBe(false);
-    expect(getDojoProgressStore('vim').read().levels).toEqual({});
-    expect(isDojoSyncEnabled()).toBe(false);
+    expect(getDojoProgressStore('vim', runtime).read().levels).toEqual({});
+    expect(isDojoSyncEnabled(runtime)).toBe(false);
     expect(platform.pushProgress).not.toHaveBeenCalled();
   });
 });

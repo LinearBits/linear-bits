@@ -13,7 +13,7 @@ vi.mock('../net/useGameRoom', () => ({
 function Pusher() {
   const { push } = useToast();
   return (
-    <button type="button" onClick={() => push('Room code copied', 'good')}>
+    <button tabIndex={0} type="button" onClick={() => push('Room code copied', 'good')}>
       Copy
     </button>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Puzzle } from 'lucide-react';
+import { PuzzleIcon } from 'lucide-react';
 import type { PanelExtensionDef } from '@/core/panelExtensionTypes';
 import { buildPanelExtensionMaps } from './index';
 
@@ -10,7 +10,7 @@ describe('drop-in panel extension maps', () => {
       title: 'Complexity Sandbox',
       category: 'Practice',
       modes: ['learn', 'visualize'],
-      icon: Puzzle,
+      icon: PuzzleIcon,
       size: { w: 420, estH: 360, cap: 520 },
       tier: 'standard',
       accent: 'var(--good)',
@@ -28,7 +28,7 @@ describe('drop-in panel extension maps', () => {
         optional: true,
       },
     ]);
-    expect(maps.icons['complexity-sandbox']).toBe(Puzzle);
+    expect(maps.icons['complexity-sandbox']).toBe(PuzzleIcon);
     expect(maps.sizes['complexity-sandbox']).toEqual({ w: 420, estH: 360, cap: 520 });
     expect(maps.tiers['complexity-sandbox']).toBe('standard');
     expect(maps.accents['complexity-sandbox']).toBe('var(--good)');

@@ -37,7 +37,9 @@ describe('ToolbarPopover', () => {
   it('stays open during focus scrolling and returns focus on Escape', () => {
     render(
       <ToolbarPopover icon={<span aria-hidden />} label="Study notes">
-        <button type="button">Save note</button>
+        <button tabIndex={0} type="button">
+          Save note
+        </button>
       </ToolbarPopover>,
     );
     const trigger = screen.getByRole('button', { name: 'Study notes' });
@@ -61,7 +63,9 @@ describe('ToolbarPopover', () => {
         label="Study notes"
         locked
       >
-        <button type="button">Get Pro to save study notes</button>
+        <button tabIndex={0} type="button">
+          Get Pro to save study notes
+        </button>
       </ToolbarPopover>,
     );
     const trigger = screen.getByRole('button', { name: 'Study notes (locked)' });

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   DEFAULT_THEME_PRESET,
   isThemePreset,
@@ -107,9 +109,11 @@ export function useAppearanceState(
     setPaletteState(p);
     patchDefaults({ palette: p });
   }, []);
+  const [themeLoadAttempt, setThemeLoadAttempt] = useState(0);
   const setThemePreset = useCallback((t: ThemePreset) => {
     preserveSaved.current.themePreset = false;
     setThemePresetState(t);
+    setThemeLoadAttempt((n) => n + 1);
     patchDefaults({ themePreset: t });
   }, []);
   const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>(
@@ -148,39 +152,50 @@ export function useAppearanceState(
     themeMounted.current = true;
   }, [theme, palette]);
 
+  const runtime = useAppRuntime();
+  const needsThemePack = themePreset !== DEFAULT_THEME_PRESET;
+  const themePackQuery = useQuery<boolean>(
+    {
+      queryKey: ['theme-packs-css', themePreset, themeLoadAttempt],
+      queryFn: ({ signal }) =>
+        ensureThemePacksCssLoaded().then(
+          () => {
+            if (!signal.aborted) {
+              applyAppearance(
+                () => document.documentElement.setAttribute('data-theme', themePreset),
+                presetMounted.current,
+              );
+              presetMounted.current = true;
+            }
+            return true;
+          },
+          () => false,
+        ),
+      enabled: needsThemePack,
+      staleTime: 'static',
+      gcTime: 0,
+    },
+    runtime.queryClient,
+  );
+
   useEffect(() => {
     ensureThemeFontsLoaded(themePreset);
 
-    const applyPreset = () => {
+    // Mint tokens ship in the boot CSS; other presets need the deferred pack first.
+    if (!needsThemePack) {
       applyAppearance(
         () => document.documentElement.setAttribute('data-theme', themePreset),
         presetMounted.current,
       );
       presetMounted.current = true;
-    };
-
-    // Mint tokens ship in the boot CSS; other presets need the deferred pack first.
-    if (themePreset === DEFAULT_THEME_PRESET) {
-      applyPreset();
       return;
     }
-
-    let live = true;
-    void ensureThemePacksCssLoaded().then(
-      () => {
-        if (live) applyPreset();
-      },
-      () => {
-        if (!live) return;
-        // The fallback is temporary. Keep the user's choice for the next load.
-        preserveSaved.current.themePreset = true;
-        setThemePresetState(DEFAULT_THEME_PRESET);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [themePreset]);
+    if (themePackQuery.data === false) {
+      // The fallback is temporary. Keep the user's choice for the next load.
+      preserveSaved.current.themePreset = true;
+      setThemePresetState(DEFAULT_THEME_PRESET);
+    }
+  }, [needsThemePack, themePackQuery.data, themePreset]);
 
   // Portaled dialogs sit outside every `[data-density]` host; index.css gives
   // portal layers this density's type scale through the <html> attribute.

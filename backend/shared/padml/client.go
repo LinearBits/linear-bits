@@ -10,11 +10,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/config"
 	"github.com/LinearBits/linear-bits/shared/mlgateway"
 	"github.com/LinearBits/linear-bits/shared/textutil"
 )
@@ -81,14 +81,15 @@ type Config struct {
 
 // ConfigFromEnv reads LINEAR_ML_PAD_* environment variables.
 func ConfigFromEnv() Config {
+	env := config.LoadPadML()
 	timeout := defaultTimeout
-	if raw := os.Getenv("LINEAR_ML_PAD_TIMEOUT_SECONDS"); raw != "" {
+	if raw := env.TimeoutSecondsRaw; raw != "" {
 		if secs, err := strconv.Atoi(raw); err == nil && secs > 0 {
 			timeout = time.Duration(secs) * time.Second
 		}
 	}
 	predictConcurrency := defaultPredictConcurrency
-	if raw := os.Getenv("LINEAR_ML_PAD_MAX_CONCURRENT"); raw != "" {
+	if raw := env.MaxConcurrentRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			predictConcurrency = n
 		}

@@ -1,8 +1,9 @@
 import { registerPanelNodeBodyRenderer } from '@/core/panelNodeRegistry';
-import { once } from '@/lib/utils/pureMemo';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { PanelNodeBody } from './PanelNodeBody';
 
 /** Register panel bodies when the workspace/canvas mounts — not at app entry. */
-export const ensurePanelNodeRegistered: () => void = once(() =>
-  registerPanelNodeBodyRenderer(PanelNodeBody),
-);
+export function ensurePanelNodeRegistered(runtime: AppRuntime = currentAppRuntime()): void {
+  registerPanelNodeBodyRenderer(PanelNodeBody, runtime);
+}

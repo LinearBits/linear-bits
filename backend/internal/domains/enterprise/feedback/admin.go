@@ -167,7 +167,7 @@ func (h *Handler) handleAdminList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": items, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, feedbackListResponse{Rows: items, Total: total})
 }
 
 func (h *Handler) handleAdminStats(w http.ResponseWriter, r *http.Request) {
@@ -192,7 +192,7 @@ func (h *Handler) handleAdminAssignees(w http.ResponseWriter, r *http.Request) {
 	}
 	store, ok := h.repo.(assigneeStore)
 	if !ok {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": []Assignee{}})
+		httputil.WriteJSON(w, http.StatusOK, feedbackAssigneesResponse{Rows: []Assignee{}})
 		return
 	}
 	rows, err := store.Assignees(r.Context())
@@ -201,7 +201,7 @@ func (h *Handler) handleAdminAssignees(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackAssigneesResponse{Rows: rows})
 }
 
 func (h *Handler) handleAdminGet(w http.ResponseWriter, r *http.Request) {

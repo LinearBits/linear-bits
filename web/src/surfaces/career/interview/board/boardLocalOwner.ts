@@ -1,56 +1,36 @@
 /**
- * Whose board data this browser shows. The solo board, the private and
- * host-only layers (interviewer notes included) and the scorecard draft are
- * saved in this browser, not in the account, so on a shared browser they are
- * kept per account: an account's copy is stored under a key tagged with its id
- * (`ownedStorageKey`), a guest's under the plain key. Another account, or a
- * guest after an account, starts empty while the first account's copy stays
- * where it is: hidden, never deleted, and back when that account signs in.
- *
- * A copy no account wrote (a guest's, or one saved before keys were tagged)
- * belongs to the first account that loads it without one of its own.
- *
- * The owner is the last verified signed-in account (`readSignedInOwner`, kept
- * by AuthProvider), read live: every key is resolved for whoever that is now,
- * and a document loaded for someone else is never handed out again. When the
- * owner changes, every module that holds board data in memory saves what is
- * pending under the old owner's key and drops it (`onBoardLocalOwnerChange`),
- * and mounted boards re-render (`useBoardLocalOwner`), so nothing loaded for
- * one account is shown to, or saved again under, the next.
+ * Whose board data this browser shows, scoped per AppRuntime.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { readSignedInOwner, subscribeSignedInHintCleared } from '@/store/auth/signedInHint';
 
 const GUEST = '';
-/** Separates a key from the account it belongs to. */
 const OWNER_SEPARATOR = '@';
 
-let generation = 0;
-const releases = new Set<() => boolean | void>();
-const listeners = new Set<() => void>();
-/** Keys resolved per owner and base (an adoption runs once per key). */
-const resolved = new Map<string, string>();
+interface BoardLocalOwnerStore {
+  generation: number;
+  releases: Set<() => boolean | void>;
+  listeners: Set<() => void>;
+  resolved: Map<string, string>;
+  seen: string;
+}
+
+const BOARD_LOCAL_OWNER_TOKEN = createRuntimeToken<BoardLocalOwnerStore>(
+  'career/board-local-owner',
+);
 
 /** The account the board's local data belongs to now: its id, or '' for a guest. */
 export function boardLocalOwner(): string {
   return readSignedInOwner()?.trim() || GUEST;
 }
 
-/** The owner the last `syncBoardLocalOwner` saw. */
-let seen = boardLocalOwner();
-
-/**
- * Where `base` is stored for the current owner. An account without its own
- * copy first adopts the unowned one (moved under its key, so a guest after it
- * no longer sees it).
- */
-export function ownedStorageKey(base: string): string {
-  const current = boardLocalOwner();
+function resolveKeyFromStorage(base: string, current: string): string {
   if (!current) return base;
-  const known = resolved.get(`${current}\n${base}`);
-  if (known) return known;
   const key = `${base}${OWNER_SEPARATOR}${current}`;
   // Never adopt anonymous room-scoped private layers into a signed-in account.
   if (!base.includes(':room:')) {
@@ -66,7 +46,59 @@ export function ownedStorageKey(base: string): string {
       // Storage blocked or full: the account starts empty; the unowned copy stays.
     }
   }
-  resolved.set(`${current}\n${base}`, key);
+  return key;
+}
+
+function syncStore(store: BoardLocalOwnerStore): void {
+  const next = boardLocalOwner();
+  let changed = next !== store.seen;
+  store.seen = next;
+  for (const release of [...store.releases]) {
+    try {
+      if (release() === true) changed = true;
+    } catch (err) {
+      console.warn('Failed to put away board data for the last account:', err);
+    }
+  }
+  if (!changed) return;
+  store.generation += 1;
+  for (const listener of [...store.listeners]) listener();
+}
+
+function storeOf(runtime: AppRuntime): BoardLocalOwnerStore {
+  return runtime.get(BOARD_LOCAL_OWNER_TOKEN, (rt) => {
+    const store: BoardLocalOwnerStore = {
+      generation: 0,
+      releases: new Set(),
+      listeners: new Set(),
+      resolved: new Map(),
+      seen: boardLocalOwner(),
+    };
+    const onChange = () => syncStore(store);
+    onAccountStateCleared(onChange);
+    subscribeSignedInHintCleared(onChange);
+    rt.onAccountReset(() => {
+      store.resolved.clear();
+      syncStore(store);
+    });
+    return store;
+  });
+}
+
+/**
+ * Where `base` is stored for the current owner. An account without its own
+ * copy first adopts the unowned one (moved under its key, so a guest after it
+ * no longer sees it).
+ */
+export function ownedStorageKey(base: string, runtime: AppRuntime = currentAppRuntime()): string {
+  const current = boardLocalOwner();
+  if (!current) return base;
+  const { resolved } = storeOf(runtime);
+  const cacheKey = `${current}\n${base}`;
+  const known = resolved.get(cacheKey);
+  if (known) return known;
+  const key = resolveKeyFromStorage(base, current);
+  resolved.set(cacheKey, key);
   return key;
 }
 
@@ -75,60 +107,51 @@ export function ownedStorageKey(base: string): string {
  * current owner's (`boardLocalOwner` already names the new one), it saves what
  * is pending under the old owner's keys, drops it, and returns true.
  */
-export function onBoardLocalOwnerChange(release: () => boolean | void): () => void {
+export function onBoardLocalOwnerChange(
+  release: () => boolean | void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const { releases } = storeOf(runtime);
   releases.add(release);
   return () => releases.delete(release);
 }
 
 /**
- * Re-read who is signed in and drop what memory holds for anyone else. Mounted
- * boards re-render when the owner changed or something was dropped (data can
- * load for the new owner before a sync runs: the keys are read live).
+ * Re-read who is signed in and drop what memory holds for anyone else.
  */
-export function syncBoardLocalOwner(): void {
-  const next = boardLocalOwner();
-  let changed = next !== seen;
-  seen = next;
-  for (const release of [...releases]) {
-    try {
-      if (release() === true) changed = true;
-    } catch (err) {
-      console.warn('Failed to put away board data for the last account:', err);
-    }
-  }
-  if (!changed) return;
-  generation += 1;
-  for (const listener of [...listeners]) listener();
+export function syncBoardLocalOwner(runtime: AppRuntime = currentAppRuntime()): void {
+  syncStore(storeOf(runtime));
 }
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const readGeneration = () => generation;
 
 /**
  * Follow the signed-in account: re-renders when the board data's owner
- * changes, so the caller reads that owner's documents again. Returns a counter
- * that moves with each change.
+ * changes, so the caller reads that owner's documents again.
  */
 export function useBoardLocalOwner(): number {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const settled = !!auth && !auth.loading;
   const account = settled && !auth.isAnonymous ? (auth.profile?.id ?? null) : null;
   useEffect(() => {
-    if (settled) syncBoardLocalOwner();
-  }, [settled, account]);
-  return useSyncExternalStore(subscribe, readGeneration, readGeneration);
+    if (settled) syncBoardLocalOwner(runtime);
+  }, [runtime, settled, account]);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).generation, [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
-// Sign-out (every route) and a cleared session hint both end the account's view.
-onAccountStateCleared(syncBoardLocalOwner);
-subscribeSignedInHintCleared(syncBoardLocalOwner);
-
 /** Tests: forget the synced owner and every resolved key (registrations stay). */
-export function resetBoardLocalOwnerForTests(): void {
-  seen = boardLocalOwner();
-  resolved.clear();
+export function resetBoardLocalOwnerForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const store = storeOf(runtime);
+  store.seen = boardLocalOwner();
+  store.resolved.clear();
 }

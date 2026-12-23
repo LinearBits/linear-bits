@@ -1,4 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 type DojoDialogMode = 'hub' | 'game';
 
@@ -19,21 +23,43 @@ export interface DojoDialogState {
 
 const INITIAL: DojoDialogState = { open: false, mode: 'hub' };
 
-let state: DojoDialogState = INITIAL;
-const listeners = new Set<() => void>();
-/**
- * The game a `dojo_started` is still owed for. Opening a game (or switching the
- * open dialog to another) arms it; the game's first mount past its plan and
- * catalog gates spends it, so a walled game never counts and a game that
- * remounts inside one open counts once.
- */
-let unstartedGameId: string | undefined;
-
-function emit(): void {
-  for (const listener of listeners) listener();
+interface DojoDialogStoreRecord {
+  state: DojoDialogState;
+  readonly listeners: Set<() => void>;
+  /**
+   * The game a `dojo_started` is still owed for. Opening a game (or switching the
+   * open dialog to another) arms it; the game's first mount past its plan and
+   * catalog gates spends it, so a walled game never counts and a game that
+   * remounts inside one open counts once.
+   */
+  unstartedGameId: string | undefined;
 }
 
-function setState(next: DojoDialogState): void {
+const DOJO_DIALOG_TOKEN = createRuntimeToken<DojoDialogStoreRecord>('store/dojo/dojoDialogStore');
+
+function emit(record: DojoDialogStoreRecord): void {
+  for (const listener of [...record.listeners]) listener();
+}
+
+function recordOf(runtime: AppRuntime): DojoDialogStoreRecord {
+  return runtime.get(DOJO_DIALOG_TOKEN, (rt) => {
+    const record: DojoDialogStoreRecord = {
+      state: INITIAL,
+      listeners: new Set(),
+      unstartedGameId: undefined,
+    };
+    onAccountDeparture(rt, () => {
+      if (!record.state.open && record.unstartedGameId === undefined) return;
+      record.state = INITIAL;
+      record.unstartedGameId = undefined;
+      emit(record);
+    });
+    return record;
+  });
+}
+
+function setState(record: DojoDialogStoreRecord, next: DojoDialogState): void {
+  const state = record.state;
   const same =
     state.open === next.open &&
     state.mode === next.mode &&
@@ -45,12 +71,12 @@ function setState(next: DojoDialogState): void {
     state.identity?.c2 === next.identity?.c2;
   if (same) return;
   if (!next.open) {
-    unstartedGameId = undefined;
+    record.unstartedGameId = undefined;
   } else if (next.mode === 'game' && next.gameId && (!state.open || state.gameId !== next.gameId)) {
-    unstartedGameId = next.gameId;
+    record.unstartedGameId = next.gameId;
   }
-  state = next;
-  emit();
+  record.state = next;
+  emit(record);
 }
 
 /**
@@ -58,10 +84,14 @@ function setState(next: DojoDialogState): void {
  * itself when it mounts past every gate, so it counts plays, not dialog opens
  * that end on a plan or catalog wall.
  */
-export function markDojoGameStarted(gameId: string): void {
-  if (!state.open || state.mode !== 'game' || state.gameId !== gameId) return;
-  if (unstartedGameId !== gameId) return;
-  unstartedGameId = undefined;
+export function markDojoGameStarted(
+  gameId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
+  if (!record.state.open || record.state.mode !== 'game' || record.state.gameId !== gameId) return;
+  if (record.unstartedGameId !== gameId) return;
+  record.unstartedGameId = undefined;
   void import('@/lib/analytics/engagement')
     .then(({ recordEngagement }) =>
       recordEngagement('dojo_started', { section: 'dojo', feature: 'dojo', contentId: gameId }),
@@ -69,24 +99,34 @@ export function markDojoGameStarted(gameId: string): void {
     .catch(() => undefined);
 }
 
-export function getDojoDialogState(): DojoDialogState {
-  return state;
+export function getDojoDialogState(runtime: AppRuntime = currentAppRuntime()): DojoDialogState {
+  return recordOf(runtime).state;
 }
 
-export function isDojoDialogOpen(): boolean {
-  return state.open;
+export function isDojoDialogOpen(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return recordOf(runtime).state.open;
 }
 
 /** True while a game is playing inside the dialog (level sync should prefer this). */
-export function isDojoDialogGameSession(gameId?: string): boolean {
+export function isDojoDialogGameSession(
+  gameId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  const state = recordOf(runtime).state;
   if (!state.open || state.mode !== 'game' || !state.gameId) return false;
   if (gameId !== undefined) return state.gameId === gameId;
   return true;
 }
 
-export function subscribeDojoDialog(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function subscribeDojoDialog(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
+  return () => {
+    record.listeners.delete(listener);
+  };
 }
 
 function normalizeIdentity(
@@ -105,11 +145,14 @@ function normalizeIdentity(
   };
 }
 
-export function openDojo(opts?: {
-  gameId?: string;
-  levelId?: string;
-  identity?: DojoDialogIdentity;
-}): void {
+export function openDojo(
+  opts?: {
+    gameId?: string;
+    levelId?: string;
+    identity?: DojoDialogIdentity;
+  },
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const gameId = opts?.gameId?.trim() || undefined;
   const levelId = opts?.levelId?.trim() || undefined;
   const identity = normalizeIdentity(opts?.identity);
@@ -117,7 +160,7 @@ export function openDojo(opts?: {
     // Hub picker is retired — openDojo requires a concrete game.
     return;
   }
-  setState({
+  setState(recordOf(runtime), {
     open: true,
     mode: 'game',
     gameId,
@@ -126,20 +169,21 @@ export function openDojo(opts?: {
   });
 }
 
-export function closeDojo(): void {
-  setState({ open: false, mode: 'hub' });
+export function closeDojo(runtime: AppRuntime = currentAppRuntime()): void {
+  setState(recordOf(runtime), { open: false, mode: 'hub' });
 }
 
 export function setDojoDialogGame(
   gameId: string,
   levelId?: string,
   identityInput?: DojoDialogIdentity,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const cleanGame = gameId.trim();
   if (!cleanGame) return;
   const cleanLevel = levelId?.trim() || undefined;
   const identity = normalizeIdentity(identityInput);
-  setState({
+  setState(recordOf(runtime), {
     open: true,
     mode: 'game',
     gameId: cleanGame,
@@ -148,22 +192,36 @@ export function setDojoDialogGame(
   });
 }
 
-export function setDojoDialogIdentity(identityInput: DojoDialogIdentity): void {
-  if (!state.open || state.mode !== 'game' || !state.gameId) return;
+export function setDojoDialogIdentity(
+  identityInput: DojoDialogIdentity,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
+  if (!record.state.open || record.state.mode !== 'game' || !record.state.gameId) return;
   const identity = normalizeIdentity(identityInput);
   if (!identity) return;
-  setState({ ...state, identity });
+  setState(record, { ...record.state, identity });
 }
 
-export function setDojoDialogLevel(levelId: string): void {
-  if (!state.open || state.mode !== 'game' || !state.gameId) return;
+export function setDojoDialogLevel(
+  levelId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
+  if (!record.state.open || record.state.mode !== 'game' || !record.state.gameId) return;
   const clean = levelId.trim();
-  if (!clean || state.levelId === clean) return;
-  setState({ ...state, levelId: clean });
+  if (!clean || record.state.levelId === clean) return;
+  setState(record, { ...record.state, levelId: clean });
 }
 
 export function useDojoDialog(): DojoDialogState {
-  return useSyncExternalStore(subscribeDojoDialog, getDojoDialogState, getDojoDialogState);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeDojoDialog(listener, runtime),
+    [runtime],
+  );
+  const read = useCallback(() => getDojoDialogState(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 /**
@@ -172,8 +230,13 @@ export function useDojoDialog(): DojoDialogState {
  * Select a field as stored; a selector that builds a new object never settles.
  */
 export function useDojoDialogSelector<T>(select: (dialog: DojoDialogState) => T): T {
-  const snapshot = () => select(state);
-  return useSyncExternalStore(subscribeDojoDialog, snapshot, snapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeDojoDialog(listener, runtime),
+    [runtime],
+  );
+  const snapshot = useCallback(() => select(getDojoDialogState(runtime)), [runtime, select]);
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
 /**
@@ -182,12 +245,19 @@ export function useDojoDialogSelector<T>(select: (dialog: DojoDialogState) => T)
  * re-render for them.
  */
 export function useDojoDialogOpen(): boolean {
-  return useSyncExternalStore(subscribeDojoDialog, isDojoDialogOpen, isDojoDialogOpen);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeDojoDialog(listener, runtime),
+    [runtime],
+  );
+  const read = useCallback(() => isDojoDialogOpen(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
-/** Test helper — resets dialog state between cases. */
-export function resetDojoDialogForTests(): void {
-  state = INITIAL;
-  unstartedGameId = undefined;
-  emit();
+/** Test helper — resets dialog state on the given runtime. */
+export function resetDojoDialogForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  const record = recordOf(runtime);
+  record.state = INITIAL;
+  record.unstartedGameId = undefined;
+  emit(record);
 }

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { submissionsApi, subscribeSubmissionHistory } from './submissionsClient';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { recordSubmission, subscribeSubmissionHistory } from './submissionsClient';
 
 const { post, audience } = vi.hoisted(() => ({
   post: vi.fn(),
@@ -12,10 +13,11 @@ vi.mock('@/platform/api/platformClient', () => ({
 }));
 
 it('publishes an acknowledged write to its problem only within the same audience', async () => {
+  const runtime = createTestRuntime();
   const first = vi.fn();
   const other = vi.fn();
-  const unsubscribe = subscribeSubmissionHistory('two-sum', first);
-  const unsubscribeOther = subscribeSubmissionHistory('reverse-list', other);
+  const unsubscribe = subscribeSubmissionHistory(runtime, 'two-sum', first);
+  const unsubscribeOther = subscribeSubmissionHistory(runtime, 'reverse-list', other);
   const input = {
     itemId: 'two-sum',
     language: 'go',
@@ -29,24 +31,25 @@ it('publishes an acknowledged write to its problem only within the same audience
   try {
     const replies: Array<(result: unknown) => void> = [];
     post.mockImplementation(() => new Promise((resolve) => replies.push(resolve)));
-    const saved = submissionsApi.record(input);
+    const saved = recordSubmission(input, runtime);
     expect(first).not.toHaveBeenCalled();
     replies[0]!({ ok: true });
     expect(await saved).toBe(true);
     expect(first).toHaveBeenCalledOnce();
     expect(other).not.toHaveBeenCalled();
 
-    const savedElsewhere = submissionsApi.record(input);
+    const savedElsewhere = recordSubmission(input, runtime);
     audience.current = 'latest-account';
     replies[1]!({ ok: true });
     expect(await savedElsewhere).toBe(true);
     expect(first).toHaveBeenCalledOnce();
 
     post.mockResolvedValueOnce({ ok: false });
-    expect(await submissionsApi.record(input)).toBe(false);
+    expect(await recordSubmission(input, runtime)).toBe(false);
     expect(first).toHaveBeenCalledOnce();
   } finally {
     unsubscribe();
     unsubscribeOther();
+    runtime.dispose();
   }
 });

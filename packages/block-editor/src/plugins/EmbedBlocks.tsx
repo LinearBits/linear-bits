@@ -6,18 +6,18 @@
 import React, { useEffect, useState } from 'react';
 import { sanitizeDownloadFilename } from './MediaBlocks';
 import {
-  GitBranch,
-  Bookmark,
-  ExternalLink,
-  Code,
-  MapPin,
-  FileText,
-  Loader2,
-  Video,
-  MessageSquare,
-  Camera,
-  Briefcase,
-  Users,
+  GitBranchIcon,
+  BookmarkIcon,
+  ExternalLinkIcon,
+  CodeIcon,
+  MapPinIcon,
+  FileTextIcon,
+  Loader2Icon,
+  VideoIcon,
+  MessageSquareIcon,
+  CameraIcon,
+  BriefcaseIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { safeHref, safeSrc } from '../internal/safeUrl';
 import { pushAppToast } from '../toast';
@@ -72,12 +72,13 @@ export const MermaidBlock = ({ block, onUpdate }: BlockComponentProps) => {
       >
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-teal-50/80 to-cyan-50/80 dark:from-teal-900/20 dark:to-cyan-900/20 border-b border-teal-200/50 dark:border-teal-800/50">
           <div className="flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-teal-500" />
+            <GitBranchIcon className="w-4 h-4 text-teal-500" />
             <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
               Mermaid Diagram
             </span>
           </div>
           <button
+            tabIndex={0}
             onClick={() => {
               onUpdate({ content: code });
               setIsEditing(false);
@@ -118,7 +119,7 @@ export const MermaidBlock = ({ block, onUpdate }: BlockComponentProps) => {
     >
       <div className="flex items-center justify-center min-h-[120px]">
         <div className="text-center">
-          <GitBranch className="w-8 h-8 text-teal-500 mx-auto mb-2" />
+          <GitBranchIcon className="w-8 h-8 text-teal-500 mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Click to edit</p>
           <pre className="text-[11px] text-slate-400 dark:text-slate-500 mt-2 text-left max-w-xs mx-auto overflow-hidden font-mono">
             {block.content?.substring(0, 100)}...
@@ -156,7 +157,7 @@ export const BookmarkBlock = ({ block, onUpdate }: BlockComponentProps) => {
       >
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 shadow-sm">
-            <Bookmark className="w-5 h-5 text-slate-400" />
+            <BookmarkIcon className="w-5 h-5 text-slate-400" />
           </div>
           <input
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
@@ -239,7 +240,7 @@ export const EmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
       >
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 shadow-sm">
-            <Code className="w-5 h-5 text-slate-400" />
+            <CodeIcon className="w-5 h-5 text-slate-400" />
           </div>
           <input
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
@@ -403,10 +404,10 @@ export const PDFBlock = ({ block, onUpdate }: BlockComponentProps) => {
         contentEditable={false}
       >
         {loading ? (
-          <Loader2 className="w-8 h-8 text-red-500 mx-auto animate-spin" />
+          <Loader2Icon className="w-8 h-8 text-red-500 mx-auto animate-spin" />
         ) : (
           <>
-            <FileText className="w-8 h-8 text-red-500 mx-auto mb-2" />
+            <FileTextIcon className="w-8 h-8 text-red-500 mx-auto mb-2" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload PDF</p>
             <p className="text-xs text-slate-500 dark:text-slate-500">
               Up to 1 MB · saved inside the note
@@ -432,13 +433,13 @@ export const PDFBlock = ({ block, onUpdate }: BlockComponentProps) => {
         className="my-3 flex items-center gap-3 rounded-lg border border-slate-200/50 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5"
         contentEditable={false}
       >
-        <FileText className="w-4 h-4 shrink-0 text-red-500" aria-hidden="true" />
+        <FileTextIcon className="w-4 h-4 shrink-0 text-red-500" aria-hidden="true" />
         <p className="flex-1 min-w-0 text-xs text-slate-600 dark:text-slate-300">
           <span className="font-semibold">{filename}</span> · This PDF was kept only for that visit
           — attach it again.
         </p>
         {loading ? (
-          <Loader2 className="w-4 h-4 text-red-500 animate-spin" />
+          <Loader2Icon className="w-4 h-4 text-red-500 animate-spin" />
         ) : (
           <label className={`${pdfLinkClass} cursor-pointer`}>
             Attach again
@@ -461,7 +462,7 @@ export const PDFBlock = ({ block, onUpdate }: BlockComponentProps) => {
     >
       <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200/50 dark:border-slate-700/50">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="w-4 h-4 shrink-0 text-red-500" />
+          <FileTextIcon className="w-4 h-4 shrink-0 text-red-500" />
           <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300">
             {filename}
           </span>
@@ -504,11 +505,11 @@ export const PDFBlock = ({ block, onUpdate }: BlockComponentProps) => {
  */
 export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
   const platforms = [
-    { id: 'twitter', name: 'Twitter/X', icon: MessageSquare, color: 'text-sky-500' },
-    { id: 'youtube', name: 'YouTube', icon: Video, color: 'text-red-500' },
-    { id: 'instagram', name: 'Instagram', icon: Camera, color: 'text-pink-500' },
-    { id: 'linkedin', name: 'LinkedIn', icon: Briefcase, color: 'text-blue-600' },
-    { id: 'facebook', name: 'Facebook', icon: Users, color: 'text-blue-500' },
+    { id: 'twitter', name: 'Twitter/X', icon: MessageSquareIcon, color: 'text-sky-500' },
+    { id: 'youtube', name: 'YouTube', icon: VideoIcon, color: 'text-red-500' },
+    { id: 'instagram', name: 'Instagram', icon: CameraIcon, color: 'text-pink-500' },
+    { id: 'linkedin', name: 'LinkedIn', icon: BriefcaseIcon, color: 'text-blue-600' },
+    { id: 'facebook', name: 'Facebook', icon: UsersIcon, color: 'text-blue-500' },
   ];
 
   if (!block.props?.url) {
@@ -522,6 +523,7 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
             const Icon = p.icon;
             return (
               <button
+                tabIndex={0}
                 key={p.id}
                 type="button"
                 aria-label={p.name}
@@ -559,7 +561,7 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
       contentEditable={false}
     >
       <div className="flex items-center gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
-        <ExternalLink className="w-3 h-3 shrink-0" />
+        <ExternalLinkIcon className="w-3 h-3 shrink-0" />
         <a
           href={safeHref(block.props?.url)}
           target="_blank"
@@ -589,7 +591,7 @@ export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
       >
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-green-100 dark:bg-green-900/30 shadow-sm">
-            <MapPin className="w-5 h-5 text-green-500" />
+            <MapPinIcon className="w-5 h-5 text-green-500" />
           </div>
           <input
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
@@ -614,7 +616,7 @@ export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
       contentEditable={false}
     >
       <div className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200/50 dark:border-slate-700/50">
-        <MapPin className="w-4 h-4 text-green-500 shrink-0" />
+        <MapPinIcon className="w-4 h-4 text-green-500 shrink-0" />
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">
           {block.props?.address as string}
         </span>

@@ -34,28 +34,21 @@ func (accountStatusTestAuth) ProfileFromRequest(context.Context, *http.Request) 
 func (accountStatusTestAuth) StartImpersonation(context.Context, string) error { return nil }
 
 func TestAccountStatusReportsUnavailableDatabase(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		db   *database.DB
-	}{
-		{name: "missing handle"},
-		{name: "missing pool", db: database.NewDB(nil)},
+	db := closedTestDB()
+	mux := http.NewServeMux()
+	NewHandler(db, nil, nil, nil, accountStatusTestAuth{}, TestOwnership(db)).Register(mux)
+	for action, message := range map[string]string{
+		"suspend":    "account lookup failed",
+		"reactivate": "account status update failed",
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			handler := NewHandler(tc.db, nil, nil, nil, accountStatusTestAuth{})
-			mux := http.NewServeMux()
-			handler.Register(mux)
-			for _, action := range []string{"suspend", "reactivate"} {
-				rec := httptest.NewRecorder()
-				req := httptest.NewRequest(http.MethodPost,
-					"/api/admin/users/"+accountStatusTargetID+"/"+action,
-					strings.NewReader(`{"reason":"Security review"}`))
-				mux.ServeHTTP(rec, req)
-				if rec.Code != http.StatusServiceUnavailable {
-					t.Errorf("%s status = %d, body = %s", action, rec.Code, rec.Body.String())
-				}
-			}
-		})
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost,
+			"/api/admin/users/"+accountStatusTargetID+"/"+action,
+			strings.NewReader(`{"reason":"Security review"}`))
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), message) {
+			t.Errorf("%s status = %d, body = %s", action, rec.Code, rec.Body.String())
+		}
 	}
 }
 
@@ -101,6 +94,7 @@ values ($1, 'suspension-reset-token-173', now() + interval '1 hour')`, accountSt
 	mux := http.NewServeMux()
 	handler := NewHandler(
 		database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, accountStatusTestAuth{},
+		TestOwnership(database.NewDB(pool)),
 	)
 	handler.Register(mux)
 	request := func(path, body string) *httptest.ResponseRecorder {
@@ -116,7 +110,7 @@ values ($1, 'suspension-reset-token-173', now() + interval '1 hour')`, accountSt
 		t.Fatalf("suspend without billing status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 	closure := &recordingClosureBilling{}
-	handler.SetClosureBilling(closure)
+	handler.closureBilling = closure
 	rec = request("/api/admin/users/"+accountStatusTargetID+"/suspend", `{"reason":"Confirmed account takeover"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("suspend status = %d, body = %s", rec.Code, rec.Body.String())
@@ -315,8 +309,7 @@ func TestRefusedAccountChangesNeverReachBillingIntegration(t *testing.T) {
 
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankSupportID, AdminRole: identitykit.RoleSupport}}
 	closure := &recordingClosureBilling{}
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(closure)
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(closure), TestOwnership(database.NewDB(pool)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	post := func(path, body string) *httptest.ResponseRecorder {
@@ -405,8 +398,7 @@ returning id::text`, []string{rankOperatorID, rankAdminID, rankSecondAdmin})
 
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankOperatorID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
 	closure := &recordingClosureBilling{}
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(closure)
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(closure), TestOwnership(database.NewDB(pool)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	suspend := func(id string) *httptest.ResponseRecorder {
@@ -462,8 +454,7 @@ func TestSuspensionCompletesAfterBillingStopsEvenIfTheRequestEndsIntegration(t *
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankOwnerID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
 	reqCtx, cancelReq := context.WithCancel(context.Background())
 	defer cancelReq()
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(&cancelingClosureBilling{cancelRequest: cancelReq})
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(&cancelingClosureBilling{cancelRequest: cancelReq}), TestOwnership(database.NewDB(pool)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

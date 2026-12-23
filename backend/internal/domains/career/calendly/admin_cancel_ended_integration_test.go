@@ -67,7 +67,7 @@ returning id::text`, eventTypeID, ownerID, manageToken).Scan(&bookingID); err !=
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	_, err = repo.AdminCancelBookingWithEffects(ctx, nil, audit.RequestMeta{}, bookingID, "past meeting", bookingEffects{Notification: NotifyCanceled})
 	if !errors.Is(err, errAdminConflict) {
 		t.Fatalf("cancel of an ended booking err=%v, want errAdminConflict", err)

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { ArrowLeft, CheckCheck, Eye, EyeOff, Settings2 } from 'lucide-react';
+import { ArrowLeftIcon, CheckCheckIcon, EyeIcon, EyeOffIcon, Settings2Icon } from 'lucide-react';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { cn } from '@/lib/utils/cn';
 
@@ -47,6 +47,7 @@ export function NotificationInboxHeader({
       <div className="ms-auto inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-md border border-edge bg-panel2/60 p-0.5">
         {inbox && unreadCount > 0 ? (
           <button
+            tabIndex={0}
             ref={markAllRef}
             type="button"
             onClick={onMarkAll}
@@ -58,7 +59,7 @@ export function NotificationInboxHeader({
               'inline-flex h-7 min-w-0 items-center gap-1 rounded px-2 font-medium text-ink2 transition hover:bg-panel hover:text-ink aria-disabled:opacity-50 pointer-coarse:h-11',
             )}
           >
-            <CheckCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            <CheckCheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
             {marking ? (
               markAllLabel
             ) : (
@@ -70,6 +71,7 @@ export function NotificationInboxHeader({
         ) : null}
         {inbox ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onTogglePreviews}
             aria-pressed={showPreviews}
@@ -81,13 +83,14 @@ export function NotificationInboxHeader({
             )}
           >
             {showPreviews ? (
-              <Eye className="size-3.5" aria-hidden="true" />
+              <EyeIcon className="size-3.5" aria-hidden="true" />
             ) : (
-              <EyeOff className="size-3.5" aria-hidden="true" />
+              <EyeOffIcon className="size-3.5" aria-hidden="true" />
             )}
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={onToggleTab}
           className={cn(
@@ -98,9 +101,9 @@ export function NotificationInboxHeader({
           title={inbox ? 'Preferences' : 'Inbox'}
         >
           {!inbox ? (
-            <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
           ) : (
-            <Settings2 className="size-3.5" aria-hidden="true" />
+            <Settings2Icon className="size-3.5" aria-hidden="true" />
           )}
         </button>
       </div>

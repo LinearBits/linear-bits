@@ -14,7 +14,7 @@ import (
 )
 
 func interviewOff(h *Handler) *Handler {
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: false})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Interview: false})(h)
 	return h
 }
 

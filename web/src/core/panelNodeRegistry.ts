@@ -1,4 +1,7 @@
 import { createElement, type ComponentType, type ReactNode } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { PanelNodeBodyProps } from './panelNodeBodyTypes';
 import { PanelBodyErrorBoundary } from './panelBodyErrorBoundary';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -7,13 +10,27 @@ export type { PanelNodeBodyProps } from './panelNodeBodyTypes';
 
 export type PanelNodeBodyRenderer = ComponentType<PanelNodeBodyProps>;
 
-let renderer: PanelNodeBodyRenderer | null = null;
+interface PanelNodeRegistryState {
+  renderer: PanelNodeBodyRenderer | null;
+}
 
-export function registerPanelNodeBodyRenderer(r: PanelNodeBodyRenderer): void {
-  renderer = r;
+const PANEL_NODE_REGISTRY_TOKEN =
+  createRuntimeToken<PanelNodeRegistryState>('core/panelNodeRegistry');
+
+function registryState(runtime: AppRuntime): PanelNodeRegistryState {
+  return runtime.get(PANEL_NODE_REGISTRY_TOKEN, () => ({ renderer: null }));
+}
+
+export function registerPanelNodeBodyRenderer(
+  r: PanelNodeBodyRenderer,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  registryState(runtime).renderer = r;
 }
 
 export function PanelNodeBodySlot(props: PanelNodeBodyProps): ReactNode {
+  const runtime = useAppRuntime();
+  const renderer = registryState(runtime).renderer;
   if (!renderer) {
     if (import.meta.env.DEV) throw new Error('PanelNodeBody renderer not registered');
     // Prod: don't crash the app, but surface the wiring bug rather than render a

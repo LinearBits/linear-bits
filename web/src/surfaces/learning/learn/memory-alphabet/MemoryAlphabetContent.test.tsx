@@ -52,7 +52,10 @@ beforeEach(() => {
   resetMemoryAlphabetPrefsForTests();
   window.history.replaceState(null, '', '/learn/memory-alphabet');
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  resetMemoryAlphabetPrefsForTests();
+  vi.restoreAllMocks();
+});
 
 const setSignedIn = () => {
   auth.current = {

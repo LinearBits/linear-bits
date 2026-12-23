@@ -147,8 +147,9 @@ func InsertEntryWithMeta(ctx context.Context, exec Executor, actor *identitykit.
 	var actorID *string
 	var actorEmail, actorRole string
 	if actor != nil {
-		id := actor.ID
-		actorID = &id
+		if id := strings.TrimSpace(actor.ID); id != "" {
+			actorID = &id
+		}
 		actorEmail = actor.Email
 		actorRole = actor.ResolvedAdminRole()
 	}
@@ -186,8 +187,9 @@ func InsertViewOnce(
 	var actorID *string
 	var actorEmail, actorRole string
 	if actor != nil {
-		id := actor.ID
-		actorID = &id
+		if id := strings.TrimSpace(actor.ID); id != "" {
+			actorID = &id
+		}
 		actorEmail = actor.Email
 		actorRole = actor.ResolvedAdminRole()
 	}

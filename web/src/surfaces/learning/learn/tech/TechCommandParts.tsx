@@ -44,6 +44,7 @@ export function TechCommandTable({
               <tr key={skill.id} className={onResume ? 'is-on-resume' : undefined}>
                 <td>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onSelectSkill(skill.id)}
                     className="flex items-center gap-2 text-left font-medium text-ink hover:text-accent"
@@ -80,6 +81,7 @@ export function TechCommandTable({
                   <div className="inline-flex items-center gap-1">
                     {onOpenInterviewBank ? (
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => onOpenInterviewBank([skill.id])}
                         className="tech-chip-btn"
@@ -88,6 +90,7 @@ export function TechCommandTable({
                       </button>
                     ) : null}
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => onSelectSkill(skill.id)}
                       className="tech-chip-btn"

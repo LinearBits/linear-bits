@@ -142,8 +142,9 @@ func TestSubmitRejectsAnInvalidOperatorField(t *testing.T) {
 // exactly like any other signed-in reporter.
 func TestSubmitFallsBackToEntitlementPriorityWhenTheOperatorNamesNone(t *testing.T) {
 	store := &stubStore{}
-	h := NewHandler(store, stubAuth{p: operatorProfile()}, &capturingNotifier{})
-	h.SetSupportTierResolver(&stubTierResolver{priority: true})
+	h := NewHandler(store, stubAuth{p: operatorProfile()}, &capturingNotifier{},
+		WithSupportTierResolver(&stubTierResolver{priority: true}),
+	)
 
 	rr := serve(t, h, postFeedback(t, SubmitInput{Kind: "idea", Message: "Ship dark mode for the console.", Internal: true}))
 	if rr.Code != http.StatusCreated {

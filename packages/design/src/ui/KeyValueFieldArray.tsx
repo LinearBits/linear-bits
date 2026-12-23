@@ -7,7 +7,7 @@
  * Adapted from Supabase packages/ui-patterns/src/form/KeyValueFieldArray and
  * packages/ui-patterns/src/form/SingleValueFieldArray (Apache-2.0).
  */
-import { Plus, Trash2 } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -188,7 +188,7 @@ function FieldArrayShell({
           ref={addRef}
           size="xs"
           variant="ghost"
-          icon={<Plus className="size-3.5" aria-hidden="true" />}
+          icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
           disabled={disabled || atMax}
           aria-describedby={atMax ? hintId : undefined}
           onClick={onAdd}
@@ -220,7 +220,7 @@ function RemoveButton({
       variant="quiet"
       aria-label={label}
       disabled={disabled}
-      icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+      icon={<Trash2Icon className="size-3.5" aria-hidden="true" />}
       className="size-8 shrink-0 p-0"
       onClick={onClick}
     />

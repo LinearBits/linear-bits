@@ -223,9 +223,9 @@ func TestInvoiceFailureNotifiesOnlyAfterApplySucceeds(t *testing.T) {
 			}))
 			store := &serializedInvoiceStore{scopedStore: &scopedStore{state: proSubscriberState()}}
 			h := NewHandler(store, addonTestAuth{}, checkoutEnabledConfig())
-			h.SetSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})
+			WithSupportOpsStore(&supportOpsStoreSpy{email: "billing@example.com"})(h)
 			mailer := &capturingMailer{}
-			h.SetLifecycleMailer(mailer)
+			WithLifecycleMailer(mailer)(h)
 
 			code, err := h.applyWebhookEvent(httptest.NewRequest(http.MethodPost, "/", nil), invoiceFailureEvent(t))
 			if code != tc.wantCode || (tc.wantCode == 0) != (err == nil) {

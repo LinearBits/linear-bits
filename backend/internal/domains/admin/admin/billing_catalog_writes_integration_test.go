@@ -9,9 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -57,11 +56,11 @@ values ($1, $2, 'Catalog Admin', false, true, 'owner', 'free', 'none')`,
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner,
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}},
+		admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
 	return catalogWriteHarness{pool: pool, mux: mux}
 }

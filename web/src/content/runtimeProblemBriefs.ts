@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { RunnerCase, SampleInput } from '@/core/types';
 import { formatJsonDisplay } from '@/lib/utils/formatJsonDisplay';
 import { normalizeConstraints, resolveBriefConstraints } from '@/lib/problem/briefConstraints';
@@ -80,17 +82,31 @@ export function isThinReadStatement(
   return /^Solve .+\.$/.test(value) && value.length < 28;
 }
 
-let publicBriefLookup: ((item: Item) => ReadTierPublicBrief | undefined) | undefined;
+type PublicBriefLookup = (item: Item, runtime?: AppRuntime) => ReadTierPublicBrief | undefined;
 
-/** Install the read-tier brief table after its chunk loads. */
-export function installPublicBriefLookup(
-  lookup: (item: Item) => ReadTierPublicBrief | undefined,
-): void {
-  publicBriefLookup = lookup;
+interface PublicBriefLookupState {
+  lookup: PublicBriefLookup | undefined;
 }
 
-export function publicBriefFor(item: Item): ReadTierPublicBrief | undefined {
-  return publicBriefLookup?.(item);
+const PUBLIC_BRIEF_LOOKUP_TOKEN = createRuntimeToken<PublicBriefLookupState>(
+  'content/runtimeProblemBriefs/lookup',
+);
+
+/** Install the read-tier brief table on `runtime` after its chunk loads. */
+export function installPublicBriefLookup(
+  lookup: PublicBriefLookup,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  runtime.get(PUBLIC_BRIEF_LOOKUP_TOKEN, () => ({ lookup: undefined })).lookup = lookup;
+}
+
+export function publicBriefFor(
+  item: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadTierPublicBrief | undefined {
+  return runtime
+    .get(PUBLIC_BRIEF_LOOKUP_TOKEN, () => ({ lookup: undefined }))
+    .lookup?.(item, runtime);
 }
 
 export function statementsFor(
@@ -189,8 +205,9 @@ export function briefFor(
   item: Item,
   inputs: readonly SampleInput[] = [],
   content: RuntimeProblemContent = {},
+  runtime: AppRuntime = currentAppRuntime(),
 ): ProblemBrief {
-  const publicBrief = publicBriefFor(item);
+  const publicBrief = publicBriefFor(item, runtime);
   const cases = displayCasesFor(item, inputs, publicBrief);
   const statements = statementsFor(item, content, publicBrief, cases.length > 0);
   const pattern = clean(content.pattern) ?? clean(publicBrief?.pattern);
@@ -227,8 +244,12 @@ export function briefFor(
 }
 
 /** Production-safe counterpart to the authoring brief lookup used by runtime Dojos. */
-export function dojoBriefForPluginId(_pluginId: string, fallbackItem: Item): ProblemBrief {
-  return briefFor(fallbackItem);
+export function dojoBriefForPluginId(
+  _pluginId: string,
+  fallbackItem: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): ProblemBrief {
+  return briefFor(fallbackItem, [], {}, runtime);
 }
 
 export { normalizeConstraints };

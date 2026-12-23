@@ -3,7 +3,10 @@
  * overlays). Kept in localStorage, not the shared room document: one person
  * switching to the dense view must not reflow everyone else's board.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type {
   IdeaColor,
   IdeaKind,
@@ -102,57 +105,92 @@ function sanitize(value: unknown): BoardAppearance {
   };
 }
 
-let current: BoardAppearance | null = null;
-const listeners = new Set<() => void>();
-
-function read(): BoardAppearance {
-  if (current) return current;
-  try {
-    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(STORAGE_KEY);
-    current = sanitize(raw ? JSON.parse(raw) : null);
-  } catch {
-    current = DEFAULT_BOARD_APPEARANCE;
-  }
-  return current;
+interface BoardAppearanceStore {
+  current: BoardAppearance | null;
+  listeners: Set<() => void>;
+  onStorage: (event: StorageEvent) => void;
 }
 
-export function setBoardAppearance(patch: Partial<BoardAppearance>): void {
-  const prev = read();
+const BOARD_APPEARANCE_TOKEN = createRuntimeToken<BoardAppearanceStore>(
+  'career/idea-board-appearance',
+);
+
+function readFromStorage(): BoardAppearance {
+  try {
+    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(STORAGE_KEY);
+    return sanitize(raw ? JSON.parse(raw) : null);
+  } catch {
+    return DEFAULT_BOARD_APPEARANCE;
+  }
+}
+
+function storeOf(runtime: AppRuntime): BoardAppearanceStore {
+  return runtime.get(BOARD_APPEARANCE_TOKEN, (rt) => {
+    const store: BoardAppearanceStore = {
+      current: null,
+      listeners: new Set(),
+      onStorage: (event: StorageEvent) => {
+        if (event.key !== STORAGE_KEY && event.key !== null) return;
+        store.current = null;
+        store.listeners.forEach((listener) => listener());
+      },
+    };
+    rt.onAccountReset(() => {
+      store.current = null;
+      store.listeners.forEach((listener) => listener());
+    });
+    return store;
+  });
+}
+
+function readStore(store: BoardAppearanceStore): BoardAppearance {
+  store.current ??= readFromStorage();
+  return store.current;
+}
+
+export function setBoardAppearance(
+  patch: Partial<BoardAppearance>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const store = storeOf(runtime);
+  const prev = readStore(store);
   const next = sanitize({ ...prev, ...patch });
   if (JSON.stringify(prev) === JSON.stringify(next)) return;
-  current = next;
+  store.current = next;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store.current));
   } catch {
     // Private mode or full storage: the setting still applies for this tab.
   }
-  listeners.forEach((listener) => listener());
-}
-
-/** Another tab saved its settings: drop this tab's copy, or its next write puts the old ones back. */
-function onStorage(event: StorageEvent): void {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
-  current = null;
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void): () => void {
-  if (!listeners.size && typeof window !== 'undefined')
-    window.addEventListener('storage', onStorage);
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-    if (!listeners.size && typeof window !== 'undefined')
-      window.removeEventListener('storage', onStorage);
-  };
+  store.listeners.forEach((listener) => listener());
 }
 
 export function useBoardAppearance(): [BoardAppearance, (patch: Partial<BoardAppearance>) => void] {
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const store = storeOf(runtime);
+      if (!store.listeners.size && typeof window !== 'undefined')
+        window.addEventListener('storage', store.onStorage);
+      store.listeners.add(listener);
+      return () => {
+        store.listeners.delete(listener);
+        if (!store.listeners.size && typeof window !== 'undefined')
+          window.removeEventListener('storage', store.onStorage);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => readStore(storeOf(runtime)), [runtime]);
   const appearance = useSyncExternalStore(subscribe, read, () => DEFAULT_BOARD_APPEARANCE);
-  return [appearance, setBoardAppearance];
+  const update = useCallback(
+    (patch: Partial<BoardAppearance>) => setBoardAppearance(patch, runtime),
+    [runtime],
+  );
+  return [appearance, update];
 }
 
 /** Test hook: forget the cached value so the next read comes from storage. */
-export function resetBoardAppearanceCache(): void {
-  current = null;
+export function resetBoardAppearanceCache(runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).current = null;
 }

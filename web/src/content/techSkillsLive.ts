@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { TechSkillCategoryDef, TechSkillDef } from './techSkills.data';
 
 export interface TechSkillsPayload {
@@ -6,48 +9,89 @@ export interface TechSkillsPayload {
   categories: TechSkillCategoryDef[];
 }
 
-let liveSkills: TechSkillDef[] = [];
-let liveCategories: TechSkillCategoryDef[] = [];
-let generation = 0;
-let snapshot: TechSkillsPayload = { skills: liveSkills, categories: liveCategories };
-const listeners = new Set<() => void>();
+const EMPTY_TECH_SKILLS_PAYLOAD: TechSkillsPayload = Object.freeze({
+  skills: [],
+  categories: [],
+});
 
-export function setLiveTechSkills(payload: TechSkillsPayload | null | undefined): void {
-  liveSkills = [...(payload?.skills ?? [])];
-  liveCategories = [...(payload?.categories ?? [])];
-  snapshot = { skills: liveSkills, categories: liveCategories };
-  generation += 1;
-  for (const listener of listeners) listener();
+export interface TechSkillsStoreRecord {
+  snapshot: TechSkillsPayload;
+  generation: number;
+  readonly listeners: Set<() => void>;
 }
 
-export function getLiveTechSkills(): TechSkillDef[] {
-  return liveSkills;
+export const TECH_SKILLS_LIVE_TOKEN =
+  createRuntimeToken<TechSkillsStoreRecord>('content/techSkillsLive');
+
+function recordOf(runtime: AppRuntime): TechSkillsStoreRecord {
+  return runtime.get(TECH_SKILLS_LIVE_TOKEN, () => ({
+    snapshot: EMPTY_TECH_SKILLS_PAYLOAD,
+    generation: 0,
+    listeners: new Set(),
+  }));
 }
 
-export function getLiveTechSkillCategories(): TechSkillCategoryDef[] {
-  return liveCategories;
+export function setLiveTechSkills(
+  payload: TechSkillsPayload | null | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const record = recordOf(runtime);
+  const skills = [...(payload?.skills ?? [])];
+  const categories = [...(payload?.categories ?? [])];
+  record.snapshot = { skills, categories };
+  record.generation += 1;
+  for (const listener of [...record.listeners]) listener();
 }
 
-export function getTechSkillsGeneration(): number {
-  return generation;
+export function getLiveTechSkills(runtime: AppRuntime = currentAppRuntime()): TechSkillDef[] {
+  return recordOf(runtime).snapshot.skills;
 }
 
-/** A reader of something built from the catalog, rebuilt only when the catalog is replaced. */
-export function fromLiveTechSkills<T>(build: (catalog: TechSkillsPayload) => T): () => T {
-  let built: { from: TechSkillsPayload; value: T } | null = null;
-  return () => {
-    if (built?.from !== snapshot) built = { from: snapshot, value: build(snapshot) };
-    return built.value;
+export function getLiveTechSkillCategories(
+  runtime: AppRuntime = currentAppRuntime(),
+): TechSkillCategoryDef[] {
+  return recordOf(runtime).snapshot.categories;
+}
+
+export function getTechSkillsGeneration(runtime: AppRuntime = currentAppRuntime()): number {
+  return recordOf(runtime).generation;
+}
+
+/** A reader of something built from the catalog on `runtime`, rebuilt only when replaced. */
+export function fromLiveTechSkills<T>(
+  build: (catalog: TechSkillsPayload) => T,
+): (runtime?: AppRuntime) => T {
+  const derivedToken = createRuntimeToken<{
+    entry: { from: TechSkillsPayload; value: T } | null;
+  }>('content/techSkillsLive/derived');
+  return (runtime: AppRuntime = currentAppRuntime()) => {
+    const snap = recordOf(runtime).snapshot;
+    const holder = runtime.get(derivedToken, () => ({ entry: null }));
+    if (holder.entry?.from !== snap) {
+      holder.entry = { from: snap, value: build(snap) };
+    }
+    return holder.entry.value;
   };
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function subscribeTechSkills(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
+  return () => {
+    record.listeners.delete(listener);
+  };
 }
 
 export function useLiveTechSkills(): TechSkillsPayload {
-  useSyncExternalStore(subscribe, getTechSkillsGeneration, getTechSkillsGeneration);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeTechSkills(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => recordOf(runtime).snapshot, [runtime]);
   // Stable between swaps, so callers can key memos on it.
-  return snapshot;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

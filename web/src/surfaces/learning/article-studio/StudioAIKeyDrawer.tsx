@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import {
   type ProviderKeyHandoff,
   apiKeyFromClipboardText,
@@ -70,6 +70,7 @@ export function StudioAIKeyDrawer({
       </ProviderKeyHandoffSteps>
       <div className="yt-ai-key-actions">
         <button
+          tabIndex={saving ? -1 : 0}
           type="button"
           className="yt-btn yt-btn-primary"
           onClick={onSave}
@@ -77,10 +78,11 @@ export function StudioAIKeyDrawer({
           aria-busy={saving}
           data-testid="save-openai-key-btn"
         >
-          <Check size={13} aria-hidden="true" /> {saving ? 'Saving key…' : 'Save OpenAI key'}
+          <CheckIcon size={13} aria-hidden="true" /> {saving ? 'Saving key…' : 'Save OpenAI key'}
         </button>
         {configured ? (
           <button
+            tabIndex={0}
             type="button"
             className="yt-btn"
             onClick={() => {

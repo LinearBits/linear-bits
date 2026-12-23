@@ -9,7 +9,7 @@ import {
   type ElementType,
   type ReactNode,
 } from 'react';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRightIcon, type LucideIcon } from 'lucide-react';
 import type { ModuleHue } from '../../hues';
 import { chromeText, cn, focusRing } from './base';
 import { formatCount } from './format';
@@ -317,6 +317,7 @@ export function PageSection({
               <Heading id={headingId} className={cn(chromeText.sm, 'm-0 font-semibold text-ink')}>
                 {canFold ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-expanded={!folded}
                     aria-controls={folded ? undefined : bodyId}
@@ -326,7 +327,7 @@ export function PageSection({
                       'group -mx-1 flex max-w-full items-center gap-1.5 rounded-sm px-1 text-start hover:text-[var(--eh-ink)]',
                     )}
                   >
-                    <ChevronRight
+                    <ChevronRightIcon
                       aria-hidden="true"
                       className={cn(
                         'erp-section__chevron size-3.5 shrink-0 text-ink3 transition-transform motion-reduce:transition-none rtl:-scale-x-100',

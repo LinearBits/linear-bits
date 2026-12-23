@@ -10,9 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -55,13 +54,13 @@ values ($1, 'admin@linearbits.com', 'Cap Admin', false, true, 'owner', 'free', '
 	}
 
 	db := database.NewDB(pool)
-	engine := entitlement.NewEngine(db)
+	engine := app.NewEntitlementEngine(db)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(engine)
+		}},
+		admin.WithEntitlementEngine(engine), app.AdminOwnership(db))
 	h.Register(mux)
 
 	put := func(t *testing.T, body string) {

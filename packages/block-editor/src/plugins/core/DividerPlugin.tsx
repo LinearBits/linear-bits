@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { Minus } from 'lucide-react';
+import { MinusIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 
@@ -16,7 +16,7 @@ export const DividerPlugin: BlockPlugin = {
   type: BLOCK_TYPES.DIVIDER,
   label: 'Divider',
   desc: 'Visually divide blocks.',
-  icon: Minus,
+  icon: MinusIcon,
   category: 'Basic',
   Renderer: DividerRenderer,
 };

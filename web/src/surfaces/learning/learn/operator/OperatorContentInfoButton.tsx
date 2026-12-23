@@ -1,7 +1,7 @@
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Info } from 'lucide-react';
+import { InfoIcon } from 'lucide-react';
 import {
   adminEmailAllowedForProfile,
   isAdminTier,
@@ -21,7 +21,14 @@ export type OperatorInfoDetails = Readonly<{
   note?: string;
 }>;
 
-let operatorTimeFormatter: Intl.DateTimeFormat | null = null;
+const OPERATOR_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZoneName: 'short',
+});
 
 export function formatOperatorTime(
   value: string | null | undefined,
@@ -29,15 +36,7 @@ export function formatOperatorTime(
   if (!value) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
-  operatorTimeFormatter ??= new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  });
-  return operatorTimeFormatter.format(parsed);
+  return OPERATOR_TIME_FORMATTER.format(parsed);
 }
 
 export function OperatorContentInfoButton({
@@ -165,6 +164,7 @@ export function OperatorContentInfoButton({
   return (
     <>
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         className={`operator-content-info__button ${className}`.trim()}
@@ -175,7 +175,7 @@ export function OperatorContentInfoButton({
         title={`Information about ${title}`}
         onClick={onToggle}
       >
-        <Info aria-hidden="true" />
+        <InfoIcon aria-hidden="true" />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(

@@ -286,7 +286,7 @@ vi.mock('@/surfaces/learning/learn/studio/components/typealong', () => ({
     <section data-testid="typealong-canvas">
       Guided typing
       {onNext ? (
-        <button type="button" onClick={onNext}>
+        <button tabIndex={0} type="button" onClick={onNext}>
           {nextLabel}
         </button>
       ) : null}
@@ -394,11 +394,11 @@ vi.mock('@/content/staticCatalog', () => ({
 }));
 
 vi.mock('@/content/catalogStore', () => ({
-  catalog: {
-    getItem: () => ({ contentVersion: suiteState.contentVersion }),
-  },
   // An empty live catalog reads as the build-time count.
-  useLiveCatalog: () => ({ items: [] }),
+  useLiveCatalog: () => ({
+    items: [],
+    getItem: () => ({ contentVersion: suiteState.contentVersion }),
+  }),
   getLiveCatalogSource: () => 'static',
   isLiveCatalogReady: () => true,
 }));

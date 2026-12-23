@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { applyStepGalleryCommand, clampStepIndex, stepGalleryCommandForKey } from './stepGallery';
 
@@ -14,7 +16,12 @@ type GalleryScrubber = {
   readonly scrub: (key: string) => boolean;
 };
 
-const scrubbers = new Set<GalleryScrubber>();
+interface StepGalleryRegistry {
+  scrubbers: Set<GalleryScrubber>;
+  onGalleryKey: (event: KeyboardEvent) => void;
+}
+
+const STEP_GALLERY_TOKEN = createRuntimeToken<StepGalleryRegistry>('learning/step-gallery');
 
 function rootDepth(node: Node): number {
   let depth = 0;
@@ -22,32 +29,39 @@ function rootDepth(node: Node): number {
   return depth;
 }
 
-function onGalleryKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented) return;
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (isEditableTarget(event.target)) return;
-  const target = event.target;
-  if (!(target instanceof Node)) return;
-  // Nested galleries both contain the target — prefer the deepest root so the
-  // inner photo gallery keeps arrow keys when mounted inside a scene stepper.
-  let best: GalleryScrubber | null = null;
-  let bestDepth = -1;
-  for (const scrubber of scrubbers) {
-    const root = scrubber.root.current;
-    if (!root || !root.contains(target)) continue;
-    const depth = rootDepth(root);
-    if (depth < bestDepth) continue;
-    best = scrubber;
-    bestDepth = depth;
-  }
-  if (!best) return;
-  if (!best.scrub(event.key)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
+function registryOf(runtime: AppRuntime): StepGalleryRegistry {
+  return runtime.get(STEP_GALLERY_TOKEN, () => {
+    const scrubbers = new Set<GalleryScrubber>();
+    const onGalleryKey = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      // Nested galleries both contain the target — prefer the deepest root so the
+      // inner photo gallery keeps arrow keys when mounted inside a scene stepper.
+      let best: GalleryScrubber | null = null;
+      let bestDepth = -1;
+      for (const scrubber of scrubbers) {
+        const root = scrubber.root.current;
+        if (!root || !root.contains(target)) continue;
+        const depth = rootDepth(root);
+        if (depth < bestDepth) continue;
+        best = scrubber;
+        bestDepth = depth;
+      }
+      if (!best) return;
+      if (!best.scrub(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+    return { scrubbers, onGalleryKey };
+  });
 }
 
-function registerScrubber(scrubber: GalleryScrubber): () => void {
+function registerScrubber(runtime: AppRuntime, scrubber: GalleryScrubber): () => void {
+  const { scrubbers, onGalleryKey } = registryOf(runtime);
   // The listener is attached exactly while some gallery is registered. Capture
   // phase so React Flow / canvas node-nudge never see arrow keys that belong to
   // a gallery — their own handlers also run at window level.
@@ -69,6 +83,7 @@ export function useStepGallery(
   readonly setIndex: (next: number) => void;
   readonly rangeLabel: string;
 } {
+  const runtime = useAppRuntime();
   const rootRef = useRef<HTMLElement>(null);
   const onUserIndexRef = useRef(onUserIndex);
   onUserIndexRef.current = onUserIndex;
@@ -91,7 +106,7 @@ export function useStepGallery(
   // transport, tree navigation, editor caret) for as long as any gallery existed.
   useEffect(() => {
     if (total <= 1) return;
-    return registerScrubber({
+    return registerScrubber(runtime, {
       root: rootRef,
       scrub: (key) => {
         const command = stepGalleryCommandForKey(key);
@@ -106,7 +121,7 @@ export function useStepGallery(
         return true;
       },
     });
-  }, [total]);
+  }, [runtime, total]);
 
   return {
     rootRef,

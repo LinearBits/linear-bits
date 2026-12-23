@@ -1,13 +1,15 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { type MouseEvent, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowUpRight,
-  BriefcaseBusiness,
-  Building2,
-  GraduationCap,
-  Loader2,
-  MailWarning,
+  ArrowUpRightIcon,
+  BriefcaseBusinessIcon,
+  Building2Icon,
+  GraduationCapIcon,
+  Loader2Icon,
+  MailWarningIcon,
   type LucideIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { plural } from '@/lib/utils/plural';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -23,13 +25,8 @@ import {
   type PeopleErpWorkspace,
   type PeopleJobs,
   type PeopleLearn,
-  type PeoplePresence,
 } from '@/platform/api/peopleApi';
 import { CardHeader, IconChip } from '@/components/shared/profileUi';
-
-type LoadState =
-  | { readonly key: string; readonly status: 'ready'; readonly presence: PeoplePresence }
-  | { readonly key: string; readonly status: 'error' };
 
 function humanRole(role: string): string {
   const words = role.replace(/[_-]+/g, ' ').trim();
@@ -91,7 +88,7 @@ function Group({
 
 function LearnSummary({ learn }: { readonly learn: PeopleLearn }) {
   return (
-    <Group title="Learn" icon={GraduationCap}>
+    <Group title="Learn" icon={GraduationCapIcon}>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2.5">
         <Stat label="Courses enrolled" value={learn.enrolled} />
         <Stat label="Completed" value={learn.completed} />
@@ -103,7 +100,7 @@ function LearnSummary({ learn }: { readonly learn: PeopleLearn }) {
 
 function JobsSummary({ jobs }: { readonly jobs: PeopleJobs }) {
   return (
-    <Group title="Jobs" icon={BriefcaseBusiness}>
+    <Group title="Jobs" icon={BriefcaseBusinessIcon}>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2.5">
         <Stat label="Résumés" value={jobs.resumes} />
         <Stat label="Applications" value={jobs.applicationCount} />
@@ -176,7 +173,7 @@ function WorkspaceRow({ workspace }: { readonly workspace: PeopleErpWorkspace })
           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-[var(--ph-ink,var(--accent))] hover:underline"
         >
           Open
-          <ArrowUpRight className="h-3 w-3" aria-hidden />
+          <ArrowUpRightIcon className="h-3 w-3" aria-hidden />
           <span className="sr-only"> {workspace.tenantName}</span>
         </AppLink>
       </div>
@@ -196,10 +193,10 @@ function WorkspaceRow({ workspace }: { readonly workspace: PeopleErpWorkspace })
 
 function ErpWorkspaces({ erp }: { readonly erp: PeopleErp }) {
   return (
-    <Group title="Company workspaces" icon={Building2}>
+    <Group title="Company workspaces" icon={Building2Icon}>
       {!erp.emailVerified ? (
         <p className="flex items-start gap-2 text-xs text-ink2" data-testid="workspaces-unverified">
-          <MailWarning className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+          <MailWarningIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
           ERP workspaces need a verified email. Verify your email address to see the company
           workspaces you belong to.
         </p>
@@ -229,31 +226,25 @@ export function YourWorkspacesSection({
 }: {
   readonly mode?: ActiveProductMode;
 } = {}) {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
-  const [attempt, setAttempt] = useState(0);
-  const key = accountId ? `${accountId}#${identityEpoch}#${attempt}` : '';
-  const [loaded, setLoaded] = useState<LoadState | null>(null);
-
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    void getMyPeoplePresence()
-      .then((res) => {
-        if (!live) return;
-        setLoaded(res.ok ? { key, status: 'ready', presence: res.data } : { key, status: 'error' });
-      })
-      .catch(() => {
-        if (live) setLoaded({ key, status: 'error' });
-      });
-    return () => {
-      live = false;
-    };
-  }, [key]);
+  const presenceQuery = useQuery(
+    {
+      queryKey: ['account', 'people-presence', accountId, identityEpoch],
+      enabled: Boolean(accountId),
+      staleTime: 0,
+      queryFn: async () => {
+        const res = await getMyPeoplePresence();
+        if (!res.ok) throw new Error('people-presence-failed');
+        return res.data;
+      },
+    },
+    runtime.queryClient,
+  );
 
   if (!accountId) return null;
-  const state = loaded?.key === key ? loaded : null;
-  const presence = state?.status === 'ready' ? state.presence : null;
+  const presence = presenceQuery.data ?? null;
   const showErp = mode === 'erp' && Boolean(presence?.erp.available);
   const showLearn = mode === 'learn' && Boolean(presence?.learn);
   const showJobs = mode === 'jobs' && Boolean(presence?.jobs);
@@ -280,28 +271,30 @@ export function YourWorkspacesSection({
       data-testid="your-workspaces"
     >
       <CardHeader
-        icon={Building2}
+        icon={Building2Icon}
         solid
         titleId="your-workspaces-title"
         title={title}
         description={description}
       />
       <div className="mt-4">
-        {!state ? (
+        {presenceQuery.isPending ||
+        (presenceQuery.isFetching && !presenceQuery.data && !presenceQuery.isError) ? (
           <p className="flex items-center gap-2 text-xs text-ink3" role="status" aria-live="polite">
-            <Loader2
+            <Loader2Icon
               className="h-3.5 w-3.5 animate-spin text-[var(--ph,var(--accent))]"
               aria-hidden="true"
             />
             Loading your workspaces…
           </p>
-        ) : state.status === 'error' ? (
+        ) : presenceQuery.isError ? (
           <p className="text-xs text-bad" role="alert">
             Your workspaces could not load right now.{' '}
             <button
+              tabIndex={0}
               type="button"
               className="underline transition-transform active:scale-95 touch-manipulation"
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={() => void presenceQuery.refetch()}
             >
               Try again
             </button>

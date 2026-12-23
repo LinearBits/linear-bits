@@ -127,6 +127,6 @@ describe('PrepLaunchBody reset', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset every prep field to its default' }));
     expect(mocks.resetPrepDraft).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Confirm reset/ }));
-    expect(mocks.resetPrepDraft).toHaveBeenCalledWith({ keepBoard: true });
+    expect(mocks.resetPrepDraft).toHaveBeenCalledWith({ keepBoard: true }, expect.anything());
   });
 });

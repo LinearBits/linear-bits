@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
 import { Button } from '@/components/shared/formControls';
@@ -232,7 +232,7 @@ export const SlotPicker = memo(function SlotPicker({
               disabled={visibleMonth <= minMonth}
               onClick={() => setMonth(shiftMonth(visibleMonth, -1))}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeftIcon className="h-4 w-4" />
             </Button>
             <Button
               variant="quiet"
@@ -242,7 +242,7 @@ export const SlotPicker = memo(function SlotPicker({
               disabled={visibleMonth >= maxMonth}
               onClick={() => setMonth(shiftMonth(visibleMonth, 1))}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRightIcon className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -271,6 +271,7 @@ export const SlotPicker = memo(function SlotPicker({
             const selected = key === activeKey;
             return (
               <button
+                tabIndex={0}
                 key={key}
                 type="button"
                 onClick={() => setDayKey(key)}
@@ -315,6 +316,7 @@ export const SlotPicker = memo(function SlotPicker({
         >
           {times.map(({ slot, label }) => (
             <button
+              tabIndex={0}
               key={slot.startUtc}
               type="button"
               onClick={(event) => onPick(slot, event.currentTarget)}

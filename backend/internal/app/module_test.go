@@ -138,14 +138,14 @@ func TestBuildRegisteredModulesRejectsNameMismatch(t *testing.T) {
 // one afterwards.
 func swapModuleRegistry(t *testing.T) {
 	t.Helper()
-	moduleRegistryMu.Lock()
-	saved := moduleRegistry
-	moduleRegistry = map[string]moduleRegistration{}
-	moduleRegistryMu.Unlock()
+	moduleRegistry.mu.Lock()
+	saved := moduleRegistry.entries
+	moduleRegistry.entries = map[string]moduleRegistration{}
+	moduleRegistry.mu.Unlock()
 	t.Cleanup(func() {
-		moduleRegistryMu.Lock()
-		moduleRegistry = saved
-		moduleRegistryMu.Unlock()
+		moduleRegistry.mu.Lock()
+		moduleRegistry.entries = saved
+		moduleRegistry.mu.Unlock()
 	})
 }
 

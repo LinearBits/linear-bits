@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -52,7 +52,7 @@ type PrepPlanItem struct {
 	Locked    bool   `json:"locked,omitempty"`
 }
 
-func prepPlanFromHeader(row postgres.GetPrepPlanHeaderRow) PrepPlan {
+func prepPlanFromHeader(row sqlcgen.GetPrepPlanHeaderRow) PrepPlan {
 	return PrepPlan{
 		ID:               row.ID,
 		OwnerProfileID:   row.OwnerProfileID,
@@ -68,7 +68,7 @@ func prepPlanFromHeader(row postgres.GetPrepPlanHeaderRow) PrepPlan {
 	}
 }
 
-func prepPlanFromCreate(row postgres.CreatePrepPlanRow) PrepPlan {
+func prepPlanFromCreate(row sqlcgen.CreatePrepPlanRow) PrepPlan {
 	return PrepPlan{
 		ID:               row.ID,
 		OwnerProfileID:   row.OwnerProfileID,
@@ -83,7 +83,7 @@ func prepPlanFromCreate(row postgres.CreatePrepPlanRow) PrepPlan {
 	}
 }
 
-func prepPlanFromUpdate(row postgres.UpdatePrepPlanMetaRow) PrepPlan {
+func prepPlanFromUpdate(row sqlcgen.UpdatePrepPlanMetaRow) PrepPlan {
 	return PrepPlan{
 		ID:               row.ID,
 		OwnerProfileID:   row.OwnerProfileID,
@@ -98,7 +98,7 @@ func prepPlanFromUpdate(row postgres.UpdatePrepPlanMetaRow) PrepPlan {
 	}
 }
 
-func prepPlanFromFullRow(row postgres.ListFullPrepPlansRow) (PrepPlan, error) {
+func prepPlanFromFullRow(row sqlcgen.ListFullPrepPlansRow) (PrepPlan, error) {
 	plan := PrepPlan{
 		ID:               row.ID,
 		OwnerProfileID:   row.OwnerProfileID,
@@ -131,7 +131,7 @@ func prepArchivedAt(t pgtype.Timestamptz) *time.Time {
 	return &at
 }
 
-func prepItemsFromRows(rows []postgres.ListPrepPlanItemsRow) []PrepPlanItem {
+func prepItemsFromRows(rows []sqlcgen.ListPrepPlanItemsRow) []PrepPlanItem {
 	out := make([]PrepPlanItem, len(rows))
 	for i, row := range rows {
 		out[i] = PrepPlanItem{

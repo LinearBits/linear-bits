@@ -1,5 +1,12 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { Check, Copy, Loader2, Play, RefreshCw, TerminalSquare } from 'lucide-react';
+import {
+  CheckIcon,
+  CopyIcon,
+  Loader2Icon,
+  PlayIcon,
+  RefreshCwIcon,
+  TerminalSquareIcon,
+} from 'lucide-react';
 import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
 import { Button } from '@/components/shared/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -21,9 +28,9 @@ function ResultCopyButton({ text }: { text: string }) {
   return (
     <Button variant="ghost" onClick={() => void copy(text)}>
       {copied ? (
-        <Check className="size-3.5" aria-hidden />
+        <CheckIcon className="size-3.5" aria-hidden />
       ) : (
-        <Copy className="size-3.5" aria-hidden />
+        <CopyIcon className="size-3.5" aria-hidden />
       )}
       {copied ? 'Copied' : 'Copy'}
     </Button>
@@ -194,7 +201,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
   if (loading && sources.length === 0) {
     return (
       <div className="flex items-center gap-2 py-6 text-sm text-ink2">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Loader2Icon className="size-4 animate-spin" aria-hidden />
         Loading MCP Inspector catalog…
       </div>
     );
@@ -245,6 +252,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
         <div className="flex items-center gap-1 rounded-md border border-border-default bg-surface-75 p-0.5">
           {(['tools', 'resources', 'prompts'] as const).map((t) => (
             <button
+              tabIndex={0}
               key={t}
               type="button"
               onClick={() => {
@@ -261,12 +269,13 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
             </button>
           ))}
           <button
+            tabIndex={0}
             type="button"
             onClick={load}
             title="Refresh catalog"
             className="ml-1 rounded p-1 text-foreground-light hover:text-ink"
           >
-            <RefreshCw className="size-3.5" aria-hidden />
+            <RefreshCwIcon className="size-3.5" aria-hidden />
           </button>
         </div>
       </div>
@@ -279,6 +288,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
             ) : (
               activeSource.tools.map((tool) => (
                 <button
+                  tabIndex={0}
                   key={tool.name}
                   type="button"
                   onClick={() => handleSelectTool(tool.name)}
@@ -331,7 +341,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
 
                 <div className="flex items-center gap-2">
                   <Button variant="primary" loading={running} onClick={() => void runTool()}>
-                    <Play className="size-3.5" aria-hidden />
+                    <PlayIcon className="size-3.5" aria-hidden />
                     Run tool
                   </Button>
                 </div>
@@ -346,7 +356,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                   <div className="rounded-md border border-border-default bg-surface-75 p-3">
                     <div className="mb-2 flex items-center justify-between text-[11px] text-foreground-light">
                       <span className="flex items-center gap-1 font-medium">
-                        <TerminalSquare className="size-3.5" aria-hidden />
+                        <TerminalSquareIcon className="size-3.5" aria-hidden />
                         {toolResult.isError ? 'Tool error' : 'Result'}
                       </span>
                       <div className="flex items-center gap-2">
@@ -373,6 +383,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           <div className="flex flex-wrap gap-1.5">
             {activeSource.resources.map((r) => (
               <button
+                tabIndex={0}
                 key={r.uri}
                 type="button"
                 onClick={() => setResourceUri(r.uri)}
@@ -383,6 +394,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
             ))}
             {activeSource.resourceTemplates.map((tpl) => (
               <button
+                tabIndex={0}
                 key={tpl.uriTemplate}
                 type="button"
                 onClick={() => setResourceUri(tpl.uriTemplate)}
@@ -431,6 +443,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           <div className="flex flex-wrap gap-1.5">
             {activeSource.prompts.map((pr) => (
               <button
+                tabIndex={0}
                 key={pr.name}
                 type="button"
                 onClick={() => {

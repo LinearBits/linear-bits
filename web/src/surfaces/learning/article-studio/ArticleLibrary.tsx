@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Layers,
-  LayoutGrid,
-  PenSquare,
-  Rows3,
-  Rss,
-  Search,
-  X,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  LayersIcon,
+  LayoutGridIcon,
+  PenSquareIcon,
+  Rows3Icon,
+  RssIcon,
+  SearchIcon,
+  XIcon,
 } from 'lucide-react';
 import { SIMULATOR_STACK } from './simulatorStack';
 import { replaceAppUrl, subscribeAppUrl } from '@/hooks/appRoute';
@@ -169,7 +169,7 @@ export function Library() {
         <aside className="article-studio__rail" aria-label="Browse the articles">
           <header className="article-studio__intro">
             <a className="article-studio__eyebrow article-studio__crumb" href={articlesRoot()}>
-              <ArrowLeft size={12} aria-hidden="true" /> Articles front page
+              <ArrowLeftIcon size={12} aria-hidden="true" /> Articles front page
             </a>
             <h1>The library.</h1>
             <p>
@@ -192,11 +192,12 @@ export function Library() {
             </dl>
             <div className="article-studio__rail-actions">
               <button
+                tabIndex={0}
                 type="button"
                 className="article-studio__rail-action"
                 onClick={() => setStackOpen(true)}
               >
-                <Layers size={14} aria-hidden="true" />
+                <LayersIcon size={14} aria-hidden="true" />
                 Simulator Stack ({SIMULATOR_STACK.length})
               </button>
               {canAuthor ? (
@@ -205,7 +206,7 @@ export function Library() {
                   className="article-studio__rail-action"
                   data-tone="author"
                 >
-                  <PenSquare size={14} aria-hidden="true" />
+                  <PenSquareIcon size={14} aria-hidden="true" />
                   Write articles in YouTube Studio
                 </a>
               ) : null}
@@ -215,7 +216,7 @@ export function Library() {
 
           <div className="article-studio__controls">
             <div className="article-studio__search">
-              <Search size={16} aria-hidden="true" />
+              <SearchIcon size={16} aria-hidden="true" />
               <input
                 ref={searchRef}
                 aria-label="Search articles"
@@ -239,6 +240,7 @@ export function Library() {
               />
               {queryText ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Clear search"
                   onClick={() => {
@@ -246,7 +248,7 @@ export function Library() {
                     searchRef.current?.focus();
                   }}
                 >
-                  <X size={14} aria-hidden="true" />
+                  <XIcon size={14} aria-hidden="true" />
                 </button>
               ) : (
                 <kbd aria-hidden="true">/</kbd>
@@ -255,6 +257,7 @@ export function Library() {
             <div className="article-studio__controls-row">
               <div className="article-studio__segment" role="group" aria-label="Order">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={view.sort !== 'newest'}
                   onClick={() => update({ sort: undefined })}
@@ -262,6 +265,7 @@ export function Library() {
                   Reading order
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={view.sort === 'newest'}
                   onClick={() => update({ sort: 'newest' })}
@@ -271,28 +275,31 @@ export function Library() {
               </div>
               <div className="article-studio__segment" role="group" aria-label="Layout">
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="Grid layout"
                   title="Grid"
                   aria-pressed={density === 'grid'}
                   onClick={() => chooseDensity('grid')}
                 >
-                  <LayoutGrid size={15} aria-hidden="true" />
+                  <LayoutGridIcon size={15} aria-hidden="true" />
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label="List layout"
                   title="List"
                   aria-pressed={density === 'list'}
                   onClick={() => chooseDensity('list')}
                 >
-                  <Rows3 size={15} aria-hidden="true" />
+                  <Rows3Icon size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
           </div>
 
           <button
+            tabIndex={0}
             type="button"
             className="article-studio__jump-results"
             aria-controls="article-results"
@@ -358,6 +365,7 @@ export function Library() {
             <div className="article-studio__active" role="group" aria-label="Active filters">
               {view.category ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="article-studio__tagchip"
                   aria-label={`Remove topic ${view.category}`}
@@ -367,11 +375,12 @@ export function Library() {
                   }}
                 >
                   {view.category}
-                  <X size={12} aria-hidden="true" />
+                  <XIcon size={12} aria-hidden="true" />
                 </button>
               ) : null}
               {view.seriesId ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="article-studio__tagchip"
                   aria-label={`Remove series ${seriesFor(view.seriesId)?.title ?? view.seriesId}`}
@@ -381,11 +390,12 @@ export function Library() {
                   }}
                 >
                   {seriesFor(view.seriesId)?.title ?? view.seriesId}
-                  <X size={12} aria-hidden="true" />
+                  <XIcon size={12} aria-hidden="true" />
                 </button>
               ) : null}
               {view.tag ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="article-studio__tagchip"
                   aria-pressed="true"
@@ -395,11 +405,16 @@ export function Library() {
                   }}
                 >
                   #{view.tag}
-                  <X size={12} aria-hidden="true" />
+                  <XIcon size={12} aria-hidden="true" />
                 </button>
               ) : null}
               {filtered ? (
-                <button type="button" className="article-studio__clear" onClick={clearAll}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="article-studio__clear"
+                  onClick={clearAll}
+                >
                   Clear all
                 </button>
               ) : null}
@@ -417,14 +432,14 @@ export function Library() {
                 />
                 <span className="article-studio__start-copy">
                   <span className="article-studio__eyebrow">
-                    Start here <ArrowRight size={12} aria-hidden="true" />
+                    Start here <ArrowRightIcon size={12} aria-hidden="true" />
                   </span>
                   <strong>{start.title}</strong>
                 </span>
               </a>
             ) : null}
             <a className="article-studio__rss" href="/articles/feed.xml">
-              <Rss size={13} aria-hidden="true" /> Follow by RSS
+              <RssIcon size={13} aria-hidden="true" /> Follow by RSS
             </a>
           </footer>
         </aside>

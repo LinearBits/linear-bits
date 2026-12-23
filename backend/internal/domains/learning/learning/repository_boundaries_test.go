@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -75,12 +76,22 @@ func TestSkillMasteryReadsProjectedEvidence(t *testing.T) {
 }
 
 func TestPublishedCatalogItemIDsRejectsArchivedProblems(t *testing.T) {
+	b, err := os.ReadFile("../content/ownership_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b)
+	idx := strings.Index(src, "func (r *Repository) PublishedCatalogItemIDs")
+	if idx < 0 {
+		t.Fatal("PublishedCatalogItemIDs not found in content/ownership_ports.go")
+	}
+	query := src[idx:]
 	for _, required := range []string{
 		"left join public.problems p",
 		"p.id is not null",
 		"p.archived_at is null",
 	} {
-		if !strings.Contains(publishedCatalogItemIDsSQL, required) {
+		if !strings.Contains(query, required) {
 			t.Fatalf("published catalog item query is missing %q", required)
 		}
 	}

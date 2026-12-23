@@ -58,6 +58,11 @@ func (h *Handler) adminCredentialStore(w http.ResponseWriter) (AdminCredentialSt
 	return store, true
 }
 
+type adminListCredentialsResponse struct {
+	Rows  []AdminCredential `json:"rows"`
+	Total int               `json:"total"`
+}
+
 func (h *Handler) handleAdminListCredentials(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.fullAdmin(w, r); !ok {
 		return
@@ -93,7 +98,7 @@ func (h *Handler) handleAdminListCredentials(w http.ResponseWriter, r *http.Requ
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, adminListCredentialsResponse{Rows: rows, Total: total})
 }
 
 func (h *Handler) handleAdminRevokeCredential(w http.ResponseWriter, r *http.Request) {

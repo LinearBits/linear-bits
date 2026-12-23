@@ -1,9 +1,9 @@
 /** @vitest-environment happy-dom */
 import { catalogAssetUrl } from '@linearbits/shared/assets';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-// The expanded key's decoder is registered by routing, as in the app.
-import '@/shell/routing/registerMemoryLanguageHosts';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { registerMemoryLanguageHosts } from '@/shell/routing/registerMemoryLanguageHosts';
 import { MindMapMemorySceneButton } from './MindMapMemorySceneButton';
 import { getMindMapMemoryScene } from './mindMapMemoryScenes';
 
@@ -26,6 +26,9 @@ vi.mock('@/surfaces/learning/learn/memory-room/MemoryRoomExpandedKey', async (im
 const arraysSweepSrc = catalogAssetUrl('mind-map-memory/realistic/arrays__sweep.webp');
 
 describe('MindMapMemorySceneButton', () => {
+  // The expanded key's decoder is registered by the app root.
+  beforeEach(() => registerMemoryLanguageHosts(currentAppRuntime()));
+
   afterEach(() => {
     cleanup();
     preloadKey.mockClear();

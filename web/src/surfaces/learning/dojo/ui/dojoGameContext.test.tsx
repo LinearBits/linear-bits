@@ -56,7 +56,7 @@ const Board = memo(function Board() {
   return (
     <div data-dojo-shake data-testid="board">
       {cells.map((cell) => (
-        <button key={cell} type="button" onClick={() => handleKey('a')}>
+        <button tabIndex={0} key={cell} type="button" onClick={() => handleKey('a')}>
           cell {cell}
         </button>
       ))}
@@ -69,10 +69,10 @@ function Page() {
   return (
     <div ref={game.shakeRef}>
       <span>actions {game.actions}</span>
-      <button type="button" onClick={() => game.handleKey('x')}>
+      <button tabIndex={0} type="button" onClick={() => game.handleKey('x')}>
         refuse
       </button>
-      <button type="button" onClick={() => game.handleKey('a')}>
+      <button tabIndex={0} type="button" onClick={() => game.handleKey('a')}>
         advance
       </button>
       <Board />

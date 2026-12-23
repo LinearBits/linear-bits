@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { accountScopedMap } from '@/lib/session/accountScopedMap';
 import { useMlGate } from '@/hooks/useMlInsight';
@@ -138,6 +138,7 @@ export function RunSolutionInsight({
         <span className="text-ink3">Estimated from the code, not measured.</span>
       </p>
       <button
+        tabIndex={0}
         type="button"
         className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink3 transition hover:bg-panel2 hover:text-ink"
         aria-label="Dismiss the solution estimate"
@@ -146,7 +147,7 @@ export function RunSolutionInsight({
           setDismissals((count) => count + 1);
         }}
       >
-        <X className="h-3 w-3" aria-hidden />
+        <XIcon className="h-3 w-3" aria-hidden />
       </button>
     </div>
   );

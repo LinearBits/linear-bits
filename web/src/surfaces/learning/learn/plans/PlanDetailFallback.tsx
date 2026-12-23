@@ -19,7 +19,7 @@ function PlanLockedDetailView({ onBack }: { onBack: () => void }) {
       >
         {null}
       </FeaturePlanGate>
-      <button type="button" className="text-sm underline" onClick={onBack}>
+      <button tabIndex={0} type="button" className="text-sm underline" onClick={onBack}>
         Back to Practice
       </button>
     </div>
@@ -54,6 +54,7 @@ export function PlanDetailLoadingFallback({
         <>
           <p role="alert">This practice set could not be opened.</p>
           <button
+            tabIndex={0}
             type="button"
             className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm font-semibold"
             onClick={onRetry}
@@ -64,7 +65,7 @@ export function PlanDetailLoadingFallback({
       ) : (
         <p role="status">Opening practice set…</p>
       )}
-      <button type="button" className="text-sm underline" onClick={onBack}>
+      <button tabIndex={0} type="button" className="text-sm underline" onClick={onBack}>
         Back to Practice
       </button>
     </div>

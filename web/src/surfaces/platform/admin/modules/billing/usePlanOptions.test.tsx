@@ -1,8 +1,11 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { ReactNode } from 'react';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { fetchAdminBillingCatalog } from '@linearbits/shared/billing/adminApi';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { invalidateSharedAdminBillingCatalog } from './billingCatalogApi';
@@ -37,8 +40,14 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+let runtime = createTestRuntime();
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
-  invalidateSharedAdminBillingCatalog();
+  runtime = createTestRuntime();
+  invalidateSharedAdminBillingCatalog(runtime);
   vi.mocked(fetchAdminBillingCatalog).mockResolvedValue(null);
   vi.mocked(fetchBillingCatalog).mockResolvedValue(null);
 });
@@ -135,30 +144,30 @@ describe('usePlanOptions', () => {
   it('shares one admin catalog read between mounts and drops it after a write', async () => {
     vi.mocked(fetchAdminBillingCatalog).mockResolvedValue(catalog('free', 'team'));
 
-    const first = renderHook(() => usePlanOptions('admin'));
-    const second = renderHook(() => usePlanOptions('admin'));
+    const first = renderHook(() => usePlanOptions('admin'), { wrapper });
+    const second = renderHook(() => usePlanOptions('admin'), { wrapper });
     await waitFor(() => expect(second.result.current.loading).toBe(false));
     first.unmount();
     second.unmount();
 
-    const third = renderHook(() => usePlanOptions('admin'));
+    const third = renderHook(() => usePlanOptions('admin'), { wrapper });
     await waitFor(() => expect(third.result.current.loading).toBe(false));
     expect(third.result.current.planIds).toEqual(['free', 'team']);
     expect(fetchAdminBillingCatalog).toHaveBeenCalledTimes(1);
 
-    invalidateSharedAdminBillingCatalog();
-    const fourth = renderHook(() => usePlanOptions('admin'));
+    invalidateSharedAdminBillingCatalog(runtime);
+    const fourth = renderHook(() => usePlanOptions('admin'), { wrapper });
     await waitFor(() => expect(fourth.result.current.loading).toBe(false));
     expect(fetchAdminBillingCatalog).toHaveBeenCalledTimes(2);
   });
 
   it('does not keep a failed admin catalog read', async () => {
     vi.mocked(fetchAdminBillingCatalog).mockResolvedValueOnce(null);
-    const first = renderHook(() => usePlanOptions('admin'));
+    const first = renderHook(() => usePlanOptions('admin'), { wrapper });
     await waitFor(() => expect(first.result.current.loading).toBe(false));
 
     vi.mocked(fetchAdminBillingCatalog).mockResolvedValue(catalog('free', 'team'));
-    const second = renderHook(() => usePlanOptions('admin'));
+    const second = renderHook(() => usePlanOptions('admin'), { wrapper });
     await waitFor(() => expect(second.result.current.planIds).toEqual(['free', 'team']));
     expect(fetchAdminBillingCatalog).toHaveBeenCalledTimes(2);
   });

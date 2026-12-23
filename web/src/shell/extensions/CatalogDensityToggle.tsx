@@ -1,9 +1,9 @@
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGridIcon, ListIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 const densities = [
-  { value: 'compact', label: 'Compact', accessibleLabel: 'Compact list view', Icon: List },
-  { value: 'cards', label: 'Cards', accessibleLabel: 'Cards grid view', Icon: LayoutGrid },
+  { value: 'compact', label: 'Compact', accessibleLabel: 'Compact list view', Icon: ListIcon },
+  { value: 'cards', label: 'Cards', accessibleLabel: 'Cards grid view', Icon: LayoutGridIcon },
 ] as const;
 
 export type CatalogDensity = (typeof densities)[number]['value'];
@@ -23,6 +23,7 @@ export function CatalogDensityToggle({
     >
       {densities.map(({ value, label, accessibleLabel, Icon }) => (
         <button
+          tabIndex={0}
           key={value}
           type="button"
           aria-pressed={density === value}

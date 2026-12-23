@@ -27,10 +27,8 @@ func memorySceneDisplayTestAudit(actorID, email string) memorySceneAuditContext 
 
 func memorySceneDisplayTestProblem(t *testing.T) sceneCatalogProblem {
 	t.Helper()
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
-	for _, problem := range sceneProblems {
+	book := testSceneBook(t)
+	for _, problem := range book.problems {
 		if len(problem.Samples) >= 2 {
 			return problem
 		}
@@ -53,7 +51,7 @@ func TestMemorySceneDisplayReorderCreatesRowsAndEnforcesCAS(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene display editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")
@@ -143,7 +141,7 @@ func TestMemorySceneSetDefaultClearsPreviousDefaultAtomically(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene display default")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-default@example.com")
@@ -153,7 +151,7 @@ func TestMemorySceneSetDefaultClearsPreviousDefaultAtomically(t *testing.T) {
 delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
-	if err := repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 0, audit); err != nil {
+	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 0, audit); err != nil {
 		t.Fatal(err)
 	}
 	state, err := repo.ListMemorySceneState(ctx)
@@ -178,11 +176,11 @@ delete from kernel.audit_logs where resource = 'memory_scene_display' and record
 	start := make(chan struct{})
 	go func() {
 		<-start
-		sceneAErrCh <- repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 1, audit)
+		sceneAErrCh <- repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 1, audit)
 	}()
 	go func() {
 		<-start
-		sceneBErrCh <- repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneB, 0, audit)
+		sceneBErrCh <- repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneB, 0, audit)
 	}()
 	close(start)
 	sceneAErr := <-sceneAErrCh
@@ -228,7 +226,7 @@ func TestMemorySceneReorderSurvivesAFrontIllustrationDefault(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene front default editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")
@@ -238,7 +236,7 @@ func TestMemorySceneReorderSurvivesAFrontIllustrationDefault(t *testing.T) {
 delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
-	if err := repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, platformFrontSceneID, 0, audit); err != nil {
+	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, platformFrontSceneID, 0, audit); err != nil {
 		t.Fatal(err)
 	}
 	// The order a Content Studio reorder sends never names the front row.

@@ -7,7 +7,6 @@ import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/a
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import { ToastProvider } from '@admin/shell/ToastProvider';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 import { LibraryOrderPanel } from './LibraryOrderPanel';
 
 const permission = vi.hoisted(() => ({ canEdit: true, canView: true }));
@@ -72,7 +71,6 @@ const pinnedTitlesAsync = (list: HTMLElement) =>
 beforeEach(() => {
   permission.canEdit = true;
   permission.canView = true;
-  invalidateAdminCatalogPull();
   vi.mocked(pullAdminContentCatalog).mockResolvedValue(catalog);
   vi.mocked(getAdminSiteConfig).mockResolvedValue({
     libraryPins: ['two-sum-sorted'],

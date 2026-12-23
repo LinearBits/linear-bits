@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 
@@ -25,6 +25,7 @@ export function StudioPanelIconRail({
     >
       <Tooltip label={`Show ${label}`} side={vertical ? 'right' : 'bottom'}>
         <button
+          tabIndex={0}
           type="button"
           onClick={onExpand}
           aria-label={`Show ${label}`}
@@ -48,12 +49,13 @@ export function StudioPanelIconRail({
         className={cn('mt-auto', !vertical && 'ms-auto mt-0')}
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={onExpand}
           aria-label={`Expand ${label}`}
           className="studio-panel-icon-rail__expand nodrag nopan grid size-7 shrink-0 place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-accent"
         >
-          <ChevronDown className={cn('size-3.5', vertical ? '-rotate-90' : 'rotate-0')} />
+          <ChevronDownIcon className={cn('size-3.5', vertical ? '-rotate-90' : 'rotate-0')} />
         </button>
       </Tooltip>
     </aside>

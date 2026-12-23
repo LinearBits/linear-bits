@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
-  Bot,
-  Bug,
-  CheckCircle2,
-  Copy,
-  NotebookPen,
-  Pin,
-  RotateCcw,
-  ShieldAlert,
+  BotIcon,
+  BugIcon,
+  CheckCircle2Icon,
+  CopyIcon,
+  NotebookPenIcon,
+  PinIcon,
+  RotateCcwIcon,
+  ShieldAlertIcon,
 } from 'lucide-react';
 import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
 import type { Item } from '@/content/types';
@@ -46,7 +46,11 @@ export function CoachAnswer({
     <article className="ai-coach__answer border-border-default bg-surface-100">
       <div className="ai-coach__answer-label">
         <span>
-          {result.fallback ? <RotateCcw aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+          {result.fallback ? (
+            <RotateCcwIcon aria-hidden="true" />
+          ) : (
+            <CheckCircle2Icon aria-hidden="true" />
+          )}
           {label}
         </span>
         <div className="ai-coach__answer-tools">
@@ -66,7 +70,7 @@ export function CoachAnswer({
               setPinned(true);
             }}
           >
-            <Pin aria-hidden="true" />
+            <PinIcon aria-hidden="true" />
             {pinned ? 'Pinned' : 'Pin to board'}
           </button>
           <button
@@ -85,7 +89,7 @@ export function CoachAnswer({
               setSavedToScratch(true);
             }}
           >
-            <NotebookPen aria-hidden="true" />
+            <NotebookPenIcon aria-hidden="true" />
             {savedToScratch ? 'Saved' : 'Save to scratch'}
           </button>
           <button
@@ -117,7 +121,7 @@ export function CoachAnswer({
               }).catch(() => {});
             }}
           >
-            <Bug aria-hidden="true" />
+            <BugIcon aria-hidden="true" />
             {loggedToJournal ? 'Logged to journal' : 'Log mistake'}
           </button>
           {canCopy ? (
@@ -129,7 +133,7 @@ export function CoachAnswer({
                 void copyText(result.text).then((ok) => setCopyStatus(ok ? 'copied' : 'error'));
               }}
             >
-              <Copy aria-hidden="true" />
+              <CopyIcon aria-hidden="true" />
               {copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy'}
             </button>
           ) : null}
@@ -142,7 +146,7 @@ export function CoachAnswer({
           className="mt-2 space-y-1 rounded border border-border-default bg-surface-75 px-2.5 py-2 text-2xs"
         >
           <div className="flex items-center gap-1.5 font-medium text-ink2">
-            <Bot className="size-3.5" aria-hidden="true" />
+            <BotIcon className="size-3.5" aria-hidden="true" />
             <span>MCP tool calls ({result.toolTrace.length})</span>
           </div>
           <ul className="space-y-1">
@@ -169,7 +173,7 @@ export function CoachAnswer({
           className="mt-2 space-y-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-2xs text-ink"
         >
           <div className="flex items-start gap-2">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">
                 Approve write action:{' '}

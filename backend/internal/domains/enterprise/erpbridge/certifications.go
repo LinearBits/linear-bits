@@ -88,7 +88,7 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 			// Non-admin workspace members only see certifications for their own linked employee record(s).
 			if matched == nil || len(matched.Employees) == 0 {
 				w.Header().Set("Cache-Control", "no-store")
-				httputil.WriteJSON(w, http.StatusOK, map[string]any{"certifications": []erp.EmployeeCertificationRecord{}})
+				httputil.WriteJSON(w, http.StatusOK, certificationsResponse{Certifications: []erp.EmployeeCertificationRecord{}})
 				return
 			}
 			if employeeID != "" {
@@ -139,5 +139,5 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 		rows = []erp.EmployeeCertificationRecord{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"certifications": rows})
+	httputil.WriteJSON(w, http.StatusOK, certificationsResponse{Certifications: rows})
 }

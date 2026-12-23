@@ -5,6 +5,8 @@
  * "customizable & configurable" console.
  */
 import type { InterviewFocus } from '@/lib/interview/interviewLaunch';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { StudioLayoutPrefs } from './studioApi';
 import {
   defaultConsoleConfig,
@@ -173,10 +175,10 @@ export function deleteTemplate(id: string): void {
  * duration + focus — everything the profile copy promises. (`layout` is kept
  * in profile files for older copies; the board has no layout presets.)
  */
-export function applyTemplate(t: ConsoleTemplate): void {
-  setConsoleConfig(t.config);
-  saveLayoutPrefs(t.layout);
-  applyPrepPlan({ durationMinutes: t.durationMinutes, focus: t.focus });
+export function applyTemplate(t: ConsoleTemplate, runtime: AppRuntime = currentAppRuntime()): void {
+  setConsoleConfig(t.config, runtime);
+  saveLayoutPrefs(t.layout, runtime);
+  applyPrepPlan({ durationMinutes: t.durationMinutes, focus: t.focus }, runtime);
 }
 
 /* ── Profile files (export / import) ─────────────────────────────────────── */

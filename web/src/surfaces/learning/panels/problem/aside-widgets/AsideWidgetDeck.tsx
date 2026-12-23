@@ -148,6 +148,7 @@ export function AsideWidgetDeck({ widgets }: { widgets: readonly AsideWidget[] }
           <p className={cn(chromeText.sm, 'text-ink3')}>{emptyCopy}</p>
           {showManage ? (
             <button
+              tabIndex={0}
               type="button"
               className="aside-widget-deck__empty-cta nowheel nodrag"
               onClick={() => setManageOpen(true)}

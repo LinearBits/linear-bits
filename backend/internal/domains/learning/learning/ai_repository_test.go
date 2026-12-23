@@ -61,7 +61,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}()
 
 	at := time.Now().UTC()
-	first := NewRepository(database.NewDB(pool))
+	first := TestRepository(database.NewDB(pool))
 	remaining, allowed, err := first.ReserveLearningAIRequest(ctx, LearningAIAuditRecord{
 		RequestID: "request-1", OwnerID: ownerID, Mode: "socratic_hint",
 		ItemID: "two-sum", HintLevel: 1, PolicyVersion: LearningAIPolicyVersion,
@@ -71,7 +71,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatalf("first reservation remaining=%d allowed=%v err=%v", remaining, allowed, err)
 	}
 
-	second := NewRepository(database.NewDB(pool))
+	second := TestRepository(database.NewDB(pool))
 	remaining, err = second.RemainingLearningAIQuota(ctx, ownerID, at, 1)
 	if err != nil || remaining != 0 {
 		t.Fatalf("persisted remaining=%d err=%v", remaining, err)

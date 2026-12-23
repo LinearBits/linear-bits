@@ -1,5 +1,5 @@
 import { useId, useState, type RefObject } from 'react';
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
 import { nodeKind } from './ideaNodeKinds';
 import { isImeComposing } from '@/lib/utils/keyboard';
@@ -35,7 +35,7 @@ export function IdeaBoardSearch({
   return (
     <div className="idea-board__search-wrap" data-keep="">
       <label className="idea-board__search">
-        <Search size={14} />
+        <SearchIcon size={14} />
         <input
           ref={inputRef}
           value={query}

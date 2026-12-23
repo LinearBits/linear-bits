@@ -219,11 +219,7 @@ interface Scanner {
   nocase: boolean;
 }
 
-const scanners = new Map<CodeLanguageId, Scanner>();
-
-function scannerFor(id: CodeLanguageId): Scanner {
-  const cached = scanners.get(id);
-  if (cached) return cached;
+function buildScanner(id: CodeLanguageId): Scanner {
   const syntax = SYNTAX[id];
   const comments = [syntax.block ? BLOCK_COMMENT : '', syntax.line ? LINE_COMMENT[syntax.line] : '']
     .filter(Boolean)
@@ -237,14 +233,20 @@ function scannerFor(id: CodeLanguageId): Scanner {
     .filter(Boolean)
     .join('|');
   const words = (list: string) => new Set(list.split(/\s+/).filter(Boolean));
-  const scanner: Scanner = {
+  return {
     re: new RegExp(`(${comments || '(?!)'})|(${strings})|(${NUMBER})|(${WORD})`, 'g'),
     keywords: words(syntax.keywords),
     literals: words(syntax.literals),
     nocase: !!syntax.nocase,
   };
-  scanners.set(id, scanner);
-  return scanner;
+}
+
+const scanners: ReadonlyMap<CodeLanguageId, Scanner> = new Map(
+  (Object.keys(SYNTAX) as CodeLanguageId[]).map((id) => [id, buildScanner(id)] as const),
+);
+
+function scannerFor(id: CodeLanguageId): Scanner {
+  return scanners.get(id)!;
 }
 
 /** Split code into lines of coloured tokens (adjacent same-kind runs merged). */

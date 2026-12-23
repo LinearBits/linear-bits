@@ -28,8 +28,7 @@ func (s *lessonMediaTestStore) Upload(_ context.Context, key string, reader io.R
 }
 
 func lessonMediaMux(auth Authenticator, store LessonMediaStorage) *http.ServeMux {
-	h := NewHandler(nil, nil, nil, nil, auth)
-	h.SetLessonMediaStorage(store)
+	h := NewHandler(closedTestDB(), nil, nil, nil, auth, WithLessonMediaStorage(store))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

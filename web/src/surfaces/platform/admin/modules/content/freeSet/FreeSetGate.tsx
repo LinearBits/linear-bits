@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import type { FreeSetModel } from './useFreeSetModel';
 
@@ -31,7 +31,7 @@ export function FreeSetGate({ model, children }: { model: FreeSetModel; children
 export function FixedPolicyNote({ version, children }: { version: string; children: ReactNode }) {
   return (
     <p className="flex items-start gap-1.5 text-[11px] text-ink3">
-      <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+      <LockIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
       <span>
         Free Practice {version} is fixed. {children}
       </span>

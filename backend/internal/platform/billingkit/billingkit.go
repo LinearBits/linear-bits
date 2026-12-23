@@ -64,6 +64,32 @@ type RegionalPriceCandidate struct {
 	StripePriceID string
 }
 
+// StaleSubscription identifies a profile carrying an active Stripe
+// subscription that has not heard from Stripe recently.
+type StaleSubscription struct {
+	ProfileID      string
+	SubscriptionID string
+}
+
+// ProfileContact is the minimal profile identity snapshot billing displays on
+// refunds and company rosters.
+type ProfileContact struct {
+	DisplayName string
+	Email       string
+}
+
+// NormalizePriceBook validates and normalizes a billing price book identifier.
+func NormalizePriceBook(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case PriceBookStandard:
+		return PriceBookStandard, true
+	case PriceBookAccess:
+		return PriceBookAccess, true
+	default:
+		return "", false
+	}
+}
+
 // NormalizePlanID maps unknown values to free.
 func NormalizePlanID(planID string) string { return planaccess.NormalizePlanID(planID) }
 

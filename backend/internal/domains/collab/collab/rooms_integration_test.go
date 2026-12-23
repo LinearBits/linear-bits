@@ -37,10 +37,10 @@ func TestPgRoomStoreSeparatesRoomsFromOtherBoardKinds(t *testing.T) {
 			if _, banned, err := store.Admission(ctx, code, visitor, false); !banned || err != nil {
 				t.Fatalf("visitor admission after a room ban = (%t, %v), want (true, nil)", banned, err)
 			}
-			if err := store.SetLocked(ctx, code, owner, true); err != nil {
+			if err := store.UpdateLocked(ctx, code, owner, true); err != nil {
 				t.Fatal(err)
 			}
-			if changed, err := store.SetClosed(ctx, code, owner, true); !changed || err != nil {
+			if changed, err := store.UpdateClosed(ctx, code, owner, true); !changed || err != nil {
 				t.Fatalf("close room = (%t, %v)", changed, err)
 			}
 			var locked, closed bool
@@ -63,7 +63,7 @@ func TestPgRoomStoreAdmitsToASavedCanvasAsItsOwnersRoom(t *testing.T) {
 	if room, _, err := store.Admission(ctx, code, visitor, true); err != nil || room == nil || room.Owner != owner {
 		t.Fatalf("visitor claim = (%+v, %v), want the canvas owner to keep the room", room, err)
 	}
-	if changed, err := store.SetClosed(ctx, code, visitor, true); changed || err != nil {
+	if changed, err := store.UpdateClosed(ctx, code, visitor, true); changed || err != nil {
 		t.Fatalf("visitor closing the room = (%t, %v), want (false, nil)", changed, err)
 	}
 	if err := store.Ban(ctx, code, visitor); err != nil {
@@ -72,10 +72,10 @@ func TestPgRoomStoreAdmitsToASavedCanvasAsItsOwnersRoom(t *testing.T) {
 	if _, banned, err := store.Admission(ctx, code, visitor, false); !banned || err != nil {
 		t.Fatalf("visitor admission after a ban = (%t, %v), want (true, nil)", banned, err)
 	}
-	if err := store.SetLocked(ctx, code, owner, true); err != nil {
+	if err := store.UpdateLocked(ctx, code, owner, true); err != nil {
 		t.Fatal(err)
 	}
-	if changed, err := store.SetClosed(ctx, code, owner, true); !changed || err != nil {
+	if changed, err := store.UpdateClosed(ctx, code, owner, true); !changed || err != nil {
 		t.Fatalf("close room = (%t, %v)", changed, err)
 	}
 	if room, _, err := store.Admission(ctx, code, "", false); err != nil || room == nil || *room != (Room{Owner: owner, Locked: true, Closed: true}) {
@@ -98,7 +98,7 @@ func openRoomStoreTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *PgRoomS
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	return ctx, pool, NewRoomStore(database.NewDB(pool))
+	return ctx, pool, NewRoomStore(database.NewDB(pool), WithRoomClaimGuards(testRoomClaimGuards()))
 }
 
 // seedRoomBoard stores one board of kind under a fresh room code.

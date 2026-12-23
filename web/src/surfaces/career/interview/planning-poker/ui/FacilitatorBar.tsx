@@ -5,7 +5,15 @@
  * Guests never see this — they only vote.
  */
 import { useRef, useState } from 'react';
-import { Bell, Eye, RotateCcw, SkipForward, Sparkles, Timer, Zap } from 'lucide-react';
+import {
+  BellIcon,
+  EyeIcon,
+  RotateCcwIcon,
+  SkipForwardIcon,
+  SparklesIcon,
+  TimerIcon,
+  ZapIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
 import { TouchButton } from '../chrome';
@@ -61,7 +69,7 @@ export function FacilitatorBar({
             <TouchButton
               variant="primary"
               size="md"
-              icon={<Eye className="h-4 w-4" />}
+              icon={<EyeIcon className="h-4 w-4" />}
               disabled={!canReveal || countingDown}
               onClick={onReveal}
               className="flex-1"
@@ -76,7 +84,7 @@ export function FacilitatorBar({
               <TouchButton
                 variant="accentSoft"
                 size="md"
-                icon={<Bell className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
+                icon={<BellIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
                 onClick={onNudge}
                 title="Nudge unvoted participants"
               >
@@ -89,7 +97,7 @@ export function FacilitatorBar({
             <TouchButton
               variant="ghost"
               size="md"
-              icon={<RotateCcw className="h-4 w-4" />}
+              icon={<RotateCcwIcon className="h-4 w-4" />}
               onClick={onReset}
               className="flex-1"
             >
@@ -98,7 +106,7 @@ export function FacilitatorBar({
             <TouchButton
               variant="primary"
               size="md"
-              icon={<SkipForward className="h-4 w-4 rtl:rotate-180" />}
+              icon={<SkipForwardIcon className="h-4 w-4 rtl:rotate-180" />}
               onClick={onNextStory}
               disabled={!hasNextStory}
               className="flex-1"
@@ -122,7 +130,7 @@ export function FacilitatorBar({
             <TouchButton
               variant={hasTimer ? 'bad' : 'ghost'}
               size="md"
-              icon={<Timer className="h-4 w-4" />}
+              icon={<TimerIcon className="h-4 w-4" />}
               disabled={countingDown}
               aria-expanded={hasTimer ? undefined : timerOpen}
               onClick={() => {
@@ -142,6 +150,7 @@ export function FacilitatorBar({
                 <div className="absolute bottom-[calc(100%+0.4rem)] end-0 z-40 flex gap-1.5 rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-[0_18px_50px_rgba(15,23,42,0.25)] backdrop-blur-xl gn-fadein dark:border-white/10 dark:bg-slate-950/95">
                   {TIMER_PRESETS.map((s) => (
                     <button
+                      tabIndex={0}
                       key={s}
                       type="button"
                       onClick={() => {
@@ -166,14 +175,14 @@ export function FacilitatorBar({
           on={autoReveal}
           onClick={onToggleAutoReveal}
           title={t.poker.autoRevealHint}
-          icon={<Zap className={cn('h-3.5 w-3.5', autoReveal && 'fill-current')} />}
+          icon={<ZapIcon className={cn('h-3.5 w-3.5', autoReveal && 'fill-current')} />}
           label={t.poker.autoReveal}
         />
         <Toggle
           on={revealFlair}
           onClick={onToggleRevealFlair}
           title={t.poker.revealFlairHint}
-          icon={<Sparkles className={cn('h-3.5 w-3.5', revealFlair && 'fill-current')} />}
+          icon={<SparklesIcon className={cn('h-3.5 w-3.5', revealFlair && 'fill-current')} />}
           label={t.poker.revealFlair}
         />
       </div>
@@ -196,6 +205,7 @@ function Toggle({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       aria-pressed={on}

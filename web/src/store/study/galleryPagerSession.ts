@@ -1,6 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { Catalog } from '@/content/catalog';
 import type { Item } from '@/content/types';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { isRecord } from '@/lib/utils/isRecord';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -29,19 +32,53 @@ export interface GalleryPagerSession {
   timestamp: number;
 }
 
-let cachedSession: GalleryPagerSession | null = null;
-let sessionLoaded = false;
-const listeners = new Set<() => void>();
+interface GalleryPagerCacheState {
+  cachedSession: GalleryPagerSession | null;
+  sessionLoaded: boolean;
+  readonly listeners: Set<() => void>;
+}
 
-function notify(): void {
-  for (const listener of [...listeners]) listener();
+const GALLERY_PAGER_TOKEN = createRuntimeToken<GalleryPagerCacheState>(
+  'store/study/galleryPagerSession',
+);
+
+function notify(state: GalleryPagerCacheState): void {
+  for (const listener of [...state.listeners]) listener();
+}
+
+function stateOf(runtime: AppRuntime): GalleryPagerCacheState {
+  return runtime.get(GALLERY_PAGER_TOKEN, (rt) => {
+    const state: GalleryPagerCacheState = {
+      cachedSession: null,
+      sessionLoaded: false,
+      listeners: new Set(),
+    };
+    const clear = () => {
+      state.cachedSession = null;
+      state.sessionLoaded = false;
+      notify(state);
+    };
+    rt.onAccountReset(clear);
+    onAccountStateCleared(clear);
+    return state;
+  });
 }
 
 // The session names the signed-out learner's plan and its title; the next
 // account on this tab must not page through it.
-onAccountStateCleared(() => clearGalleryPagerSession());
+onAccountStateCleared(() => {
+  try {
+    sessionStore()?.removeItem(STORAGE_KEYS.STUDIO_GALLERY_PAGER_SESSION);
+  } catch {
+    /* private mode */
+  }
+});
 
-export function subscribeGalleryPagerSession(listener: () => void): () => void {
+export function subscribeGalleryPagerSession(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  const { listeners } = stateOf(runtime);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -50,11 +87,13 @@ export function subscribeGalleryPagerSession(listener: () => void): () => void {
 
 /** The active pager session, re-rendering when it is recorded or cleared. */
 export function useGalleryPagerSession(): GalleryPagerSession | null {
-  return useSyncExternalStore(
-    subscribeGalleryPagerSession,
-    readGalleryPagerSession,
-    readGalleryPagerSession,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeGalleryPagerSession(listener, runtime),
+    [runtime],
   );
+  const read = useCallback(() => readGalleryPagerSession(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 function sessionStore(): Storage | null {
@@ -65,18 +104,44 @@ function sessionStore(): Storage | null {
   }
 }
 
+function parseSessionRaw(raw: string | null | undefined): GalleryPagerSession | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || !Array.isArray(parsed.itemIds)) return null;
+    const itemIds = parsed.itemIds.filter((id): id is string => typeof id === 'string');
+    if (itemIds.length === 0) return null;
+    return {
+      itemIds,
+      source: parsed.source === 'practice' ? 'practice' : 'library',
+      ...(typeof parsed.planId === 'string' ? { planId: parsed.planId } : {}),
+      ...(parsed.shuffled === true ? { shuffled: true } : {}),
+      ...(parsed.todoOnly === true ? { todoOnly: true } : {}),
+      filterDescription:
+        typeof parsed.filterDescription === 'string' ? parsed.filterDescription : undefined,
+      scope: typeof parsed.scope === 'string' ? parsed.scope : null,
+      timestamp: typeof parsed.timestamp === 'number' ? parsed.timestamp : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Record the active gallery's problem sequence when opening an item or browsing. */
-export function recordGalleryPagerSession(session: {
-  itemIds: readonly string[];
-  filterDescription?: string | undefined;
-  scope?: string | null | undefined;
-  source?: PagerSessionSource | undefined;
-  planId?: string | undefined;
-  shuffled?: boolean | undefined;
-  todoOnly?: boolean | undefined;
-}): void {
+export function recordGalleryPagerSession(
+  session: {
+    itemIds: readonly string[];
+    filterDescription?: string | undefined;
+    scope?: string | null | undefined;
+    source?: PagerSessionSource | undefined;
+    planId?: string | undefined;
+    shuffled?: boolean | undefined;
+    todoOnly?: boolean | undefined;
+  },
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (!session.itemIds || session.itemIds.length === 0) {
-    clearGalleryPagerSession();
+    clearGalleryPagerSession(runtime);
     return;
   }
   const payload: GalleryPagerSession = {
@@ -89,18 +154,19 @@ export function recordGalleryPagerSession(session: {
     ...(session.shuffled ? { shuffled: true } : {}),
     ...(session.todoOnly ? { todoOnly: true } : {}),
   };
-  const previous = readGalleryPagerSession();
+  const previous = readGalleryPagerSession(runtime);
   // The library re-records on every render pass that rebuilds its rows; an
   // identical list must not wake every pager subscriber.
   if (previous && sameSession(previous, payload)) return;
-  cachedSession = payload;
-  sessionLoaded = true;
   try {
     sessionStore()?.setItem(STORAGE_KEYS.STUDIO_GALLERY_PAGER_SESSION, JSON.stringify(payload));
   } catch {
     /* private mode */
   }
-  notify();
+  const state = stateOf(runtime);
+  state.cachedSession = payload;
+  state.sessionLoaded = true;
+  notify(state);
 }
 
 function sameSession(a: GalleryPagerSession, b: GalleryPagerSession): boolean {
@@ -116,55 +182,31 @@ function sameSession(a: GalleryPagerSession, b: GalleryPagerSession): boolean {
   );
 }
 
-/** Read the active gallery sequence from memory or sessionStorage. */
-export function readGalleryPagerSession(): GalleryPagerSession | null {
-  if (sessionLoaded) return cachedSession;
-  sessionLoaded = true;
-  const raw = sessionStore()?.getItem(STORAGE_KEYS.STUDIO_GALLERY_PAGER_SESSION);
-  if (!raw) {
-    cachedSession = null;
-    return null;
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || !Array.isArray(parsed.itemIds)) {
-      cachedSession = null;
-      return null;
-    }
-    const itemIds = parsed.itemIds.filter((id): id is string => typeof id === 'string');
-    if (itemIds.length === 0) {
-      cachedSession = null;
-      return null;
-    }
-    cachedSession = {
-      itemIds,
-      source: parsed.source === 'practice' ? 'practice' : 'library',
-      ...(typeof parsed.planId === 'string' ? { planId: parsed.planId } : {}),
-      ...(parsed.shuffled === true ? { shuffled: true } : {}),
-      ...(parsed.todoOnly === true ? { todoOnly: true } : {}),
-      filterDescription:
-        typeof parsed.filterDescription === 'string' ? parsed.filterDescription : undefined,
-      scope: typeof parsed.scope === 'string' ? parsed.scope : null,
-      timestamp: typeof parsed.timestamp === 'number' ? parsed.timestamp : Date.now(),
-    };
-    return cachedSession;
-  } catch {
-    cachedSession = null;
-    return null;
-  }
+/** Read the active gallery sequence from runtime cache or sessionStorage. */
+export function readGalleryPagerSession(
+  runtime: AppRuntime = currentAppRuntime(),
+): GalleryPagerSession | null {
+  const state = stateOf(runtime);
+  if (state.sessionLoaded) return state.cachedSession;
+  state.sessionLoaded = true;
+  state.cachedSession = parseSessionRaw(
+    sessionStore()?.getItem(STORAGE_KEYS.STUDIO_GALLERY_PAGER_SESSION),
+  );
+  return state.cachedSession;
 }
 
 /** Clear active gallery session. */
-export function clearGalleryPagerSession(): void {
-  const had = readGalleryPagerSession() !== null;
-  cachedSession = null;
-  sessionLoaded = true;
+export function clearGalleryPagerSession(runtime: AppRuntime = currentAppRuntime()): void {
+  const had = readGalleryPagerSession(runtime) !== null;
   try {
     sessionStore()?.removeItem(STORAGE_KEYS.STUDIO_GALLERY_PAGER_SESSION);
   } catch {
     /* private mode */
   }
-  if (had) notify();
+  const state = stateOf(runtime);
+  state.cachedSession = null;
+  state.sessionLoaded = true;
+  if (had) notify(state);
 }
 
 /**
@@ -175,9 +217,10 @@ export function clearGalleryPagerSession(): void {
 export function getActiveGalleryPagerItems(
   catalog: Catalog,
   itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] | undefined {
   if (!itemId) return undefined;
-  const session = readGalleryPagerSession();
+  const session = readGalleryPagerSession(runtime);
   if (!session || !session.itemIds.includes(itemId)) return undefined;
 
   const items: Item[] = [];
@@ -192,8 +235,11 @@ export function getActiveGalleryPagerItems(
  * When stepping problems inside the pager, sync the gallery's return state
  * (lastOpenedId and page index) so returning to the gallery opens right on this problem.
  */
-export function syncGallerySessionItemStep(targetItemId: string): void {
-  const session = readGalleryPagerSession();
+export function syncGallerySessionItemStep(
+  targetItemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const session = readGalleryPagerSession(runtime);
   // A practice set returns to its plan, not to a library page.
   if (!session || session.source !== 'library') return;
   const targetIndex = session.itemIds.indexOf(targetItemId);

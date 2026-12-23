@@ -1,23 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   isGuestMigrationRetryPending,
   subscribeGuestMigrationRetry,
 } from '@/hooks/guestMigrationGate';
-
-function subscribe(listener: () => void): () => void {
-  return subscribeGuestMigrationRetry(listener);
-}
 
 /**
  * Stays visible while guest→account product migration is retrying, unlike the
  * toast that auto-dismisses.
  */
 export function GuestMigrationRetryBanner() {
-  const pending = useSyncExternalStore(
-    subscribe,
-    isGuestMigrationRetryPending,
-    isGuestMigrationRetryPending,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeGuestMigrationRetry(listener, runtime),
+    [runtime],
   );
+  const getSnapshot = useCallback(() => isGuestMigrationRetryPending(runtime), [runtime]);
+  const pending = useSyncExternalStore(subscribe, getSnapshot, () => false);
   if (!pending) return null;
   return (
     <div

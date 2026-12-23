@@ -1,9 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog as catalog } from '@/content/staticCatalog';
 import { initialBrowseFromHash } from './browseNavigation';
 
-setLiveCatalog(catalog, 'static');
+beforeEach(() => {
+  setLiveCatalog(catalog, 'static');
+});
 
 describe('initialBrowseFromHash', () => {
   it('returns empty browse state for desktop hashes', () => {

@@ -5,7 +5,7 @@
  * a stepped, word-by-word reveal so the canvas player animates them like any
  * other visualization — Scene → How it runs → Memorize → Complexity.
  */
-import { Clapperboard, Film, KeyRound, Timer } from 'lucide-react';
+import { ClapperboardIcon, FilmIcon, KeyRoundIcon, TimerIcon } from 'lucide-react';
 import { type Frame, type InspectorProps, type PluginViewProps } from '@linear-anim/runtime';
 import { cn } from '@linear-anim/runtime';
 import { VizStatRow, VizInspector, VizEmpty, vizText } from '@linear-anim/runtime';
@@ -83,7 +83,7 @@ export function recordScene(p: PrepProblem): Frame<PrepSceneState>[] {
   return frames;
 }
 
-const STAGE_ICON = [Clapperboard, Film, KeyRound];
+const STAGE_ICON = [ClapperboardIcon, FilmIcon, KeyRoundIcon];
 
 function StageRow({ stage, index, state }: { stage: Stage; index: number; state: PrepSceneState }) {
   const full = words(stage.pick(state.p));
@@ -92,7 +92,7 @@ function StageRow({ stage, index, state }: { stage: Stage; index: number; state:
   const done = state.stageIdx > index;
   const shown = active ? full.slice(0, state.reveal) : done ? full : [];
   const pending = active ? full.slice(state.reveal) : done ? [] : full;
-  const Icon = STAGE_ICON[index] ?? Film;
+  const Icon = STAGE_ICON[index] ?? FilmIcon;
   return (
     <div
       className="flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5 transition-colors duration-200"
@@ -148,7 +148,7 @@ export function SceneView({ frame }: PluginViewProps<PrepSceneState>) {
 
       {intro ? (
         <div className="flex items-center gap-2 px-2 py-1.5 text-ink3">
-          <Clapperboard className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <ClapperboardIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className={vizText.sm}>Play to reveal the scene →</span>
         </div>
       ) : (
@@ -165,7 +165,7 @@ export function SceneView({ frame }: PluginViewProps<PrepSceneState>) {
           complexity ? 'text-ink' : 'text-ink3',
         )}
       >
-        <Timer
+        <TimerIcon
           className="h-3 w-3 shrink-0"
           style={{ color: complexity ? 'var(--good)' : undefined }}
         />

@@ -31,7 +31,7 @@ func TestReleaseFlagsStopDirectAPIsBeforeDomainWork(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(nil, nil)
-			h.SetFeatureGate(featureflags.StaticGate{tc.key: false})
+			h.flags = featureflags.StaticGate{tc.key: false}
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -55,7 +55,7 @@ func TestReleaseFlagsStopDirectAPIsBeforeDomainWork(t *testing.T) {
 
 func TestMemorizationReleaseFlagSitsAboveAdminEntitlementBypass(t *testing.T) {
 	h := NewHandler(nil, gradeTestAuth{profile: &identitykit.Profile{ID: "admin", IsAdmin: true}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Memorization: false})
+	h.flags = featureflags.StaticGate{featureflags.Memorization: false}
 	rec := httptest.NewRecorder()
 	h.handleGetDueReviews(rec, httptest.NewRequest(http.MethodGet, "/api/reviews/due", nil))
 	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") == "" {
@@ -66,7 +66,7 @@ func TestMemorizationReleaseFlagSitsAboveAdminEntitlementBypass(t *testing.T) {
 
 func TestMemorizationReleaseFlagStopsContinuityWritesAndReads(t *testing.T) {
 	h := NewHandler(nil, gradeTestAuth{profile: &identitykit.Profile{ID: "learner"}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Memorization: false})
+	h.flags = featureflags.StaticGate{featureflags.Memorization: false}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	for _, tc := range []struct {
@@ -143,7 +143,7 @@ func assertReleaseDrain(t *testing.T, routes []releaseFlagRoute) {
 	for _, route := range routes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
 			h := NewHandler(nil, gradeTestAuth{profile: entitledLearner("11111111-1111-4111-8111-111111111111")})
-			h.SetFeatureGate(route.gate)
+			h.flags = route.gate
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()

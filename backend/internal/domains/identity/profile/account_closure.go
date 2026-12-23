@@ -97,12 +97,16 @@ type BillingCanceller interface {
 	CancelForAccountClosure(ctx context.Context, profileID string) (canceled bool, err error)
 }
 
-// SetAccountCloser wires closure persistence. Called once during app wiring; a
-// nil closer makes the endpoints answer 503 rather than half-deleting anything.
-func (h *Handler) SetAccountCloser(c AccountCloser) { h.closer = c }
+// WithAccountCloser wires closure persistence. A nil closer makes the
+// endpoints answer 503 rather than half-deleting anything.
+func WithAccountCloser(c AccountCloser) HandlerOption {
+	return func(h *Handler) { h.closer = c }
+}
 
-// SetBillingCanceller wires subscription cancellation into closure.
-func (h *Handler) SetBillingCanceller(b BillingCanceller) { h.billingCancel = b }
+// WithBillingCanceller wires subscription cancellation into closure.
+func WithBillingCanceller(b BillingCanceller) HandlerOption {
+	return func(h *Handler) { h.billingCancel = b }
+}
 
 func (h *Handler) registerAccountClosureRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())
@@ -361,11 +365,17 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("profile: closure audit write failed", "profile", p.ID, "error", err)
 	}
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":                  true,
-		"subscription_ended":  billingCanceled,
-		"sessions_terminated": true,
+	httputil.WriteJSON(w, http.StatusOK, accountClosureResponse{
+		OK:                 true,
+		SubscriptionEnded:  billingCanceled,
+		SessionsTerminated: true,
 	})
+}
+
+type accountClosureResponse struct {
+	OK                 bool `json:"ok"`
+	SubscriptionEnded  bool `json:"subscription_ended"`
+	SessionsTerminated bool `json:"sessions_terminated"`
 }
 
 // signedInRecently reports whether the request's session was issued by a

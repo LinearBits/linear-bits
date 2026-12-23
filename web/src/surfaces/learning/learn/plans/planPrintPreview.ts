@@ -60,12 +60,16 @@ function downloadHtml(html: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 2_000);
 }
 
-let detachPreview: (() => void) | null = null;
+const DETACH_PREVIEW = Symbol('plan-print-preview-detach');
+type PreviewOverlayElement = HTMLDivElement & { [DETACH_PREVIEW]?: () => void };
 
 export function closePlanPrintPreview(): void {
-  document.getElementById(PLAN_PRINT_PREVIEW_ID)?.remove();
-  detachPreview?.();
-  detachPreview = null;
+  const existing = document.getElementById(PLAN_PRINT_PREVIEW_ID) as PreviewOverlayElement | null;
+  if (!existing) return;
+  const detach = existing[DETACH_PREVIEW];
+  delete existing[DETACH_PREVIEW];
+  existing.remove();
+  detach?.();
 }
 
 /**
@@ -80,7 +84,7 @@ export function openPlanPrintPreview(): PlanPrintPreview {
   let closed = false;
   let latestHtml = '';
 
-  const overlay = document.createElement('div');
+  const overlay = document.createElement('div') as PreviewOverlayElement;
   overlay.id = PLAN_PRINT_PREVIEW_ID;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
@@ -186,9 +190,10 @@ export function openPlanPrintPreview(): PlanPrintPreview {
     close() {
       if (closed) return;
       closed = true;
+      const detach = overlay[DETACH_PREVIEW];
+      delete overlay[DETACH_PREVIEW];
       overlay.remove();
-      detachPreview?.();
-      detachPreview = null;
+      detach?.();
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     },
   };
@@ -243,7 +248,7 @@ export function openPlanPrintPreview(): PlanPrintPreview {
     frameWindow?.addEventListener('keydown', onKey, true);
   };
   frame.addEventListener('load', attachFrameKeys);
-  detachPreview = () => {
+  overlay[DETACH_PREVIEW] = () => {
     document.removeEventListener('keydown', onKey, true);
     frame.removeEventListener('load', attachFrameKeys);
     frameWindow?.removeEventListener('keydown', onKey, true);

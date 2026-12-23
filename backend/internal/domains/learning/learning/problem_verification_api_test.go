@@ -30,7 +30,7 @@ func (s *problemVerificationTestStore) ProblemVerification(_ context.Context, it
 	return s.record, nil
 }
 
-func (s *problemVerificationTestStore) SetProblemVerification(
+func (s *problemVerificationTestStore) SaveProblemVerification(
 	_ context.Context, itemID string, req problemVerificationRequest, audit memoryRoomAuditContext,
 ) (problemVerificationRecord, error) {
 	if s.record.Version != req.ExpectedVersion {

@@ -51,7 +51,7 @@ func TestErasureClearsTheAuditLogAsTheServersRole(t *testing.T) {
 	exec(`set local role ` + role)
 
 	ran := 0
-	for _, rule := range erasureSupportRules {
+	for _, rule := range testPrivacyPlan(t).DeclaredErasureRules() {
 		if !strings.HasPrefix(rule.Table, "kernel.audit_logs") {
 			continue
 		}

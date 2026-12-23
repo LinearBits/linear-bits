@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 import {
-  Boxes,
-  Braces,
-  Bug,
-  Coins,
-  Keyboard,
-  ListChecks,
-  Loader2,
-  Play,
-  Puzzle,
-  ShieldCheck,
-  Sparkles,
-  Square,
-  TerminalSquare,
-  TextCursorInput,
-  Timer,
-  X,
+  BoxesIcon,
+  BracesIcon,
+  BugIcon,
+  CoinsIcon,
+  KeyboardIcon,
+  ListChecksIcon,
+  Loader2Icon,
+  PlayIcon,
+  PuzzleIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  SquareIcon,
+  TerminalSquareIcon,
+  TextCursorInputIcon,
+  TimerIcon,
+  XIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
@@ -34,10 +34,10 @@ import type { TrustedVerificationState } from './useRunStudioController';
 import { countLabel } from '@/lib/utils/plural';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
-const DRILL_ICON: Record<RunPuzzleDrill, typeof Boxes> = {
-  blocks: Boxes,
-  blanks: TextCursorInput,
-  parsons: Puzzle,
+const DRILL_ICON: Record<RunPuzzleDrill, typeof BoxesIcon> = {
+  blocks: BoxesIcon,
+  blanks: TextCursorInputIcon,
+  parsons: PuzzleIcon,
 };
 
 const NO_CHECKS_LABEL = 'No automatic checks';
@@ -216,7 +216,7 @@ export function RunStudioToolbar({
       label: 'Code',
       ariaLabel: 'Code workspace',
       hint: 'Write and run your solution',
-      icon: <TerminalSquare />,
+      icon: <TerminalSquareIcon />,
       checked: mode === 'code',
       onSelect: onEnterCodeMode,
     },
@@ -234,7 +234,7 @@ export function RunStudioToolbar({
               : debugCostLabel
                 ? `Step through a recorded trace · ${debugCostLabel}`
                 : 'Step through a recorded trace',
-            icon: <Bug />,
+            icon: <BugIcon />,
             locked: debugLocked || problemLocked,
             checked: mode === 'debug',
             disabled:
@@ -254,7 +254,7 @@ export function RunStudioToolbar({
             label: 'Guided typing',
             ariaLabel: 'Guided typing workspace',
             hint: 'Type the solution for rhythm and recall',
-            icon: <Keyboard />,
+            icon: <KeyboardIcon />,
             locked: problemLocked,
             checked: mode === 'guide',
             disabled: mode !== 'guide' && (running || suiteRunning || verifying),
@@ -271,7 +271,7 @@ export function RunStudioToolbar({
       label: 'Assemble puzzle',
       ariaLabel: 'Assemble puzzle workspace',
       hint: 'Rebuild the solution from shuffled blocks',
-      icon: <Puzzle />,
+      icon: <PuzzleIcon />,
       locked: problemLocked,
       checked: mode === 'puzzle',
       disabled: mode !== 'puzzle' && (running || suiteRunning || verifying),
@@ -303,6 +303,7 @@ export function RunStudioToolbar({
   const modeChip =
     mode === 'code' ? null : (
       <button
+        tabIndex={0}
         type="button"
         className={cn('tal-run__mode-chip', nodeText['2xs'])}
         data-mode={mode}
@@ -310,14 +311,14 @@ export function RunStudioToolbar({
         onClick={onEnterCodeMode}
       >
         {mode === 'debug' ? (
-          <Bug className="h-3 w-3" aria-hidden />
+          <BugIcon className="h-3 w-3" aria-hidden />
         ) : mode === 'guide' ? (
-          <Keyboard className="h-3 w-3" aria-hidden />
+          <KeyboardIcon className="h-3 w-3" aria-hidden />
         ) : (
-          <Puzzle className="h-3 w-3" aria-hidden />
+          <PuzzleIcon className="h-3 w-3" aria-hidden />
         )}
         <span>{mode === 'debug' ? 'Debug' : mode === 'guide' ? 'Guided typing' : 'Puzzle'}</span>
-        <X className="h-3 w-3" aria-hidden />
+        <XIcon className="h-3 w-3" aria-hidden />
       </button>
     );
 
@@ -328,7 +329,7 @@ export function RunStudioToolbar({
           {variants.length > 1 ? (
             <label className="tal-run__select-wrap">
               <span className="sr-only">Solution method</span>
-              <Braces className="h-3 w-3" aria-hidden />
+              <BracesIcon className="h-3 w-3" aria-hidden />
               <select
                 value={active}
                 onChange={(event) => setActive(Number(event.target.value))}
@@ -355,7 +356,7 @@ export function RunStudioToolbar({
               role="status"
               aria-live="polite"
             >
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2Icon className="h-3 w-3 animate-spin" />
               Verifying
             </span>
           ) : null}
@@ -368,7 +369,7 @@ export function RunStudioToolbar({
                 className={cn('tal-run__status', nodeText['2xs'], 'tal-run__status--good')}
                 aria-label="Independent attempt active"
               >
-                <Sparkles className="h-3 w-3" />
+                <SparklesIcon className="h-3 w-3" />
                 Recall
               </span>
             </Tooltip>
@@ -378,13 +379,14 @@ export function RunStudioToolbar({
           {!guidedTyping ? (
             <Tooltip label={timerRunning ? 'Pause timer' : 'Start timer'} side="bottom">
               <button
+                tabIndex={0}
                 type="button"
                 className={cn('tal-run__status tal-run__timer', nodeText['2xs'])}
                 aria-label={timerRunning ? 'Pause timer' : 'Start timer'}
                 aria-pressed={timerRunning}
                 onClick={() => setTimerRunning(!timerRunning)}
               >
-                <Timer className="h-3 w-3" aria-hidden />
+                <TimerIcon className="h-3 w-3" aria-hidden />
                 {timerLabel}
               </button>
             </Tooltip>
@@ -396,6 +398,7 @@ export function RunStudioToolbar({
             {/* No Tooltip inside this group: its overflow:hidden (corner clipping) would
                 clip the bubble, and .tal-run__launch styling expects direct children. */}
             <button
+              tabIndex={!runnable || running || suiteRunning || verifying || coolingDown ? -1 : 0}
               type="button"
               className={cn(RUN_BTN, nodeText.xs, 'tal-run__run-button')}
               aria-label={
@@ -423,10 +426,10 @@ export function RunStudioToolbar({
               onClick={onTriggerRun}
             >
               {running ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <ProLockGlyph locked={runLocked}>
-                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <PlayIcon className="h-3.5 w-3.5 fill-current" />
                 </ProLockGlyph>
               )}
               {coolingDown ? `Retry in ${cooldownSeconds}s` : running ? 'Running' : 'Run'}
@@ -443,7 +446,7 @@ export function RunStudioToolbar({
                   title={`Each run ${runCostLabel}`}
                   aria-hidden
                 >
-                  <Coins className="h-3 w-3" />
+                  <CoinsIcon className="h-3 w-3" />
                   {runTokenCost}
                 </span>
               ) : runQuotaLabel && !coolingDown && !runLocked ? (
@@ -457,6 +460,7 @@ export function RunStudioToolbar({
               ) : null}
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={cn(
                 RUN_BTN,
@@ -499,10 +503,10 @@ export function RunStudioToolbar({
               }}
             >
               {suiteRunning ? (
-                <Square className="h-3 w-3 fill-current" />
+                <SquareIcon className="h-3 w-3 fill-current" />
               ) : (
                 <ProLockGlyph locked={runLocked}>
-                  <ListChecks className="h-3.5 w-3.5" />
+                  <ListChecksIcon className="h-3.5 w-3.5" />
                 </ProLockGlyph>
               )}
               {suiteRunning
@@ -513,6 +517,9 @@ export function RunStudioToolbar({
             </button>
             {onSubmit ? (
               <button
+                tabIndex={
+                  running || suiteRunning || verifying || coolingDown || submitLimitReached ? -1 : 0
+                }
                 type="button"
                 className={cn(RUN_BTN, nodeText['2xs'])}
                 aria-label={
@@ -529,7 +536,7 @@ export function RunStudioToolbar({
                 onClick={onSubmit}
               >
                 <ProLockGlyph locked={submitLocked}>
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <ShieldCheckIcon className="h-3.5 w-3.5" />
                 </ProLockGlyph>
                 Submit
               </button>

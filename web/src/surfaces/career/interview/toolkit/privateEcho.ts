@@ -4,72 +4,107 @@
  * The host's published tree withholds those (see `ToolDef.publish`), so the
  * author remembers them here for this tab, keyed by tool and item.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 const STORAGE_KEY = 'linear-pad:toolkit-echo';
 const MAX_ENTRIES = 200;
 
-let entries: Record<string, unknown> | null = null;
-let version = 0;
-const listeners = new Set<() => void>();
+interface EchoStore {
+  entries: Record<string, unknown> | null;
+  version: number;
+  listeners: Set<() => void>;
+}
 
-function load(): Record<string, unknown> {
-  if (entries) return entries;
+const ECHO_STORE_TOKEN = createRuntimeToken<EchoStore>('career/toolkit-private-echo');
+
+function readStorageEntries(): Record<string, unknown> {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    entries =
-      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
   } catch {
-    entries = {};
+    return {};
   }
-  return entries;
 }
 
-function save(next: Record<string, unknown>): void {
+function storeOf(runtime: AppRuntime): EchoStore {
+  return runtime.get(ECHO_STORE_TOKEN, (rt) => {
+    const store: EchoStore = { entries: null, version: 0, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.entries = null;
+      store.version += 1;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function load(store: EchoStore): Record<string, unknown> {
+  store.entries ??= readStorageEntries();
+  return store.entries;
+}
+
+function save(store: EchoStore, next: Record<string, unknown>): void {
   const keys = Object.keys(next);
   if (keys.length > MAX_ENTRIES) {
     for (const key of keys.slice(0, keys.length - MAX_ENTRIES)) delete next[key];
   }
-  entries = next;
-  version += 1;
+  store.entries = next;
+  store.version += 1;
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
     // best-effort
   }
-  for (const listener of listeners) listener();
+  for (const listener of store.listeners) listener();
 }
 
-export function rememberEcho(key: string, value: unknown): void {
-  save({ ...load(), [key]: value });
+export function rememberEcho(
+  key: string,
+  value: unknown,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const store = storeOf(runtime);
+  save(store, { ...load(store), [key]: value });
 }
 
-export function forgetEcho(key: string): void {
-  const current = load();
+export function forgetEcho(key: string, runtime: AppRuntime = currentAppRuntime()): void {
+  const store = storeOf(runtime);
+  const current = load(store);
   if (!(key in current)) return;
   const next = { ...current };
   delete next[key];
-  save(next);
+  save(store, next);
 }
 
-export function recallEcho<T>(key: string, isValue: (value: unknown) => value is T): T | null {
-  const value = load()[key];
+export function recallEcho<T>(
+  key: string,
+  isValue: (value: unknown) => value is T,
+  runtime: AppRuntime = currentAppRuntime(),
+): T | null {
+  const value = load(storeOf(runtime))[key];
   return isValue(value) ? value : null;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
 /** Re-render when any remembered entry changes. */
-export function useEchoVersion(): number {
-  return useSyncExternalStore(
-    subscribe,
-    () => version,
-    () => 0,
+export function useEchoVersion(explicitRuntime?: AppRuntime): number {
+  const fallbackRuntime = useAppRuntime();
+  const runtime = explicitRuntime ?? fallbackRuntime;
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const read = useCallback(() => storeOf(runtime).version, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => 0);
 }

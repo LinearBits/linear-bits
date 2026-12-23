@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -21,12 +22,17 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
@@ -49,52 +55,62 @@ func openCollabAndCareer(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
+	learningRepo *learning.Repository,
+	credentialRepo *credential.Repository,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiGuard *aispend.Guard,
 	hostedDraftSpendGuard *aispend.AccountGuard,
 	techskillsHandler *techskills.Handler,
 	billingHandler *billing.Handler,
-	profileHandler *profile.Handler,
+	lateProfile *lateProfileHooks,
+	lateHub *lateRoomHub,
 	callbacks *callbackGroup,
+	events *domainevents.Bus,
 	flags featureflags.Gate,
 	limitsReader *runtimeconfig.Reader,
+	mediaStore storage.Storage,
+	erpHiring jobcontract.ERPHiring,
 ) (*collabCareerBundle, error) {
-	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
-		collab.DeleteDocumentByNameTx,
-		func(ctx context.Context, cutoff time.Time) ([]string, error) {
-			return collab.ActiveDocumentNamesSince(ctx, db, cutoff)
-		},
-	))
+	interviewRepo := interview.NewRepository(
+		db,
+		interview.WithYjsHooks(
+			collab.DeleteDocumentByNameTx,
+			func(ctx context.Context, cutoff time.Time) ([]string, error) {
+				return collab.ActiveDocumentNamesSince(ctx, db, cutoff)
+			},
+		),
+		interview.WithBookedSessionLookup(calendly.ListConfirmedBookingSessionIDs),
+	)
 	var interviewHandler *interview.Handler
-	calendlyRepo := calendly.NewRepository(db, calendly.WithInterviewEndedHook(func(ctx context.Context, sessionID, roomCode string) {
-		if interviewHandler == nil {
-			return
-		}
-		callbacks.Go("calendly.interview_revoke", func() {
-			revokeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer cancel()
-			interviewHandler.RevokeAndEjectSession(revokeCtx, sessionID, roomCode, true)
-		})
-	}))
-	calendlyRepo.SetBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
-		id, err := interview.ProvisionBookingBoard(ctx, tx, bookingID, ownerID, title, limit)
-		if errors.Is(err, interview.ErrBoardLimitReached) {
-			return "", calendly.ErrBoardLimitReached
-		}
-		return id, err
-	})
-	calendlyHandler := calendly.NewHandler(calendlyRepo, authSvc, profileRepo, calendly.NewNotifierFromEnv(mailSvc))
-	calendlyHandler.SetInterviewCreator(calendlyInterviewAdapter{repo: interviewRepo})
-	calendlyHandler.SetEntitlementEngine(entEngine)
+	calendlyRepo := newCalendlyRepository(db,
+		calendly.WithInterviewEndedHook(func(ctx context.Context, sessionID, roomCode string) {
+			if interviewHandler == nil {
+				return
+			}
+			callbacks.Go("calendly.interview_revoke", func() {
+				revokeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				defer cancel()
+				interviewHandler.RevokeAndEjectSession(revokeCtx, sessionID, roomCode, true)
+			})
+		}),
+		calendly.WithBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
+			id, err := interview.ProvisionBookingBoard(ctx, tx, bookingID, ownerID, title, limit)
+			if errors.Is(err, interview.ErrBoardLimitReached) {
+				return "", calendly.ErrBoardLimitReached
+			}
+			return id, err
+		}),
+	)
 
-	interviewHandler = interview.NewHandler(interviewRepo, authSvc, interview.WithParticipantLimits(func(ctx context.Context) (int, int) {
-		limits := limitsReader.Limits(ctx)
-		return limits.InterviewMaxPendingJoinRequests, limits.InterviewMaxRosterRows
-	}))
-	interviewHandler.SetEntitlementEngine(entEngine)
-
-	var collabOpts []collab.HandlerOption
+	collabOpts := []collab.HandlerOption{
+		collab.WithFeatureGate(flags),
+		collab.WithProtectedDocNames(interviewRepo.ListActiveBookedDocNames),
+		collab.WithRoomStore(collab.NewRoomStore(db, collab.WithRoomClaimGuards(roomClaimGuards()))),
+		collab.WithRoomAccess(lateHub),
+		collab.WithRoomCloser(lateHub),
+		collab.WithRelayRevokeURL(lateHub.relayRevokeURL),
+	}
 	if profileRepo != nil {
 		collabOpts = append(collabOpts, collab.WithProfileStatusChecker(func(ctx context.Context, profileID string) (bool, bool, error) {
 			p, err := profileRepo.ProfileByID(ctx, profileID)
@@ -107,12 +123,18 @@ func openCollabAndCareer(
 			return p.AccountStatus == "" || p.AccountStatus == "active", p.IsAnonymous, nil
 		}))
 	}
-	collabOpts = append(collabOpts, collab.WithProtectedDocNames(interviewRepo.ListActiveBookedDocNames))
 	collabHandler := collab.NewHandler(authSvc, collabInterviewAdapter{repo: interviewRepo}, collabOpts...)
-	if rooms := collab.NewRoomStore(db); rooms != nil {
-		collabHandler.SetRoomStore(rooms)
-	}
-	interviewHandler.SetDocumentRevoker(collabHandler)
+
+	interviewHandler = interview.NewHandler(interviewRepo, authSvc,
+		interview.WithFeatureGate(flags),
+		interview.WithEntitlementEngine(entEngine),
+		interview.WithDocumentRevoker(collabHandler),
+		interview.WithRoomEjector(lateHub),
+		interview.WithParticipantLimits(func(ctx context.Context) (int, int) {
+			limits := limitsReader.Limits(ctx)
+			return limits.InterviewMaxPendingJoinRequests, limits.InterviewMaxRosterRows
+		}),
+	)
 
 	voicecloneRepo := voiceclone.NewRepository(db)
 	voiceStorage, err := voiceclone.NewStorageFromEnv()
@@ -136,28 +158,40 @@ func openCollabAndCareer(
 		cfg,
 		authSvc,
 		profileRepo,
+		learningRepo,
+		credentialRepo,
 		entEngine,
 		mailSvc,
 		meteredOpenAIClient(aiGuard, "jobs-ai"),
 		hostedDraftSpendGuard,
 		techskillsHandler,
+		flags,
+		withJobsFileStore(mediaStore),
+		withJobsERPHiring(erpHiring),
 	)
 	if err != nil {
 		voicecloneHandler.Close()
 		return nil, err
 	}
-	calendlyHandler.SetLinkTargetVerifier(calendlyLinkOwnership{
-		jobs:       jobsHub,
-		interviews: interviewRepo,
-	})
-	billingHandler.SetHostedResumeDraftUsage(jobsHub.HostedResumeDraftUsage)
-	profileHandler.SetAccountCloser(jobsAccountExport{Repository: profileRepo, jobs: jobsHub})
+	calendlyHandler := calendly.NewHandler(calendlyRepo, authSvc, profileRepo, calendly.NewNotifierFromEnv(mailSvc),
+		calendly.WithFeatureGate(flags),
+		calendly.WithEventBus(events),
+		calendly.WithInterviewCreator(calendlyInterviewAdapter{repo: interviewRepo}),
+		calendly.WithEntitlementEngine(entEngine),
+		calendly.WithLinkTargetVerifier(calendlyLinkOwnership{
+			jobs:       jobsHub,
+			interviews: interviewRepo,
+		}),
+	)
+	if lateProfile != nil {
+		lateProfile.closer = jobsAccountExport{Repository: profileRepo, jobs: jobsHub}
+	}
 
 	return &collabCareerBundle{
-		interviewHandler:  interviewHandler,
-		collabHandler:     collabHandler,
+		interviewHandler: interviewHandler,
+		collabHandler:    collabHandler,
 		canvasHandler: canvas.NewHandler(
-			canvas.NewRepository(db),
+			NewCanvasRepository(db),
 			authSvc,
 			canvas.WithDocumentEvictor(collabHandler.EvictDocument),
 			canvas.WithMaxCanvases(func(ctx context.Context) int {
@@ -175,6 +209,108 @@ func openCollabAndCareer(
 	}, nil
 }
 
+// lateRoomHub forwards realtime hub hooks bound after Service.Open.
+type lateRoomHub struct {
+	mu        sync.RWMutex
+	ejector   interview.RoomEjector
+	access    collab.RoomAccessLookup
+	closer    collab.RoomCloser
+	revokeURL func() string
+}
+
+// HubAttached reports whether BindRoomHub has run. Without a hub nothing issues
+// room codes, so a caller must not be asked to hold one.
+func (l *lateRoomHub) HubAttached() bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.ejector != nil
+}
+
+func (l *lateRoomHub) EjectByPID(roomCode, pid string) bool {
+	l.mu.RLock()
+	e := l.ejector
+	l.mu.RUnlock()
+	if e == nil {
+		return false
+	}
+	return e.EjectByPID(roomCode, pid)
+}
+
+func (l *lateRoomHub) Unban(roomCode, pid string) {
+	l.mu.RLock()
+	e := l.ejector
+	l.mu.RUnlock()
+	if u, ok := e.(interface{ Unban(roomCode, pid string) }); ok {
+		u.Unban(roomCode, pid)
+	}
+}
+
+func (l *lateRoomHub) HostPID(roomCode string) (string, bool) {
+	l.mu.RLock()
+	e := l.ejector
+	l.mu.RUnlock()
+	if lookup, ok := e.(interview.RoomHostLookup); ok {
+		return lookup.HostPID(roomCode)
+	}
+	return "", false
+}
+
+func (l *lateRoomHub) IssuedTo(roomCode string) (string, bool) {
+	l.mu.RLock()
+	e := l.ejector
+	l.mu.RUnlock()
+	if issuer, ok := e.(interview.RoomCodeIssuer); ok {
+		return issuer.IssuedTo(roomCode)
+	}
+	return "", false
+}
+
+func (l *lateRoomHub) SeatZeroOccupied(code string) (string, bool, bool) {
+	l.mu.RLock()
+	e := l.ejector
+	l.mu.RUnlock()
+	if seatCheck, ok := e.(interface {
+		SeatZeroOccupied(code string) (pid string, occupied, live bool)
+	}); ok {
+		return seatCheck.SeatZeroOccupied(code)
+	}
+	if lookup, ok := e.(interview.RoomHostLookup); ok {
+		host, live := lookup.HostPID(code)
+		return host, host != "", live
+	}
+	return "", false, false
+}
+
+func (l *lateRoomHub) RoomAccess(code, pid string) (string, bool, json.RawMessage, bool) {
+	l.mu.RLock()
+	a := l.access
+	l.mu.RUnlock()
+	if a == nil {
+		return "", false, nil, false
+	}
+	return a.RoomAccess(code, pid)
+}
+
+func (l *lateRoomHub) EjectOthers(code, keep string) int {
+	l.mu.RLock()
+	c := l.closer
+	l.mu.RUnlock()
+	if c == nil {
+		return 0
+	}
+	return c.EjectOthers(code, keep)
+}
+
+func (l *lateRoomHub) relayRevokeURL() string {
+	l.mu.RLock()
+	fn := l.revokeURL
+	l.mu.RUnlock()
+	if fn == nil {
+		return ""
+	}
+	return fn()
+}
+
 // BindRoomHub lets REST kick eject live relay peers, and lets the collab token
 // minter read a live room's host, spectators and lock (collab.RoomAccessLookup)
 // so view-only peers get read-only relay connections.
@@ -182,11 +318,20 @@ func (s *Service) BindRoomHub(ejector interview.RoomEjector) {
 	if s == nil {
 		return
 	}
-	if rooms, ok := ejector.(collab.RoomAccessLookup); ok && s.collab != nil {
-		s.collab.SetRoomAccess(rooms)
-	}
-	if closer, ok := ejector.(collab.RoomCloser); ok && s.collab != nil {
-		s.collab.SetRoomCloser(closer)
+	if s.roomHub != nil {
+		s.roomHub.mu.Lock()
+		s.roomHub.ejector = ejector
+		if rooms, ok := ejector.(collab.RoomAccessLookup); ok {
+			s.roomHub.access = rooms
+		} else {
+			s.roomHub.access = nil
+		}
+		if closer, ok := ejector.(collab.RoomCloser); ok {
+			s.roomHub.closer = closer
+		} else {
+			s.roomHub.closer = nil
+		}
+		s.roomHub.mu.Unlock()
 	}
 	if events, ok := ejector.(roomEvents); ok && s.collab != nil {
 		events.OnKick(func(code, pid string) {
@@ -194,10 +339,6 @@ func (s *Service) BindRoomHub(ejector interview.RoomEjector) {
 		})
 		events.OnBoardPolicy(s.collab.RoomPolicyChanged)
 	}
-	if s.interview == nil {
-		return
-	}
-	s.interview.SetRoomEjector(ejector)
 }
 
 // callbackGroup gates async hook goroutines so Shutdown stops accepting new
@@ -285,14 +426,6 @@ func (s *Service) CollabRoomAdmissionInfo(
 		return "", "", false, false, nil
 	}
 	return s.collab.RoomAdmissionInfo(ctx, roomCode, profileID, claim)
-}
-
-// SetCollabRelayRevokeURL tells the collab handler where the embedded relay
-// listens, so a revocation reaches live connections at once.
-func (s *Service) SetCollabRelayRevokeURL(url func() string) {
-	if s != nil && s.collab != nil {
-		s.collab.SetRelayRevokeURL(url)
-	}
 }
 
 // InterviewRoomAdmission gates /ws joins for active interview rooms and names

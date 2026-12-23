@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Eye, LogOut, MonitorSmartphone, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { EyeIcon, LogOutIcon, MonitorSmartphoneIcon, XIcon } from 'lucide-react';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { stampedTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -13,6 +19,8 @@ import { fetchUserSessions, revokeUserSession, type UserSession } from './usersA
  * "sign out everywhere" (force logout). Listing is a users view read; revoking
  * follows force logout's gate and rank rule.
  */
+const EMPTY_SESSIONS: UserSession[] = [];
+
 export function UserSessionsPanel({
   userId,
   identity,
@@ -33,41 +41,40 @@ export function UserSessionsPanel({
   onSignOutEverywhere?: (() => void) | undefined;
   onRevoked?: ((session: UserSession) => void) | undefined;
 }) {
+  const accountIdentity = useAccountIdentity();
   const { toast } = useToast();
-  const [sessions, setSessions] = useState<UserSession[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
   const [pending, setPending] = useState<UserSession | null>(null);
 
+  const sessionsQuery = useMemo(
+    () =>
+      accountQuery(
+        ['admin', 'users', 'sessions', userId],
+        async () => {
+          const res = await fetchUserSessions(userId);
+          if (!res.ok) {
+            // A 403 carries the reason: no users grant, or the account outranks yours.
+            throw new Error(
+              res.status === 403 && !res.error ? 'Your role may not read sessions.' : res.error,
+            );
+          }
+          return res.data;
+        },
+        { staleTime: 0 },
+      ),
+    [userId],
+  );
+  const query = useAccountQuery(sessionsQuery);
+  const { refetch } = query;
+  const prevRevisionRef = useRef(revision);
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError('');
-    void fetchUserSessions(userId)
-      .then((res) => {
-        if (!alive) return;
-        if (res.ok) setSessions(res.data);
-        else {
-          setSessions([]);
-          // A 403 carries the reason: no users grant, or the account outranks yours.
-          setError(
-            res.status === 403 && !res.error ? 'Your role may not read sessions.' : res.error,
-          );
-        }
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setSessions([]);
-        setError(err instanceof Error ? err.message : 'Could not load sessions');
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, revision, reload]);
+    if (prevRevisionRef.current !== revision) {
+      prevRevisionRef.current = revision;
+      void refetch();
+    }
+  }, [revision, refetch]);
+  const sessions = query.data ?? EMPTY_SESSIONS;
+  const loading = query.isFetching;
+  const error = query.error ? query.error.message || 'Could not load sessions' : '';
 
   return (
     <section aria-labelledby={`sessions-${userId}`} className="space-y-2 border-t border-edge pt-3">
@@ -80,17 +87,18 @@ export function UserSessionsPanel({
             type="button"
             className={btnCls}
             disabled={!canRevoke}
+            tabIndex={!canRevoke ? -1 : 0}
             {...(blockedReason ? { title: blockedReason } : {})}
             onClick={onSignOutEverywhere}
           >
-            <LogOut className="h-3.5 w-3.5" /> Force logout
+            <LogOutIcon className="h-3.5 w-3.5" /> Force logout
           </button>
         ) : null}
       </div>
       {loading && sessions.length === 0 ? (
         <LoadingLine>Loading sessions…</LoadingLine>
       ) : error ? (
-        <ErrorRetry layout="banner" message={error} onRetry={() => setReload((n) => n + 1)} />
+        <ErrorRetry layout="banner" message={error} onRetry={() => void refetch()} />
       ) : sessions.length === 0 ? (
         <p className={consoleChrome.empty}>No active sessions.</p>
       ) : (
@@ -100,7 +108,10 @@ export function UserSessionsPanel({
               key={session.id}
               className="flex items-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--border)_60%,transparent)] px-2 py-1.5 text-[11px]"
             >
-              <MonitorSmartphone className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+              <MonitorSmartphoneIcon
+                className="h-3.5 w-3.5 shrink-0 text-ink3"
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1 font-semibold text-ink2">
                   <span className="font-mono">{session.id.slice(0, 8)}</span>
@@ -121,7 +132,7 @@ export function UserSessionsPanel({
                         'border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] text-warn',
                       )}
                     >
-                      <Eye className="h-3 w-3" aria-hidden="true" /> view-as
+                      <EyeIcon className="h-3 w-3" aria-hidden="true" /> view-as
                     </span>
                   ) : null}
                 </p>
@@ -136,10 +147,11 @@ export function UserSessionsPanel({
                   className={cn(btnCls, 'min-h-7 px-2')}
                   disabled={!canRevoke}
                   aria-label={`Revoke session ${session.id.slice(0, 8)}`}
+                  tabIndex={!canRevoke ? -1 : 0}
                   {...(blockedReason ? { title: blockedReason } : {})}
                   onClick={() => setPending(session)}
                 >
-                  <X className="h-3 w-3" /> Revoke
+                  <XIcon className="h-3 w-3" /> Revoke
                 </button>
               ) : null}
             </li>
@@ -163,7 +175,9 @@ export function UserSessionsPanel({
           if (!target) return;
           const res = await revokeUserSession(userId, target.id);
           if (!res.ok) throw new Error(res.error);
-          setSessions((current) => current.filter((s) => s.id !== target.id));
+          setAccountQueryData(accountIdentity, sessionsQuery, (current) =>
+            (current ?? []).filter((s) => s.id !== target.id),
+          );
           setPending(null);
           toast('Session revoked', 'good');
           onRevoked?.(target);

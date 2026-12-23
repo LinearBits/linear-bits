@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -54,6 +55,7 @@ export function LandingPage() {
     };
   }, []);
 
+  const runtime = useAppRuntime();
   const {
     enterBrowse,
     enterProblemInMode,
@@ -99,9 +101,9 @@ export function LandingPage() {
         placement,
         variant: heroVariant,
       });
-      startFreeRoom(navigateToAppUrl);
+      startFreeRoom(runtime, navigateToAppUrl);
     },
-    [heroVariant, navigateToAppUrl],
+    [heroVariant, navigateToAppUrl, runtime],
   );
 
   return (

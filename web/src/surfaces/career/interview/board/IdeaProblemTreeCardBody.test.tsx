@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import * as Y from 'yjs';
 import { PROBLEM_TREE_NODE } from './IdeaProblemTreeCardBody';
 import { addIdeaNote, readIdeaBoard, type IdeaNote } from './ideaBoardDocument';
@@ -117,13 +119,24 @@ describe('similarity tree card', () => {
   });
 
   it('lets a viewer who cannot edit switch for themselves only', () => {
+    const runtime = createTestRuntime();
     const { doc, rootId, props } = setup('two-sum', false);
-    render(<Badge {...props()} />);
+    const { rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <Badge {...props()} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Code' }));
     expect(pressed()).toEqual(['Code']);
     expect(
       readIdeaBoard(doc).notes.find((note) => note.id === rootId)?.meta.treeView,
     ).toBeUndefined();
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <Badge {...props()} />
+      </RuntimeProvider>,
+    );
+    expect(pressed()).toEqual(['Code']);
   });
 
   it('opens the problems like it from its foot, then folds them away', async () => {

@@ -1,15 +1,15 @@
 import { type CSSProperties, type RefObject } from 'react';
 import {
-  BookmarkCheck,
-  BookmarkPlus,
-  Briefcase,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  FileText,
-  Link2,
-  Star,
+  BookmarkCheckIcon,
+  BookmarkPlusIcon,
+  BriefcaseIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  Link2Icon,
+  StarIcon,
 } from 'lucide-react';
 import { Button } from '@linearbits/design/ui/formControls';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -109,6 +109,7 @@ export function TechSkillDetail({
           <h2 className="tech-skill-detail-header__name">{skill.name}</h2>
           <div className="tech-skill-detail-header__actions">
             <button
+              tabIndex={0}
               type="button"
               className="topic-icon-button"
               aria-pressed={starred}
@@ -116,9 +117,10 @@ export function TechSkillDetail({
               title={starred ? 'Remove star' : 'Star this topic'}
               onClick={() => controller.toggleSkillStar(skill.id)}
             >
-              <Star className={starred ? 'fill-current' : undefined} aria-hidden />
+              <StarIcon className={starred ? 'fill-current' : undefined} aria-hidden />
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="topic-icon-button"
               aria-pressed={inSkillPack}
@@ -133,7 +135,7 @@ export function TechSkillDetail({
                 })
               }
             >
-              {inSkillPack ? <BookmarkCheck aria-hidden /> : <BookmarkPlus aria-hidden />}
+              {inSkillPack ? <BookmarkCheckIcon aria-hidden /> : <BookmarkPlusIcon aria-hidden />}
             </button>
             <AddToBoardButton
               compact
@@ -141,16 +143,18 @@ export function TechSkillDetail({
               entity={{ kind: 'app', type: 'skill', id: skill.id, title: skill.name }}
             />
             <button
+              tabIndex={0}
               type="button"
               className="topic-icon-button"
               aria-label={linkCopied ? 'Link copied' : 'Copy link'}
               title={linkCopied ? 'Link copied' : 'Copy link'}
               onClick={() => copyLink(typeof location === 'undefined' ? skill.id : location.href)}
             >
-              {linkCopied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+              {linkCopied ? <CheckIcon aria-hidden /> : <Link2Icon aria-hidden />}
             </button>
             {jobsEnabled ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="topic-icon-button"
                 aria-label={`Jobs that ask for ${skill.name}`}
@@ -159,7 +163,7 @@ export function TechSkillDetail({
                   navigateToAppUrl(`/jobs/search?skills=${encodeURIComponent(skill.id)}`)
                 }
               >
-                <Briefcase aria-hidden />
+                <BriefcaseIcon aria-hidden />
               </button>
             ) : null}
             {skill.docsUrl ? (
@@ -171,7 +175,7 @@ export function TechSkillDetail({
                 aria-label={`Docs: ${skill.name} (opens in a new tab)`}
                 title={`${skill.name} documentation`}
               >
-                <ExternalLink aria-hidden />
+                <ExternalLinkIcon aria-hidden />
               </a>
             ) : null}
           </div>
@@ -187,7 +191,7 @@ export function TechSkillDetail({
           ) : null}
           {resumeMatch ? (
             <li className="is-accent">
-              <FileText aria-hidden /> On your resume
+              <FileTextIcon aria-hidden /> On your resume
             </li>
           ) : null}
         </ul>
@@ -209,6 +213,7 @@ export function TechSkillDetail({
               ] as const
             ).map((opt) => (
               <button
+                tabIndex={0}
                 key={opt.id}
                 type="button"
                 aria-pressed={mastery === opt.id}
@@ -260,7 +265,7 @@ export function TechSkillDetail({
         {guideStatus === 'error' && activeTab !== 'practice' ? (
           <p role="alert" className="topic-notice">
             The {skill.name} guide did not load.{' '}
-            <button type="button" className="topic-link" onClick={retryGuide}>
+            <button tabIndex={0} type="button" className="topic-link" onClick={retryGuide}>
               Try again
             </button>
           </p>
@@ -345,12 +350,13 @@ export function TechSkillDetail({
         <nav className="tech-skill-pager" aria-label="Browse skills">
           {previous ? (
             <button
+              tabIndex={0}
               type="button"
               className="tech-skill-pager__link"
               aria-label={`Previous: ${previous.name}`}
               onClick={() => onSelectRelated(previous.id)}
             >
-              <ChevronLeft className="h-4 w-4 text-ink3" aria-hidden />
+              <ChevronLeftIcon className="h-4 w-4 text-ink3" aria-hidden />
               <span>
                 <span className="tech-skill-pager__eyebrow">Previous</span>
                 <span className="tech-skill-pager__name">{previous.name}</span>
@@ -361,6 +367,7 @@ export function TechSkillDetail({
           )}
           {next ? (
             <button
+              tabIndex={0}
               type="button"
               className="tech-skill-pager__link tech-skill-pager__link--next"
               aria-label={`Next: ${next.name}`}
@@ -370,7 +377,7 @@ export function TechSkillDetail({
                 <span className="tech-skill-pager__eyebrow">Next</span>
                 <span className="tech-skill-pager__name">{next.name}</span>
               </span>
-              <ChevronRight className="h-4 w-4 text-ink3" aria-hidden />
+              <ChevronRightIcon className="h-4 w-4 text-ink3" aria-hidden />
             </button>
           ) : null}
         </nav>

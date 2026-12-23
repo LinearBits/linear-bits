@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Search, Sparkles, X } from 'lucide-react';
+import { SearchIcon, SparklesIcon, XIcon } from 'lucide-react';
 
 interface AddCommand {
   id: string;
@@ -68,7 +68,7 @@ export function CanvasAddMenu({
     <div onKeyDown={navigate}>
       {panels.length > 0 || effects.length > 0 ? (
         <div className="sticky top-0 flex min-h-11 items-center gap-2 border-b border-border-default bg-overlay px-2.5 text-foreground-lighter focus-within:border-border-brand">
-          <Search aria-hidden className="size-4 shrink-0" />
+          <SearchIcon aria-hidden className="size-4 shrink-0" />
           <input
             type="search"
             ref={searchRef}
@@ -84,12 +84,13 @@ export function CanvasAddMenu({
           />
           {query ? (
             <button
+              tabIndex={0}
               type="button"
               aria-label="Clear panel search"
               className="grid size-8 place-items-center rounded-md hover:bg-panel2 focus-visible:outline-accent pointer-coarse:size-11"
               onClick={clear}
             >
-              <X aria-hidden className="size-4" />
+              <XIcon aria-hidden className="size-4" />
             </button>
           ) : null}
         </div>
@@ -107,6 +108,7 @@ export function CanvasAddMenu({
               </div>
               {commands.map(({ id, title, icon, run: action }) => (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   onClick={() => run(action)}
@@ -129,11 +131,12 @@ export function CanvasAddMenu({
       ) : null}
       {browse ? (
         <button
+          tabIndex={0}
           type="button"
           className="canvas-toolbar__popover-item flex min-h-11 w-full items-center gap-2 border-t border-border-default bg-surface-75 px-3 text-start text-sm font-medium text-ink hover:bg-surface-200 focus-visible:outline-accent"
           onClick={() => run(browse)}
         >
-          <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
+          <SparklesIcon aria-hidden className="size-4 shrink-0 text-accent" />
           Browse All Assets…
         </button>
       ) : null}

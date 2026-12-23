@@ -22,14 +22,14 @@ type gatedLockStore struct {
 	once    sync.Once
 }
 
-func (s *gatedLockStore) SetLocked(ctx context.Context, code, owner string, locked bool) error {
+func (s *gatedLockStore) UpdateLocked(ctx context.Context, code, owner string, locked bool) error {
 	gate := false
 	s.once.Do(func() { gate = true })
 	if gate {
 		close(s.first)
 		<-s.release
 	}
-	return s.fakeRoomStore.SetLocked(ctx, code, owner, locked)
+	return s.fakeRoomStore.UpdateLocked(ctx, code, owner, locked)
 }
 
 // A host locks then unlocks the board. Each change used to be written by its
@@ -43,7 +43,7 @@ func TestRoomPolicyChangesAreStoredInOrder(t *testing.T) {
 		release:       make(chan struct{}),
 	}
 	h := boardHandler(ownerID, nil, &store.fakeRoomStore)
-	h.SetRoomStore(store)
+	WithRoomStore(store)(h)
 	h.RoomPolicyChanged(freeformRoom, ownerID, true)
 	<-store.first
 	h.RoomPolicyChanged(freeformRoom, ownerID, false)

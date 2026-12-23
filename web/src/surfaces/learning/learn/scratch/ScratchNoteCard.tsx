@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import {
   SCRATCH_PAD_ITEM_ID,
   clearItemNote,
@@ -89,7 +89,7 @@ function LocalScratchNoteCard({ access }: { access: ReturnType<typeof usePersona
     >
       <div className="scratch-page__panel-head">
         <span className="scratch-page__panel-title" role="heading" aria-level={2}>
-          <NotebookPen aria-hidden="true" /> Scratch note
+          <NotebookPenIcon aria-hidden="true" /> Scratch note
         </span>
         <span className="scratch-page__panel-hint">
           {access.needsSignIn ? 'Saved in this browser' : 'For this visit only'}
@@ -209,7 +209,7 @@ function SavedScratchNoteCard({ accountSyncReady }: { accountSyncReady: boolean 
     >
       <div className="scratch-page__panel-head">
         <span className="scratch-page__panel-title" role="heading" aria-level={2}>
-          <NotebookPen aria-hidden="true" /> Scratch note
+          <NotebookPenIcon aria-hidden="true" /> Scratch note
         </span>
         <span className="scratch-page__panel-hint" aria-live="polite">
           Autosaves as you type · {saveStatus}
@@ -244,15 +244,21 @@ function SavedScratchNoteCard({ accountSyncReady }: { accountSyncReady: boolean 
               {/* Two-step: the note is the learner's own writing and there is no undo. */}
               {confirmingClear ? (
                 <>
-                  <button type="button" className="scratch-note__danger" onClick={clear}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="scratch-note__danger"
+                    onClick={clear}
+                  >
                     Confirm clear
                   </button>
-                  <button type="button" onClick={() => setConfirmingClear(false)}>
+                  <button tabIndex={0} type="button" onClick={() => setConfirmingClear(false)}>
                     Keep
                   </button>
                 </>
               ) : (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="scratch-note__danger"
                   onClick={() => setConfirmingClear(true)}

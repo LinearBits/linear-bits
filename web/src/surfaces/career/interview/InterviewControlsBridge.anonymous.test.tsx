@@ -154,7 +154,7 @@ describe('InterviewControlsBridge end', () => {
     vi.clearAllMocks();
     render(<InterviewControlsBridge />);
     registeredControls().end();
-    expect(mocks.setStudioOverlay).toHaveBeenCalledWith('end');
+    expect(mocks.setStudioOverlay).toHaveBeenCalledWith('end', expect.anything());
     expect(mocks.endInterviewToDebrief).not.toHaveBeenCalled();
   });
 });

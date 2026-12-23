@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
@@ -343,8 +343,14 @@ export function CommentsPanel({
             Enter a full profile id
           </span>
         ) : null}
-        <button type="button" className={btnCls} onClick={clearFilters} disabled={!canClearFilters}>
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <button
+          tabIndex={!canClearFilters ? -1 : 0}
+          type="button"
+          className={btnCls}
+          onClick={clearFilters}
+          disabled={!canClearFilters}
+        >
+          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Clear
         </button>
       </div>

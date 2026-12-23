@@ -49,7 +49,7 @@ func openSyncedRecordsTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Rep
 			t.Fatal(err)
 		}
 	}
-	return ctx, pool, NewRepository(database.NewDB(pool))
+	return ctx, pool, TestRepository(database.NewDB(pool))
 }
 
 func syncedAt(minute int) time.Time {

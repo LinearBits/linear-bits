@@ -5,7 +5,7 @@ import { useGameRoom, type Peer } from '../../net/useGameRoom';
 import { useGameChannel } from '../../net/useGameChannel';
 import { useMatchReporter } from '../../net/useMatchReporter';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import {
   addRoundScores,
   matchOver,
@@ -37,6 +37,7 @@ const TAUNT_MS = 1600;
  * relayed picks, so all of them agree without a host snapshot.
  */
 export function useRpsMatch() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const strings = useMemo(() => getRpsStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -87,18 +88,21 @@ export function useRpsMatch() {
     return () => Object.values(timers).forEach(clearTimeout);
   }, []);
 
-  const showTaunt = useCallback((id: string, emoji: string) => {
-    setTaunts((prev) => ({ ...prev, [id]: emoji }));
-    playCue('reaction');
-    clearTimeout(tauntTimers.current[id]);
-    tauntTimers.current[id] = setTimeout(() => {
-      setTaunts((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-    }, TAUNT_MS);
-  }, []);
+  const showTaunt = useCallback(
+    (id: string, emoji: string) => {
+      setTaunts((prev) => ({ ...prev, [id]: emoji }));
+      playCue('reaction');
+      clearTimeout(tauntTimers.current[id]);
+      tauntTimers.current[id] = setTimeout(() => {
+        setTaunts((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }, TAUNT_MS);
+    },
+    [playCue],
+  );
 
   const send = useGameChannel<RpsMsg>((msg, fromId) => {
     if (msg.kind === 'pick') {
@@ -238,7 +242,7 @@ export function useRpsMatch() {
     if (reportedRef.current) return;
     reportedRef.current = true;
     void report(placements.map((p) => ({ peerId: p.id, placement: p.placement, score: p.score })));
-  }, [phase, iWon, isSpectator, placements, report]);
+  }, [phase, iWon, isSpectator, placements, report, playCue]);
 
   const pick = (c: Choice) => {
     if (isSpectator || myPick || phase !== 'pick' || !self) return;

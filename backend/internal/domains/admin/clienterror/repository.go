@@ -3,7 +3,6 @@ package clienterror
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -27,9 +26,6 @@ func (r *Repository) Create(
 	profileID *string,
 	userAgent, ip string,
 ) error {
-	if r == nil || r.db == nil {
-		return errors.New("client error storage unavailable")
-	}
 	tags, err := json.Marshal(report.Tags)
 	if err != nil {
 		return err
@@ -68,9 +64,6 @@ func (r *Repository) DeleteOlderThan(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("client error storage unavailable")
-	}
 	tag, err := r.db.Pool().Exec(ctx, `
 delete from public.client_error_reports
 where ctid = any (array(
@@ -92,9 +85,6 @@ where ctid = any (array(
 // index, so the anti-join reads the whole table: the sweep runs it once per
 // pass, after the report batches, not once per batch.
 func (r *Repository) DeleteOrphanSourceMaps(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("client error storage unavailable")
-	}
 	tag, err := r.db.Pool().Exec(ctx, `delete from public.error_source_maps
  where (release_id, asset) in (
   select m.release_id, m.asset from public.error_source_maps m

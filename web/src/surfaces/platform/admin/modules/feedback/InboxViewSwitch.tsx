@@ -1,4 +1,4 @@
-import { Archive, Inbox, Layers } from 'lucide-react';
+import { ArchiveIcon, InboxIcon, LayersIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import type { FeedbackInboxView } from './useFeedbackModel';
 
@@ -6,16 +6,16 @@ const INBOX_VIEWS: readonly {
   id: FeedbackInboxView;
   label: string;
   title: string;
-  Icon: typeof Inbox;
+  Icon: typeof InboxIcon;
 }[] = [
-  { id: 'open', label: 'Open', title: 'Reports that still need someone to act', Icon: Inbox },
+  { id: 'open', label: 'Open', title: 'Reports that still need someone to act', Icon: InboxIcon },
   {
     id: 'closed',
     label: 'Closed',
     title: 'Resolved, declined and duplicate reports, kept for reference',
-    Icon: Archive,
+    Icon: ArchiveIcon,
   },
-  { id: 'all', label: 'All', title: 'Every report, open and closed', Icon: Layers },
+  { id: 'all', label: 'All', title: 'Every report, open and closed', Icon: LayersIcon },
 ];
 
 export type FeedbackInboxViewCounts = Readonly<Record<FeedbackInboxView, number>>;
@@ -40,6 +40,7 @@ export function InboxViewSwitch({
           const active = view === id;
           return (
             <button
+              tabIndex={0}
               key={id}
               type="button"
               aria-pressed={active}

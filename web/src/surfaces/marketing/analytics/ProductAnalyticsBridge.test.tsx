@@ -89,18 +89,25 @@ describe('ProductAnalyticsBridge', () => {
     };
     render(<ProductAnalyticsBridge />);
 
-    expect(mocks.setSurface).toHaveBeenCalledWith('learning_dashboard', true);
-    expect(mocks.setIdentity).toHaveBeenCalledWith({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'pro',
-      profileId: 'profile-1',
-    });
+    expect(mocks.setSurface).toHaveBeenCalledWith('learning_dashboard', true, expect.anything());
+    expect(mocks.setIdentity).toHaveBeenCalledWith(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'pro',
+        profileId: 'profile-1',
+      },
+      expect.anything(),
+    );
     await waitFor(() =>
-      expect(mocks.track).toHaveBeenCalledWith('screen_view', {
-        surface: 'learning_dashboard',
-      }),
+      expect(mocks.track).toHaveBeenCalledWith(
+        'screen_view',
+        {
+          surface: 'learning_dashboard',
+        },
+        expect.anything(),
+      ),
     );
   });
 
@@ -108,9 +115,13 @@ describe('ProductAnalyticsBridge', () => {
     mocks.auth.profile = null;
     render(<ProductAnalyticsBridge />);
 
-    expect(mocks.setIdentity).toHaveBeenCalledWith(expect.objectContaining({ profileId: null }));
+    expect(mocks.setIdentity).toHaveBeenCalledWith(
+      expect.objectContaining({ profileId: null }),
+      expect.anything(),
+    );
     expect(mocks.setIdentity).not.toHaveBeenCalledWith(
       expect.objectContaining({ profileId: 'auth-user-id' }),
+      expect.anything(),
     );
   });
 
@@ -121,6 +132,7 @@ describe('ProductAnalyticsBridge', () => {
     render(<ProductAnalyticsBridge />);
     expect(mocks.setIdentity).toHaveBeenCalledWith(
       expect.objectContaining({ accountType: 'learner', plan: 'pro' }),
+      expect.anything(),
     );
   });
 
@@ -136,7 +148,10 @@ describe('ProductAnalyticsBridge', () => {
       subscription_status: 'active',
     };
     render(<ProductAnalyticsBridge />);
-    expect(mocks.setIdentity).toHaveBeenCalledWith(expect.objectContaining({ plan: 'pro' }));
+    expect(mocks.setIdentity).toHaveBeenCalledWith(
+      expect.objectContaining({ plan: 'pro' }),
+      expect.anything(),
+    );
   });
 
   it('keeps the profile plan when billing could not be read', () => {
@@ -150,7 +165,10 @@ describe('ProductAnalyticsBridge', () => {
       subscription_status: 'active',
     };
     render(<ProductAnalyticsBridge />);
-    expect(mocks.setIdentity).toHaveBeenCalledWith(expect.objectContaining({ plan: 'pro' }));
+    expect(mocks.setIdentity).toHaveBeenCalledWith(
+      expect.objectContaining({ plan: 'pro' }),
+      expect.anything(),
+    );
   });
 
   it('marks a billing-known admin without calling the free plan Pro', () => {
@@ -161,6 +179,7 @@ describe('ProductAnalyticsBridge', () => {
     render(<ProductAnalyticsBridge />);
     expect(mocks.setIdentity).toHaveBeenCalledWith(
       expect.objectContaining({ accountType: 'admin', plan: 'free' }),
+      expect.anything(),
     );
   });
 });

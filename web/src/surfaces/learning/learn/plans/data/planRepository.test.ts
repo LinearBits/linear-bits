@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 
-setLiveCatalog(staticCatalog, 'static');
+beforeEach(() => {
+  setLiveCatalog(staticCatalog, 'static');
+});
 
 vi.mock('./prepPlansApi', () => ({
   listPrepPlans: vi.fn(),

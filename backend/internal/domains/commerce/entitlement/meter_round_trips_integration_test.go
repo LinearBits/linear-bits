@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -254,7 +253,7 @@ func TestMeterRoundTripsPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	e := NewEngine(database.NewDB(pool))
+	e := newOwnedEngine(pool)
 	opts := entitlementkit.ResolveOptions{ProfileID: ownerID, PlanID: "free"}
 	day := 0
 	owed := func() []allowanceClaim {

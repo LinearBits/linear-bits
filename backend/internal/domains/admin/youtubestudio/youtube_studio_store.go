@@ -3,12 +3,9 @@ package youtubestudio
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"net/http"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -127,33 +124,6 @@ func (h *Handler) studioPool() studioQuerier {
 		return nil
 	}
 	return h.db.Pool()
-}
-
-// writeStudioRecordError answers a failed studio read-modify-write: 404 for a
-// record that is really absent, 409 for a write the stored record refuses, 400
-// for a payload it cannot apply, 503 for a read or a write that did not land.
-func writeStudioRecordError(w http.ResponseWriter, noun string, err error) {
-	var readErr studioReadError
-	var conflict studioConflictError
-	var input studioInputError
-	switch {
-	case errors.Is(err, errStudioNotFound):
-		httputil.WriteErr(w, http.StatusNotFound, noun+" not found")
-	case errors.As(err, &conflict):
-		httputil.WriteErr(w, http.StatusConflict, conflict.msg)
-	case errors.As(err, &input):
-		httputil.WriteErr(w, http.StatusBadRequest, input.msg)
-	case errors.As(err, &readErr):
-		writeStudioReadError(w, noun, err)
-	default:
-		writeStudioSaveError(w, noun, err)
-	}
-}
-
-func writeStudioReadError(w http.ResponseWriter, noun string, err error) {
-	slog.Error("admin: youtube studio read failed", "record", noun, "error", err)
-	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteErr(w, http.StatusServiceUnavailable, "could not load the "+noun+"; try again")
 }
 
 // collectStudioRows scans every row and reports the first failure. The old
@@ -283,6 +253,39 @@ func clearScriptTombstone(ctx context.Context, q studioQuerier, id string) error
 	}
 	_, err := q.Exec(ctx, `DELETE FROM public.studio_script_tombstones WHERE id = $1`, id)
 	return err
+}
+
+// scriptTombstonedIn reports whether id was deleted on purpose. Only an
+// explicit create may bring such a script back.
+func scriptTombstonedIn(ctx context.Context, q studioQuerier, id string) (bool, error) {
+	if q == nil {
+		globalYouTubeMemStore.mu.RLock()
+		defer globalYouTubeMemStore.mu.RUnlock()
+		_, ok := globalYouTubeMemStore.scriptTombstones[id]
+		return ok, nil
+	}
+	var exists bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.studio_script_tombstones WHERE id = $1)`, id).Scan(&exists)
+	if err != nil {
+		return false, studioReadError{err}
+	}
+	return exists, nil
+}
+
+// articleTombstonedIn is scriptTombstonedIn for an article slug.
+func articleTombstonedIn(ctx context.Context, q studioQuerier, slug string) (bool, error) {
+	if q == nil {
+		globalYouTubeMemStore.mu.RLock()
+		defer globalYouTubeMemStore.mu.RUnlock()
+		_, ok := globalYouTubeMemStore.articleTombstones[slug]
+		return ok, nil
+	}
+	var exists bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM crm_ops.document_tombstones WHERE tenant_id = kernel.system_tenant_id() AND slug = $1)`, slug).Scan(&exists)
+	if err != nil {
+		return false, studioReadError{err}
+	}
+	return exists, nil
 }
 
 // --- Bundled (static) articles ---

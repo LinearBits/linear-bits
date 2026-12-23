@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Music } from 'lucide-react';
+import { MusicIcon } from 'lucide-react';
 import { useTopoBoard } from '../TopoGameProvider';
 
 export const MelodyStrip = memo(function MelodyStrip() {
@@ -7,7 +7,7 @@ export const MelodyStrip = memo(function MelodyStrip() {
 
   return (
     <div className="topo-board__melody-strip" aria-label="Melody sequencer ribbon">
-      <Music className="h-3.5 w-3.5 shrink-0 text-accent animate-pulse" aria-hidden />
+      <MusicIcon className="h-3.5 w-3.5 shrink-0 text-accent animate-pulse" aria-hidden />
       {level.nodes.map((_, slot) => {
         const idx = locked[slot];
         const node = idx != null ? level.nodes[idx] : undefined;

@@ -130,11 +130,11 @@ func TestPlanTemplateRoutesRequireModuleAccessBeforeDatabase(t *testing.T) {
 func TestPlanTemplateRoutesReportUnavailableWithoutDatabase(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, planTemplateAdminAuth{role: "owner"}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, planTemplateAdminAuth{role: "owner"}).Register(mux)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/admin/plan-templates", nil))
-	if recorder.Code != http.StatusServiceUnavailable {
-		t.Fatalf("status = %d, want 503; body = %s", recorder.Code, recorder.Body.String())
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500; body = %s", recorder.Code, recorder.Body.String())
 	}
 }
 
@@ -145,12 +145,12 @@ func TestPlanTemplateContentViewGrantAllowsReadsButNotWrites(t *testing.T) {
 		modules: map[string]string{identitykit.ModuleContent: identitykit.GrantView},
 	}
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, viewer).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, viewer).Register(mux)
 	for _, path := range []string{"/api/admin/plan-templates", "/api/admin/plan-templates/example"} {
 		recorder := httptest.NewRecorder()
 		mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
-		if recorder.Code != http.StatusServiceUnavailable {
-			t.Fatalf("viewer GET %s status=%d, want 503 after permission check", path, recorder.Code)
+		if recorder.Code != http.StatusInternalServerError {
+			t.Fatalf("viewer GET %s status=%d, want 500 after permission check", path, recorder.Code)
 		}
 	}
 	create := httptest.NewRecorder()
@@ -243,7 +243,7 @@ values ($1, $2, $3, $4, 'problem', 'Admin contract item', 'Easy', 20, now())`,
 	}
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, planTemplateAdminAuth{role: "owner", id: adminID}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, planTemplateAdminAuth{role: "owner", id: adminID}, TestOwnership(database.NewDB(pool))).Register(mux)
 	request := func(method, path string, body any) *httptest.ResponseRecorder {
 		t.Helper()
 		var payload []byte

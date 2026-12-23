@@ -42,16 +42,20 @@ export function canonicalItemId(id: string): string {
   return hasOwn(LEGACY_ITEM_ALIASES, id) ? (LEGACY_ITEM_ALIASES[id] ?? id) : id;
 }
 
-let legacyIdsByCurated: Map<string, string[]> | null = null;
+function buildLegacyIdsByCurated(): ReadonlyMap<string, readonly string[]> {
+  const byCurated = new Map<string, string[]>();
+  for (const [legacy, curated] of Object.entries(LEGACY_ITEM_ALIASES)) {
+    const existing = byCurated.get(curated);
+    if (existing) existing.push(legacy);
+    else byCurated.set(curated, [legacy]);
+  }
+  return byCurated;
+}
+
+const LEGACY_IDS_BY_CURATED = buildLegacyIdsByCurated();
 
 export function legacyItemIdsFor(id: string): readonly string[] {
-  if (!legacyIdsByCurated) {
-    legacyIdsByCurated = new Map();
-    for (const [legacy, curated] of Object.entries(LEGACY_ITEM_ALIASES)) {
-      legacyIdsByCurated.set(curated, [...(legacyIdsByCurated.get(curated) ?? []), legacy]);
-    }
-  }
-  return legacyIdsByCurated.get(id) ?? [];
+  return LEGACY_IDS_BY_CURATED.get(id) ?? [];
 }
 
 const LEGACY_PROBLEM_CONTENT_ID_CORRECTIONS: Record<string, string> = {

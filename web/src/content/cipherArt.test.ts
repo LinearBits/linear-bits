@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { cipherArtSnapshot, loadCipherArt, resetCipherArtForTests } from './cipherArt';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,28 +23,31 @@ afterEach(() => {
 
 describe('cipherArt', () => {
   it('has no snapshot before the first load', () => {
-    expect(cipherArtSnapshot()).toBeNull();
+    const runtime = createTestRuntime();
+    expect(cipherArtSnapshot(runtime)).toBeNull();
   });
 
   it('loads the manifest once and serves the same answer to every caller', async () => {
-    const first = loadCipherArt();
-    expect(loadCipherArt()).toBe(first);
+    const runtime = createTestRuntime();
+    const first = loadCipherArt(runtime);
+    expect(loadCipherArt(runtime)).toBe(first);
     const manifest = await first;
     expect(manifest['beacon/long-arms']?.thumb).toMatch(/^\/assets\/memory-language\/cipher\//);
-    expect(cipherArtSnapshot()).toBe(manifest);
-    expect(await loadCipherArt()).toBe(manifest);
+    expect(cipherArtSnapshot(runtime)).toBe(manifest);
+    expect(await loadCipherArt(runtime)).toBe(manifest);
   });
 
   it('retries after a failed load instead of caching the failure', async () => {
+    const runtime = createTestRuntime();
     vi.doMock(MANIFEST, () => {
       throw new Error('chunk failed to load');
     });
-    await expect(loadCipherArt()).rejects.toThrow();
-    expect(cipherArtSnapshot()).toBeNull();
+    await expect(loadCipherArt(runtime)).rejects.toThrow();
+    expect(cipherArtSnapshot(runtime)).toBeNull();
 
     vi.doUnmock(MANIFEST);
     vi.resetModules();
-    const manifest = await loadCipherArt();
+    const manifest = await loadCipherArt(runtime);
     expect(Object.keys(manifest).length).toBeGreaterThan(0);
   });
 

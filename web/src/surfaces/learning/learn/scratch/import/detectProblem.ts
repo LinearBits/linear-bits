@@ -3,14 +3,14 @@ import { loadAllPublishedStatementMetadata } from '@/content/_generated/publicPr
 import type { PublishedStatementMetadata } from '@/content/publicStatementMetadataContract';
 
 // Published statement metadata arrives through the lazy shards so the merged
-// tooling module stays out of the browser graph. Detection is synchronous and
-// reads whatever has loaded; `preloadPublishedStatementMetadata` fills it.
-let publishedStatements: Readonly<Record<string, PublishedStatementMetadata>> = {};
+// tooling module stays out of the browser graph.
+const EMPTY_PUBLISHED_STATEMENTS: Readonly<Record<string, PublishedStatementMetadata>> =
+  Object.freeze({});
 
-export function preloadPublishedStatementMetadata(): Promise<void> {
-  return loadAllPublishedStatementMetadata().then((all) => {
-    publishedStatements = all;
-  });
+export function preloadPublishedStatementMetadata(): Promise<
+  Readonly<Record<string, PublishedStatementMetadata>>
+> {
+  return loadAllPublishedStatementMetadata();
 }
 
 import {
@@ -221,7 +221,12 @@ function extractExplicitHints(code: string): {
  * Multi-signal scoring problem detector.
  * Matches code against canonical problem registry and public catalog metadata.
  */
-export function detectProblem(code: string): ProblemDetectionResult {
+export function detectProblem(
+  code: string,
+  publishedStatements: Readonly<
+    Record<string, PublishedStatementMetadata>
+  > = EMPTY_PUBLISHED_STATEMENTS,
+): ProblemDetectionResult {
   const trimmed = code.trim();
   if (!trimmed) {
     return {

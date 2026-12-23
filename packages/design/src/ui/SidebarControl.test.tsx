@@ -172,7 +172,9 @@ describe('SidebarTooltip', () => {
     function Demo({ collapsed }: { collapsed: boolean }) {
       return (
         <SidebarTooltip label="Dashboard" shortcut="G D" enabled={collapsed}>
-          <button type="button">Home</button>
+          <button tabIndex={0} type="button">
+            Home
+          </button>
         </SidebarTooltip>
       );
     }

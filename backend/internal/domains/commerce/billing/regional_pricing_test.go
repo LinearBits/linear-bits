@@ -156,7 +156,7 @@ func TestEligibleCountryStarterExpectedStandardDoesNotConflict(t *testing.T) {
 	cfg.StripePortalConfigurationAccess = "bpc_access"
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, cfg)
 	h.countryPriceBookLookup = func(context.Context, string, string) bool { return true }
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{starter}))
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{starter}))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/checkout", strings.NewReader(
@@ -218,7 +218,7 @@ func TestCheckoutRejectsStaleQuoteWithinSamePriceBook(t *testing.T) {
 			plan.Prices[i].Currency = "eur"
 		}
 	}
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{plan}))
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{plan}))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	post := func(quote string) *httptest.ResponseRecorder {
@@ -300,10 +300,10 @@ func TestAccessCatalogFailsClosedWithoutPortalReadiness(t *testing.T) {
 	cfg.RegionalAccessPricingEnabled = true
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, cfg)
 	h.countryPriceBookLookup = func(context.Context, string, string) bool { return true }
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
 		{ID: PlanFree, Name: "Free", Visible: true, Active: true},
 		regionalProPlan(IntervalWeek, IntervalMonth, IntervalYear),
-	}))
+	}))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := trustedCountryRequest(t, "IN", true)
@@ -628,7 +628,7 @@ func TestAccessCheckoutAndFreshAdminStripeContract(t *testing.T) {
 	cfg.StripePortalConfigurationAccess = "bpc_access"
 	h := NewHandler(store, nil, cfg)
 	plans := []entitlement.Plan{regionalProPlan(IntervalWeek, IntervalMonth, IntervalYear)}
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+	WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 	r := httptest.NewRequest(http.MethodPost, "/api/billing/checkout", nil)
 	r.Header.Set("Idempotency-Key", "client-intent")
 	_, _, _, err := h.createCheckoutSessionForBook(r, &identitykit.Profile{ID: "profile-1"},
@@ -733,7 +733,7 @@ func TestFreshAdminAccessValidationUsesProvidedStandardSnapshot(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		stale.Prices[i].StripePriceID = "price_stale_" + stale.Prices[i].Interval
 	}
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{stale}))
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{stale}))(h)
 	if err := h.ValidateRegionalAccessPriceBook(context.Background(), access, standard); err != nil {
 		t.Fatal(err)
 	}
@@ -793,7 +793,7 @@ func (s *combinedPriceBookStore) UpdateSubscriptionWithPriceBook(_ context.Conte
 	return nil
 }
 
-func (s *priceBookCaptureStore) SetSubscriptionPriceBook(_ context.Context, _ string, book string) error {
+func (s *priceBookCaptureStore) SaveSubscriptionPriceBook(_ context.Context, _ string, book string) error {
 	s.book = book
 	return nil
 }
@@ -827,10 +827,10 @@ func TestWebhookPersistsMetadataPriceBook(t *testing.T) {
 
 func TestRegionalSelectionOffStillResolvesAccessAliasWebhook(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, nil, config.Config{RegionalAccessPricingEnabled: false})
-	h.SetEngine(entitlement.NewMemoryEngineWithPlanAliases(nil,
+	WithEngine(entitlement.NewMemoryEngineWithPlanAliases(nil,
 		map[string]string{"price_access_retired": PlanPro},
 		map[string]string{"price_access_retired": PriceBookAccess},
-	))
+	))(h)
 	sub := &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusActive,
 		Items: &stripe.SubscriptionItemList{Data: []*stripe.SubscriptionItem{{
 			Price: &stripe.Price{ID: "price_access_retired"}, CurrentPeriodEnd: time.Now().Add(30 * 24 * time.Hour).Unix(),
@@ -938,9 +938,9 @@ func TestPortalUsesSubscriberPriceBookConfigurationWhenRegionalSelectionOff(t *t
 				StripeSecretKey: "sk_test", AppURL: "https://app.test", StripePortalConfigurationStandard: "bpc_standard",
 				StripePortalConfigurationAccess: "bpc_access", RegionalAccessPricingEnabled: false,
 			})
-			h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
+			WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
 				regionalProPlan(IntervalWeek, IntervalMonth, IntervalYear),
-			}))
+			}))(h)
 			if _, err := h.createPortalSession(httptest.NewRequest(http.MethodPost, "/api/billing/portal", nil),
 				&identitykit.Profile{ID: "profile-1"}, ""); err != nil {
 				t.Fatal(err)
@@ -1076,7 +1076,7 @@ func TestRegionalReadinessRefreshIsSingleflight(t *testing.T) {
 	cfg.StripePortalConfigurationAccess = "bpc_access"
 	h := NewHandler(noopBillingStore{}, nil, cfg)
 	plans := []entitlement.Plan{regionalProPlan(IntervalWeek, IntervalMonth, IntervalYear)}
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+	WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 
 	var wg sync.WaitGroup
 	for range 8 {

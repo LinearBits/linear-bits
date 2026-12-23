@@ -112,7 +112,7 @@ func (h *Handler) handlePatchBookmarks(w http.ResponseWriter, r *http.Request) {
 	if list == nil {
 		list = []string{}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"itemIds": list})
+	httputil.WriteJSON(w, http.StatusOK, itemIDsResponse{ItemIDs: list})
 }
 
 func (h *Handler) handlePatchProblemTags(w http.ResponseWriter, r *http.Request) {
@@ -190,7 +190,7 @@ func (h *Handler) handlePatchProblemTags(w http.ResponseWriter, r *http.Request)
 	if items == nil {
 		items = []ProblemTagDTO{}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	httputil.WriteJSON(w, http.StatusOK, problemTagsResponse{Items: items})
 }
 
 // applyProblemTagDelta returns one item's tags after a delta: removals first,

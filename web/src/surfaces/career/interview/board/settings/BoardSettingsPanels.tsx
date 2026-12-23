@@ -75,6 +75,7 @@ export function CanvasPanel() {
       ))}
       <div className="idea-settings__foot">
         <button
+          tabIndex={isDefault ? -1 : 0}
           type="button"
           className="idea-chrome-link-btn"
           disabled={isDefault}
@@ -138,6 +139,7 @@ export function LinksPanel() {
       </SettingsRow>
       <div className="idea-settings__foot">
         <button
+          tabIndex={0}
           type="button"
           className="idea-chrome-link-btn"
           disabled={!Object.keys(defaults).length}
@@ -183,6 +185,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 {count === 1 ? '1 card' : `${count} cards`}
               </span>
               <button
+                tabIndex={current ? -1 : 0}
                 type="button"
                 className="idea-settings__icon-btn"
                 aria-label={`Go to ${page.title}`}
@@ -193,6 +196,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 <CornerDownRightIcon size={12} aria-hidden />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-settings__icon-btn"
                 aria-label={`Move ${page.title} up`}
@@ -205,6 +209,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 <ArrowUpIcon size={12} aria-hidden />
               </button>
               <button
+                tabIndex={!canEdit || index === last ? -1 : 0}
                 type="button"
                 className="idea-settings__icon-btn"
                 aria-label={`Move ${page.title} down`}
@@ -217,6 +222,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 <ArrowDownIcon size={12} aria-hidden />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-settings__icon-btn"
                 data-danger
@@ -247,6 +253,7 @@ export function PagesPanel({ board }: { board: IdeaBoardApi }) {
       </ol>
       <div className="idea-settings__foot">
         <button
+          tabIndex={!canEdit ? -1 : 0}
           type="button"
           className="idea-settings__btn"
           disabled={!canEdit}

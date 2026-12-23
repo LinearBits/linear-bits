@@ -1,3 +1,5 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { Catalog } from '@/content/catalog';
 import { accessRankComparator } from '@/content/catalogLock';
 import { catalogCacheKey } from '@/content/catalogStore';
@@ -51,14 +53,17 @@ const DIFFICULTY_RANK: Readonly<Record<string, number>> = {
 };
 
 /** Flatten every browse-visible catalog item, deduped by canonical id. */
-export function listLibraryItems(catalogRef: Catalog): Item[] {
+export function listLibraryItems(
+  catalogRef: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] {
   // Taxonomy can swap without a new catalog identity, so this list is rebuilt
   // on each call. Category item lists below are already cached on the catalog.
   const catalog = catalogCacheKey(catalogRef);
   const seen = new Set<string>();
   const items: Item[] = [];
-  for (const category of getAllCategories()) {
-    for (const item of getBrowseItemsForCategory(category.id, catalog)) {
+  for (const category of getAllCategories(runtime)) {
+    for (const item of getBrowseItemsForCategory(category.id, catalog, runtime)) {
       const id = canonicalItemId(item.id);
       if (seen.has(id)) continue;
       seen.add(id);
@@ -75,29 +80,24 @@ function itemMatchesLibraryScope(
   categoryId: string | null,
   /** The course's category ids, when the caller scopes many items at once. */
   trackCategoryIds?: ReadonlySet<string>,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
-  if (categoryId) return categoryIdForItem(item.id, catalog) === categoryId;
+  if (categoryId) return categoryIdForItem(item.id, catalog, runtime) === categoryId;
   if (!trackId) return true;
-  const catId = categoryIdForItem(item.id, catalog);
+  const catId = categoryIdForItem(item.id, catalog, runtime);
   if (!catId) return false;
   if (trackCategoryIds) return trackCategoryIds.has(catId);
-  return getCategoriesForTrack(trackId).some((category) => category.id === catId);
+  return getCategoriesForTrack(trackId, runtime).some((category) => category.id === catId);
 }
 
-const itemDocCache = new WeakMap<Item, SearchDocument>();
-
 function itemSearchDoc(item: Item): SearchDocument {
-  const cached = itemDocCache.get(item);
-  if (cached) return cached;
-  const doc: SearchDocument = {
+  return {
     kind: 'problem',
     id: item.id,
     title: item.title,
     subtitle: item.difficulty ?? item.kind,
     keywords: [item.summary, ...item.tags].filter((value): value is string => Boolean(value)),
   };
-  itemDocCache.set(item, doc);
-  return doc;
 }
 
 /**
@@ -127,16 +127,24 @@ function scopeLibraryItems(
     trackId?: TrackId | null;
     categoryId?: string | null;
     taggedIds?: ReadonlySet<string>;
+    runtime?: AppRuntime;
   },
 ): { inScope: Item[]; scoped: Item[] } {
   const trackId = opts.trackId ?? null;
   const categoryId = opts.categoryId ?? null;
   const trackCategoryIds =
     trackId && !categoryId
-      ? new Set(getCategoriesForTrack(trackId).map((category) => category.id))
+      ? new Set(getCategoriesForTrack(trackId, opts.runtime).map((category) => category.id))
       : undefined;
   const inScope = items.filter((item) =>
-    itemMatchesLibraryScope(item, opts.catalog, trackId, categoryId, trackCategoryIds),
+    itemMatchesLibraryScope(
+      item,
+      opts.catalog,
+      trackId,
+      categoryId,
+      trackCategoryIds,
+      opts.runtime,
+    ),
   );
   if (!opts.query?.trim()) return { inScope, scoped: inScope };
   const terms = parseSearchTerms(opts.query);
@@ -274,6 +282,7 @@ export function filterLibraryItems(
     taggedIds?: ReadonlySet<string>;
     facets: GalleryFacets;
     marks: GalleryFacetMarks;
+    runtime?: AppRuntime;
   },
 ): { items: Item[]; effectiveKind: GalleryKindFacet; scoped: Item[]; inScope: Item[] } {
   const { inScope, scoped } = scopeLibraryItems(items, opts);

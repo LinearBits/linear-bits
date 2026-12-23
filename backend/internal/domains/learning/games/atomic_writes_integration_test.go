@@ -51,7 +51,7 @@ returning id::text`, name).Scan(&id); err != nil {
 func TestScoreDailyAttemptRollsBackTheConsumptionWhenTheScoreFails(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	owner := gamesTestProfile(t, pool, "Daily atomic owner")
 	date := time.Now().UTC().Format("2006-01-02")
 	if _, err := repo.GetOrCreateDailyChallenge(ctx, date); err != nil {
@@ -115,7 +115,7 @@ where profile_id = $1::uuid and challenge_date = $2::date`, owner, date).Scan(&s
 func TestAcceptFriendWritesBothRowsTogether(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	me := gamesTestProfile(t, pool, "Friend accept addressee")
 	requester := gamesTestProfile(t, pool, "Friend accept requester")
 	if err := repo.AddFriend(ctx, requester, me, "pending"); err != nil {
@@ -149,7 +149,7 @@ where status = 'accepted'
 func TestResetDojoProgressDeletesOnlyTheOwnersDojoRows(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	owner := gamesTestProfile(t, pool, "Dojo reset owner")
 	other := gamesTestProfile(t, pool, "Dojo reset bystander")
 	for _, row := range []struct{ profile, problem string }{

@@ -7,7 +7,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Tag } from 'lucide-react';
+import { TagIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -102,6 +102,7 @@ function ProblemTagsButtonForItem({ itemId, variant = 'tool', className }: Probl
     <>
       <Tooltip label={label} side={rail ? 'left' : 'bottom'} className="shrink-0" disabled={open}>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(
@@ -121,7 +122,7 @@ function ProblemTagsButtonForItem({ itemId, variant = 'tool', className }: Probl
             setOpen((current) => !current);
           }}
         >
-          <Tag aria-hidden />
+          <TagIcon aria-hidden />
           {masthead ? <span className="orb-tool__caption">Tags</span> : null}
           {rail ? (
             <span className="tal-run__dock-label" aria-hidden>

@@ -180,12 +180,29 @@ func (h *Handler) parserReady(ctx context.Context) bool {
 	return ready
 }
 
+type parsersResponse struct {
+	Parsers []resumekit.ParserDescriptor `json:"parsers"`
+}
+
+type formatsResponse struct {
+	Formats []resumekit.FileFormatDescriptor `json:"formats"`
+}
+
+type resumeErrorDetail struct {
+	Message string `json:"message"`
+	Status  int    `json:"status"`
+}
+
+type resumeErrorResponse struct {
+	Error resumeErrorDetail `json:"error"`
+}
+
 func (h *Handler) handleParsers(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAdmin(w, r) {
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"parsers": []resumekit.ParserDescriptor{},
+	httputil.WriteJSON(w, http.StatusOK, parsersResponse{
+		Parsers: []resumekit.ParserDescriptor{},
 	})
 }
 
@@ -194,8 +211,8 @@ func (h *Handler) handleFormats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	formats := h.python.ListFormats(r.Context())
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"formats": formats,
+	httputil.WriteJSON(w, http.StatusOK, formatsResponse{
+		Formats: formats,
 	})
 }
 
@@ -379,10 +396,10 @@ func writeAIError(w http.ResponseWriter, action string, err error) {
 }
 
 func writeResumeError(w http.ResponseWriter, status int, message string) {
-	httputil.WriteJSON(w, status, map[string]any{
-		"error": map[string]any{
-			"message": message,
-			"status":  status,
+	httputil.WriteJSON(w, status, resumeErrorResponse{
+		Error: resumeErrorDetail{
+			Message: message,
+			Status:  status,
 		},
 	})
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { UsersRound } from 'lucide-react';
+import { UsersRoundIcon } from 'lucide-react';
 import { initialsOf } from '@/lib/utils/initials';
 import { peerColor } from '@/surfaces/collaboration/collab/protocol/collabProtocol';
 import { boardLockedFor, boardSharePolicyOf } from './boardSharePolicy';
@@ -39,7 +39,7 @@ export function BoardParticipantList({
     <section className="board-participants" aria-label="People in this room">
       <div className="board-participants__heading">
         <span>
-          <UsersRound size={14} aria-hidden /> People here
+          <UsersRoundIcon size={14} aria-hidden /> People here
         </span>
         <strong>{participants.length}</strong>
       </div>

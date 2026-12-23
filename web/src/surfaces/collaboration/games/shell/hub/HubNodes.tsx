@@ -63,6 +63,7 @@ export function HubGameNode({ data }: NodeProps<HubGameNodeType>) {
       style={{ '--hub-accent': color } as CSSProperties}
     >
       <button
+        tabIndex={!data.canOpen ? -1 : 0}
         type="button"
         disabled={!data.canOpen}
         onClick={() => data.onActivate(data.gameId)}

@@ -47,7 +47,7 @@ func TestEnrichmentSeedLeavesAdminEditedPatternCardsAlonePostgres(t *testing.T) 
 		}
 		return s
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from public.pattern_cards where id='bfs'`) })
 
 	apply()
@@ -172,7 +172,7 @@ func TestPatternDeletionMigrationRecoversAuditHistoryPostgres(t *testing.T) {
 	if !deletedAt || recreatedAt {
 		t.Fatalf("audit backfill deleted=%v recreated=%v", deletedAt, recreatedAt)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if exists, err := repo.RowExists(ctx, "pattern", deletedID); err != nil || exists {
 		t.Fatalf("tombstoned card visible: exists=%v err=%v", exists, err)
 	}

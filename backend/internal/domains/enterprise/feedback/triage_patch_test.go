@@ -19,7 +19,7 @@ func TestStatusMailOnlyOnTransition(t *testing.T) {
 	item := &Item{ID: "a", Reference: "FB-A", Status: "resolved", PreviousStatus: "resolved", ProfileID: &pid, ProfileEmail: "a@example.com"}
 	h := adminHandler(&workflowStub{stubStore: &stubStore{updateItem: item}}, identitykit.RoleOwner)
 	mailer := &statusMailer{}
-	h.SetReplyMailer(mailer)
+	WithReplyMailer(mailer)(h)
 	status := "resolved"
 
 	serve(t, h, jsonRequest(t, http.MethodPatch, "/api/admin/feedback/a", Patch{Status: &status, NotifyReporter: true}))
@@ -110,7 +110,7 @@ func TestBulkStatusMailGoesOutOneAtATime(t *testing.T) {
 	item := &Item{ID: "a", Reference: "FB-A", Status: "resolved", PreviousStatus: "new", ProfileID: &pid, ProfileEmail: "a@example.com"}
 	h := adminHandler(&workflowStub{stubStore: &stubStore{updateItem: item}}, identitykit.RoleOwner)
 	mailer := &inFlightMailer{}
-	h.SetReplyMailer(mailer)
+	WithReplyMailer(mailer)(h)
 	status := "resolved"
 	ids := []string{"a", "b", "c", "d", "e", "f"}
 	serve(t, h, jsonRequest(t, http.MethodPost, "/api/admin/feedback/bulk",
@@ -137,7 +137,7 @@ func TestClosingAnInternalTaskMailsItsMergedReporters(t *testing.T) {
 	}}
 	h := adminHandler(store, identitykit.RoleOwner)
 	mailer := &statusMailer{}
-	h.SetReplyMailer(mailer)
+	WithReplyMailer(mailer)(h)
 	status := "resolved"
 	serve(t, h, jsonRequest(t, http.MethodPatch, "/api/admin/feedback/t", Patch{Status: &status, NotifyReporter: true}))
 	h.notifications.Wait()

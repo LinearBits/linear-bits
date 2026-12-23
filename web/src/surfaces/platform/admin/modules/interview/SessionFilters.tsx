@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import { RefreshCwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
 import { cn } from '@admin/lib/cn';
@@ -58,7 +58,7 @@ export function SessionFilters({
           >
             <label className="relative min-w-[10rem] flex-1 sm:max-w-xs">
               <span className="sr-only">Search interview sessions</span>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
               <input
                 className={cn(inputCls, 'pl-8')}
                 value={query}
@@ -67,10 +67,11 @@ export function SessionFilters({
                 aria-label="Search interview sessions"
               />
             </label>
-            <button type="submit" className={primaryBtnCls}>
+            <button tabIndex={0} type="submit" className={primaryBtnCls}>
               Search
             </button>
             <button
+              tabIndex={0}
               ref={filtersButtonRef}
               type="button"
               className={cn(
@@ -83,7 +84,7 @@ export function SessionFilters({
               aria-label={applied.status ? 'Advanced filters, 1 active' : 'Advanced filters'}
               onClick={() => setFiltersOpen((open) => !open)}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              <SlidersHorizontalIcon className="h-3.5 w-3.5" /> Filters
               {applied.status ? (
                 <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
                   1
@@ -95,9 +96,10 @@ export function SessionFilters({
         {appliedSummary ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-accent">
-              <SlidersHorizontal className="h-3 w-3" /> {appliedSummary}
+              <SlidersHorizontalIcon className="h-3 w-3" /> {appliedSummary}
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="text-[11px] font-semibold text-ink3 hover:text-accent"
               onClick={onClear}
@@ -137,11 +139,12 @@ export function SessionFilters({
               </select>
             </Field>
             <div className="flex flex-wrap gap-2 border-t border-edge pt-2">
-              <button type="submit" className={primaryBtnCls}>
+              <button tabIndex={0} type="submit" className={primaryBtnCls}>
                 Apply filters
               </button>
               {filtersApplied ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   onClick={() => {
@@ -152,8 +155,8 @@ export function SessionFilters({
                   Clear filters
                 </button>
               ) : null}
-              <button type="button" className={btnCls} onClick={onRefresh}>
-                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+              <button tabIndex={0} type="button" className={btnCls} onClick={onRefresh}>
+                <RefreshCwIcon className="h-3.5 w-3.5" /> Refresh
               </button>
             </div>
           </form>

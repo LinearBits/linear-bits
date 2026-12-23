@@ -26,6 +26,7 @@ function Harness({ initial }: { initial: string }) {
       <LessonBlockBodyEditor value={body} onChange={setBody} />
       <output data-testid="lesson-body">{body}</output>
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setBody(JSON.stringify({ blocks: [{ kind: 'prose', text: 'From JSON' }] }))}
       >

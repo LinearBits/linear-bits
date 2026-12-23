@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { NETWORK_ERROR_MESSAGE, SERVER_ERROR_MESSAGE } from '@linearbits/shared/api';
 import {
   resetSessionSignalForTests,
@@ -62,13 +63,14 @@ describe('platform/api/platformClient', () => {
   });
 
   it('uses the healthz arcade capability to enable learner sync', async () => {
+    const runtime = createTestRuntime();
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(jsonResponse({ status: 'ok', ok: true, arcade: true })),
     );
 
-    await expect(isPlatformConfigured()).resolves.toBe(true);
-    await expect(isArcadeConfigured()).resolves.toBe(true);
+    await expect(isPlatformConfigured(runtime)).resolves.toBe(true);
+    await expect(isArcadeConfigured(runtime)).resolves.toBe(true);
   });
 
   it('asks pad, not Learn, for the arcade capability when the API is same-origin', async () => {
@@ -98,6 +100,7 @@ describe('platform/api/platformClient', () => {
   });
 
   it('coalesces concurrent healthz probes into one request', async () => {
+    const runtime = createTestRuntime();
     let answer!: (response: Response) => void;
     const fetchMock = vi.fn(
       () =>
@@ -107,8 +110,8 @@ describe('platform/api/platformClient', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const first = isPlatformConfigured();
-    const second = isArcadeConfigured();
+    const first = isPlatformConfigured(runtime);
+    const second = isArcadeConfigured(runtime);
     answer(jsonResponse({ status: 'ok', ok: true, arcade: true }));
 
     await expect(first).resolves.toBe(true);
@@ -129,6 +132,7 @@ describe('platform/api/platformClient', () => {
   });
 
   it('coalesces identical in-flight GETs after parsing', async () => {
+    const runtime = createTestRuntime();
     let release!: (response: Response) => void;
     const fetchMock = vi.fn(
       () =>
@@ -138,8 +142,8 @@ describe('platform/api/platformClient', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const first = platformFetchResult<{ ok: boolean }>('/api/config/site');
-    const second = platformFetchResult<{ ok: boolean }>('/api/config/site');
+    const first = platformFetchResult<{ ok: boolean }>('/api/config/site', {}, runtime);
+    const second = platformFetchResult<{ ok: boolean }>('/api/config/site', {}, runtime);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     release(jsonResponse({ ok: true }));
 
@@ -232,6 +236,7 @@ describe('platform/api/platformClient', () => {
   });
 
   it('aborts an active credentialed GET when its audience changes', async () => {
+    const runtime = createTestRuntime();
     const requestSignals: AbortSignal[] = [];
     vi.stubGlobal(
       'fetch',
@@ -243,11 +248,11 @@ describe('platform/api/platformClient', () => {
         });
       }),
     );
-    setPlatformFetchAudience('user:u1');
-    const pending = platformFetchResult('/api/private');
+    setPlatformFetchAudience('user:u1', { runtime });
+    const pending = platformFetchResult('/api/private', {}, runtime);
     expect(requestSignals[0]?.aborted).toBe(false);
 
-    setPlatformFetchAudience('user:u2');
+    setPlatformFetchAudience('user:u2', { runtime });
     expect(requestSignals[0]?.aborted).toBe(true);
     await expect(pending).resolves.toMatchObject({
       ok: false,
@@ -355,15 +360,16 @@ describe('platform/api/platformClient', () => {
   });
 
   it('stops waiting out retry backoff when the audience changes', async () => {
+    const runtime = createTestRuntime();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('{}', { status: 503, headers: { 'Retry-After': '5' } }));
     vi.stubGlobal('fetch', fetchMock);
-    setPlatformFetchAudience('user:u1');
-    const pending = platformFetchResult('/api/private');
+    setPlatformFetchAudience('user:u1', { runtime });
+    const pending = platformFetchResult('/api/private', {}, runtime);
     await new Promise((resolve) => setTimeout(resolve, 10));
     const startedAt = Date.now();
-    setPlatformFetchAudience('user:u2');
+    setPlatformFetchAudience('user:u2', { runtime });
 
     await expect(pending).resolves.toMatchObject({ ok: false, reason: 'audience-changed' });
     expect(Date.now() - startedAt).toBeLessThan(1_000);
@@ -678,10 +684,11 @@ describe('platform/api/platformClient', () => {
   });
 
   it('platformSyncRequest only acknowledges successful HTTP writes', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ error: 'unavailable' }, 503))
-      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    // A 503 also makes the outage watcher ask /healthz, which is not a write.
+    const writes = [jsonResponse({ error: 'unavailable' }, 503), jsonResponse({ ok: true })];
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('/healthz') ? jsonResponse({ status: 'ok' }) : writes.shift()!,
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(

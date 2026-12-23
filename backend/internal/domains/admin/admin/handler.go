@@ -11,15 +11,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
-	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 type Authenticator interface {
@@ -70,16 +69,14 @@ type BillingStore interface {
 }
 
 type Handler struct {
+	configured             bool
 	db                     *database.DB
 	profiles               ProfileStore
 	billing                BillingStore
 	credits                CreditsAdjuster
 	auth                   Authenticator
 	engine                 entitlementEngine
-	regionalPriceValidator interface {
-		ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-		ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-	}
+	regionalPriceValidator RegionalPriceValidator
 	flags *featureflags.Service
 	// telemetryLogs queues Integrations & Logging rows off the request
 	// goroutine (StartTelemetryLogs / CloseTelemetryLogs). Nil without a
@@ -126,7 +123,9 @@ type Handler struct {
 	erpSyncState     erpSyncDispatcher
 	visitSalt        referralVisitSaltState
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
-	mcpTokenRevoker  func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
+	mcpTokenRevoker  mcpTokenRevokerFunc
+	h1               H1Ports
+	h2               H2Ports
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI
@@ -135,16 +134,6 @@ type ProfileStore interface {
 	ProfileByID(ctx context.Context, id string) (*identitykit.Profile, error)
 	platformAISettingsAdminStore
 }
-
-// SetERPSyncHook synchronizes Pad identity/role changes with the embedded ERP runtime.
-func (h *Handler) SetERPSyncHook(fn func(ctx context.Context, profileID, email, displayName string)) {
-	if h != nil {
-		h.erpSync = fn
-	}
-}
-
-// SetAccountErasure wires the erasure steps of an operator anonymization.
-func (h *Handler) SetAccountErasure(e AccountErasure) { h.erasure = e }
 
 // ClosureBilling stops a subscription when an account loses access. Satisfied by
 // the billing handler.
@@ -157,105 +146,21 @@ type ClosureBilling interface {
 	CancelForAccountSuspension(ctx context.Context, profileID string) (bool, error)
 }
 
-// SetClosureBilling wires subscription cancellation into admin erasure.
-func (h *Handler) SetClosureBilling(b ClosureBilling) { h.closureBilling = b }
-
 // StoredFilePurger deletes a member's objects in media storage, best effort.
 // Satisfied by the Jobs hub, which owns the only stored member files today.
 type StoredFilePurger interface {
 	PurgeStoredFiles(ctx context.Context, profileID string)
 }
 
-// SetStoredFilePurger wires stored-file deletion into admin erasure.
-func (h *Handler) SetStoredFilePurger(p StoredFilePurger) { h.storedFiles = p }
-
-func (h *Handler) SetRegionalPriceValidator(validator interface {
-	ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-	ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-}) {
-	h.regionalPriceValidator = validator
-}
-
 func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore, credits CreditsAdjuster, auth Authenticator, opts ...HandlerOption) *Handler {
-	h := &Handler{db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
+	h := &Handler{configured: true, db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
 	applyHandlerOptions(h, opts)
-	if db != nil {
-		h.ensureDefaultFlags(db)
-		h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
+	if h.flags != nil {
+		h.flags.UpdateCapability(featureflags.RunAttestation, h.runAttestationConfigured)
 	}
+	h.ensureDefaultFlags(db)
+	h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
 	return h
-}
-
-// SetFeatureFlagService shares one cache and capability view across the public
-// config endpoint, admin mutations, and every server-side feature gate.
-func (h *Handler) SetFeatureFlagService(flags *featureflags.Service) {
-	if h == nil || flags == nil {
-		return
-	}
-	h.flags = flags
-	h.flags.SetCapability(featureflags.RunAttestation, h.runAttestationConfigured)
-}
-
-func (h *Handler) Register(mux httproute.Router) {
-	// The console surface is staff-only, declared once here: a helper that
-	// mounts nothing but /api/admin routes is handed admin, and one that also
-	// mounts member or public routes takes mux and declares its console routes
-	// itself. Each handler still checks the module grant it needs.
-	admin := httproute.With(mux, httproute.Access(httproute.Staff))
-	admin.HandleFunc("GET /api/admin/users", h.handleListUsers)
-	admin.HandleFunc("GET /api/admin/users/{id}", h.handleGetUser)
-	admin.HandleFunc("PATCH /api/admin/users/{id}", h.handlePatchUser)
-	admin.HandleFunc("GET /api/admin/users/{id}/billing", h.handleGetUserBilling)
-	admin.HandleFunc("PATCH /api/admin/users/{id}/billing", h.handlePatchUserBilling)
-	admin.HandleFunc("POST /api/admin/users/{id}/billing/clear", h.handleClearUserBilling)
-
-	mux.HandleFunc("GET /api/config/site", h.handlePublicSiteConfig)
-	admin.HandleFunc("GET /api/admin/config/site", h.handleAdminSiteConfig)
-	admin.HandleFunc("PUT /api/admin/config/site", h.handlePutSiteConfig)
-
-	mux.HandleFunc("GET /api/pages/{slug}", h.handlePublicPage)
-	admin.HandleFunc("GET /api/admin/pages", h.handleListPages)
-	admin.HandleFunc("GET /api/admin/pages/{id}", h.handleGetPage)
-	admin.HandleFunc("POST /api/admin/pages", h.handleCreatePage)
-	admin.HandleFunc("PUT /api/admin/pages/{id}", h.handleUpdatePage)
-	admin.HandleFunc("DELETE /api/admin/pages/{id}", h.handleDeletePage)
-	admin.HandleFunc("POST /api/admin/pages/{id}/publish", h.handlePublishPage)
-	admin.HandleFunc("POST /api/admin/pages/{id}/unpublish", h.handleUnpublishPage)
-
-	h.registerResourceRoutes(admin)
-	h.registerCreditRoutes(admin)
-	h.registerLearnTokenRoutes(admin)
-	h.registerBillingCatalogRoutes(admin)
-	h.registerUsageLimitRoutes(admin)
-	h.registerPlanFeatureRoutes(admin)
-	h.registerAuditRoutes(admin)
-	h.registerConsoleExportRoutes(admin)
-	h.registerSearchRoutes(admin)
-	h.registerMetricsRoutes(admin)
-	h.registerClientErrorRoutes(admin)
-	h.registerUserOpsRoutes(admin)
-	h.registerFreeSetRoutes(admin)
-	h.registerContentAccessRoutes(admin)
-	h.registerFeatureFlagRoutes(admin)
-	h.registerPlanTemplateRoutes(admin)
-	h.registerTemplateRoutes(admin)
-	h.registerAccessRoutes(admin)
-	h.registerCompRoutes(mux)
-	h.registerRevenueLedgerRoutes(admin)
-	h.registerReferralRoutes(mux)
-	h.registerGrowthReferralRoutes(admin)
-	h.registerGrowthPromoRoutes(admin)
-	h.registerPlatformReportRoutes(admin)
-	h.registerInterviewOpsRoutes(admin)
-	h.registerAIProviderRoutes(admin)
-	h.registerSystemOpsRoutes(admin)
-	h.registerExtensionOpsRoutes(admin)
-	h.registerCommunityRoutes(admin)
-	h.registerAnalyticsIntegrationRoutes(mux)
-	h.registerBillingHistoryRoutes(admin)
-	admin.HandleFunc("GET /api/admin/books/problem-memory-rooms.pdf", h.handleProblemMemoryRoomsBook)
-	admin.HandleFunc("POST /api/admin/lesson-media", h.handleUploadLessonMedia)
-	admin.HandleFunc("GET /api/admin/memory-language/review-2026-10-24/{kind}/{name}", h.handleMemoryLanguageReview)
 }
 
 func (h *Handler) adminProfile(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
@@ -315,7 +220,7 @@ func (h *Handler) handleListPages(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": pages})
+	httputil.WriteJSON(w, http.StatusOK, pagesListResponse{Rows: pages})
 }
 
 func (h *Handler) handleGetPage(w http.ResponseWriter, r *http.Request) {
@@ -385,23 +290,27 @@ func readPageRevision(w http.ResponseWriter, r *http.Request) (time.Time, bool) 
 	return expectedUpdatedAt, true
 }
 
-func commitPageMutation(
-	w http.ResponseWriter,
-	r *http.Request,
-	tx pgx.Tx,
-	actor *identitykit.Profile,
-	entry auditEntry,
-	operation string,
-) bool {
-	if err := insertAudit(r.Context(), tx, actor, r, entry); err != nil {
+func writePageStoreError(w http.ResponseWriter, err error, operation string) {
+	switch {
+	case errors.Is(err, errPageNotFound):
+		httputil.WriteErr(w, http.StatusNotFound, "not found")
+	case errors.Is(err, errPagePublished):
+		httputil.WriteErr(w, http.StatusConflict, "unpublish the page before editing")
+	case errors.Is(err, errPageChanged):
+		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
+	case errors.Is(err, errPageInvalidContent):
+		httputil.WriteClientErr(w, err, http.StatusBadRequest, "page content is invalid")
+	case errors.Is(err, errPageCreateEmpty):
+		httputil.WriteErr(w, http.StatusInternalServerError, operation+" failed")
+	case errors.Is(err, errPageQueryFailed):
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+	case errors.Is(err, errPageAuditFailed):
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, operation+" audit failed")
-		return false
-	}
-	if err := tx.Commit(r.Context()); err != nil {
+	case errors.Is(err, errPageTransactionFailed):
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, operation+" failed")
-		return false
+	default:
+		writePageMutationError(w, err, operation)
 	}
-	return true
 }
 
 func (h *Handler) handleCreatePage(w http.ResponseWriter, r *http.Request) {
@@ -417,26 +326,9 @@ func (h *Handler) handleCreatePage(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
+	page, err := h.createPageWithAudit(r.Context(), actor, audit.RequestMetaFromRequest(r), in)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	page, err := createPage(r.Context(), tx, in)
-	if err != nil {
-		writePageMutationError(w, err, "create")
-		return
-	}
-	if page == nil {
-		httputil.WriteErr(w, http.StatusInternalServerError, "create failed")
-		return
-	}
-	entry := auditEntry{
-		Action: auditCreate, Resource: "pages", RecordID: page.ID,
-		Summary: "Created page /" + page.Slug, After: pageAuditState(page),
-	}
-	if !commitPageMutation(w, r, tx, actor, entry, "create") {
+		writePageStoreError(w, err, "create")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, page)
@@ -463,44 +355,9 @@ func (h *Handler) handleUpdatePage(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
+	page, err := h.updatePageWithAudit(r.Context(), actor, audit.RequestMetaFromRequest(r), id, in)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	before, err := pageByIDForUpdate(r.Context(), tx, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if before == nil {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if before.Published {
-		httputil.WriteErr(w, http.StatusConflict, "unpublish the page before editing")
-		return
-	}
-	if !before.UpdatedAt.Equal(in.ExpectedUpdatedAt) {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	page, err := updatePage(r.Context(), tx, id, in)
-	if err != nil {
-		writePageMutationError(w, err, "update")
-		return
-	}
-	if page == nil {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	entry := auditEntry{
-		Action: auditUpdate, Resource: "pages", RecordID: id,
-		Summary: "Updated page /" + page.Slug,
-		Before:  pageAuditState(before), After: pageAuditState(page),
-	}
-	if !commitPageMutation(w, r, tx, actor, entry, "update") {
+		writePageStoreError(w, err, "update")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, page)
@@ -520,39 +377,8 @@ func (h *Handler) handleDeletePage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	before, err := pageByIDForUpdate(r.Context(), tx, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if before == nil {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if !before.UpdatedAt.Equal(expectedUpdatedAt) {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	deleted, err := deletePage(r.Context(), tx, id, expectedUpdatedAt)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
-		return
-	}
-	if !deleted {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	entry := auditEntry{
-		Action: auditDelete, Resource: "pages", RecordID: id,
-		Summary: "Deleted page /" + before.Slug, Before: pageAuditState(before),
-	}
-	if !commitPageMutation(w, r, tx, actor, entry, "delete") {
+	if err := h.deletePageWithAudit(r.Context(), actor, audit.RequestMetaFromRequest(r), id, expectedUpdatedAt); err != nil {
+		writePageStoreError(w, err, "delete")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -580,52 +406,9 @@ func (h *Handler) handlePagePublished(w http.ResponseWriter, r *http.Request, pu
 	if !ok {
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
+	page, err := h.setPagePublishedWithAudit(r.Context(), actor, audit.RequestMetaFromRequest(r), id, published, expectedUpdatedAt)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "publication update failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	before, err := pageByIDForUpdate(r.Context(), tx, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if before == nil {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if !before.UpdatedAt.Equal(expectedUpdatedAt) {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	if published {
-		if err := validatePageContent(before.Content); err != nil {
-			httputil.WriteClientErr(w, err, http.StatusBadRequest, "page content is invalid")
-			return
-		}
-	}
-	page, err := setPagePublished(r.Context(), tx, id, published, expectedUpdatedAt)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "publication update failed")
-		return
-	}
-	if page == nil {
-		httputil.WriteErr(w, http.StatusConflict, "page changed; reload and try again")
-		return
-	}
-	action := auditPagePublish
-	verb := "Published"
-	if !published {
-		action = auditPageUnpublish
-		verb = "Unpublished"
-	}
-	entry := auditEntry{
-		Action: action, Resource: "pages", RecordID: id,
-		Summary: verb + " page /" + page.Slug,
-		Before:  pageAuditState(before), After: pageAuditState(page),
-	}
-	if !commitPageMutation(w, r, tx, actor, entry, "publication update") {
+		writePageStoreError(w, err, "publication update")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, page)

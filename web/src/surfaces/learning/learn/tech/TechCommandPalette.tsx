@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Compass,
-  GitCompareArrows,
-  Layers,
-  MessageSquareText,
-  Search,
-  Sparkles,
-  X,
+  BookOpenIcon,
+  CompassIcon,
+  GitCompareArrowsIcon,
+  LayersIcon,
+  MessageSquareTextIcon,
+  SearchIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react';
 import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
 import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
@@ -203,7 +203,7 @@ export function TechCommandPalette({
     >
       <div className="tech-cmdk-dialog">
         <div className="tech-cmdk-input-row">
-          <Search className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
+          <SearchIcon className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
           <input
             ref={inputRef}
             type="text"
@@ -214,12 +214,13 @@ export function TechCommandPalette({
             aria-label="Command palette search"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             className="tech-cmdk-close"
             aria-label="Close search"
           >
-            <X className="h-3.5 w-3.5" aria-hidden />
+            <XIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
 
@@ -239,6 +240,7 @@ export function TechCommandPalette({
                   <div className="tech-cmdk-group__label">{group}</div>
                   {items.map(({ item, idx }) => (
                     <button
+                      tabIndex={0}
                       key={item.id}
                       type="button"
                       role="option"
@@ -251,15 +253,15 @@ export function TechCommandPalette({
                         {item.skillId ? (
                           <TechSkillIcon skillId={item.skillId} size="xs" />
                         ) : item.group === 'Interview Questions' ? (
-                          <MessageSquareText className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                          <MessageSquareTextIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         ) : item.id.startsWith('cmp:') ? (
-                          <GitCompareArrows className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                          <GitCompareArrowsIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         ) : item.id.startsWith('stk:') ? (
-                          <Layers className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                          <LayersIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         ) : item.id.startsWith('rm:') ? (
-                          <Compass className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                          <CompassIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         ) : (
-                          <BookOpen className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                          <BookOpenIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         )}
                       </span>
                       <span className="min-w-0 flex-1 text-left">
@@ -273,7 +275,7 @@ export function TechCommandPalette({
                           className={`tech-cmdk-badge ${item.badge === 'On resume' || item.badge === 'Curated' ? 'is-accent' : ''}`}
                         >
                           {item.badge === 'Curated' ? (
-                            <Sparkles className="mr-0.5 inline h-2.5 w-2.5" aria-hidden />
+                            <SparklesIcon className="mr-0.5 inline h-2.5 w-2.5" aria-hidden />
                           ) : null}
                           {item.badge}
                         </span>

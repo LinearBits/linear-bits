@@ -2,7 +2,6 @@ package collab
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -77,9 +76,18 @@ type yjsPruner interface {
 type YjsStore struct {
 	db            *database.DB
 	protectedDocs func(ctx context.Context) ([]string, error)
+	guards        RoomClaimGuards
 }
 
 func NewYjsStore(db *database.DB) *YjsStore { return &YjsStore{db: db} }
+
+// WithRoomClaimGuards configures interview and profile doc protection filters.
+func (s *YjsStore) WithRoomClaimGuards(guards RoomClaimGuards) *YjsStore {
+	if s != nil {
+		s.guards = guards
+	}
+	return s
+}
 
 // WithProtectedDocs configures a callback returning document names that must be
 // spared during retention sweeps (fail-closed if the callback errors).
@@ -93,11 +101,12 @@ func (s *YjsStore) WithProtectedDocs(fn func(ctx context.Context) ([]string, err
 // DeleteDocumentsIdleSince removes at most `limit` documents untouched since
 // cutoff.
 //
-// The ctid subquery keeps the DELETE off the table for long: it plans as a
-// bounded scan of yjs_documents_updated_at_idx, so a known-small set of rows is
-// locked rather than everything behind the cutoff. Extra protected names from
-// the protectedDocs hook are excluded via `= any($4::text[])`, and durable
-// study/active boards, canvases, and personal rooms are guarded by NOT EXISTS.
+// Candidates are read in pages off yjs_documents_updated_at_idx and deleted by
+// name, so a known-small set of rows is locked rather than everything behind
+// the cutoff. Extra protected names from
+// the protectedDocs hook and saved canvases are excluded in SQL; study and
+// active boards and personal rooms are asked of their owners through the room
+// claim guards, and nothing is deleted without them.
 // That matters more here than elsewhere because the rows are bytea and the
 // writer is the relay's persist path, which must not queue behind a sweep.
 func (s *YjsStore) DeleteDocumentsIdleSince(
@@ -105,8 +114,11 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if s == nil || s.db == nil {
-		return 0, errors.New("collab document storage unavailable")
+	if limit <= 0 {
+		return 0, nil
+	}
+	if s.guards.FilterProtectedInterviewDocs == nil || s.guards.FilterPersonalRoomCodes == nil {
+		return 0, errRoomClaimGuardsUnavailable
 	}
 	protected := []string{}
 	if s.protectedDocs != nil {
@@ -119,42 +131,103 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 			protected = []string{}
 		}
 	}
-	tag, err := s.db.Pool().Exec(ctx, `
-delete from public.yjs_documents
-where ctid = any (array(
-  select doc.ctid from public.yjs_documents doc
-  where doc.updated_at < $1
-    and not (doc.name = any($4::text[]))
-    and not exists (
-      select 1 from public.interview_sessions session
-      where (session.purpose = 'study' or session.status = 'active')
-        and doc.name = $3 || session.id::text
-    )
-    and not exists (
-      select 1 from public.interview_sessions session
-      where (session.purpose = 'study' or session.status = 'active')
-        and session.room_code = doc.name
-    )
-    and not exists (
-      select 1 from crm_ops.collab_boards cb
-      where cb.board_kind = 'canvas' and cb.room_code = doc.name
-    )
-    and not exists (
-      select 1 from public.profiles p
-      where p.personal_room_code = doc.name
-    )
-  order by doc.updated_at
-  limit $2
-))`,
-		// A durable board's only CRDT copy is the `interview:<session id>`
-		// document (the client pins that name as soon as it has a session id);
-		// the room-code match only ever covered a board that never got one.
-		cutoff, limit, InterviewDocPrefix, protected,
+	pageSize := max(limit, 50)
+	var (
+		totalDeleted int64
+		hasCursor    bool
+		cursorAt     time.Time
+		cursorName   string
 	)
-	if err != nil {
-		return 0, err
+	// No page bound: boards the owners protect are never deleted and stay oldest,
+	// so a bound would end every pass inside them once there are enough. The
+	// caller's context bounds the scan.
+	for totalDeleted < int64(limit) {
+		rows, err := s.db.Pool().Query(ctx, `
+select doc.name, doc.updated_at
+from public.yjs_documents doc
+where doc.updated_at < $1
+  and not (doc.name = any($3::text[]))
+  and not exists (
+    select 1 from crm_ops.collab_boards cb
+    where cb.board_kind = 'canvas' and cb.room_code = doc.name
+  )
+  and (not $4::boolean or (doc.updated_at, doc.name) > ($5::timestamptz, $6::text))
+order by doc.updated_at, doc.name
+limit $2`, cutoff, pageSize, protected, hasCursor, cursorAt, cursorName)
+		if err != nil {
+			return totalDeleted, err
+		}
+		type cand struct {
+			name      string
+			updatedAt time.Time
+		}
+		cands := make([]cand, 0, pageSize)
+		names := make([]string, 0, pageSize)
+		for rows.Next() {
+			var c cand
+			if err := rows.Scan(&c.name, &c.updatedAt); err != nil {
+				rows.Close()
+				return totalDeleted, err
+			}
+			cands = append(cands, c)
+			names = append(names, c.name)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return totalDeleted, err
+		}
+		if len(cands) == 0 {
+			break
+		}
+		last := cands[len(cands)-1]
+		hasCursor, cursorAt, cursorName = true, last.updatedAt, last.name
+
+		skip := map[string]bool{}
+		boards, err := s.guards.FilterProtectedInterviewDocs(ctx, s.db.Pool(), InterviewDocPrefix, names)
+		if err != nil {
+			return totalDeleted, err
+		}
+		for name, keep := range boards {
+			skip[name] = skip[name] || keep
+		}
+		personal, err := s.guards.FilterPersonalRoomCodes(ctx, s.db.Pool(), names)
+		if err != nil {
+			return totalDeleted, err
+		}
+		for name, keep := range personal {
+			skip[name] = skip[name] || keep
+		}
+
+		remaining := limit - int(totalDeleted)
+		toDelete := make([]string, 0, min(len(names), remaining))
+		for _, n := range names {
+			if skip[n] {
+				continue
+			}
+			toDelete = append(toDelete, n)
+			if len(toDelete) >= remaining {
+				break
+			}
+		}
+		if len(toDelete) > 0 {
+			tag, err := s.db.Pool().Exec(ctx, `
+delete from public.yjs_documents doc
+where doc.name = any($1::text[])
+  and doc.updated_at < $2
+  and not exists (
+    select 1 from crm_ops.collab_boards cb
+    where cb.board_kind = 'canvas' and cb.room_code = doc.name
+  )`, toDelete, cutoff)
+			if err != nil {
+				return totalDeleted, err
+			}
+			totalDeleted += tag.RowsAffected()
+		}
+		if len(cands) < pageSize {
+			break
+		}
 	}
-	return tag.RowsAffected(), nil
+	return totalDeleted, nil
 }
 
 var _ yjsPruner = (*YjsStore)(nil)
@@ -171,9 +244,6 @@ type YjsSweeper struct {
 }
 
 func NewYjsSweeper(db *database.DB) *YjsSweeper {
-	if db == nil {
-		return nil
-	}
 	return &YjsSweeper{store: NewYjsStore(db), cfg: YjsRetentionConfigFromEnv()}
 }
 
@@ -184,6 +254,17 @@ func (s *YjsSweeper) WithProtectedDocs(fn func(ctx context.Context) ([]string, e
 	}
 	if store, ok := s.store.(*YjsStore); ok {
 		store.WithProtectedDocs(fn)
+	}
+	return s
+}
+
+// WithRoomClaimGuards configures interview and profile doc protection filters.
+func (s *YjsSweeper) WithRoomClaimGuards(guards RoomClaimGuards) *YjsSweeper {
+	if s == nil {
+		return nil
+	}
+	if store, ok := s.store.(*YjsStore); ok {
+		store.WithRoomClaimGuards(guards)
 	}
 	return s
 }

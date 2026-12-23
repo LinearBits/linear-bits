@@ -42,8 +42,8 @@ func TestInterviewSessionPatchAnswersToTheInterviewGrant(t *testing.T) {
 		grants map[string]string
 		want   int
 	}{
-		// 503: cleared the gate and the validation, stopped at the unwired database.
-		"interview manage": {map[string]string{identitykit.ModuleInterview: identitykit.GrantManage}, http.StatusServiceUnavailable},
+		// 500: cleared the gate and the validation, failed against the closed database pool.
+		"interview manage": {map[string]string{identitykit.ModuleInterview: identitykit.GrantManage}, http.StatusInternalServerError},
 		"interview view":   {map[string]string{identitykit.ModuleInterview: identitykit.GrantView}, http.StatusForbidden},
 		"database manage":  {map[string]string{identitykit.ModuleDatabase: identitykit.GrantManage}, http.StatusForbidden},
 		"no grants":        {nil, http.StatusForbidden},

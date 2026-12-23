@@ -1,7 +1,14 @@
 import './DataStructureCabinGallery.css';
 import '@/surfaces/learning/learn/studio/notebook/pattern-memory/pattern-memory-scene.css';
 
-import { BrainCircuit, ChevronLeft, ChevronRight, Image, ImageOff, Play } from 'lucide-react';
+import {
+  BrainCircuitIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ImageIcon,
+  ImageOffIcon,
+  PlayIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import type { DataStructureMemoryHubCourseId } from '@/content/dataStructureMemoryHubSpecs';
@@ -128,6 +135,7 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
           aria-haspopup="dialog"
           aria-expanded={dialogOpen}
           title={`Open memory scene for ${scene.title}`}
+          tabIndex={0}
           {...preview.triggerProps}
           onClick={() => {
             preview.dismiss();
@@ -147,13 +155,14 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
           aria-label="Open Data Structures Cabin scenes"
           aria-haspopup="dialog"
           aria-expanded={dialogOpen}
+          tabIndex={0}
           {...preview.triggerProps}
           onClick={() => {
             preview.dismiss();
             setOpen(true);
           }}
         >
-          <BrainCircuit size={18} aria-hidden="true" />
+          <BrainCircuitIcon size={18} aria-hidden="true" />
           <span>Cabin scenes</span>
           <strong>12 rooms</strong>
           <MemoryRoomPreview
@@ -244,11 +253,12 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
                   ) : (
                     <div className="data-memory-cabin-dialog__image-fallback">
                       <div role="img" aria-label={`${scene.title} cabin artwork unavailable`}>
-                        <ImageOff aria-hidden="true" />
+                        <ImageOffIcon aria-hidden="true" />
                         <strong>{scene.anchor}</strong>
                         <span>The recall cue is still available below.</span>
                       </div>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => {
                           setFailedImages((current) => {
@@ -268,6 +278,7 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
                   </span>
                   {videoPath ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="data-memory-cabin-dialog__video-button"
                       onClick={() => {
@@ -287,11 +298,11 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
                         'Try the video again'
                       ) : showVideo ? (
                         <>
-                          <Image aria-hidden /> View image
+                          <ImageIcon aria-hidden /> View image
                         </>
                       ) : (
                         <>
-                          <Play aria-hidden /> View video
+                          <PlayIcon aria-hidden /> View video
                         </>
                       )}
                     </button>
@@ -314,6 +325,7 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
                 >
                   {DATA_STRUCTURE_CABIN_SCENES.map((entry, index) => (
                     <button
+                      tabIndex={0}
                       key={entry.id}
                       type="button"
                       aria-pressed={index === sceneIndex}
@@ -334,16 +346,26 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
 
           {!lessonVariant ? (
             <footer className="data-memory-cabin-dialog__footer">
-              <button type="button" onClick={() => move(-1)} aria-label="Previous cabin room">
-                <ChevronLeft aria-hidden="true" />
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => move(-1)}
+                aria-label="Previous cabin room"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
                 Previous
               </button>
               <span aria-live="polite">
                 {scene.ordinal} / {DATA_STRUCTURES_CABIN_MEMORY_SCENE_IDS.length}
               </span>
-              <button type="button" onClick={() => move(1)} aria-label="Next cabin room">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => move(1)}
+                aria-label="Next cabin room"
+              >
                 Next
-                <ChevronRight aria-hidden="true" />
+                <ChevronRightIcon aria-hidden="true" />
               </button>
             </footer>
           ) : null}

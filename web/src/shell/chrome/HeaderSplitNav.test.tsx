@@ -28,7 +28,16 @@ describe('HeaderSplitNav', () => {
   });
 
   it('moves focus into the menu when the caret opens it from the keyboard', async () => {
-    render(<HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />);
+    render(
+      <HeaderSplitNav
+        item={item}
+        trigger={
+          <button tabIndex={0} type="button">
+            Interviews
+          </button>
+        }
+      />,
+    );
     const caret = screen.getByRole('button', { name: 'More Interviews pages' });
     caret.focus();
     fireEvent.keyDown(caret, { key: 'ArrowDown' });
@@ -36,7 +45,16 @@ describe('HeaderSplitNav', () => {
   });
 
   it('leaves focus alone when the caret is clicked', async () => {
-    render(<HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />);
+    render(
+      <HeaderSplitNav
+        item={item}
+        trigger={
+          <button tabIndex={0} type="button">
+            Interviews
+          </button>
+        }
+      />,
+    );
     const caret = screen.getByRole('button', { name: 'More Interviews pages' });
     caret.focus();
     fireEvent.click(caret);
@@ -47,7 +65,14 @@ describe('HeaderSplitNav', () => {
   it('expands on mouse hover and stays open when moving into the panel', () => {
     vi.useFakeTimers();
     const { container } = render(
-      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+      <HeaderSplitNav
+        item={item}
+        trigger={
+          <button tabIndex={0} type="button">
+            Interviews
+          </button>
+        }
+      />,
     );
     const shell = container.querySelector('.app-header-split-nav')!;
 
@@ -104,7 +129,14 @@ describe('HeaderSplitNav', () => {
   it('pins a hover-opened menu open when the caret is clicked', () => {
     vi.useFakeTimers();
     const { container } = render(
-      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+      <HeaderSplitNav
+        item={item}
+        trigger={
+          <button tabIndex={0} type="button">
+            Interviews
+          </button>
+        }
+      />,
     );
     const shell = container.querySelector('.app-header-split-nav')!;
     const caret = screen.getByRole('button', { name: 'More Interviews pages' });
@@ -129,7 +161,14 @@ describe('HeaderSplitNav', () => {
   it('ignores touch pointer enter so taps rely on click', () => {
     vi.useFakeTimers();
     const { container } = render(
-      <HeaderSplitNav item={item} trigger={<button type="button">Interviews</button>} />,
+      <HeaderSplitNav
+        item={item}
+        trigger={
+          <button tabIndex={0} type="button">
+            Interviews
+          </button>
+        }
+      />,
     );
     const shell = container.querySelector('.app-header-split-nav')!;
 

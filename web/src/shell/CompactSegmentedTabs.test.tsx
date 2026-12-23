@@ -3,14 +3,14 @@
  */
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Circle } from 'lucide-react';
+import { CircleIcon } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { CompactSegmentedTabs, type CompactSegmentedTab } from './CompactSegmentedTabs';
 
 const tabs: (CompactSegmentedTab & { id: string })[] = [
-  { id: 'one', label: 'One', meta: 'alpha', color: '#22c55e', Icon: Circle },
-  { id: 'two', label: 'Two', meta: 'beta', color: '#6b8cff', Icon: Circle },
-  { id: 'three', label: 'Three', meta: 'gamma', color: '#f59e0b', Icon: Circle },
+  { id: 'one', label: 'One', meta: 'alpha', color: '#22c55e', Icon: CircleIcon },
+  { id: 'two', label: 'Two', meta: 'beta', color: '#6b8cff', Icon: CircleIcon },
+  { id: 'three', label: 'Three', meta: 'gamma', color: '#f59e0b', Icon: CircleIcon },
 ];
 
 function Harness({ role = 'tablist' }: { role?: 'tablist' | 'group' }) {

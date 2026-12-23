@@ -3,7 +3,7 @@
  * Algorithm Patterns…) with its lesson and problem counts. Gated by nothing of
  * its own: the course map is public, its items carry their own locks.
  */
-import { Map as MapIcon } from 'lucide-react';
+import { MapIcon as MapIcon } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { Course } from '@/content/types';
 import { pagePath } from '@/lib/navigation/appRoute';

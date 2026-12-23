@@ -1,4 +1,4 @@
-import { Eraser, Highlighter, Sparkles, Undo2 } from 'lucide-react';
+import { EraserIcon, HighlighterIcon, SparklesIcon, Undo2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -37,6 +37,7 @@ export function BriefGuidedToggle({
       {guided && canUndo ? (
         <Tooltip label="Undo last circle (⌘Z)">
           <button
+            tabIndex={0}
             type="button"
             className="problem-brief-guided__undo nodrag"
             aria-label="Undo last circle"
@@ -45,7 +46,7 @@ export function BriefGuidedToggle({
               undoLastMark();
             }}
           >
-            <Undo2 className="h-3 w-3" aria-hidden />
+            <Undo2Icon className="h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
       ) : null}
@@ -57,6 +58,7 @@ export function BriefGuidedToggle({
         }
       >
         <button
+          tabIndex={0}
           type="button"
           className={cn(
             'problem-brief-guided__toggle problem-brief-guided__toggle--icon nodrag',
@@ -80,9 +82,9 @@ export function BriefGuidedToggle({
           }}
         >
           {guided ? (
-            <Eraser className="h-3 w-3" aria-hidden />
+            <EraserIcon className="h-3 w-3" aria-hidden />
           ) : (
-            <Highlighter className="h-3 w-3" aria-hidden />
+            <HighlighterIcon className="h-3 w-3" aria-hidden />
           )}
         </button>
       </Tooltip>
@@ -93,6 +95,7 @@ export function BriefGuidedToggle({
           }
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'problem-brief-guided__toggle problem-brief-guided__toggle--icon nodrag',
@@ -105,7 +108,7 @@ export function BriefGuidedToggle({
               coach.toggleVisible();
             }}
           >
-            <Sparkles className="h-3 w-3" aria-hidden />
+            <SparklesIcon className="h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
       ) : null}

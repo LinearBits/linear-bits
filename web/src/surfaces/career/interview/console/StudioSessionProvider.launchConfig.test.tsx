@@ -39,6 +39,7 @@ function Harness() {
   const { patch, recommendation, notes, rubric } = useStudioSession();
   return (
     <button
+      tabIndex={0}
       type="button"
       data-rec={recommendation}
       data-notes={notes}

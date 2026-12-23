@@ -9,6 +9,7 @@ import {
 import type { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import type { useLiveCatalog } from '@/content/catalogStore';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { sendBoardToToolkit, type BoardToolkitTool } from './boardToolkitBridge';
 import type { BoardSettingsTab } from './IdeaBoardSettingsDialog';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -108,7 +109,7 @@ export function useIdeaBoardNodeEnv({
     const targetDoc = board.doc;
     try {
       const [doodle, { sharedProblemCanvasBlueprint }] = await Promise.all([
-        doodlesEnabled ? problemHasDoodles(id) : false,
+        doodlesEnabled ? problemHasDoodles(id, runtime) : false,
         import('./problemCanvasBlueprint'),
       ]);
       if (boardRef.current.doc !== targetDoc || !hasBoardEditAccess(boardRef.current)) return false;
@@ -135,8 +136,10 @@ export function useIdeaBoardNodeEnv({
       notify('Removed the imported problem and its study cards');
   };
 
+  const runtime = useAppRuntime();
   const envImplRef = useRef<IdeaNodeEnv | null>(null);
   envImplRef.current = {
+    runtime,
     board: () => boardRef.current,
     scratchEnabled: () => scratchEnabled,
     roomsStudioEnabled: () => roomsStudioEnabled,

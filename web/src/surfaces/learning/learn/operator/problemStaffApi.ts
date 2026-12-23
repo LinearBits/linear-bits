@@ -1,5 +1,7 @@
 import { platformAuthRequest, platformFetchStatus } from '@linearbits/shared/api/client';
 import { setProblemVerification } from '@/lib/problem/problemVerificationStore';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   replaceMemoryRoomOverridesForItem,
   type MemoryRoomOverride,
@@ -40,13 +42,14 @@ export async function readProblemVerification(itemId: string): Promise<ProblemVe
 export async function saveProblemVerification(
   itemId: string,
   input: Readonly<{ verified: boolean; note: string; expectedVersion: number }>,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ProblemVerificationRecord> {
   const res = await platformAuthRequest<ProblemVerificationRecord>(itemPath(itemId), {
     method: 'PUT',
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new Error(res.error);
-  setProblemVerification(itemId, res.data.verified ? res.data.verifiedAt : null);
+  setProblemVerification(itemId, res.data.verified ? res.data.verifiedAt : null, runtime);
   return res.data;
 }
 
@@ -64,6 +67,7 @@ type AdminOverrideRow = StaffRoomState & { itemId: string; hidden: boolean };
 /** Every override row the review desk holds for one problem, keyed by room. */
 export async function readStaffRoomStates(
   itemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ReadonlyMap<string, StaffRoomState>> {
   const res = await platformFetchStatus<{ overrides: AdminOverrideRow[] }>(
     '/api/admin/memory-rooms',
@@ -81,6 +85,7 @@ export async function readStaffRoomStates(
       isDefault: row.isDefault,
       sortOrder: row.sortOrder,
     })),
+    runtime,
   );
   return new Map(rows.map((row) => [row.roomId, row]));
 }
@@ -95,13 +100,14 @@ export async function setStaffRoomStatus(
     expectedVersion: number;
     statusNote: string | null;
   }>,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ReadonlyMap<string, StaffRoomState>> {
   const res = await platformAuthRequest<{ override: AdminOverrideRow }>(
     `/api/admin/memory-rooms/${encodeURIComponent(itemId)}/${encodeURIComponent(roomId)}/status`,
     { method: 'POST', body: JSON.stringify(input) },
   );
   if (!res.ok) throw new Error(res.error);
-  return readStaffRoomStates(itemId);
+  return readStaffRoomStates(itemId, runtime);
 }
 
 /** Make one published room the platform default, then refresh the item. */
@@ -109,13 +115,14 @@ export async function setStaffDefaultRoom(
   itemId: string,
   roomId: string,
   input: Readonly<{ reason: string; expectedVersion: number }>,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ReadonlyMap<string, StaffRoomState>> {
   const res = await platformAuthRequest<{ overrides: MemoryRoomOverride[] }>(
     `/api/admin/memory-rooms/${encodeURIComponent(itemId)}/${encodeURIComponent(roomId)}/default`,
     { method: 'POST', body: JSON.stringify(input) },
   );
   if (!res.ok) throw new Error(res.error);
-  return readStaffRoomStates(itemId);
+  return readStaffRoomStates(itemId, runtime);
 }
 
 export type StaffProblemAccess = Readonly<{

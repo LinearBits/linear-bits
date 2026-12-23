@@ -15,8 +15,7 @@ import (
 )
 
 func invitationMux(rt *stubRuntime, p *identitykit.Profile) *http.ServeMux {
-	h := NewHandler(rt, nil, stubSessions{profile: p})
-	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: p}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

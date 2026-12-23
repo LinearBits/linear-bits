@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense } from 'react';
-import { SearchX } from 'lucide-react';
+import { SearchXIcon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useWrittenNoteCount } from '@/store/persistence/notes';
@@ -41,14 +41,14 @@ function BookmarksView() {
         <ScratchMarkRows rows={bookmarkRows} onOpen={openProblem} onJumpToNote={jumpToNote} />
       ) : rows.some((row) => row.saved) ? (
         <p className="scratch-page__empty">
-          <SearchX aria-hidden="true" />
+          <SearchXIcon aria-hidden="true" />
           No bookmark matches “{query.trim()}”.
         </p>
       ) : (
         <div className="scratch-page__empty">
           <p>Save a problem to keep it here for your next session.</p>
           {rows.length === 0 ? (
-            <button type="button" className="scratch-page__empty-cta" onClick={browse}>
+            <button tabIndex={0} type="button" className="scratch-page__empty-cta" onClick={browse}>
               Browse the library
             </button>
           ) : null}
@@ -83,6 +83,7 @@ function TagsView() {
             <div className="scratch-page__filters" role="group" aria-label="Filter your tags">
               {tagChips.map(({ tag, count }) => (
                 <button
+                  tabIndex={0}
                   key={tag}
                   type="button"
                   className="scratch-page__filter"
@@ -101,7 +102,7 @@ function TagsView() {
         <ScratchMarkRows rows={tagRows} onOpen={openProblem} onJumpToNote={jumpToNote} />
       ) : rows.some((row) => row.tags.length > 0) ? (
         <p className="scratch-page__empty">
-          <SearchX aria-hidden="true" />
+          <SearchXIcon aria-hidden="true" />
           No tagged problem matches
           {query.trim() ? ` “${query.trim()}”` : ' this filter'}.
         </p>

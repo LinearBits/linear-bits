@@ -48,7 +48,7 @@ values ($1, 'openai', '\x00', 'gpt-4o-mini', true, now()),
        ($1, 'gemini', '\x00', 'gemini', false, now() - interval '2 hours')`, aiPromoteProfileID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	active := func() []string {
 		rows, err := pool.Query(ctx, `select provider from public.profile_ai_integrations where profile_id = $1 and active`, aiPromoteProfileID)
 		if err != nil {
@@ -117,7 +117,7 @@ values ($1, 're_export_366', 1200, 'operator note')`, aiPromoteProfileID); err !
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, `delete from billing.refunds where stripe_refund_id = 're_export_366'`)
 	})
-	data, err := NewRepository(database.NewDB(pool), testPrivacyPlan(t)).ExportProfileData(ctx, aiPromoteProfileID)
+	data, err := newOwnedRepository(t, pool).ExportProfileData(ctx, aiPromoteProfileID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestExportProfileDataCarriesAIApplySettingsWithoutPasswords(t *testing.T) {
 		profileID, []byte("private password")); err != nil {
 		t.Fatal(err)
 	}
-	data, err := NewRepository(database.NewDB(pool), testPrivacyPlan(t)).ExportProfileData(ctx, profileID)
+	data, err := newOwnedRepository(t, pool).ExportProfileData(ctx, profileID)
 	if err != nil {
 		t.Fatal(err)
 	}

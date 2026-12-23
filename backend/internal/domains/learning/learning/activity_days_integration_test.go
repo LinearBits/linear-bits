@@ -26,7 +26,7 @@ func TestActivityDayRepositoryPreservesBothLocalDatesAfterOutOfOrderWrites(t *te
 		}
 	})
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	loc := time.FixedZone("UTC-7", -7*60*60)
 	earlier := time.Date(2026, time.November, 22, 6, 30, 0, 0, time.UTC)
 	later := earlier.Add(2 * time.Hour)

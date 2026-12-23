@@ -1,7 +1,11 @@
 /** @vitest-environment happy-dom */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { SessionMeta } from '@/lib/session/types';
 import {
   addIdeaNote,
@@ -84,8 +88,13 @@ function policy(patch: Partial<BoardShareSettings>): SessionMeta {
 }
 
 let remote: Y.Doc;
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
 
 beforeEach(() => {
+  runtime = createTestRuntime();
   remote = new Y.Doc();
   room.yjs.doc = remote;
   room.collab.isHost = true;
@@ -94,18 +103,18 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
-    setAudiencePreview(false);
-    setScreenSafe(false);
+    setAudiencePreview(false, runtime);
+    setScreenSafe(false, runtime);
   });
-  resetPrivateLayers({ clear: true });
-  resetLocalIdeaBoard();
+  resetPrivateLayers({ clear: true }, runtime);
+  resetLocalIdeaBoard(runtime);
   localStorage.clear();
 });
 
-const host = () => renderHook(() => useIdeaBoardDocument('Host', true, 'host-1'));
+const host = () => renderHook(() => useIdeaBoardDocument('Host', true, 'host-1'), { wrapper });
 const guest = () => {
   room.collab.isHost = false;
-  return renderHook(() => useIdeaBoardDocument('Guest', true, 'guest-1'));
+  return renderHook(() => useIdeaBoardDocument('Guest', true, 'guest-1'), { wrapper });
 };
 
 describe('private layer', () => {
@@ -380,7 +389,7 @@ describe('private layer', () => {
       result.current.setVisibility({ notes: [id!] }, 'private');
     });
     const saved = sessionBoardOf(
-      withSessionBoard({}, remote, privateLayerDoc(privateLayerKey('ROOM1'))),
+      withSessionBoard({}, remote, privateLayerDoc(privateLayerKey('ROOM1'), runtime)),
     );
     expect(saved?.notes.map((note) => note.title)).toEqual(['Scorecard']);
   });
@@ -596,10 +605,10 @@ describe('this screen', () => {
       });
     });
     expect(result.current.notes).toHaveLength(3);
-    act(() => setAudiencePreview(true));
+    act(() => setAudiencePreview(true, runtime));
     expect(result.current.notes.map((note) => note.title)).toEqual(['Shared']);
     expect(result.current.canEdit).toBe(false);
-    act(() => setAudiencePreview(false));
+    act(() => setAudiencePreview(false, runtime));
     expect(result.current.notes).toHaveLength(3);
   });
 
@@ -607,9 +616,9 @@ describe('this screen', () => {
     addIdeaNote(remote, { x: 0, y: 0 }, 'Host', null, { title: 'Shared' });
     addIdeaNote(remote, { x: 0, y: 600 }, 'Host', null, { kind: 'tool', meta: { tool: 'retro' } });
     const { result } = host();
-    act(() => setAudiencePreview(true));
+    act(() => setAudiencePreview(true, runtime));
     expect(result.current.notes.map((note) => note.title)).toEqual(['Shared']);
-    act(() => setAudiencePreview(false));
+    act(() => setAudiencePreview(false, runtime));
     expect(result.current.notes).toHaveLength(2);
   });
 
@@ -620,7 +629,7 @@ describe('this screen', () => {
       const id = result.current.addNote({ x: 300, y: 0 }, null, { title: 'Mine' });
       result.current.setVisibility({ notes: [id!] }, 'private');
     });
-    act(() => setScreenSafe(true));
+    act(() => setScreenSafe(true, runtime));
     expect(result.current.notes.map((note) => note.title)).toEqual(['Shared']);
     expect(document.documentElement.hasAttribute('data-board-screen-safe')).toBe(true);
   });
@@ -630,13 +639,13 @@ describe('this screen', () => {
     room.yjs.mode = 'off';
     room.collab.isCollaborating = false;
     try {
-      const { result } = renderHook(() => useIdeaBoardDocument('Me', true));
+      const { result } = renderHook(() => useIdeaBoardDocument('Me', true), { wrapper });
       act(() => {
         const id = result.current.addNote({ x: 0, y: 0 }, null, { title: 'Prep secret' });
         result.current.setVisibility({ notes: [id!] }, 'private');
       });
       expect(result.current.notes.map((note) => note.visibility)).toEqual(['private']);
-      expect(ideaBoardMaps(privateLayerDoc('solo')).notes.size).toBe(1);
+      expect(ideaBoardMaps(privateLayerDoc('solo', runtime)).notes.size).toBe(1);
     } finally {
       room.yjs.mode = 'transport';
       room.collab.isCollaborating = true;
@@ -656,7 +665,7 @@ describe('this screen', () => {
 
 describe('going live', () => {
   it('seeds the room without interviewer cards or private ones', () => {
-    const solo = getLocalIdeaBoardDoc();
+    const solo = getLocalIdeaBoardDoc(runtime);
     const lane = addIdeaSection(solo, { x: 0, y: 0 })!;
     addIdeaNote(solo, { x: 20, y: 80 }, 'Host', lane, {
       kind: 'interview',
@@ -664,12 +673,18 @@ describe('going live', () => {
       meta: { panel: 'scorecard' },
     });
     addIdeaNote(solo, { x: 900, y: 0 }, 'Host', null, { title: 'Warm-up problem' });
-    addIdeaNote(privateLayerDoc('solo'), { x: 900, y: 300 }, 'Host', null, {
+    addIdeaNote(privateLayerDoc('solo', runtime), { x: 900, y: 300 }, 'Host', null, {
       title: 'Candidate seems nervous',
     });
 
     expect(
-      seedRoomBoard(remote, 'ROOM9', { interviewCards: 'host' }, exportLocalIdeaBoardToRemote),
+      seedRoomBoard(
+        remote,
+        'ROOM9',
+        { interviewCards: 'host' },
+        (d, p) => exportLocalIdeaBoardToRemote(d, p, undefined, runtime),
+        runtime,
+      ),
     ).toBe(true);
     const sent = wire(remote);
     expect(sent).toContain('Warm-up problem');
@@ -677,7 +692,7 @@ describe('going live', () => {
     expect(sent).not.toContain('Candidate seems nervous');
     expect(readIdeaBoard(remote).sections).toHaveLength(0);
     // Both stay with the host, in the room's local layer.
-    const local = readIdeaBoard(privateLayerDoc(privateLayerKey('ROOM9')));
+    const local = readIdeaBoard(privateLayerDoc(privateLayerKey('ROOM9'), runtime));
     expect(local.notes.map((note) => note.title).sort()).toEqual([
       'Candidate seems nervous',
       'Rubric: hire bar notes',
@@ -687,17 +702,26 @@ describe('going live', () => {
   });
 
   it('a study room drops interviewer cards entirely', () => {
-    const solo = getLocalIdeaBoardDoc();
+    const solo = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(solo, { x: 0, y: 0 }, 'Host', null, {
       kind: 'interview',
       title: 'Rubric',
       meta: { panel: 'scorecard' },
     });
     addIdeaNote(solo, { x: 400, y: 0 }, 'Host', null, { title: 'Notes' });
-    seedRoomBoard(remote, 'STUDY', { interviewCards: 'drop' }, exportLocalIdeaBoardToRemote);
+    seedRoomBoard(
+      remote,
+      'STUDY',
+      { interviewCards: 'drop' },
+      (d, p) => exportLocalIdeaBoardToRemote(d, p, undefined, runtime),
+      runtime,
+    );
     expect(readIdeaBoard(remote).notes.map((note) => note.title)).toEqual(['Notes']);
     expect(wire(remote)).not.toContain('Rubric');
-    expect(readIdeaBoard(privateLayerDoc(privateLayerKey('STUDY'))).notes).toHaveLength(0);
+    expect(readIdeaBoard(privateLayerDoc(privateLayerKey('STUDY'), runtime))).toHaveProperty(
+      'notes',
+      [],
+    );
   });
 });
 

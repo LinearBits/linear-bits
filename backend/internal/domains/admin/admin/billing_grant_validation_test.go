@@ -13,8 +13,7 @@ import (
 func TestAdminGrantBodyValidationRules(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{})
-	handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{}, WithEntitlementEngine(entitlement.NewUnavailableEngine()))
 	handler.Register(mux)
 	for _, test := range []struct {
 		name string
@@ -118,8 +117,7 @@ func TestCatalogWritesReportUnavailableWithoutEngine(t *testing.T) {
 func TestRevokeGrantReasonLimitCountsCharacters(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{})
-	handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+	handler := NewHandler(nil, nil, nil, nil, billingAdminAuth{}, WithEntitlementEngine(entitlement.NewUnavailableEngine()))
 	handler.Register(mux)
 	post := func(reason string) *httptest.ResponseRecorder {
 		recorder := httptest.NewRecorder()
@@ -153,8 +151,8 @@ func TestBillingManagerCannotGrantTheirOwnAccount(t *testing.T) {
 		mux := http.NewServeMux()
 		handler := NewHandler(nil, nil, nil, &fakeCreditsAdjuster{balance: 50},
 			roleAuth{role: role, email: role + "@linearbits.com",
-				grants: map[string]string{identitykit.ModuleBilling: identitykit.GrantManage}})
-		handler.SetEntitlementEngine(entitlement.NewEngine(nil))
+				grants: map[string]string{identitykit.ModuleBilling: identitykit.GrantManage}},
+			WithEntitlementEngine(entitlement.NewUnavailableEngine()))
 		handler.Register(mux)
 		return mux
 	}

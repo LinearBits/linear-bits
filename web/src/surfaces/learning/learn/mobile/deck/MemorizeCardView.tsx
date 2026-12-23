@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { ContentMark } from '@/components/shared/ContentMark';
-import { ArrowRight, Brain, TriangleAlert } from 'lucide-react';
+import { ArrowRightIcon, BrainIcon, TriangleAlertIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadSceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneRecallLoader';
 import { openingScene, readableScenes } from '@/surfaces/learning/learn/scenes/sceneLock';
 import type { SceneBookEntry, SceneSample } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
@@ -62,32 +64,25 @@ export function MemorizeCardView({
   onContinue: () => void;
   onOpenStudio?: () => void;
 }) {
+  const runtime = useAppRuntime();
   const { item } = block;
   const tint = tintFor(item);
   const sceneEntryId = card.sceneEntryId;
-  // Tagged with the id it was loaded for: the card is not remounted between
-  // problems, so a bare entry kept showing the previous problem's scene (and
-  // skipped the loading state) until the next one resolved.
-  const [loaded, setLoaded] = useState<{ id: string; entry: SceneBookEntry | null }>();
-  const entry = sceneEntryId && loaded?.id === sceneEntryId ? loaded.entry : undefined;
+  const sceneQuery = useMemo(
+    () =>
+      sceneEntryId
+        ? accountQuery<SceneBookEntry | null>(
+            ['learning', 'scene-book-entry', sceneEntryId],
+            () => loadSceneBookEntry(sceneEntryId, runtime).catch(() => null),
+            { staleTime: 0 },
+          )
+        : null,
+    [runtime, sceneEntryId],
+  );
+  const sceneResult = useAccountQuery(sceneQuery);
+  const entry = sceneEntryId ? sceneResult.data : undefined;
   const { canSave } = usePersonalizationAccess();
   const selectedSceneId = useSceneChoice(entry?.problem.id ?? item.id, canSave);
-
-  useEffect(() => {
-    if (!sceneEntryId) return;
-    let live = true;
-    void loadSceneBookEntry(sceneEntryId).then(
-      (result) => {
-        if (live) setLoaded({ id: sceneEntryId, entry: result });
-      },
-      () => {
-        if (live) setLoaded({ id: sceneEntryId, entry: null });
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [sceneEntryId]);
 
   const sample = entry ? openingScene(entry, selectedSceneId) : undefined;
   const allowed = entry ? readableScenes(entry).length > 0 : true;
@@ -115,7 +110,7 @@ export function MemorizeCardView({
           </div>
           <div className="mobile-memorize-copy mt-2.5">
             <p className="mobile-memorize-mnemonic">
-              <Brain className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <BrainIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 <strong>{entry.problem.mnemonic}</strong>
                 <span className="mobile-memorize-complexity">
@@ -129,7 +124,7 @@ export function MemorizeCardView({
               ))}
             </ol>
             <p className="mobile-memorize-trap">
-              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <TriangleAlertIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {entry.problem.pitfall}
             </p>
           </div>
@@ -150,7 +145,7 @@ export function MemorizeCardView({
       <div className="mt-auto flex shrink-0 flex-col gap-2 pb-1 pt-3" data-noswipe>
         <DeckCta onClick={onContinue} background={tint} className="shrink-0">
           Continue
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRightIcon className="h-4 w-4" />
         </DeckCta>
         {onOpenStudio && <OpenStudioLink onClick={onOpenStudio} className="mb-1" />}
       </div>

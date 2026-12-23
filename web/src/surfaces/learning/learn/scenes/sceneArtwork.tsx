@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { sameOriginCatalogUrl } from '@linearbits/shared/assets/catalog-url';
 import { SCENE_BOOK_THUMBNAILS } from '@/content/_generated/sceneBookThumbnails';
 import { ContentMark } from '@/components/shared/ContentMark';
@@ -33,7 +33,7 @@ export const SceneArtwork = memo(function SceneArtwork({
         role="img"
         aria-label={`${sample.title} (locked)`}
       >
-        <Lock aria-hidden="true" />
+        <LockIcon aria-hidden="true" />
       </span>
     );
   }

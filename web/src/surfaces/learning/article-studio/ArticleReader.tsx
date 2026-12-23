@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpenCheck, Brain, Clock3, PenSquare } from 'lucide-react';
+import { BookOpenCheckIcon, BrainIcon, Clock3Icon, PenSquareIcon } from 'lucide-react';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
   articleNeighbours,
@@ -198,10 +198,10 @@ export function Reader({
           <div className="article-reader__meta">
             <time dateTime={summary.date}>{formatArticleDate(summary.date)}</time>
             <span>
-              <Clock3 size={14} aria-hidden="true" /> {summary.readingMinutes} min read
+              <Clock3Icon size={14} aria-hidden="true" /> {summary.readingMinutes} min read
             </span>
             <span>
-              <BookOpenCheck size={14} aria-hidden="true" />{' '}
+              <BookOpenCheckIcon size={14} aria-hidden="true" />{' '}
               {countOf(summary.sceneCount, 'memory room')}
             </span>
           </div>
@@ -229,7 +229,7 @@ export function Reader({
                   navigateToAppUrl(studioArticlesHref(summary.slug));
                 }}
               >
-                <PenSquare size={14} aria-hidden="true" />
+                <PenSquareIcon size={14} aria-hidden="true" />
                 <span>Edit in Studio</span>
               </a>
             ) : null}
@@ -239,7 +239,7 @@ export function Reader({
               <img src={coverSrc} alt={summary.cover.alt} width={1672} height={941} />
             ) : (
               <div className="article-reader__cover-blank" aria-hidden="true">
-                <Brain size={34} />
+                <BrainIcon size={34} />
               </div>
             )}
             <figcaption className="article-reader__probe">
@@ -253,7 +253,12 @@ export function Reader({
                     {summary.bigIdea}
                   </p>
                 ) : (
-                  <button type="button" data-print="hide" onClick={() => setIdeaRevealed(true)}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    data-print="hide"
+                    onClick={() => setIdeaRevealed(true)}
+                  >
                     Reveal the article's idea
                   </button>
                 )
@@ -290,7 +295,7 @@ export function Reader({
           <div className="article-reader__main">
             {recallMode ? (
               <div className="article-reader__recall-note" role="note">
-                <Brain size={18} aria-hidden="true" />
+                <BrainIcon size={18} aria-hidden="true" />
                 <p>
                   <strong>Recall mode.</strong> The prose is hidden. Walk each room from memory:
                   name what happens, what it means, and how it moves the argument — then reveal it.
@@ -302,7 +307,7 @@ export function Reader({
                 <div className="article-studio__empty" role="alert">
                   <h2>Article unavailable</h2>
                   <p>Check the connection, then try again.</p>
-                  <button type="button" onClick={() => void bundled.refetch()}>
+                  <button tabIndex={0} type="button" onClick={() => void bundled.refetch()}>
                     Try again
                   </button>
                 </div>

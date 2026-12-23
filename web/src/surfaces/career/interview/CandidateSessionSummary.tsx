@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, Clock3, Download, FileJson } from 'lucide-react';
+import {
+  BriefcaseBusinessIcon,
+  CheckCircle2Icon,
+  Clock3Icon,
+  DownloadIcon,
+  FileJsonIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { ConsoleDialog } from './console/overlays';
@@ -9,6 +15,7 @@ import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
 import { useBoardExport } from './console/useBoardExport';
 import { formatSessionDuration } from './console/logic/candidateSession';
 import { useCandidateSessionEnd } from './useCandidateSessionEnd';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   clearGuestSessionContext,
   useGuestSessionContext,
@@ -23,6 +30,7 @@ const ACTION_BTN =
  * of a silent lock. Dismissible; renders nothing for hosts or mid-session.
  */
 export function CandidateSessionSummary() {
+  const runtime = useAppRuntime();
   const state = useCandidateSessionEnd();
   const { title } = useGuestSessionContext();
   const { hasBoard, status, doExport } = useBoardExport({ roomOnly: true, hideHints: true });
@@ -35,18 +43,19 @@ export function CandidateSessionSummary() {
   const duration = formatSessionDuration(state.endedAt - state.joinedAt);
   const close = () => {
     setDismissedAt(state.endedAt);
-    clearGuestSessionContext();
+    clearGuestSessionContext(runtime);
   };
 
   return (
     <ConsoleDialog
       open
       onClose={close}
-      icon={CheckCircle2}
+      icon={CheckCircle2Icon}
       title="Interview complete"
       description={title ?? 'Your interviewer has ended the session'}
       footer={
         <button
+          tabIndex={0}
           type="button"
           onClick={close}
           className={cn(
@@ -71,7 +80,7 @@ export function CandidateSessionSummary() {
             chromeText.xs,
           )}
         >
-          <Clock3 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--good)' }} />
+          <Clock3Icon className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--good)' }} />
           <span>
             Time in session: <span className="font-semibold text-ink">{duration}</span>
           </span>
@@ -81,27 +90,30 @@ export function CandidateSessionSummary() {
             <span className={cn('font-semibold text-ink', chromeText.xs)}>Export my work</span>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => doExport('md')}
                 className={cn(ACTION_BTN, chromeText.xs)}
               >
-                <Download className="h-3.5 w-3.5" />
+                <DownloadIcon className="h-3.5 w-3.5" />
                 Board notes (Markdown)
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => doExport('json')}
                 className={cn(ACTION_BTN, chromeText.xs)}
               >
-                <FileJson className="h-3.5 w-3.5" />
+                <FileJsonIcon className="h-3.5 w-3.5" />
                 Board data (JSON)
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setSyncDialogOpen(true)}
                 className={cn(ACTION_BTN, chromeText.xs)}
               >
-                <BriefcaseBusiness className="h-3.5 w-3.5" />
+                <BriefcaseBusinessIcon className="h-3.5 w-3.5" />
                 Save to Job Tracker
               </button>
               <QuickLogMistakeButton
@@ -122,11 +134,12 @@ export function CandidateSessionSummary() {
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSyncDialogOpen(true)}
               className={cn(ACTION_BTN, chromeText.xs)}
             >
-              <BriefcaseBusiness className="h-3.5 w-3.5" />
+              <BriefcaseBusinessIcon className="h-3.5 w-3.5" />
               Save to Job Tracker
             </button>
             <QuickLogMistakeButton

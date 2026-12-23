@@ -148,7 +148,7 @@ func scanLayering(root string) (map[string]int, error) {
 		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if rel == "internal/archtest" || rel == "internal/platform/database/postgres" || d.Name() == "testdata" {
+			if rel == "internal/archtest" || d.Name() == "testdata" {
 				return filepath.SkipDir
 			}
 			return nil

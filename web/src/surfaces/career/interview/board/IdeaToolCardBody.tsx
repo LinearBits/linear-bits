@@ -7,7 +7,7 @@
  * people on the same board can join it from the card in one click.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRightFromLine, Maximize2, Radio, Users } from 'lucide-react';
+import { ArrowRightFromLineIcon, Maximize2Icon, RadioIcon, UsersIcon } from 'lucide-react';
 import { useGameRoom } from '@/surfaces/collaboration/realtime';
 import { readPlayerName } from '../planning-poker/playerName';
 import { usePokerMount } from '../toolkit/pokerMountLock';
@@ -91,7 +91,7 @@ function ToolSessionStrip({ note, board, env }: IdeaNodeBodyProps) {
           {room.isHost ? ' · you host' : ''}
         </span>
         <span className="idea-tool__strip-people" title="People in this session">
-          <Users size={12} aria-hidden="true" /> {room.peers.length}
+          <UsersIcon size={12} aria-hidden="true" /> {room.peers.length}
           <span className="sr-only">{room.peers.length === 1 ? ' person' : ' people'}</span>
         </span>
       </div>
@@ -103,13 +103,14 @@ function ToolSessionStrip({ note, board, env }: IdeaNodeBodyProps) {
     if (failed) {
       return (
         <div className="idea-tool__strip" data-invite="">
-          <Radio size={12} aria-hidden="true" />
+          <RadioIcon size={12} aria-hidden="true" />
           <span>
             {status === 'full'
               ? `Session ${advertised} is full`
               : `Couldn’t join session ${advertised}`}
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="idea-tool__join nodrag"
             onClick={() => {
@@ -126,9 +127,10 @@ function ToolSessionStrip({ note, board, env }: IdeaNodeBodyProps) {
     }
     return (
       <div className="idea-tool__strip" data-invite="">
-        <Radio size={12} aria-hidden="true" />
+        <RadioIcon size={12} aria-hidden="true" />
         <span>Live session {advertised}</span>
         <button
+          tabIndex={connecting ? -1 : 0}
           type="button"
           className="idea-tool__join nodrag"
           disabled={connecting}
@@ -148,6 +150,7 @@ function ToolSessionStrip({ note, board, env }: IdeaNodeBodyProps) {
     <div className="idea-tool__strip">
       <span>Solo · only you see changes</span>
       <button
+        tabIndex={0}
         type="button"
         className="idea-tool__join nodrag"
         title="Start a live session in Session tools; this card follows it"
@@ -251,6 +254,7 @@ function ToolCardContent(props: IdeaNodeBodyProps) {
           <span>One table at a time keeps every vote in one place.</span>
           {poker === 'card' ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-tool__join idea-tool__join--inline nodrag"
               onClick={() => setTakeover(true)}
@@ -277,13 +281,14 @@ function ToolCardContent(props: IdeaNodeBodyProps) {
         <ToolSessionStrip {...props} />
         {tool.id !== 'poker' ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-tool__results nodrag"
             title="Put this tool’s results on the board as cards"
             aria-label={`Put ${tool.title} results on the board`}
             onClick={dropResults}
           >
-            <ArrowRightFromLine size={13} aria-hidden />
+            <ArrowRightFromLineIcon size={13} aria-hidden />
             <span>Results</span>
           </button>
         ) : null}
@@ -329,7 +334,7 @@ function toolActions({ note, env, board }: IdeaNodeBodyProps): IdeaNodeAction[] 
           {
             id: 'tool-results',
             label: 'Results to board',
-            icon: ArrowRightFromLine,
+            icon: ArrowRightFromLineIcon,
             group: 'share' as const,
             disabled: !board.canEdit,
             run: () =>
@@ -340,7 +345,7 @@ function toolActions({ note, env, board }: IdeaNodeBodyProps): IdeaNodeAction[] 
     {
       id: 'tool-open-full',
       label: 'Open full view',
-      icon: Maximize2,
+      icon: Maximize2Icon,
       group: 'app',
       primary: true,
       run: () => env.openTool(tool.id, { fullView: true }),
@@ -351,7 +356,7 @@ function toolActions({ note, env, board }: IdeaNodeBodyProps): IdeaNodeAction[] 
 export const TOOL_NODE: IdeaNodeKindModule = {
   kind: 'tool',
   label: 'Session tool',
-  icon: Radio,
+  icon: RadioIcon,
   size: { width: 480, height: 540 },
   minSize: { width: 320, height: 260 },
   Body: IdeaToolCardBody,

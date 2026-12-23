@@ -86,7 +86,9 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
     children,
     ...props
   }: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) => (
-    <button {...props}>{children}</button>
+    <button tabIndex={0} {...props}>
+      {children}
+    </button>
   ),
 }));
 
@@ -202,6 +204,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ takeaway: 'Second learner note', confidence: 3 }),
       true,
       'learner-two',
+      expect.anything(),
     );
   });
 
@@ -232,7 +235,11 @@ describe('ReflectPanelBody', () => {
     // A Free account saves in this browser, so it adopts the visit's draft too.
     asFreeAccount();
     render(<ReflectPanelBody />);
-    expect(mocks.adoptTemporaryReflection).toHaveBeenCalledWith('two-sum', 'learner-one');
+    expect(mocks.adoptTemporaryReflection).toHaveBeenCalledWith(
+      'two-sum',
+      'learner-one',
+      expect.anything(),
+    );
     expect(mocks.adoptTemporaryReflection.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.loadStudioJourney.mock.invocationCallOrder.at(-1)!,
     );
@@ -241,7 +248,12 @@ describe('ReflectPanelBody', () => {
   it('keeps a Free reflection and its review in this browser without recording to the account', () => {
     asFreeAccount();
     render(<ReflectPanelBody />);
-    expect(mocks.loadStudioJourney).toHaveBeenCalledWith('two-sum', true, 'learner-one');
+    expect(mocks.loadStudioJourney).toHaveBeenCalledWith(
+      'two-sum',
+      true,
+      'learner-one',
+      expect.anything(),
+    );
     fireEvent.change(screen.getByPlaceholderText('The key invariant is…'), {
       target: { value: 'Keep the invariant' },
     });
@@ -258,6 +270,7 @@ describe('ReflectPanelBody', () => {
       }),
       true,
       'learner-one',
+      expect.anything(),
     );
     expect(screen.getByRole('button', { name: 'Reflection saved' })).toBeTruthy();
     expect(screen.getByText('Saved in this browser, not in your account.')).toBeTruthy();
@@ -273,7 +286,7 @@ describe('ReflectPanelBody', () => {
     personalization.accountId = null;
     personalization.accountScope = '[null,null]';
     render(<ReflectPanelBody />);
-    expect(mocks.adoptTemporaryReflection).toHaveBeenCalledWith('two-sum', null);
+    expect(mocks.adoptTemporaryReflection).toHaveBeenCalledWith('two-sum', null, expect.anything());
     fireEvent.change(screen.getByPlaceholderText('The key invariant is…'), {
       target: { value: 'Guest takeaway' },
     });
@@ -285,6 +298,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ takeaway: 'Guest takeaway' }),
       true,
       null,
+      expect.anything(),
     );
     expect(screen.getByText('Sign in & go Pro to keep it')).toBeTruthy();
     expect(
@@ -330,6 +344,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ confidence: 3, reviewDue: new Date('2026-07-24T12:00:00Z') }),
       true,
       'learner-one',
+      expect.anything(),
     );
   });
 
@@ -358,6 +373,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ reviewDue }),
       true,
       'learner-one',
+      expect.anything(),
     );
   });
 
@@ -423,6 +439,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ reviewDue: nextDue }),
       true,
       'learner-one',
+      expect.anything(),
     );
   });
 
@@ -442,6 +459,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ reviewDue: due }),
       true,
       'learner-one',
+      expect.anything(),
     );
   });
 
@@ -472,6 +490,7 @@ describe('ReflectPanelBody', () => {
       expect.objectContaining({ takeaway: 'Edited takeaway', reviewDue }),
       true,
       'learner-one',
+      expect.anything(),
     );
   });
 

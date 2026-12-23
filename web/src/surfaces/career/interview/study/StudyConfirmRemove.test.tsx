@@ -21,7 +21,9 @@ describe('StudyConfirmRemove', () => {
     render(
       <>
         <StudyConfirmRemove label="Remove card" onConfirm={vi.fn()} />
-        <button type="button">Elsewhere</button>
+        <button tabIndex={0} type="button">
+          Elsewhere
+        </button>
       </>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remove card' }));

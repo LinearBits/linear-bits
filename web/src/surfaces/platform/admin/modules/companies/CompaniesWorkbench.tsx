@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Building2, CircleDollarSign, FilePlus2, RefreshCw } from 'lucide-react';
+import { Building2Icon, CircleDollarSignIcon, FilePlus2Icon, RefreshCwIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { AdminJsonDisclosure } from '@admin/shell/InfoPopover';
@@ -28,13 +28,25 @@ const CHANNELS: AdminChannelDef[] = [
   {
     kind: 'companies',
     label: 'Companies',
-    icon: Building2,
+    icon: Building2Icon,
     accent: '#60a5fa',
     weight: 1.3,
     fill: true,
   },
-  { kind: 'prices', label: 'Seat prices', icon: CircleDollarSign, accent: '#34d399', weight: 1 },
-  { kind: 'invoice', label: 'Billed by invoice', icon: FilePlus2, accent: '#f97316', weight: 0.8 },
+  {
+    kind: 'prices',
+    label: 'Seat prices',
+    icon: CircleDollarSignIcon,
+    accent: '#34d399',
+    weight: 1,
+  },
+  {
+    kind: 'invoice',
+    label: 'Billed by invoice',
+    icon: FilePlus2Icon,
+    accent: '#f97316',
+    weight: 0.8,
+  },
 ];
 
 const PRESETS: AdminLayoutPreset[] = [
@@ -205,7 +217,7 @@ export function CompaniesWorkbench() {
 
   const detail = useMemo<AdminTableDetail<StaffCompany>>(
     () => ({
-      icon: Building2,
+      icon: Building2Icon,
       title: (company) => company.name,
       subtitle: (company) => company.owner_email,
       render: (company) => (
@@ -324,8 +336,14 @@ export function CompaniesWorkbench() {
       renderPanel={renderPanel}
       compactPanelOrder={['companies', 'prices', 'invoice']}
       barExtra={
-        <button type="button" className={btnCls} disabled={loading} onClick={load}>
-          <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+        <button
+          tabIndex={loading ? -1 : 0}
+          type="button"
+          className={btnCls}
+          disabled={loading}
+          onClick={load}
+        >
+          <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
         </button>
       }
     />

@@ -2,6 +2,7 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -80,6 +81,13 @@ func (r *Repository) ProblemMistakes(ctx context.Context, problemID string, limi
 	}
 	// Callers often pass a catalog item id; attempts may store either the item
 	// id or the content problem_id. Match both so misconception mining sees data.
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
+	ids, err := r.catalog.ProblemActiveAliasIDs(ctx, problemID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := r.db.Pool().Query(ctx, `
 select latest.picked
 from (
@@ -89,19 +97,11 @@ from (
   from public.problem_attempts pa
   where pa.correct = false
     and btrim(coalesce(pa.detail #>> '{picked}', '')) <> ''
-    and pa.problem_id in (
-      select $1::text
-      union all
-      select i.problem_id from public.items i
-        where i.id = $1 and i.problem_id is not null and i.problem_id <> ''
-      union all
-      select i.id from public.items i
-        where i.problem_id = $1 and i.archived_at is null
-    )
+    and pa.problem_id = any($1::text[])
   order by pa.profile_id, pa.created_at desc, pa.id desc
 ) latest
 order by latest.created_at desc, latest.id desc
-limit $2`, problemID, int32(limit))
+limit $2`, ids, int32(limit))
 	if err != nil {
 		return nil, err
 	}
@@ -120,27 +120,10 @@ limit $2`, problemID, int32(limit))
 // PrereqEdges returns the authored prerequisite edges from the content catalog:
 // one row per (item, prerequisite-item) pair unnested from items.prereqs.
 func (r *Repository) PrereqEdges(ctx context.Context) ([]PrereqEdge, error) {
-	rows, err := r.db.Pool().Query(ctx, `
-select i.id as item_id, p as prereq_id
-from public.items i
-cross join lateral unnest(i.prereqs) as p
-where i.prereqs is not null and array_length(i.prereqs, 1) > 0
-  and i.published_at is not null and i.archived_at is null`)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	var out []PrereqEdge
-	for rows.Next() {
-		var e PrereqEdge
-		if err := rows.Scan(&e.ItemID, &e.PrereqID); err != nil {
-			return nil, err
-		}
-		if e.ItemID != "" && e.PrereqID != "" && e.ItemID != e.PrereqID {
-			out = append(out, e)
-		}
-	}
-	return out, rows.Err()
+	return r.catalog.PrereqEdges(ctx)
 }
 
 // AttemptOutcomes returns per-(learner, item) first-attempt time and whether the
@@ -174,22 +157,22 @@ func (r *Repository) AttemptOutcomes(ctx context.Context, limit int) ([]AttemptO
 	// items and hash-joined, rather than probed per attempt row with an OR across
 	// two columns. An item whose own id matches wins over one that only links the
 	// problem, as before.
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
+	itemMap, err := r.catalog.PublishedProblemItemMap(ctx)
+	if err != nil {
+		return nil, err
+	}
+	refs := make([]string, 0, len(itemMap))
+	resolved := make([]string, 0, len(itemMap))
+	for ref, itemID := range itemMap {
+		refs = append(refs, ref)
+		resolved = append(resolved, itemID)
+	}
 	rows, err := r.db.Pool().Query(ctx, `
-with eligible as (
-  select it.id, it.problem_id
-  from public.items it
-  where it.archived_at is null
-    and it.published_at is not null
-    and it.kind = 'problem'
-),
-resolved as (
-  select ref, (array_agg(item_id order by rank, item_id))[1] as item_id
-  from (
-    select id as ref, id as item_id, 0 as rank from eligible
-    union all
-    select problem_id, id, 1 from eligible where problem_id is not null
-  ) refs
-  group by ref
+with resolved as (
+  select ref, item_id from unnest($2::text[], $3::text[]) as r(ref, item_id)
 )
 select pa.profile_id::text as profile_id,
        coalesce(i.item_id, pa.problem_id) as problem_id,
@@ -201,7 +184,7 @@ left join resolved i on i.ref = pa.problem_id
 where pa.created_at > now() - interval '180 days'
 group by pa.profile_id, coalesce(i.item_id, pa.problem_id)
 order by pa.profile_id
-limit $1`, int32(limit))
+limit $1`, int32(limit), refs, resolved)
 	if err != nil {
 		return nil, err
 	}

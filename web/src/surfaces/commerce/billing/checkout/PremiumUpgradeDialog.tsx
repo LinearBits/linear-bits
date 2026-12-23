@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, Crown, Loader2, LockKeyhole, ShieldCheck, X } from 'lucide-react';
+import {
+  CheckIcon,
+  CrownIcon,
+  Loader2Icon,
+  LockKeyholeIcon,
+  ShieldCheckIcon,
+  XIcon,
+} from 'lucide-react';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
 import { analyticsOriginOf } from '@/lib/analytics/origin';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
@@ -280,6 +287,7 @@ export function PremiumUpgradeDialog({
       role="presentation"
     >
       <button
+        tabIndex={0}
         type="button"
         className="premium-upgrade-dialog__backdrop"
         aria-label="Close plans"
@@ -296,7 +304,7 @@ export function PremiumUpgradeDialog({
         <header className="premium-upgrade-dialog__header">
           <p className="premium-upgrade-dialog__brand">
             <span className="premium-upgrade-dialog__mark" aria-hidden>
-              <Crown />
+              <CrownIcon />
             </span>
             {included
               ? STAFF_ACCESS_NAME
@@ -306,19 +314,20 @@ export function PremiumUpgradeDialog({
             ) : null}
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="premium-upgrade-dialog__close"
             aria-label="Close"
             onClick={onClose}
           >
-            <X aria-hidden />
+            <XIcon aria-hidden />
           </button>
         </header>
         <div className="premium-upgrade-dialog__body" data-included={included ? 'true' : undefined}>
           <section className="premium-upgrade-dialog__story">
             {included ? null : request.featureLabel ? (
               <span className="premium-upgrade-dialog__unlock-chip">
-                <LockKeyhole aria-hidden /> Unlocks {request.featureLabel}
+                <LockKeyholeIcon aria-hidden /> Unlocks {request.featureLabel}
               </span>
             ) : null}
             <h2 id={titleId}>{title}</h2>
@@ -337,7 +346,7 @@ export function PremiumUpgradeDialog({
                   {benefits.map((benefit) => (
                     <li key={benefit}>
                       <span aria-hidden>
-                        <Check />
+                        <CheckIcon />
                       </span>
                       {benefit}
                     </li>
@@ -345,6 +354,7 @@ export function PremiumUpgradeDialog({
                 </ul>
                 <div className="mt-2">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-expanded={showCompare}
                     aria-controls={showCompare ? compareId : undefined}
@@ -386,7 +396,12 @@ export function PremiumUpgradeDialog({
 
           {included ? (
             <section className="premium-upgrade-dialog__offer" aria-label="Staff access">
-              <button type="button" className="premium-upgrade-dialog__primary" onClick={onClose}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="premium-upgrade-dialog__primary"
+                onClick={onClose}
+              >
                 <span>Continue</span>
               </button>
             </section>
@@ -413,12 +428,15 @@ export function PremiumUpgradeDialog({
               </p>
 
               <button
+                tabIndex={blocked || busy || current || included ? -1 : 0}
                 type="button"
                 className="premium-upgrade-dialog__primary"
                 disabled={blocked || busy || current || included}
                 onClick={() => paidPlan && !included && checkout.select(paidPlan, activeCycle)}
               >
-                {busy ? <Loader2 className="premium-upgrade-dialog__spinner" aria-hidden /> : null}
+                {busy ? (
+                  <Loader2Icon className="premium-upgrade-dialog__spinner" aria-hidden />
+                ) : null}
                 <span>{cta}</span>
                 {!busy && !included && livePriceConfirmed && price !== null ? (
                   <small>{`${formatAmount(price, currency)}${CYCLE_SUFFIX[activeCycle]}`}</small>
@@ -455,7 +473,7 @@ export function PremiumUpgradeDialog({
 
               <ul className="premium-upgrade-dialog__trust" aria-label="Purchase assurances">
                 <li>
-                  <ShieldCheck aria-hidden /> Secure Stripe checkout
+                  <ShieldCheckIcon aria-hidden /> Secure Stripe checkout
                 </li>
                 <li>Cancel anytime</li>
                 <li>{checkoutCurrencyNotice(model)}</li>

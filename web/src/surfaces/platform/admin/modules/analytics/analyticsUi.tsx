@@ -6,12 +6,12 @@
  */
 import { useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  BadgeCheck,
-  Download,
-  Loader2,
-  MessageSquareText,
-  UserPlus,
-  Users,
+  BadgeCheckIcon,
+  DownloadIcon,
+  Loader2Icon,
+  MessageSquareTextIcon,
+  UserPlusIcon,
+  UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
@@ -269,6 +269,7 @@ function ReportCsvButton<T>({
   };
   return (
     <button
+      tabIndex={busy ? -1 : 0}
       type="button"
       onClick={() => void exportRows()}
       disabled={busy}
@@ -276,9 +277,9 @@ function ReportCsvButton<T>({
       className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold text-ink3 transition hover:bg-panel2 hover:text-ink disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
     >
       {busy ? (
-        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
       ) : (
-        <Download className="h-3 w-3" aria-hidden="true" />
+        <DownloadIcon className="h-3 w-3" aria-hidden="true" />
       )}
       CSV
     </button>
@@ -313,26 +314,26 @@ export function DailySeries({ days }: { days: EngagementReport['daily'] }) {
   const series: Series[] = [
     {
       label: 'Daily active learners',
-      icon: Users,
+      icon: UsersIcon,
       tone: 'accent',
       values: days.map((day) => day.activeUsers),
       distinct: true,
     },
     {
       label: 'New registrations',
-      icon: UserPlus,
+      icon: UserPlusIcon,
       tone: 'good',
       values: days.map((day) => day.newUsers),
     },
     {
       label: 'Verified solves',
-      icon: BadgeCheck,
+      icon: BadgeCheckIcon,
       tone: 'info',
       values: days.map((day) => day.verifiedSolves),
     },
     {
       label: 'Feedback reports',
-      icon: MessageSquareText,
+      icon: MessageSquareTextIcon,
       tone: 'warn',
       values: days.map((day) => day.feedback),
     },
@@ -401,6 +402,7 @@ export function Cloud({
         {positive.length ? (
           positive.map((term) => (
             <button
+              tabIndex={0}
               key={term.label}
               type="button"
               onClick={() => onSelect(term.label)}
@@ -439,6 +441,7 @@ export function ActiveFilter({
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_35%,var(--border))] bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)] px-3 py-1.5 text-xs text-ink">
       {label}: <strong>{value}</strong>
       <button
+        tabIndex={0}
         type="button"
         className="ms-auto font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
         onClick={onClear}

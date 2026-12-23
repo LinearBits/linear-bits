@@ -131,6 +131,7 @@ export function useAutoUnlock(offer: UnlockOffer, enabled = true): AutoUnlockSta
   const accountId = useAuthOptional()?.profile?.id ?? null;
   const [state, setState] = useState<AutoUnlockState>({ status: 'idle' });
   const attempted = useRef<string | null>(null);
+  const runGenRef = useRef(0);
   /** The spend still out for `attempted`, so a re-run follows it instead of buying again. */
   const inflight = useRef<{
     targetId: string;
@@ -194,7 +195,8 @@ export function useAutoUnlock(offer: UnlockOffer, enabled = true): AutoUnlockSta
       setState({ status: 'spending' });
     }
     const current = run;
-    let live = true;
+    const runGen = ++runGenRef.current;
+    const isRunCurrent = () => runGenRef.current === runGen;
     const finish = () => {
       if (inflight.current === current) inflight.current = null;
     };
@@ -203,8 +205,8 @@ export function useAutoUnlock(offer: UnlockOffer, enabled = true): AutoUnlockSta
     // rather than spending again on its own.
     const stale = setTimeout(
       () => {
-        if (!live) return;
-        live = false;
+        if (!isRunCurrent()) return;
+        runGenRef.current += 1;
         finish();
         setState({ status: 'failed', error: STUCK_SPEND_MESSAGE });
       },
@@ -212,7 +214,7 @@ export function useAutoUnlock(offer: UnlockOffer, enabled = true): AutoUnlockSta
     );
     void current.promise.then(
       (result) => {
-        if (!live) return;
+        if (!isRunCurrent()) return;
         if (!result.ok) {
           clearTimeout(stale);
           finish();
@@ -250,13 +252,13 @@ export function useAutoUnlock(offer: UnlockOffer, enabled = true): AutoUnlockSta
         // good: nothing else ever moved it off 'spending'.
         clearTimeout(stale);
         finish();
-        if (!live) return;
-        live = false;
+        if (!isRunCurrent()) return;
+        runGenRef.current += 1;
         setState({ status: 'failed', error: STUCK_SPEND_MESSAGE });
       },
     );
     return () => {
-      live = false;
+      runGenRef.current += 1;
       clearTimeout(stale);
     };
   }, [accountId, action, enabled, outcome, planStillUnread, planUnconfirmed, targetId]);

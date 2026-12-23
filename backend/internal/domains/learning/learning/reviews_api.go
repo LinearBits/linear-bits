@@ -177,7 +177,7 @@ func (h *Handler) handlePutReviews(w http.ResponseWriter, r *http.Request) {
 		lockedPending = append(lockedPending, card.ProblemID)
 	}
 	lockedPending = append(lockedPending, deferredNew...)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": merged, "lockedPending": lockedPending})
+	httputil.WriteJSON(w, http.StatusOK, reviewsWriteResponse{Cards: merged, LockedPending: lockedPending})
 }
 
 func (h *Handler) handleGetDueReviews(w http.ResponseWriter, r *http.Request) {
@@ -212,7 +212,7 @@ func (h *Handler) handleGetDueReviews(w http.ResponseWriter, r *http.Request) {
 		h.writeReadErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"cards": list})
+	httputil.WriteJSON(w, http.StatusOK, reviewsListResponse{Cards: list})
 }
 
 // accessibleDueReviews returns up to limit due cards the viewer may open, in

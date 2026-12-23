@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  Copy,
-  LayoutGrid,
-  Loader2,
-  LogOut,
-  PanelRightClose,
-  PanelRightOpen,
-  Radio,
-  UsersRound,
-  XOctagon,
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  LayoutGridIcon,
+  Loader2Icon,
+  LogOutIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
+  RadioIcon,
+  UsersRoundIcon,
+  XOctagonIcon,
 } from 'lucide-react';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useCollabBridgeStore } from '@/store/collab';
@@ -99,12 +100,13 @@ export function StudyBoardChrome({
     setWorkspaceOpen(true);
   };
   const boardTitle = collab.session.boardTitle;
-  const title = boardTitle || peekStudyBoardRequest() || 'Collaboration board';
+  const runtime = useAppRuntime();
+  const title = boardTitle || peekStudyBoardRequest(runtime) || 'Collaboration board';
   // Once the room reports its own title the requested one has done its job;
   // keeping it made the next board opened via search wear this board's name.
   useEffect(() => {
-    if (boardTitle) settleStudyBoardTitle();
-  }, [boardTitle]);
+    if (boardTitle) settleStudyBoardTitle(runtime);
+  }, [boardTitle, runtime]);
   const people = roomParticipants(collab).length;
   const closeRoomActions = () => {
     if (closing) return;
@@ -114,7 +116,7 @@ export function StudyBoardChrome({
   };
 
   const back = () => {
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     useCollabBridgeStore.getState().openHub('boards');
   };
 
@@ -126,7 +128,7 @@ export function StudyBoardChrome({
     if (closing) return;
     setClosing(true);
     setCloseError(null);
-    const result = await endInterview(collab);
+    const result = await endInterview({ ...collab, runtime });
     setClosing(false);
     if (!result.ok) {
       setCloseError(result.error ?? 'Could not close the board. Try again.');
@@ -138,7 +140,7 @@ export function StudyBoardChrome({
 
   const leaveBoard = () => {
     collab.leaveSession();
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     goHome();
   };
 
@@ -161,15 +163,16 @@ export function StudyBoardChrome({
     >
       <header className="study-board-topbar">
         <button
+          tabIndex={0}
           type="button"
           className="study-board-topbar__back"
           onClick={back}
           aria-label="Back to boards"
         >
-          <ArrowLeft size={17} />
+          <ArrowLeftIcon size={17} />
         </button>
         <div className="study-board-topbar__mark" aria-hidden>
-          <LayoutGrid size={19} />
+          <LayoutGridIcon size={19} />
         </div>
         <div className="study-board-topbar__identity">
           <h1 title={title}>{title}</h1>
@@ -179,7 +182,7 @@ export function StudyBoardChrome({
           role="status"
           data-error={!!persistenceError || undefined}
         >
-          <Radio size={13} />
+          <RadioIcon size={13} />
           <span>{live.pill}</span>
         </div>
         <BoardViewSwitch value={boardView} onChange={onBoardViewChange} />
@@ -190,6 +193,7 @@ export function StudyBoardChrome({
         ) : null}
         {boardView !== 'tools' && (
           <button
+            tabIndex={0}
             type="button"
             className="study-board-topbar__view study-board-topbar__view--desktop"
             onClick={toggleWorkspace}
@@ -197,12 +201,13 @@ export function StudyBoardChrome({
             aria-expanded={workspaceOpen}
             aria-label={workspaceOpen ? 'Focus board' : 'Show study tools'}
           >
-            {workspaceOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+            {workspaceOpen ? <PanelRightCloseIcon size={16} /> : <PanelRightOpenIcon size={16} />}
             <span>{workspaceOpen ? 'Focus board' : 'Study tools'}</span>
           </button>
         )}
         {boardView !== 'tools' && (
           <button
+            tabIndex={0}
             type="button"
             className="study-board-topbar__view study-board-topbar__view--mobile"
             onClick={() => setMobilePane((pane) => (pane === 'board' ? 'workspace' : 'board'))}
@@ -210,12 +215,17 @@ export function StudyBoardChrome({
             aria-expanded={mobilePane === 'workspace'}
             aria-label={mobilePane === 'board' ? 'Open study tools' : 'Back to board'}
           >
-            {mobilePane === 'board' ? <PanelRightOpen size={16} /> : <LayoutGrid size={16} />}
+            {mobilePane === 'board' ? (
+              <PanelRightOpenIcon size={16} />
+            ) : (
+              <LayoutGridIcon size={16} />
+            )}
             <span>{mobilePane === 'board' ? 'Study tools' : 'Board'}</span>
           </button>
         )}
         <div className="relative shrink-0">
           <button
+            tabIndex={0}
             ref={roomActionsTrigger}
             type="button"
             className="study-board-topbar__room"
@@ -225,9 +235,9 @@ export function StudyBoardChrome({
             title="Room controls"
             onClick={() => (roomActionsOpen ? closeRoomActions() : setRoomActionsOpen(true))}
           >
-            <UsersRound size={16} aria-hidden="true" />
+            <UsersRoundIcon size={16} aria-hidden="true" />
             <span aria-hidden="true">{people}</span>
-            <ChevronDown
+            <ChevronDownIcon
               className="study-board-topbar__room-chevron"
               size={13}
               aria-hidden="true"
@@ -241,19 +251,20 @@ export function StudyBoardChrome({
             className="study-board-room-menu"
           >
             <p className="study-board-room-menu__people">
-              <UsersRound size={15} aria-hidden="true" />
+              <UsersRoundIcon size={15} aria-hidden="true" />
               {people} {people === 1 ? 'person' : 'people'} in the board
             </p>
             {collab.isHost && inviteUrl && (
               <button
+                tabIndex={0}
                 type="button"
                 className="study-board-room-menu__action"
                 onClick={() => void share()}
               >
                 {copied ? (
-                  <Check size={16} aria-hidden="true" />
+                  <CheckIcon size={16} aria-hidden="true" />
                 ) : (
-                  <Copy size={16} aria-hidden="true" />
+                  <CopyIcon size={16} aria-hidden="true" />
                 )}
                 <span aria-live="polite">
                   {shareFailed
@@ -282,6 +293,7 @@ export function StudyBoardChrome({
                   aria-label="Close board"
                 >
                   <button
+                    tabIndex={closing ? -1 : 0}
                     ref={confirmCloseButton}
                     type="button"
                     className="study-board-room-menu__action study-board-room-menu__action--danger"
@@ -289,13 +301,14 @@ export function StudyBoardChrome({
                     disabled={closing}
                   >
                     {closing ? (
-                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <Loader2Icon size={16} className="animate-spin" aria-hidden="true" />
                     ) : (
-                      <XOctagon size={16} aria-hidden="true" />
+                      <XOctagonIcon size={16} aria-hidden="true" />
                     )}
                     {closing ? 'Closing…' : 'Close the board for everyone'}
                   </button>
                   <button
+                    tabIndex={closing ? -1 : 0}
                     type="button"
                     className="study-board-room-menu__action"
                     onClick={() => {
@@ -311,6 +324,7 @@ export function StudyBoardChrome({
                 </div>
               ) : (
                 <button
+                  tabIndex={0}
                   ref={closeBoardButton}
                   type="button"
                   className="study-board-room-menu__action study-board-room-menu__action--danger"
@@ -319,16 +333,17 @@ export function StudyBoardChrome({
                     requestAnimationFrame(() => confirmCloseButton.current?.focus());
                   }}
                 >
-                  <XOctagon size={16} aria-hidden="true" /> Close board
+                  <XOctagonIcon size={16} aria-hidden="true" /> Close board
                 </button>
               ))}
             {!collab.isHost && collab.isCollaborating && (
               <button
+                tabIndex={0}
                 type="button"
                 className="study-board-room-menu__action study-board-room-menu__action--danger"
                 onClick={leaveBoard}
               >
-                <LogOut size={16} aria-hidden="true" /> Leave board
+                <LogOutIcon size={16} aria-hidden="true" /> Leave board
               </button>
             )}
           </ConsolePopover>

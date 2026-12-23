@@ -1,3 +1,5 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { SceneBookEntry, SceneTopicId } from './sceneBookTypes';
 import {
   clearSceneTopicCache,
@@ -11,9 +13,10 @@ import {
  */
 export function seedSceneBookVolumesForTests(
   topics: readonly { id: SceneTopicId; entries: readonly SceneBookEntry[] }[],
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  clearSceneBookCaches();
-  seedSceneTopicCacheForTests(topics);
+  clearSceneBookCaches(runtime);
+  seedSceneTopicCacheForTests(topics, runtime);
 }
 
 /**
@@ -23,8 +26,8 @@ export function seedSceneBookVolumesForTests(
  * layers goes through `clearAllSceneBookCaches` in `sceneRecallLoader` — the
  * reverse import would be a cycle.
  */
-export function clearSceneBookCaches(): void {
-  clearSceneTopicCache();
+export function clearSceneBookCaches(runtime: AppRuntime = currentAppRuntime()): void {
+  clearSceneTopicCache(runtime);
 }
 
 /**
@@ -39,6 +42,7 @@ export function clearSceneBookCaches(): void {
  */
 export function loadSceneBookTopicEntries(
   topicId: SceneTopicId,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<readonly SceneBookEntry[]> {
-  return fetchSceneTopicEntries(topicId);
+  return fetchSceneTopicEntries(topicId, runtime);
 }

@@ -38,7 +38,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	if balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterAIRequests, 1); err != nil || balance != 1 {
 		t.Fatalf("initial balance=%d err=%v", balance, err)
 	}
@@ -75,7 +75,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	if balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterJobApplies, 10); err != nil || balance != 10 {
 		t.Fatalf("initial balance=%d err=%v", balance, err)
 	}
@@ -137,7 +137,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	balanceOf := func() int {
 		t.Helper()
 		balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterLearnTokens, 0)
@@ -224,7 +224,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	const limit = 3
 	if balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterAIRequests, limit); err != nil || balance != limit {
 		t.Fatalf("seeded balance=%d err=%v", balance, err)

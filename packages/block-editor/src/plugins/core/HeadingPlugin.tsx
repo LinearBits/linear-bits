@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { Heading1, Heading2, Heading3 } from 'lucide-react';
+import { Heading1Icon, Heading2Icon, Heading3Icon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 import { EditableContent } from '../../EditableContent';
@@ -30,7 +30,7 @@ export const Heading1Plugin: BlockPlugin = {
   type: BLOCK_TYPES.HEADING_1,
   label: 'Heading 1',
   desc: 'Big section heading.',
-  icon: Heading1,
+  icon: Heading1Icon,
   category: 'Basic',
   Renderer: createHeadingRenderer(1),
 };
@@ -39,7 +39,7 @@ export const Heading2Plugin: BlockPlugin = {
   type: BLOCK_TYPES.HEADING_2,
   label: 'Heading 2',
   desc: 'Medium section heading.',
-  icon: Heading2,
+  icon: Heading2Icon,
   category: 'Basic',
   Renderer: createHeadingRenderer(2),
 };
@@ -48,7 +48,7 @@ export const Heading3Plugin: BlockPlugin = {
   type: BLOCK_TYPES.HEADING_3,
   label: 'Heading 3',
   desc: 'Small section heading.',
-  icon: Heading3,
+  icon: Heading3Icon,
   category: 'Basic',
   Renderer: createHeadingRenderer(3),
 };

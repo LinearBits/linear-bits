@@ -1,6 +1,24 @@
 // @vitest-environment happy-dom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUR_ANCHORS } from './tourAnchors';
 import { LEARN_FIRST_RUN_TOUR } from './tourScript';
@@ -90,8 +108,10 @@ const LEARN_ANCHORS = [
 ];
 
 beforeEach(() => {
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   localStorage.clear();
-  resetLearnTourReplayForTests();
+  resetLearnTourReplayForTests(testRuntime);
   currentRoute = 'learn';
   nav.enterLearn.mockClear();
   nav.enterMemoryRooms.mockClear();
@@ -99,7 +119,7 @@ beforeEach(() => {
   learner.readings = { readings: {} };
   learner.activity = { days: {} };
   auth.value = null;
-  clearLearningHydration();
+  clearLearningHydration(testRuntime);
 });
 
 afterEach(() => {
@@ -150,7 +170,7 @@ describe('LearnFirstRunTour auto-start', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(hasSeenLearnTour()).toBe(false);
 
-    act(() => markLearningHydrated('user-1'));
+    act(() => markLearningHydrated('user-1', testRuntime));
     expect(await screen.findByText(LEARN_FIRST_RUN_TOUR[0]!.title)).toBeTruthy();
   });
 
@@ -161,7 +181,7 @@ describe('LearnFirstRunTour auto-start', () => {
 
     act(() => {
       learner.activity = { days: { '2026-09-01': 3 } };
-      markLearningHydrated('user-1');
+      markLearningHydrated('user-1', testRuntime);
     });
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

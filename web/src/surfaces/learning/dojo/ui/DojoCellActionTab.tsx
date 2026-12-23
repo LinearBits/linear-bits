@@ -1,5 +1,5 @@
 import { isValidElement, memo, useMemo, type MouseEvent, type ReactNode } from 'react';
-import { Sparkles, type LucideIcon } from 'lucide-react';
+import { SparklesIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
 import { useDojoKeyboardFeedback } from './DojoKeyboardFeedback';
@@ -84,7 +84,7 @@ export const DojoCellActionTab = memo(function DojoCellActionTab({
 
   const renderIcon = () => {
     if (!icon) {
-      return <Sparkles className="dojo-cell-action-tab__icon shrink-0" aria-hidden />;
+      return <SparklesIcon className="dojo-cell-action-tab__icon shrink-0" aria-hidden />;
     }
     if (isValidElement(icon)) {
       return icon;
@@ -115,6 +115,7 @@ export const DojoCellActionTab = memo(function DojoCellActionTab({
       data-dojo-cell-action={actionKey}
     >
       <button
+        tabIndex={0}
         type="button"
         className="dojo-cell-action-tab__trigger"
         onClick={handleClick}

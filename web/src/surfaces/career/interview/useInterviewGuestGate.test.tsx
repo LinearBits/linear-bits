@@ -3,6 +3,9 @@
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   useInterviewGuestGate,
   WAITING_ROOM_MAX_POLL_MS,
@@ -86,6 +89,8 @@ const activeSession = {
   roomCode: 'ABCD',
 };
 
+let runtime = createTestRuntime();
+
 beforeEach(() => {
   mocks.probe.mockReset();
   mocks.joinSession.mockReset();
@@ -114,8 +119,9 @@ beforeEach(() => {
     data: { ...activeSession, guestToken: 'saved-invite' },
   });
   mocks.share = { sessionKind: 'interview', guestToken: 'tok' };
-  clearGuestSessionContext();
-  clearGuestInviteToken();
+  runtime = createTestRuntime();
+  clearGuestSessionContext(runtime);
+  clearGuestInviteToken(runtime);
 });
 
 describe('useInterviewGuestGate', () => {
@@ -222,13 +228,15 @@ describe('useInterviewGuestGate', () => {
     mocks.probe
       .mockResolvedValueOnce({ kind: 'unreachable' })
       .mockResolvedValueOnce({ kind: 'ok', session: activeSession });
-    const { result } = renderHook(() => useInterviewGuestGate());
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
+    const { result } = renderHook(() => useInterviewGuestGate(), { wrapper });
     await waitFor(() => expect(result.current.phase).toBe('error'));
 
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.phase).toBe('name'));
     expect(result.current.title).toBe('Frontend loop');
-    expect(getGuestSessionContext()).toEqual({
+    expect(getGuestSessionContext(runtime)).toEqual({
       title: 'Frontend loop',
       roomCode: 'ABCD',
       sessionId: 's1',
@@ -689,6 +697,8 @@ describe('useInterviewGuestGate', () => {
       mocks.status = 'error';
       hook.rerender();
       hook.unmount();
+      // Let TanStack Query's 0ms gc/notify micro-timers drain before asserting no poll timers remain.
+      await flushTimers(0);
       expect(vi.getTimerCount()).toBe(0);
       setVisibility('hidden');
       setVisibility('visible');
@@ -726,5 +736,34 @@ describe('useInterviewGuestGate', () => {
       await flushTimers(60_000);
       expect(mocks.retryRoom).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('keeps a waiting guest in the waiting room when the session refreshes', async () => {
+    mocks.probe.mockResolvedValue({ kind: 'ok', session: activeSession });
+    const own = createTestRuntime();
+    const { result } = renderHook(() => useInterviewGuestGate(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(RuntimeProvider, { runtime: own, children }),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('name'));
+    await act(async () => result.current.submit('Ada'));
+    await waitFor(() => expect(result.current.phase).toBe('waiting'));
+    await act(async () => {
+      own.refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(result.current.phase).toBe('waiting');
+    expect(mocks.probe).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops loading when a newer tab takes the host seat during the lookup', async () => {
+    mocks.hostMarker = true;
+    mocks.share = { sessionKind: 'interview', room: 'ABCD' };
+    mocks.findActiveHostedInterview.mockReturnValue(new Promise(() => {}));
+    const { result, rerender } = renderHook(() => useInterviewGuestGate());
+    await waitFor(() => expect(result.current.phase).toBe('loading'));
+    mocks.seatReplaced = true;
+    rerender();
+    await waitFor(() => expect(result.current.phase).toBe('inactive'));
   });
 });

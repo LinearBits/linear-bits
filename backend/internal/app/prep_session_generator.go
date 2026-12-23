@@ -8,10 +8,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/sync/errgroup"
 
+	contentsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	learningsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 )
 
 // Fetch caps: a session draft holds at most 10 items, so a couple hundred due
@@ -24,11 +25,10 @@ const (
 
 var errSessionGeneratorUnavailable = errors.New("session generator dependencies unavailable")
 
-// GeneratorCatalog is the item-catalog surface the generator reads.
-// *postgres.Queries implements it.
+// GeneratorCatalog is the item-catalog and progress surface the generator reads.
 type GeneratorCatalog interface {
-	ListSessionCandidateItems(ctx context.Context, courseIDs []string) ([]postgres.ListSessionCandidateItemsRow, error)
-	ListSessionProblemProgress(ctx context.Context, profileID pgtype.UUID) ([]postgres.ListSessionProblemProgressRow, error)
+	ListSessionCandidateItems(ctx context.Context, courseIDs []string) ([]contentsqlc.ListSessionCandidateItemsRow, error)
+	ListSessionProblemProgress(ctx context.Context, profileID pgtype.UUID) ([]learningsqlc.ListSessionProblemProgressRow, error)
 }
 
 // GeneratorSignals is the learner-signal surface the generator reads.
@@ -71,8 +71,8 @@ func (g *SessionGenerator) GenerateDraft(
 	//
 	// The four reads are independent, so they run concurrently.
 	var (
-		rows         []postgres.ListSessionCandidateItemsRow
-		progressRows []postgres.ListSessionProblemProgressRow
+		rows         []contentsqlc.ListSessionCandidateItemsRow
+		progressRows []learningsqlc.ListSessionProblemProgressRow
 		dueCards     []learning.ReviewCardDTO
 		masteryStats []learning.SkillMasteryStat
 	)

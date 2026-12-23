@@ -12,9 +12,6 @@ const ACTIVITY_COALESCE_MS = 1200;
 const MAX_ACTIVITY_ENTRIES = 200;
 const MAX_COALESCED_ACTIVITY_KEYS = 256;
 
-let aseq = 0;
-const aid = () => `a${Date.now().toString(36)}${(aseq++).toString(36)}`;
-
 interface HostActivityOptions {
   isHost: boolean;
   isCollaborating: boolean;
@@ -38,6 +35,7 @@ export function useHostActivityState({
   send,
 }: HostActivityOptions) {
   const [hostCandidateActivity, setHostCandidateActivity] = useState<HostCandidateActivity[]>([]);
+  const seqRef = useRef(0);
   const lastCandidateActivity = useRef(new Map<string, number>());
 
   const resetHostActivity = useCallback(() => {
@@ -55,7 +53,7 @@ export function useHostActivityState({
       const peer = rosterRef.current.playerById.get(fromId);
       if (!peer || !isCandidateRole(peer.role)) return;
       const entry: HostCandidateActivity = {
-        id: aid(),
+        id: `a${Date.now().toString(36)}${(seqRef.current++).toString(36)}`,
         peerId: fromId,
         peerName: peer.name?.trim() || 'Candidate',
         kind,

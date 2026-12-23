@@ -661,6 +661,7 @@ export function RoomScene({
   return (
     <div className={classNames.host} ref={attachCanvas} data-retry={retryCount}>
       <button
+        tabIndex={readyRoomKey !== roomKey ? -1 : 0}
         className={classNames.focusButton}
         type="button"
         aria-pressed={focusObject}
@@ -678,6 +679,7 @@ export function RoomScene({
           </span>
           {failed === 'room' ? (
             <button
+              tabIndex={0}
               type="button"
               className="ml-2 underline"
               onClick={() => {

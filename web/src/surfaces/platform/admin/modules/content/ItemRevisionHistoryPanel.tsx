@@ -1,5 +1,5 @@
 import { consoleChrome } from '@admin/shell/console';
-import { History, Undo2 } from 'lucide-react';
+import { HistoryIcon, Undo2Icon } from 'lucide-react';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
 import { cn } from '@admin/lib/cn';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
@@ -39,22 +39,12 @@ function joined(value: unknown, separator: string): string {
   return Array.isArray(value) ? value.map((entry) => String(entry)).join(separator) : '';
 }
 
-// Snapshots are immutable server data and the panel re-renders on every editor
-// keystroke, so each jsonb body is pretty-printed once per snapshot, not per render.
-const snapshotBodyText = new WeakMap<Record<string, unknown>, string>();
-
 function snapshotLessonBody(snapshot: Record<string, unknown>): string {
-  let body = snapshotBodyText.get(snapshot);
-  if (body === undefined) {
-    body =
-      snapshot.lesson_body == null
-        ? ''
-        : typeof snapshot.lesson_body === 'string'
-          ? snapshot.lesson_body
-          : JSON.stringify(snapshot.lesson_body, null, 2);
-    snapshotBodyText.set(snapshot, body);
-  }
-  return body;
+  return snapshot.lesson_body == null
+    ? ''
+    : typeof snapshot.lesson_body === 'string'
+      ? snapshot.lesson_body
+      : JSON.stringify(snapshot.lesson_body, null, 2);
 }
 
 /**
@@ -110,7 +100,7 @@ export function ItemRevisionHistoryPanel({
   return (
     <section className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3">
       <div className="flex items-center gap-2">
-        <History className="h-4 w-4 text-accent" />
+        <HistoryIcon className="h-4 w-4 text-accent" />
         <h3 className="text-sm font-semibold text-ink">Version history</h3>
         <span className="ms-auto text-[10px] text-ink3">
           Current v{itemDraft.contentVersion || '1'}
@@ -176,6 +166,7 @@ export function ItemRevisionHistoryPanel({
                 )}
                 {canEditContent ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={btnCls}
                     onClick={() =>
@@ -189,7 +180,7 @@ export function ItemRevisionHistoryPanel({
                       })
                     }
                   >
-                    <Undo2 className="h-3 w-3" /> Load this version into the editor
+                    <Undo2Icon className="h-3 w-3" /> Load this version into the editor
                   </button>
                 ) : null}
               </div>

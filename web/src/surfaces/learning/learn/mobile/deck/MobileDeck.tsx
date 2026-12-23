@@ -7,27 +7,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ChevronLeft, ChevronRight, Home, Layers, Puzzle } from 'lucide-react';
+import { LayersIcon } from 'lucide-react';
 import { getBrowseItemsForCategory, trackForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { browseTopicId, categoryIdFromBrowseTopic, getCategoryById } from '@/content/taxonomy';
 import type { Topic } from '@/content/types';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { countLabel } from '@/lib/utils/plural';
-import { type MobileDeck as MobileDeckModel } from './deckModel';
 import { useSpacedRepetitionDeck } from './useSpacedRepetitionDeck';
-import { clearMobileSession, loadMobileSession, saveMobileSession } from '../mobileSession';
+import { clearMobileSession, saveMobileSession } from '../mobileSession';
 import { SwipeFrame } from './SwipeFrame';
 import { recordMobileConceptQuizAnswer } from './mobileQuizEvidence';
 import { useSchedulerPort } from '@/store/study';
 import { newQuizRunSeed } from '@/lib/quiz';
 import { CompleteScreen } from './CompleteScreen';
-import { ImageQuizCardView } from './ImageQuizCardView';
-import { MemorizeCardView } from './MemorizeCardView';
-import { ReadCardView } from './ReadCardView';
-import { ReassembleCardView } from './ReassembleCardView';
+import { MobileDeckCardView } from './MobileDeckCardView';
 import { SwipeHint } from '@/components/shared';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -39,113 +34,14 @@ import {
   type CatalogItemAccessState,
 } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { PracticeLockedNotice } from '@/surfaces/learning/learn/premium/PracticeLockedNotice';
-import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillStage';
 import { isDataStructureImageQuizItemId } from './dsImageQuiz';
-
-const FALLBACK_WITHHELD_ACCESS: CatalogItemAccessState = {
-  state: 'locked',
-  reason: 'plan',
-};
-
-function MobilePracticeLockedCard({ access }: { access: CatalogItemAccessState }) {
-  return (
-    <PracticeAccessContext.Provider value={access}>
-      <LockedDrillStage
-        drill="This practice card"
-        shape="card"
-        className="mobile-card-shell flex"
-        noticeClassName="w-full max-w-md"
-        testId="mobile-practice-locked"
-      />
-    </PracticeAccessContext.Provider>
-  );
-}
-
-function initialIndices(
-  topicId: string,
-  blocks: MobileDeckModel['blocks'],
-  startItemId?: string,
-  resumePIdx?: number,
-  resumeCIdx?: number,
-  persist = true,
-) {
-  const clampP = (p: number) => Math.min(Math.max(0, p), Math.max(0, blocks.length - 1));
-  const clampC = (pIdx: number, c: number) => {
-    const max = blocks[pIdx]?.cards.length ?? 1;
-    return Math.min(Math.max(0, c), Math.max(0, max - 1));
-  };
-  if (resumePIdx != null && resumeCIdx != null) {
-    const pIdx = clampP(resumePIdx);
-    return { pIdx, cIdx: clampC(pIdx, resumeCIdx) };
-  }
-  if (startItemId) {
-    const session = persist ? loadMobileSession() : null;
-    const resuming = session?.topicId === topicId && session.itemId === startItemId;
-    // Items appear twice in the stage walk (learn block + assembly rebuild),
-    // so a bare findIndex would always resume into the learn phase. The deck is
-    // re-sorted on every load, so the saved index alone is not enough either:
-    // find the item in the phase the learner left it in.
-    const wantAssembly = resuming && session.phase === 'assembly';
-    const isSaved = (b: (typeof blocks)[number] | undefined) =>
-      !!b && b.item.id === startItemId && (b.phase === 'assembly') === wantAssembly;
-    if (resuming) {
-      const savedPIdx = clampP(session.pIdx);
-      const pIdx = isSaved(blocks[savedPIdx]) ? savedPIdx : blocks.findIndex(isSaved);
-      if (pIdx >= 0) return { pIdx, cIdx: clampC(pIdx, session.cIdx) };
-    }
-    const i = blocks.findIndex((b) => b.item.id === startItemId);
-    const pIdx = i >= 0 ? i : 0;
-    if (resuming) return { pIdx, cIdx: clampC(pIdx, session.cIdx) };
-    return { pIdx, cIdx: 0 };
-  }
-  const session = persist ? loadMobileSession() : null;
-  if (session?.topicId === topicId) {
-    // The deck is re-sorted by review due date on every load, so the saved
-    // position can hold a different problem now (the one just studied moves
-    // back). Resume on the saved problem and phase; the card index only
-    // applies when that is where we land.
-    const savedPIdx = clampP(session.pIdx);
-    if (!session.itemId) return { pIdx: savedPIdx, cIdx: clampC(savedPIdx, session.cIdx) };
-    const wantAssembly = session.phase === 'assembly';
-    const isSaved = (b: (typeof blocks)[number] | undefined) =>
-      !!b && b.item.id === session.itemId && (b.phase === 'assembly') === wantAssembly;
-    const pIdx = isSaved(blocks[savedPIdx]) ? savedPIdx : blocks.findIndex(isSaved);
-    if (pIdx >= 0) return { pIdx, cIdx: clampC(pIdx, session.cIdx) };
-    return { pIdx: savedPIdx, cIdx: 0 };
-  }
-  return { pIdx: 0, cIdx: 0 };
-}
-
-function DeckNavigation({
-  onExit,
-  onHome,
-}: {
-  onExit: () => void;
-  onHome?: (() => void) | undefined;
-}) {
-  return (
-    <nav aria-label="Swipe navigation" className="flex shrink-0 items-center gap-0.5">
-      <button
-        type="button"
-        onClick={onExit}
-        className="mobile-header__control"
-        aria-label="Back to topics"
-      >
-        <ChevronLeft className="size-5" aria-hidden />
-      </button>
-      {onHome ? (
-        <button
-          type="button"
-          onClick={onHome}
-          className="mobile-header__control"
-          aria-label="Mobile home"
-        >
-          <Home className="size-5" aria-hidden />
-        </button>
-      ) : null}
-    </nav>
-  );
-}
+import {
+  DeckNavigation,
+  FALLBACK_WITHHELD_ACCESS,
+  MobileDeckActiveHeader,
+  MobilePracticeLockedCard,
+  initialIndices,
+} from './MobileDeckChrome';
 
 export function MobileDeck({
   topic,
@@ -565,7 +461,7 @@ export function MobileDeck({
           ) : (
             <>
               <div className="grid h-16 w-16 place-items-center rounded-3xl border border-edge bg-panel/80 text-ink3 shadow-theme-md">
-                <Layers className="h-8 w-8" />
+                <LayersIcon className="h-8 w-8" />
               </div>
               <div>
                 <p className="text-[length:var(--fs-title)] font-semibold text-ink">
@@ -578,6 +474,7 @@ export function MobileDeck({
             </>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={onExit}
             className="rounded-full bg-accent px-5 py-2.5 text-[length:var(--fs)] font-semibold text-[var(--accent-contrast)] shadow-theme-sm"
@@ -591,81 +488,23 @@ export function MobileDeck({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-density="ultra">
-      <header className="shrink-0 border-b border-edge bg-[var(--surface-glass)] p-1 pe-2 backdrop-blur-xl">
-        <div className="flex items-center gap-3">
-          <DeckNavigation onExit={onExit} onHome={onHome} />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1">
-              <h1 className="min-w-0 wrap-anywhere text-[length:var(--fs-sm)] font-semibold text-ink">
-                {block?.item.title ?? topic.title}
-              </h1>
-              {canNextProblem && (
-                <button
-                  type="button"
-                  onClick={goToNextProblem}
-                  aria-label="Next problem"
-                  className="mobile-header__control"
-                >
-                  <ChevronRight className="size-5" aria-hidden />
-                </button>
-              )}
-            </div>
-            <div className="text-[length:var(--fs-tight)] tabular-nums text-ink3">
-              {done ? (
-                'Topic complete'
-              ) : inAssembly ? (
-                <span className="inline-flex items-center gap-1">
-                  <Puzzle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  {`Final assembly · Rebuild ${pIdx - blocks.length + 1} of ${deck.assembly.length}`}
-                </span>
-              ) : problemIndex >= 0 ? (
-                `${topic.title} · Problem ${problemIndex + 1} of ${problemBlocks.length}`
-              ) : (
-                `${topic.title} · Warm-up`
-              )}
-            </div>
-          </div>
-          {headerRight}
-        </div>
-        {!done && block && (
-          <div
-            className="mt-2 flex items-center gap-1"
-            role="progressbar"
-            aria-valuenow={cIdx + 1}
-            aria-valuemin={1}
-            aria-valuemax={block.cards.length}
-            aria-label={`Step ${cIdx + 1} of ${block.cards.length}`}
-          >
-            {block.cards.map((c, i) => (
-              <span
-                key={c.key}
-                className={cn(
-                  'mobile-progress-step-wrap h-1 flex-1 overflow-hidden rounded-full',
-                  c.kind === 'image-quiz' ? 'mobile-progress-step-wrap--quiz' : undefined,
-                  i === cIdx ? 'animate' : undefined,
-                )}
-              >
-                <span
-                  className={cn(
-                    'mobile-progress-step block h-full rounded-full transition-all duration-300',
-                    i === cIdx ? 'mobile-progress-step--active' : '',
-                    c.kind === 'image-quiz' ? 'mobile-progress-step--quiz' : '',
-                  )}
-                  style={{
-                    width: i < cIdx ? '100%' : i === cIdx ? '60%' : '0%',
-                    background:
-                      i <= cIdx
-                        ? c.kind === 'image-quiz'
-                          ? 'var(--good)'
-                          : 'var(--accent)'
-                        : 'transparent',
-                  }}
-                />
-              </span>
-            ))}
-          </div>
-        )}
-      </header>
+      <MobileDeckActiveHeader
+        title={block?.item.title ?? topic.title}
+        topicTitle={topic.title}
+        done={done}
+        inAssembly={inAssembly}
+        assemblyPosition={pIdx - blocks.length + 1}
+        assemblyTotal={deck.assembly.length}
+        problemIndex={problemIndex}
+        problemTotal={problemBlocks.length}
+        canNextProblem={canNextProblem}
+        cards={block?.cards}
+        cIdx={cIdx}
+        headerRight={headerRight}
+        onExit={onExit}
+        onHome={onHome}
+        onNextProblem={goToNextProblem}
+      />
 
       {/* Outside the keyed subtree so remounts don't silence the announcement. */}
       <span className="sr-only" aria-live="polite">
@@ -724,55 +563,27 @@ export function MobileDeck({
           />
         ) : currentContentLocked ? (
           <MobilePracticeLockedCard access={publishedPracticeAccess} />
-        ) : block && card?.kind === 'read' ? (
-          <ReadCardView
+        ) : block && card ? (
+          <MobileDeckCardView
             block={block}
+            card={card}
             problemIndex={problemIndex}
             problemCount={problemBlocks.length}
-            onContinue={advance}
-            onOpenStudio={openStudio}
-          />
-        ) : block && card?.kind === 'memorize' ? (
-          <MemorizeCardView
-            card={card}
-            block={block}
-            problemIndex={problemIndex}
-            problemCount={problemBlocks.length}
-            onContinue={advance}
-            onOpenStudio={openStudio}
-          />
-        ) : block && card?.kind === 'image-quiz' ? (
-          <ImageQuizCardView
-            card={card}
-            block={block}
+            inAssembly={inAssembly}
+            assemblyIndex={pIdx - blocks.length}
+            assemblyCount={deck.assembly.length}
             furthestQIndex={furthestQIndex}
             quizRunSeed={quizRunSeed}
             quizAttempt={quizAttempt}
-            onAnswered={onAnswered}
-            onAdvance={advance}
-            onRestartQuiz={restartQuiz}
-            onNavLockChange={setQuizNavLocked}
-            onPrev={back}
-            onNext={advance}
             canPrev={pIdx > 0 || cIdx > 0}
             canNext={cIdx < block.cards.length - 1 || pIdx < stages.length - 1}
-            onGoToQuestion={(qIndex) => {
-              const i = block.cards.findIndex(
-                (c) => c.kind === 'image-quiz' && c.qIndex === qIndex,
-              );
-              if (i >= 0) goToCard(i);
-            }}
-          />
-        ) : block && card?.kind === 'reassemble' ? (
-          <ReassembleCardView
-            card={card}
-            block={block}
-            {...(inAssembly
-              ? { assemblyIndex: pIdx - blocks.length, assemblyCount: deck.assembly.length }
-              : {})}
-            onComplete={advance}
-            onSkip={advance}
+            onAdvance={advance}
+            onBack={back}
             onOpenStudio={openStudio}
+            onAnswered={onAnswered}
+            onRestartQuiz={restartQuiz}
+            onNavLockChange={setQuizNavLocked}
+            onGoToCard={goToCard}
           />
         ) : null}
       </SwipeFrame>

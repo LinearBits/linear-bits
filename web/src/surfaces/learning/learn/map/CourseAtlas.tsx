@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronLeft, Compass, Play, RotateCcw } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  CompassIcon,
+  PlayIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useContentTracks } from '@/content/taxonomy';
@@ -267,17 +274,19 @@ export function CourseAtlas({
         <div className="atlas-mobile-bar">
           {mobilePane === 'catalog' ? (
             <button
+              tabIndex={0}
               type="button"
               className="atlas-mobile-trigger"
               onClick={() => setMobilePane('map')}
             >
               <span className="inline-flex items-center gap-1.5">
-                <ChevronLeft size={15} aria-hidden="true" />
+                <ChevronLeftIcon size={15} aria-hidden="true" />
                 Back to {mobileTitle}
               </span>
             </button>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="atlas-mobile-trigger"
               onClick={() => setMobilePane('catalog')}
@@ -285,7 +294,7 @@ export function CourseAtlas({
               <span className="truncate">{mobileTitle}</span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-ink3">
                 All courses
-                <ChevronDown size={14} aria-hidden="true" />
+                <ChevronDownIcon size={14} aria-hidden="true" />
               </span>
             </button>
           )}
@@ -341,21 +350,23 @@ export function CourseAtlas({
                 <div className="atlas-stage__actions">
                   {dsaFallbackStep ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="atlas-btn atlas-btn--primary"
                       onClick={() => onOpenItem(dsaFallbackStep.id, dsaFallbackStep.courseId)}
                     >
-                      <Play size={13} aria-hidden="true" />
+                      <PlayIcon size={13} aria-hidden="true" />
                       <span>Resume:</span>
                       <span className="atlas-btn__step">{dsaFallbackStep.title}</span>
                     </button>
                   ) : dsaStats.firstUnsolved ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="atlas-btn atlas-btn--primary"
                       onClick={() => onOpenProblem(dsaStats.firstUnsolved!.itemId)}
                     >
-                      <Play size={13} aria-hidden="true" />
+                      <PlayIcon size={13} aria-hidden="true" />
                       <span>Start:</span>
                       <span className="atlas-btn__step">{dsaStats.firstUnsolved.title}</span>
                     </button>
@@ -375,11 +386,12 @@ export function CourseAtlas({
                 </div>
                 <div className="atlas-stage__actions">
                   <button
+                    tabIndex={0}
                     type="button"
                     className="atlas-btn"
                     onClick={() => handleSelect(DSA_ROADMAP_ID)}
                   >
-                    <Compass size={13} aria-hidden="true" />
+                    <CompassIcon size={13} aria-hidden="true" />
                     <span>DSA Skill Map</span>
                   </button>
                 </div>
@@ -421,14 +433,15 @@ export function CourseAtlas({
                 <div className="atlas-stage__actions">
                   {courseStep ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="atlas-btn atlas-btn--primary"
                       onClick={() => onOpenItem(courseStep.id, courseStep.courseId)}
                     >
                       {courseStep === selectedCourse.review ? (
-                        <RotateCcw size={13} aria-hidden="true" />
+                        <RotateCcwIcon size={13} aria-hidden="true" />
                       ) : (
-                        <Play size={13} aria-hidden="true" />
+                        <PlayIcon size={13} aria-hidden="true" />
                       )}
                       <span>
                         {stepActionLabel(selectedCourse, courseStep === selectedCourse.review)}:
@@ -437,12 +450,13 @@ export function CourseAtlas({
                     </button>
                   ) : null}
                   <button
+                    tabIndex={0}
                     type="button"
                     className="atlas-btn"
                     onClick={() => onOpenCourse(selectedCourse.openId)}
                   >
                     <span>Full syllabus</span>
-                    <ArrowRight size={13} aria-hidden="true" />
+                    <ArrowRightIcon size={13} aria-hidden="true" />
                   </button>
                 </div>
               </>
@@ -471,13 +485,14 @@ export function CourseAtlas({
                     <span className="atlas-companions__label">Guided courses</span>
                     {selectedTrackFocus.companions.map((topic) => (
                       <button
+                        tabIndex={0}
                         key={topic.id}
                         type="button"
                         className="atlas-companion-chip"
                         onClick={() => onOpenCourse(topic.openId)}
                       >
                         <span>{topic.title}</span>
-                        <ArrowRight size={12} aria-hidden="true" className="text-ink3" />
+                        <ArrowRightIcon size={12} aria-hidden="true" className="text-ink3" />
                       </button>
                     ))}
                   </div>

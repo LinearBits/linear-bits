@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -10,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // compOperationRef names the operator's intent so a retried gift lands once.
@@ -75,28 +72,6 @@ func (c compReplay) response() map[string]any {
 		out["message"] = fmt.Sprintf("The invitation to %s was already sent by this request; no second email went out.", c.Email)
 	}
 	return out
-}
-
-type compRowQueryer interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
-
-func findCompByOperationRef(ctx context.Context, q compRowQueryer, ref string) (*compReplay, error) {
-	if ref == "" {
-		return nil, nil
-	}
-	var c compReplay
-	err := q.QueryRow(ctx, `
-select id::text, email, plan_id, duration, `+compStatusSQL+`, redeemed_at is not null, granted_until
-from public.comp_invitations where operation_ref = $1`, ref,
-	).Scan(&c.ID, &c.Email, &c.PlanID, &c.Duration, &c.Status, &c.Applied, &c.GrantedUntil)
-	if database.IsNoRows(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &c, nil
 }
 
 // writeCompReplay answers a retried request from the row the first one wrote.
@@ -218,17 +193,6 @@ type compRow struct {
 	ReferrerProfileID *string `json:"referrerProfileId"`
 }
 
-// compStatus derives the state rather than storing it, so a row cannot claim to
-// be pending while its expiry has passed.
-const compStatusSQL = `
-case
-  when revoked_at is not null then 'revoked'
-  when redeemed_at is not null and granted_until is not null and granted_until <= now() then 'expired'
-  when redeemed_at is not null then 'active'
-  when expires_at <= now() then 'lapsed'
-  else 'pending'
-end`
-
 // compListStatuses are the derived states the ledger can be filtered to.
 var compListStatuses = map[string]bool{
 	"pending": true, "active": true, "expired": true, "lapsed": true, "revoked": true,
@@ -260,10 +224,6 @@ func (h *Handler) handleListComps(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	whereSQL, args, err := buildCompListFilter(r.URL.Query().Get("q"), r.URL.Query().Get("status"))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
@@ -275,55 +235,17 @@ func (h *Handler) handleListComps(w http.ResponseWriter, r *http.Request) {
 	// skips a gift. total counts the filtered rows (what the pager walks); live
 	// stays ledger-wide, because it is the header's "how much is out there".
 	start, end := parsePagination(r)
-	const ledger = `
-from (
-  select i.*, ` + compStatusSQL + ` as status from public.comp_invitations i
-) c`
-	var total, live int
-	if err := h.db.Pool().QueryRow(r.Context(), `
-select count(*) filter (where `+whereSQL+`), count(*) filter (where c.status in ('active', 'pending'))`+ledger,
-		args...).Scan(&total, &live); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+	out, total, live, err := h.listComps(r.Context(), whereSQL, args, start, end)
+	if errors.Is(err, errCompScanFailed) {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
-	n := len(args)
-	listArgs := append(append([]any{}, args...), start, end-start)
-	rows, err := h.db.Pool().Query(r.Context(), `
-select c.id::text, c.email, c.plan_id, c.duration, c.note, c.status,
-       to_char(c.created_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       to_char(c.expires_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       to_char(c.redeemed_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       to_char(c.granted_until, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       to_char(c.revoked_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       coalesce(p.email, ''), coalesce(c.source, 'admin'), c.referrer_profile_id::text`+ledger+`
-left join public.profiles p on p.id = c.granted_by_profile_id
-where `+whereSQL+`
-order by c.created_at desc, c.id desc
-offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
-	out := make([]compRow, 0, 32)
-	for rows.Next() {
-		var c compRow
-		var redeemed, granted, revoked *string
-		if err := rows.Scan(&c.ID, &c.Email, &c.PlanID, &c.Duration, &c.Note, &c.Status,
-			&c.CreatedAt, &c.ExpiresAt, &redeemed, &granted, &revoked, &c.GrantedBy,
-			&c.Source, &c.ReferrerProfileID); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
-			return
-		}
-		c.RedeemedAt, c.GrantedTill, c.RevokedAt = redeemed, granted, revoked
-		out = append(out, c)
-	}
-	if err := rows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"comps": out, "total": total, "live": live})
+	httputil.WriteJSON(w, http.StatusOK, compsListResponse{Comps: out, Total: total, Live: live})
 }
 
 func (h *Handler) handleRevokeComp(w http.ResponseWriter, r *http.Request) {
@@ -336,179 +258,42 @@ func (h *Handler) handleRevokeComp(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
-	var email string
-	var redeemedAt *time.Time
-	var redeemedBy *string
-	if err := h.db.Pool().QueryRow(r.Context(), `
-select email, redeemed_at, redeemed_by_profile_id::text
-from public.comp_invitations where id = $1::uuid and revoked_at is null`,
-		id).Scan(&email, &redeemedAt, &redeemedBy); err != nil {
-		if database.IsNoRows(err) {
-			httputil.WriteErr(w, http.StatusNotFound, "no live gift with that id")
-			return
-		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
-		return
-	}
-	if redeemedAt == nil {
-		tx, err := h.db.Pool().Begin(r.Context())
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-			return
-		}
-		defer tx.Rollback(r.Context()) //nolint:errcheck
-		if err := tx.QueryRow(r.Context(), `
-update public.comp_invitations
-set revoked_at = now(), revoked_by_profile_id = $2::uuid
-where id = $1::uuid and redeemed_at is null and revoked_at is null and expires_at > now()
-returning email`, id, actor.ID).Scan(&email); err != nil {
-			if database.IsNoRows(err) {
-				httputil.WriteErr(w, http.StatusNotFound, "invitation is no longer claimable")
-				return
-			}
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-			return
-		}
-		if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
-			Action: auditBilling, Resource: "comp_invitations", RecordID: id,
-			Summary: "Withdrew the invitation sent to " + email,
-		}); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
-			return
-		}
-		if err := tx.Commit(r.Context()); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-			return
-		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "message": "Invitation withdrawn", "revoked_count": 1,
-		})
-		return
-	}
-	if redeemedBy == nil || *redeemedBy == "" {
-		httputil.WriteErr(w, http.StatusInternalServerError, "gift has no recipient account")
-		return
-	}
-	var recipientEmail string
-	var accessUntil *time.Time
-	committed, err := h.commitUserBillingMutationOnly(r.Context(), actor, r, *redeemedBy,
-		"Revoked a complimentary access gift for "+email,
-		func(tx pgx.Tx) error {
-			var duration string
-			var grantedUntil, grantedFrom, giftRedeemedAt *time.Time
-			err := tx.QueryRow(r.Context(), `
-select duration, granted_until, granted_from, redeemed_at from public.comp_invitations
-where id = $1::uuid and redeemed_by_profile_id = $2::uuid and revoked_at is null
-  and (granted_until is null or granted_until > now()) for update`,
-				id, *redeemedBy).Scan(&duration, &grantedUntil, &grantedFrom, &giftRedeemedAt)
-			if database.IsNoRows(err) {
-				return errCompNotRevocable
-			}
-			if err != nil {
-				return err
-			}
-			var status string
-			var periodEnd *time.Time
-			if err := tx.QueryRow(r.Context(), `
-select lower(coalesce(email, '')), coalesce(subscription_status, ''), current_period_end
-from public.profiles where id = $1::uuid`,
-				*redeemedBy).Scan(&recipientEmail, &status, &periodEnd); err != nil {
-				return err
-			}
-			// Only this gift. Ending every gift on the account, and the
-			// recipient's unclaimed invitations with them, took away time an
-			// operator never meant to revoke.
-			if _, err := tx.Exec(r.Context(), `
-update public.comp_invitations
-set revoked_at = now(), revoked_by_profile_id = $2::uuid
-where id = $1::uuid`, id, actor.ID); err != nil {
-				return err
-			}
-			now := time.Now().UTC()
-			var unused time.Duration
-			if grantedUntil != nil && giftRedeemedAt != nil {
-				unused = compGiftUnused(duration, grantedFrom, grantedUntil.UTC(), giftRedeemedAt.UTC(), now)
-			}
-			if unused > 0 {
-				// Gifts stacked after this one started where it ended; they
-				// move up by the time it no longer covers.
-				if _, err := tx.Exec(r.Context(), `
-update public.comp_invitations
-set granted_until = granted_until - make_interval(secs => $3),
-    granted_from = granted_from - make_interval(secs => $3)
-where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is null
-  and redeemed_at is not null and granted_until > $4`,
-					*redeemedBy, id, unused.Seconds(), *grantedUntil); err != nil {
-					return err
-				}
-			}
-			if !strings.EqualFold(strings.TrimSpace(status), "comp") || periodEnd == nil {
-				// Not on a gift any more (Stripe, Free), or on open-ended
-				// access set in user billing: the ledger row is all this
-				// gift still controls.
-				return insertAudit(r.Context(), tx, actor, r, auditEntry{
-					Action: auditBilling, Resource: "comp_invitations", RecordID: id,
-					Summary: "Revoked a free access gift for " + recipientEmail + "; the account's plan was left as it was",
-				})
-			}
-			newEnd := periodEnd.UTC().Add(-unused)
-			if grantedUntil == nil {
-				// A legacy gift with no recorded window: access ends only when
-				// no other gift is still running.
-				var others int
-				if err := tx.QueryRow(r.Context(), `
-select count(*) from public.comp_invitations
-where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is null
-  and redeemed_at is not null and (granted_until is null or granted_until > now())`,
-					*redeemedBy, id).Scan(&others); err != nil {
-					return err
-				}
-				if others == 0 {
-					newEnd = now
-				}
-			}
-			if newEnd.After(now) {
-				if _, err := tx.Exec(r.Context(), `
-update public.profiles set current_period_end = $2, updated_at = now()
-where id = $1::uuid and subscription_status = 'comp'`, *redeemedBy, newEnd); err != nil {
-					return err
-				}
-				accessUntil = &newEnd
-			} else if _, err := tx.Exec(r.Context(), `
-update public.profiles
-set plan_id = 'free', subscription_status = 'none', current_period_end = null, updated_at = now()
-where id = $1::uuid and subscription_status = 'comp'`, *redeemedBy); err != nil {
-				return err
-			}
-			summary := "Revoked a free access gift for " + recipientEmail + "; free access ended"
-			if accessUntil != nil {
-				summary = "Revoked a free access gift for " + recipientEmail + "; other gifts run until " +
-					accessUntil.Format(time.RFC3339)
-			}
-			return insertAudit(r.Context(), tx, actor, r, auditEntry{
-				Action: auditBilling, Resource: "comp_invitations", RecordID: id, Summary: summary,
-			})
-		})
-	if errors.Is(err, errCompNotRevocable) || (!committed && err == nil) {
-		httputil.WriteErr(w, http.StatusNotFound, "gift is no longer active")
-		return
-	}
+	res, err := h.revokeCompTx(r.Context(), actor, r, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not withdraw the access")
+		switch {
+		case errors.Is(err, errCompRevokeNotFoundLive):
+			httputil.WriteErr(w, http.StatusNotFound, "no live gift with that id")
+		case errors.Is(err, errCompLookupFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		case errors.Is(err, errCompWithdrawNotClaim):
+			httputil.WriteErr(w, http.StatusNotFound, "invitation is no longer claimable")
+		case errors.Is(err, errCompWithdrawAuditFail):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		case errors.Is(err, errCompWithdrawFail):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+		case errors.Is(err, errCompRevokeNoRecipient):
+			httputil.WriteErr(w, http.StatusInternalServerError, "gift has no recipient account")
+		case errors.Is(err, errCompNotRevocable):
+			httputil.WriteErr(w, http.StatusNotFound, "gift is no longer active")
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not withdraw the access")
+		}
+		return
+	}
+	if res.Withdrawn {
+		httputil.WriteJSON(w, http.StatusOK, compWithdrawResponse{
+			OK: true, Message: "Invitation withdrawn", RevokedCount: 1,
+		})
 		return
 	}
 	out := map[string]any{
-		"ok": true, "message": "Revoked the gift. Free access for " + recipientEmail + " has ended.",
+		"ok": true, "message": "Revoked the gift. Free access for " + res.RecipientEmail + " has ended.",
 		"revoked_count": 1,
 	}
-	if accessUntil != nil {
-		out["message"] = "Revoked the gift. " + recipientEmail + " keeps free access until " +
-			accessUntil.Format("Jan 2, 2006") + " from their other gifts."
-		out["access_until"] = accessUntil.Format(time.RFC3339)
+	if res.AccessUntil != nil {
+		out["message"] = "Revoked the gift. " + res.RecipientEmail + " keeps free access until " +
+			res.AccessUntil.Format("Jan 2, 2006") + " from their other gifts."
+		out["access_until"] = res.AccessUntil.Format(time.RFC3339)
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }

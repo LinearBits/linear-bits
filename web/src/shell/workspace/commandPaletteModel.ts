@@ -1,4 +1,5 @@
 import type { Item } from '@/content';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { SearchDocument } from '@/lib/search';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
 import type { CanvasInterviewControls } from '@/store/workspace';
@@ -28,13 +29,9 @@ export interface CommandPaletteCommand {
  * never hit and every command was re-blobbed each time. Commands are stable
  * objects, so the document keyed on one is stable too.
  */
-const commandDocs = new WeakMap<CommandPaletteCommand, SearchDocument>();
-
 /** The palette's search document for a command; `panel:`/`effect:` ids score into their own sections. */
-export function commandToSearchDoc(command: CommandPaletteCommand): SearchDocument {
-  const cached = commandDocs.get(command);
-  if (cached) return cached;
-  const doc: SearchDocument = {
+export const commandToSearchDoc: (command: CommandPaletteCommand) => SearchDocument =
+  memoizeByObject((command: CommandPaletteCommand): SearchDocument => ({
     kind: command.id.startsWith('panel:')
       ? 'panel'
       : command.id.startsWith('effect:')
@@ -44,10 +41,7 @@ export function commandToSearchDoc(command: CommandPaletteCommand): SearchDocume
     title: command.label,
     ...(command.hint ? { subtitle: command.hint } : {}),
     ...(command.keywords?.length ? { keywords: command.keywords } : {}),
-  };
-  commandDocs.set(command, doc);
-  return doc;
-}
+  }));
 
 export type CommandSelectionKey = 'ArrowDown' | 'ArrowUp' | 'Home' | 'End';
 

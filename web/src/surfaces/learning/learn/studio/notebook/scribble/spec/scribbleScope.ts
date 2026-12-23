@@ -25,4 +25,5 @@ export const SCRIBBLE_COURSES: ReadonlySet<string> = new Set([
 ]);
 
 /** Single problems with an explainer outside those courses. */
-export const SCRIBBLE_EXTRAS: ReadonlySet<string> = new Set<string>();
+const SCRIBBLE_EXTRA_IDS: readonly string[] = Object.freeze([]);
+export const SCRIBBLE_EXTRAS: ReadonlySet<string> = new Set<string>(SCRIBBLE_EXTRA_IDS);

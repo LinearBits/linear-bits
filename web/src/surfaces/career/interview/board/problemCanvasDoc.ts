@@ -6,6 +6,8 @@
  * drops the same cards, and the study layout is laid out again.
  */
 import * as Y from 'yjs';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   LOCAL_IDEA_BOARD_SAVE_EVENT,
   base64ToUint8Array,
@@ -41,15 +43,28 @@ export function problemCanvasStorageKey(itemId: string, owner: ProblemCanvasOwne
   return `${STORAGE_PREFIX}${owner}:${itemId}`;
 }
 
-const docs = new Map<string, Y.Doc>();
-const docKeys = new WeakMap<Y.Doc, string>();
-/** Screens holding each canvas open (see `retainProblemCanvasDoc`). */
-const holds = new Map<string, number>();
-/** Canvases nobody holds any more, oldest first: kept so reopening one is instant. */
-const closed = new Set<string>();
 const MAX_CLOSED = 3;
-const storageListeners = new Map<string, (event: StorageEvent) => void>();
 const unsentKey = (key: string) => `${key}:unsent`;
+
+interface ProblemCanvasDocStore {
+  docs: Map<string, Y.Doc>;
+  docKeys: WeakMap<Y.Doc, string>;
+  holds: Map<string, number>;
+  closed: Set<string>;
+  storageListeners: Map<string, (event: StorageEvent) => void>;
+  timers: Map<string, ReturnType<typeof setTimeout>>;
+  lastSaveError: string | null;
+  listening: boolean;
+  getDoc: (itemId: string, owner: ProblemCanvasOwner) => Y.Doc;
+  retain: (doc: Y.Doc) => () => void;
+  unsent: (doc: Y.Doc) => boolean;
+  markSent: (doc: Y.Doc) => void;
+  reset: (opts?: { clear?: boolean }) => void;
+}
+
+const PROBLEM_CANVAS_DOC_TOKEN = createRuntimeToken<ProblemCanvasDocStore>(
+  'career/problem-canvas-docs',
+);
 
 function markUnsent(key: string): void {
   if (typeof localStorage === 'undefined') return;
@@ -60,162 +75,234 @@ function markUnsent(key: string): void {
   }
 }
 
-/**
- * Edits on this canvas the account has not taken yet — deletions included,
- * which a version comparison cannot see (a deleted card adds no new version).
- */
-export function problemCanvasUnsent(doc: Y.Doc): boolean {
-  const key = docKeys.get(doc);
-  if (!key || typeof localStorage === 'undefined') return false;
-  try {
-    return localStorage.getItem(unsentKey(key)) === '1';
-  } catch {
-    return false;
-  }
-}
+function createProblemCanvasDocStore(runtime: AppRuntime): ProblemCanvasDocStore {
+  const docs = new Map<string, Y.Doc>();
+  const docKeys = new WeakMap<Y.Doc, string>();
+  const holds = new Map<string, number>();
+  const closed = new Set<string>();
+  const storageListeners = new Map<string, (event: StorageEvent) => void>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  let lastSaveError: string | null = null;
+  let listening = false;
 
-export function markProblemCanvasSent(doc: Y.Doc): void {
-  const key = docKeys.get(doc);
-  if (!key || typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(unsentKey(key));
-  } catch {
-    // Storage blocked: at worst the canvas is sent once more.
-  }
-}
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
-let lastSaveError: string | null = null;
+  const reportSave = (error: string | null) => {
+    if (error === lastSaveError) return;
+    lastSaveError = error;
+    if (typeof window !== 'undefined')
+      window.dispatchEvent(new CustomEvent(LOCAL_IDEA_BOARD_SAVE_EVENT, { detail: error }));
+  };
 
-function reportSave(error: string | null): void {
-  if (error === lastSaveError) return;
-  lastSaveError = error;
-  if (typeof window !== 'undefined')
-    window.dispatchEvent(new CustomEvent(LOCAL_IDEA_BOARD_SAVE_EVENT, { detail: error }));
-}
+  const persist = (key: string, doc: Y.Doc) => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(key, uint8ArrayToBase64(Y.encodeStateAsUpdate(doc)));
+      reportSave(null);
+    } catch (err) {
+      console.error('Failed to save the study canvas:', err);
+      reportSave('This study canvas is too large to save in this browser — remove some images');
+    }
+  };
 
-function persist(key: string, doc: Y.Doc): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(key, uint8ArrayToBase64(Y.encodeStateAsUpdate(doc)));
-    reportSave(null);
-  } catch (err) {
-    console.error('Failed to save the study canvas:', err);
-    reportSave('This study canvas is too large to save in this browser — remove some images');
-  }
-}
+  const flushAll = () => {
+    for (const [key, timer] of timers) {
+      clearTimeout(timer);
+      const doc = docs.get(key);
+      if (doc) persist(key, doc);
+    }
+    timers.clear();
+  };
 
-function flushAll(): void {
-  for (const [key, timer] of timers) {
-    clearTimeout(timer);
-    const doc = docs.get(key);
-    if (doc) persist(key, doc);
-  }
-  timers.clear();
-}
-
-let listening = false;
-function listenForPageExit(): void {
-  if (listening || typeof window === 'undefined') return;
-  listening = true;
-  window.addEventListener('pagehide', flushAll);
-  document.addEventListener('visibilitychange', () => {
+  const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') flushAll();
+  };
+
+  const listenForPageExit = () => {
+    if (listening || typeof window === 'undefined') return;
+    listening = true;
+    window.addEventListener('pagehide', flushAll);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  };
+
+  const closeProblemCanvasDoc = (key: string) => {
+    const doc = docs.get(key);
+    const timer = timers.get(key);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timers.delete(key);
+      if (doc) persist(key, doc);
+    }
+    const onStorage = storageListeners.get(key);
+    if (onStorage && typeof window !== 'undefined')
+      window.removeEventListener('storage', onStorage);
+    storageListeners.delete(key);
+    docs.delete(key);
+    doc?.destroy();
+  };
+
+  const reset = ({ clear = false }: { clear?: boolean } = {}) => {
+    for (const [key, doc] of docs) {
+      clearTimeout(timers.get(key));
+      if (clear && typeof localStorage !== 'undefined') localStorage.removeItem(key);
+      doc.destroy();
+    }
+    if (typeof window !== 'undefined')
+      for (const onStorage of storageListeners.values())
+        window.removeEventListener('storage', onStorage);
+    docs.clear();
+    timers.clear();
+    holds.clear();
+    closed.clear();
+    storageListeners.clear();
+    lastSaveError = null;
+  };
+
+  runtime.onAccountReset(() => {
+    flushAll();
+    // A guest session created under an open canvas also lands here: a canvas on
+    // screen stays live, or every edit after this would be lost.
+    for (const key of [...docs.keys()]) if (!holds.has(key)) closeProblemCanvasDoc(key);
+    closed.clear();
+    lastSaveError = null;
   });
+
+  return {
+    docs,
+    docKeys,
+    holds,
+    closed,
+    storageListeners,
+    timers,
+    lastSaveError,
+    listening,
+    getDoc: (itemId, owner) => {
+      const key = problemCanvasStorageKey(itemId, owner);
+      const existing = docs.get(key);
+      if (existing) return existing;
+      const doc = new Y.Doc();
+      docs.set(key, doc);
+      if (typeof localStorage !== 'undefined') {
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved), PROBLEM_CANVAS_REMOTE_ORIGIN);
+        } catch (err) {
+          console.warn('Failed to restore the study canvas:', err);
+        }
+      }
+      if (typeof window !== 'undefined') {
+        const onStorage = (event: StorageEvent) => {
+          if (event.key !== key || !event.newValue) return;
+          if (docs.get(key) !== doc) return;
+          try {
+            Y.applyUpdate(doc, base64ToUint8Array(event.newValue), PROBLEM_CANVAS_REMOTE_ORIGIN);
+          } catch (err) {
+            console.warn('Failed to merge the study canvas from another tab:', err);
+          }
+        };
+        window.addEventListener('storage', onStorage);
+        storageListeners.set(key, onStorage);
+      }
+      docKeys.set(doc, key);
+      doc.on('update', (_update: Uint8Array, origin: unknown) => {
+        if (origin !== PROBLEM_CANVAS_REMOTE_ORIGIN) markUnsent(key);
+        clearTimeout(timers.get(key));
+        timers.set(
+          key,
+          setTimeout(() => {
+            timers.delete(key);
+            persist(key, doc);
+          }, SAVE_DELAY_MS),
+        );
+      });
+      listenForPageExit();
+      return doc;
+    },
+    retain: (doc) => {
+      const key = docKeys.get(doc);
+      if (!key || docs.get(key) !== doc) return () => undefined;
+      holds.set(key, (holds.get(key) ?? 0) + 1);
+      closed.delete(key);
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        const left = (holds.get(key) ?? 1) - 1;
+        if (left > 0) {
+          holds.set(key, left);
+          return;
+        }
+        holds.delete(key);
+        if (docs.get(key) !== doc) return;
+        closed.add(key);
+        for (const oldest of closed) {
+          if (closed.size <= MAX_CLOSED) break;
+          closed.delete(oldest);
+          closeProblemCanvasDoc(oldest);
+        }
+      };
+    },
+    unsent: (doc) => {
+      const key = docKeys.get(doc);
+      if (!key || typeof localStorage === 'undefined') return false;
+      try {
+        return localStorage.getItem(unsentKey(key)) === '1';
+      } catch {
+        return false;
+      }
+    },
+    markSent: (doc) => {
+      const key = docKeys.get(doc);
+      if (!key || typeof localStorage === 'undefined') return;
+      try {
+        localStorage.removeItem(unsentKey(key));
+      } catch {
+        // Storage blocked
+      }
+    },
+    reset,
+  };
+}
+
+function storeOf(runtime: AppRuntime): ProblemCanvasDocStore {
+  return runtime.get(PROBLEM_CANVAS_DOC_TOKEN, createProblemCanvasDocStore);
+}
+
+/** Edits on this canvas the account has not taken yet. */
+export function problemCanvasUnsent(
+  doc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  return storeOf(runtime).unsent(doc);
+}
+
+export function markProblemCanvasSent(doc: Y.Doc, runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).markSent(doc);
 }
 
 /** A learner's study canvas for one problem: loaded from this browser once, then kept in memory. */
-export function getProblemCanvasDoc(itemId: string, owner: ProblemCanvasOwner): Y.Doc {
-  const key = problemCanvasStorageKey(itemId, owner);
-  const existing = docs.get(key);
-  if (existing) return existing;
+export function getProblemCanvasDoc(
+  itemId: string,
+  owner: ProblemCanvasOwner,
+  runtime: AppRuntime = currentAppRuntime(),
+): Y.Doc {
+  if (runtime) return storeOf(runtime).getDoc(itemId, owner);
   const doc = new Y.Doc();
-  docs.set(key, doc);
   if (typeof localStorage !== 'undefined') {
     try {
-      const saved = localStorage.getItem(key);
+      const saved = localStorage.getItem(problemCanvasStorageKey(itemId, owner));
       if (saved) Y.applyUpdate(doc, base64ToUint8Array(saved), PROBLEM_CANVAS_REMOTE_ORIGIN);
-    } catch (err) {
-      console.warn('Failed to restore the study canvas:', err);
+    } catch {
+      // ignore
     }
   }
-  // Another tab saved this canvas: fold its copy in, so neither tab's next
-  // save drops the other's cards (Yjs merges; deletions carry over).
-  if (typeof window !== 'undefined') {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== key || !event.newValue) return;
-      if (docs.get(key) !== doc) return;
-      try {
-        Y.applyUpdate(doc, base64ToUint8Array(event.newValue), PROBLEM_CANVAS_REMOTE_ORIGIN);
-      } catch (err) {
-        console.warn('Failed to merge the study canvas from another tab:', err);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    storageListeners.set(key, onStorage);
-  }
-  docKeys.set(doc, key);
-  doc.on('update', (_update: Uint8Array, origin: unknown) => {
-    // Edits made here (not the account copy or another tab's save) are owed to the account.
-    if (origin !== PROBLEM_CANVAS_REMOTE_ORIGIN) markUnsent(key);
-    clearTimeout(timers.get(key));
-    timers.set(
-      key,
-      setTimeout(() => {
-        timers.delete(key);
-        persist(key, doc);
-      }, SAVE_DELAY_MS),
-    );
-  });
-  listenForPageExit();
   return doc;
 }
 
-/** Save what is pending, stop listening and let the canvas go (it reloads from this browser). */
-function closeProblemCanvasDoc(key: string): void {
-  const doc = docs.get(key);
-  const timer = timers.get(key);
-  if (timer !== undefined) {
-    clearTimeout(timer);
-    timers.delete(key);
-    if (doc) persist(key, doc);
-  }
-  const onStorage = storageListeners.get(key);
-  if (onStorage && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
-  storageListeners.delete(key);
-  docs.delete(key);
-  doc?.destroy();
-}
-
-/**
- * Hold a study canvas open while a screen shows it. Every canvas opened in a
- * tab used to stay in memory, with a storage listener parsing it on each
- * other-tab save, for the life of the tab. Once no screen holds it, a canvas
- * waits among the last few closed and then goes; a held one never does.
- * Returns the release.
- */
-export function retainProblemCanvasDoc(doc: Y.Doc): () => void {
-  const key = docKeys.get(doc);
-  if (!key || docs.get(key) !== doc) return () => undefined;
-  holds.set(key, (holds.get(key) ?? 0) + 1);
-  closed.delete(key);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const left = (holds.get(key) ?? 1) - 1;
-    if (left > 0) {
-      holds.set(key, left);
-      return;
-    }
-    holds.delete(key);
-    if (docs.get(key) !== doc) return;
-    closed.add(key);
-    for (const oldest of closed) {
-      if (closed.size <= MAX_CLOSED) break;
-      closed.delete(oldest);
-      closeProblemCanvasDoc(oldest);
-    }
-  };
+/** Hold a study canvas open while a screen shows it. */
+export function retainProblemCanvasDoc(
+  doc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return storeOf(runtime).retain(doc);
 }
 
 /** The whole canvas as one base64 Yjs update (what the account copy stores). */
@@ -377,19 +464,9 @@ export function restoreProblemCanvas(
 }
 
 /** Write pending saves now and drop the in-memory canvases (tests). */
-export function resetProblemCanvasDocs({ clear = false }: { clear?: boolean } = {}): void {
-  for (const [key, doc] of docs) {
-    clearTimeout(timers.get(key));
-    if (clear && typeof localStorage !== 'undefined') localStorage.removeItem(key);
-    doc.destroy();
-  }
-  if (typeof window !== 'undefined')
-    for (const onStorage of storageListeners.values())
-      window.removeEventListener('storage', onStorage);
-  docs.clear();
-  timers.clear();
-  holds.clear();
-  closed.clear();
-  storageListeners.clear();
-  lastSaveError = null;
+export function resetProblemCanvasDocs(
+  { clear = false }: { clear?: boolean } = {},
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  storeOf(runtime).reset({ clear });
 }

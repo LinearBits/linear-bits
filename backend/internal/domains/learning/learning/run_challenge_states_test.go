@@ -104,8 +104,8 @@ func newStateRunV2Fixture(t *testing.T) (*runV2Fixture, *stateRunChallengeStore,
 	f.store = store.memoryRunChallengeStore
 	*f.now = time.Now().UTC()
 	meter := newMemoryRunQuotaMeter()
-	f.handler.SetEntitlementEngine(tieredQuotaTestEngine(0, 3))
-	f.handler.SetRunQuotaMeter(meter)
+	f.handler.applyEntitlementEngine(tieredQuotaTestEngine(0, 3))
+	f.handler.runQuota = meter
 	return f, store, meter
 }
 

@@ -1,13 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenText,
-  ChevronRight,
-  FlipHorizontal2,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
+  BookOpenTextIcon,
+  ChevronRightIcon,
+  FlipHorizontal2Icon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual, studyProblemTitlesSlice } from './studyBoardViews';
@@ -56,11 +56,12 @@ const MemoryCard = memo(
               label="Remove memory card"
               onConfirm={() => board.removeCard(card.id)}
             >
-              <Trash2 size={14} />
+              <Trash2Icon size={14} />
             </StudyConfirmRemove>
           ) : null}
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="study-memory-card__face"
           onClick={() => setFlipped((value) => !value)}
@@ -73,7 +74,7 @@ const MemoryCard = memo(
               (flipped ? 'Add the answer below' : 'Add a cue below')}
           </span>
           <span className="study-memory-card__flip">
-            <FlipHorizontal2 size={14} /> Flip
+            <FlipHorizontal2Icon size={14} /> Flip
           </span>
         </button>
         {card.tags.length ? (
@@ -85,12 +86,13 @@ const MemoryCard = memo(
         ) : null}
         {board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             className="study-memory-card__edit-toggle"
             onClick={() => setEditing((value) => !value)}
             aria-expanded={editing}
           >
-            {editing ? 'Done editing' : 'Edit card'} <ChevronRight size={14} />
+            {editing ? 'Done editing' : 'Edit card'} <ChevronRightIcon size={14} />
           </button>
         ) : null}
         {editing && board.canEdit ? (
@@ -153,8 +155,8 @@ function DeckQuiz({ cards, onClose }: { cards: StudyMemoryCard[]; onClose: () =>
         <span>
           Private practice · {Math.min(progress.index + 1, cards.length)} of {cards.length}
         </span>
-        <button type="button" onClick={onClose} aria-label="Close memory practice">
-          <X size={16} />
+        <button tabIndex={0} type="button" onClick={onClose} aria-label="Close memory practice">
+          <XIcon size={16} />
         </button>
       </div>
       {card ? (
@@ -168,22 +170,25 @@ function DeckQuiz({ cards, onClose }: { cards: StudyMemoryCard[]; onClose: () =>
             </div>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               className="study-quiz__reveal"
               onClick={() => setProgress({ ...progress, revealed: true })}
             >
-              Reveal answer <FlipHorizontal2 size={15} />
+              Reveal answer <FlipHorizontal2Icon size={15} />
             </button>
           )}
           {progress.revealed ? (
             <div className="study-quiz__rating">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setProgress(rateStudyCard(progress, false, cards.length))}
               >
                 Missed it
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setProgress(rateStudyCard(progress, true, cards.length))}
               >
@@ -194,12 +199,13 @@ function DeckQuiz({ cards, onClose }: { cards: StudyMemoryCard[]; onClose: () =>
         </>
       ) : (
         <div className="study-quiz__result">
-          <Sparkles size={24} />
+          <SparklesIcon size={24} />
           <h4>Round complete</h4>
           <p>
             You recalled {progress.correct} of {cards.length} {plural(cards.length, 'card')}.
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setProgress({ index: 0, correct: 0, revealed: false })}
           >
@@ -259,8 +265,8 @@ function StudyMemoryDeckView({ board, self, highlightCardId }: StudyMemoryDeckPr
           <h3>Teach it back</h3>
         </div>
         {board.canEdit ? (
-          <button type="button" onClick={() => board.addCard()}>
-            <Plus size={15} /> New card
+          <button tabIndex={0} type="button" onClick={() => board.addCard()}>
+            <PlusIcon size={15} /> New card
           </button>
         ) : null}
       </div>
@@ -283,15 +289,20 @@ function StudyMemoryDeckView({ board, self, highlightCardId }: StudyMemoryDeckPr
               ))}
             </select>
           </label>
-          <button type="button" disabled={!selectedProblemId} onClick={makeFromProblem}>
-            <Plus size={15} /> Make card
+          <button
+            tabIndex={!selectedProblemId ? -1 : 0}
+            type="button"
+            disabled={!selectedProblemId}
+            onClick={makeFromProblem}
+          >
+            <PlusIcon size={15} /> Make card
           </button>
         </div>
       ) : null}
       {board.cards.length ? (
         <div className="study-memory-tools">
           <label>
-            <Search size={15} />
+            <SearchIcon size={15} />
             <input
               type="search"
               value={query}
@@ -301,6 +312,7 @@ function StudyMemoryDeckView({ board, self, highlightCardId }: StudyMemoryDeckPr
             />
           </label>
           <button
+            tabIndex={!cards.length ? -1 : 0}
             type="button"
             onClick={() => {
               setPracticeRun((run) => run + 1);
@@ -308,7 +320,7 @@ function StudyMemoryDeckView({ board, self, highlightCardId }: StudyMemoryDeckPr
             }}
             disabled={!cards.length}
           >
-            <BookOpenText size={15} /> Practice {cards.length}
+            <BookOpenTextIcon size={15} /> Practice {cards.length}
           </button>
         </div>
       ) : null}
@@ -331,7 +343,7 @@ function StudyMemoryDeckView({ board, self, highlightCardId }: StudyMemoryDeckPr
         <p className="study-workspace__hint">No cards match your search.</p>
       ) : (
         <StudyBoardEmpty
-          icon={Sparkles}
+          icon={SparklesIcon}
           title="A shared memory deck"
           body="Turn tricky ideas, patterns, and mistakes into cards your whole group can review."
         />

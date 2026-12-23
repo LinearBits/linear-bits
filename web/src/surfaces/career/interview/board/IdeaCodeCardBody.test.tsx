@@ -1,5 +1,8 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { ComponentType } from 'react';
 import {
   registerSurfaceSlots,
@@ -158,8 +161,15 @@ function makeBoard(over: Record<string, unknown> = {}): IdeaBoardApi {
   } as unknown as IdeaBoardApi;
 }
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function makeEnv(over: Partial<IdeaNodeEnv> = {}): IdeaNodeEnv {
   return {
+    runtime,
     board: vi.fn(),
     selfName: () => 'me',
     peers: () => [],
@@ -212,7 +222,11 @@ afterEach(() => {
 describe('IdeaCodeCardBody — views', () => {
   it('uses the reusable Type-along view while keeping source editing explicit', () => {
     const props = makeProps({ note: makeNote({ body: 'const x = 1; // one\nreturn "hi";' }) });
-    const { container } = render(<IdeaCodeCardBody {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
 
     expect(container.querySelector('.tal-snippet')).toBeTruthy();
     expect(container.querySelector('.tal-root--embed')).toBeTruthy();
@@ -224,7 +238,11 @@ describe('IdeaCodeCardBody — views', () => {
 
   it('mounts the typing node when it reaches the stage and keeps it while panning away', () => {
     const props = makeProps({ note: makeNote({ body: 'const x = 1;' }), onStage: false });
-    const view = render(<IdeaCodeCardBody {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(view.container.querySelector('.tal-snippet')).toBeNull();
 
     view.rerender(<IdeaCodeCardBody {...props} onStage />);
@@ -239,7 +257,11 @@ describe('IdeaCodeCardBody — views', () => {
     const note = makeNote({ body: 'const x = 1;' });
     const board = makeBoard();
     const props = makeProps({ note, board });
-    const view = render(<IdeaCodeCardBody {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
 
     fireEvent.click(screen.getByRole('switch', { name: 'Hide line numbers' }));
     expect(board.checkpoint).toHaveBeenCalledOnce();
@@ -261,14 +283,22 @@ describe('IdeaCodeCardBody — views', () => {
   });
 
   it('keeps an intentionally empty card empty and never offers to run code', () => {
-    render(<IdeaCodeCardBody {...makeProps()} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps()} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Double-click or press Enter to write or paste code')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /run/i })).toBeNull();
   });
 
   it('shows Big-O chips from meta at rest', () => {
     const props = makeProps({ note: makeNote({ body: 'x', meta: { time: 'n', space: 'O(1)' } }) });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByTitle('Time complexity: O(n)')).toBeTruthy();
     expect(screen.getByTitle('Space complexity: O(1)')).toBeTruthy();
   });
@@ -277,7 +307,11 @@ describe('IdeaCodeCardBody — views', () => {
     const board = makeBoard();
     const setEditing = vi.fn();
     const props = makeProps({ note: makeNote({ body: 'a' }), board, editing: true, setEditing });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
 
     const input = screen.getByRole('textbox', { name: 'Code editor' }) as HTMLTextAreaElement;
     expect(input.value).toBe('a');
@@ -301,7 +335,11 @@ describe('IdeaCodeCardBody — views', () => {
   it('keeps keystrokes and the caret in place when the board echoes them late', () => {
     const board = makeBoard();
     const props = makeProps({ note: makeNote({ body: 'ab' }), board, editing: true });
-    const { rerender } = render(<IdeaCodeCardBody {...props} />);
+    const { rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     const input = screen.getByRole('textbox', { name: 'Code editor' }) as HTMLTextAreaElement;
 
     input.setSelectionRange(1, 1);
@@ -310,9 +348,17 @@ describe('IdeaCodeCardBody — views', () => {
     fireEvent.change(input, { target: { value: 'aXYb' } });
     input.setSelectionRange(3, 3);
     // The first keystroke's echo arrives after the second was typed: ignored.
-    rerender(<IdeaCodeCardBody {...props} note={makeNote({ body: 'aXb' })} />);
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} note={makeNote({ body: 'aXb' })} />
+      </RuntimeProvider>,
+    );
     expect(input.value).toBe('aXYb');
-    rerender(<IdeaCodeCardBody {...props} note={makeNote({ body: 'aXYb' })} />);
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} note={makeNote({ body: 'aXYb' })} />
+      </RuntimeProvider>,
+    );
     expect(input.value).toBe('aXYb');
     expect(input.selectionStart).toBe(3);
   });
@@ -320,11 +366,19 @@ describe('IdeaCodeCardBody — views', () => {
   it("adopts a teammate's edit and shifts the caret past text inserted before it", () => {
     const board = makeBoard();
     const props = makeProps({ note: makeNote({ body: 'abc' }), board, editing: true });
-    const { rerender } = render(<IdeaCodeCardBody {...props} />);
+    const { rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     const input = screen.getByRole('textbox', { name: 'Code editor' }) as HTMLTextAreaElement;
     input.focus();
     input.setSelectionRange(2, 2);
-    rerender(<IdeaCodeCardBody {...props} note={makeNote({ body: '12abc' })} />);
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} note={makeNote({ body: '12abc' })} />
+      </RuntimeProvider>,
+    );
     expect(input.value).toBe('12abc');
     expect(input.selectionStart).toBe(4);
   });
@@ -398,7 +452,11 @@ describe('IdeaCodeCardBody — views', () => {
       board: makeBoard({ canEdit: false }),
       editing: true,
     });
-    const { container } = render(<IdeaCodeCardBody {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(container.querySelector('.tal-snippet')).toBeTruthy();
     expect(container.querySelector('.idea-code__input')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit source' })).toBeNull();
@@ -406,7 +464,11 @@ describe('IdeaCodeCardBody — views', () => {
 
   it('opens a plain code node in Java and switches language from the Type-along view', () => {
     const props = makeProps({ note: makeNote({ body: 'class Solution {}', language: '' }) });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     const language = screen.getByRole('combobox', { name: 'Code language' });
     expect((language as HTMLSelectElement).value).toBe('java');
     fireEvent.change(language, { target: { value: 'python' } });
@@ -722,7 +784,11 @@ describe('IdeaCodeCardBody — interview controls', () => {
     const guest = makeProps({ note: locked, editing: true, env: makeEnv({ role: () => 'guest' }) });
     expect(action(guest, 'edit-code').disabled).toBe(true);
     expect(action(guest, 'lock-code').disabled).toBe(true);
-    render(<IdeaCodeCardBody {...guest} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...guest} />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('textbox', { name: 'Code editor' })).toBeNull();
     cleanup();
     render(<IdeaCodeCardBody {...guest} env={makeEnv({ role: () => 'host' })} />);
@@ -735,7 +801,11 @@ describe('IdeaCodeCardBody — interview controls', () => {
     action(props, 'text-size').run();
     expect(props.board.setNoteMeta).toHaveBeenCalledWith('code-1', { font: 'md' });
     const large = makeProps({ note: makeNote({ body: 'x', meta: { font: 'lg' } }) });
-    const { container } = render(<IdeaCodeCardBody {...large} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...large} />
+      </RuntimeProvider>,
+    );
     const root = container.querySelector('.idea-code') as HTMLElement;
     expect(root.style.getPropertyValue('--ic-size')).toBe('16px');
     expect(action(large, 'text-size').label).toBe('Text size: Large');
@@ -744,7 +814,7 @@ describe('IdeaCodeCardBody — interview controls', () => {
 
 describe('IdeaCodeCardBody — candidate settings', () => {
   // `allNodeActions` reads the code kind through the board's code-split registry.
-  beforeAll(() => loadNodeKind('code'));
+  beforeEach(() => loadNodeKind('code', runtime));
 
   const guestEnv = (policy: {
     codeEditable: boolean;
@@ -760,7 +830,11 @@ describe('IdeaCodeCardBody — candidate settings', () => {
     expect(action(props, 'edit-code').disabled).toBe(true);
     expect(action(props, 'tidy').disabled).toBe(true);
     expect(action(props, 'language').disabled).toBe(true);
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('textbox', { name: 'Code editor' })).toBeNull();
   });
 
@@ -798,7 +872,11 @@ describe('IdeaCodeCardBody — live code execution', () => {
       }),
       editing: true,
     });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('button', { name: 'Run code' })).toBeTruthy();
     expect(screen.getByText('Exit 0')).toBeTruthy();
     expect(screen.getByText('42ms')).toBeTruthy();
@@ -834,7 +912,11 @@ describe('IdeaCodeCardBody — a run cut short by unmounting', () => {
       board,
       env,
     });
-    const view = render(<IdeaCodeCardBody {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     act(() => {
       action(props, 'run-code').run();
     });
@@ -857,7 +939,11 @@ describe('IdeaCodeCardBody — one Run everywhere', () => {
     const env = makeEnv();
     const note = makeNote({ body: 'print(input())', language: 'python', meta: { stdin: '42' } });
     const props = makeProps({ note, board, env });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     await act(async () => {
       action(props, 'run-code').run();
     });
@@ -903,7 +989,11 @@ describe('IdeaCodeCardBody — one Run everywhere', () => {
       board,
       env,
     });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
 
     await act(async () => {
       action(props, 'run-code').run();
@@ -939,7 +1029,11 @@ describe('IdeaCodeCardBody — one Run everywhere', () => {
       board: makeBoard({ canEdit: false }),
     });
     expect(action(viewer, 'run-code').disabled).toBe(true);
-    render(<IdeaCodeCardBody {...viewer} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...viewer} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('button', { name: 'Re-run code' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'Close console' })).toHaveProperty('disabled', false);
   });
@@ -953,7 +1047,11 @@ describe('IdeaCodeCardBody — one Run everywhere', () => {
         },
       }),
     });
-    render(<IdeaCodeCardBody {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Close console' }));
     expect(screen.queryByText('Exit 0')).toBeNull();
     expect(props.board.setNoteMeta).not.toHaveBeenCalled();
@@ -1041,7 +1139,11 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       },
     });
     const guest = makeProps({ note, env: makeEnv({ role: () => 'guest' }) });
-    render(<IdeaCodeCardBody {...guest} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...guest} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('tab', { name: /Stdin/ }));
     expect(screen.getByRole('textbox', { name: 'Standard input' })).toHaveProperty(
       'disabled',
@@ -1060,21 +1162,25 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
   });
 
   it('shows a reference solution only to a viewer who may see the solution', async () => {
-    resetReferenceCodeForTests();
+    resetReferenceCodeForTests(runtime);
     references.loads.length = 0;
     // The card in the doc holds no code: an entitled viewer loads it for themselves.
     const note = makeNote({ meta: { problem: 'two-sum', reference: true } });
-    const view = render(<IdeaCodeCardBody {...makeProps({ note })} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note })} />
+      </RuntimeProvider>,
+    );
     await waitFor(() => expect(view.container.textContent).toContain('secret'));
     expect(view.container.querySelector('.tal-snippet__lang')?.textContent).toBe('java');
     const languages = screen.getByRole('group', { name: 'Source language' });
     fireEvent.click(within(languages).getByRole('button', { name: 'Python' }));
     expect(view.container.textContent).toContain('def secret()');
-    expect(CODE_NODE.summary!(note)).toContain('def secret()');
+    expect(CODE_NODE.summary!(note, runtime)).toContain('def secret()');
     action(makeProps({ note }), 'copy-code').run();
     await waitFor(() => expect(copyTextToClipboard).toHaveBeenCalledWith('def secret(): pass'));
     expect(action(makeProps({ note }), 'copy-code').disabled).toBe(false);
-    expect(CODE_NODE.summary!(note)).toContain('secret');
+    expect(CODE_NODE.summary!(note, runtime)).toContain('secret');
     // Nothing on the card writes that code back into the doc.
     const ids = CODE_NODE.actions!(makeProps({ note })).map((entry) => entry.id);
     expect(ids).not.toContain('edit-code');
@@ -1083,14 +1189,18 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
     expect(ids).not.toContain('tidy');
     cleanup();
 
-    resetReferenceCodeForTests();
+    resetReferenceCodeForTests(runtime);
     references.loads.length = 0;
     itemAccess.current = { state: 'locked', reason: 'plan' };
-    const locked = render(<IdeaCodeCardBody {...makeProps({ note })} />);
+    const locked = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note })} />
+      </RuntimeProvider>,
+    );
     expect(locked.container.textContent).not.toContain('secret');
     expect(screen.getByText(/This solution is part of Pro/)).toBeTruthy();
     expect(CODE_NODE.actions!(makeProps({ note }))).toEqual([]);
-    expect(CODE_NODE.summary!(note)).toBe(REFERENCE_SOLUTION_LINE);
+    expect(CODE_NODE.summary!(note, runtime)).toBe(REFERENCE_SOLUTION_LINE);
     // A viewer the gate keeps out never asks for the code at all.
     expect(references.loads).toEqual([]);
     cleanup();
@@ -1100,17 +1210,25 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       role: () => 'guest',
       candidatePolicy: () => ({ codeEditable: true, hideHints: false, hideSolutions: true }),
     });
-    const hidden = render(<IdeaCodeCardBody {...makeProps({ note, env })} />);
+    const hidden = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, env })} />
+      </RuntimeProvider>,
+    );
     expect(hidden.container.textContent).not.toContain('secret');
     expect(screen.getByText(/The host hid solutions/)).toBeTruthy();
     expect(references.loads).toEqual([]);
   });
 
   it('keeps Pro language source out of a guest reference card', async () => {
-    resetReferenceCodeForTests();
+    resetReferenceCodeForTests(runtime);
     references.proOnly = true;
     const note = makeNote({ meta: { problem: 'two-sum', reference: true } });
-    const view = render(<IdeaCodeCardBody {...makeProps({ note })} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note })} />
+      </RuntimeProvider>,
+    );
     await waitFor(() => expect(view.container.textContent).toContain('class secret {}'));
     expect(screen.queryByRole('group', { name: 'Source language' })).toBeNull();
     expect(view.container.textContent).not.toContain('def secret()');
@@ -1118,9 +1236,13 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
   });
 
   it('reloads a mounted reference card when the content audience changes', async () => {
-    resetReferenceCodeForTests();
+    resetReferenceCodeForTests(runtime);
     const note = makeNote({ meta: { problem: 'two-sum', reference: true } });
-    const view = render(<IdeaCodeCardBody {...makeProps({ note })} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note })} />
+      </RuntimeProvider>,
+    );
     await waitFor(() => expect(view.container.textContent).toContain('class secret {}'));
     references.code['two-sum'] = 'updated';
     act(() => clearContentBodyCaches());
@@ -1129,19 +1251,31 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
   });
 
   it('waits to load an off-stage reference solution until its card is visible', async () => {
-    resetReferenceCodeForTests();
+    resetReferenceCodeForTests(runtime);
     references.loads.length = 0;
     const note = makeNote({ meta: { problem: 'two-sum', reference: true } });
     const props = makeProps({ note, onStage: false });
-    const view = render(<IdeaCodeCardBody {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} />
+      </RuntimeProvider>,
+    );
     expect(view.container.textContent).toContain('Reference solution');
     expect(references.loads).toEqual([]);
 
-    view.rerender(<IdeaCodeCardBody {...props} onStage />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} onStage />
+      </RuntimeProvider>,
+    );
     await waitFor(() => expect(view.container.textContent).toContain('secret'));
     expect(references.loads).toEqual(['two-sum']);
 
-    view.rerender(<IdeaCodeCardBody {...props} onStage={false} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...props} onStage={false} />
+      </RuntimeProvider>,
+    );
     expect(view.container.textContent).toContain('secret');
   });
 
@@ -1152,28 +1286,40 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       meta: { problem: 'two-sum', reference: true },
     });
     itemAccess.current = { state: 'locked', reason: 'plan' };
-    const locked = render(<IdeaCodeCardBody {...makeProps({ note })} />);
+    const locked = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note })} />
+      </RuntimeProvider>,
+    );
     expect(locked.container.textContent).not.toContain('leaked');
-    expect(CODE_NODE.summary!(note)).toBe(REFERENCE_SOLUTION_LINE);
+    expect(CODE_NODE.summary!(note, runtime)).toBe(REFERENCE_SOLUTION_LINE);
     cleanup();
 
     itemAccess.current = { state: 'open' };
     const board = makeBoard();
-    const view = render(<IdeaCodeCardBody {...makeProps({ note, board })} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, board })} />
+      </RuntimeProvider>,
+    );
     expect(board.updateNote).toHaveBeenCalledWith('ref-legacy', { body: '' });
     await waitFor(() => expect(view.container.textContent).toContain('secret'));
     expect(view.container.textContent).not.toContain('leaked');
-    expect(CODE_NODE.summary!(note)).not.toContain('leaked');
+    expect(CODE_NODE.summary!(note, runtime)).not.toContain('leaked');
     cleanup();
 
     // A read-only viewer leaves the doc alone.
     const reader = makeBoard({ canEdit: false });
-    render(<IdeaCodeCardBody {...makeProps({ note, board: reader })} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, board: reader })} />
+      </RuntimeProvider>,
+    );
     expect(reader.updateNote).not.toHaveBeenCalled();
   });
 
   it('never offers to turn a reference solution this viewer may not read into a text card', async () => {
-    await loadNodeKind('code');
+    await loadNodeKind('code', runtime);
     const note = makeNote({
       id: 'ref-convert',
       body: 'func secret() {}',
@@ -1184,42 +1330,54 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       allNodeActions(props, handlers).filter((item) => item.id.startsWith('turn-into-'));
 
     // No gate has ruled (or it said no): every "Turn into" stays shut.
-    expect(referenceCodeHidden(note)).toBe(true);
+    expect(referenceCodeHidden(note, runtime)).toBe(true);
     const hidden = turnInto(makeProps({ note }));
     expect(hidden.length).toBeGreaterThan(0);
     expect(hidden.every((item) => item.disabled)).toBe(true);
 
-    setReferenceAccess('two-sum', true);
+    setReferenceAccess('two-sum', true, runtime);
     expect(turnInto(makeProps({ note })).every((item) => !item.disabled)).toBe(true);
-    setReferenceAccess('two-sum', null);
+    setReferenceAccess('two-sum', null, runtime);
   });
 
   it('counts mounted copies; cards off screen go by the board probe’s verdict', async () => {
-    await loadNodeKind('code');
+    await loadNodeKind('code', runtime);
     const note = makeNote({ id: 'ref-2', meta: { problem: 'three-sum', reference: true } });
     // No gate has ruled yet: copy and export get the title line, not the code.
-    expect(CODE_NODE.summary!(note)).toBe(REFERENCE_SOLUTION_LINE);
-    expect(referenceCodeHidden(note)).toBe(true);
+    expect(CODE_NODE.summary!(note, runtime)).toBe(REFERENCE_SOLUTION_LINE);
+    expect(referenceCodeHidden(note, runtime)).toBe(true);
 
     // A candidate the host lets see solutions: one of two copies unmounting keeps the other's.
     const guest = makeEnv({ role: () => 'guest' });
-    const first = render(<IdeaCodeCardBody {...makeProps({ note, env: guest })} />);
-    const second = render(<IdeaCodeCardBody {...makeProps({ note, env: guest })} />);
+    const first = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, env: guest })} />
+      </RuntimeProvider>,
+    );
+    const second = render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, env: guest })} />
+      </RuntimeProvider>,
+    );
     first.unmount();
-    expect(referenceCodeHidden(note)).toBe(false);
-    await waitFor(() => expect(CODE_NODE.summary!(note)).toContain('answer'));
+    expect(referenceCodeHidden(note, runtime)).toBe(false);
+    await waitFor(() => expect(CODE_NODE.summary!(note, runtime)).toContain('answer'));
     second.unmount();
-    expect(referenceCodeHidden(note)).toBe(true);
+    expect(referenceCodeHidden(note, runtime)).toBe(true);
 
     // A card that is not mounted reads the per-problem verdict the board's probe keeps
     // (IdeaReferenceAccessProbe), not whatever card happened to mount last.
-    render(<IdeaCodeCardBody {...makeProps({ note, env: makeEnv({ role: () => 'host' }) })} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaCodeCardBody {...makeProps({ note, env: makeEnv({ role: () => 'host' }) })} />
+      </RuntimeProvider>,
+    );
     cleanup();
-    expect(referenceCodeHidden({ ...note, id: 'ref-3' })).toBe(true);
-    setReferenceAccess('three-sum', true);
-    expect(CODE_NODE.summary!({ ...note, id: 'ref-3' })).toContain('answer');
-    expect(referenceCodeHidden({ ...note, id: 'ref-3' })).toBe(false);
-    setReferenceAccess('three-sum', null);
+    expect(referenceCodeHidden({ ...note, id: 'ref-3' }, runtime)).toBe(true);
+    setReferenceAccess('three-sum', true, runtime);
+    expect(CODE_NODE.summary!({ ...note, id: 'ref-3' }, runtime)).toContain('answer');
+    expect(referenceCodeHidden({ ...note, id: 'ref-3' }, runtime)).toBe(false);
+    setReferenceAccess('three-sum', null, runtime);
   });
 
   describe('IdeaCodeCardBody — execution isolation and cancellation', () => {
@@ -1231,7 +1389,11 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
         const env = makeEnv();
         const note = makeNote({ body: 'console.log(42);', language: 'javascript' });
         const props = makeProps({ note, board, env });
-        render(<IdeaCodeCardBody {...props} />);
+        render(
+          <RuntimeProvider runtime={runtime}>
+            <IdeaCodeCardBody {...props} />
+          </RuntimeProvider>,
+        );
         await act(async () => {
           action(props, 'run-code').run();
         });
@@ -1271,7 +1433,11 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       const env = makeEnv();
       const note = makeNote({ body: 'while True: pass', language: 'python' });
       const props = makeProps({ note, board, env, editing: true });
-      render(<IdeaCodeCardBody {...props} />);
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <IdeaCodeCardBody {...props} />
+        </RuntimeProvider>,
+      );
       const runBtn = screen.getByRole('button', { name: 'Run code' });
       fireEvent.click(runBtn);
       expect(capturedSignal).toBeDefined();
@@ -1313,7 +1479,11 @@ describe('IdeaCodeCardBody — locks and reference solutions', () => {
       const env = makeEnv();
       const note = makeNote({ body: 'long_running()', language: 'python' });
       const props = makeProps({ note, board, env, editing: true });
-      const { unmount } = render(<IdeaCodeCardBody {...props} />);
+      const { unmount } = render(
+        <RuntimeProvider runtime={runtime}>
+          <IdeaCodeCardBody {...props} />
+        </RuntimeProvider>,
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Run code' }));
       expect(capturedSignal).toBeDefined();
       expect(capturedSignal!.aborted).toBe(false);

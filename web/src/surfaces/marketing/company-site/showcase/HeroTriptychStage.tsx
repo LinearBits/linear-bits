@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  Brain,
-  Clapperboard,
-  Code2,
-  Pause,
-  Play,
-  RotateCcw,
-  Sparkles,
-  StepForward,
+  ArrowRightIcon,
+  BrainIcon,
+  ClapperboardIcon,
+  Code2Icon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  StepForwardIcon,
 } from 'lucide-react';
 import { ArrayRow, QueueTape, TreeBoard } from '@linear-anim/runtime/board';
 import { cn } from '@/lib/utils/cn';
@@ -162,6 +162,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
               const active = lang === item.id;
               return (
                 <button
+                  tabIndex={0}
                   key={item.id}
                   type="button"
                   aria-pressed={active}
@@ -222,7 +223,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                 )}
                 <div className="absolute inset-x-2 top-2 flex flex-wrap items-center justify-between gap-1.5">
                   <span className="lb-diorama-badge">
-                    <Brain className="size-3 text-accent" aria-hidden="true" />
+                    <BrainIcon className="size-3 text-accent" aria-hidden="true" />
                     <span>1. {pattern.roomName}</span>
                   </span>
                 </div>
@@ -244,28 +245,30 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
+                    <ClapperboardIcon className="size-3.5 text-accent" aria-hidden="true" />
                     <span>2. Live Animation</span>
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setAutoPlay((was) => !was)}
                       className="lb-btn lb-btn--subtle lb-btn--sm"
                     >
                       {autoPlay ? (
                         <>
-                          <Pause className="size-3" aria-hidden="true" />
+                          <PauseIcon className="size-3" aria-hidden="true" />
                           <span>Pause</span>
                         </>
                       ) : (
                         <>
-                          <Play className="size-3" aria-hidden="true" />
+                          <PlayIcon className="size-3" aria-hidden="true" />
                           <span>Play</span>
                         </>
                       )}
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => {
                         setAutoPlay(false);
@@ -273,10 +276,11 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                       }}
                       className="lb-btn lb-btn--ghost lb-btn--sm"
                     >
-                      <StepForward className="size-3" aria-hidden="true" />
+                      <StepForwardIcon className="size-3" aria-hidden="true" />
                       <span>Step</span>
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label="Reset animation trace"
                       onClick={() => {
@@ -285,7 +289,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                       }}
                       className="lb-btn lb-btn--subtle lb-btn--sm px-2"
                     >
-                      <RotateCcw className="size-3" aria-hidden="true" />
+                      <RotateCcwIcon className="size-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -411,10 +415,11 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <Code2 className="size-3.5 text-accent" aria-hidden="true" />
+                    <Code2Icon className="size-3.5 text-accent" aria-hidden="true" />
                     <span>3. {recallMode ? 'Recall the Invariant' : 'Synced Code'}</span>
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={recallMode}
                     onClick={() => {
@@ -428,7 +433,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                         : 'border-border-default bg-surface-100 text-foreground-light hover:text-foreground',
                     )}
                   >
-                    <Sparkles className="size-3" aria-hidden="true" />
+                    <SparklesIcon className="size-3" aria-hidden="true" />
                     <span>{recallMode ? 'Show full trace' : 'Test recall now'}</span>
                   </button>
                 </div>
@@ -502,6 +507,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                         const selected = pickedCode === opt.code;
                         return (
                           <button
+                            tabIndex={0}
                             key={opt.code}
                             type="button"
                             aria-label={`${opt.code} — ${selected ? (opt.correct ? 'Locked' : 'Retry') : 'Pick'}`}
@@ -549,7 +555,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                 >
                   <span>Open in Studio</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </LandingLink>
               </div>
             </div>

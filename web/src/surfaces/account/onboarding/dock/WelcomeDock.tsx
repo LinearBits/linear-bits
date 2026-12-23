@@ -7,7 +7,7 @@
  * Presentational: the host owns the state, persistence and hand-offs.
  */
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { dailyLoadLabel, WHEN_OPTIONS, whenOption, type WhenId } from '../onboardingState';
 import type { TourAnchorId } from '@/surfaces/learning/learn/tour/tourAnchors';
 import { inflate } from '@/surfaces/learning/learn/tour/tourPlacement';
@@ -72,6 +72,7 @@ function RecallCheck({
                 : undefined;
           return (
             <button
+              tabIndex={answered ? -1 : 0}
               key={option}
               type="button"
               className="wdock-recall__option"
@@ -240,12 +241,13 @@ export function WelcomeDock({
           Step {index + 1} of {total}: {finishCopy.title}
         </p>
         <button
+          tabIndex={0}
           type="button"
           className="wdock__close"
           onClick={onClose}
           aria-label="Close the tour"
         >
-          <X aria-hidden="true" className="h-3.5 w-3.5" />
+          <XIcon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
 
         <p className="wdock__kicker">
@@ -297,18 +299,23 @@ export function WelcomeDock({
             <div className="wdock__actions">
               {account === 'member' ? (
                 <>
-                  <button type="button" className="wdock__btn" onClick={onMyLearning}>
+                  <button tabIndex={0} type="button" className="wdock__btn" onClick={onMyLearning}>
                     Go to My Learning
                   </button>
                 </>
               ) : (
                 <>
                   {account === 'guest' ? (
-                    <button type="button" className="wdock__btn" onClick={onSignIn}>
+                    <button tabIndex={0} type="button" className="wdock__btn" onClick={onSignIn}>
                       Sign in free
                     </button>
                   ) : null}
-                  <button type="button" className="wdock__btn wdock__btn--ghost" onClick={onBrowse}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="wdock__btn wdock__btn--ghost"
+                    onClick={onBrowse}
+                  >
                     Browse the library
                   </button>
                 </>
@@ -319,20 +326,30 @@ export function WelcomeDock({
         <div className="wdock__foot">
           {step === 'welcome' ? (
             <>
-              <button type="button" className="wdock__btn wdock__btn--ghost" onClick={onExplore}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="wdock__btn wdock__btn--ghost"
+                onClick={onExplore}
+              >
                 I’ll explore
               </button>
-              <button type="button" className="wdock__btn" onClick={onNext}>
+              <button tabIndex={0} type="button" className="wdock__btn" onClick={onNext}>
                 Show me around
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="wdock__btn wdock__btn--ghost" onClick={onBack}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="wdock__btn wdock__btn--ghost"
+                onClick={onBack}
+              >
                 Back
               </button>
               {step === 'finish' ? null : (
-                <button type="button" className="wdock__btn" onClick={onNext}>
+                <button tabIndex={0} type="button" className="wdock__btn" onClick={onNext}>
                   {step === 'pace' && pace === '' ? 'Skip' : 'Next'}
                 </button>
               )}

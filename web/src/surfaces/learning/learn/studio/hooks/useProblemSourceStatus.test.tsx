@@ -17,6 +17,7 @@ import { useProblemSourceStatus } from './useProblemSourceStatus';
 async function flushResolution() {
   await act(async () => {
     await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(1);
   });
 }
 
@@ -62,6 +63,7 @@ describe('useProblemSourceStatus', () => {
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(0);
     });
 
     expect(result.current).toBe('available');
@@ -79,6 +81,7 @@ describe('useProblemSourceStatus', () => {
     await flushResolution();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000 + 2_000 + 4_000 + 8_000);
+      await vi.advanceTimersByTimeAsync(0);
     });
 
     expect(result.current).toBe('failed');

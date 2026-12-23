@@ -2,7 +2,15 @@ import { useRef, useState, type MouseEvent } from 'react';
 import { useHoverMenu, useHoverMenuDismiss } from './useHoverMenu';
 import { useToolbarInStage } from './useToolbarInStage';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronDown, LayoutGrid, MoreHorizontal, Plus, Tags, Trash2, X } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  LayoutGridIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  TagsIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 import { IDEA_COLOR_OPTIONS } from './IdeaNodeTopPanel';
 import type { IdeaKind, IdeaSection } from './ideaBoardDocument';
 import { IdeaNodeActionItems, MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
@@ -91,6 +99,7 @@ export function IdeaSectionTopPanel({
         title={`Color: ${activeColor?.label ?? 'Blue'}`}
         disabled={!board.canEdit}
         onClick={() => toggle('colors')}
+        tabIndex={!board.canEdit ? -1 : 0}
         {...menu.hover('colors', board.canEdit)}
       >
         <span className="idea-board__color-dot" style={{ backgroundColor: activeColor?.hex }} />
@@ -104,6 +113,7 @@ export function IdeaSectionTopPanel({
         >
           {IDEA_COLOR_OPTIONS.map((option) => (
             <button
+              tabIndex={0}
               key={option.id}
               type="button"
               className="idea-board__color-swatch"
@@ -132,9 +142,10 @@ export function IdeaSectionTopPanel({
         data-active={open === 'phases' || undefined}
         disabled={!board.canEdit}
         onClick={() => toggle('phases')}
+        tabIndex={!board.canEdit ? -1 : 0}
         {...menu.hover('phases', board.canEdit)}
       >
-        <Tags size={14} />
+        <TagsIcon size={14} />
       </button>
       {open === 'phases' ? (
         <div
@@ -151,6 +162,7 @@ export function IdeaSectionTopPanel({
                 const dot = IDEA_COLOR_OPTIONS.find((option) => option.id === phase.color);
                 return (
                   <button
+                    tabIndex={0}
                     key={phase.label}
                     type="button"
                     role="menuitemradio"
@@ -181,7 +193,7 @@ export function IdeaSectionTopPanel({
           {label ? (
             <div className="idea-menu__group" role="group">
               <MenuItem
-                icon={<X size={14} />}
+                icon={<XIcon size={14} />}
                 label="Clear phase tag"
                 onSelect={() => {
                   board.checkpoint();
@@ -205,10 +217,11 @@ export function IdeaSectionTopPanel({
         data-active={open === 'add' || undefined}
         disabled={!board.canEdit}
         onClick={() => toggle('add')}
+        tabIndex={!board.canEdit ? -1 : 0}
         {...menu.hover('add', board.canEdit)}
       >
-        <Plus size={14} />
-        <ChevronDown size={10} aria-hidden />
+        <PlusIcon size={14} />
+        <ChevronDownIcon size={10} aria-hidden />
       </button>
       {open === 'add' ? (
         <div
@@ -246,9 +259,10 @@ export function IdeaSectionTopPanel({
             title="Arrange cards in section"
             data-active={open === 'arrange' || undefined}
             onClick={() => toggle('arrange')}
+            tabIndex={0}
             {...menu.hover('arrange')}
           >
-            <LayoutGrid size={14} />
+            <LayoutGridIcon size={14} />
           </button>
           {open === 'arrange' ? (
             <div
@@ -281,6 +295,7 @@ export function IdeaSectionTopPanel({
         const Icon = action.icon;
         return (
           <button
+            tabIndex={action.disabled ? -1 : 0}
             key={action.id}
             type="button"
             className="idea-board__top-panel-btn"
@@ -306,12 +321,14 @@ export function IdeaSectionTopPanel({
         title="More"
         data-active={open === 'more' || undefined}
         onClick={() => toggle('more')}
+        tabIndex={0}
         {...menu.hover('more')}
       >
-        <MoreHorizontal size={15} />
+        <MoreHorizontalIcon size={15} />
       </button>
       {remove ? (
         <button
+          tabIndex={remove.disabled ? -1 : 0}
           type="button"
           className="idea-board__top-panel-btn idea-board__top-panel-btn--danger"
           title="Delete section, cards stay (undo with ⌘Z)"
@@ -319,7 +336,7 @@ export function IdeaSectionTopPanel({
           disabled={remove.disabled}
           onClick={remove.run}
         >
-          <Trash2 size={14} />
+          <Trash2Icon size={14} />
         </button>
       ) : null}
 

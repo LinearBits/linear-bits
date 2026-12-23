@@ -1219,24 +1219,31 @@ export {};
  * rescue, page shortcuts, remembered layout choices and formatting helpers for
  * module screens. Host services come from `PageKitProvider`.
  */
-export * from './pagePrefs';
-export * from './PageFrame';
-export * from './PageKitLayout';
-export * from './PageKitSection';
-export * from './PageKitControls';
-export * from './PanelBoundary';
-export * from './panelReset';
-export * from './focusRescue';
-export * from './pageKeys';
-export * from './HubParts';
-export * from './PopupMenu';
-export * from './Segments';
-export * from './UnsavedChanges';
-export * from './RefreshButton';
-export * from './Timestamp';
-export * from './useQueryParam';
-export * from './format';
-export * from './days';
+export { PageKitProvider, ScreenLayoutKeyProvider, createLocalPagePrefsStore, parsePagePrefs, setDefaultPageKitHost, usePageKitHost, usePagePrefs, useScreenKey, useScreenPref, useViewMode, withScreenPrefValue, } from './pagePrefs';
+export type { PageFrameProps, PageKitHost, PagePrefs, PagePrefsStore, PanelCrashDetails, ScreenPrefValue, } from './pagePrefs';
+export { PageFrame, PagePanel } from './PageFrame';
+export { PageColumns, PageEmpty, PageGrid, PageStack, PageToolbar } from './PageKitLayout';
+export type { PageColumnsProps, PageGridProps, PageStackProps, PageToolbarProps, } from './PageKitLayout';
+export { PageSection, SectionRegistryProvider, createSectionRegistry, focusSectionHeading, sectionFoldValue, sectionIdFrom, sectionPrefKey, useExpandSection, useRegisteredSections, } from './PageKitSection';
+export type { DataAttributes, PageSectionProps, RegisteredSection, SectionRegistry, } from './PageKitSection';
+export { SplitView, ToggleSwitch, ViewToggle } from './PageKitControls';
+export type { ViewToggleOption } from './PageKitControls';
+export { PanelBoundary } from './PanelBoundary';
+export type { PanelBoundaryProps } from './PanelBoundary';
+export { PanelResetContext } from './panelReset';
+export { HEADING_CONTROL, firstControl, focusLanding, focusLost, rescueFocus, useFocusRescue, } from './focusRescue';
+export type { FocusRescueOptions, FocusTarget } from './focusRescue';
+export { isBehindModal, isPopupOpen, isTypingTarget, useListCursor, usePageKeys, usePageShortcuts, useSlashFocus, } from './pageKeys';
+export { HubLink, KpiRow, LoadFailed, NoMatches, SearchField, noMatchesEmpty } from './HubParts';
+export { PopupMenu } from './PopupMenu';
+export { Segments } from './Segments';
+export type { SegmentOption } from './Segments';
+export { useUnsavedChanges } from './UnsavedChanges';
+export { RefreshButton, UpdatedAt } from './RefreshButton';
+export { Timestamp } from './Timestamp';
+export { useQueryParam, useQueryText } from './useQueryParam';
+export { countOf, currencyMinorUnits, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, monthLabel, oldestRead, readTimeOf, relativeTime, showingOf, } from './format';
+export { addDays, companyTimeZone, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, fieldDayOf, isIsoDay, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthStart, setCompanyTimeZone, weekStartOf, } from './days';
 //# sourceMappingURL=index.d.ts.map
 
 // --- components/page/pageKeys.d.ts ---
@@ -2791,7 +2798,8 @@ export declare function buildAuthoredCourseCurriculum({ packId, version, course,
         }[];
     }[];
 };
-export * from './coursePackHelpers.js';
+export { applyCourseItemOverrides, withChapterCheckpoints } from './coursePackHelpers.js';
+export type { AuthoredChapterCheckpoint, ChapterCheckpointOptions, CourseItemOverrides, } from './coursePackHelpers.js';
 //# sourceMappingURL=courseAuthoring.d.ts.map
 
 // --- plugin/courseLessonDoodles.d.ts ---
@@ -3048,15 +3056,21 @@ export type { PackCurriculum } from './packCurriculum.js';
 export type { PackLesson, PackLessonBlock } from './packCurriculum.js';
 export type { PackProblem } from './packCurriculum.js';
 export type { PackCourseMigration } from './packCurriculum.js';
-export * from './courseAuthoring.js';
-export * from './languageCurriculum.js';
-export * from './courseToolkit.js';
-export * from './microCodingAuthoring.js';
+export { appendCourseCheckpoint, applyCourseItemOverrides, buildAuthoredCourseCurriculum, buildCoursePackNavigation, buildCurriculumNavigation, withChapterCheckpoints, } from './courseAuthoring.js';
+export type { AuthoredChapterCheckpoint, AuthoredCheckpoint, AuthoredCheckpointMetadata, AuthoredCourse, AuthoredCourseItem, AuthoredCourseNavigation, AuthoredLesson, AuthoredLessonBlock, ChapterCheckpointOptions, CourseChapterNavigation, CourseItemOverrides, CoursePackNavigation, } from './courseAuthoring.js';
+export { buildLanguageCurriculum } from './languageCurriculum.js';
+export type { LanguageCurriculumOptions } from './languageCurriculum.js';
+export { defineCourseToolkit, validateCourseToolkit } from './courseToolkit.js';
+export type { CourseCalculatorInput, CourseCalculatorPreset, CourseCalculatorSpec, CourseComparisonMatrix, CourseComparisonRow, CourseDecisionNode, CourseDecisionOption, CourseDecisionTree, CourseIdiomPair, CourseIdiomTranslator, CourseMemoryInspector, CourseMemoryScenario, CourseMemoryStep, CourseRealWorldScenario, CourseRefactorClinic, CourseRefactorDrill, CourseReferenceCard, CourseReferenceDeck, CourseToolkit, } from './courseToolkit.js';
+export { buildMicroCodingCourse, buildMicroCodingLessons, buildMicroCodingTopics, microCodingConceptCoverage, } from './microCodingAuthoring.js';
+export type { MicroCodingConceptCoverage, MicroCodingConceptSources, MicroCodingLanguage, MicroCodingLessonSpec, MicroCodingTopicSpec, } from './microCodingAuthoring.js';
 export type * from './lessonBook.js';
-export * from './validators.js';
-export * from './registry.js';
-export * from './contract.js';
-export * from './manifest.js';
+export { validateLanguageAdapter, validateLanguageAdapterExtras, validatePluginPack, validateProblemAnimation, validateProblemVariant, } from './validators.js';
+export { buildModuleRegistry, buildPluginRegistry } from './registry.js';
+export type { HostModuleSpec, ModuleRegistryOptions, PluginPackEntry } from './registry.js';
+export { HOST_API_VERSION, SUPPORTED_API_VERSIONS } from './contract.js';
+export { definePlugin, isPluginManifest, validatePlugin } from './manifest.js';
+export type { PluginKind, PluginManifest, PluginValidationResult } from './manifest.js';
 export declare function defineProblemAnimation(spec: ProblemAnimationExtensionSpec): ProblemAnimationExtensionSpec;
 export declare function defineProblemVariant(spec: ProblemVariantSpec): ProblemVariantSpec;
 export declare function defineLanguageAdapter(spec: LanguageAdapterSpec): LanguageAdapterSpec;
@@ -4215,7 +4229,8 @@ export { Badge, Callout, Card, Select, StatCard, Tabs, type BadgeProps, type Cal
 export { tabPanelProps } from './components/primitives';
 export type { EntityFieldOption, ModuleTone } from './module';
 export { EntityTablePage, type EntityTablePageProps } from './components/EntityTablePage';
-export * from './components/page';
+export { HEADING_CONTROL, HubLink, KpiRow, LoadFailed, NoMatches, PageColumns, PageEmpty, PageFrame, PageGrid, PageKitProvider, PagePanel, PageSection, PageStack, PageToolbar, PanelBoundary, PanelResetContext, PopupMenu, RefreshButton, ScreenLayoutKeyProvider, SearchField, SectionRegistryProvider, Segments, SplitView, Timestamp, ToggleSwitch, UpdatedAt, ViewToggle, addDays, companyTimeZone, countOf, createLocalPagePrefsStore, createSectionRegistry, currencyMinorUnits, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, fieldDayOf, firstControl, focusLanding, focusLost, focusSectionHeading, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, isBehindModal, isIsoDay, isPopupOpen, isTypingTarget, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthLabel, monthStart, noMatchesEmpty, oldestRead, parsePagePrefs, readTimeOf, relativeTime, rescueFocus, sectionFoldValue, sectionIdFrom, sectionPrefKey, setCompanyTimeZone, setDefaultPageKitHost, showingOf, useExpandSection, useFocusRescue, useListCursor, usePageKeys, usePageKitHost, usePagePrefs, usePageShortcuts, useQueryParam, useQueryText, useRegisteredSections, useScreenKey, useScreenPref, useSlashFocus, useUnsavedChanges, useViewMode, weekStartOf, withScreenPrefValue } from './components/page';
+export type { DataAttributes, FocusRescueOptions, FocusTarget, PageColumnsProps, PageFrameProps, PageGridProps, PageKitHost, PagePrefs, PagePrefsStore, PageSectionProps, PageStackProps, PageToolbarProps, PanelBoundaryProps, PanelCrashDetails, RegisteredSection, ScreenPrefValue, SectionRegistry, SegmentOption, ViewToggleOption } from './components/page';
 export { PageBreadcrumbs, PageBreadcrumbsActions, PageBreadcrumbsItem, PageBreadcrumbsSeparator, PageContainer, PageNav, PageNavItem, PageSectionAside, PageSectionContent, PageSectionDescription, PageSectionMeta, PageSectionSummary, PageSectionTitle, PageSplitSection, type PageBreadcrumbsActionsProps, type PageBreadcrumbsItemProps, type PageBreadcrumbsProps, type PageContainerProps, type PageContainerSize, type PageNavItemProps, type PageNavProps, type PageSplitSectionProps, } from '@linearbits/design/ui/PageLayout';
 export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilters, InnerSideBarTitle, InnerSideMenu, InnerSideMenuCollapsible, InnerSideMenuItem, InnerSideMenuSeparator, type InnerSideBarEmptyPanelProps, type InnerSideBarFilterSearchInputProps, type InnerSideMenuCollapsibleProps, type InnerSideMenuItemProps, type InnerSideMenuProps, } from '@linearbits/design/ui/InnerSideMenu';
 export { Admonition, AdmonitionTypeIcon, type AdmonitionLayout, type AdmonitionProps, type AdmonitionType, } from '@linearbits/design/ui/Admonition';

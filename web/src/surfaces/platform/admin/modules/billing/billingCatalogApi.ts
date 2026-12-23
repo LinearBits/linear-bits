@@ -1,7 +1,7 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchStatus, type FetchResult } from '@linearbits/shared/api/client';
 import { fetchAdminBillingCatalog } from '@linearbits/shared/billing/adminApi';
 import type { AdminBillingCatalog, CreditPack } from '@linearbits/shared/billing/types';
-import { registerAccountSessionReset } from '@/lib/session/accountSession';
 
 /**
  * Go marshals a nil slice as `null`, and the catalog handler builds `services`
@@ -35,8 +35,26 @@ export async function fetchAdminBillingCatalogResult(): Promise<FetchResult<Admi
 }
 
 const SHARED_CATALOG_TTL_MS = 60_000;
-let sharedCatalog: { catalog: AdminBillingCatalog; at: number } | null = null;
-let sharedCatalogInFlight: Promise<AdminBillingCatalog | null> | null = null;
+
+interface SharedBillingCatalogState {
+  catalog: { catalog: AdminBillingCatalog; at: number } | null;
+  inFlight: Promise<AdminBillingCatalog | null> | null;
+}
+
+const SHARED_BILLING_CATALOG_TOKEN = createRuntimeToken<SharedBillingCatalogState>(
+  'admin/shared-billing-catalog',
+);
+
+function sharedCatalogState(runtime: AppRuntime): SharedBillingCatalogState {
+  return runtime.get(SHARED_BILLING_CATALOG_TOKEN, (rt) => {
+    const state: SharedBillingCatalogState = { catalog: null, inFlight: null };
+    rt.onAccountReset(() => {
+      state.catalog = null;
+      state.inFlight = null;
+    });
+    return state;
+  });
+}
 
 /**
  * The admin catalog for surfaces that only derive plan ids or counts from it
@@ -46,31 +64,33 @@ let sharedCatalogInFlight: Promise<AdminBillingCatalog | null> | null = null;
  * kept. The catalog editor reads fresh and calls
  * {@link invalidateSharedAdminBillingCatalog} after every write.
  */
-export function readSharedAdminBillingCatalog(): Promise<AdminBillingCatalog | null> {
-  if (sharedCatalog && Date.now() - sharedCatalog.at < SHARED_CATALOG_TTL_MS) {
-    return Promise.resolve(sharedCatalog.catalog);
+export function readSharedAdminBillingCatalog(
+  runtime: AppRuntime,
+): Promise<AdminBillingCatalog | null> {
+  const state = sharedCatalogState(runtime);
+  if (state.catalog && Date.now() - state.catalog.at < SHARED_CATALOG_TTL_MS) {
+    return Promise.resolve(state.catalog.catalog);
   }
-  if (sharedCatalogInFlight) return sharedCatalogInFlight;
+  if (state.inFlight) return state.inFlight;
   const pending: Promise<AdminBillingCatalog | null> = fetchAdminBillingCatalog()
     .then((catalog) => {
-      if (catalog && sharedCatalogInFlight === pending) {
-        sharedCatalog = { catalog, at: Date.now() };
+      if (catalog && state.inFlight === pending) {
+        state.catalog = { catalog, at: Date.now() };
       }
       return catalog;
     })
     .finally(() => {
-      if (sharedCatalogInFlight === pending) sharedCatalogInFlight = null;
+      if (state.inFlight === pending) state.inFlight = null;
     });
-  sharedCatalogInFlight = pending;
+  state.inFlight = pending;
   return pending;
 }
 
-export function invalidateSharedAdminBillingCatalog(): void {
-  sharedCatalog = null;
-  sharedCatalogInFlight = null;
+export function invalidateSharedAdminBillingCatalog(runtime: AppRuntime): void {
+  const state = sharedCatalogState(runtime);
+  state.catalog = null;
+  state.inFlight = null;
 }
-
-registerAccountSessionReset(invalidateSharedAdminBillingCatalog);
 
 /**
  * Status-carrying read of the public credit packs. `fetchCreditPacks` answers

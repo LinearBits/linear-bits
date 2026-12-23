@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { Frame, Player, ProblemPlugin } from '@/core';
@@ -17,6 +18,7 @@ import { studioSpineIds } from '@/lib/canvas/studioTabs';
 import { setCarriedStage } from '@/store/study/studioStageCarry';
 import { completeStudioStage, loadStudioJourney } from '../studioJourney';
 import { ProblemRecallDojoProvider } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
+import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
 import {
   seedStudioStage,
   studioStageFromShare,
@@ -24,6 +26,8 @@ import {
 } from './studioProblemCanvasModel';
 import { StudioCanvasInner } from './StudioCanvasInner';
 import { pluginAvailability } from './studioProblemCanvasLayout';
+
+export { preloadRunPanel } from '@/surfaces/learning/panels/PanelNodeBody';
 
 /** Problem workflow canvas — problem node header owns pager + Fit / Reset / Unlock. */
 interface StudioProblemCanvasProps {
@@ -49,6 +53,8 @@ interface StudioProblemCanvasProps {
 }
 
 export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
+  const runtime = useAppRuntime();
+  ensurePanelNodeRegistered(runtime);
   const {
     plugin,
     item,
@@ -70,7 +76,9 @@ export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
   const journeyOwner = needsSignIn ? null : accountId;
   const readCompleted = () =>
     new Set(
-      accountBlocked ? [] : loadStudioJourney(item.id, savePersonalization, journeyOwner).completed,
+      accountBlocked
+        ? []
+        : loadStudioJourney(item.id, savePersonalization, journeyOwner, runtime).completed,
     );
   const inputFrameCounts = useInputFrameCounts(plugin, inputId);
   const [selectedNode, setSelectedNode] = useState<number | null>(null);
@@ -110,13 +118,13 @@ export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
     setCompletedNodeIds(readCompleted());
     if (stateFor.itemId !== item.id) {
       setSelectedPatternLessonId(null);
-      setActiveStage(seedStudioStage());
+      setActiveStage(seedStudioStage(runtime));
     }
   }
 
   useEffect(() => {
-    setCarriedStage(null);
-  }, []);
+    setCarriedStage(null, runtime);
+  }, [runtime]);
   const sourceStatus = useProblemSourceStatus(item.pluginId?.trim() || item.id);
   const availability = useMemo(
     () => pluginAvailability(plugin, sourceStatus !== 'unavailable'),
@@ -133,10 +141,16 @@ export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
   const completeStage = useCallback(
     (stageId: string) => {
       if (accountBlocked) return;
-      const next = completeStudioStage(item.id, stageId, savePersonalization, journeyOwner);
+      const next = completeStudioStage(
+        item.id,
+        stageId,
+        savePersonalization,
+        journeyOwner,
+        runtime,
+      );
       setCompletedNodeIds(new Set(next.completed));
     },
-    [accountBlocked, item.id, journeyOwner, savePersonalization],
+    [accountBlocked, item.id, journeyOwner, runtime, savePersonalization],
   );
 
   // Fall back to Overview when the stage isn't on this problem's spine — the

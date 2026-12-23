@@ -6,8 +6,17 @@
  * (lazy, cached, gated like its problem), first when the card is seen up
  * close. The chosen scene and the cue are settings (one undo step each).
  */
-import { memo, useEffect, useState } from 'react';
-import { Brain, KeyRound, LogIn, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { memo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  BrainIcon,
+  KeyRoundIcon,
+  LogInIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { lockedLine, useAppEntityAccess } from './appEntities/appEntityAccess';
 import { refreshAppEntity, useAppEntity } from './appEntities/appEntityStore';
 import type { AppEntityHit } from './appEntities/appEntityTypes';
@@ -39,25 +48,20 @@ function chooseScene(
 
 /** Scene Book search, as you type (stale answers are dropped). */
 function useSceneSearch(query: string, enabled: boolean) {
-  const [state, setState] = useState<
-    | { status: 'idle' }
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; hits: AppEntityHit[] }
-  >({ status: 'idle' });
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    setState({ status: 'loading' });
-    sceneAdapter.search(query, SEARCH_LIMIT).then(
-      (hits) => live && setState({ status: 'ready', hits }),
-      () => live && setState({ status: 'error' }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [query, enabled]);
-  return state;
+  const runtime = useAppRuntime();
+  const searchQuery = useQuery<AppEntityHit[]>(
+    {
+      queryKey: ['idea-scene-search', query],
+      enabled,
+      staleTime: 0,
+      queryFn: () => sceneAdapter.search(query, SEARCH_LIMIT),
+    },
+    runtime.queryClient,
+  );
+  if (!enabled) return { status: 'idle' as const };
+  if (searchQuery.isPending || searchQuery.isFetching) return { status: 'loading' as const };
+  if (searchQuery.isError) return { status: 'error' as const };
+  return { status: 'ready' as const, hits: searchQuery.data ?? [] };
 }
 
 function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefined }) {
@@ -66,7 +70,7 @@ function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefi
   return (
     <div className="idea-scene__picker">
       <label className="idea-algo__search">
-        <Search size={11} aria-hidden />
+        <SearchIcon size={11} aria-hidden />
         <input
           type="search"
           aria-label="Search the Scene Book"
@@ -110,6 +114,7 @@ function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefi
           {results.hits.map((hit) => (
             <li key={hit.id}>
               <button
+                tabIndex={0}
                 type="button"
                 className="idea-scene__hit"
                 onClick={(event) => {
@@ -133,6 +138,7 @@ function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefi
 }
 
 const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, far, onStage = true } = props;
   const sceneId = readSceneId(note);
   // Load the Scene Book once the card is first seen up close, then keep it.
@@ -149,7 +155,7 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
   if (far || !seen) {
     return (
       <AlgoFar
-        icon={Brain}
+        icon={BrainIcon}
         title={entity?.view.title ?? (sceneId ? 'Scene' : 'No scene')}
         detail={entity?.view.subtitle}
       />
@@ -178,7 +184,10 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
       ) : state.status === 'error' ? (
         <AlgoEmpty
           action={
-            <AlgoButton icon={RefreshCw} onClick={() => void refreshAppEntity('scene', sceneId)}>
+            <AlgoButton
+              icon={RefreshCwIcon}
+              onClick={() => void refreshAppEntity('scene', sceneId, runtime)}
+            >
               Try again
             </AlgoButton>
           }
@@ -189,7 +198,7 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
         <AlgoEmpty
           action={
             canEdit ? (
-              <AlgoButton icon={Search} onClick={() => setPicking(true)}>
+              <AlgoButton icon={SearchIcon} onClick={() => setPicking(true)}>
                 Choose another scene
               </AlgoButton>
             ) : null
@@ -228,9 +237,9 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
             ) : access.reason ? (
               <p className="idea-algo__foot" data-tone="warn">
                 {access.reason === 'sign-in' ? (
-                  <LogIn size={11} aria-hidden />
+                  <LogInIcon size={11} aria-hidden />
                 ) : (
-                  <Sparkles size={11} aria-hidden />
+                  <SparklesIcon size={11} aria-hidden />
                 )}{' '}
                 {lockedLine(access.reason, sceneAdapter.label, access.pending)}
               </p>
@@ -240,7 +249,7 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
       ) : null}
 
       <div className="idea-scene__cue">
-        <KeyRound size={11} aria-hidden className="idea-algo__ink" />
+        <KeyRoundIcon size={11} aria-hidden className="idea-algo__ink" />
         {canEdit ? (
           <AlgoInput
             label="Recall cue"
@@ -256,7 +265,7 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
 
       {canEdit ? (
         <div className="idea-algo__bar idea-algo__bar--foot">
-          <AlgoButton icon={Search} onClick={() => setPicking(true)}>
+          <AlgoButton icon={SearchIcon} onClick={() => setPicking(true)}>
             Change scene
           </AlgoButton>
         </div>
@@ -293,7 +302,7 @@ function IdeaSceneLinkSettings(props: IdeaNodeBodyProps) {
 export const SCENE_LINK_NODE: IdeaNodeKindModule = {
   kind: 'scene-link',
   label: 'Memory scene',
-  icon: Brain,
+  icon: BrainIcon,
   size: { width: 400, height: 300 },
   minSize: { width: 300, height: 220 },
   Body: IdeaSceneLinkCardBody,

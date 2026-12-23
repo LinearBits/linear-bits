@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { BadgeCheck, Calculator, Eye, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  BadgeCheckIcon,
+  CalculatorIcon,
+  EyeIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { useBillingValueSummary } from '@/platform/api/queries/billingValueQueries';
 import { formatAmount } from '../catalog/pricingCatalog';
 import { cn } from '@/lib/utils/cn';
@@ -49,25 +55,26 @@ export function BillingValueRoiCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 font-semibold text-ink">
-          <Sparkles className="size-3.5 text-accent" aria-hidden />
+          <SparklesIcon className="size-3.5 text-accent" aria-hidden />
           Your LinearBits workspace value
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {hasSavings ? (
             <span className="inline-flex items-center gap-1 rounded-md bg-good/15 px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-semibold text-good">
-              <Calculator className="size-3" aria-hidden />
+              <CalculatorIcon className="size-3" aria-hidden />
               Annual saves {pricing.savingsPct}% (breaks even month {pricing.breakEvenMonths})
             </span>
           ) : null}
           {!compact ? (
             <button
+              tabIndex={0}
               type="button"
               data-testid="verified-portfolio-preview-toggle"
               aria-expanded={portfolioPreviewOpen}
               onClick={() => setPortfolioPreviewOpen((prev) => !prev)}
               className="inline-flex items-center gap-1 rounded-md border border-border-control bg-control px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-medium text-foreground-light hover:border-border-control-hover hover:text-ink"
             >
-              <Eye className="size-3 text-accent" aria-hidden />
+              <EyeIcon className="size-3 text-accent" aria-hidden />
               {portfolioPreviewOpen ? 'Hide portfolio badge' : 'Preview Verified Portfolio Badge'}
             </button>
           ) : null}
@@ -113,11 +120,11 @@ export function BillingValueRoiCard({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-              <BadgeCheck className="size-4 text-accent" aria-hidden />
+              <BadgeCheckIcon className="size-4 text-accent" aria-hidden />
               Verified LinearBits Practice &amp; Credentials Badge (Shared Résumé Preview)
             </span>
             <span className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 font-mono text-2xs text-accent">
-              <ShieldCheck className="size-3" aria-hidden />
+              <ShieldCheckIcon className="size-3" aria-hidden />
               Cryptographically Signed
             </span>
           </div>

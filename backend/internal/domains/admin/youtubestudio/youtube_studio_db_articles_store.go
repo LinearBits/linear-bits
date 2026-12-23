@@ -2,6 +2,7 @@ package youtubestudio
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -471,4 +472,59 @@ func (h *Handler) saveArticleRecordIn(ctx context.Context, q studioQuerier, rec 
 	defer globalYouTubeMemStore.mu.Unlock()
 	globalYouTubeMemStore.articles[rec.Slug] = cloneArticleRecord(rec)
 	return nil
+}
+
+// findArticleRecordIn returns the article, nil when it does not exist, or a
+// studioReadError when it could not be read (see findScriptRecordIn).
+func (h *Handler) findArticleRecordIn(ctx context.Context, q studioQuerier, slug string) (*StudioArticleRecord, error) {
+	if h.dbAvailable() {
+		rec, err := loadArticleBySlug(ctx, q, slug)
+		if err == nil {
+			return rec, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, studioReadError{err}
+		}
+		h.youtubeDBSeedMu.Lock()
+		alreadySeeded := h.articlesDBSeededRoot == youtubeStudioRootDir()
+		h.youtubeDBSeedMu.Unlock()
+		if !alreadySeeded {
+			// The list carries version summaries only; a record about to be
+			// saved needs its version bodies, so read it again once seeded.
+			if _, err := h.getArticlesList(ctx); err != nil {
+				return nil, studioReadError{err}
+			}
+			rec, err := loadArticleBySlug(ctx, q, slug)
+			if err == nil {
+				return rec, nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return nil, studioReadError{err}
+			}
+		}
+		return nil, nil
+	}
+	ensureMemStoreSeeded()
+	globalYouTubeMemStore.mu.RLock()
+	defer globalYouTubeMemStore.mu.RUnlock()
+	if a, ok := globalYouTubeMemStore.articles[slug]; ok {
+		return cloneArticleRecord(a), nil
+	}
+	return nil, nil
+}
+
+func deleteArticleRecordIn(ctx context.Context, q studioQuerier, slug string) (bool, error) {
+	if q != nil {
+		tag, err := q.Exec(ctx, `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = $1`, slug)
+		if err != nil {
+			return false, err
+		}
+		return tag.RowsAffected() > 0, nil
+	}
+	ensureMemStoreSeeded()
+	globalYouTubeMemStore.mu.Lock()
+	_, removed := globalYouTubeMemStore.articles[slug]
+	delete(globalYouTubeMemStore.articles, slug)
+	globalYouTubeMemStore.mu.Unlock()
+	return removed, nil
 }

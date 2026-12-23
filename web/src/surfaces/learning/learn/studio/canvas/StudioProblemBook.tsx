@@ -188,6 +188,7 @@ function ProblemBookEchoesProbe() {
               className="flex-1 rounded border border-edge bg-panel px-2 py-1 font-mono text-xs text-ink"
             />
             <button
+              tabIndex={0}
               type="button"
               disabled={loading || !snippet.trim()}
               onClick={() => void runEchoSearch()}

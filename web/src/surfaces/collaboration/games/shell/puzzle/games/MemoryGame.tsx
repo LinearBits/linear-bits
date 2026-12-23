@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { PartyPopper, Shuffle, Users } from 'lucide-react';
+import { PartyPopperIcon, ShuffleIcon, UsersIcon } from 'lucide-react';
 import { cn } from '../../../lib/utils/cn';
 import { useArcadeStrings } from '../../locale';
 import {
@@ -275,6 +275,7 @@ function MemoryBoard() {
             />
             {!seat.connected ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setPlayers((p) => (p === 1 ? 2 : 1));
@@ -282,12 +283,17 @@ function MemoryBoard() {
                 }}
                 className={TOOL_BTN}
               >
-                <Users className="h-3.5 w-3.5" />
+                <UsersIcon className="h-3.5 w-3.5" />
                 {t.players(players)}
               </button>
             ) : null}
-            <button type="button" onClick={() => reset(size.pairs)} className={TOOL_BTN}>
-              <Shuffle className="h-3.5 w-3.5" />
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => reset(size.pairs)}
+              className={TOOL_BTN}
+            >
+              <ShuffleIcon className="h-3.5 w-3.5" />
               {t.restart}
             </button>
             <MuteToggle muted={muted} onToggle={toggleMute} />
@@ -309,7 +315,7 @@ function MemoryBoard() {
         <Confetti active={gs.done} />
         {gs.done ? (
           <WinCard
-            icon={<PartyPopper />}
+            icon={<PartyPopperIcon />}
             title={
               players === 1
                 ? t.memoryDone
@@ -328,8 +334,13 @@ function MemoryBoard() {
             }
             badge={newBest && players === 1 ? t.newBestTime : undefined}
           >
-            <button type="button" onClick={() => reset(size.pairs)} className={WIN_BTN}>
-              <Shuffle className="h-4 w-4" />
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => reset(size.pairs)}
+              className={WIN_BTN}
+            >
+              <ShuffleIcon className="h-4 w-4" />
               {t.playAgain}
             </button>
           </WinCard>

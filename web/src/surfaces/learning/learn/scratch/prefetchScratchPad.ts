@@ -12,18 +12,8 @@
  * load-bearing: a failed speculative fetch must not poison the later real
  * navigation.
  */
-type ScratchPadMod = typeof import('./ScratchPadPage');
-
-let scratchPromise: Promise<ScratchPadMod> | undefined;
-
-export function prefetchScratchPad() {
-  if (!scratchPromise) {
-    scratchPromise = Promise.all([import('./ScratchPadPage'), import('./ScratchPadContent')]).then(
-      ([page]) => page,
-    );
-    scratchPromise.catch(() => {
-      scratchPromise = undefined;
-    });
-  }
-  return scratchPromise;
+export function prefetchScratchPad(): Promise<typeof import('./ScratchPadPage')> {
+  return Promise.all([import('./ScratchPadPage'), import('./ScratchPadContent')]).then(
+    ([page]) => page,
+  );
 }

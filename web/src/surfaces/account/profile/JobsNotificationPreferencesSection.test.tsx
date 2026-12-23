@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
@@ -132,5 +133,22 @@ describe('JobsNotificationPreferencesSection', () => {
     expect(screen.getByLabelText('Incomplete applications, Email')).toBeTruthy();
     expect(screen.queryByText('ai_apply_needs_you')).toBeNull();
     expect(screen.queryByText('in_progress_reminder')).toBeNull();
+  });
+
+  it('keeps an unsaved choice when the session refreshes and forgets old answers on return', async () => {
+    platformFetchStatus.mockResolvedValue({ ok: true, data: { preferences: ROWS } });
+    const view = render(<JobsNotificationPreferencesSection />);
+    const select = await screen.findByLabelText('New matching roles, Email');
+    fireEvent.change(select, { target: { value: 'off' } });
+    await act(async () => {
+      currentAppRuntime().refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect((select as HTMLSelectElement).value).toBe('off');
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    render(<JobsNotificationPreferencesSection />);
+    expect(screen.queryByLabelText('New matching roles, Email')).toBeNull();
+    await screen.findByLabelText('New matching roles, Email');
   });
 });

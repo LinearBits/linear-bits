@@ -195,7 +195,7 @@ func (h *Handler) handleGetMemoryLanguageProgress(w http.ResponseWriter, r *http
 	if progress.CompletedQuestionIDs == nil {
 		progress.CompletedQuestionIDs = []string{}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": progress})
+	httputil.WriteJSON(w, http.StatusOK, memoryLanguageProgressResponse{Progress: progress})
 }
 
 func (h *Handler) handlePutMemoryLanguageProgress(w http.ResponseWriter, r *http.Request) {
@@ -245,7 +245,7 @@ func (h *Handler) handlePutMemoryLanguageProgress(w http.ResponseWriter, r *http
 		return
 	}
 	if len(merged) == len(existing.CompletedQuestionIDs) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": existing})
+		httputil.WriteJSON(w, http.StatusOK, memoryLanguageProgressResponse{Progress: existing})
 		return
 	}
 	incoming.CompletedQuestionIDs = merged
@@ -258,5 +258,5 @@ func (h *Handler) handlePutMemoryLanguageProgress(w http.ResponseWriter, r *http
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": progress})
+	httputil.WriteJSON(w, http.StatusOK, memoryLanguageProgressResponse{Progress: progress})
 }

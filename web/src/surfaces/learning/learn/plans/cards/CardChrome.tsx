@@ -1,5 +1,5 @@
 /** Shared chrome for the plan-art cards: time chip, progress ring, difficulty dots. */
-import { Clock } from 'lucide-react';
+import { ClockIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { DIFFICULTY_TINT } from '@/content/difficultyTint';
 import type { Difficulty } from '@/content/types';
@@ -23,7 +23,7 @@ export function TimeChip({ minutes, className }: { minutes: number; className?: 
         className,
       )}
     >
-      <Clock className="h-3 w-3" />
+      <ClockIcon className="h-3 w-3" />
       {formatMinutes(minutes)}
     </span>
   );

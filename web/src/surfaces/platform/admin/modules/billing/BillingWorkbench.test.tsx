@@ -38,6 +38,7 @@ vi.mock('@admin/shell/console', async () => {
           {channels.map((channel) => (
             <section key={channel.kind} data-testid={`panel-${channel.kind}`}>
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Toggle ${channel.kind} panel`}
                 onClick={() =>
@@ -180,7 +181,7 @@ function BillingSwitchHarness() {
   const [dirty, setDirty] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setDirty(true)}>
+      <button tabIndex={0} type="button" onClick={() => setDirty(true)}>
         Edit billing draft
       </button>
       <DirtyOwner dirty={dirty} />

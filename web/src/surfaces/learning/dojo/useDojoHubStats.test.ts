@@ -30,9 +30,9 @@ describe('useDojoHubStats', () => {
     expect(new Set(hubStoreIds())).toEqual(new Set(nonVim));
     expect(Object.keys(result.current.byGame)).toEqual(DOJO_GAMES.map((game) => game.id));
 
-    const created = storeSpy.ids.length;
+    const created = hubStoreIds().length;
     renderHook(() => useDojoHubStats());
-    expect(storeSpy.ids).toHaveLength(created);
+    expect(hubStoreIds()).toHaveLength(created);
   });
 
   it('reuses the snapshot across renders until a game store writes', async () => {

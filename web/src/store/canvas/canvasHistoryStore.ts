@@ -35,8 +35,8 @@ const MAX_RETAINED_ELEMENTS = 12_000;
 /** The active board can exceed this; old boards cannot keep accumulating payloads. */
 const MAX_RETAINED_LIVE_BYTES = 12 * 1024 * 1024;
 
-let clock = 0;
-const nextTick = (): number => (clock += 1);
+const nextTick = (stacks: Record<string, KeyStack>): number =>
+  Object.values(stacks).reduce((max, stack) => Math.max(max, stack.usedAt), 0) + 1;
 
 function emptyStack(): KeyStack {
   return {
@@ -255,7 +255,7 @@ export const useCanvasHistoryStore = create<CanvasHistoryState>((set, get) => ({
       index: trimmed.length - 1,
       sigs,
       lastSig: normalizedSig,
-      usedAt: nextTick(),
+      usedAt: nextTick(stacks),
     };
     releaseUnusedLiveData(stacks[normalizedKey]);
     enforceHistoryBudget(stacks, normalizedKey);
@@ -278,7 +278,7 @@ export const useCanvasHistoryStore = create<CanvasHistoryState>((set, get) => ({
       ...stack,
       index: nextIdx,
       lastSig: stack.sigs[nextIdx] ?? '',
-      usedAt: nextTick(),
+      usedAt: nextTick(stacks),
     };
     set({ stacks });
     return cloneSnapshot(snap, stack.liveData);
@@ -299,7 +299,7 @@ export const useCanvasHistoryStore = create<CanvasHistoryState>((set, get) => ({
       ...stack,
       index: nextIdx,
       lastSig: stack.sigs[nextIdx] ?? '',
-      usedAt: nextTick(),
+      usedAt: nextTick(stacks),
     };
     set({ stacks });
     return cloneSnapshot(snap, stack.liveData);
@@ -309,7 +309,7 @@ export const useCanvasHistoryStore = create<CanvasHistoryState>((set, get) => ({
     const normalizedKey = normalizeHistoryKey(key);
     if (!normalizedKey) return;
     const stacks = { ...get().stacks };
-    stacks[normalizedKey] = { ...emptyStack(), lastSig: lastSig.trim(), usedAt: nextTick() };
+    stacks[normalizedKey] = { ...emptyStack(), lastSig: lastSig.trim(), usedAt: nextTick(stacks) };
     enforceHistoryBudget(stacks, normalizedKey);
     set({ stacks });
   },

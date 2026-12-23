@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type CSSProperties } from 'react';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { difficultyTint } from '@/content/difficultyTint';
 import type { Item } from '@/content/types';
@@ -23,7 +24,9 @@ import { TreeNode } from './appSidebarTree';
 /** Completion glyph in the bullet column: done, started, or untouched. */
 function ItemStatusMark({ completed, attempted }: { completed: boolean; attempted: boolean }) {
   if (completed) {
-    return <Check className="app-sidebar__lesson-done shrink-0" strokeWidth={2.5} aria-hidden />;
+    return (
+      <CheckIcon className="app-sidebar__lesson-done shrink-0" strokeWidth={2.5} aria-hidden />
+    );
   }
   return (
     <span
@@ -53,6 +56,7 @@ export function ProblemContextSection({
   /** False while the rail hides this block; the scroll-into-view waits for it. */
   visible: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { openProblem, backToBrowse, enterBrowse, enterPlans } = useWorkspaceNavigation();
   const learningStateFor = useLearningStateResolver();
   const lockVerdictFor = useCatalogItemVerdict();
@@ -97,8 +101,8 @@ export function ProblemContextSection({
     if (!target || target.id === itemId) return;
     // Same carry as the studio pager: the next problem opens on the stage
     // this one is showing, so stepping through a topic stays in rhythm.
-    carryCurrentStage();
-    if (stepPlanRunTo(target.id)) return;
+    carryCurrentStage(runtime);
+    if (stepPlanRunTo(target.id, runtime)) return;
     openProblem(target.id);
   };
   // The label names a place, so the click goes to that place — not to
@@ -125,6 +129,7 @@ export function ProblemContextSection({
     >
       <div className="app-sidebar__context-head">
         <button
+          tabIndex={0}
           type="button"
           data-sidebar-destination
           onClick={backToTrail}
@@ -153,6 +158,7 @@ export function ProblemContextSection({
             topic is exactly when that would happen. */}
         <span className="app-sidebar__context-pager shrink-0" role="group" aria-label="Step">
           <button
+            tabIndex={0}
             type="button"
             data-sidebar-destination={prev ? 'step' : undefined}
             aria-disabled={!prev}
@@ -161,9 +167,10 @@ export function ProblemContextSection({
             title={prev ? `Previous: ${prev.title}` : undefined}
             className="app-sidebar__context-step"
           >
-            <ChevronLeft strokeWidth={2.25} aria-hidden />
+            <ChevronLeftIcon strokeWidth={2.25} aria-hidden />
           </button>
           <button
+            tabIndex={0}
             type="button"
             data-sidebar-destination={next ? 'step' : undefined}
             aria-disabled={!next}
@@ -172,7 +179,7 @@ export function ProblemContextSection({
             title={next ? `Next: ${next.title}` : undefined}
             className="app-sidebar__context-step"
           >
-            <ChevronRight strokeWidth={2.25} aria-hidden />
+            <ChevronRightIcon strokeWidth={2.25} aria-hidden />
           </button>
         </span>
       </div>
@@ -201,6 +208,7 @@ export function ProblemContextSection({
           return (
             <TreeNode key={item.id} depth={0} className="app-sidebar__context-node">
               <button
+                tabIndex={0}
                 type="button"
                 data-sidebar-destination
                 onClick={() => open(item)}

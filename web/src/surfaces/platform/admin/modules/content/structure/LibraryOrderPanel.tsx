@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Pin, RotateCcw, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PinIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { getAdminSiteConfig, putAdminSiteConfig } from '@linearbits/shared/api/adminUsersApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
@@ -57,6 +66,7 @@ const sameList = (left: readonly string[], right: readonly string[]) =>
  * preview shows that whole lead. Saved as `libraryPins` in the site config.
  */
 export function LibraryOrderPanel() {
+  const runtime = useAppRuntime();
   // The admin read needs Site Config view; a Content Studio editor without it
   // still sees the live list, read-only, from the public config.
   const canViewConfig = useAdminPermission('config');
@@ -64,8 +74,8 @@ export function LibraryOrderPanel() {
   const { toast } = useToast();
   const { config: publicConfig, refresh: refreshSiteConfig } = useSiteConfig();
   const publicPins = publicConfig.libraryPins;
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const publicPinsRef = useRef(publicPins);
+  publicPinsRef.current = publicPins;
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState('');
   const [saved, setSaved] = useState<string[]>([]);
@@ -74,40 +84,47 @@ export function LibraryOrderPanel() {
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const dataQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'content', 'library-order', canViewConfig, attempt],
+      async () => {
+        const [config, catalog] = await Promise.allSettled([
+          canViewConfig ? getAdminSiteConfig() : Promise.resolve(null),
+          pullAdminCatalogShared(runtime, { reuseSettled: true }),
+        ]);
+        const nextProblems =
+          catalog.status === 'fulfilled' && catalog.value ? catalogProblems(catalog.value) : [];
+        if (!canViewConfig) {
+          // publicPins is read once per load: a config refresh must not reset a draft.
+          return {
+            pins: normalizeLibraryPins(publicPinsRef.current),
+            version: '',
+            problems: nextProblems,
+          };
+        }
+        if (config.status === 'fulfilled' && config.value) {
+          const doc = config.value as { libraryPins?: unknown; configVersion?: string };
+          return {
+            pins: normalizeLibraryPins(doc.libraryPins),
+            version: typeof doc.configVersion === 'string' ? doc.configVersion : '',
+            problems: nextProblems,
+          };
+        }
+        throw new Error('Site config unavailable');
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const loading = dataQuery.isFetching || (dataQuery.isPending && !dataQuery.isError);
+  const loadError = dataQuery.error ? dataQuery.error.message || 'Site config unavailable' : '';
+
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void Promise.allSettled([
-      canViewConfig ? getAdminSiteConfig() : Promise.resolve(null),
-      pullAdminCatalogShared({ reuseSettled: true }),
-    ]).then(([config, catalog]) => {
-      if (cancelled) return;
-      if (!canViewConfig) {
-        const pins = normalizeLibraryPins(publicPins);
-        setSaved(pins);
-        setDraft(pins);
-        setLoadError('');
-      } else if (config.status === 'fulfilled' && config.value) {
-        const doc = config.value as { libraryPins?: unknown; configVersion?: string };
-        const pins = normalizeLibraryPins(doc.libraryPins);
-        setSaved(pins);
-        setDraft(pins);
-        setVersion(typeof doc.configVersion === 'string' ? doc.configVersion : '');
-        setLoadError('');
-      } else {
-        setLoadError('Site config unavailable');
-      }
-      setProblems(
-        catalog.status === 'fulfilled' && catalog.value ? catalogProblems(catalog.value) : [],
-      );
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // publicPins is read once per load: a config refresh must not reset a draft.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, canViewConfig]);
+    if (!dataQuery.data) return;
+    setSaved(dataQuery.data.pins);
+    setDraft(dataQuery.data.pins);
+    setVersion(dataQuery.data.version);
+    setProblems(dataQuery.data.problems);
+  }, [dataQuery.data]);
 
   const titleById = useMemo(() => new Map(problems.map((p) => [p.id, p.title])), [problems]);
   const pinnedSet = useMemo(() => new Set(draft), [draft]);
@@ -201,7 +218,7 @@ export function LibraryOrderPanel() {
             </p>
             <InfoButton
               label="About pinned problems"
-              icon={Pin}
+              icon={PinIcon}
               info={{
                 title: 'Pinned first',
                 summary:
@@ -218,14 +235,16 @@ export function LibraryOrderPanel() {
           {canEdit ? (
             <div className="flex flex-wrap gap-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 disabled={sameList(draft, DEFAULT_LIBRARY_PINS)}
                 onClick={() => setDraft([...DEFAULT_LIBRARY_PINS])}
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Default
+                <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden /> Default
               </button>
               <button
+                tabIndex={!dirty ? -1 : 0}
                 type="button"
                 className={btnCls}
                 disabled={!dirty}
@@ -234,6 +253,7 @@ export function LibraryOrderPanel() {
                 Discard
               </button>
               <button
+                tabIndex={!dirty || saving ? -1 : 0}
                 type="button"
                 className={primaryBtnCls}
                 disabled={!dirty || saving}
@@ -271,30 +291,33 @@ export function LibraryOrderPanel() {
                 {canEdit ? (
                   <span className="flex shrink-0 items-center gap-0.5">
                     <button
+                      tabIndex={0}
                       type="button"
                       className="grid h-6 w-6 place-items-center rounded-md text-ink3 hover:bg-panel2 disabled:opacity-30"
                       aria-label={`Move ${titleById.get(id) ?? id} up`}
                       disabled={index === 0}
                       onClick={() => move(index, -1)}
                     >
-                      <ArrowUp className="h-3.5 w-3.5" />
+                      <ArrowUpIcon className="h-3.5 w-3.5" />
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       className="grid h-6 w-6 place-items-center rounded-md text-ink3 hover:bg-panel2 disabled:opacity-30"
                       aria-label={`Move ${titleById.get(id) ?? id} down`}
                       disabled={index === draft.length - 1}
                       onClick={() => move(index, 1)}
                     >
-                      <ArrowDown className="h-3.5 w-3.5" />
+                      <ArrowDownIcon className="h-3.5 w-3.5" />
                     </button>
                     <button
+                      tabIndex={0}
                       type="button"
                       className="grid h-6 w-6 place-items-center rounded-md text-ink3 hover:bg-panel2 hover:text-bad"
                       aria-label={`Unpin ${titleById.get(id) ?? id}`}
                       onClick={() => remove(id)}
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <XIcon className="h-3.5 w-3.5" />
                     </button>
                   </span>
                 ) : null}
@@ -305,7 +328,7 @@ export function LibraryOrderPanel() {
         {canEdit ? (
           <div className="space-y-1.5 pt-1">
             <div className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+              <SearchIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               <input
                 className={inputCls}
                 value={query}
@@ -330,12 +353,13 @@ export function LibraryOrderPanel() {
                         </span>
                       </span>
                       <button
+                        tabIndex={0}
                         type="button"
                         className={btnCls}
                         disabled={pinned || draft.length >= MAX_LIBRARY_PINS}
                         onClick={() => add(problem.id)}
                       >
-                        <Pin className="h-3.5 w-3.5" aria-hidden /> {pinned ? 'Pinned' : 'Pin'}
+                        <PinIcon className="h-3.5 w-3.5" aria-hidden /> {pinned ? 'Pinned' : 'Pin'}
                       </button>
                     </li>
                   );
@@ -379,7 +403,7 @@ export function LibraryOrderPanel() {
                 </span>
                 <span className="min-w-0 flex-1 truncate">{titleById.get(row.id) ?? row.id}</span>
                 {row.pinned ? (
-                  <Pin className="h-3 w-3 shrink-0 text-accent" aria-label="Pinned" />
+                  <PinIcon className="h-3 w-3 shrink-0 text-accent" aria-label="Pinned" />
                 ) : null}
                 {row.family ? (
                   <span className={cn(consoleChrome.badge, 'shrink-0')}>{row.family.title}</span>

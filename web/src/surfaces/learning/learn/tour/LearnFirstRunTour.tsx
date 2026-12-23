@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
 import { parseMemoryRoomsHash, writeMemoryRoomsHash } from '@/lib/navigation/memoryRoomsRoute';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -31,6 +32,7 @@ import type { TourSurface } from './tourSurface';
 import { useTourRun } from './useTourRun';
 
 export function LearnFirstRunTour() {
+  const runtime = useAppRuntime();
   const { config: siteConfig } = useSiteConfig();
   const { route, enterLearn, enterMemoryRooms } = useWorkspaceNavigation();
   const auth = useAuthOptional();
@@ -124,12 +126,12 @@ export function LearnFirstRunTour() {
     // Claimed module-wide, not per mount: the Help entry bumps the counter and
     // navigates, so a fresh mount must still see a pending request, but a
     // remount after /admin must not replay one already run.
-    if (!claimLearnTourReplay(replayRequests)) return;
+    if (!claimLearnTourReplay(replayRequests, runtime)) return;
     // A replay is an explicit ask, so it ignores both the seen flag and the
     // first-run predicate — and claims the auto-start slot so the two cannot
     // fight over the same mount.
     begin();
-  }, [replayRequests, interviewSetupActive, begin]);
+  }, [replayRequests, interviewSetupActive, begin, runtime]);
 
   // The foyer is a bare visit. Workspace steps need a real door so their
   // anchors (stage, key, house, walk) exist. writeMemoryRoomsHash no-ops off

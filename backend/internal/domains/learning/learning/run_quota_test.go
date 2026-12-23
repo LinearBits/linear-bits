@@ -109,8 +109,8 @@ func quotaTestEngine(free int) *entitlement.Engine {
 func quotaMux(t *testing.T, auth memoryRoomBookAuth, engine *entitlement.Engine, meter runQuotaMeter) http.Handler {
 	t.Helper()
 	h := NewHandler(nil, auth)
-	h.SetEntitlementEngine(engine)
-	h.SetRunQuotaMeter(meter)
+	h.applyEntitlementEngine(engine)
+	h.runQuota = meter
 	h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -174,9 +174,9 @@ func TestProProblemRunTokenRefusesFreeBeforeSpendingAllowance(t *testing.T) {
 	const problemID = "imp-24-number-of-islands"
 	meter := newMemoryRunQuotaMeter()
 	freeHandler := NewHandler(nil, freeAuth())
-	freeHandler.SetEntitlementEngine(quotaTestEngine(3))
-	freeHandler.SetRunQuotaMeter(meter)
-	freeHandler.SetProblemGate(&recordingGate{locked: map[string]bool{problemID: true}})
+	freeHandler.applyEntitlementEngine(quotaTestEngine(3))
+	freeHandler.runQuota = meter
+	freeHandler.problemGate = &recordingGate{locked: map[string]bool{problemID: true}}
 	freeHandler.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	freeMux := http.NewServeMux()
 	freeHandler.Register(freeMux)
@@ -197,8 +197,8 @@ func TestProProblemRunTokenRefusesFreeBeforeSpendingAllowance(t *testing.T) {
 	}
 
 	proHandler := NewHandler(nil, proAuth())
-	proHandler.SetEntitlementEngine(quotaTestEngine(3))
-	proHandler.SetProblemGate(&recordingGate{locked: map[string]bool{problemID: false}})
+	proHandler.applyEntitlementEngine(quotaTestEngine(3))
+	proHandler.problemGate = &recordingGate{locked: map[string]bool{problemID: false}}
 	proHandler.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	proMux := http.NewServeMux()
 	proHandler.Register(proMux)
@@ -430,7 +430,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	meter := engineRunQuotaMeter{e: entitlement.NewEngine(database.NewDB(pool))}
+	meter := engineRunQuotaMeter{e: TestEngine(database.NewDB(pool))}
 	day := time.Date(2026, 10, 15, 9, 0, 0, 0, time.UTC)
 
 	if got, err := meter.remaining(ctx, ownerID, 2, day); err != nil || got != 2 {
@@ -526,7 +526,7 @@ func TestHostedRunAndDebugAllowancesByPlanPostgres(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := TestEngine(database.NewDB(pool))
 	makeMux := func(auth memoryRoomBookAuth) http.Handler {
 		t.Helper()
 		var ownerID string

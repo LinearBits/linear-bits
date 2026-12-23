@@ -48,7 +48,7 @@ export function addIdeaSection(
   section.set('y', finite(point.y));
   section.set('width', 660);
   section.set('height', 460);
-  section.set('createdAt', stamp());
+  section.set('createdAt', stamp(maps.sections));
   maps.sections.set(id, section);
   return id;
 }

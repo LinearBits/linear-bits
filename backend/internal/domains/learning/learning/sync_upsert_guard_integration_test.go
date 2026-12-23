@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -35,7 +35,7 @@ func rowVersion(t *testing.T, pool *pgxpool.Pool, query string, args ...any) (st
 func TestEnrollmentResumePushRechecksAfterWaitingForConcurrentWriter(t *testing.T) {
 	pool := softLatchTestPool(t)
 	owner := softLatchTestOwner(t, pool, "Enrollment reload ordering")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -119,7 +119,7 @@ func TestEnrollmentResumePushRechecksAfterWaitingForConcurrentWriter(t *testing.
 func TestEnrollmentBatchPreservesResponseOrderWhileSortingLocks(t *testing.T) {
 	pool := softLatchTestPool(t)
 	owner := softLatchTestOwner(t, pool, "Enrollment batch ordering")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -189,7 +189,7 @@ func TestEnrollmentBatchPreservesResponseOrderWhileSortingLocks(t *testing.T) {
 func TestGuestImportKeepsNewerStoredResumePointer(t *testing.T) {
 	pool := softLatchTestPool(t)
 	owner := softLatchTestOwner(t, pool, "Guest import enrollment")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if _, err := repo.UpsertEnrollments(ctx, owner, []EnrollmentDTO{
@@ -221,7 +221,7 @@ func TestSyncUpsertsSkipRowsTheMergeWouldNotChange(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Sync upsert guard")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 
 	t.Run("progress", func(t *testing.T) {
@@ -365,7 +365,7 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := []postgres.UpsertProblemProgressParams{{
+	args := []sqlcgen.UpsertProblemProgressParams{{
 		ProfileID: uid, ProblemID: "guard-race", Attempts: 2, Correct: 1, Streak: 1, BestStreak: 1,
 	}}
 	first, err := pool.Begin(ctx)
@@ -373,11 +373,11 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer first.Rollback(ctx) //nolint:errcheck
-	if _, err := postgres.UpsertProblemProgressBatch(ctx, first, args); err != nil {
+	if _, err := sqlcgen.UpsertProblemProgressBatch(ctx, first, args); err != nil {
 		t.Fatal(err)
 	}
 	type result struct {
-		rows []postgres.UpsertProblemProgressRow
+		rows []sqlcgen.UpsertProblemProgressRow
 		err  error
 	}
 	done := make(chan result, 1)
@@ -388,7 +388,7 @@ func TestGuardedUpsertBatchReturnsARowAConcurrentPushInserted(t *testing.T) {
 			return
 		}
 		defer second.Rollback(ctx) //nolint:errcheck
-		rows, err := postgres.UpsertProblemProgressBatch(ctx, second, args)
+		rows, err := sqlcgen.UpsertProblemProgressBatch(ctx, second, args)
 		if err == nil {
 			err = second.Commit(ctx)
 		}

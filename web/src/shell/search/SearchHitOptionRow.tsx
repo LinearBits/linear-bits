@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { CornerDownLeft } from 'lucide-react';
+import { CornerDownLeftIcon } from 'lucide-react';
 import type { useLiveCatalog } from '@/content/catalogStore';
 import type { SearchHit } from '@/lib/search';
 import { cn } from '@/lib/utils/cn';
@@ -129,7 +129,7 @@ export const SearchHitOptionRow = memo(function SearchHitOptionRow({
         </ChromeToken>
       ) : null}
       {active ? (
-        <CornerDownLeft
+        <CornerDownLeftIcon
           className="hidden size-3.5 shrink-0 text-ink2 sm:block rtl:-scale-x-100"
           aria-hidden
         />

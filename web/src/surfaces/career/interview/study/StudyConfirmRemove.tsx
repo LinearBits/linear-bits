@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 
 /**
  * Two-step remove for shared study content. One click used to delete a
@@ -62,6 +62,7 @@ export function StudyConfirmRemove({
         }}
       >
         <button
+          tabIndex={0}
           type="button"
           className="study-confirm-remove__yes"
           onClick={() => {
@@ -73,6 +74,7 @@ export function StudyConfirmRemove({
           Remove
         </button>
         <button
+          tabIndex={0}
           ref={keep}
           type="button"
           className="study-confirm-remove__no"
@@ -87,6 +89,7 @@ export function StudyConfirmRemove({
 
   return (
     <button
+      tabIndex={0}
       ref={trigger}
       type="button"
       className={className}
@@ -94,7 +97,7 @@ export function StudyConfirmRemove({
       aria-label={label}
       title={label}
     >
-      {children ?? <Trash2 size={14} />}
+      {children ?? <Trash2Icon size={14} />}
     </button>
   );
 }

@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getPlatformFetchAudienceKey,
   platformFetchResult,
@@ -89,36 +91,65 @@ const SETTINGS_PATH = '/api/profiles/me/settings';
 const USER_SETTINGS_CACHE_TTL_MS = 5_000;
 
 // Deduplicate simultaneous and back-to-back boot reads per account, invalidated on write.
-const pendingGets = new Map<string, Promise<PlatformResult<UserSettings>>>();
-const resolvedGets = new Map<string, { fetchedAt: number; result: PlatformResult<UserSettings> }>();
-let settingsWriteEpoch = 0;
-
-export function invalidateUserSettingsCache(): void {
-  settingsWriteEpoch += 1;
-  pendingGets.clear();
-  resolvedGets.clear();
+interface UserSettingsRuntimeState {
+  readonly pendingGets: Map<string, Promise<PlatformResult<UserSettings>>>;
+  readonly resolvedGets: Map<string, { fetchedAt: number; result: PlatformResult<UserSettings> }>;
+  writeEpoch: number;
+  /** Serialize this client's writes; the server shallow-merges each top-level patch. */
+  mergeQueue: Promise<unknown>;
 }
 
-export function getUserSettings(): Promise<PlatformResult<UserSettings>> {
+const USER_SETTINGS_TOKEN = createRuntimeToken<UserSettingsRuntimeState>(
+  'platform/api/userSettingsApi',
+);
+
+function settingsStateFor(runtime: AppRuntime): UserSettingsRuntimeState {
+  return runtime.get(USER_SETTINGS_TOKEN, (rt) => {
+    const state: UserSettingsRuntimeState = {
+      pendingGets: new Map(),
+      resolvedGets: new Map(),
+      writeEpoch: 0,
+      mergeQueue: Promise.resolve(),
+    };
+    rt.onAccountReset(() => {
+      state.writeEpoch += 1;
+      state.pendingGets.clear();
+      state.resolvedGets.clear();
+    });
+    return state;
+  });
+}
+
+export function invalidateUserSettingsCache(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = settingsStateFor(runtime);
+  state.writeEpoch += 1;
+  state.pendingGets.clear();
+  state.resolvedGets.clear();
+}
+
+export function getUserSettings(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<UserSettings>> {
+  const state = settingsStateFor(runtime);
   const audience = getPlatformFetchAudienceKey();
-  const pending = pendingGets.get(audience);
+  const pending = state.pendingGets.get(audience);
   if (pending) return pending;
-  const cached = resolvedGets.get(audience);
+  const cached = state.resolvedGets.get(audience);
   if (cached && Date.now() - cached.fetchedAt < USER_SETTINGS_CACHE_TTL_MS) {
     return Promise.resolve(cached.result);
   }
-  const epoch = settingsWriteEpoch;
+  const epoch = state.writeEpoch;
   const request = platformFetchResult<UserSettings>(SETTINGS_PATH)
     .then((result) => {
-      if (result.ok && epoch === settingsWriteEpoch && getPlatformFetchAudienceKey() === audience) {
-        resolvedGets.set(audience, { fetchedAt: Date.now(), result });
+      if (result.ok && epoch === state.writeEpoch && getPlatformFetchAudienceKey() === audience) {
+        state.resolvedGets.set(audience, { fetchedAt: Date.now(), result });
       }
       return result;
     })
     .finally(() => {
-      if (pendingGets.get(audience) === request) pendingGets.delete(audience);
+      if (state.pendingGets.get(audience) === request) state.pendingGets.delete(audience);
     });
-  pendingGets.set(audience, request);
+  state.pendingGets.set(audience, request);
   return request;
 }
 
@@ -140,29 +171,32 @@ async function putUserSettings(
   settings: UserSettings,
   expectedRevisions?: ExpectedSettingsRevisions,
   keepalive = false,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings>> {
   const audience = getPlatformFetchAudienceKey();
-  settingsWriteEpoch += 1;
-  pendingGets.delete(audience);
-  resolvedGets.delete(audience);
-  const writeEpoch = settingsWriteEpoch;
+  const state = settingsStateFor(runtime);
+  let writeEpoch = 0;
+  if (state) {
+    state.writeEpoch += 1;
+    state.pendingGets.delete(audience);
+    state.resolvedGets.delete(audience);
+    writeEpoch = state.writeEpoch;
+  }
   const result = await platformFetchResult<UserSettings>(SETTINGS_PATH, {
     method: 'PUT',
     body: JSON.stringify(expectedRevisions ? { ...settings, expectedRevisions } : settings),
     ...(keepalive ? { keepalive: true } : {}),
   });
   if (
+    state &&
     result.ok &&
-    writeEpoch === settingsWriteEpoch &&
+    writeEpoch === state.writeEpoch &&
     getPlatformFetchAudienceKey() === audience
   ) {
-    resolvedGets.set(audience, { fetchedAt: Date.now(), result });
+    state.resolvedGets.set(audience, { fetchedAt: Date.now(), result });
   }
   return result;
 }
-
-/** Serialize this client's writes; the server shallow-merges each top-level patch. */
-let mergeQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * Send only the changed fields. The server merges the patch into the stored blob
@@ -173,8 +207,9 @@ export function mergeUserSettings(
   patch: Partial<UserSettings>,
   isCurrent: () => boolean = () => true,
   expectedRevisions?: ExpectedSettingsRevisions,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<UserSettings | null> {
-  return mergeUserSettingsResult(patch, isCurrent, expectedRevisions).then((put) => {
+  return mergeUserSettingsResult(patch, isCurrent, expectedRevisions, runtime).then((put) => {
     if (put === null) return null;
     if (!put.ok)
       throw new UserSettingsWriteError(put.status, put.error || 'Could not save settings');
@@ -192,15 +227,18 @@ export function mergeUserSettingsResult(
   patch: Partial<UserSettings>,
   isCurrent: () => boolean = () => true,
   expectedRevisions?: ExpectedSettingsRevisions,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings> | null> {
   const audience = getPlatformFetchAudienceKey();
   const canWrite = () => audience === getPlatformFetchAudienceKey() && isCurrent();
-  const run = mergeQueue.then(async () => {
+  const execute = async () => {
     if (!canWrite()) return null;
-    return await putUserSettings(patch, expectedRevisions);
-  });
+    return await putUserSettings(patch, expectedRevisions, false, runtime);
+  };
+  const state = settingsStateFor(runtime);
+  const run = state.mergeQueue.then(execute);
   // Keep the chain alive even if this run rejects, so later merges still proceed.
-  mergeQueue = run.catch(() => undefined);
+  state.mergeQueue = run.catch(() => undefined);
   return run;
 }
 
@@ -213,8 +251,9 @@ export function mergeUserSettingsResult(
 export function putUserSettingsOnPageHide(
   patch: Partial<UserSettings>,
   expectedRevisions?: ExpectedSettingsRevisions,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings>> {
-  return putUserSettings(patch, expectedRevisions, true);
+  return putUserSettings(patch, expectedRevisions, true, runtime);
 }
 
 /** Feature namespaces a module owns whole and edits by read-modify-write. */
@@ -232,9 +271,10 @@ type SettingsNamespace = 'jobs' | 'roomsStudio';
 export function mergeSettingsNamespace(
   key: SettingsNamespace,
   update: (current: unknown) => unknown,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<UserSettings | null> {
   const audience = getPlatformFetchAudienceKey();
-  const run = mergeQueue.then(async () => {
+  const execute = async () => {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       if (audience !== getPlatformFetchAudienceKey()) return null;
       const read = await platformFetchResult<UserSettings>(SETTINGS_PATH, { cache: 'no-store' });
@@ -243,12 +283,16 @@ export function mergeSettingsNamespace(
       const put = await putUserSettings(
         { [key]: update(read.data[key]) },
         typeof revision === 'number' ? { [key]: revision } : undefined,
+        false,
+        runtime,
       );
       if (put.ok) return put.data ?? null;
       if (put.status !== 409) return null;
     }
     return null;
-  });
-  mergeQueue = run.catch(() => undefined);
+  };
+  const state = settingsStateFor(runtime);
+  const run = state.mergeQueue.then(execute);
+  state.mergeQueue = run.catch(() => undefined);
   return run;
 }

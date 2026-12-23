@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -63,9 +65,9 @@ values ($1::uuid, 'News', 'Body', 'preparing', $2::uuid, $3::uuid)`, campaign, c
 	}
 
 	from := cursor
-	h := NewHandler(database.NewDB(pool), nil)
+	h := NewHandler(database.NewDB(pool), nil, WithOwnershipPorts(testOwnershipPorts(pool)))
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
-	if err := h.prepareProductCampaign(ctx, productCampaignClaim{
+	if err := h.prepareProductCampaign(notificationemail.ContextWithRecipientPort(ctx, mailrecipients.Port{}), productCampaignClaim{
 		ID: campaign, Subject: "News", Body: "Body", Cursor: &from, LeaseToken: lease,
 	}); err != nil {
 		t.Fatal(err)

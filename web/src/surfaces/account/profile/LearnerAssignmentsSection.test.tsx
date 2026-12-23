@@ -208,7 +208,7 @@ describe('LearnerAssignmentsSection', () => {
     expect(await screen.findByText('Arrays warm-up')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Two Sum/i }));
     await waitFor(() => {
-      expect(requestPlanProblemAccess).toHaveBeenCalledWith('two-sum', 'plan');
+      expect(requestPlanProblemAccess).toHaveBeenCalledWith('two-sum', 'plan', expect.anything());
     });
     expect(enterProblemInMode).not.toHaveBeenCalled();
     expect(saveLearnerAssignmentStatus).not.toHaveBeenCalled();
@@ -231,7 +231,11 @@ describe('LearnerAssignmentsSection', () => {
     expect(await screen.findByText('Arrays warm-up')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Two Sum/i }));
     await waitFor(() => {
-      expect(requestPlanProblemAccess).toHaveBeenCalledWith('two-sum', 'sign-in');
+      expect(requestPlanProblemAccess).toHaveBeenCalledWith(
+        'two-sum',
+        'sign-in',
+        expect.anything(),
+      );
     });
     expect(enterProblemInMode).not.toHaveBeenCalled();
     expect(saveLearnerAssignmentStatus).not.toHaveBeenCalled();

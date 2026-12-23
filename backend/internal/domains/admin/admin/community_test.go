@@ -32,8 +32,8 @@ func communityGet(mux *http.ServeMux, path string) int {
 }
 
 // Every read is the module's `view` grant: an operator holding `manage` on
-// everything else is refused, and a `view` grant reaches the handler (503 here,
-// because the mux is wired to no database — that is past the gate).
+// everything else is refused, and a `view` grant reaches the handler (500 here,
+// because the mux is wired to no working database — that is past the gate).
 func TestCommunityReadRoutesFollowTheViewGrant(t *testing.T) {
 	t.Parallel()
 	outsider := accessMux(identitykit.RoleAdmin, "staff@linearbits.com",
@@ -45,18 +45,18 @@ func TestCommunityReadRoutesFollowTheViewGrant(t *testing.T) {
 		if code := communityGet(outsider, path); code != http.StatusForbidden {
 			t.Errorf("GET %s without a community grant = %d, want 403", path, code)
 		}
-		if code := communityGet(viewer, path); code != http.StatusServiceUnavailable {
-			t.Errorf("GET %s with community:view = %d, want 503 (past the gate, no database)", path, code)
+		if code := communityGet(viewer, path); code != http.StatusInternalServerError {
+			t.Errorf("GET %s with community:view = %d, want 500 (past the gate, no database)", path, code)
 		}
-		if code := communityGet(owner, path); code != http.StatusServiceUnavailable {
-			t.Errorf("GET %s as owner = %d, want 503 (past the gate, no database)", path, code)
+		if code := communityGet(owner, path); code != http.StatusInternalServerError {
+			t.Errorf("GET %s as owner = %d, want 500 (past the gate, no database)", path, code)
 		}
 	}
 	// Community rides on the legacy `feedback` resource: support reads and
 	// moderates it, editor never held it.
 	support := accessMux(identitykit.RoleSupport, "support@linearbits.com")
-	if code := communityGet(support, "/api/admin/community/overview"); code != http.StatusServiceUnavailable {
-		t.Errorf("GET overview as support = %d, want 503 (past the gate, no database)", code)
+	if code := communityGet(support, "/api/admin/community/overview"); code != http.StatusInternalServerError {
+		t.Errorf("GET overview as support = %d, want 500 (past the gate, no database)", code)
 	}
 	editor := accessMux(identitykit.RoleEditor, "editor@linearbits.com")
 	if code := communityGet(editor, "/api/admin/community/overview"); code != http.StatusForbidden {
@@ -116,8 +116,8 @@ func TestCommunityWriteRoutesRequireManage(t *testing.T) {
 		if code := send(feedback, rt.method, rt.path, `{"reason":"spam"}`); code != http.StatusForbidden {
 			t.Errorf("%s %s with feedback:manage = %d, want 403", rt.method, rt.path, code)
 		}
-		if code := send(manager, rt.method, rt.path, `{"reason":"spam"}`); code != http.StatusServiceUnavailable {
-			t.Errorf("%s %s with community:manage = %d, want 503 (past the gate, no database)", rt.method, rt.path, code)
+		if code := send(manager, rt.method, rt.path, `{"reason":"spam"}`); code != http.StatusInternalServerError {
+			t.Errorf("%s %s with community:manage = %d, want 500 (past the gate, no database)", rt.method, rt.path, code)
 		}
 	}
 }
@@ -174,18 +174,26 @@ func TestCommunityQueryParsing(t *testing.T) {
 	if msg != "" || f.status != "all" || f.entityType != "scene" || f.q != "two%" {
 		t.Errorf("filter = %+v %q", f, msg)
 	}
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$x"
+	var gotFilter H2OrbitCommentFilter
+	h := &Handler{h2: H2Ports{Orbit: spyOrbitFilterPort{onList: func(filter H2OrbitCommentFilter) { gotFilter = filter }}}}
+	if _, _, err := h.queryCommunityComments(context.Background(), f, 10, 0, false); err != nil {
+		t.Fatalf("queryCommunityComments: %v", err)
 	}
-	where := communityCommentWhere(f, add)
-	if strings.Contains(where, "deleted_at") {
-		t.Errorf("status=all must not filter deleted_at: %s", where)
+	if gotFilter.Status != "all" || gotFilter.EntityType != "scene" || gotFilter.Like != `%two\%%` {
+		t.Errorf("forwarded filter = %+v, want status=all entityType=scene like=%%two\\%%%%", gotFilter)
 	}
-	if len(args) != 2 || args[1] != `%two\%%` {
-		t.Errorf("q must be escaped for LIKE: %v", args)
+}
+
+type spyOrbitFilterPort struct {
+	H2OrbitPort
+	onList func(H2OrbitCommentFilter)
+}
+
+func (s spyOrbitFilterPort) ListComments(_ context.Context, f H2OrbitCommentFilter, _, _ int, _ bool) ([]H2OrbitCommentRow, int, error) {
+	if s.onList != nil {
+		s.onList(f)
 	}
+	return nil, 0, nil
 }
 
 func TestCommunityCSVSafe(t *testing.T) {
@@ -265,7 +273,7 @@ values ($1, 'item', 'two-sum', null, 'locks-in', '[erased]', now())`, erasedID);
 	NewHandler(database.NewDB(pool), nil, nil, nil, communityTestAuth{p: &identitykit.Profile{
 		ID: operatorID, Email: "community-op-301@example.com", AdminRole: identitykit.RoleAdmin,
 		AdminModules: map[string]string{identitykit.ModuleCommunity: identitykit.GrantManage},
-	}}).Register(mux)
+	}}, TestOwnership(database.NewDB(pool))).Register(mux)
 	send := func(method, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))

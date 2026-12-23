@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, MessageCircle } from 'lucide-react';
+import { ChevronDownIcon, MessageCircleIcon } from 'lucide-react';
 import { ChatComposer, ChatMessageLog, unreadAfter } from '@/components/chat';
 import { chatAuthorKey, useGameRoom, useRoomComms } from '@/surfaces/collaboration/realtime';
 import { usePokerStrings } from './strings';
@@ -37,15 +37,16 @@ export function ChatDock() {
   return (
     <div className="overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/72 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5">
       <button
+        tabIndex={0}
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="flex w-full touch-manipulation items-center gap-2 px-3 py-2.5 text-start transition-colors hover:bg-white/80 dark:hover:bg-white/10"
         aria-expanded={open}
       >
         {open ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-200" />
+          <ChevronDownIcon className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-200" />
         ) : (
-          <MessageCircle className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-200" />
+          <MessageCircleIcon className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-200" />
         )}
         <span className="shrink-0 text-xs font-black uppercase tracking-[0.16em] text-slate-800 dark:text-slate-100">
           {t.room.chat}

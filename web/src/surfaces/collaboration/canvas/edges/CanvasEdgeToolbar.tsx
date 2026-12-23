@@ -1,20 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { EdgeToolbar } from '@xyflow/react';
 import {
-  ArrowLeftRight,
-  ChevronsRight,
-  CircleOff,
-  CornerDownRight,
-  Magnet,
-  Minus,
-  MoveRight,
-  RotateCcw,
-  Route,
-  Slash,
-  Sparkles,
-  Spline,
-  Trash2,
-  Type,
+  ArrowLeftRightIcon,
+  ChevronsRightIcon,
+  CircleOffIcon,
+  CornerDownRightIcon,
+  MagnetIcon,
+  MinusIcon,
+  MoveRightIcon,
+  RotateCcwIcon,
+  RouteIcon,
+  SlashIcon,
+  SparklesIcon,
+  SplineIcon,
+  Trash2Icon,
+  TypeIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -33,23 +33,23 @@ import {
 } from '@/lib/canvas/edgeAppearance';
 
 const ROUTE_META: Record<EdgeRoute, { label: string; icon: ReactNode }> = {
-  bezier: { label: 'Curved', icon: <Spline size={14} /> },
-  smoothstep: { label: 'Rounded steps', icon: <Route size={14} /> },
-  step: { label: 'Square steps', icon: <CornerDownRight size={14} /> },
-  straight: { label: 'Straight', icon: <Slash size={14} /> },
-  floating: { label: 'Floating (nearest side)', icon: <Magnet size={14} /> },
+  bezier: { label: 'Curved', icon: <SplineIcon size={14} /> },
+  smoothstep: { label: 'Rounded steps', icon: <RouteIcon size={14} /> },
+  step: { label: 'Square steps', icon: <CornerDownRightIcon size={14} /> },
+  straight: { label: 'Straight', icon: <SlashIcon size={14} /> },
+  floating: { label: 'Floating (nearest side)', icon: <MagnetIcon size={14} /> },
 };
 
 const ARROW_META: Record<EdgeArrow, { label: string; icon: ReactNode }> = {
-  none: { label: 'No arrowheads', icon: <Minus size={14} /> },
-  end: { label: 'Arrow at the end', icon: <MoveRight size={14} /> },
-  both: { label: 'Arrows at both ends', icon: <ArrowLeftRight size={14} /> },
+  none: { label: 'No arrowheads', icon: <MinusIcon size={14} /> },
+  end: { label: 'Arrow at the end', icon: <MoveRightIcon size={14} /> },
+  both: { label: 'Arrows at both ends', icon: <ArrowLeftRightIcon size={14} /> },
 };
 
 const MOTION_META: Record<EdgeMotion, { label: string; icon: ReactNode }> = {
-  none: { label: 'Still', icon: <CircleOff size={14} /> },
-  dashes: { label: 'Marching dashes', icon: <ChevronsRight size={14} /> },
-  packets: { label: 'Data packets', icon: <Sparkles size={14} /> },
+  none: { label: 'Still', icon: <CircleOffIcon size={14} /> },
+  dashes: { label: 'Marching dashes', icon: <ChevronsRightIcon size={14} /> },
+  packets: { label: 'Data packets', icon: <SparklesIcon size={14} /> },
 };
 
 const DASH_LABEL: Record<EdgeDash, string> = {
@@ -111,6 +111,7 @@ function ToolButton({
         type="button"
         className={cn('edge-toolbar__btn', danger && 'edge-toolbar__btn--danger')}
         aria-label={label}
+        tabIndex={0}
         {...(pressed !== undefined ? { 'aria-pressed': pressed } : {})}
         onClick={(e) => {
           e.stopPropagation();
@@ -225,6 +226,7 @@ export function CanvasEdgeToolbar({
             const active = stroke === swatch;
             return (
               <button
+                tabIndex={0}
                 key={swatch}
                 type="button"
                 className={cn('edge-toolbar__swatch', active && 'edge-toolbar__swatch--active')}
@@ -241,7 +243,7 @@ export function CanvasEdgeToolbar({
         </div>
         <span className="edge-toolbar__sep" aria-hidden />
         <ToolButton label="Edit label" onClick={onEditLabel}>
-          <Type size={14} />
+          <TypeIcon size={14} />
         </ToolButton>
         {customized && (
           <ToolButton
@@ -256,11 +258,11 @@ export function CanvasEdgeToolbar({
               })
             }
           >
-            <RotateCcw size={14} />
+            <RotateCcwIcon size={14} />
           </ToolButton>
         )}
         <ToolButton label="Remove connection" onClick={onDelete} danger>
-          <Trash2 size={14} />
+          <Trash2Icon size={14} />
         </ToolButton>
       </div>
     </EdgeToolbar>

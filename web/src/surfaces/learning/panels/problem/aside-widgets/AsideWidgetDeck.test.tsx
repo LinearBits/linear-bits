@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { Image, ListChecks } from 'lucide-react';
+import { ImageIcon, ListChecksIcon } from 'lucide-react';
 import {
   AsideWidgetDeck,
   asideStackMode,
@@ -15,7 +15,7 @@ function makeWidget(id: string, title: string, order: number): AsideWidget {
   return {
     id,
     title,
-    icon: id.startsWith('remember') ? ListChecks : Image,
+    icon: id.startsWith('remember') ? ListChecksIcon : ImageIcon,
     order,
     description: `${title} preview`,
     body: <div data-testid={`body-${id}`}>{title} body</div>,
