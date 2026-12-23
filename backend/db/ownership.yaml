@@ -302,6 +302,8 @@ owners:
     - public.job_runs
     - public.opening_balances
     - public.pos_ephemeral_kv
+    - public.product_warehouse_settings
+    - public.purchase_requests
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.stock_movement_batches
