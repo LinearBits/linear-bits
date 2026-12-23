@@ -21,3 +21,18 @@ BEGIN
     END IF;
 END
 $erp$;
+
+-- When a ticket was first answered is now recorded with the reply. Tickets
+-- answered before that take the time of their first reply, so they do not
+-- read as still waiting for one. updated_at stays: nothing about them changed.
+DO $erp$
+BEGIN
+    UPDATE tickets t SET first_response_at = c.at
+    FROM (
+        SELECT ticket_id, min(created_at) AS at FROM ticket_comments
+        WHERE NOT COALESCE(internal, false) AND NOT COALESCE(archived, false) AND author_role = 'operator'
+        GROUP BY ticket_id
+    ) c
+    WHERE c.ticket_id = t.id AND t.first_response_at IS NULL AND t.ticket_origin = 'erp';
+END
+$erp$;
