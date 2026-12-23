@@ -37,11 +37,8 @@ import { completionPercent } from '@/lib/utils/completionPercent';
 
 type LineBounds = readonly { start: number; end: number }[];
 
-// The source is fixed for a whole run, so its line table is built once.
-let lineBoundsCache: { source: string; bounds: LineBounds } | null = null;
-
+// The source is fixed for a whole run; scanning newlines once per call is cheap.
 function lineBoundsOf(source: string): LineBounds {
-  if (lineBoundsCache?.source === source) return lineBoundsCache.bounds;
   const bounds: { start: number; end: number }[] = [];
   let start = 0;
   for (let i = 0; i <= source.length; i++) {
@@ -50,7 +47,6 @@ function lineBoundsOf(source: string): LineBounds {
       start = i + 1;
     }
   }
-  lineBoundsCache = { source, bounds };
   return bounds;
 }
 

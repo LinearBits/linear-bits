@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { setActiveCue } from '../console/studioStore';
 import { QuestionCueDock } from './QuestionCueDock';
 import { setCuePinned } from './pinnedToolsStore';
@@ -48,9 +50,18 @@ describe('QuestionCueDock', () => {
   });
 
   it('keeps the HUD offset while another mounted dock still shows the cue', () => {
+    const runtime = createTestRuntime();
     act(() => setCuePinned(true));
-    const first = render(<QuestionCueDock boardView="ideas" onOpenTool={vi.fn()} />);
-    render(<QuestionCueDock boardView="ideas" onOpenTool={vi.fn()} />);
+    const first = render(
+      <RuntimeProvider runtime={runtime}>
+        <QuestionCueDock boardView="ideas" onOpenTool={vi.fn()} />
+      </RuntimeProvider>,
+    );
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <QuestionCueDock boardView="ideas" onOpenTool={vi.fn()} />
+      </RuntimeProvider>,
+    );
     first.unmount();
     expect(document.documentElement.style.getPropertyValue('--pinned-dock-bottom')).toBe('40px');
   });

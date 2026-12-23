@@ -6,6 +6,7 @@
  * live access. Links carry plain text and drop embedded images; the JSON file
  * keeps both. Votes, authors and timestamps never leave the board.
  */
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { parseIdeaClipboard, type IdeaClipboard } from './ideaBoardClipboard';
 import type { IdeaBoardSnapshot, IdeaNote } from './ideaBoardDocument';
 import {
@@ -94,13 +95,14 @@ function sharedNote(
   sectionKey: string | null,
   embed: boolean,
   pages: boolean,
+  runtime?: AppRuntime,
 ): BlueprintNote {
   const out: BlueprintNote = { key, kind: note.kind, title: note.title, x: note.x, y: note.y };
   if (sectionKey) out.sectionKey = sectionKey;
   // A reference solution this viewer may not read leaves without its code
   // (export, share link, template), as it does from the clipboard.
   const codeHidden =
-    note.kind === 'code' && note.meta.reference === true && !referenceReadable(note);
+    note.kind === 'code' && note.meta.reference === true && !referenceReadable(note, runtime);
   if (note.body && !codeHidden) out.body = note.body;
   if (note.color !== 'sun') out.color = note.color;
   if (note.tags.length) out.tags = [...note.tags];
@@ -132,7 +134,12 @@ function sharedNote(
  */
 export function toSharedBoard(
   content: BoardContent,
-  options: { embedImages?: boolean; title?: string; keepInterviewCards?: boolean } = {},
+  options: {
+    embedImages?: boolean;
+    title?: string;
+    keepInterviewCards?: boolean;
+    runtime?: AppRuntime;
+  } = {},
 ): SharedBoard {
   return toKeyedSharedBoard(content, options).board;
 }
@@ -151,6 +158,7 @@ export function toKeyedSharedBoard(
     maxNotes?: number;
     /** Doc pages without their inlined uploads, where images stay out (a session copy). */
     pages?: boolean;
+    runtime?: AppRuntime;
   } = {},
 ): {
   board: SharedBoard;
@@ -187,7 +195,7 @@ export function toKeyedSharedBoard(
       const key = `n${index + 1}`;
       noteKeys.set(note.id, key);
       const sectionKey = note.sectionId ? (sectionKeys.get(note.sectionId) ?? null) : null;
-      return sharedNote(note, key, sectionKey, embed, options.pages === true);
+      return sharedNote(note, key, sectionKey, embed, options.pages === true, options.runtime);
     });
   const links: BlueprintLink[] = [];
   for (const link of content.links) {

@@ -12,15 +12,32 @@ export type BrowseTaxonomyPayload = {
   categories: BrowseCategory[];
 };
 
+interface TaxonomySnapshot {
+  payload: BrowseTaxonomyPayload;
+  categoriesById: ReadonlyMap<string, BrowseCategory>;
+  tracksById: ReadonlyMap<string, BrowseTrack>;
+}
+
+function buildTaxonomySnapshot(
+  tracks: BrowseTrack[],
+  categories: BrowseCategory[],
+): TaxonomySnapshot {
+  return {
+    payload: { tracks, categories },
+    categoriesById: new Map(categories.map((category) => [category.id, category])),
+    tracksById: new Map(tracks.map((track) => [track.id, track])),
+  };
+}
+
 let liveTracks: BrowseTrack[] = STATIC_TRACKS.slice();
 let liveCategories: BrowseCategory[] = STATIC_CATEGORIES.slice();
 let taxonomyGeneration = 0;
-let snapshot: BrowseTaxonomyPayload = { tracks: liveTracks, categories: liveCategories };
+let snapshot: TaxonomySnapshot = buildTaxonomySnapshot(liveTracks, liveCategories);
 const listeners = new Set<() => void>();
 
 function notify() {
   taxonomyGeneration += 1;
-  snapshot = { tracks: liveTracks, categories: liveCategories };
+  snapshot = buildTaxonomySnapshot(liveTracks, liveCategories);
   for (const listener of listeners) listener();
 }
 
@@ -62,6 +79,14 @@ export function getLiveCategories(): BrowseCategory[] {
   return liveCategories;
 }
 
+export function getLiveTracksById(): ReadonlyMap<string, BrowseTrack> {
+  return snapshot.tracksById;
+}
+
+export function getLiveCategoriesById(): ReadonlyMap<string, BrowseCategory> {
+  return snapshot.categoriesById;
+}
+
 function getTaxonomyGeneration(): number {
   return taxonomyGeneration;
 }
@@ -77,5 +102,5 @@ function subscribeTaxonomy(listener: () => void): () => void {
 export function useLiveTaxonomy(): BrowseTaxonomyPayload {
   useSyncExternalStore(subscribeTaxonomy, getTaxonomyGeneration, getTaxonomyGeneration);
   // Stable between swaps, so callers can key memos on it.
-  return snapshot;
+  return snapshot.payload;
 }

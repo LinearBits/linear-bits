@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { normalizeLearningProfile } from '@/surfaces/learning/learn/dashboard/learningInsights';
@@ -21,6 +22,7 @@ function shouldAutoPrompt(route: string | null | undefined): boolean {
 }
 
 export function InterviewSetupHost() {
+  const runtime = useAppRuntime();
   const request = useInterviewSetupRequest();
   const firstRunTourActive = learnFirstRunTourActive.use();
   const auth = useAuthOptional();
@@ -45,8 +47,9 @@ export function InterviewSetupHost() {
     const key = `${userId}:${route}`;
     if (openedFor.current === key) return;
     openedFor.current = key;
-    openInterviewSetup({ source: route === 'subscribed' ? 'subscribed' : 'auto' });
+    openInterviewSetup(runtime, { source: route === 'subscribed' ? 'subscribed' : 'auto' });
   }, [
+    runtime,
     request,
     firstRunTourActive,
     signedIn,
@@ -60,5 +63,10 @@ export function InterviewSetupHost() {
   ]);
 
   if (!request || firstRunTourActive) return null;
-  return <InterviewSetupDialog request={request} onClose={() => closeInterviewSetup(request.id)} />;
+  return (
+    <InterviewSetupDialog
+      request={request}
+      onClose={() => closeInterviewSetup(runtime, request.id)}
+    />
+  );
 }

@@ -1,4 +1,6 @@
 import { useCallback } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { boardPushMessage } from './board/boardPushFeedback';
 import { pushQuestionToBoard } from './board/boardPushEvents';
@@ -24,8 +26,8 @@ interface SendToBoard {
 const NOT_ALLOWED = 'Only the host can add questions to the shared board';
 
 /** A question card landed (sent or dragged): the timeline beat and the live cue. */
-export function markQuestionSent(text: string): void {
-  recordEvent('question', text.slice(0, 80));
+export function markQuestionSent(text: string, runtime?: AppRuntime): void {
+  recordEvent('question', text.slice(0, 80), undefined, runtime);
   setActiveCue({
     id: `cue-${Date.now()}`,
     text: text.slice(0, 120),
@@ -40,6 +42,7 @@ export function markQuestionSent(text: string): void {
  * as a timeline beat and the live cue once it landed.
  */
 export function useSendToBoard(): SendToBoard {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const rail = useRailSnapshot();
 
@@ -53,10 +56,10 @@ export function useSendToBoard(): SendToBoard {
     (text: string, category?: string): SendQuestionResult => {
       if (!canSend) return { added: 0, message: NOT_ALLOWED };
       const added = pushQuestionToBoard(text, category || undefined);
-      if (added > 0) markQuestionSent(text);
+      if (added > 0) markQuestionSent(text, runtime);
       return { added, message: boardPushMessage(added, 1) };
     },
-    [canSend],
+    [canSend, runtime],
   );
 
   const sendQuestion = useCallback(

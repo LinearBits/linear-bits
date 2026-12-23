@@ -4,6 +4,7 @@
  * file. A link or file is a copy, never live access to this room.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   DownloadIcon,
@@ -34,8 +35,6 @@ import './idea-board-chrome.css';
 import './idea-board-share.css';
 
 type Status = { tone: 'good' | 'bad'; text: string } | null;
-
-const summarize = cardSummary;
 
 function fileSlug(title: string): string {
   return (
@@ -72,6 +71,7 @@ export function IdeaBoardSharePopover({
   anchorRef,
   placement,
 }: IdeaBoardSharePopoverProps) {
+  const runtime = useAppRuntime();
   const [status, setStatus] = useState<Status>(null);
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
@@ -115,7 +115,11 @@ export function IdeaBoardSharePopover({
 
   const copyMarkdown = async () => {
     const copied = await copyTextToClipboard(
-      boardMarkdown(content, { title, summarize, pages: board.pages }),
+      boardMarkdown(content, {
+        title,
+        summarize: (note) => cardSummary(note, runtime),
+        pages: board.pages,
+      }),
     );
     setStatus(
       copied

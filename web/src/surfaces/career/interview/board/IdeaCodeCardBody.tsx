@@ -28,6 +28,8 @@ import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { problemStudioUrl } from './ideaBoardLinks';
 import type { IdeaNote } from './ideaBoardDocument';
 import { holdReferenceCard, referenceProblemOf } from './ideaReferenceAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { cachedReferenceCode, useReferenceCode } from './ideaReferenceCode';
 import { IdeaTypeAlongNode } from './IdeaTypeAlongNode';
 import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
@@ -68,9 +70,9 @@ import {
   isProgrammingLanguage,
   lockedFor,
   referenceHidden,
-  referenceSelection,
+  referenceSelectionOf,
   referenceView,
-  runRequests,
+  runRequestsOf,
   withReferenceCode,
 } from './ideaCodeShared';
 import { CodeEditor, CodeRows } from './IdeaCodeEditor';
@@ -207,13 +209,15 @@ function CodeView({
  * solutions; whoever added it may have seen it, the rest of the room may not.
  */
 function ReferenceGate(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, env } = props;
   const itemId = referenceProblemOf(note);
   const access = mergeCatalogItemAccess(usePracticeAccess(), useCatalogItemAccess(itemId));
   const hostHides = candidatePolicy(env).hideSolutions;
   const open = !!itemId && !hostHides && access.state === 'open';
   const onStage = props.onStage !== false;
-  const loadReference = open && (onStage || cachedReferenceCode(itemId) !== undefined);
+  const loadReference =
+    open && (onStage || cachedReferenceCode(itemId, undefined, runtime) !== undefined);
   const [wanted, setWanted] = useSharedNoteMeta(
     note,
     board,
@@ -222,14 +226,15 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
     isProgrammingLanguage,
   );
   useEffect(() => {
-    referenceSelection.set(note.id, wanted);
+    const selection = referenceSelectionOf(runtime);
+    selection?.set(note.id, wanted);
     return () => {
-      referenceSelection.delete(note.id);
+      selection?.delete(note.id);
     };
-  }, [note.id, wanted]);
+  }, [note.id, wanted, runtime]);
   // This card's own verdict; the board's probe keeps the per-problem one for
   // cards that are not mounted (IdeaReferenceAccessProbe).
-  useEffect(() => holdReferenceCard(note.id, open), [note.id, open]);
+  useEffect(() => holdReferenceCard(note.id, open, runtime), [note.id, open, runtime]);
   const reference = useReferenceCode(loadReference ? itemId : '', wanted);
   // Boards from before the code stayed out of the doc: an entitled editor strips it.
   const embedded = note.body !== '';
@@ -260,7 +265,7 @@ function ReferenceGate(props: IdeaNodeBodyProps) {
                       aria-pressed={reference.code.lang === language}
                       onClick={(event) => {
                         event.stopPropagation();
-                        referenceSelection.set(note.id, language);
+                        referenceSelectionOf(runtime)?.set(note.id, language);
                         setWanted(language);
                       }}
                     >
@@ -324,6 +329,7 @@ export function IdeaCodeCardBody(props: IdeaNodeBodyProps) {
 
 /** Body of a code card: Type-along at rest, inline source editor while editing. */
 function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode }) {
+  const runtime = useAppRuntime();
   const { note, board, env, editing } = props;
   const locked = lockedFor(note, env);
   const [running, setRunning] = useState(false);
@@ -403,11 +409,12 @@ function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode
   const noteId = note.id;
   useEffect(() => {
     const fire = () => void runRef.current();
-    runRequests.set(noteId, fire);
+    const runRequests = runRequestsOf(runtime);
+    runRequests?.set(noteId, fire);
     return () => {
-      if (runRequests.get(noteId) === fire) runRequests.delete(noteId);
+      if (runRequests?.get(noteId) === fire) runRequests.delete(noteId);
     };
-  }, [noteId]);
+  }, [noteId, runtime]);
 
   const showConsole = lastRun != null && lastRunRaw !== dismissedRun && !props.far;
   const verdict = lastRun ? expectedVerdict(lastRun, expected) : null;
@@ -478,7 +485,8 @@ function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode
 }
 
 function CodeBadge(props: IdeaNodeBodyProps) {
-  const note = props.note.meta.reference === true ? referenceView(props.note) : props.note;
+  const note =
+    props.note.meta.reference === true ? referenceView(props.note, props.env.runtime) : props.note;
   const lang = languageInfo(codeLanguageOf(note));
   const lines = countLines(note.body);
   return (
@@ -503,9 +511,9 @@ function CodeBadge(props: IdeaNodeBodyProps) {
 }
 
 /** Fenced Markdown (plus the complexity line) for search, export and Copy as Markdown. */
-function codeSummary(note: IdeaNote): string {
-  if (referenceHidden(note)) return REFERENCE_SOLUTION_LINE;
-  const shown = note.meta.reference === true ? referenceView(note) : note;
+function codeSummary(note: IdeaNote, runtime?: AppRuntime): string {
+  if (referenceHidden(note, runtime)) return REFERENCE_SOLUTION_LINE;
+  const shown = note.meta.reference === true ? referenceView(note, runtime) : note;
   const code = shown.body.replace(/\s+$/, '');
   if (!code) return shown === note ? '' : REFERENCE_SOLUTION_LINE;
   const fence = code.includes('```') ? '~~~' : '```';

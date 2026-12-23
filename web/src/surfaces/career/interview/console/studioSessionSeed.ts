@@ -1,4 +1,5 @@
 import type { InterviewSession } from '@/platform/api/interviewApi';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 /**
  * One-shot hand-off of a session a resume flow has just read, so the
@@ -7,16 +8,33 @@ import type { InterviewSession } from '@/platform/api/interviewApi';
  */
 const SEED_TTL_MS = 15_000;
 
-let seed: { session: InterviewSession; at: number } | null = null;
+interface SeedSlot {
+  value: { session: InterviewSession; at: number } | null;
+}
 
-export function seedStudioSession(session: InterviewSession): void {
-  seed = { session, at: Date.now() };
+const STUDIO_SEED_TOKEN = createRuntimeToken<SeedSlot>('career/studio-session-seed');
+
+function seedSlotOf(runtime: AppRuntime): SeedSlot {
+  return runtime.get(STUDIO_SEED_TOKEN, (rt) => {
+    const slot: SeedSlot = { value: null };
+    rt.onAccountReset(() => {
+      slot.value = null;
+    });
+    return slot;
+  });
+}
+
+export function seedStudioSession(session: InterviewSession, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  seedSlotOf(runtime).value = { session, at: Date.now() };
 }
 
 /** The seeded session for `id` if it is still fresh; consumed either way. */
-export function takeStudioSessionSeed(id: string): InterviewSession | null {
-  const current = seed;
+export function takeStudioSessionSeed(id: string, runtime?: AppRuntime): InterviewSession | null {
+  if (!runtime) return null;
+  const slot = seedSlotOf(runtime);
+  const current = slot.value;
   if (!current || current.session.id !== id) return null;
-  seed = null;
+  slot.value = null;
   return Date.now() - current.at <= SEED_TTL_MS ? current.session : null;
 }

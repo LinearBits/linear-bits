@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useBoard } from '@/surfaces/collaboration/board';
 import { MessageSquarePlusIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -30,12 +31,17 @@ export const CommentLayer = memo(function CommentLayer({
   /** The canvas toolbar owns the Comment button, so skip the corner toggle. */
   toggleInToolbar?: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { isCollaborating, role, session, addComment } = useCanvasCollab();
   const { screenToFlowPosition } = useBoard();
   const sharedPlacing = useCommentPlacing();
   const [localPlacing, setLocalPlacing] = useState(false);
   const placing = toggleInToolbar ? sharedPlacing : localPlacing;
-  const setPlacing = toggleInToolbar ? setCommentPlacing : setLocalPlacing;
+  const setSharedPlacing = useCallback(
+    (next: boolean) => setCommentPlacing(runtime, next),
+    [runtime],
+  );
+  const setPlacing = toggleInToolbar ? setSharedPlacing : setLocalPlacing;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [text, setText] = useState('');
   const placeRef = useRef<HTMLDivElement>(null);
@@ -49,13 +55,13 @@ export const CommentLayer = memo(function CommentLayer({
   }, [placing]);
 
   useEffect(() => {
-    if (toggleInToolbar && !canComment) setCommentPlacing(false);
-  }, [toggleInToolbar, canComment]);
+    if (toggleInToolbar && !canComment) setCommentPlacing(runtime, false);
+  }, [runtime, toggleInToolbar, canComment]);
 
   useEffect(() => {
     if (!toggleInToolbar) return;
-    return () => setCommentPlacing(false);
-  }, [toggleInToolbar]);
+    return () => setCommentPlacing(runtime, false);
+  }, [runtime, toggleInToolbar]);
 
   const placeAt = useCallback(
     (clientX: number, clientY: number, rect: DOMRect) => {

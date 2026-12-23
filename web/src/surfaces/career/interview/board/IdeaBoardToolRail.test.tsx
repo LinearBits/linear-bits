@@ -1,8 +1,11 @@
 /** @vitest-environment happy-dom */
 import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   CanvasCollabContext,
   type CanvasCollabApi,
@@ -44,31 +47,39 @@ function SeedDecision() {
   return null;
 }
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function mountRail(props: Partial<IdeaBoardToolRailProps> = {}, seed = false) {
   const notify = vi.fn();
   const onDropResults = vi.fn(() => 1);
   const onOpenFull = vi.fn();
   const utils = render(
-    <ToolkitRoomScope>
-      <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
-        {seed ? <SeedDecision /> : null}
-        <div>
-          <IdeaBoardToolRail
-            doc={null}
-            shared={false}
-            facilitator
-            canEdit
-            selfId="host-1"
-            selfName="Hana"
-            hidden={false}
-            notify={notify}
-            onOpenFull={onOpenFull}
-            onDropResults={onDropResults}
-            {...props}
-          />
-        </div>
-      </ToolkitStoreProvider>
-    </ToolkitRoomScope>,
+    <RuntimeProvider runtime={runtime}>
+      <ToolkitRoomScope>
+        <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
+          {seed ? <SeedDecision /> : null}
+          <div>
+            <IdeaBoardToolRail
+              doc={null}
+              shared={false}
+              facilitator
+              canEdit
+              selfId="host-1"
+              selfName="Hana"
+              hidden={false}
+              notify={notify}
+              onOpenFull={onOpenFull}
+              onDropResults={onDropResults}
+              {...props}
+            />
+          </div>
+        </ToolkitStoreProvider>
+      </ToolkitRoomScope>
+    </RuntimeProvider>,
   );
   return { ...utils, notify, onDropResults, onOpenFull };
 }
@@ -195,7 +206,7 @@ describe('IdeaBoardToolRail', () => {
   it('shows nothing to a candidate', () => {
     mountRail({ hidden: true, unavailable: true });
     expect(screen.queryByRole('button', { name: 'Pin a tool' })).toBeNull();
-    expect(getRailSnapshot()).toMatchObject({ present: true, available: false });
+    expect(getRailSnapshot(runtime)).toMatchObject({ present: true, available: false });
   });
 
   it('gives the right edge to the comments panel when it opens', () => {
@@ -487,16 +498,24 @@ const chooseDockPanel = (name: string) => {
 
 describe('interviewer tools the mode dock serves', () => {
   // The dock's forms are code-split: load them so a render shows them at once.
-  beforeAll(() => loadIdeaInterviewBodies());
+  beforeEach(() => loadIdeaInterviewBodies(runtime));
 
   it('open the studio session’s panel in the dock on a live interview, never the rail’s copy', () => {
-    const { rerender } = render(<BoardWithDock collab={collabFor('solo')} />);
+    const { rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <BoardWithDock collab={collabFor('solo')} />
+      </RuntimeProvider>,
+    );
     // A solo prep board has no studio session: the rail keeps its own scorecard.
-    act(() => requestToolPanel('rubric', { pin: true }));
+    act(() => requestToolPanel('rubric', { pin: true }, runtime));
     expect(screen.getByRole('region', { name: 'Scorecard panel' })).toBeTruthy();
 
     // Going live hands the open scorecard to the dock's, the one the debrief reads.
-    rerender(<BoardWithDock collab={collabFor('interview')} />);
+    rerender(
+      <RuntimeProvider runtime={runtime}>
+        <BoardWithDock collab={collabFor('interview')} />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('region', { name: 'Scorecard panel' })).toBeNull();
     expect(dockPanel().textContent).toContain('Scorecard');
     expect(screen.getByText('Private scorecard — saves automatically.')).toBeTruthy();

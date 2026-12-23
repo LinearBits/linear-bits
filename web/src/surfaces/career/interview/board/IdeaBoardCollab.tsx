@@ -4,6 +4,7 @@
  */
 import './idea-board-collab.css';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { EyeIcon, RadioIcon } from 'lucide-react';
 import type * as Y from 'yjs';
 import { isImeComposing } from '@/lib/utils/keyboard';
@@ -102,6 +103,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
   titleOf,
   revealCard,
 }: IdeaBoardCollabOverlayProps) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const presence = useCanvasPresenceOptional();
   const live = !!collab?.isCollaborating;
@@ -132,8 +134,8 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
     [selfAuthorId, collab?.self?.name],
   );
   useEffect(() => {
-    if (live && !isHost && spotlight) setBoardSpotlight(false);
-  }, [live, isHost, spotlight]);
+    if (live && !isHost && spotlight) setBoardSpotlight(false, runtime);
+  }, [live, isHost, spotlight, runtime]);
   // The roster is rebuilt on every presence flush (each peer cursor move). The
   // comments panel only reads names and colours, so it gets a copy that changes
   // when those do, or every open thread re-rendered with each remote cursor frame.
@@ -369,7 +371,7 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
         <div className="idea-collab idea-collab__banner is-self" role="status">
           <RadioIcon size={13} aria-hidden />
           <span>Spotlight on — everyone is following your view</span>
-          <button tabIndex={0} type="button" onClick={() => setBoardSpotlight(false)}>
+          <button tabIndex={0} type="button" onClick={() => setBoardSpotlight(false, runtime)}>
             Stop
           </button>
         </div>

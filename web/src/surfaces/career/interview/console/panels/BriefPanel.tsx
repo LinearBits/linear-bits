@@ -10,6 +10,7 @@ import {
 } from '@/lib/interview/interviewLaunch';
 import { StudioStatusChip } from '@/shell/studioPrimitives';
 import { studioChrome } from '@/shell/studioChrome';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recordEvent } from '../sessionTimeline';
 import { useStudioSessionData, useStudioSessionMeta } from '../StudioSessionProvider';
 import { formatClock } from '../../clockFormat';
@@ -20,6 +21,7 @@ import { planSections, sectionProgress } from '../logic/sectionTimer';
 import { pickTimer, useSoloTimer } from '../soloTimerStore';
 
 export function BriefBody() {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { brief: sessionBrief } = useStudioSessionData();
   // Until the session is read back the brief shown is the default one, and an
@@ -139,7 +141,7 @@ export function BriefBody() {
                 tabIndex={0}
                 key={item.id}
                 type="button"
-                onClick={() => recordEvent('marker', `Agenda · ${item.label}`)}
+                onClick={() => recordEvent('marker', `Agenda · ${item.label}`, undefined, runtime)}
                 className={cn(
                   'flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition',
                   active

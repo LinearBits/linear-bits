@@ -5,6 +5,7 @@
  * leaderboard/daily surfaces.
  */
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isPlatformConfigured } from '../../platform';
 import { saveLocalMatch } from '../data/localHistory';
 import { submitMatchResult } from '../data/db';
@@ -25,6 +26,7 @@ export function useBoardLocalMatch(
     opponentScore?: number;
   }>,
 ): void {
+  const runtime = useAppRuntime();
   const { mySeat: seatIndex, self: seatSelf, connected, players } = useSeat();
   const seatSelfName = seatSelf?.name;
   const seatSelfId = seatSelf?.id;
@@ -67,7 +69,7 @@ export function useBoardLocalMatch(
 
     // Sync signed-in (or guest-session) board matches to profile match history.
     void (async () => {
-      if (!(await isPlatformConfigured())) return;
+      if (!(await isPlatformConfigured(runtime))) return;
       const reportId = `board:${gameId}`;
       await submitMatchResult({
         gameId: reportId,
@@ -95,6 +97,7 @@ export function useBoardLocalMatch(
       });
     })();
   }, [
+    runtime,
     gameId,
     opts.done,
     opts.winner,

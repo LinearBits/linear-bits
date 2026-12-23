@@ -220,7 +220,7 @@ function SessionsListBody() {
           );
         });
         // Hand the read to StudioSessionProvider so binding the id does not refetch it.
-        if (full) seedStudioSession(full);
+        if (full) seedStudioSession(full, runtime);
         if (reviewOffline) {
           retainDebriefSession(row.id);
         } else {
@@ -230,7 +230,7 @@ function SessionsListBody() {
         // Full hydrate (questions/notes/rubric/timeline) is applied by
         // StudioSessionProvider once sessionId is bound on the collab session.
         if (purpose === 'interview' && full?.timeline?.length) {
-          hydrateTimeline(full.timeline, { sessionId: full.id });
+          hydrateTimeline(full.timeline, { sessionId: full.id }, runtime);
         }
         setDebriefMode(purpose === 'interview' && ended);
         // A reopened board changed status and room; the list must say so.
@@ -241,7 +241,7 @@ function SessionsListBody() {
         setResumingId(null);
       }
     },
-    [resumeInterviewSession, setSessionIdentity, enterCanvas, setNodes, refresh],
+    [resumeInterviewSession, runtime, setSessionIdentity, enterCanvas, setNodes, refresh],
   );
 
   if (configured === null) {

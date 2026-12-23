@@ -30,6 +30,7 @@ import {
   setQuestionsOverride,
   usePrepConfig,
 } from '@/store/interview/prepDraftStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { dismissSuggestedQuestion, useSuggestedQuestions } from '../../prepAutofill';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { DerivedBadge, PrepSection } from './prepUi';
@@ -55,6 +56,7 @@ function appendQuestion(text: string, category: QuestionCategory) {
 }
 
 function SuggestedTray() {
+  const runtime = useAppRuntime();
   const suggested = useSuggestedQuestions();
   if (suggested.length === 0) return null;
   return (
@@ -78,7 +80,7 @@ function SuggestedTray() {
               aria-label={`Add suggested question to bank`}
               onClick={() => {
                 appendQuestion(item.text, item.category as QuestionCategory);
-                dismissSuggestedQuestion(item.id);
+                dismissSuggestedQuestion(item.id, runtime);
               }}
               className={ICON_BTN}
             >
@@ -90,7 +92,7 @@ function SuggestedTray() {
               tabIndex={0}
               type="button"
               aria-label="Dismiss suggestion"
-              onClick={() => dismissSuggestedQuestion(item.id)}
+              onClick={() => dismissSuggestedQuestion(item.id, runtime)}
               className={ICON_BTN}
             >
               <XIcon className="h-3 w-3" />

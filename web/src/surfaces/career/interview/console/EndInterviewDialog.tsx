@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { ConsoleDialog } from './overlays';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { endInterviewToDebrief } from './endInterviewFlow';
 import { computeCoverage } from './logic/questionCoverage';
 import { useTimelineEventCount } from './sessionTimeline';
@@ -101,6 +102,7 @@ function EndInterviewChecklist() {
 }
 
 export function EndInterviewDialog() {
+  const runtime = useAppRuntime();
   const overlay = useStudioField('overlay');
   const collab = useCanvasCollab();
   const open = overlay === 'end';
@@ -117,7 +119,7 @@ export function EndInterviewDialog() {
     if (ending) return;
     setError(null);
     setEnding(true);
-    void endInterviewToDebrief(collab)
+    void endInterviewToDebrief(collab, runtime)
       .then((result) => {
         setEnding(false);
         if (!result.ok) {

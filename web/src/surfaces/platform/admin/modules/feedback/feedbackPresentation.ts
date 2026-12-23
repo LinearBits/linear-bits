@@ -301,8 +301,6 @@ export function fillSavedReply(body: string, record: AdminFeedbackRecord): strin
     .replace(/\{\{\s*reference\s*\}\}/g, record.reference);
 }
 
-const feedbackDayFormatters = new Map<string, Intl.DateTimeFormat>();
-
 /**
  * The calendar day (YYYY-MM-DD) a report was filed on in the operator's zone —
  * the day the server's since/until filter reads, since adminFeedbackQuery sends
@@ -312,17 +310,12 @@ export function feedbackFiledDay(createdAt: string, timeZone?: string): string {
   const at = Date.parse(createdAt);
   if (Number.isNaN(at)) return createdAt.slice(0, 10);
   try {
-    const key = timeZone ?? '';
-    let fmt = feedbackDayFormatters.get(key);
-    if (!fmt) {
-      fmt = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      });
-      feedbackDayFormatters.set(key, fmt);
-    }
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
     const parts = fmt.formatToParts(at);
     const part = (type: Intl.DateTimeFormatPartTypes) =>
       parts.find((p) => p.type === type)?.value ?? '';

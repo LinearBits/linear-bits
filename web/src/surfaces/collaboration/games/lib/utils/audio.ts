@@ -11,6 +11,9 @@
  * layering). The app wires mute persistence once at startup via
  * `configureSoundPersistence` (see shell/games/soundConfig.ts).
  */
+import { useCallback } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getAudioContext } from '@/lib/utils/webAudio';
 
 export type SoundCue =
@@ -86,9 +89,21 @@ const CUES: Readonly<Record<SoundCue, readonly Note[]>> = {
   error: [{ freq: 200, at: 0, dur: 0.18, gain: 0.16, type: 'square' }],
 };
 
-let muted = false;
-let persistMuted: SoundMutedSaver | null = null;
-const listeners = new Set<SoundMutedListener>();
+interface SoundEngineState {
+  muted: boolean;
+  persistMuted: SoundMutedSaver | null;
+  listeners: Set<SoundMutedListener>;
+}
+
+const SOUND_ENGINE_TOKEN = createRuntimeToken<SoundEngineState>('collaboration/games-sound-engine');
+
+function soundStateOf(runtime: AppRuntime): SoundEngineState {
+  return runtime.get(SOUND_ENGINE_TOKEN, () => ({
+    muted: false,
+    persistMuted: null,
+    listeners: new Set(),
+  }));
+}
 
 function normalizeNote(note: Note): PlayableNote | null {
   if (!Number.isFinite(note.freq) || !Number.isFinite(note.at) || !Number.isFinite(note.dur)) {
@@ -103,8 +118,8 @@ function normalizeNote(note: Note): PlayableNote | null {
   };
 }
 
-function notifySoundMuted(value: boolean): void {
-  listeners.forEach((listener) => listener(value));
+function notifySoundMuted(state: SoundEngineState, value: boolean): void {
+  state.listeners.forEach((listener) => listener(value));
 }
 
 /**
@@ -112,43 +127,51 @@ function notifySoundMuted(value: boolean): void {
  * saver callback so this pure module never imports the store directly. Safe to
  * call more than once (last wins); until called, sound defaults to unmuted.
  */
-export function configureSoundPersistence(initialMuted: boolean, save: SoundMutedSaver): void {
-  muted = Boolean(initialMuted);
-  persistMuted = save;
-  notifySoundMuted(muted);
+export function configureSoundPersistence(
+  runtime: AppRuntime,
+  initialMuted: boolean,
+  save: SoundMutedSaver,
+): void {
+  const state = soundStateOf(runtime);
+  state.muted = Boolean(initialMuted);
+  state.persistMuted = save;
+  notifySoundMuted(state, state.muted);
 }
 
-export function isSoundMuted(): boolean {
-  return muted;
+export function isSoundMuted(runtime: AppRuntime): boolean {
+  return soundStateOf(runtime).muted;
 }
 
-function setSoundMuted(next: boolean): void {
+function setSoundMuted(runtime: AppRuntime, next: boolean): void {
+  const state = soundStateOf(runtime);
   const value = Boolean(next);
-  if (muted === value) return;
-  muted = value;
+  if (state.muted === value) return;
+  state.muted = value;
   try {
-    persistMuted?.(value);
+    state.persistMuted?.(value);
   } catch {
     // persistence is best-effort
   }
-  notifySoundMuted(value);
+  notifySoundMuted(state, value);
 }
 
-export function toggleSoundMuted(): void {
-  setSoundMuted(!muted);
+export function toggleSoundMuted(runtime: AppRuntime): void {
+  const state = soundStateOf(runtime);
+  setSoundMuted(runtime, !state.muted);
 }
 
 /** Subscribe to mute changes (for a UI toggle). Returns an unsubscribe fn. */
-export function subscribeSoundMuted(fn: (muted: boolean) => void): () => void {
-  listeners.add(fn);
+export function subscribeSoundMuted(runtime: AppRuntime, fn: (muted: boolean) => void): () => void {
+  const state = soundStateOf(runtime);
+  state.listeners.add(fn);
   return () => {
-    listeners.delete(fn);
+    state.listeners.delete(fn);
   };
 }
 
 /** Play a named cue. No-op when muted or Web Audio is unavailable. */
-export function playCue(cue: SoundCue): void {
-  if (muted) return;
+export function playCue(runtime: AppRuntime, cue: SoundCue): void {
+  if (soundStateOf(runtime).muted) return;
   const notes = CUES[cue];
   if (!notes) return;
   const audio = getAudioContext();
@@ -175,4 +198,9 @@ export function playCue(cue: SoundCue): void {
   } catch {
     // ignore audio failures
   }
+}
+
+export function usePlayCue(): (cue: SoundCue) => void {
+  const runtime = useAppRuntime();
+  return useCallback((cue: SoundCue) => playCue(runtime, cue), [runtime]);
 }

@@ -18,8 +18,50 @@ export interface ProblemCompanyEvidence {
 }
 
 export type ProblemIdentity = string | { id: string; pluginId?: string; source?: { url: string } };
-const evidenceCache = new Map<ProblemAssociation, readonly ProblemCompanyEvidence[]>();
 const NO_EVIDENCE: readonly ProblemCompanyEvidence[] = Object.freeze([]);
+
+function buildEvidenceByAssociation(): ReadonlyMap<
+  ProblemAssociation,
+  readonly ProblemCompanyEvidence[]
+> {
+  const data = companyInterviewData;
+  const byAssociation = new Map<ProblemAssociation, readonly ProblemCompanyEvidence[]>();
+  if (!data) return byAssociation;
+  for (const association of Object.values(data.problems)) {
+    const matches = association.companyIds.flatMap((companyId) => {
+      const company = getInterviewCompany(companyId);
+      if (!company) return [];
+      const inDataset = (association.datasetCompanyIds ?? association.companyIds).includes(
+        companyId,
+      );
+      const evidence: CompanyInterviewEvidence[] = [
+        inDataset
+          ? {
+              sourceId: data.dataset.sourceId,
+              label: data.dataset.label,
+              kind: 'community-dataset',
+              retrievedAt: data.retrievedAt,
+            }
+          : {
+              sourceId: 'community-report',
+              label: 'Community interview report',
+              kind: 'community-report',
+              retrievedAt: data.retrievedAt,
+            },
+      ];
+      return [
+        Object.freeze({
+          company,
+          evidence: Object.freeze(evidence.map((source) => Object.freeze(source))),
+        }),
+      ];
+    });
+    byAssociation.set(association, Object.freeze(matches));
+  }
+  return byAssociation;
+}
+
+const EVIDENCE_BY_ASSOCIATION = buildEvidenceByAssociation();
 
 export function resolveProblemEntry<T>(
   problem: ProblemIdentity,
@@ -44,35 +86,5 @@ export function getProblemCompanyEvidence(
   if (!data) return NO_EVIDENCE;
   const association = resolveProblemEntry(problem, data.aliases, data.problems);
   if (!association) return NO_EVIDENCE;
-  const cached = evidenceCache.get(association);
-  if (cached) return cached;
-  const matches = association.companyIds.flatMap((companyId) => {
-    const company = getInterviewCompany(companyId);
-    if (!company) return [];
-    const inDataset = (association.datasetCompanyIds ?? association.companyIds).includes(companyId);
-    const evidence: CompanyInterviewEvidence[] = [
-      inDataset
-        ? {
-            sourceId: data.dataset.sourceId,
-            label: data.dataset.label,
-            kind: 'community-dataset',
-            retrievedAt: data.retrievedAt,
-          }
-        : {
-            sourceId: 'community-report',
-            label: 'Community interview report',
-            kind: 'community-report',
-            retrievedAt: data.retrievedAt,
-          },
-    ];
-    return [
-      Object.freeze({
-        company,
-        evidence: Object.freeze(evidence.map((source) => Object.freeze(source))),
-      }),
-    ];
-  });
-  const result = Object.freeze(matches);
-  evidenceCache.set(association, result);
-  return result;
+  return EVIDENCE_BY_ASSOCIATION.get(association) ?? NO_EVIDENCE;
 }

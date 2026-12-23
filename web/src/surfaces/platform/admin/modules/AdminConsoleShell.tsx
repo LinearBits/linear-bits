@@ -26,12 +26,8 @@ const CategoryMemoryRoomsGridPage = lazy(() =>
   })),
 );
 
-const moduleInfoCache = new Map<string, AdminInfo>();
-
 /** The registry's own description of a module, as its header's "about" card. */
 function moduleInfo(mod: AdminModule): AdminInfo {
-  const cached = moduleInfoCache.get(mod.id);
-  if (cached) return cached;
   const access = mod.ownerOnly
     ? 'Platform owner only.'
     : mod.viaModule
@@ -39,13 +35,11 @@ function moduleInfo(mod: AdminModule): AdminInfo {
         ? `Opens with the ${mod.viaModule} manage grant, which every read and write here needs.`
         : `Opens with the ${mod.viaModule} grant; writes need its manage level.`
       : "View reads; every change needs the module's manage grant and is audited.";
-  const info: AdminInfo = {
+  return {
     summary: mod.description,
     points: mod.capabilities,
     note: `${mod.group} · ${access}`,
   };
-  moduleInfoCache.set(mod.id, info);
-  return info;
 }
 
 function ModuleFallback() {

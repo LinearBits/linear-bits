@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { BookOpenTextIcon, LayoutTemplateIcon, Link2Icon, StickyNoteIcon } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import { isLiveCatalogReady } from '@/content/catalogStore';
@@ -168,9 +169,15 @@ export function BoardSlidesPeek({
 
 /** The Export preview, likewise memoised on the board's content. */
 export function BoardMarkdownPeek({ title, board }: { title: string; board: IdeaBoardApi }) {
+  const runtime = useAppRuntime();
   const markdown = useMemo(
-    () => boardMarkdown(board.exportable, { title, summarize: cardSummary, pages: board.pages }),
-    [title, board.exportable, board.pages],
+    () =>
+      boardMarkdown(board.exportable, {
+        title,
+        summarize: (note) => cardSummary(note, runtime),
+        pages: board.pages,
+      }),
+    [title, board.exportable, board.pages, runtime],
   );
   return <MarkdownPeek markdown={markdown} />;
 }

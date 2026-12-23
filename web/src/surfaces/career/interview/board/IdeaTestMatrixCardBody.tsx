@@ -30,6 +30,8 @@ import {
 } from './ideaAlgorithmKit';
 import { ideaRowFlagKey, ideaRowValue, type IdeaNoteMetaPatch } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import { SettingsRow } from './IdeaSettingsControls';
 import {
@@ -65,10 +67,15 @@ interface Draft {
 const EMPTY_DRAFT: Draft = { reason: '', input: '', expected: '', category: 'custom' };
 
 /** Each mounted card's "new case" form opener, so the menu's Add edge case opens the same form. */
-const draftOpeners = new Map<string, () => void>();
+const DRAFT_OPENERS_TOKEN = createRuntimeToken<Map<string, () => void>>(
+  'career/test-matrix-draft-openers',
+);
+const draftOpenersOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(DRAFT_OPENERS_TOKEN, () => new Map());
 
 const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaNodeBodyProps) {
   const { note, board, env, editing, setEditing, far } = props;
+  const runtime = useAppRuntime();
   const tests = readTestCases(note);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [copied, copy] = useCopied();
@@ -81,12 +88,13 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
 
   useEffect(() => {
     const id = note.id;
+    const draftOpeners = draftOpenersOf(runtime)!;
     const open = () => setDraft((current) => current ?? EMPTY_DRAFT);
     draftOpeners.set(id, open);
     return () => {
       if (draftOpeners.get(id) === open) draftOpeners.delete(id);
     };
-  }, [note.id]);
+  }, [note.id, runtime]);
   useEffect(() => {
     if (drafting) reasonRef.current?.focus({ preventScroll: true });
   }, [drafting]);
@@ -466,7 +474,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
       primary: true,
       // The new case's form lives in the full body, not the zoomed-out summary.
       disabled: !canEdit || far,
-      run: () => draftOpeners.get(note.id)?.(),
+      run: () => draftOpenersOf(env.runtime)?.get(note.id)?.(),
     },
     {
       id: 'copy-suite',

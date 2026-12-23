@@ -3,46 +3,68 @@
  * first use by both the interview cards and the facilitator dock, so the
  * board's first paint never carries them.
  */
-import { useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 type InterviewBodies = Readonly<Record<string, ComponentType>>;
 
-let bodies: InterviewBodies | null = null;
-let pending: Promise<InterviewBodies> | null = null;
-/** The last load failed and no retry is under way: panels offer one. */
-let failed = false;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
+interface InterviewPanelLoaderStore {
+  bodies: InterviewBodies | null;
+  pending: Promise<InterviewBodies> | null;
+  /** The last load failed and no retry is under way: panels offer one. */
+  failed: boolean;
+  listeners: Set<() => void>;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+const INTERVIEW_PANEL_LOADER_TOKEN = createRuntimeToken<InterviewPanelLoaderStore>(
+  'career/idea-interview-panel-loader',
+);
+
+function storeOf(runtime: AppRuntime): InterviewPanelLoaderStore {
+  return runtime.get(INTERVIEW_PANEL_LOADER_TOKEN, () => ({
+    bodies: null,
+    pending: null,
+    failed: false,
+    listeners: new Set(),
+  }));
 }
 
-export function loadIdeaInterviewBodies(): Promise<InterviewBodies> {
-  if (bodies) return Promise.resolve(bodies);
-  if (pending) return pending;
+function emit(store: InterviewPanelLoaderStore): void {
+  for (const listener of store.listeners) listener();
+}
+
+export function loadIdeaInterviewBodies(runtime?: AppRuntime): Promise<InterviewBodies> {
+  if (!runtime) {
+    return import('./ideaInterviewPanelBodies').then((module) => module.IDEA_INTERVIEW_BODIES);
+  }
+  const store = storeOf(runtime);
+  if (store.bodies) return Promise.resolve(store.bodies);
+  if (store.pending) return store.pending;
   const next = import('./ideaInterviewPanelBodies').then((module) => {
-    bodies = module.IDEA_INTERVIEW_BODIES;
-    failed = false;
-    emit();
-    return bodies;
+    store.bodies = module.IDEA_INTERVIEW_BODIES;
+    store.failed = false;
+    emit(store);
+    return store.bodies;
   });
-  pending = next;
+  store.pending = next;
   // A retry after a failure shows "Loading…" again.
-  if (failed) {
-    failed = false;
-    emit();
+  if (store.failed) {
+    store.failed = false;
+    emit(store);
   }
   // A failed chunk load (offline, a deploy in between) must not stick for the session.
   next.catch(() => {
-    if (pending !== next) return;
-    pending = null;
-    failed = true;
-    emit();
+    if (store.pending !== next) return;
+    store.pending = null;
+    store.failed = true;
+    emit(store);
   });
   return next;
 }
@@ -61,13 +83,26 @@ export function IdeaInterviewPanel({
   fallback: ReactNode;
   missing?: ReactNode;
 }) {
-  const loaded = useSyncExternalStore(subscribe, () => bodies);
-  const loadFailed = useSyncExternalStore(subscribe, () => failed);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const readBodies = useCallback(() => storeOf(runtime).bodies, [runtime]);
+  const readFailed = useCallback(() => storeOf(runtime).failed, [runtime]);
+  const loaded = useSyncExternalStore(subscribe, readBodies, () => null);
+  const loadFailed = useSyncExternalStore(subscribe, readFailed, () => false);
   // A panel tries once when it mounts, so an earlier failure (a background
   // preload's, say) does not greet every later panel with "could not load".
   useEffect(() => {
-    if (!bodies) void loadIdeaInterviewBodies().catch(() => {});
-  }, []);
+    if (!storeOf(runtime).bodies) void loadIdeaInterviewBodies(runtime).catch(() => {});
+  }, [runtime]);
   if (loadFailed) {
     return (
       <div className="idea-node__lazy" role="alert">
@@ -78,7 +113,7 @@ export function IdeaInterviewPanel({
           className="idea-node__lazy-retry nodrag"
           onClick={(event) => {
             event.stopPropagation();
-            void loadIdeaInterviewBodies().catch(() => {});
+            void loadIdeaInterviewBodies(runtime).catch(() => {});
           }}
         >
           Try again

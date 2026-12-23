@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { distinctAdminViews } from '@admin/shell/console/adminConsoleLayout';
 import type { AdminChannelDef, AdminLayoutPreset } from '@admin/shell/console';
 
@@ -39,37 +41,40 @@ type ProbedConsoleChannel = {
   rendered: boolean;
 };
 
-/**
- * Last render's verdict per channel kind, written during the probe's render.
- *
- * A module-level record rather than component state on purpose: the assertion
- * runs outside React, after the workbench has settled, and the kinds it needs to
- * name are the ones the workbench itself passed in. Vitest gives each test file
- * its own module registry, so two files cannot see each other's entries; within
- * a file, call {@link resetConsoleChannelProbe} between renders.
- */
-const probed = new Map<string, ProbedConsoleChannel>();
+interface ConsoleChannelProbeStore {
+  probed: Map<string, ProbedConsoleChannel>;
+  unreachable: string[];
+}
 
-/** Declared channels no view offers, from the last render. */
-let unreachable: string[] = [];
+const CONSOLE_CHANNEL_PROBE_TOKEN = createRuntimeToken<ConsoleChannelProbeStore>(
+  'admin/console-channel-probe',
+);
+
+function probeStoreOf(runtime: AppRuntime): ConsoleChannelProbeStore {
+  return runtime.get(CONSOLE_CHANNEL_PROBE_TOKEN, () => ({
+    probed: new Map(),
+    unreachable: [],
+  }));
+}
 
 /** Drop every recorded channel. Call in `afterEach` alongside `cleanup()`. */
-export function resetConsoleChannelProbe(): void {
-  probed.clear();
-  unreachable = [];
+export function resetConsoleChannelProbe(runtime: AppRuntime): void {
+  const store = probeStoreOf(runtime);
+  store.probed.clear();
+  store.unreachable = [];
 }
 
 /**
  * Declared channels that no view the real canvas would offer ever shows — a panel that exists in code but that an
  * operator can never open. Empty when every panel is reachable.
  */
-export function unreachableConsoleChannels(): string[] {
-  return [...unreachable];
+export function unreachableConsoleChannels(runtime: AppRuntime): string[] {
+  return [...probeStoreOf(runtime).unreachable];
 }
 
 /** Every channel the probe has rendered since the last reset. */
-function probedConsoleChannels(): ProbedConsoleChannel[] {
-  return [...probed.values()];
+function probedConsoleChannels(runtime: AppRuntime): ProbedConsoleChannel[] {
+  return [...probeStoreOf(runtime).probed.values()];
 }
 
 /**
@@ -77,8 +82,8 @@ function probedConsoleChannels(): ProbedConsoleChannel[] {
  * the switch covers the table. Kinds, not a boolean, so a failure names the arm
  * that is missing.
  */
-export function unrenderedConsoleChannels(): string[] {
-  return probedConsoleChannels()
+export function unrenderedConsoleChannels(runtime: AppRuntime): string[] {
+  return probedConsoleChannels(runtime)
     .filter((channel) => !channel.rendered)
     .map((channel) => channel.kind);
 }
@@ -98,6 +103,8 @@ export function ConsoleCanvasProbe({
   presets,
   defaultPresetId,
 }: ConsoleCanvasProbeProps) {
+  const runtime = useAppRuntime();
+  const store = probeStoreOf(runtime);
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
   if (presets) {
     const shown = new Set(
@@ -105,12 +112,12 @@ export function ConsoleCanvasProbe({
         view.columns.flatMap((column) => column.kinds),
       ),
     );
-    unreachable = channels
+    store.unreachable = channels
       .filter((channel) => !shown.has(channel.kind))
       .map((channel) => channel.kind);
   } else {
     // A workbench that passes no presets would make the reachability check vacuous.
-    unreachable = ['(no presets passed to the canvas)'];
+    store.unreachable = ['(no presets passed to the canvas)'];
   }
   return (
     <div>
@@ -132,7 +139,7 @@ export function ConsoleCanvasProbe({
         // Recorded in render because that is the only place the returned node
         // exists: the DOM cannot tell a panel that rendered nothing apart from
         // one whose arm returned an empty fragment for a legitimate reason.
-        probed.set(channel.kind, {
+        store.probed.set(channel.kind, {
           kind: channel.kind,
           rendered: body !== null && body !== undefined && body !== false,
         });

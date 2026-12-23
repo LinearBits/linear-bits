@@ -6,6 +6,7 @@
  * standard lock, never its body; a removed one says so and keeps its notes.
  */
 import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   AppWindowIcon,
   CircleAlertIcon,
@@ -75,6 +76,7 @@ function useAutoTitle(props: IdeaNodeBodyProps, title: string): void {
 }
 
 function AppBody(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, editing, far, onStage = true } = props;
   const ref = appEntityRef(note);
   // Off the visible board the face waits: a board of app cards loads what is in view.
@@ -126,7 +128,7 @@ function AppBody(props: IdeaNodeBodyProps) {
             className="idea-app__retry"
             onClick={(event) => {
               event.stopPropagation();
-              void refreshAppEntity(ref.adapter.type, ref.id);
+              void refreshAppEntity(ref.adapter.type, ref.id, runtime);
             }}
           >
             <RefreshCwIcon size={11} aria-hidden /> Try again
@@ -250,7 +252,11 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         icon: PanelRightOpenIcon,
         group: 'app',
         primary: true,
-        run: () => openAppEntityPeek(note.id, ref.adapter.type, ref.id, { canOpen: !walled }),
+        run: () =>
+          openAppEntityPeek(note.id, ref.adapter.type, ref.id, {
+            canOpen: !walled,
+            runtime: env.runtime,
+          }),
       },
       {
         id: 'refresh',
@@ -258,8 +264,8 @@ function appActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         icon: RefreshCwIcon,
         group: 'app',
         run: () => {
-          void refreshAppEntity(ref.adapter.type, ref.id).then(() => {
-            const next = peekAppEntity(ref.adapter.type, ref.id);
+          void refreshAppEntity(ref.adapter.type, ref.id, env.runtime).then(() => {
+            const next = peekAppEntity(ref.adapter.type, ref.id, env.runtime);
             env.notify(
               next.status === 'ready'
                 ? `Refreshed “${next.entity.view.title}”`
@@ -369,10 +375,10 @@ export const APP_NODE: IdeaNodeKindModule = {
   actions: appActions,
   edit: 'inline',
   href: appHref,
-  summary: (note) => {
+  summary: (note, runtime) => {
     const ref = appEntityRef(note);
     if (!ref) return note.body.trim();
-    const state = peekAppEntity(ref.adapter.type, ref.id);
+    const state = peekAppEntity(ref.adapter.type, ref.id, runtime);
     return [
       ref.adapter.label,
       // Summaries feed search and export: only an open entity's blurb, never a locked one.

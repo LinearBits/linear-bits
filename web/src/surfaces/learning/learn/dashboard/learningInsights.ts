@@ -1,9 +1,8 @@
 import { categoryIdForItem } from '@/content/browse';
 import type { Catalog } from '@/content/catalog';
 import { getInterviewCompany } from '@/content/interviewCompanies';
-import { getCategoryById } from '@/content/taxonomy';
+import { buildProblemUnlockGraph, getCategoryById, isItemUnlocked } from '@/content/taxonomy';
 import type { Item } from '@/content/types';
-import { itemUnlocked } from '@/content/unlock';
 import type {
   AssessmentData,
   ProgressData,
@@ -368,6 +367,9 @@ export function buildLearningInsights({
     const item = catalog.getItem(itemId);
     return item ? stateFor(item).completed : false;
   };
+  const unlockGraph = buildProblemUnlockGraph(catalog.items, (id) => catalog.getItem(id)?.id);
+  const itemUnlocked = (itemId: string, isMastered: (id: string) => boolean): boolean =>
+    isItemUnlocked(catalog.getItem(itemId)?.id ?? itemId, unlockGraph, isMastered);
   // A course is scoped by its problems, then counted whole. Lessons and
   // checkpoints have no browse category, so scoping them item by item dropped
   // every one of them from a focused learner's courses, and a course read

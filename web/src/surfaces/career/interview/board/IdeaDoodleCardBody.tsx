@@ -27,6 +27,7 @@ import { candidatePolicy } from './ideaBoardViewer';
 import type { IdeaNote } from './ideaBoardDocument';
 import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { loadDoodleModules, type DoodleModules } from './ideaDoodleRegistry';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import './idea-node-study.css';
 
@@ -66,7 +67,7 @@ function useDoodles(
       retry: false,
       queryFn: async (): Promise<Loaded> => {
         try {
-          const { registry, layout } = await loadDoodleModules();
+          const { registry, layout } = await loadDoodleModules(runtime);
           if (!registry.hasScribbleExplainer(itemId)) return { status: 'none', itemId };
           const explainer = await registry.loadScribbleExplainer(itemId);
           return { status: 'ready', itemId, explainer, registry, layout };
@@ -128,7 +129,9 @@ function useMethodDoodles(
 }
 
 /** Steps in each doodle card's explainer, once loaded (the toolbar's Next stops at the last). */
-const doodleSteps = new Map<string, number>();
+const DOODLE_STEPS_TOKEN = createRuntimeToken<Map<string, number>>('career/doodle-steps');
+const doodleStepsOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(DOODLE_STEPS_TOKEN, () => new Map());
 
 function DoodleSheet({
   note,
@@ -145,14 +148,16 @@ function DoodleSheet({
   setStep: (step: number) => void;
   picker: ReactNode;
 }) {
+  const runtime = useAppRuntime();
   const total = explainer.steps.length;
   const index = Math.max(0, Math.min(total - 1, Math.round(wanted)));
   useEffect(() => {
-    doodleSteps.set(note.id, total);
+    const steps = doodleStepsOf(runtime)!;
+    steps.set(note.id, total);
     return () => {
-      doodleSteps.delete(note.id);
+      steps.delete(note.id);
     };
-  }, [note.id, total]);
+  }, [note.id, runtime, total]);
   const stepValue = useMemo(() => ({ index, total }), [index, total]);
   const step = explainer.steps[index];
   if (!step) return <p className="idea-study__status">These doodles have no steps yet.</p>;
@@ -387,7 +392,7 @@ function DoodleBody({ note, board, far, onStage = true }: IdeaNodeBodyProps) {
 }
 
 function doodleActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] {
-  const total = doodleSteps.get(note.id) ?? null;
+  const total = doodleStepsOf(env.runtime)?.get(note.id) ?? null;
   const last = total === null ? Infinity : total - 1;
   const step = isNumber(note.meta.step)
     ? Math.max(0, Math.min(last, Math.round(note.meta.step)))

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
 import { ArrowLeftIcon, CrownIcon, ShieldCheckIcon, Undo2Icon, XIcon } from 'lucide-react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { learnErrors } from '@/lib/errors/learnErrors';
@@ -27,20 +29,25 @@ const CYCLE_PER: Record<BillingInterval, string> = {
   year: '/year',
 };
 
-let stripePromise: Promise<Stripe | null> | null = null;
+interface StripeLoaderState {
+  promise: Promise<Stripe | null> | null;
+}
 
-function getStripe(): Promise<Stripe | null> {
-  if (!stripePromise) {
+const STRIPE_LOADER_TOKEN = createRuntimeToken<StripeLoaderState>('commerce/stripe-loader');
+
+function getStripe(runtime: AppRuntime): Promise<Stripe | null> {
+  const loader = runtime.get(STRIPE_LOADER_TOKEN, () => ({ promise: null }));
+  if (!loader.promise) {
     const key = stripePublishableKey();
     const pending = key ? loadStripe(key) : Promise.resolve(null);
     // js.stripe.com is a common ad-blocker target. Caching the rejection would
     // keep every later checkout in this session blank, retry or not.
     pending.catch(() => {
-      if (stripePromise === pending) stripePromise = null;
+      if (loader.promise === pending) loader.promise = null;
     });
-    stripePromise = pending;
+    loader.promise = pending;
   }
-  return stripePromise;
+  return loader.promise;
 }
 
 type Props = {
@@ -62,6 +69,7 @@ export function EmbeddedCheckoutDialog({
   restoreFocusTo,
   onClose,
 }: Props) {
+  const runtime = useAppRuntime();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(restoreFocusTo ?? null);
@@ -74,11 +82,11 @@ export function EmbeddedCheckoutDialog({
   // Started on open, not at mount: this dialog stays mounted app-wide and
   // Stripe.js should not be fetched on pages that never reach checkout.
   const loadCheckout = useCallback(() => {
-    const pending = getStripe();
+    const pending = getStripe(runtime);
     setStripe(pending);
     setLoadFailed(false);
     pending.catch(() => setLoadFailed(true));
-  }, []);
+  }, [runtime]);
 
   useEffect(() => {
     if (!open) return;

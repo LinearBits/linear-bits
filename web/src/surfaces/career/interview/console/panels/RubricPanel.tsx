@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { PlusIcon, StarIcon, Wand2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
@@ -29,6 +30,7 @@ const TEMPLATE_OPTIONS = templateOptions(RUBRIC_TEMPLATES);
 const VERDICT_OPTIONS = verdictOptions(RECOMMENDATIONS);
 
 export function RubricBody() {
+  const runtime = useAppRuntime();
   const { hydrated, loadError, patch } = useStudioSessionMeta();
   const status = useStudioSaveStatus();
   const { rubric: sessionRubric, recommendation } = useStudioSessionData();
@@ -62,7 +64,7 @@ export function RubricBody() {
 
   const loadTemplate = (id: string) => {
     const apply = () => {
-      patchConsoleConfig({ rubricTemplateId: id });
+      patchConsoleConfig({ rubricTemplateId: id }, runtime);
       save(buildRubricFromTemplate(id));
     };
     const scored = rubric.some((c) => c.score > 0 || !!c.comment?.trim());
@@ -100,7 +102,7 @@ export function RubricBody() {
             label="Scorecard template"
             value={config.rubricTemplateId}
             options={TEMPLATE_OPTIONS}
-            onChange={(value) => patchConsoleConfig({ rubricTemplateId: value })}
+            onChange={(value) => patchConsoleConfig({ rubricTemplateId: value }, runtime)}
             size="sm"
             showHint
             className="min-w-0 flex-1"

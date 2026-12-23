@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useToast } from '@/shell/ToastProvider';
 import { useCatalog } from '@/content/catalogLive';
@@ -47,6 +48,7 @@ type PlanDetailState = { id: string; audience: string; status: 'loading' | 'read
 /** Practice hub: Free Practice Plan and Junior loops open; sets/custom/saved plans gated on `plans`. */
 export function PlansSurface() {
   useDocumentTitle(pageTitle('Practice'));
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const billing = useOptionalEntitlements();
   const accountId = auth?.isAnonymous ? null : (auth?.userId ?? null);
@@ -242,7 +244,7 @@ export function PlansSurface() {
   const syncPlans = useCallback(() => {
     const target = readPlanTarget();
     if (!target) return;
-    if (!loading && takeFreePracticeStartRequest()) {
+    if (!loading && takeFreePracticeStartRequest(runtime)) {
       openingPlanRef.current = null;
       closePlan();
       setDetail(null);
@@ -258,7 +260,7 @@ export function PlansSurface() {
     openingPlanRef.current = null;
     if (opening?.audience === audience) closePlan();
     setDetail(null);
-  }, [loading, closePlan, handleView, audience]);
+  }, [loading, closePlan, handleView, audience, runtime]);
   const syncPlansRef = useRef(syncPlans);
   syncPlansRef.current = syncPlans;
   useEffect(() => {

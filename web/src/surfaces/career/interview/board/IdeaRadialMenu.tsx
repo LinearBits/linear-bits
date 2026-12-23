@@ -425,8 +425,6 @@ export interface CatalogRadialOptions {
   shortcuts?: boolean | undefined;
 }
 
-let baseCatalogGroups: ReturnType<typeof catalogByCategory> | null = null;
-
 /**
  * Radial categories for the board catalog. Picking an item records it as
  * recently used, then calls `onPick` — the caller creates the card (and, for a
@@ -472,7 +470,7 @@ export function catalogRadialCategories(
   }
   const baseGroups =
     !connectable && !filter
-      ? (baseCatalogGroups ??= catalogByCategory(IDEA_CATALOG.filter(keep)))
+      ? catalogByCategory(IDEA_CATALOG.filter(keep))
       : catalogByCategory(IDEA_CATALOG.filter(keep));
   for (const group of baseGroups) {
     categories.push({

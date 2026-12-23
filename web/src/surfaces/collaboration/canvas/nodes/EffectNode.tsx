@@ -34,16 +34,15 @@ export type EffectFlowNode = {
   data: EffectNodeData;
 };
 
-let effectCounter = 0;
-
 export function createEffectByType(
   effectId: string,
   position: { x: number; y: number },
 ): EffectFlowNode {
   const effect = getEffect(effectId);
-  effectCounter += 1;
+  const nonce =
+    globalThis.crypto?.randomUUID?.()?.slice(0, 8) ?? Math.random().toString(36).slice(2, 10);
   return {
-    id: `effect-${effectId}-${effectCounter}-${Date.now().toString(36)}`,
+    id: `effect-${effectId}-${nonce}-${Date.now().toString(36)}`,
     type: 'effect',
     position,
     data: {

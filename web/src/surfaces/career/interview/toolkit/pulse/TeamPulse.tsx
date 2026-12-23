@@ -8,6 +8,7 @@ import {
   ShuffleIcon,
   Trash2Icon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { forgetEcho, recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import { useToolkitTool } from '../toolkitStore';
 import { Btn, ConfirmBtn, EmptyState, PeerAvatar, RoomStrip, ToolHeader } from '../ui';
@@ -32,6 +33,7 @@ function isEchoCheckin(value: unknown): value is { mood: Mood; word: string } {
 }
 
 export function TeamPulse() {
+  const runtime = useAppRuntime();
   const { state, dispatch, room } = useToolkitTool(PULSE_TOOL);
   const [category, setCategory] = useState<IcebreakerCategory | 'all'>('all');
   // null until the learner edits it, so a cleared field ('') is not "not set".
@@ -39,12 +41,12 @@ export function TeamPulse() {
   const prompt = icebreakerById(state.promptId);
   // An anonymous round reaches guests without ids: a guest reads its own
   // check-in back from what it sent.
-  useEchoVersion();
+  useEchoVersion(runtime);
   // Per room: round numbers repeat across rooms (and survive going solo), and an
   // echo from another room's round 1 read as a check-in this room never got.
   const echoKey = `pulse:${room.roomCode ?? 'solo'}:${state.round}`;
   // Still so once anonymity is turned off: an anonymous check-in keeps its stand-in key.
-  const mine = state.checkins[room.selfId] ?? recallEcho(echoKey, isEchoCheckin);
+  const mine = state.checkins[room.selfId] ?? recallEcho(echoKey, isEchoCheckin, runtime);
   // Until edited, the field shows the word you already checked in with (also after a reload).
   const word = draftWord ?? mine?.word ?? '';
   const { avg, count } = pulseAverage(state.checkins);
@@ -61,7 +63,7 @@ export function TeamPulse() {
     dispatch({ type: 'setPrompt', promptId: randomIcebreaker(category, state.promptId).id });
   const checkin = (mood: Mood) => {
     const sent = { mood, word };
-    if (state.anonymous) rememberEcho(echoKey, sent);
+    if (state.anonymous) rememberEcho(echoKey, sent, runtime);
     dispatch({ type: 'checkin', ...sent });
   };
 
@@ -154,7 +156,7 @@ export function TeamPulse() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    forgetEcho(echoKey);
+                    forgetEcho(echoKey, runtime);
                     dispatch({ type: 'retract' });
                   }}
                 >

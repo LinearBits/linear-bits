@@ -17,6 +17,7 @@ import { readStudyBoard, studyBoardMaps, type StudyProblem } from '../study/stud
 import type { IdeaNotePreset } from './ideaBoardDocument';
 import { IdeaAppEntityResults } from './IdeaAppEntityResults';
 import { NEEDS_EDIT_ACCESS } from './ideaBoardPresets';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { preloadNodeKinds } from './ideaNodeLoader';
 
 export type IdeaLibraryTab = 'problem' | 'room' | 'simulator' | 'app';
@@ -48,6 +49,7 @@ export function IdeaBoardLibrary({
   /** Whether this viewer may add cards (`hasBoardEditAccess(board)`); browse-only when false. */
   canEdit?: boolean | undefined;
 }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const catalog = useLiveCatalog();
   const { doc, synced, mode } = useYjsCollab();
@@ -59,7 +61,7 @@ export function IdeaBoardLibrary({
   const [busyId, setBusyId] = useState<string | null>(null);
   const requestedRooms = useRef(false);
   // The cards this tab adds: load their code while the learner picks.
-  useEffect(() => void preloadNodeKinds([tab]), [tab]);
+  useEffect(() => void preloadNodeKinds([tab], runtime), [runtime, tab]);
 
   useEffect(() => {
     if (collab.session.boardPurpose !== 'study' || !doc || !synced || mode !== 'transport') return;

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CrownIcon, EyeIcon, UsersRoundIcon } from 'lucide-react';
 import { pushAppToast } from '@/lib/hooks/toastBridge';
 import { Tooltip } from '@linearbits/design/components';
@@ -14,7 +16,9 @@ import { BoardParticipantList, roomParticipants } from '../board/BoardParticipan
 import { ConsolePopover } from './overlays';
 
 /** Rooms whose guest has been told once that the host is recording. */
-const recordingNoticeShown = new Set<string>();
+const RECORDING_NOTICE_SHOWN_TOKEN = createRuntimeToken<Set<string>>(
+  'career/room-recording-notice-shown',
+);
 
 /**
  * Shared Studio room roster — overlapping avatars + optional connection chip.
@@ -27,6 +31,7 @@ export function RoomRoster({
   showStatus?: boolean;
   max?: number;
 }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { players, self, status, isHost: selfHosts, session } = collab;
   const participants = roomParticipants(collab);
@@ -49,10 +54,11 @@ export function RoomRoster({
   const hostRecording = !selfHosts && session.interviewRuntime?.recording === true;
   const roomCode = collab.room;
   useEffect(() => {
-    if (!hostRecording || !roomCode || recordingNoticeShown.has(roomCode)) return;
-    recordingNoticeShown.add(roomCode);
+    const shown = runtime.get(RECORDING_NOTICE_SHOWN_TOKEN, () => new Set());
+    if (!hostRecording || !roomCode || shown.has(roomCode)) return;
+    shown.add(roomCode);
     pushAppToast('The interviewer is recording audio of this interview.', 'info');
-  }, [hostRecording, roomCode]);
+  }, [hostRecording, roomCode, runtime]);
 
   if (players.length === 0 && !self) return null;
 

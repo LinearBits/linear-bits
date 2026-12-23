@@ -36,6 +36,7 @@ import {
   setBoardLock,
   setFollowMe,
 } from './boardShareActions';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setAudiencePreview, setScreenSafe, useBoardShareView } from './boardShareView';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
@@ -118,6 +119,7 @@ function sectionGroups(
 }
 
 export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const live = hostsBoardRoom(collab);
   const guest = !!collab?.isCollaborating && !collab.isHost;
@@ -162,7 +164,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         </p>
         <Switch
           checked={view.screenSafe}
-          onChange={setScreenSafe}
+          onChange={(on) => setScreenSafe(on, runtime)}
           icon={MonitorUpIcon}
           label="Screen-share safe"
           hint="Hide private cards on this screen"
@@ -203,7 +205,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         <Switch
           checked={locked}
           disabled={!live}
-          onChange={(on) => setBoardLock(collab, on)}
+          onChange={(on) => setBoardLock(collab, on, runtime)}
           icon={LockIcon}
           label="Lock the board"
           hint={
@@ -224,7 +226,7 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
         <Switch
           checked={following}
           disabled={!live}
-          onChange={(on) => setFollowMe(collab, on)}
+          onChange={(on) => setFollowMe(collab, on, runtime)}
           icon={NavigationIcon}
           label="Follow me"
           hint="Guests' view follows yours"
@@ -320,14 +322,14 @@ export function IdeaBoardLiveSharePanel({ board }: { board: IdeaBoardApi }) {
       <div className="idea-chrome-field" role="group" aria-label="This screen">
         <Switch
           checked={view.audiencePreview}
-          onChange={setAudiencePreview}
+          onChange={(on) => setAudiencePreview(on, runtime)}
           icon={EyeIcon}
           label="Audience view"
           hint="See exactly what guests see"
         />
         <Switch
           checked={view.screenSafe}
-          onChange={setScreenSafe}
+          onChange={(on) => setScreenSafe(on, runtime)}
           icon={MonitorUpIcon}
           label="Screen-share safe"
           hint="Hide private cards, scorecards and notifications here"

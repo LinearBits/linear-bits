@@ -5,6 +5,7 @@
  * Also loads `idea-board-run.css`, which styles the cards' `data-run` states.
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ListStartIcon,
   MinusIcon,
@@ -143,6 +144,7 @@ function IdeaBoardRunBarView({
   onReveal,
   selectedId,
 }: IdeaBoardRunBarProps) {
+  const runtime = useAppRuntime();
   const clock = useLiveStep(run);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -167,7 +169,7 @@ function IdeaBoardRunBarView({
       onClick={() => {
         // In a live session only the facilitator changes the timer: say so
         // rather than report a change the room drops.
-        const refusal = timerChangeRefusal();
+        const refusal = timerChangeRefusal(runtime);
         if (refusal) {
           setNotice(refusal);
           return;

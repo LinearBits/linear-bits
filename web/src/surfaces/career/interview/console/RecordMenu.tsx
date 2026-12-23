@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CircleIcon, FlagIcon, MicIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -60,7 +61,9 @@ import {
 } from './recording/recordingLibrary';
 
 /** Rooms whose host confirmed telling the candidate before the first take. */
-const consentConfirmedRooms = new Set<string>();
+const CONSENT_CONFIRMED_ROOMS_TOKEN = createRuntimeToken<Set<string>>(
+  'career/record-consent-confirmed-rooms',
+);
 
 const ACTION = RECORD_MENU_ACTION;
 
@@ -150,8 +153,8 @@ export function RecordMenu() {
   }, [liveRoom, patchRuntime, audioActive]);
   const startMic = () => {
     setConsentPending(false);
-    clearRecorderError();
-    void startAudioRecording().then((ok) => ok && setOpen(false));
+    clearRecorderError(runtime);
+    void startAudioRecording(runtime).then((ok) => ok && setOpen(false));
   };
   const anyRecording = audioActive || beatsRecording;
   const beatsOnly = beatsRecording && !audioActive;
@@ -167,7 +170,7 @@ export function RecordMenu() {
   const recordingScopeKey = sessionId ? `${identityEpoch}\u0000${sessionId}` : null;
   const recordingScopeKeyRef = useRef(recordingScopeKey);
   recordingScopeKeyRef.current = recordingScopeKey;
-  const libraryReady = libraryEnabled && recordingLibrarySupported();
+  const libraryReady = libraryEnabled && recordingLibrarySupported(runtime);
   const currentSaved = !!rec.take && savedTakes.some((t) => t.createdAt === rec.take!.endedAt);
   const currentFailed =
     !!rec.take &&
@@ -200,13 +203,13 @@ export function RecordMenu() {
   useEffect(() => {
     setLibraryError(null);
     setOpen(false);
-    setRecordingScope(libraryReady && sessionId ? { sessionId, identityEpoch } : null);
-  }, [identityEpoch, libraryReady, sessionId]);
+    setRecordingScope(libraryReady && sessionId ? { sessionId, identityEpoch } : null, runtime);
+  }, [identityEpoch, libraryReady, runtime, sessionId]);
 
   // The recorder belongs to one identity: tear it down when the account
   // changes or the transport unmounts, never on a session or library flip.
-  useEffect(() => () => disposeAudioRecorder(), [identityEpoch]);
-  useEffect(() => () => setRecordingScope(null), []);
+  useEffect(() => () => disposeAudioRecorder(runtime), [identityEpoch, runtime]);
+  useEffect(() => () => setRecordingScope(null, runtime), [runtime]);
 
   // Persist each finished take once (best-effort — the blob-URL take remains as
   // a fallback until it lands in the library).
@@ -217,22 +220,25 @@ export function RecordMenu() {
     if (savedEndedAtRef.current === t.endedAt) return;
     savedEndedAtRef.current = t.endedAt;
     let activeScope = true;
-    void saveTake({
-      sessionId,
-      identityEpoch,
-      blob: t.blob,
-      mimeType: t.mimeType,
-      sizeBytes: t.sizeBytes,
-      durationSec: t.durationSec,
-      beatOffsetSec: t.beatOffsetSec,
-      createdAt: t.endedAt,
-    }).then((saved) => {
+    void saveTake(
+      {
+        sessionId,
+        identityEpoch,
+        blob: t.blob,
+        mimeType: t.mimeType,
+        sizeBytes: t.sizeBytes,
+        durationSec: t.durationSec,
+        beatOffsetSec: t.beatOffsetSec,
+        createdAt: t.endedAt,
+      },
+      runtime,
+    ).then((saved) => {
       if (!activeScope) return;
       if (saved) {
-        discardTakeIfEndedAt(t.endedAt);
+        discardTakeIfEndedAt(t.endedAt, runtime);
         return;
       }
-      const retained = getFailedRecordingTakes().some(
+      const retained = getFailedRecordingTakes(runtime).some(
         (take) => take.sessionId === sessionId && take.createdAt === t.endedAt,
       );
       setLibraryError(
@@ -245,22 +251,22 @@ export function RecordMenu() {
     return () => {
       activeScope = false;
     };
-  }, [rec.take, identityEpoch, libraryReady, sessionId]);
+  }, [rec.take, identityEpoch, libraryReady, runtime, sessionId]);
 
   const dropMarker = () => {
-    const markers = getTimelineEvents().filter((e) => e.kind === 'marker').length;
-    recordEvent('marker', `Marker ${markers + 1}`);
+    const markers = getTimelineEvents(runtime).filter((e) => e.kind === 'marker').length;
+    recordEvent('marker', `Marker ${markers + 1}`, undefined, runtime);
   };
 
   const stopAll = () => {
-    if (audioActive) stopAudioRecording();
-    else if (beatsRecording) stopRecording();
+    if (audioActive) stopAudioRecording(runtime);
+    else if (beatsRecording) stopRecording(runtime);
   };
 
   const removeSavedTake = async (id: string) => {
     const actionScope = recordingScopeKey;
     setLibraryError(null);
-    const deleted = await deleteTake(id);
+    const deleted = await deleteTake(id, runtime);
     if (recordingScopeKeyRef.current !== actionScope) return;
     if (!deleted) {
       setLibraryError('Could not delete this saved take. Try again.');
@@ -271,10 +277,10 @@ export function RecordMenu() {
     const actionScope = recordingScopeKey;
     setLibraryError(null);
     const failed = failedTakes.find((take) => take.id === id);
-    const retried = await retryFailedTake(id);
+    const retried = await retryFailedTake(id, runtime);
     if (recordingScopeKeyRef.current !== actionScope) return;
     if (retried) {
-      if (failed) discardTakeIfEndedAt(failed.createdAt);
+      if (failed) discardTakeIfEndedAt(failed.createdAt, runtime);
       return;
     }
     setLibraryError('This take still could not be saved. Download a copy before leaving.');
@@ -282,8 +288,8 @@ export function RecordMenu() {
 
   const discardUnsavedTake = (id: string) => {
     const failed = failedTakes.find((take) => take.id === id);
-    discardFailedTake(id);
-    if (failed) discardTakeIfEndedAt(failed.createdAt);
+    discardFailedTake(id, runtime);
+    if (failed) discardTakeIfEndedAt(failed.createdAt, runtime);
     setLibraryError(null);
   };
 
@@ -382,7 +388,7 @@ export function RecordMenu() {
                   <button
                     tabIndex={0}
                     type="button"
-                    onClick={pauseAudioRecording}
+                    onClick={() => pauseAudioRecording(runtime)}
                     className={cn(ACTION, chromeText.xs)}
                   >
                     <PauseIcon className="h-3.5 w-3.5" /> Pause
@@ -391,7 +397,7 @@ export function RecordMenu() {
                   <button
                     tabIndex={0}
                     type="button"
-                    onClick={resumeAudioRecording}
+                    onClick={() => resumeAudioRecording(runtime)}
                     className={cn(ACTION, chromeText.xs)}
                   >
                     <PlayIcon className="h-3.5 w-3.5" /> Resume
@@ -408,7 +414,7 @@ export function RecordMenu() {
                 <button
                   tabIndex={0}
                   type="button"
-                  onClick={stopAudioRecording}
+                  onClick={() => stopAudioRecording(runtime)}
                   className={cn(
                     'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-theme bg-bad font-medium text-bad-foreground transition-opacity hover:opacity-90',
                     chromeText.xs,
@@ -425,7 +431,7 @@ export function RecordMenu() {
                   {mics.length > 0 ? (
                     <select
                       value={rec.deviceId ?? ''}
-                      onChange={(e) => setRecorderDevice(e.target.value || null)}
+                      onChange={(e) => setRecorderDevice(e.target.value || null, runtime)}
                       aria-label="Microphone"
                       className={cn(
                         'h-8 w-full rounded-theme border border-border bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
@@ -445,7 +451,10 @@ export function RecordMenu() {
                     type="button"
                     onClick={() => {
                       if (recordingBudgetBlocked) return;
-                      if (liveRoom && !consentConfirmedRooms.has(liveRoom)) {
+                      if (
+                        liveRoom &&
+                        !runtime.get(CONSENT_CONFIRMED_ROOMS_TOKEN, () => new Set()).has(liveRoom)
+                      ) {
                         setConsentPending(true);
                         return;
                       }
@@ -486,7 +495,10 @@ export function RecordMenu() {
                           tabIndex={0}
                           type="button"
                           onClick={() => {
-                            if (liveRoom) consentConfirmedRooms.add(liveRoom);
+                            if (liveRoom)
+                              runtime
+                                .get(CONSENT_CONFIRMED_ROOMS_TOKEN, () => new Set())
+                                .add(liveRoom);
                             startMic();
                           }}
                           className="rounded-theme border border-warn/50 px-2 py-0.5 font-semibold"

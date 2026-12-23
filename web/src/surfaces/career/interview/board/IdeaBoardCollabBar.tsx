@@ -1,4 +1,5 @@
 import { useRef, useState, type MutableRefObject } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CrosshairIcon,
   MessageCircleIcon,
@@ -68,6 +69,7 @@ export function IdeaBoardCollabBar({
   unreadMentions,
   onToggleComments,
 }: IdeaBoardCollabBarProps) {
+  const runtime = useAppRuntime();
   const [moreOpen, setMoreOpen] = useState(false);
   const trayRef = useRef<HTMLDivElement>(null);
   const trayButtonRef = useRef<HTMLButtonElement>(null);
@@ -149,7 +151,7 @@ export function IdeaBoardCollabBar({
               disabled={others.length === 0}
               title={spotlight ? 'Stop spotlight' : 'Spotlight: bring everyone to your view'}
               aria-label={spotlight ? 'Stop spotlight' : 'Spotlight me'}
-              onClick={() => setBoardSpotlight(!spotlight)}
+              onClick={() => setBoardSpotlight(!spotlight, runtime)}
             >
               <RadioIcon size={15} />
             </button>

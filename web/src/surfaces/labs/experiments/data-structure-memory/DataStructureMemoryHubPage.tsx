@@ -201,15 +201,15 @@ export function DataStructureMemoryHubPage({
 
   useEffect(() => {
     if (!hubReady || !restored || !activeCard) return;
-    setDataStructureMemoryHubLastCard(hubId, activeCard.id);
-  }, [activeCard, hubId, hubReady, restored]);
+    setDataStructureMemoryHubLastCard(runtime, hubId, activeCard.id);
+  }, [activeCard, hubId, hubReady, restored, runtime]);
 
   useEffect(() => {
     setGuideStep('cue');
     if (restored && activeCard?.kind === 'problem') {
-      markDataStructureMemoryHubCardSeen(hubId, activeCard.problem.id);
+      markDataStructureMemoryHubCardSeen(runtime, hubId, activeCard.problem.id);
     }
-  }, [activeCard, hubId, restored]);
+  }, [activeCard, hubId, restored, runtime]);
 
   const move = useCallback(
     (offset: number) => {
@@ -279,7 +279,7 @@ export function DataStructureMemoryHubPage({
         // The store ignores a blank title or body; saying "updated" and leaving
         // edit mode then threw the edit away while claiming it was saved.
         if (!title.trim() || !body.trim()) return;
-        updateDataStructureMemoryHubNote(hubId, editingNoteId, { title, body });
+        updateDataStructureMemoryHubNote(runtime, hubId, editingNoteId, { title, body });
         setEditingNoteId(null);
         setTitle('');
         setBody('');
@@ -287,7 +287,7 @@ export function DataStructureMemoryHubPage({
         return;
       }
       const context = activeCard?.kind === 'problem' ? activeCard.problem : undefined;
-      const next = addDataStructureMemoryHubNote(hubId, {
+      const next = addDataStructureMemoryHubNote(runtime, hubId, {
         title,
         body,
         ...(context ? { problemId: context.id, familyId: context.familyId } : {}),
@@ -311,6 +311,7 @@ export function DataStructureMemoryHubPage({
       editingNoteId,
       hub.cards.length,
       hubId,
+      runtime,
       state.notes.length,
       structureName,
       title,
@@ -333,7 +334,7 @@ export function DataStructureMemoryHubPage({
 
   const removeNote = useCallback(
     (noteId: string) => {
-      const next = removeDataStructureMemoryHubNote(hubId, noteId);
+      const next = removeDataStructureMemoryHubNote(runtime, hubId, noteId);
       if (editingNoteId === noteId) {
         setEditingNoteId(null);
         setTitle('');
@@ -344,15 +345,15 @@ export function DataStructureMemoryHubPage({
       );
       setSaveMessage('Personal memory card removed.');
     },
-    [editingNoteId, hub.cards.length, hubId],
+    [editingNoteId, hub.cards.length, hubId, runtime],
   );
 
   const rateCard = useCallback(
     (level: DataStructureMemoryRecallLevel) => {
       if (activeCard?.kind !== 'problem') return;
-      rateDataStructureMemoryHubCard(hubId, activeCard.problem.id, level);
+      rateDataStructureMemoryHubCard(runtime, hubId, activeCard.problem.id, level);
     },
-    [activeCard, hubId],
+    [activeCard, hubId, runtime],
   );
 
   // A stable model lets the memo()'d scene skip note-composer keystrokes. Above
@@ -447,7 +448,7 @@ export function DataStructureMemoryHubPage({
         enabled={state.guidedMode}
         step={guideStep}
         accent={activeFamily ? `var(--dp-${activeFamily.accent})` : 'var(--dp-blue)'}
-        onEnabledChange={(enabled) => setDataStructureMemoryHubGuidedMode(hubId, enabled)}
+        onEnabledChange={(enabled) => setDataStructureMemoryHubGuidedMode(runtime, hubId, enabled)}
         onStepChange={setGuideStep}
       />
 

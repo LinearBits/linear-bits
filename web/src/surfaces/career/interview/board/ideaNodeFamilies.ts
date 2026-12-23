@@ -22,6 +22,7 @@ import {
   SlidersHorizontalIcon,
   type LucideIcon,
 } from 'lucide-react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { IdeaKind, IdeaNote, IdeaNoteMetaPatch } from './ideaBoardDocument';
 import { candidatePolicy } from './ideaBoardViewer';
@@ -152,26 +153,31 @@ function problemTitle(note: Pick<IdeaNote, 'referenceId'>): string | null {
  * doodles are the doodle registry's answer). Unknown until then: the picker
  * offers the view, and a body with nothing to show says so (one undo away).
  */
-const replayMissing = new Map<string, boolean>();
+const REPLAY_MISSING_TOKEN = createRuntimeToken<Map<string, boolean>>(
+  'career/node-families-replay-missing',
+);
+const replayMissingOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(REPLAY_MISSING_TOKEN, () => new Map());
 
 async function probeStudyViews(
   { referenceId }: Pick<IdeaNote, 'referenceId'>,
   env: IdeaNodeEnv,
 ): Promise<void> {
   if (!referenceId) return;
+  const replayMissing = replayMissingOf(env.runtime);
   // With doodles off `blocked` says so; their registry is not loaded for nothing.
   // One that did not load (offline, a deploy in between) is asked again next time.
   const askDoodles =
-    env.doodlesEnabled?.() !== false && knownProblemDoodles(referenceId) === undefined;
-  if (replayMissing.has(referenceId) && !askDoodles) return;
+    env.doodlesEnabled?.() !== false && knownProblemDoodles(referenceId, env.runtime) === undefined;
+  if (replayMissing?.has(referenceId) && !askDoodles) return;
   const item = getLiveCatalog().getItem(referenceId);
   // A catalog still loading is not an answer: ask again next time.
   if (!item) return;
   const [{ listProblemAnimations }] = await Promise.all([
     import('@/content/problemAnimations'),
-    askDoodles ? problemHasDoodles(referenceId) : null,
+    askDoodles ? problemHasDoodles(referenceId, env.runtime) : null,
   ]);
-  replayMissing.set(referenceId, !listProblemAnimations(item).length);
+  replayMissing?.set(referenceId, !listProblemAnimations(item).length);
 }
 
 const STUDY_FAMILY: NodeFamily = {
@@ -204,10 +210,13 @@ const STUDY_FAMILY: NodeFamily = {
     if (to.kind === 'doodle')
       return env.doodlesEnabled?.() === false
         ? 'Doodles are turned off'
-        : knownProblemDoodles(note.referenceId) === false
+        : knownProblemDoodles(note.referenceId, env.runtime) === false
           ? 'This problem has no doodles yet'
           : null;
-    if ((to.kind === 'animation' || to.kind === 'anim-code') && replayMissing.get(note.referenceId))
+    if (
+      (to.kind === 'animation' || to.kind === 'anim-code') &&
+      replayMissingOf(env.runtime)?.get(note.referenceId)
+    )
       return 'This problem has no replay yet';
     return null;
   },

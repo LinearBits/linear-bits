@@ -25,6 +25,7 @@ import {
   UnfoldVerticalIcon,
   VoteIcon,
 } from 'lucide-react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { countLabel } from '@/lib/utils/plural';
 import { layerActions } from './ideaLayerActions';
 import { copyTextToClipboard } from '../interviewControls';
@@ -67,8 +68,8 @@ export function sectionCardSize(note: IdeaNote): CardSize {
   return { width: note.width ?? size.width, height: note.height ?? size.height };
 }
 
-export function summarizeSectionNote(note: IdeaNote): string {
-  return cardSummary(note);
+export function summarizeSectionNote(note: IdeaNote, runtime?: AppRuntime): string {
+  return cardSummary(note, runtime);
 }
 
 export interface SectionActionContext {
@@ -185,7 +186,8 @@ export function buildSectionActions({
     published.length === 1 ? 'card' : 'cards'
   }`;
   const minutes = timeboxMinutes(members);
-  const poll = pickPollIntent(section, published, summarizeSectionNote);
+  const summarize = (note: IdeaNote) => summarizeSectionNote(note, env.runtime);
+  const poll = pickPollIntent(section, published, summarize);
   const focus = focusPlan(board.sections, section.id);
 
   const relayout = (order: readonly IdeaNote[], message: string) => {
@@ -398,7 +400,7 @@ export function buildSectionActions({
       disabled: !published.length,
       run: () =>
         env.sendToToolkit(
-          { intents: agendaIntents(section, published, summarizeSectionNote) },
+          { intents: agendaIntents(section, published, summarize) },
           `Added ${sentWord} to the agenda`,
         ),
     },
@@ -410,7 +412,7 @@ export function buildSectionActions({
       disabled: !published.length,
       run: () =>
         env.sendToToolkit(
-          { intents: retroIntents(section, published, summarizeSectionNote) },
+          { intents: retroIntents(section, published, summarize) },
           `Added ${sentWord} to the retro board`,
         ),
     },
@@ -430,8 +432,8 @@ export function buildSectionActions({
       icon: ClipboardCopyIcon,
       group: 'share',
       run: () => {
-        void copyTextToClipboard(sectionMarkdown(section, shared, summarizeSectionNote)).then(
-          (ok) => env.notify(ok ? 'Section copied as Markdown' : 'Could not reach the clipboard'),
+        void copyTextToClipboard(sectionMarkdown(section, shared, summarize)).then((ok) =>
+          env.notify(ok ? 'Section copied as Markdown' : 'Could not reach the clipboard'),
         );
       },
     },

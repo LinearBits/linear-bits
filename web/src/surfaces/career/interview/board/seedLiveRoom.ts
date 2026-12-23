@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { sharedRailMap } from './boardToolRail';
 import type { CommentAuthor } from './ideaBoardComments';
 import { ideaBoardMaps } from './ideaBoardDocument';
@@ -39,6 +40,7 @@ export function seedLiveRoom(
     interviewCards: 'host' | 'share';
     host: CommentAuthor | null;
   },
+  runtime?: AppRuntime,
 ): void {
   // Seeding is once per room, not once per load: a host who reloads a room
   // the group has emptied (or only uses the desk) must not push their whole
@@ -64,18 +66,25 @@ export function seedLiveRoom(
         prepare(copy);
       },
       options.host,
+      runtime,
     );
   if (options.problemCanvas) {
-    const deskOk = exportLocalStudyBoardToRemote(remote);
+    const deskOk = exportLocalStudyBoardToRemote(remote, runtime);
     if (typeof options.problemCanvas === 'string') {
-      copyPrivateLayer(options.problemCanvas, privateLayerKey(options.room));
+      copyPrivateLayer(options.problemCanvas, privateLayerKey(options.room), runtime);
     }
     if (deskOk) seed.set('seeded', true);
     return;
   }
   if (options.studyLike) {
-    const boardOk = seedRoomBoard(remote, options.room, { interviewCards: 'drop' }, exportBoard);
-    const deskOk = exportLocalStudyBoardToRemote(remote);
+    const boardOk = seedRoomBoard(
+      remote,
+      options.room,
+      { interviewCards: 'drop' },
+      exportBoard,
+      runtime,
+    );
+    const deskOk = exportLocalStudyBoardToRemote(remote, runtime);
     if (boardOk || deskOk) seed.set('seeded', true);
     return;
   }
@@ -84,6 +93,7 @@ export function seedLiveRoom(
     options.room,
     { interviewCards: options.interviewCards },
     exportBoard,
+    runtime,
   );
   if (boardOk) seed.set('seeded', true);
 }

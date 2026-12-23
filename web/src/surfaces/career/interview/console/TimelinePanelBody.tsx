@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CircleIcon,
   DownloadIcon,
@@ -90,12 +91,13 @@ function scrubberStops(events: readonly TimelineEvent[], maxAt: number): Scrubbe
 
 /** Record toggle + marker input. Owns the marker draft so a keystroke does not re-render the beat list. */
 function MarkerComposer({ recording }: { recording: boolean }) {
+  const runtime = useAppRuntime();
   const [marker, setMarker] = useState('');
 
   const addMarker = () => {
     const t = marker.trim();
     if (!t) return;
-    recordEvent('marker', t);
+    recordEvent('marker', t, undefined, runtime);
     setMarker('');
   };
 
@@ -107,7 +109,7 @@ function MarkerComposer({ recording }: { recording: boolean }) {
           type="button"
           aria-label={recording ? 'Stop timeline' : 'Record timeline'}
           aria-pressed={recording}
-          onClick={() => (recording ? stopRecording() : startRecording())}
+          onClick={() => (recording ? stopRecording(runtime) : startRecording(runtime))}
           className={cn(
             'grid h-7 w-7 shrink-0 place-items-center rounded-theme border transition-colors',
             recording
@@ -318,6 +320,7 @@ const BeatSearchList = memo(function BeatSearchList({
  * Jump uses a custom event so unit tests can render without ReactFlowProvider.
  */
 export function TimelinePanelBody() {
+  const runtime = useAppRuntime();
   const { events, recording } = useSessionTimeline();
   // Narrow reads: the recorder ticks once a second through a take and the full
   // session context changes per Notes keystroke.
@@ -330,7 +333,7 @@ export function TimelinePanelBody() {
   // saved — the newest saved take IS the session audio. Not while a new take
   // is rolling: the previous take's player would be seeking under a live mic.
   const savedTake =
-    !take && recorderStatus === 'idle' && libraryEnabled && recordingLibrarySupported()
+    !take && recorderStatus === 'idle' && libraryEnabled && recordingLibrarySupported(runtime)
       ? (savedTakes[0] ?? null)
       : null;
   const audioTake = take
@@ -434,7 +437,7 @@ export function TimelinePanelBody() {
               tabIndex={0}
               type="button"
               onClick={() => {
-                if (audioTake.id) void ensureTakeUrl(audioTake.id);
+                if (audioTake.id) void ensureTakeUrl(audioTake.id, runtime);
               }}
               className={cn(
                 'inline-flex h-8 w-full items-center justify-center rounded-theme border border-border bg-secondary font-medium text-ink2 transition-colors hover:bg-muted hover:text-ink',
@@ -463,7 +466,7 @@ export function TimelinePanelBody() {
                   audioTake.mimeType,
                   audioTake.createdAt,
                 );
-                void ensureTakeUrl(audioTake.id).then((url) => {
+                void ensureTakeUrl(audioTake.id, runtime).then((url) => {
                   if (url) triggerDownload(url, filename);
                 });
               }}
@@ -500,7 +503,7 @@ export function TimelinePanelBody() {
                 tabIndex={0}
                 type="button"
                 onClick={() => {
-                  clearTimeline({ keepClock: true });
+                  clearTimeline({ keepClock: true }, runtime);
                   setConfirmingClear(false);
                 }}
                 className={cn(

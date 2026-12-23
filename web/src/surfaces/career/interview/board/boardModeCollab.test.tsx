@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import * as Y from 'yjs';
 import { BOARD_MODES, getBoardMode, type BoardModeId } from './boardModeRegistry';
 import {
@@ -513,28 +515,33 @@ describe('BoardModeDock UI and visibility by role', () => {
     ).toBeDefined();
 
     // Audience preview active -> dock hidden
-    setAudiencePreview(true);
+    const runtime = createTestRuntime();
+    setAudiencePreview(true, runtime);
     rerender(
-      <ToolkitRoomScope>
-        <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
-          <BoardModeDock mode={getBoardMode('interview')} />
-        </ToolkitStoreProvider>
-      </ToolkitRoomScope>,
+      <RuntimeProvider runtime={runtime}>
+        <ToolkitRoomScope>
+          <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
+            <BoardModeDock mode={getBoardMode('interview')} />
+          </ToolkitStoreProvider>
+        </ToolkitRoomScope>
+      </RuntimeProvider>,
     );
     expect(screen.queryByRole('complementary', { name: /interview facilitator dock/i })).toBeNull();
-    setAudiencePreview(false);
+    setAudiencePreview(false, runtime);
 
     // Screen-safe mode active -> dock hidden
-    setScreenSafe(true);
+    setScreenSafe(true, runtime);
     rerender(
-      <ToolkitRoomScope>
-        <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
-          <BoardModeDock mode={getBoardMode('interview')} />
-        </ToolkitStoreProvider>
-      </ToolkitRoomScope>,
+      <RuntimeProvider runtime={runtime}>
+        <ToolkitRoomScope>
+          <ToolkitStoreProvider tools={TOOLKIT_TOOLS}>
+            <BoardModeDock mode={getBoardMode('interview')} />
+          </ToolkitStoreProvider>
+        </ToolkitRoomScope>
+      </RuntimeProvider>,
     );
     expect(screen.queryByRole('complementary', { name: /interview facilitator dock/i })).toBeNull();
-    setScreenSafe(false);
+    setScreenSafe(false, runtime);
   });
 });
 

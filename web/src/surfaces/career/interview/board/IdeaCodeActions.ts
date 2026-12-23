@@ -47,18 +47,18 @@ import {
 import {
   REFERENCE_CODE_WRITES,
   lockedFor,
-  pendingFocus,
+  pendingFocusOf,
   referenceHidden,
   referenceView,
-  runRequests,
+  runRequestsOf,
   type FocusTarget,
 } from './ideaCodeShared';
 
 export function codeActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const { note, env } = props;
   if (note.meta.reference !== true) return snippetActions(props);
-  if (referenceHidden(note) || candidatePolicy(env).hideSolutions) return [];
-  return snippetActions({ ...props, note: referenceView(note) }).filter(
+  if (referenceHidden(note, env.runtime) || candidatePolicy(env).hideSolutions) return [];
+  return snippetActions({ ...props, note: referenceView(note, props.env.runtime) }).filter(
     (action) => !REFERENCE_CODE_WRITES.has(action.id),
   );
 }
@@ -74,7 +74,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const wrap = note.meta.wrap === true;
   const problemId = linkedProblemId(note, board);
   const editAt = (target: FocusTarget) => {
-    pendingFocus.set(note.id, target);
+    pendingFocusOf(env.runtime)?.set(note.id, target);
     setEditing(true);
   };
 
@@ -133,7 +133,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       disabled: !hasCode || !canEdit,
       run: () => {
         // The mounted card runs it (spinner, console); a card off screen runs headless.
-        const fire = runRequests.get(note.id);
+        const fire = runRequestsOf(env.runtime)?.get(note.id);
         if (fire) fire();
         else void runCodeCard(note, board, env);
       },

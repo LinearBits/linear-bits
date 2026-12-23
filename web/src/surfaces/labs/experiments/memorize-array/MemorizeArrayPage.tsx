@@ -190,8 +190,8 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
           retryMemorizeArraySolution,
         } = await import('./memorizeArraySolution');
         const next = await (solutionAttempt > 0
-          ? retryMemorizeArraySolution(runnerProblemId, pluginId, language)
-          : loadMemorizeArraySolution(runnerProblemId, pluginId, language));
+          ? retryMemorizeArraySolution(runtime, runnerProblemId, pluginId, language)
+          : loadMemorizeArraySolution(runtime, runnerProblemId, pluginId, language));
         const nextItem = nextProblemId ? catalog.getItem(nextProblemId) : undefined;
         prefetchMemorizeArraySolution(
           nextItem?.id ?? nextProblemId,

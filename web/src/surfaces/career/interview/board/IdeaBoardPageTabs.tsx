@@ -61,7 +61,10 @@ export interface IdeaBoardPageTabsProps {
 const MAX_PEER_DOTS = 3;
 /** Matches `.idea-menu` min-width, for keeping the page menu on screen. */
 const MENU_WIDTH = 196;
-const NO_PEERS: ReadonlyMap<string, readonly PeerPresence[]> = new Map();
+const NO_PEERS: ReadonlyMap<string, readonly PeerPresence[]> = new Map<
+  string,
+  readonly PeerPresence[]
+>([]);
 
 /**
  * Teammates by the page their view is on, from presence (the viewport they

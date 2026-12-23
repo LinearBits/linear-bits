@@ -1,14 +1,10 @@
-import { useSyncExternalStore } from 'react';
 import { useBoard, useBoardStore } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
 import {
   assignNodeToSlot,
   LAYOUT_SLOT_COUNT,
 } from '@/surfaces/collaboration/canvas/layout/layoutSlots';
-import {
-  getLayoutDropTarget,
-  subscribeLayoutDropTarget,
-} from '@/surfaces/collaboration/canvas/layout/layoutDropState';
+import { useLayoutDropTarget } from '@/surfaces/collaboration/canvas/layout/layoutDropState';
 import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import { nodeIcon } from '@/components/shared/nodeui/panelIcons';
 import { nodeText } from '@/components/shared/nodeui';
@@ -16,7 +12,7 @@ import { nodeText } from '@/components/shared/nodeui';
 /** In-body 3×3 slot grid — primary drop target for nesting panels inside a host. */
 export function LayoutHostFrame({ hostId, slots }: { hostId: string; slots?: (string | null)[] }) {
   const { getNode, setNodes } = useBoard();
-  const dropTarget = useSyncExternalStore(subscribeLayoutDropTarget, getLayoutDropTarget);
+  const dropTarget = useLayoutDropTarget();
   const occupied = slots ?? Array(LAYOUT_SLOT_COUNT).fill(null);
 
   const selectedPeerId = useBoardStore((s) => {

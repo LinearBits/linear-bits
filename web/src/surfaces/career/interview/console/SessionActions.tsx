@@ -192,7 +192,7 @@ export function SessionActions({
     if (ending) return;
     setEndError(null);
     setEnding(true);
-    void endInterviewToDebrief(collab)
+    void endInterviewToDebrief(collab, runtimeCtx)
       .then((result) => {
         if (!result.ok) setEndError(humanizeRequestError(result, 'Could not end the interview.'));
       })
@@ -200,14 +200,14 @@ export function SessionActions({
       .finally(() => setEnding(false));
   };
 
-  const toggleLock = () => setBoardLock(collab, !locked);
+  const toggleLock = () => setBoardLock(collab, !locked, runtimeCtx);
 
-  const toggleFollow = () => setFollowMe(collab, !following);
+  const toggleFollow = () => setFollowMe(collab, !following, runtimeCtx);
 
   const toggleStage = () => {
     if (!host) return;
     setStageMode(!studio.stageMode);
-    recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode');
+    recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode', undefined, runtimeCtx);
   };
 
   const perms = effectiveCandidatePermissions(settings);

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   PUSH_NOTES_EVENT,
   TOOL_CARDS_DND_TYPE,
@@ -120,13 +121,14 @@ describe('tool cards dragged onto the board', () => {
   });
 
   it('tells the drag source whether the board took its cards', () => {
-    writeToolCardsDrag(transfer(), [{ body: 'Ship it?' }]);
-    expect(didToolCardsLand()).toBe(false);
-    markToolCardsLanded();
-    expect(didToolCardsLand()).toBe(true);
+    const runtime = createTestRuntime();
+    writeToolCardsDrag(transfer(), [{ body: 'Ship it?' }], runtime);
+    expect(didToolCardsLand(runtime)).toBe(false);
+    markToolCardsLanded(runtime);
+    expect(didToolCardsLand(runtime)).toBe(true);
     // The next drag starts over.
-    writeToolCardsDrag(transfer(), [{ body: 'Next' }]);
-    expect(didToolCardsLand()).toBe(false);
+    writeToolCardsDrag(transfer(), [{ body: 'Next' }], runtime);
+    expect(didToolCardsLand(runtime)).toBe(false);
   });
 });
 

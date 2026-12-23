@@ -6,30 +6,11 @@ import { doodleLineNotes, hasDoodleSpec, inferCodeRole, loadDoodleSpec } from '.
 
 type NotesModule = typeof import('./memoryRoomNotes');
 
-let loaded: NotesModule | null = null;
-let loading: Promise<NotesModule> | null = null;
-
-function loadMemoryRoomNotes(): Promise<NotesModule> {
-  loading ??= import('./memoryRoomNotes').then(
-    (module) => {
-      loaded = module;
-      return module;
-    },
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    },
-  );
-  return loading;
-}
-
 const memoryRoomNotesQuery = accountQuery<NotesModule>(
   ['learning', 'memory-room-notes-module'],
-  () => loadMemoryRoomNotes(),
+  () => import('./memoryRoomNotes'),
   { staleTime: Infinity },
 );
-
-const NO_NOTES: ReadonlyMap<number, MemoryRoomNote> = new Map();
 
 /**
  * The line notes a source yields, keyed by line. A problem's doodle explainer
@@ -47,7 +28,7 @@ export function useMemoryRoomNotes(
 ): ReadonlyMap<number, MemoryRoomNote> | null {
   const wanted = enabled && !!itemId && source !== undefined;
   const wantsDoodles = wanted && !!itemId && hasDoodleSpec(itemId);
-  const notesResult = useAccountQuery(memoryRoomNotesQuery, { enabled: wanted && !loaded });
+  const notesResult = useAccountQuery(memoryRoomNotesQuery, { enabled: wanted });
   const doodleQuery = useMemo(
     () =>
       wantsDoodles && itemId
@@ -60,21 +41,19 @@ export function useMemoryRoomNotes(
     [itemId, wantsDoodles],
   );
   const doodleResult = useAccountQuery(doodleQuery);
-  const notesModule = loaded ?? notesResult.data ?? null;
+  const notesModule = notesResult.data ?? null;
   const doodleSpec =
     wantsDoodles && doodleResult.data !== undefined ? doodleResult.data : undefined;
 
   return useMemo(() => {
-    if (!wanted || !itemId || source === undefined) return NO_NOTES;
+    if (!wanted || !itemId || source === undefined) return new Map();
     if (wantsDoodles && doodleSpec === undefined) return null;
     if (doodleSpec) {
       const lineNotes = doodleLineNotes(doodleSpec, source);
       if (lineNotes.size) return lineNotes;
     }
-    // Another surface may have loaded the tables since this one mounted.
-    const notes = notesModule ?? loaded;
-    if (!notes) return notesResult.isError ? NO_NOTES : null;
-    const cues = notes.memoryRoomNotes(itemId, source);
+    if (!notesModule) return notesResult.isError ? new Map() : null;
+    const cues = notesModule.memoryRoomNotes(itemId, source);
     if (!cues.size) return cues;
     const lines = source.split('\n');
     return new Map(

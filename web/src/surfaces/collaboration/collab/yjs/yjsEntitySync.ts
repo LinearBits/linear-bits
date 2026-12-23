@@ -60,7 +60,7 @@ export function sameEntity<T>(current: T | undefined, next: T): boolean {
  */
 const writtenByMap = new WeakMap<object, ReadonlyMap<string, unknown>>();
 
-const NOTHING_WRITTEN: ReadonlyMap<string, unknown> = new Map();
+const NOTHING_WRITTEN: ReadonlyMap<string, unknown> = new Map<string, unknown>([]);
 
 export function writtenEntities<V>(map: Y.Map<V>): ReadonlyMap<string, unknown> {
   return writtenByMap.get(map) ?? NOTHING_WRITTEN;

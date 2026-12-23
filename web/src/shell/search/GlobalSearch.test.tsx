@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetClientSearchIndex, searchClient } from '@/content/search/clientIndex';
+import { searchClient } from '@/content/search/clientIndex';
 import { searchServer } from '@/platform/api/searchApi';
 import { trackForCategory } from '@/content/browse';
 import {
@@ -230,7 +230,6 @@ describe('GlobalSearchDialog', () => {
     vi.mocked(searchClient).mockClear();
     // Problem docs index off the live catalog — seed it so problem hits exist.
     setLiveCatalog(staticCatalog, 'static');
-    resetClientSearchIndex();
     localStorage.clear();
   });
 

@@ -26,6 +26,7 @@ import {
 import { nextNewLine } from '@/store/typealong/typeAlongPractice';
 import type { TypeAlongPrefs } from '@/store/typealong/typeAlongStats';
 import { sectionize } from '@linearbits/typealong/typeAlongSections';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { scrollToSection } from './typeAlongScroll';
 import { isImeComposing, shortcutHint } from '@/lib/utils/keyboard';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
@@ -74,6 +75,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
   const newLine = useTypeAlongSessionSelector(sessionId, (s) =>
     s?.practice ? nextNewLine(s.practice, s.lineTypeable) : null,
   );
+  const runtime = useAppRuntime();
   const prefs = useTypeAlongPrefs();
   const { allowed: codeInsightsAllowed, planName, requestAccess } = useProCodeInsights();
   const memoryNotes = useMemoryRoomNotes(noteItemId, source, !codeInsightsAllowed);
@@ -234,7 +236,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
           id: `jump-${si}`,
           label: `Go to: ${sec.title}`,
           hint: 'section',
-          run: () => (scrollToSection(sessionId, si), close()),
+          run: () => (scrollToSection(runtime, sessionId, si), close()),
         });
         // Section lines are the reference's only when it is typed whole.
         if (tracked) {
@@ -253,6 +255,7 @@ export function TypeAlongCommandPalette({ sessionId }: { sessionId: string }) {
 
     return list;
   }, [
+    runtime,
     tracked,
     resumeLine,
     newLine,

@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -80,6 +81,7 @@ function PracticeClock({
 }
 
 export function PracticeHud() {
+  const runtime = useAppRuntime();
   const practiceMode = useStudioField('practiceMode');
   const practiceConfig = useStudioField('practiceConfig');
   const debriefMode = useStudioField('debriefMode');
@@ -100,16 +102,16 @@ export function PracticeHud() {
       // without this every "Practice started / cue / ended" beat was a no-op
       // and the debrief timeline stayed empty.
       // A run is its own log, not a continuation of the last interview reviewed.
-      clearTimeline();
-      startRecording();
-      recordEvent('session', 'Practice started');
+      clearTimeline(undefined, runtime);
+      startRecording(runtime);
+      recordEvent('session', 'Practice started', undefined, runtime);
     }
     if (!practiceMode && runRef.current) {
       runRef.current = null;
       setStartedAt(null);
-      stopRecording();
+      stopRecording(runtime);
     }
-  }, [practiceMode, practiceConfig]);
+  }, [practiceMode, practiceConfig, runtime]);
 
   const counting = practiceMode && !debriefMode && startedAt != null;
 
@@ -123,13 +125,18 @@ export function PracticeHud() {
     const nextView = practiceCueView(practiceConfig, next, Date.now());
     if (nextView.cue) {
       setActiveCue(nextView.cue);
-      recordEvent('question', `Practice cue: ${nextView.cue.text.slice(0, 60)}`);
+      recordEvent(
+        'question',
+        `Practice cue: ${nextView.cue.text.slice(0, 60)}`,
+        undefined,
+        runtime,
+      );
     }
   };
 
   const scoreRun = () => {
-    recordEvent('session', 'Practice ended');
-    stopRecording();
+    recordEvent('session', 'Practice ended', undefined, runtime);
+    stopRecording(runtime);
     endPractice();
   };
 

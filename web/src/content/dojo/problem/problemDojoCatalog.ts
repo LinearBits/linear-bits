@@ -1228,7 +1228,7 @@ const INTERVAL_SCHEDULING_TRAINING: ProblemDojoTrainingModel = {
   },
 };
 
-const LRU_CACHE_TRAINING: ProblemDojoTrainingModel = {
+const LRU_TRAINING_MODEL: ProblemDojoTrainingModel = {
   family: 'linked-list',
   pattern: 'Hash map + doubly linked list LRU',
   statement:
@@ -11515,7 +11515,7 @@ export const PROBLEM_DOJO_AUTHORED_TRAINING: Record<string, ProblemDojoTrainingM
   'imp-26-subsets': SUBSETS_TRAINING,
   'imp-0-08-topological-sort-with-dfs': TOPO_DFS_TRAINING,
   'interval-scheduling': INTERVAL_SCHEDULING_TRAINING,
-  'prep-design-lru-cache': LRU_CACHE_TRAINING,
+  'prep-design-lru-cache': LRU_TRAINING_MODEL,
   'prep-intervals-merge-intervals': MERGE_INTERVALS_TRAINING,
   'prep-sliding-window-minimum-window-substring': MIN_WINDOW_TRAINING,
   'prep-streams-io-file-line-iterator': FILE_LINE_ITERATOR_TRAINING,
@@ -11527,23 +11527,28 @@ export const PROBLEM_DOJO_AUTHORED_TRAINING: Record<string, ProblemDojoTrainingM
   'two-sum-sorted': TWO_SUM_SORTED_TRAINING,
 };
 
-const META_BY_GAME_ID = new Map<ProblemDojoGameId, PluginMetaEntry>();
-for (const item of staticCatalog.items) {
-  if (item.kind !== 'problem' || !item.pluginId?.trim()) continue;
-  const id = item.pluginId.trim().toLowerCase();
-  const meta: PluginMetaEntry = {
-    id,
-    title: item.title,
-    difficulty: item.difficulty ?? 'Medium',
-    tags: [...item.tags],
-    summary: item.summary ?? item.title,
-    group: id.startsWith('prep-') ? 'prep' : id.startsWith('imp-') ? 'imported' : 'curated',
-    ...(PROBLEM_DOJO_META[id] ?? {}),
-  };
-  const gameId = tryProblemDojoGameIdForPlugin(meta.id);
-  if (!gameId || META_BY_GAME_ID.has(gameId)) continue;
-  META_BY_GAME_ID.set(gameId, meta);
+function buildMetaByGameId(): ReadonlyMap<ProblemDojoGameId, PluginMetaEntry> {
+  const byGameId = new Map<ProblemDojoGameId, PluginMetaEntry>();
+  for (const item of staticCatalog.items) {
+    if (item.kind !== 'problem' || !item.pluginId?.trim()) continue;
+    const id = item.pluginId.trim().toLowerCase();
+    const meta: PluginMetaEntry = {
+      id,
+      title: item.title,
+      difficulty: item.difficulty ?? 'Medium',
+      tags: [...item.tags],
+      summary: item.summary ?? item.title,
+      group: id.startsWith('prep-') ? 'prep' : id.startsWith('imp-') ? 'imported' : 'curated',
+      ...(PROBLEM_DOJO_META[id] ?? {}),
+    };
+    const gameId = tryProblemDojoGameIdForPlugin(meta.id);
+    if (!gameId || byGameId.has(gameId)) continue;
+    byGameId.set(gameId, meta);
+  }
+  return byGameId;
 }
+
+const META_BY_GAME_ID = buildMetaByGameId();
 
 // Built on first use: every descriptor derives a full training model, and the
 // one production path (loading a single definition) never reads the list.

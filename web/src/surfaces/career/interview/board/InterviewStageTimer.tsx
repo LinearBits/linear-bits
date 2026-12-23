@@ -3,6 +3,8 @@
  * session sees the same countdown (wall-clock `endsAt`, host-side tick).
  */
 import { useEffect, useRef, useState } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   AlertCircleIcon,
   ArrowDownIcon,
@@ -72,10 +74,10 @@ function playStageChime(final: boolean): void {
  * view, or the retro dock): every copy sees the same stage change, and only
  * the first one chimes for it.
  */
-let lastChime = '';
-function chimeOnce(key: string, final: boolean): void {
-  if (key === lastChime) return;
-  lastChime = key;
+const LAST_CHIME_TOKEN = createRuntimeToken<{ key: string }>('career/stage-timer-last-chime');
+function chimeOnce(store: { key: string }, key: string, final: boolean): void {
+  if (key === store.key) return;
+  store.key = key;
   playStageChime(final);
 }
 
@@ -163,6 +165,7 @@ export function InterviewStageTimer() {
 
   const currentStage = state.stages[state.idx] ?? state.stages[0]!;
 
+  const runtime = useAppRuntime();
   // Chime on stage changes (every client, local preference).
   const prevIdx = useRef(state.idx);
   const prevFinished = useRef(state.finished);
@@ -170,9 +173,15 @@ export function InterviewStageTimer() {
     const changed = prevIdx.current !== state.idx || (!prevFinished.current && state.finished);
     prevIdx.current = state.idx;
     prevFinished.current = state.finished;
-    if (changed && soundEnabled)
-      chimeOnce(`${state.idx}:${state.finished}:${state.stageStartedAt ?? ''}`, state.finished);
-  }, [state.idx, state.finished, state.stageStartedAt, soundEnabled]);
+    if (changed && soundEnabled) {
+      const store = runtime.get(LAST_CHIME_TOKEN, () => ({ key: '' }));
+      chimeOnce(
+        store,
+        `${state.idx}:${state.finished}:${state.stageStartedAt ?? ''}`,
+        state.finished,
+      );
+    }
+  }, [runtime, state.idx, state.finished, state.stageStartedAt, soundEnabled]);
 
   const toggleSound = () => {
     const next = !soundEnabled;

@@ -41,6 +41,7 @@ import type {
   IdeaNodeEnv,
   IdeaNodeKindModule,
 } from './ideaNodeTypes';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import './idea-node-study.css';
 
@@ -129,30 +130,36 @@ function placeSimilar(row: SimilarRow, note: IdeaNote, board: IdeaBoardApi, env:
 }
 
 /** The rows each card lists right now, so its "Add all" adds exactly those. */
-const listedRows = new Map<string, readonly SimilarRow[]>();
-
+const LISTED_ROWS_TOKEN = createRuntimeToken<Map<string, readonly SimilarRow[]>>(
+  'career/similar-listed-rows',
+);
 /**
  * Cards whose "Add all" just ran: `env.board()` is the last render's board, so
  * a second run before the next render would add the same problems again.
  */
-const addingAll = new Set<string>();
+const ADDING_ALL_TOKEN = createRuntimeToken<Set<string>>('career/similar-adding-all');
+const listedRowsOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LISTED_ROWS_TOKEN, () => new Map());
+const addingAllOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(ADDING_ALL_TOKEN, () => new Set());
 
 /** Every listed problem not on the board yet, fanned out below this card. */
 function addAllSimilar(note: IdeaNote, env: IdeaNodeEnv): void {
-  const rows = listedRows.get(note.id);
+  const rows = listedRowsOf(env.runtime)?.get(note.id);
   if (!rows) {
     env.notify('Similar problems are still loading');
     return;
   }
-  if (addingAll.has(note.id)) return;
+  const addingAll = addingAllOf(env.runtime);
+  if (addingAll?.has(note.id)) return;
   const here = problemsOnBoard(env.board().notes);
-  const missing = rows.filter((row) => !here.has(row.itemId));
+  const missing = rows.filter((row: SimilarRow) => !here.has(row.itemId));
   if (!missing.length) {
     env.notify('Every similar problem is already on the board');
     return;
   }
-  addingAll.add(note.id);
-  setTimeout(() => addingAll.delete(note.id), 500);
+  addingAll?.add(note.id);
+  setTimeout(() => addingAll?.delete(note.id), 500);
   const added = env.addLinkedMany(note.id, missing.map(similarCard), 'bottom').length;
   env.notify(
     added ? `Added ${countLabel(added, 'similar problem')}` : 'Could not add similar problems',
@@ -160,14 +167,16 @@ function addAllSimilar(note: IdeaNote, env: IdeaNodeEnv): void {
 }
 
 function SimilarList({ item, note, board, env, far }: IdeaNodeBodyProps & { item: Item }) {
+  const runtime = useAppRuntime();
   const loaded = useSimilarRows(item);
   useEffect(() => {
     if (!loaded) return;
+    const listedRows = listedRowsOf(runtime)!;
     listedRows.set(note.id, loaded.slice(0, ROWS));
     return () => {
       listedRows.delete(note.id);
     };
-  }, [note.id, loaded]);
+  }, [note.id, loaded, runtime]);
   // Rows ask "is it here?" against one set, rebuilt only when the board's cards change.
   const notes = board.notes;
   const here = useMemo(() => problemsOnBoard(notes), [notes]);
@@ -300,7 +309,7 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
       )
     : undefined;
   // Unknown until the rows load; the action says so when run.
-  const listed = listedRows.get(note.id);
+  const listed = listedRowsOf(env.runtime)?.get(note.id);
   const here = problemsOnBoard(board.notes);
   return [
     {
@@ -308,7 +317,8 @@ function similarActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction
       label: 'Add all similar problems',
       icon: ListPlusIcon,
       group: 'create',
-      disabled: !board.canEdit || (!!listed && listed.every((row) => here.has(row.itemId))),
+      disabled:
+        !board.canEdit || (!!listed && listed.every((row: SimilarRow) => here.has(row.itemId))),
       run: () => addAllSimilar(note, env),
     },
     {

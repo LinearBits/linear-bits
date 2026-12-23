@@ -5,6 +5,8 @@
  * cleared the selection), and it survives reloads within the browser session.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import './idea-board-nav.css';
 
 const STORAGE_KEY = 'linear-pad:board-full-window';
@@ -12,25 +14,31 @@ const CHANGE_EVENT = 'linear-pad:board-full-window-change';
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 const TOOL_BODIES = '.idea-interview, .idea-tool';
 
-/** Fallback when session storage is blocked. */
-let memory = false;
+/** Fallback when session storage is blocked, scoped per runtime. */
+const FULL_WINDOW_MEMORY_TOKEN = createRuntimeToken<{ on: boolean }>(
+  'career/board-full-window-memory',
+);
 
-function snapshot(): boolean {
+function memoryOf(runtime: AppRuntime): { on: boolean } {
+  return runtime.get(FULL_WINDOW_MEMORY_TOKEN, () => ({ on: false }));
+}
+
+function snapshot(runtime: AppRuntime): boolean {
   try {
     return sessionStorage.getItem(STORAGE_KEY) === 'on';
   } catch {
-    return memory;
+    return memoryOf(runtime).on;
   }
 }
 
-function writeFullWindow(on: boolean) {
+function writeFullWindow(runtime: AppRuntime, on: boolean) {
   try {
     if (on) sessionStorage.setItem(STORAGE_KEY, 'on');
     else sessionStorage.removeItem(STORAGE_KEY);
   } catch {
     // A blocked store keeps the mode for this page only.
   }
-  memory = on;
+  memoryOf(runtime).on = on;
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -70,7 +78,9 @@ export function useBoardFullWindow({
   /** Esc only leaves full window when nothing else (a selection, a gesture) wants it. */
   canExitOnEscape: () => boolean;
 }): BoardFullWindow {
-  const on = useSyncExternalStore(subscribe, snapshot, () => false);
+  const runtime = useAppRuntime();
+  const readOn = useCallback(() => snapshot(runtime), [runtime]);
+  const on = useSyncExternalStore(subscribe, readOn, () => false);
   const fullscreen = useSyncExternalStore(subscribe, fullscreenSnapshot, () => false);
   const [hint, setHint] = useState(false);
   const canExitRef = useRef(canExitOnEscape);
@@ -95,27 +105,27 @@ export function useBoardFullWindow({
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-    writeFullWindow(false);
+    writeFullWindow(runtime, false);
     setHint(false);
-  }, []);
+  }, [runtime]);
 
   const toggle = useCallback(() => {
-    if (snapshot()) exit();
+    if (snapshot(runtime)) exit();
     else {
-      writeFullWindow(true);
+      writeFullWindow(runtime, true);
       flashHint();
     }
-  }, [exit, flashHint]);
+  }, [exit, flashHint, runtime]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
       void document.exitFullscreen?.().catch(() => {});
       return;
     }
-    writeFullWindow(true);
+    writeFullWindow(runtime, true);
     // The whole page goes fullscreen so popovers and dialogs portalled to <body> still show.
     void document.documentElement.requestFullscreen?.().catch(() => flashHint());
-  }, [flashHint]);
+  }, [flashHint, runtime]);
 
   // The page-level switch the CSS keys off; only while the board is on screen.
   useEffect(() => {
@@ -137,13 +147,13 @@ export function useBoardFullWindow({
       if (event.key === '\\') {
         event.preventDefault();
         toggle();
-      } else if (event.key === 'Escape' && snapshot() && canExitRef.current()) {
+      } else if (event.key === 'Escape' && snapshot(runtime) && canExitRef.current()) {
         exit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled, toggle, exit]);
+  }, [enabled, toggle, exit, runtime]);
 
   // One object per state change, not per render: the nav controls are memoised on it.
   return useMemo(

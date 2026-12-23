@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { readSharedAdminBillingCatalog } from './billingCatalogApi';
@@ -34,6 +35,7 @@ export function usePlanOptions(audience: PlanCatalogAudience = 'admin'): {
   assignablePlanIds: string[];
   loading: boolean;
 } {
+  const runtime = useAppRuntime();
   const catalogQuery = useAccountQuery(
     accountQuery(
       ['admin', 'billing', 'plan-options', audience],
@@ -41,7 +43,7 @@ export function usePlanOptions(audience: PlanCatalogAudience = 'admin'): {
         try {
           const catalog =
             audience === 'admin'
-              ? await readSharedAdminBillingCatalog()
+              ? await readSharedAdminBillingCatalog(runtime)
               : await fetchBillingCatalog();
           // A null catalog is a failed read, not an empty catalog — that is the
           // one case the hardcoded fallback describes, so leave it standing.

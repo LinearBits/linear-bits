@@ -50,7 +50,7 @@ vi.mock('@linearbits/design/ui/announce', () => ({ announce: hoisted.announce })
 vi.mock('../net/useGameRoom', () => ({ useGameRoom: () => hoisted.room }));
 vi.mock('../net/useRoomComms', () => ({ useRoomComms: () => hoisted.comms }));
 vi.mock('../room/ChatDock', () => ({ ChatDock: () => <p>Room chat</p> }));
-vi.mock('../../lib/utils/audio', () => ({ playCue: () => {} }));
+vi.mock('../../lib/utils/audio', () => ({ usePlayCue: () => () => {} }));
 vi.mock('../../lib/utils/useMediaQuery', () => ({
   useMediaQuery: () => hoisted.desktop,
   useReducedMotion: () => true,

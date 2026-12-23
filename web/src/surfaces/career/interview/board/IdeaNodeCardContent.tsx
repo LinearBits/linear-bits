@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRightIcon, CheckIcon, LockIcon, PinIcon, PlusIcon, StarIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNote } from './ideaBoardDocument';
 import { candidatePolicy } from './ideaBoardViewer';
 import { focusCard } from './ideaCardBodyKit';
@@ -111,8 +112,9 @@ export const IdeaNodeCardContent = memo(function IdeaNodeCardContent({
   onDuplicate,
   onDelete,
 }: IdeaNodeCardContentProps) {
+  const runtime = useAppRuntime();
   useNodeKindStatus(note.kind);
-  const module = nodeKind(note.kind);
+  const module = nodeKind(note.kind, runtime);
   const mini = density === 'mini';
   const shape = shapeAllowed(note.kind) && !mini ? note.shape : 'card';
   const setRenaming = (next: boolean) => {

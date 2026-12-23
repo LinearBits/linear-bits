@@ -52,6 +52,8 @@ import { publishReplayFrame } from './ideaReplayFrames';
 import { candidatePolicy } from './ideaBoardViewer';
 import { useSharedNoteMeta } from './ideaCardBodyKit';
 import { AnimationSettings } from './IdeaAnimationSettings';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import '@/surfaces/learning/panels/problem/ProblemAnimationDialog.css';
@@ -75,9 +77,15 @@ interface LivePlayer {
   inputId: string;
   setInputId: (id: string) => void;
 }
-const livePlayers = new Map<string, LivePlayer>();
+const LIVE_PLAYERS_TOKEN = createRuntimeToken<Map<string, LivePlayer>>(
+  'career/animation-live-players',
+);
 /** Replay cards this viewer may not open: their transport actions stay off. */
-const lockedReplays = new Set<string>();
+const LOCKED_REPLAYS_TOKEN = createRuntimeToken<Set<string>>('career/animation-locked-replays');
+const livePlayersOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LIVE_PLAYERS_TOKEN, () => new Map());
+const lockedReplaysOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(LOCKED_REPLAYS_TOKEN, () => new Set());
 
 function openInNewTab(url: string): void {
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -199,19 +207,25 @@ const ReplayStage = memo(function ReplayStage({
   }, [player.index, settled]);
 
   // The animation-code card beside this one lights the line of the frame on screen.
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (settled)
-      publishReplayFrame(note.id, { animationId, move: frame?.move, index: player.index, total });
-  }, [note.id, animationId, settled, frame, player.index, total]);
-  useEffect(() => () => publishReplayFrame(note.id, null), [note.id]);
+      publishReplayFrame(
+        note.id,
+        { animationId, move: frame?.move, index: player.index, total },
+        runtime,
+      );
+  }, [note.id, animationId, settled, frame, player.index, total, runtime]);
+  useEffect(() => () => publishReplayFrame(note.id, null, runtime), [note.id, runtime]);
 
   useEffect(() => {
     if (!plugin) return;
+    const livePlayers = livePlayersOf(runtime)!;
     livePlayers.set(note.id, { player, inputs: plugin.inputs, inputId, setInputId: chooseInput });
     return () => {
       livePlayers.delete(note.id);
     };
-  }, [note.id, player, plugin, inputId, chooseInput]);
+  }, [note.id, player, plugin, inputId, chooseInput, runtime]);
 
   const staticValue = useMemo((): CanvasStatic | null => {
     if (!plugin) return null;
@@ -335,14 +349,16 @@ function AnimationBody(props: IdeaNodeBodyProps) {
   const animations = useMemo(() => (item ? listProblemAnimations(item) : []), [item]);
   const animationId = resolveAnimationId(note, animations);
   const variant = animations.find((entry) => entry.id === animationId);
+  const runtime = useAppRuntime();
   const locked = !!item && !access.read;
   useEffect(() => {
     if (!locked) return;
+    const lockedReplays = lockedReplaysOf(runtime)!;
     lockedReplays.add(note.id);
     return () => {
       lockedReplays.delete(note.id);
     };
-  }, [locked, note.id]);
+  }, [locked, note.id, runtime]);
 
   if (!note.referenceId || !item) {
     return (
@@ -430,10 +446,10 @@ function animationActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const problemCard = ref ? findProblemCard(board.notes, ref) : undefined;
   const nextVariant = nextAnimationId(animationId, animations);
   // Far out (or walled) the stage is not mounted; a loaded player with one example stays so.
-  const noStage = far || !animationId || lockedReplays.has(note.id);
-  const known = livePlayers.get(note.id);
+  const noStage = far || !animationId || !!lockedReplaysOf(env.runtime)?.has(note.id);
+  const known = livePlayersOf(env.runtime)?.get(note.id);
   const withPlayer = (act: (live: LivePlayer) => void) => () => {
-    const live = livePlayers.get(note.id);
+    const live = livePlayersOf(env.runtime)?.get(note.id);
     if (live) act(live);
     else env.notify('The replay is still loading');
   };

@@ -5,6 +5,7 @@
  * leaving the card.
  */
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ideaBodyLimit } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard, useIdeaNoteDraft } from './ideaCardBodyKit';
 import type { IdeaNodeBodyProps } from './ideaNodeTypes';
@@ -30,15 +31,16 @@ export function IdeaNotesEditor({
     (body) => board.updateNote(note.id, { body }),
     fieldRef,
   );
+  const runtime = useAppRuntime();
   useEffect(() => {
     const field = fieldRef.current;
     // A typed first key (type-to-edit) lands at the end of the notes; read once.
-    const typed = typedStartFor(note.id);
-    dropTypedStart(note.id);
+    const typed = typedStartFor(note.id, runtime);
+    dropTypedStart(note.id, runtime);
     field?.focus();
     field?.setSelectionRange(field.value.length, field.value.length);
     if (field && typed) change((field.value + typed).slice(0, ideaBodyLimit(note.kind)));
-  }, [change, note.id, note.kind]);
+  }, [change, note.id, note.kind, runtime]);
   return (
     <div className={`${block} ${block}--editing`}>
       <textarea

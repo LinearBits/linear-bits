@@ -68,7 +68,7 @@ import { InboxViewSwitch, type FeedbackInboxViewCounts } from './InboxViewSwitch
 
 export type { FeedbackInboxViewCounts } from './InboxViewSwitch';
 
-const NO_TRIAGE: ReadonlyMap<string, FeedbackSignals> = new Map();
+const NO_TRIAGE: ReadonlyMap<string, FeedbackSignals> = new Map<string, FeedbackSignals>([]);
 
 function InboxPanelView({
   rows,

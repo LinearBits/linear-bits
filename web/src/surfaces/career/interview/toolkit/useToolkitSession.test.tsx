@@ -11,6 +11,8 @@ import {
 } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { writePlayerName } from '../planning-poker/playerName';
 import { setToolkitGoLiveOverride, startToolkitRoom, useToolkitSession } from './useToolkitSession';
 
@@ -98,10 +100,15 @@ afterEach(() => {
 
 describe('useToolkitSession', () => {
   it('goes live through the board’s own session when the board carries the tools', async () => {
+    const runtime = createTestRuntime();
     const studyTogether = vi.fn(async () => true);
-    const release = setToolkitGoLiveOverride(studyTogether);
+    const release = setToolkitGoLiveOverride(studyTogether, runtime);
     const { result } = renderHook(() => useToolkitSession(), {
-      wrapper: ({ children }) => <FakeRoomProvider>{children}</FakeRoomProvider>,
+      wrapper: ({ children }) => (
+        <RuntimeProvider runtime={runtime}>
+          <FakeRoomProvider>{children}</FakeRoomProvider>
+        </RuntimeProvider>
+      ),
     });
     let started = false;
     await act(async () => {

@@ -308,10 +308,10 @@ export type ReferralSettingsErrors = {
   reason?: string;
 };
 
-let milestoneSeq = 0;
 export function milestoneKey(): string {
-  milestoneSeq += 1;
-  return `milestone-${milestoneSeq}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `milestone-${uuid}`;
+  return `milestone-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function settingsDraftFrom(settings: ReferralProgramSettings): ReferralSettingsDraft {

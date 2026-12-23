@@ -3,6 +3,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const mocks = vi.hoisted(() => {
   const makeCatalog = (title: string) => ({
@@ -869,10 +871,13 @@ describe('CatalogProvider bootstrap', () => {
   });
 
   it('paints a live API catalog immediately and refreshes after a remount', async () => {
+    const runtime = createTestRuntime();
     const first = render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     expect(await screen.findByText('api:ready:API item')).toBeTruthy();
     first.unmount();
@@ -881,9 +886,11 @@ describe('CatalogProvider bootstrap', () => {
     mocks.pullContentPatterns.mockClear();
 
     render(
-      <CatalogProvider>
-        <CatalogProbe />
-      </CatalogProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <CatalogProvider>
+          <CatalogProbe />
+        </CatalogProvider>
+      </RuntimeProvider>,
     );
     expect(screen.getByText('api:loading:API item')).toBeTruthy();
     await act(async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Link } from 'react-router-dom';
 import { RealtimeProfileContext } from '@linearbits/realtime';
 import { PageKitProvider } from '@linearbits/sdk/ui';
@@ -77,6 +78,7 @@ export function GamesRoot({ entry }: { readonly entry: GamesEntry }) {
  * lives exactly as long as the screen it was opened on.
  */
 function GamesScreen({ entry }: { readonly entry: GamesEntry }) {
+  const runtime = useAppRuntime();
   const { userId } = useAuth();
   const realtimeProfile = useMemo(() => ({ userId }), [userId]);
 
@@ -91,9 +93,9 @@ function GamesScreen({ entry }: { readonly entry: GamesEntry }) {
   });
 
   useEffect(() => {
-    ensureSoundConfig();
+    ensureSoundConfig(runtime);
     void ensureReactFlowCssLoaded();
-  }, []);
+  }, [runtime]);
 
   return (
     <PageKitProvider value={gamesPageKitHost}>

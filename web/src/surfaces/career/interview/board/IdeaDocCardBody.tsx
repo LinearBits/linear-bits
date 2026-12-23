@@ -33,6 +33,7 @@ import { copyTextToClipboard } from '../interviewControls';
 import { IDEA_PAGE_LIMIT, type IdeaNote, type IdeaNotePreset } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
 import { boardFileName, downloadBoardFile } from './ideaBoardImage';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { dropTypedStart, typedStartFor } from './ideaTypedStart';
 import { SettingsRow, SettingsSegmented } from './IdeaSettingsControls';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
@@ -99,13 +100,14 @@ function DocEditor({
   const { blocksJson, body } = note;
   const source = useMemo(() => docSource({ blocksJson, body }), [blocksJson, body]);
 
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (readOnly) {
-      dropTypedStart(note.id);
+      dropTypedStart(note.id, runtime);
       return;
     }
     board.checkpoint();
-    const typed = typedStartFor(note.id);
+    const typed = typedStartFor(note.id, runtime);
     if (typed) {
       const escaped = typed.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const next: Block[] = blocks.length

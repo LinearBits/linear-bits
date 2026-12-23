@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type * as Y from 'yjs';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { useYjsCollab } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -70,12 +71,13 @@ export function useIdeaBoardDocument(
    */
   solo: { doc: Y.Doc; key: string } | null = null,
 ) {
+  const runtime = useAppRuntime();
   const { doc: remoteDoc, synced, mode, status, persistenceError, retry, rejoin } = useYjsCollab();
   const collab = useCanvasCollabOptional();
   const inRoom = mode === 'transport';
   const soloDoc = solo?.doc ?? null;
   useBoardLocalOwner();
-  const localDoc = soloDoc ?? getLocalIdeaBoardDoc();
+  const localDoc = soloDoc ?? getLocalIdeaBoardDoc(runtime);
   const attached = inRoom && !!remoteDoc && synced;
   const stageLocally = inRoom && !attached && !rejoin && (!collab || collab.isHost);
   const doc = attached
@@ -107,13 +109,14 @@ export function useIdeaBoardDocument(
   const screenSafe = shareView.screenSafe && !audience;
 
   const layerKey = debrief
-    ? ((isLiveRoomCopy(soloOverride) ? lastRoomLayerKey() : null) ?? DEBRIEF_LAYER_KEY)
+    ? ((isLiveRoomCopy(soloOverride, runtime) ? lastRoomLayerKey(runtime) : null) ??
+      DEBRIEF_LAYER_KEY)
     : inRoom
       ? privateLayerKey(collab?.room)
       : (solo?.key ?? SOLO_LAYER_KEY);
-  const local = privateLayerDoc(layerKey);
-  useEffect(() => rememberRoomLayer(layerKey), [layerKey]);
-  useEffect(() => () => setAudiencePreview(false), [layerKey]);
+  const local = privateLayerDoc(layerKey, runtime);
+  useEffect(() => rememberRoomLayer(layerKey, runtime), [layerKey, runtime]);
+  useEffect(() => () => setAudiencePreview(false, runtime), [layerKey, runtime]);
 
   const effectiveCanEdit = canEdit && !debrief;
   const effectiveVoter = isRemote ? voterId : voterId || 'local-self';

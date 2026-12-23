@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import type { IdeaNotePreset } from './ideaBoardDocument';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { preloadNodeKinds } from './ideaNodeLoader';
 import { IdeaAppEntityResults } from './IdeaAppEntityResults';
 import { IdeaCatalogPreviewCard, swatchFor } from './IdeaCatalogPreview';
@@ -305,10 +306,11 @@ function PalettePanel({
   };
 
   // Start loading a card's code on intent, so the new card appears whole.
+  const runtime = useAppRuntime();
   const warmItem = (item: IdeaCatalogItem) => {
     const { action } = item;
-    if (action.type === 'note') void preloadNodeKinds([action.preset.kind ?? 'idea']);
-    else if (action.type === 'library') void preloadNodeKinds([action.tab]);
+    if (action.type === 'note') void preloadNodeKinds([action.preset.kind ?? 'idea'], runtime);
+    else if (action.type === 'library') void preloadNodeKinds([action.tab], runtime);
   };
 
   const renderTile = (section: PaletteSection, item: IdeaCatalogItem) => {

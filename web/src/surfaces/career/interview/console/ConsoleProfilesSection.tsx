@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { DownloadIcon, SaveIcon, Trash2Icon, UploadIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -25,6 +26,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 type ProfileNotice = { tone: 'success' | 'error'; text: string };
 
 export function ProfilesSection() {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const liveRoom =
     collab?.isCollaborating && collab.session.kind === 'interview' ? collab.room : null;
@@ -62,7 +64,7 @@ export function ProfilesSection() {
       setNotice(null);
       return;
     }
-    applyTemplate(t);
+    applyTemplate(t, runtime);
     flash({ tone: 'success', text: `Applied "${t.name}" — features, scorecard and duration set.` });
   };
 
@@ -77,7 +79,7 @@ export function ProfilesSection() {
       id: newId('tpl'),
       name,
       layout: layoutPrefs,
-      config: getConsoleConfig(),
+      config: getConsoleConfig(runtime),
       durationMinutes: launch?.brief.durationMinutes ?? draft.durationMinutes,
       focus: launch?.brief.focus ?? draft.focus,
     });

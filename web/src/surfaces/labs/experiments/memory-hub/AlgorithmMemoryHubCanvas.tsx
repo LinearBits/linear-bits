@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { paddedIndex } from '../hub/PersonalMemoryCard';
 import { Rating } from 'ts-fsrs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getItemsForCategory } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
 import { scheduleReviewRating } from '@/store/persistence/srs';
@@ -52,6 +53,7 @@ type SwipeOrigin = {
 };
 
 export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMemoryHubCanvasProps) {
+  const runtime = useAppRuntime();
   const { catalog } = useCatalog();
   const state = useAlgorithmMemoryState(family.id);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -110,9 +112,9 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
       const bounded = (nextIndex + deck.length) % deck.length;
       setPhase('spot');
       setActiveIndex(bounded);
-      setAlgorithmMemoryLastCard(family.id, deck[bounded]?.id ?? null);
+      setAlgorithmMemoryLastCard(runtime, family.id, deck[bounded]?.id ?? null);
     },
-    [deck, family.id],
+    [deck, family.id, runtime],
   );
 
   const move = useCallback((offset: number) => goTo(activeIndex + offset), [activeIndex, goTo]);
@@ -197,7 +199,7 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
   const addNote = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const next = addAlgorithmMemoryNote(family.id, { title, body });
+      const next = addAlgorithmMemoryNote(runtime, family.id, { title, body });
       if (next.notes.length === state.notes.length) {
         if (state.notes.length >= MAX_NOTES) {
           setSaveMessage(
@@ -209,23 +211,24 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
       const note = next.notes[next.notes.length - 1];
       const noteId = note ? `note:${note.id}` : null;
       setActiveIndex(problemCards.length + next.notes.length - 1);
-      setAlgorithmMemoryLastCard(family.id, noteId);
+      setAlgorithmMemoryLastCard(runtime, family.id, noteId);
       setPhase('spot');
       setTitle('');
       setBody('');
       setSaveMessage('Your personal memory card is now in this family deck.');
     },
-    [body, family.id, problemCards.length, state.notes.length, title],
+    [body, family.id, problemCards.length, runtime, state.notes.length, title],
   );
 
   const removeNote = useCallback(
     (noteId: string) => {
-      const next = removeAlgorithmMemoryNote(family.id, noteId);
+      const next = removeAlgorithmMemoryNote(runtime, family.id, noteId);
       const nextLength = problemCards.length + next.notes.length;
       const nextIndex = Math.min(activeIndex, Math.max(0, nextLength - 1));
       setPhase('spot');
       setActiveIndex(nextIndex);
       setAlgorithmMemoryLastCard(
+        runtime,
         family.id,
         nextIndex < problemCards.length
           ? (problemCards[nextIndex]?.id ?? null)
@@ -233,7 +236,7 @@ export function AlgorithmMemoryHubCanvas({ family, onOpenProblem }: AlgorithmMem
       );
       setSaveMessage('Personal memory card removed.');
     },
-    [activeIndex, family.id, problemCards],
+    [activeIndex, family.id, problemCards, runtime],
   );
 
   const rateActiveCard = useCallback(

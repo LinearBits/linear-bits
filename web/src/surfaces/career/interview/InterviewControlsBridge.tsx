@@ -12,6 +12,7 @@ import {
   setInterviewBoardLock,
   toggleSessionTimer,
 } from './interviewControls';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   getRecording,
   startRecording,
@@ -35,6 +36,7 @@ import { DebriefSummaryBar } from './console/DebriefSummaryBar';
  * debrief workspace strip once a session ends.
  */
 export function InterviewControlsBridge() {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { setCanvasInterview } = useWorkspaceChrome();
   const { enterCanvas } = useWorkspaceNavigation();
@@ -93,7 +95,7 @@ export function InterviewControlsBridge() {
           enterCanvas();
           const room = await startInterviewSession('', undefined, config);
           if (!room) throw new Error('Unable to start interview room');
-          if (config?.autoRecord) startRecording();
+          if (config?.autoRecord) startRecording(runtime);
         } finally {
           startingRef.current = false;
         }
@@ -109,19 +111,19 @@ export function InterviewControlsBridge() {
       resetTimer,
       toggleLock: () => {
         setInterviewBoardLock({ session, setLocked }, !locked);
-        recordEvent('session', locked ? 'Board unlocked' : 'Board locked');
+        recordEvent('session', locked ? 'Board unlocked' : 'Board locked', undefined, runtime);
       },
       toggleFollow: () => {
         setHostFollow(!following);
-        recordEvent('session', following ? 'Follow stopped' : 'Follow me on');
+        recordEvent('session', following ? 'Follow stopped' : 'Follow me on', undefined, runtime);
       },
       toggleRecord: () => {
-        if (getRecording()) stopRecording();
-        else startRecording();
+        if (getRecording(runtime)) stopRecording(runtime);
+        else startRecording(runtime);
       },
       toggleStage: () => {
         setStageMode(!studio.stageMode);
-        recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode');
+        recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode', undefined, runtime);
       },
       // The palette ends through the same confirm dialog as the console button,
       // which also surfaces a failed end instead of dropping it.
@@ -130,6 +132,7 @@ export function InterviewControlsBridge() {
     [
       hasSession,
       isHost,
+      runtime,
       sessionActive,
       timerRunning,
       locked,

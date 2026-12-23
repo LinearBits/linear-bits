@@ -18,6 +18,7 @@ import { useToolkitTool } from '../toolkitStore';
 import { useBoardPeople } from '../useBoardPeople';
 import { Btn, ConfirmBtn, DraftInput, EmptyState, RoomStrip, ToolHeader } from '../ui';
 import { cn } from '@/lib/utils/cn';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import {
   RETRO_TEMPLATES,
@@ -91,6 +92,7 @@ function ActionComposer({
 }
 
 export function RetroBoard() {
+  const runtime = useAppRuntime();
   const { state, dispatch, room } = useToolkitTool(RETRO_TOOL);
   const { copied, copy } = useCopyFeedback(2000);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
@@ -101,11 +103,11 @@ export function RetroBoard() {
   const maskOthers = retroMasked(state);
   // Blind cards reach guests without their words; an author reads its own back
   // from what it typed here.
-  useEchoVersion();
+  useEchoVersion(runtime);
   const withOwnText = (card: RetroCard): RetroCard =>
     card.text || card.authorId !== room.selfId
       ? card
-      : { ...card, text: recallEcho(`retro:${card.id}`, isText) ?? '' };
+      : { ...card, text: recallEcho(`retro:${card.id}`, isText, runtime) ?? '' };
 
   // Past blind writing every card reads back in full, so an empty one lost its
   // words when a guest took the host seat mid-write (the room only ever held
@@ -115,12 +117,12 @@ export function RetroBoard() {
     if (maskOthers) return;
     for (const card of state.cards) {
       if (card.text || card.authorId !== room.selfId || restored.current.has(card.id)) continue;
-      const text = recallEcho(`retro:${card.id}`, isText);
+      const text = recallEcho(`retro:${card.id}`, isText, runtime);
       if (!text) continue;
       restored.current.add(card.id);
       dispatch({ type: 'editCard', id: card.id, text });
     }
-  }, [maskOthers, state.cards, room.selfId, dispatch]);
+  }, [maskOthers, runtime, state.cards, room.selfId, dispatch]);
 
   const exportMarkdown = async () => {
     await copy(retroToMarkdown(state));
@@ -317,7 +319,7 @@ export function RetroBoard() {
                   column={column}
                   onAdd={(text) => {
                     const id = newId();
-                    rememberEcho(`retro:${id}`, text);
+                    rememberEcho(`retro:${id}`, text, runtime);
                     dispatch({ type: 'addCard', id, columnId: column.id, text });
                   }}
                 />
@@ -344,7 +346,7 @@ export function RetroBoard() {
                       canVote={canVote}
                       votesLeft={votesLeft}
                       onEdit={(text) => {
-                        if (mine) rememberEcho(`retro:${card.id}`, text);
+                        if (mine) rememberEcho(`retro:${card.id}`, text, runtime);
                         dispatch({ type: 'editCard', id: card.id, text });
                       }}
                       onRemove={() => dispatch({ type: 'removeCard', id: card.id })}

@@ -6,6 +6,7 @@
  * Height is resizable and remembered per browser.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -16,6 +17,7 @@ import {
   type PointerEvent,
   type SetStateAction,
 } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -74,7 +76,6 @@ const PANEL_KEYS = new Set([
   'End',
 ]);
 
-const summarize = cardSummary;
 const sizeOf = (note: IdeaNote) => ({ width: note.width ?? 260, height: note.height ?? 176 });
 
 function maxHeight(): number {
@@ -165,6 +166,8 @@ function OutlinePanel({
   onHeightChange,
   view,
 }: Omit<IdeaBoardOutlinePanelProps, 'open'> & { view: OutlineView }) {
+  const runtime = useAppRuntime();
+  const summarize = useCallback((note: IdeaNote) => cardSummary(note, runtime), [runtime]);
   const ids = useId();
   const { tab, setTab, filter, setFilter, folded, setFolded, minimised, setMinimised } = view;
   const [height, setHeight] = useState(readHeight);
@@ -245,7 +248,7 @@ function OutlinePanel({
   const markdown = useMemo(
     () =>
       tab === 'markdown' ? boardMarkdown({ notes, sections, links }, { title, summarize }) : '',
-    [tab, notes, sections, links, title],
+    [tab, notes, sections, links, title, summarize],
   );
 
   // Rows only change with the board, the filter or the rollups — not on every render.
@@ -272,7 +275,7 @@ function OutlinePanel({
           })),
         };
       });
-  }, [groups, filter, linkCounts, metrics]);
+  }, [groups, filter, linkCounts, metrics, summarize]);
 
   // When the selection changes (not on every board edit), unfold its section
   // and scroll its row into view.

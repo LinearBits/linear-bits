@@ -34,7 +34,6 @@ const STACK_BREAKPOINT = 640;
 type BranchVisualProps = { tabId: MindMapAtlasTab['id']; branchId: string };
 type Slot = 0 | 1 | 2 | 3;
 
-const NONE_REVEALED: ReadonlySet<string> = new Set();
 const FALLBACK_SOCKETS: readonly number[] = ASSEMBLED.core.map((joint) => joint.at);
 
 function jointState(recallMode: boolean, hidden: boolean, revealed: boolean): PuzzleJointState {
@@ -194,10 +193,8 @@ export function MindMapPuzzleBoard({
 
   const Icon = courseIcon(mindMap.icon);
   const CoreHeading = coreHeadingLevel;
-  const revealed = revealedBranches ?? NONE_REVEALED;
-
   const branchState = mindMap.branches.map((branch) => {
-    const isRevealed = revealed.has(branch.id);
+    const isRevealed = revealedBranches?.has(branch.id) ?? false;
     const hidden = recallMode && !isRevealed;
     return { hidden, state: jointState(recallMode, hidden, isRevealed) };
   });
@@ -335,7 +332,7 @@ export function MindMapPuzzleBoard({
 
       {mindMap.branches.map((branch, index) => {
         const hidden = branchState[index]?.hidden ?? false;
-        const isRevealed = revealed.has(branch.id);
+        const isRevealed = revealedBranches?.has(branch.id) ?? false;
         const bodyId = `${bodyIdBase}-${branch.id}`;
         const content = (
           <BranchContent

@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   GameRoomProvider,
   RoomCommsProvider,
@@ -196,10 +198,19 @@ describe('ToolkitStoreProvider', () => {
   });
 
   it('a store that mounts while another holds a pending write reads that write', () => {
-    render(<Harness />);
+    const runtime = createTestRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <Harness />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getAllByText('inc')[0]!);
     // A canvas switch mounts the next board before the old one unmounts.
-    const next = render(<Harness />);
+    const next = render(
+      <RuntimeProvider runtime={runtime}>
+        <Harness />
+      </RuntimeProvider>,
+    );
     expect(within(next.container).getByTestId('count').textContent).toBe('1');
   });
 

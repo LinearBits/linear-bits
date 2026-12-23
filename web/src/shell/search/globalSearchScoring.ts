@@ -1,5 +1,6 @@
 import type { useLiveCatalog } from '@/content/catalogStore';
 import { searchClient } from '@/content/search/clientIndex';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { mergeSearchSections, type SearchHit, type SearchSection } from '@/lib/search';
 import type { productModeForPathname } from '@/lib/navigation/productMode';
 import type {
@@ -22,6 +23,7 @@ export function scoreGlobalSearchSections({
   visibleServerHits,
   destinationAvailable,
   catalog,
+  runtime,
 }: {
   effectiveQuery: string;
   extra: SearchDoc[];
@@ -32,6 +34,7 @@ export function scoreGlobalSearchSections({
   visibleServerHits: SearchHit[];
   destinationAvailable: (hit: SearchHit) => boolean;
   catalog: CatalogSnapshot;
+  runtime?: AppRuntime;
 }): SearchSection[] {
   const trimmed = effectiveQuery;
   const attachRuns = (hits: SearchHit[]): SearchHit[] =>
@@ -114,6 +117,7 @@ export function scoreGlobalSearchSections({
     extra,
     limit: 40,
     recentIds,
+    ...(runtime ? { runtime } : {}),
     kinds:
       productMode === 'learn'
         ? ['course', 'problem', 'category', 'action', 'panel', 'effect', 'skill', 'game']

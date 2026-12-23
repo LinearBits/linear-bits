@@ -404,5 +404,5 @@ export const METRIC_NODE: IdeaNodeKindModule = {
   Settings: MetricSettings,
   actions: metricActions,
   edit: 'inline',
-  summary: (note) => metricSummary(note, lastMetricRollup(note)),
+  summary: (note, runtime) => metricSummary(note, lastMetricRollup(note, runtime)),
 };

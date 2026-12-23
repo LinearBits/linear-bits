@@ -20,6 +20,7 @@ import {
   NOTE_TAGS,
   type NoteTag,
 } from './logic/noteEntries';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { currentBeatSeconds, recordEvent } from './sessionTimeline';
 import { useStudioSessionActions } from './StudioSessionProvider';
 import { useStudioField } from './studioStore';
@@ -27,6 +28,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 import { leadingChars } from '@/lib/utils/codePoints';
 
 export function QuickNotePopover() {
+  const runtime = useAppRuntime();
   const enabled = useFeatureEnabled('quickNotes');
   // Actions only: notes are read when a note is saved, not on every Notes keystroke.
   const session = useStudioSessionActions();
@@ -62,7 +64,7 @@ export function QuickNotePopover() {
   // Preview only. The timestamp actually stored is read when the note is saved:
   // this value is from whenever the popover last rendered, which for a note typed
   // over a minute is well behind the moment it describes.
-  const beat = currentBeatSeconds();
+  const beat = currentBeatSeconds(runtime);
   // Match the save-time link rule so the header shows exactly what will be linked.
   const linkTarget = activeCue && !activeCue.asked ? activeCue : null;
 
@@ -73,7 +75,7 @@ export function QuickNotePopover() {
     const next = addNoteEntry(
       entries,
       {
-        at: currentBeatSeconds(),
+        at: currentBeatSeconds(runtime),
         tag,
         text: trimmed,
         ...(linkTarget ? { questionId: linkTarget.id } : {}),
@@ -81,7 +83,7 @@ export function QuickNotePopover() {
       newId('note'),
     );
     session.patch({ notes: serializeNotes(next, freeText, blocksJson) });
-    recordEvent('marker', `Note: ${trimmed.slice(0, 60)}`);
+    recordEvent('marker', `Note: ${trimmed.slice(0, 60)}`, undefined, runtime);
     setText('');
     // Keep the popover open briefly so the saved confirmation is actually seen,
     // then close (the flash previously landed after the popover had closed).

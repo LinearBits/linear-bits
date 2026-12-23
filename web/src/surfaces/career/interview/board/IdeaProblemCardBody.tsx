@@ -51,7 +51,8 @@ import {
   type ProblemView,
 } from './ideaProblemNode';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
-import { SpreadRow, problemStudioUrl, problemTitle, solutionAllowed } from './ideaProblemSpread';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { SpreadRow, problemStudioUrl, problemTitle, solutionAllowedOf } from './ideaProblemSpread';
 import { problemActions, setSolved } from './ideaProblemActions';
 import { BriefFace, CasesFace, PageFace, ProblemNotes } from './IdeaProblemFaces';
 import './idea-node-problem.css';
@@ -70,16 +71,18 @@ const isNumber = (value: unknown): value is number =>
  */
 
 function ProblemFace({ item, ...props }: IdeaNodeBodyProps & { item: Item }) {
+  const runtime = useAppRuntime();
   const { note, board, env, far, onStage = true } = props;
   const access = useAppEntityAccess({ type: 'catalog', itemId: item.id });
   const practice = mergeCatalogItemAccess(usePracticeAccess(), useCatalogItemAccess(item.id));
   const allowSolution = practice.state === 'open';
   useEffect(() => {
-    solutionAllowed.set(note.id, allowSolution);
+    const allowed = solutionAllowedOf(runtime)!;
+    allowed.set(note.id, allowSolution);
     return () => {
-      solutionAllowed.delete(note.id);
+      allowed.delete(note.id);
     };
-  }, [note.id, allowSolution]);
+  }, [note.id, allowSolution, runtime]);
   // Load once the card is first seen up close, then keep it: zooming out or
   // panning away must not drop the brief and refetch it on the way back.
   const visible = !far && onStage;

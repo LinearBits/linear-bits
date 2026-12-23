@@ -7,7 +7,9 @@
  * of copying a pan offset.
  *
  */
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   useCanvasCollab,
   useCanvasPresence,
@@ -25,27 +27,47 @@ const CAMERA_MOD_KEYS = /^[-+=_0]$/;
 
 // ---- Spotlight: this screen asks the room to follow it ---------------------
 
-let spotlighting = false;
-const spotlightListeners = new Set<() => void>();
-
-/** Turn this screen's spotlight on or off (the follow bridge tells the room). */
-export function setBoardSpotlight(on: boolean): void {
-  if (spotlighting === on) return;
-  spotlighting = on;
-  for (const listener of spotlightListeners) listener();
+interface SpotlightStore {
+  on: boolean;
+  listeners: Set<() => void>;
 }
 
-function subscribeSpotlight(listener: () => void) {
-  spotlightListeners.add(listener);
-  return () => spotlightListeners.delete(listener);
+const SPOTLIGHT_STORE_TOKEN = createRuntimeToken<SpotlightStore>('career/idea-board-spotlight');
+
+function spotlightStoreOf(runtime: AppRuntime): SpotlightStore {
+  return runtime.get(SPOTLIGHT_STORE_TOKEN, (rt) => {
+    const store: SpotlightStore = { on: false, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.on = false;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+/** Turn this screen's spotlight on or off (the follow bridge tells the room). */
+export function setBoardSpotlight(on: boolean, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = spotlightStoreOf(runtime);
+  if (store.on === on) return;
+  store.on = on;
+  for (const listener of store.listeners) listener();
 }
 
 export function useBoardSpotlight(): boolean {
-  return useSyncExternalStore(
-    subscribeSpotlight,
-    () => spotlighting,
-    () => false,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = spotlightStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const getSnapshot = useCallback(() => spotlightStoreOf(runtime).on, [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 /**
@@ -84,6 +106,7 @@ export function IdeaBoardFollowBridge({
   const hostFollow = session?.interviewRuntime?.hostFollow === true;
   const hostId = players?.find((player) => player.role === 'host')?.id ?? null;
   const autoPinned = useRef(false);
+  const runtime = useAppRuntime();
   const spotlight = useBoardSpotlight();
 
   useEffect(() => {
@@ -141,10 +164,10 @@ export function IdeaBoardFollowBridge({
     };
   }, [isCollaborating, spotlight, rosterSize, broadcastSummon]);
   useEffect(() => {
-    if (!isCollaborating && spotlight) setBoardSpotlight(false);
-  }, [isCollaborating, spotlight]);
+    if (!isCollaborating && spotlight) setBoardSpotlight(false, runtime);
+  }, [isCollaborating, spotlight, runtime]);
   // The spotlight is this board's: the next board this tab opens starts without it.
-  useEffect(() => () => setBoardSpotlight(false), []);
+  useEffect(() => () => setBoardSpotlight(false, runtime), [runtime]);
   // Spotlighting and following someone else at once would fight over the camera.
   useEffect(() => {
     if (spotlight) setFollowId(null);

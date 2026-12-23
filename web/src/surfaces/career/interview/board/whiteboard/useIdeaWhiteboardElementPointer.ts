@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   useCallback,
   useRef,
@@ -80,6 +81,7 @@ export function useIdeaWhiteboardElementPointer({
     moved: boolean;
   } | null>(null);
 
+  const runtime = useAppRuntime();
   const elemResizeRef = useRef<{
     id: string;
     handle: ResizeHandle;
@@ -334,7 +336,7 @@ export function useIdeaWhiteboardElementPointer({
           if (encoded) {
             board.checkpoint();
             if (board.addStroke(noteId, encoded)) {
-              rememberStroke(noteId, encoded);
+              rememberStroke(noteId, encoded, runtime);
             }
           }
         }
@@ -374,7 +376,7 @@ export function useIdeaWhiteboardElementPointer({
       setLiveMoving(null);
       setSnapGuides(null);
     },
-    [board, commitSysElements, noteId, prefs.pen, prefs.size, setLive, sysElements],
+    [board, commitSysElements, noteId, prefs.pen, prefs.size, runtime, setLive, sysElements],
   );
 
   return {

@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
+import { createElement, type ReactNode } from 'react';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { OrbitSnapshot } from '@/platform';
 
 const mocks = vi.hoisted(() => ({
@@ -55,8 +58,13 @@ const snapshotFor = (entityId: string): OrbitSnapshot => ({
   canModerate: false,
 });
 
+let runtime = createTestRuntime();
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
 beforeEach(() => {
-  resetOrbitStoreForTests();
+  runtime = createTestRuntime();
+  resetOrbitStoreForTests(runtime);
   vi.clearAllMocks();
   mocks.fetchOrbit.mockImplementation(async (_type: string, id: string) => ({
     ok: true,
@@ -81,7 +89,7 @@ describe('useOrbit', () => {
         mine: 'locks-in',
       },
     });
-    const { result } = renderHook(() => useOrbit('item', 'two-sum'));
+    const { result } = renderHook(() => useOrbit('item', 'two-sum'), { wrapper });
     await waitFor(() => expect(result.current.snapshot).not.toBeNull());
     await act(() => result.current.react('locks-in'));
     expect(result.current.snapshot?.mine).toBe('locks-in');
@@ -98,13 +106,16 @@ describe('useOrbit', () => {
     );
     const { result, rerender } = renderHook(({ id }) => useOrbit('item', id), {
       initialProps: { id: 'two-sum' },
+      wrapper,
     });
     await waitFor(() => expect(result.current.snapshot).not.toBeNull());
     let write: Promise<void> = Promise.resolve();
     act(() => {
       write = result.current.react('locks-in');
     });
-    await waitFor(() => expect(orbitEntry('item', 'two-sum').snapshot?.mine).toBe('locks-in'));
+    await waitFor(() =>
+      expect(orbitEntry(runtime, 'item', 'two-sum').snapshot?.mine).toBe('locks-in'),
+    );
 
     rerender({ id: 'three-sum' });
     await waitFor(() => expect(result.current.snapshot?.entityId).toBe('three-sum'));
@@ -114,7 +125,7 @@ describe('useOrbit', () => {
     });
 
     // The fake reaction is not left in the first problem's cache.
-    await waitFor(() => expect(orbitEntry('item', 'two-sum').snapshot?.mine).toBeNull());
+    await waitFor(() => expect(orbitEntry(runtime, 'item', 'two-sum').snapshot?.mine).toBeNull());
     expect(mocks.fetchOrbit).toHaveBeenCalledWith('item', 'two-sum');
     // The new problem's panel shows no error from the old write.
     expect(result.current.writeError).toBeNull();
@@ -140,6 +151,7 @@ describe('useOrbit', () => {
     );
     const { result, rerender } = renderHook(({ id }) => useOrbit('item', id), {
       initialProps: { id: 'two-sum' },
+      wrapper,
     });
     await waitFor(() => expect(result.current.snapshot).not.toBeNull());
     let post: Promise<string | null> = Promise.resolve(null);
@@ -159,7 +171,7 @@ describe('useOrbit', () => {
       await post;
     });
 
-    const cached = orbitEntry('item', 'two-sum').snapshot;
+    const cached = orbitEntry(runtime, 'item', 'two-sum').snapshot;
     expect(cached?.comments.map((row) => row.id)).toEqual(['c1']);
     expect(cached?.commentCount).toBe(1);
     expect(result.current.snapshot?.comments).toEqual([]);

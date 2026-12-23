@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { menuItem } from './boardMenuTestUtils';
 import * as Y from 'yjs';
 import { YjsCollabProvider } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -17,7 +20,11 @@ import { preloadAllNodeKinds } from './ideaNodeLoader';
 import { resetLocalIdeaBoard } from './localIdeaBoardDoc';
 
 // Card kinds are code-split: load them so a render draws every body at once.
-beforeAll(() => preloadAllNodeKinds());
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+  return preloadAllNodeKinds(runtime);
+});
 
 const { collabState, optionalCollab, mockCollab } = vi.hoisted(() => {
   const collabState = { isHost: false, isCollaborating: false };
@@ -757,19 +764,21 @@ describe('ideas board controls', () => {
 
 function renderBoard(doc: Y.Doc) {
   return render(
-    <YjsCollabProvider
-      value={{
-        doc,
-        synced: true,
-        mode: 'transport',
-        status: 'connected',
-        retry: vi.fn(),
-        mirrorSnapshots: vi.fn(),
-        writeGraph: vi.fn(),
-      }}
-    >
-      <IdeaBoardSurface canEdit />
-    </YjsCollabProvider>,
+    <RuntimeProvider runtime={runtime}>
+      <YjsCollabProvider
+        value={{
+          doc,
+          synced: true,
+          mode: 'transport',
+          status: 'connected',
+          retry: vi.fn(),
+          mirrorSnapshots: vi.fn(),
+          writeGraph: vi.fn(),
+        }}
+      >
+        <IdeaBoardSurface canEdit />
+      </YjsCollabProvider>
+    </RuntimeProvider>,
   );
 }
 
@@ -1027,19 +1036,21 @@ describe('ideas board pages', () => {
     const doc = new Y.Doc();
     addIdeaNote(doc, { x: 0, y: 0 }, 'Host', null, { kind: 'code', title: 'Solution', body: '' });
     const surface = (canEdit: boolean) => (
-      <YjsCollabProvider
-        value={{
-          doc,
-          synced: true,
-          mode: 'transport',
-          status: 'connected',
-          retry: vi.fn(),
-          mirrorSnapshots: vi.fn(),
-          writeGraph: vi.fn(),
-        }}
-      >
-        <IdeaBoardSurface canEdit={canEdit} />
-      </YjsCollabProvider>
+      <RuntimeProvider runtime={runtime}>
+        <YjsCollabProvider
+          value={{
+            doc,
+            synced: true,
+            mode: 'transport',
+            status: 'connected',
+            retry: vi.fn(),
+            mirrorSnapshots: vi.fn(),
+            writeGraph: vi.fn(),
+          }}
+        >
+          <IdeaBoardSurface canEdit={canEdit} />
+        </YjsCollabProvider>
+      </RuntimeProvider>
     );
     const view = render(surface(true));
     expect(screen.getByText(/Double-click or press Enter to write or paste code/)).toBeTruthy();

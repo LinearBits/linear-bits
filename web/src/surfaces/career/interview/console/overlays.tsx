@@ -6,6 +6,8 @@
  * keypress only ever dismisses the topmost overlay.
  */
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createPortal } from 'react-dom';
 import { XIcon, type LucideIcon } from 'lucide-react';
 import { ShadowScrollArea } from '@linearbits/design/ui/ChromePolish';
@@ -21,36 +23,58 @@ import { chromeText } from '@/shell/chromeUi';
  * could not order sibling listeners, and neutralizes lower Escape handlers
  * (including the anchored-popover hook's own) while any overlay is open.
  */
-const escapeStack: Array<() => void> = [];
-let escapeBound = false;
+interface EscapeStackService {
+  readonly stack: Array<() => void>;
+  bound: boolean;
+  onDocEscape: (e: KeyboardEvent) => void;
+}
 
-function onDocEscape(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || escapeStack.length === 0) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  escapeStack[escapeStack.length - 1]!();
+const ESCAPE_STACK_TOKEN = createRuntimeToken<EscapeStackService>('career/console-escape-stack');
+
+function createEscapeStackService(runtime: AppRuntime): EscapeStackService {
+  const stack: Array<() => void> = [];
+  const service: EscapeStackService = {
+    stack,
+    bound: false,
+    onDocEscape(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || stack.length === 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      stack[stack.length - 1]!();
+    },
+  };
+  runtime.onAccountReset(() => {
+    stack.length = 0;
+    if (service.bound) {
+      document.removeEventListener('keydown', service.onDocEscape, true);
+      service.bound = false;
+    }
+  });
+  return service;
 }
 
 function useLayeredEscape(open: boolean, onClose: () => void) {
+  const runtime = useAppRuntime();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
     if (!open) return;
+    const service = runtime.get(ESCAPE_STACK_TOKEN, createEscapeStackService);
     const entry = () => onCloseRef.current();
-    escapeStack.push(entry);
-    if (!escapeBound) {
-      document.addEventListener('keydown', onDocEscape, true);
-      escapeBound = true;
+    service.stack.push(entry);
+    if (!service.bound) {
+      document.addEventListener('keydown', service.onDocEscape, true);
+      service.bound = true;
     }
     return () => {
-      const i = escapeStack.indexOf(entry);
-      if (i >= 0) escapeStack.splice(i, 1);
-      if (escapeStack.length === 0 && escapeBound) {
-        document.removeEventListener('keydown', onDocEscape, true);
-        escapeBound = false;
+      const i = service.stack.indexOf(entry);
+      if (i >= 0) service.stack.splice(i, 1);
+      if (service.stack.length === 0 && service.bound) {
+        document.removeEventListener('keydown', service.onDocEscape, true);
+        service.bound = false;
       }
     };
-  }, [open]);
+  }, [open, runtime]);
 }
 
 /**

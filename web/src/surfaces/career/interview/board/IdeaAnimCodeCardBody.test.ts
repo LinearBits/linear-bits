@@ -2,6 +2,8 @@
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
@@ -181,6 +183,7 @@ describe('animation code card access', () => {
   });
 
   it('opens Follow replay when the followed replay runs, and holds a mid-run Type-along', () => {
+    const runtime = createTestRuntime();
     state.variants.mockImplementation(() => ({
       variants: [{ lang: 'go', text: 'func main() {}' }],
       resolved: true,
@@ -190,15 +193,24 @@ describe('animation code card access', () => {
     (cardProps.board as { notes: IdeaNote[] }).notes = [cardProps.note, replay];
     const frame = (index: number) =>
       act(() =>
-        publishReplayFrame('replay', {
-          animationId: 'two-sum-anim',
-          move: undefined,
-          index,
-          total: 5,
-        }),
+        publishReplayFrame(
+          'replay',
+          {
+            animationId: 'two-sum-anim',
+            move: undefined,
+            index,
+            total: 5,
+          },
+          runtime,
+        ),
       );
     frame(0);
-    render(createElement(ANIM_CODE_NODE.Body, cardProps));
+    render(
+      createElement(RuntimeProvider, {
+        runtime,
+        children: createElement(ANIM_CODE_NODE.Body, cardProps),
+      }),
+    );
     expect(screen.getByTestId('typealong-node')).toBeTruthy();
     frame(1);
     expect(screen.getByTestId('replay-code')).toBeTruthy();
@@ -208,7 +220,7 @@ describe('animation code card access', () => {
     frame(0);
     frame(1);
     expect(screen.getByTestId('replay-code')).toBeTruthy();
-    act(() => publishReplayFrame('replay', null));
+    act(() => publishReplayFrame('replay', null, runtime));
   });
 
   it('defaults the replay code to Java and switches to another available source', () => {

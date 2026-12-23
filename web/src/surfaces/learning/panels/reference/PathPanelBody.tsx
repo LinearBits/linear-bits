@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { LockIcon, RouteIcon, TrophyIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
-import { unmetPrereqs } from '@/content/unlock';
+import { buildProblemUnlockGraph, getUnmetPrerequisites } from '@/content/taxonomy';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useLearningStateResolver, type LearningItemState } from '@/store/study';
 import { cn } from '@/lib/utils/cn';
@@ -55,6 +55,7 @@ export function PathPanelBody() {
       }
       return state;
     };
+    const unlockGraph = buildProblemUnlockGraph(catalog.items, (id) => catalog.getItem(id)?.id);
     const isComplete = (id: string): boolean => stateFor(id)?.completed ?? false;
     let masteredCount = 0;
     const rows: PathRow[] = [];
@@ -65,7 +66,9 @@ export function PathPanelBody() {
       if (mastered) masteredCount += 1;
       const unmet = state?.completed
         ? []
-        : unmetPrereqs(it.id, isComplete).map((p) => catalog.getItem(p)?.title ?? p);
+        : getUnmetPrerequisites(catalog.getItem(it.id)?.id ?? it.id, unlockGraph, isComplete).map(
+            (p) => catalog.getItem(p)?.title ?? p,
+          );
       rows.push({ id: it.id, title: it.title, step: rows.length + 1, mastered, unmet });
     }
     return { rows, idx: rows.findIndex((row) => row.id === item.id), masteredCount };

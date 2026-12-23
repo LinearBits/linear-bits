@@ -37,6 +37,7 @@ import {
   type DpMemoryProblem,
 } from '@/lib/memory/memorizeDpData';
 import { DpMemorySceneSvg } from '@/surfaces/learning/learn/memory-scenes/DpMemorySceneSvg';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   addMemorizeDpNote,
   MAX_NOTES,
@@ -241,6 +242,7 @@ function PersonalCard({
 }
 
 export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
+  const runtime = useAppRuntime();
   const state = useMemorizeDpState();
   const [activeIndex, setActiveIndex] = useState(() => {
     const restoredDeck = buildDeck(state.notes);
@@ -289,8 +291,8 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
   }, [activeCard]);
 
   useEffect(() => {
-    if (activeCard) setMemorizeDpLastCard(activeCard.id);
-  }, [activeCard]);
+    if (activeCard) setMemorizeDpLastCard(runtime, activeCard.id);
+  }, [activeCard, runtime]);
 
   const move = useCallback(
     (offset: number) => {
@@ -339,7 +341,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
   const addNote = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const next = addMemorizeDpNote({ title, body });
+      const next = addMemorizeDpNote(runtime, { title, body });
       if (next.notes.length === state.notes.length) {
         if (state.notes.length >= MAX_NOTES) {
           setSaveMessage(
@@ -353,16 +355,19 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
       setBody('');
       setSaveMessage('Your DP memory card is now at the end of the deck.');
     },
-    [body, state.notes.length, title],
+    [body, runtime, state.notes.length, title],
   );
 
-  const removeNote = useCallback((noteId: string) => {
-    const next = removeMemorizeDpNote(noteId);
-    setActiveIndex((current) =>
-      Math.min(current, Math.max(0, DP_MEMORY_PROBLEMS.length + next.notes.length - 1)),
-    );
-    setSaveMessage('Personal DP memory card removed.');
-  }, []);
+  const removeNote = useCallback(
+    (noteId: string) => {
+      const next = removeMemorizeDpNote(runtime, noteId);
+      setActiveIndex((current) =>
+        Math.min(current, Math.max(0, DP_MEMORY_PROBLEMS.length + next.notes.length - 1)),
+      );
+      setSaveMessage('Personal DP memory card removed.');
+    },
+    [runtime],
+  );
 
   if (!activeCard) return null;
 

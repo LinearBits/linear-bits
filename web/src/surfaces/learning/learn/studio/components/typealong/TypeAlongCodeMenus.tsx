@@ -13,12 +13,14 @@ import { useDismissOnOutside } from '../../hooks/useDismissOnOutside';
 import { TypeAlongSectionMap } from './TypeAlongSectionMap';
 import { TypeAlongConcepts } from './TypeAlongConcepts';
 import { TypeAlongPatternsBrowser } from './TypeAlongPatternsBrowser';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { scrollToSection } from './typeAlongScroll';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
 
 type MenuId = 'sections' | 'concepts' | 'library';
 
 export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
+  const runtime = useAppRuntime();
   const codeInsights = useProCodeInsights();
   const [open, setOpen] = useState<MenuId | null>(null);
   const activeOpen = codeInsights.allowed ? open : null;
@@ -44,7 +46,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
           <TypeAlongSectionMap
             sessionId={sessionId}
             onJump={(si) => {
-              scrollToSection(sessionId, si);
+              scrollToSection(runtime, sessionId, si);
               setOpen(null);
             }}
           />

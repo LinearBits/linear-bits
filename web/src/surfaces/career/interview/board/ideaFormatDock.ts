@@ -7,64 +7,95 @@
  * keeps its own pill above the text.
  */
 import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
-const slots = new Map<string, HTMLElement>();
-const claims = new Map<string, number>();
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
+interface FormatDockStore {
+  slots: Map<string, HTMLElement>;
+  claims: Map<string, number>;
+  listeners: Set<() => void>;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+const FORMAT_DOCK_TOKEN = createRuntimeToken<FormatDockStore>('career/idea-format-dock');
+
+function storeOf(runtime: AppRuntime): FormatDockStore {
+  return runtime.get(FORMAT_DOCK_TOKEN, (rt) => {
+    const store: FormatDockStore = { slots: new Map(), claims: new Map(), listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.slots.clear();
+      store.claims.clear();
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function emit(store: FormatDockStore): void {
+  for (const listener of store.listeners) listener();
 }
 
 /** Ref for the slot card `id`'s toolbar offers. */
 export function useFormatDockSlot(id: string): (element: HTMLElement | null) => void {
+  const runtime = useAppRuntime();
   const offered = useRef<HTMLElement | null>(null);
   return useCallback(
     (element: HTMLElement | null) => {
+      const store = storeOf(runtime);
       const previous = offered.current;
       offered.current = element;
-      if (element) slots.set(id, element);
-      else if (previous && slots.get(id) === previous) slots.delete(id);
+      if (element) store.slots.set(id, element);
+      else if (previous && store.slots.get(id) === previous) store.slots.delete(id);
       else return;
-      emit();
+      emit(store);
     },
-    [id],
+    [id, runtime],
   );
 }
 
 /** The slot on offer for card `id`, or null. */
 export function useFormatDock(id: string): HTMLElement | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => slots.get(id) ?? null,
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const getSnapshot = useCallback(() => storeOf(runtime).slots.get(id) ?? null, [id, runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }
 
 /** Card `id`'s editor takes the dock; returns the release. */
-export function claimFormatDock(id: string): () => void {
-  claims.set(id, (claims.get(id) ?? 0) + 1);
-  emit();
+export function claimFormatDock(id: string, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => {};
+  const store = storeOf(runtime);
+  store.claims.set(id, (store.claims.get(id) ?? 0) + 1);
+  emit(store);
   return () => {
-    const left = (claims.get(id) ?? 1) - 1;
-    if (left > 0) claims.set(id, left);
-    else claims.delete(id);
-    emit();
+    const left = (store.claims.get(id) ?? 1) - 1;
+    if (left > 0) store.claims.set(id, left);
+    else store.claims.delete(id);
+    emit(store);
   };
 }
 
 /** Whether an editor of card `id` has claimed the dock. */
 export function useFormatDockClaimed(id: string): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => claims.has(id),
-    () => false,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const getSnapshot = useCallback(() => storeOf(runtime).claims.has(id), [id, runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

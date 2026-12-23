@@ -4,6 +4,7 @@
  * ask without pulling the doodle card itself.
  */
 import { useQuery } from '@tanstack/react-query';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
@@ -19,48 +20,69 @@ export type DoodleModules = {
   registry: DoodleRegistry;
   layout: ScribbleLayoutModule;
 };
-let doodleRegistry: Promise<DoodleRegistry> | null = null;
-let doodleModules: Promise<DoodleModules> | null = null;
+interface DoodleRegistryStore {
+  registry: Promise<DoodleRegistry> | null;
+  modules: Promise<DoodleModules> | null;
+  known: Map<string, boolean>;
+}
+
+const DOODLE_REGISTRY_TOKEN = createRuntimeToken<DoodleRegistryStore>(
+  'career/idea-doodle-registry',
+);
+
+function storeOf(runtime: AppRuntime): DoodleRegistryStore {
+  return runtime.get(DOODLE_REGISTRY_TOKEN, () => ({
+    registry: null,
+    modules: null,
+    known: new Map(),
+  }));
+}
 
 /** Which problems have doodles: a map of lazy loaders, no drawings. */
-function loadDoodleRegistry(): Promise<DoodleRegistry> {
-  if (doodleRegistry) return doodleRegistry;
+function loadDoodleRegistry(runtime?: AppRuntime): Promise<DoodleRegistry> {
+  if (!runtime) return loadScribbleExplainers();
+  const store = storeOf(runtime);
+  if (store.registry) return store.registry;
   const pending = loadScribbleExplainers();
-  doodleRegistry = pending;
+  store.registry = pending;
   // A failed chunk load (offline, a deploy in between) must not stick for the session.
   pending.catch(() => {
-    if (doodleRegistry === pending) doodleRegistry = null;
+    if (store.registry === pending) store.registry = null;
   });
   return pending;
 }
 
 /** The registry plus the step context and stylesheet a card draws with, imported once. */
-export function loadDoodleModules(): Promise<DoodleModules> {
-  if (doodleModules) return doodleModules;
-  const pending = Promise.all([loadDoodleRegistry(), loadScribbleLayout()]).then(
+export function loadDoodleModules(runtime?: AppRuntime): Promise<DoodleModules> {
+  if (!runtime) {
+    return Promise.all([loadScribbleExplainers(), loadScribbleLayout()]).then(
+      ([registry, layout]) => ({ registry, layout }),
+    );
+  }
+  const store = storeOf(runtime);
+  if (store.modules) return store.modules;
+  const pending = Promise.all([loadDoodleRegistry(runtime), loadScribbleLayout()]).then(
     ([registry, layout]) => ({ registry, layout }),
   );
-  doodleModules = pending;
+  store.modules = pending;
   pending.catch(() => {
-    if (doodleModules === pending) doodleModules = null;
+    if (store.modules === pending) store.modules = null;
   });
   return pending;
 }
 
-const knownDoodles = new Map<string, boolean>();
-
 /** What the registry said about a problem's doodles; undefined until it has answered. */
-export function knownProblemDoodles(itemId: string): boolean | undefined {
-  return knownDoodles.get(itemId);
+export function knownProblemDoodles(itemId: string, runtime?: AppRuntime): boolean | undefined {
+  return runtime ? storeOf(runtime).known.get(itemId) : undefined;
 }
 
 /** Whether a problem has a doodle explainer (loads only the registry). */
-export async function problemHasDoodles(itemId: string): Promise<boolean> {
-  const known = knownDoodles.get(itemId);
+export async function problemHasDoodles(itemId: string, runtime?: AppRuntime): Promise<boolean> {
+  const known = runtime ? storeOf(runtime).known.get(itemId) : undefined;
   if (known !== undefined) return known;
   try {
-    const has = (await loadDoodleRegistry()).hasScribbleExplainer(itemId);
-    knownDoodles.set(itemId, has);
+    const has = (await loadDoodleRegistry(runtime)).hasScribbleExplainer(itemId);
+    runtime && storeOf(runtime).known.set(itemId, has);
     return has;
   } catch {
     return false;
@@ -79,11 +101,12 @@ export function useProblemHasDoodles(itemId: string, enabled = true): boolean | 
       queryKey: ['problem-has-doodles', itemId],
       enabled: Boolean(doodlesOn && enabled && itemId),
       staleTime: Infinity,
-      queryFn: () => problemHasDoodles(itemId),
+      queryFn: () => problemHasDoodles(itemId, runtime),
     },
     runtime.queryClient,
   );
   if (!doodlesOn) return false;
-  if (knownDoodles.has(itemId)) return knownDoodles.get(itemId)!;
+  const known = storeOf(runtime).known;
+  if (known.has(itemId)) return known.get(itemId)!;
   return query.data ?? null;
 }

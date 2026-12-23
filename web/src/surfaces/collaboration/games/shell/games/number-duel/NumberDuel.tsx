@@ -10,7 +10,7 @@ import {
 } from '../../ui/gamesUi';
 import { Confetti, CountdownRing } from '../../ui/effects';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { clampNumber, decideWinner, MAX_NUMBER, MIN_NUMBER } from './logic';
 import type { NumberDuelStrings } from './strings';
@@ -261,6 +261,7 @@ function Over({
   const title =
     tone === 'win' ? strings.youWin : tone === 'lose' ? strings.peerWins(peerName) : strings.tie;
   const rematchRef = useRef<HTMLButtonElement>(null);
+  const playCue = usePlayCue();
   useAnnounceResult(title);
   useReclaimFocus(rematchRef, true);
 

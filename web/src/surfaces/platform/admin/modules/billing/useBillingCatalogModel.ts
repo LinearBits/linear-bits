@@ -32,6 +32,7 @@ import {
   type BillingService,
   type EntitlementDef,
 } from '@linearbits/shared/billing/types';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAdminSaveShortcut, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { mutationErrorMessage, type MutationResult } from '@admin/lib/mutationResult';
@@ -66,6 +67,7 @@ type PendingDraftSwitch = { kind: CatalogDraftKind; action: () => void };
 export type BillingCatalogModel = ReturnType<typeof useBillingCatalogModel>;
 
 export function useBillingCatalogModel() {
+  const runtime = useAppRuntime();
   const [catalog, setCatalog] = useState<AdminBillingCatalog | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -144,7 +146,7 @@ export function useBillingCatalogModel() {
           toast(mutationErrorMessage(res, failureMsg), 'bad');
           return { ok: false };
         }
-        invalidateSharedAdminBillingCatalog();
+        invalidateSharedAdminBillingCatalog(runtime);
         toast(okMsg, 'good');
         const refreshedCatalog = await reload('refresh');
         return { ok: true, data: res.data, catalog: refreshedCatalog };
@@ -155,7 +157,7 @@ export function useBillingCatalogModel() {
         setBusy(false);
       }
     },
-    [reload, toast],
+    [reload, runtime, toast],
   );
 
   /**

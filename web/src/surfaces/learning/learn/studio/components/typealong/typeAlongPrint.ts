@@ -118,12 +118,16 @@ export function downloadTypeAlongPrint(pack: PrintableCodePack): boolean {
  * opened, each holding its overlay's closure. The same teardown hands focus
  * back to whatever opened the preview.
  */
-let detachPrintOverlay: (() => void) | null = null;
+const DETACH_PRINT_OVERLAY = Symbol('typealong-print-overlay-detach');
+type PrintOverlayElement = HTMLDivElement & { [DETACH_PRINT_OVERLAY]?: () => void };
 
 function closePrintOverlay(): void {
-  document.getElementById(OVERLAY_ID)?.remove();
-  detachPrintOverlay?.();
-  detachPrintOverlay = null;
+  const existing = document.getElementById(OVERLAY_ID) as PrintOverlayElement | null;
+  if (!existing) return;
+  const detach = existing[DETACH_PRINT_OVERLAY];
+  delete existing[DETACH_PRINT_OVERLAY];
+  existing.remove();
+  detach?.();
 }
 
 /**
@@ -139,7 +143,7 @@ export function openTypeAlongPrint(pack: PrintableCodePack): boolean {
   // focus back to the real opener, which is the one to return to.
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-  const overlay = document.createElement('div');
+  const overlay = document.createElement('div') as PrintOverlayElement;
   overlay.id = OVERLAY_ID;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
@@ -210,6 +214,12 @@ export function openTypeAlongPrint(pack: PrintableCodePack): boolean {
   // `useFocusTrap` (a hook cannot run here), on the same shared notion of what
   // can take focus.
   const onKey = (event: KeyboardEvent) => {
+    if (!overlay.isConnected) {
+      const detach = overlay[DETACH_PRINT_OVERLAY];
+      delete overlay[DETACH_PRINT_OVERLAY];
+      detach?.();
+      return;
+    }
     if (event.key === 'Escape') {
       closePrintOverlay();
       return;
@@ -245,7 +255,7 @@ export function openTypeAlongPrint(pack: PrintableCodePack): boolean {
   };
   iframe.addEventListener('load', attachFrameKey);
   document.addEventListener('keydown', onKey);
-  detachPrintOverlay = () => {
+  overlay[DETACH_PRINT_OVERLAY] = () => {
     iframe.removeEventListener('load', attachFrameKey);
     try {
       iframe.contentWindow?.removeEventListener('keydown', onKey);

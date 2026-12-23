@@ -138,6 +138,7 @@ function ScenePicker(props: IdeaNodeBodyProps & { onDone?: (() => void) | undefi
 }
 
 const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, far, onStage = true } = props;
   const sceneId = readSceneId(note);
   // Load the Scene Book once the card is first seen up close, then keep it.
@@ -185,7 +186,7 @@ const IdeaSceneLinkCardBody = memo(function IdeaSceneLinkCardBody(props: IdeaNod
           action={
             <AlgoButton
               icon={RefreshCwIcon}
-              onClick={() => void refreshAppEntity('scene', sceneId)}
+              onClick={() => void refreshAppEntity('scene', sceneId, runtime)}
             >
               Try again
             </AlgoButton>

@@ -12,6 +12,7 @@ import {
   PencilLineIcon,
   SearchIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullContentBrowse, type ApiBrowseTaxonomy } from '@linearbits/shared/api/contentApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
@@ -94,6 +95,7 @@ function formatHours(minutes: number): string {
 }
 
 export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: string) => void } = {}) {
+  const runtime = useAppRuntime();
   const { data, loading, error, load } = useStructureLoad(loadCourses);
   const [filter, setFilter] = useState<CourseSourceFilter>('all');
   const [grouping, setGrouping] = useState<CourseGrouping>('track');
@@ -144,10 +146,10 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
 
   const editCourse = useCallback(
     (courseId: string) => {
-      requestCatalogCourseFocus(courseId);
+      requestCatalogCourseFocus(runtime, courseId);
       onEditCourse?.(courseId);
     },
-    [onEditCourse],
+    [runtime, onEditCourse],
   );
 
   const enriched = Boolean(data?.catalog);

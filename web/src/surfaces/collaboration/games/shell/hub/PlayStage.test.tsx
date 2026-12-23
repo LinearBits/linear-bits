@@ -26,7 +26,7 @@ const room = vi.hoisted(() => ({
 vi.mock('../net/useGameRoom', () => ({ useGameRoom: () => room }));
 vi.mock('../room/Roster', () => ({ Roster: () => null }));
 vi.mock('../room/ChatDock', () => ({ ChatDock: () => null }));
-vi.mock('../../lib/utils/audio', () => ({ playCue: () => {} }));
+vi.mock('../../lib/utils/audio', () => ({ usePlayCue: () => () => {} }));
 vi.mock('@/lib/telemetry/crashReporter', () => ({ reportCrash: vi.fn() }));
 
 describe('PlayStage countdown timer cleanup', () => {

@@ -5,6 +5,7 @@
  * is no delete: every learner has exactly one study canvas per problem.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -224,6 +225,7 @@ function ResetButton({ onReset, disabled }: { onReset: () => void; disabled: boo
 
 /** Go live: a study room seeded with this canvas, which keeps what the group adds. */
 function LiveControls({ title }: { title: string }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { synced, status } = useYjsCollab();
   const anonymous = useIsAnonymousHost();
@@ -279,8 +281,8 @@ function LiveControls({ title }: { title: string }) {
   goLiveRef.current = goLive;
   useEffect(() => {
     if (live) return;
-    return setToolkitGoLiveOverride(() => goLiveRef.current());
-  }, [live]);
+    return setToolkitGoLiveOverride(() => goLiveRef.current(), runtime);
+  }, [live, runtime]);
 
   if (!live) {
     return (
@@ -363,7 +365,7 @@ function LiveControls({ title }: { title: string }) {
             onConfirm={() => {
               setBusy(true);
               setError(null);
-              void endInterview(collab)
+              void endInterview({ ...collab, runtime })
                 .then((result) => {
                   if (!result.ok) setError(result.error ?? 'Could not end the session. Try again.');
                 })

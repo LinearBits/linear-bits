@@ -32,6 +32,7 @@ import {
   retainDebriefSession,
   useDebriefSessionId,
 } from '@/store/interview/debriefSession';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { takeStudioSessionSeed } from './studioSessionSeed';
 import { hasPatchFields } from './drainSafePatch';
 import { onPageHidden } from '@/lib/utils/onPageHidden';
@@ -81,6 +82,7 @@ export {
  * Single hydrate source for host interview widgets — kills N× getInterviewSession races.
  */
 export function StudioSessionProvider({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const launchConfig = useStudioField('launchConfig');
   const launchRoom = useStudioField('launchRoom');
@@ -163,41 +165,52 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
     [setPersistTimer],
   );
 
-  const applySession = useCallback((s: InterviewSession) => {
-    applyingRead.current = true;
-    setBrief(s.brief && typeof s.brief === 'object' ? s.brief : null);
-    setQuestions(Array.isArray(s.questions) ? s.questions : []);
-    notesRef.current = s.notes ?? '';
-    setNotes(s.notes ?? '');
-    setRubric(Array.isArray(s.rubric) ? s.rubric : []);
-    setRecommendation(s.recommendation ?? '');
-    setCanvas(s.canvas ?? null);
-    setGuestLinkEnabled(s.guestLinkEnabled !== false);
-    setStatus(s.status === 'ended' ? 'ended' : 'active');
-    setSettings(s.settings ?? null);
-    try {
-      hydrateTimeline(Array.isArray(s.timeline) ? s.timeline : [], {
-        recording: getRecording(),
-        sessionId: s.id,
-      });
-    } finally {
-      applyingRead.current = false;
-    }
-  }, []);
+  const applySession = useCallback(
+    (s: InterviewSession) => {
+      applyingRead.current = true;
+      setBrief(s.brief && typeof s.brief === 'object' ? s.brief : null);
+      setQuestions(Array.isArray(s.questions) ? s.questions : []);
+      notesRef.current = s.notes ?? '';
+      setNotes(s.notes ?? '');
+      setRubric(Array.isArray(s.rubric) ? s.rubric : []);
+      setRecommendation(s.recommendation ?? '');
+      setCanvas(s.canvas ?? null);
+      setGuestLinkEnabled(s.guestLinkEnabled !== false);
+      setStatus(s.status === 'ended' ? 'ended' : 'active');
+      setSettings(s.settings ?? null);
+      try {
+        hydrateTimeline(
+          Array.isArray(s.timeline) ? s.timeline : [],
+          {
+            recording: getRecording(runtime),
+            sessionId: s.id,
+          },
+          runtime,
+        );
+      } finally {
+        applyingRead.current = false;
+      }
+    },
+    [runtime],
+  );
 
-  const applyLocal = useCallback((partial: UpdateInterviewPatch) => {
-    if (partial.questions) setQuestions(partial.questions);
-    if (partial.brief) setBrief(partial.brief);
-    if (partial.notes != null) {
-      notesRef.current = partial.notes;
-      setNotes(partial.notes);
-    }
-    if (partial.rubric) setRubric(partial.rubric);
-    if (partial.recommendation != null) setRecommendation(partial.recommendation);
-    if (partial.canvas !== undefined) setCanvas(partial.canvas);
-    if (partial.guestLinkEnabled != null) setGuestLinkEnabled(partial.guestLinkEnabled);
-    if (partial.timeline) hydrateTimeline(partial.timeline, { recording: getRecording() });
-  }, []);
+  const applyLocal = useCallback(
+    (partial: UpdateInterviewPatch) => {
+      if (partial.questions) setQuestions(partial.questions);
+      if (partial.brief) setBrief(partial.brief);
+      if (partial.notes != null) {
+        notesRef.current = partial.notes;
+        setNotes(partial.notes);
+      }
+      if (partial.rubric) setRubric(partial.rubric);
+      if (partial.recommendation != null) setRecommendation(partial.recommendation);
+      if (partial.canvas !== undefined) setCanvas(partial.canvas);
+      if (partial.guestLinkEnabled != null) setGuestLinkEnabled(partial.guestLinkEnabled);
+      if (partial.timeline)
+        hydrateTimeline(partial.timeline, { recording: getRecording(runtime) }, runtime);
+    },
+    [runtime],
+  );
 
   const selfPatchedConfigRef = useRef<InterviewLaunchConfig | null>(null);
   const scopedLaunchConfigRef = useRef(scopedLaunchConfig);
@@ -249,7 +262,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
     const generation = (readGeneration.current += 1);
     setLoading(true);
     try {
-      const seeded = takeStudioSessionSeed(sessionId);
+      const seeded = takeStudioSessionSeed(sessionId, runtime);
       const result = seeded
         ? { ok: true as const, status: 200, data: seeded }
         : await getInterviewSession(sessionId);
@@ -280,7 +293,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       if (generation === readGeneration.current) setLoading(false);
     }
-  }, [sessionId, canPersist, applySession, applyLocal, setPersistTimer]);
+  }, [sessionId, canPersist, applySession, applyLocal, runtime, setPersistTimer]);
 
   useEffect(() => {
     setHydratedId(null);
@@ -368,7 +381,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
     if (!sessionId || !canPersist) return;
     let last: TimelineEvent[] | null = null;
     return subscribeTimeline(() => {
-      const next = serializeTimeline();
+      const next = serializeTimeline(runtime);
       if (next === last) return;
       last = next;
       if (applyingRead.current) return;
@@ -380,7 +393,7 @@ export function StudioSessionProvider({ children }: { children: ReactNode }) {
           : TIMELINE_SAVE_MS,
       );
     });
-  }, [sessionId, canPersist, armPersistBy]);
+  }, [sessionId, canPersist, armPersistBy, runtime]);
 
   useEffect(() => {
     if (!sessionId || !canPersist) return;

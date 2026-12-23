@@ -50,26 +50,13 @@ import {
 import { DailyReportStatusCards } from './DailyReportStatusCards';
 
 // Building a formatter is what validates an IANA name, so validity and the
-// stamps share one entry per timezone: its formatter, or null when invalid.
-// Keyed by raw input, which is every keystroke in the field, so it is capped and
-// kept out of the uncapped shared formatter cache.
-const MAX_TIMEZONE_FORMATS = 64;
-const timezoneFormats = new Map<string, Intl.DateTimeFormat | null>();
-
+// stamps share one helper per timezone: its formatter, or null when invalid.
 function timezoneFormat(timezone: string): Intl.DateTimeFormat | null {
-  let format = timezoneFormats.get(timezone);
-  if (format === undefined) {
-    try {
-      format = new Intl.DateTimeFormat(undefined, { ...READABLE_DATE_TIME, timeZone: timezone });
-    } catch {
-      format = null;
-    }
-    if (timezoneFormats.size >= MAX_TIMEZONE_FORMATS) {
-      timezoneFormats.delete(timezoneFormats.keys().next().value!);
-    }
-    timezoneFormats.set(timezone, format);
+  try {
+    return new Intl.DateTimeFormat(undefined, { ...READABLE_DATE_TIME, timeZone: timezone });
+  } catch {
+    return null;
   }
-  return format;
 }
 
 function validTimezone(timezone: string): boolean {

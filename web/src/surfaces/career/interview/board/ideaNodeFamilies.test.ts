@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import { allNodeActions } from './ideaNodeCommonActions';
@@ -70,8 +71,8 @@ function makeBoard(): IdeaNodeBodyProps['board'] {
   } as unknown as IdeaNodeBodyProps['board'];
 }
 
-const makeEnv = (overrides: Partial<IdeaNodeEnv> = {}) =>
-  ({ notify: vi.fn(), selfName: () => 'Ada', ...overrides }) as unknown as IdeaNodeEnv;
+const makeEnv = (overrides: Partial<IdeaNodeEnv> = {}, runtime = createTestRuntime()) =>
+  ({ runtime, notify: vi.fn(), selfName: () => 'Ada', ...overrides }) as unknown as IdeaNodeEnv;
 
 /** The family type with this id, for `note`'s family. */
 function typeOf(note: IdeaNote, id: string): NodeType {
@@ -171,44 +172,44 @@ describe('node families', () => {
     });
 
     it('learns which views a problem lacks once probed', async () => {
+      const env = makeEnv();
       const family = familyOf(problem())!;
       const lru = problem({ referenceId: 'lru-cache', title: 'LRU Cache' });
-      const view = (id: string) => family.blocked!(lru, makeEnv(), typeOf(lru, id));
+      const view = (id: string) => family.blocked!(lru, env, typeOf(lru, id));
       expect(view('animation')).toBeNull();
-      await family.probe!(lru, makeEnv());
+      await family.probe!(lru, env);
       expect(view('animation')).toMatch(/no replay/);
       expect(view('anim-code')).toMatch(/no replay/);
       expect(view('doodle')).toMatch(/no doodles/);
       expect(view('similar')).toBeNull();
-      await family.probe!(problem(), makeEnv());
-      expect(family.blocked!(problem(), makeEnv(), typeOf(problem(), 'doodle'))).toBeNull();
+      await family.probe!(problem(), env);
+      expect(family.blocked!(problem(), env, typeOf(problem(), 'doodle'))).toBeNull();
       // An id the catalog does not know yet is asked about again later.
       const unknown = problem({ referenceId: 'unknown' });
-      await family.probe!(unknown, makeEnv());
-      expect(family.blocked!(unknown, makeEnv(), typeOf(unknown, 'animation'))).toBeNull();
+      await family.probe!(unknown, env);
+      expect(family.blocked!(unknown, env, typeOf(unknown, 'animation'))).toBeNull();
     });
 
     it('asks again when the doodle registry did not load, and skips it while doodles are off', async () => {
+      const env = makeEnv();
       const family = familyOf(problem())!;
       const offline = problem({ referenceId: 'offline', title: 'Offline' });
-      await family.probe!(offline, makeEnv());
-      await family.probe!(offline, makeEnv());
+      await family.probe!(offline, env);
+      await family.probe!(offline, env);
       expect(doodles.asked.filter((id) => id === 'offline')).toHaveLength(2);
-      expect(family.blocked!(offline, makeEnv(), typeOf(offline, 'doodle'))).toBeNull();
-      expect(family.blocked!(offline, makeEnv(), typeOf(offline, 'animation'))).toMatch(
-        /no replay/,
-      );
+      expect(family.blocked!(offline, env, typeOf(offline, 'doodle'))).toBeNull();
+      expect(family.blocked!(offline, env, typeOf(offline, 'animation'))).toMatch(/no replay/);
 
-      const off = makeEnv({ doodlesEnabled: () => false });
+      const off = makeEnv({ doodlesEnabled: () => false }, env.runtime);
       const three = problem({ referenceId: 'three-sum', title: '3Sum' });
       await family.probe!(three, off);
       expect(doodles.asked).not.toContain('three-sum');
       expect(family.blocked!(three, off, typeOf(three, 'animation'))).toMatch(/no replay/);
       expect(family.blocked!(three, off, typeOf(three, 'doodle'))).toMatch(/off/);
       // Doodles turned on later in the session: the problem is asked about then.
-      await family.probe!(three, makeEnv());
+      await family.probe!(three, env);
       expect(doodles.asked).toContain('three-sum');
-      expect(family.blocked!(three, makeEnv(), typeOf(three, 'doodle'))).toMatch(/no doodles/);
+      expect(family.blocked!(three, env, typeOf(three, 'doodle'))).toMatch(/no doodles/);
     });
 
     it('locks only the replay code in a hidden-solution session', () => {

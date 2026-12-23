@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { IdeaBoardSettingsDialog } from './IdeaBoardSettingsDialog';
 import { resetBoardAppearanceCache, useBoardAppearance } from './ideaBoardAppearance';
 import * as Y from 'yjs';
@@ -91,9 +94,12 @@ function cardProps(board: IdeaBoardApi, card: IdeaNote): IdeaNodeBodyProps {
   };
 }
 
+let runtime: AppRuntime;
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   window.localStorage.clear();
-  resetBoardAppearanceCache();
+  resetBoardAppearanceCache(runtime);
 });
 
 describe('IdeaBoardSettingsDialog', () => {
@@ -117,10 +123,10 @@ describe('IdeaBoardSettingsDialog', () => {
 
   it('writes canvas and connection defaults to this viewer only', () => {
     render(
-      <>
+      <RuntimeProvider runtime={runtime}>
         <IdeaBoardSettingsDialog open onClose={vi.fn()} board={boardWith([])} />
         <Probe />
-      </>,
+      </RuntimeProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Grid' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Snap to grid' }));
@@ -194,7 +200,7 @@ describe('IdeaBoardSettingsDialog', () => {
     const onSelectCards = vi.fn();
     const board = boardWith([note(), note({ id: 'n2' }), note({ id: 'c1', kind: 'code' })]);
     render(
-      <>
+      <RuntimeProvider runtime={runtime}>
         <IdeaBoardSettingsDialog
           open
           onClose={vi.fn()}
@@ -203,7 +209,7 @@ describe('IdeaBoardSettingsDialog', () => {
           onSelectCards={onSelectCards}
         />
         <Probe />
-      </>,
+      </RuntimeProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Idea default color: Green' }));
     expect(appearance().kindColors).toEqual({ idea: 'mint' });

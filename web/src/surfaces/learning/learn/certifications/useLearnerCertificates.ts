@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   fetchCertificationStanding,
   type CertificationEvidence,
@@ -116,6 +117,7 @@ export function useLearnerCertificates(options?: {
   const meteredClaim = claimTaster && !access.canMark && claimMeter?.unlimited !== true;
   const refreshEntitlements = entitlements?.refresh;
 
+  const runtime = useAppRuntime();
   const claimed = useClaimedCredentials(authUserKey);
   const forThisAccount = authUserKey !== null && claimed.userKey === authUserKey;
   const claimedById = forThisAccount ? claimed.byId : NO_CLAIMS;
@@ -147,13 +149,13 @@ export function useLearnerCertificates(options?: {
   const onClaimed = useCallback(
     (credential: Credential) => {
       if (meteredClaim) void refreshEntitlements?.();
-      if (authUserKey !== null) recordClaimedCredential(authUserKey, credential);
+      if (authUserKey !== null) recordClaimedCredential(runtime, authUserKey, credential);
     },
-    [authUserKey, meteredClaim, refreshEntitlements],
+    [authUserKey, meteredClaim, refreshEntitlements, runtime],
   );
   const reload = useCallback(() => {
-    if (authUserKey !== null) void loadClaimedCredentials(authUserKey, { force: true });
-  }, [authUserKey]);
+    if (authUserKey !== null) void loadClaimedCredentials(runtime, authUserKey, { force: true });
+  }, [authUserKey, runtime]);
 
   const featured = useMemo(() => pickFeatured(statuses, claimedById), [claimedById, statuses]);
 

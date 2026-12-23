@@ -486,26 +486,18 @@ function allowanceCopy(
   return { labels, descriptions };
 }
 
-const amountFormatters = new Map<string, Intl.NumberFormat>();
-
 export function formatAmount(cents: number, currency = 'usd'): string {
   const code = (currency || 'usd').trim().toUpperCase() || 'USD';
   const exp = currencyExponent(code);
   const amount = minorToMajor(cents, code);
   const hasMinorUnits = exp > 0 && Math.abs(cents % 10 ** exp) > Number.EPSILON;
   try {
-    const key = `${code}:${hasMinorUnits ? exp : 0}`;
-    let formatter = amountFormatters.get(key);
-    if (!formatter) {
-      formatter = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: code,
-        minimumFractionDigits: hasMinorUnits ? exp : 0,
-        maximumFractionDigits: exp,
-      });
-      amountFormatters.set(key, formatter);
-    }
-    return formatter.format(amount);
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: hasMinorUnits ? exp : 0,
+      maximumFractionDigits: exp,
+    }).format(amount);
   } catch {
     return `${code} ${amount.toFixed(hasMinorUnits ? exp : 0)}`;
   }

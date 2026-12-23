@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../../lib/utils/cn';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { SpectatorNote, SummaryCue } from '../shared/GameChrome';
 import { useDeadlineCountdown } from '../shared/deadline';
@@ -58,6 +58,7 @@ type WyrMsg =
 const WYR_STATE_KEY = 'wyr';
 
 export function WouldYouRather() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const s = useMemo(() => getWouldYouRatherStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -166,7 +167,7 @@ export function WouldYouRather() {
       playCue('tick');
       hapticError();
     }
-  }, [state, players]);
+  }, [state, players, playCue]);
   useEffect(() => {
     if (state.phase === 'picking') revealedRef.current = -1;
   }, [state.phase]);

@@ -52,7 +52,7 @@ export function sketchActions({
   const empty = !count && !sysElementsCount;
   const grid = note.meta.grid !== false;
   const under = underlayOf(note.meta.under, note.meta.underAspect, board.notes);
-  const armed = clearArmed(note.id);
+  const armed = clearArmed(note.id, env.runtime);
   const actions: IdeaNodeAction[] = [
     {
       id: 'draw',
@@ -72,9 +72,9 @@ export function sketchActions({
       group: 'edit',
       primary: true,
       shortcut: editing ? '⌫' : undefined,
-      disabled: !board.canEdit || myLastStrokeIndex(note.id, note.strokes) < 0,
+      disabled: !board.canEdit || myLastStrokeIndex(note.id, note.strokes, env.runtime) < 0,
       run: () => {
-        if (!undoMyStroke(note, board)) env.notify('No strokes of yours left to undo');
+        if (!undoMyStroke(note, board, env.runtime)) env.notify('No strokes of yours left to undo');
       },
     },
     ...(board.canEdit
@@ -84,9 +84,9 @@ export function sketchActions({
             label: 'Clear my strokes',
             icon: EraserIcon,
             group: 'edit' as const,
-            disabled: myLastStrokeIndex(note.id, note.strokes) < 0,
+            disabled: myLastStrokeIndex(note.id, note.strokes, env.runtime) < 0,
             run: () => {
-              const removed = clearMyStrokes(note, board);
+              const removed = clearMyStrokes(note, board, env.runtime);
               env.notify(
                 removed
                   ? `Cleared your ${removed} ${removed === 1 ? 'stroke' : 'strokes'} — undo brings them back`
@@ -127,7 +127,7 @@ export function sketchActions({
       danger: true,
       disabled: !board.canEdit || empty,
       run: () => {
-        if (requestClear(note, board) === 'armed') {
+        if (requestClear(note, board, env.runtime) === 'armed') {
           env.notify(
             `Choose “Clear sketch” again to erase ${count} ${count === 1 ? 'stroke' : 'strokes'}`,
           );

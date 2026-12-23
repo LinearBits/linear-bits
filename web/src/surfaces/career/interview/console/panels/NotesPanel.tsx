@@ -8,6 +8,7 @@ import { studioChrome } from '@/shell/studioChrome';
 import { useStudioSession } from '../StudioSessionProvider';
 import { useStudioField } from '../studioStore';
 import { SaveStatusChip, hostPanel } from '../hostPanel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { currentBeatSeconds } from '../sessionTimeline';
 import { useFeatureEnabled } from '../consoleConfig';
 import { newId } from '../interviewDomain';
@@ -40,6 +41,7 @@ const TAG_TONE: Record<NoteTag, string> = {
 };
 
 export function NotesBody() {
+  const runtime = useAppRuntime();
   const studio = useStudioSession();
   const activeCue = useStudioField('activeCue');
   const status = studio.saveStatus;
@@ -104,7 +106,7 @@ export function NotesBody() {
     if (!t) return;
     const next = addNoteEntry(
       entries,
-      { at: currentBeatSeconds(), tag, text: t, questionId: activeCue?.id },
+      { at: currentBeatSeconds(runtime), tag, text: t, questionId: activeCue?.id },
       newId('note'),
     );
     commitEntries(next);

@@ -10,14 +10,22 @@ import {
   createAccountPlanActivePointer,
   planActivePointer,
 } from '@/store/study/planActivePointer';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   cloudPlanRepository,
-  devicePlanRepositoryFor,
+  createDevicePlanRepository,
   guestPlanRepository,
+  type PlansRepository,
 } from '../data/planRepository';
+
+const DEVICE_PLAN_REPOS_TOKEN = createRuntimeToken<Map<string, PlansRepository>>(
+  'learning/device-plan-repositories',
+);
 import { createUnconfirmedPlanRepository } from './planContextHelpers';
 
 export function usePlanRepository() {
+  const runtime = useAppRuntime();
   const { userId, isAnonymous, profile } = useAuth();
   const { can, catalog: billingCatalog } = useEntitlements();
   const billing = useOptionalEntitlements();
@@ -67,10 +75,16 @@ export function usePlanRepository() {
       claimLegacyPlanActivePointer(userId, guestRun.planId);
     }
   }, [signedIn, userId, savesPlans]);
-  const deviceRepo = useMemo(
-    () => (signedIn && userId && !savesPlans ? devicePlanRepositoryFor(userId) : null),
-    [signedIn, userId, savesPlans],
-  );
+  const deviceRepo = useMemo(() => {
+    if (!signedIn || !userId || savesPlans) return null;
+    const repos = runtime.get(DEVICE_PLAN_REPOS_TOKEN, () => new Map<string, PlansRepository>());
+    let existing = repos.get(userId);
+    if (!existing) {
+      existing = createDevicePlanRepository(userId);
+      repos.set(userId, existing);
+    }
+    return existing;
+  }, [runtime, signedIn, userId, savesPlans]);
   const repo = !signedIn
     ? guestPlanRepository
     : savesPlans

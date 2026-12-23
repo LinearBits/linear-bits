@@ -36,6 +36,7 @@ import type { TimerState } from '../toolkit/timer/timerLogic';
 import { readRememberedRoom, useToolkitSession } from '../toolkit/useToolkitSession';
 import { writeToolCardsDrag } from './boardPushEvents';
 import { hiddenBoardTools } from './boardSharePolicy';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { boardPushMessage } from './boardPushFeedback';
 import {
   EMPTY_SHARED_RAIL,
@@ -157,6 +158,7 @@ const ToolRailBody = memo(function ToolRailBody({
   const unread = useUnreadTools(store, open);
   const timerBadge = useTimerBadge(store?.states.timer as TimerState | undefined);
   const [remembered] = useState(readRememberedRoom);
+  const runtime = useAppRuntime();
   const session = useToolkitSession({
     fallbackName: selfName,
     rejoin: unavailable || !store ? null : remembered,
@@ -198,19 +200,25 @@ const ToolRailBody = memo(function ToolRailBody({
   }, [open]);
 
   useEffect(() => {
-    publishRailSnapshot({
-      tools: new Set(railOrder(sharedRail.pins, personalPins, null)),
-      shared: sharedRail,
-      sharedLayer: shared && !!doc,
-      present: true,
-      canEdit,
-      available: !unavailable,
-    });
-  }, [sharedRail, personalPins, shared, doc, canEdit, unavailable]);
+    publishRailSnapshot(
+      {
+        tools: new Set(railOrder(sharedRail.pins, personalPins, null)),
+        shared: sharedRail,
+        sharedLayer: shared && !!doc,
+        present: true,
+        canEdit,
+        available: !unavailable,
+      },
+      runtime,
+    );
+  }, [runtime, sharedRail, personalPins, shared, doc, canEdit, unavailable]);
   useEffect(
     () => () =>
-      publishRailSnapshot({ tools: new Set(), shared: EMPTY_SHARED_RAIL, sharedLayer: false }),
-    [],
+      publishRailSnapshot(
+        { tools: new Set(), shared: EMPTY_SHARED_RAIL, sharedLayer: false },
+        runtime,
+      ),
+    [runtime],
   );
 
   const dockPanels = useDockPanels();

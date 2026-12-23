@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { ANIMATION_NODE } from './IdeaAnimationCardBody';
 import { STUDIO_ACTION_IDS } from './ideaBoardViewer';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -151,6 +153,7 @@ function makeBoard(overrides: Record<string, unknown> = {}): IdeaBoardApi {
 
 function makeEnv(board: IdeaBoardApi): IdeaNodeEnv {
   return {
+    runtime: createTestRuntime(),
     board: () => board,
     selfName: () => 'Ada',
     peers: () => [],
@@ -197,7 +200,11 @@ afterEach(() => {
 describe('ANIMATION_NODE body', () => {
   it('plays the replay: example picker, caption, and publishes the step for the room', async () => {
     const { props, board } = setup();
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(await screen.findByTestId('viz')).toBeTruthy();
     expect(screen.getByText('Step 0 of 2')).toBeTruthy();
     expect((screen.getByLabelText('Example input') as HTMLSelectElement).value).toBe('small');
@@ -219,7 +226,11 @@ describe('ANIMATION_NODE body', () => {
 
   it('wires the viz’s own input picker: examples go to the room, a custom input stays local', async () => {
     const { props, board } = setup();
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await screen.findByTestId('viz');
     fireEvent.click(screen.getByText('viz pick big'));
     expect(board.setNoteMeta).toHaveBeenCalledWith(
@@ -239,7 +250,11 @@ describe('ANIMATION_NODE body', () => {
 
   it('follows the step the room is on without writing its own frame 0 back', async () => {
     const { props, board } = setup({ note: { meta: { step: 1, input: 'big' } } });
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(await screen.findByText('Step 1 of 3')).toBeTruthy();
     expect(board.setNoteMeta).not.toHaveBeenCalledWith(
       'note-anim-1',
@@ -250,16 +265,32 @@ describe('ANIMATION_NODE body', () => {
 
   it('follows the room back to the frame it last wrote itself', async () => {
     const { props, note } = setup();
-    const view = render(<ANIMATION_NODE.Body {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await screen.findByTestId('viz');
     fireEvent.click(screen.getByText('next'));
     await screen.findByText('Step 1 of 2');
     const at = (step: number) => ({ ...props, note: { ...note, meta: { step } } });
     // Our own write echoes back, then a teammate goes to 0 and returns to 1.
-    view.rerender(<ANIMATION_NODE.Body {...at(1)} />);
-    view.rerender(<ANIMATION_NODE.Body {...at(0)} />);
+    view.rerender(
+      <RuntimeProvider runtime={at(1).env.runtime!}>
+        <ANIMATION_NODE.Body {...at(1)} />
+      </RuntimeProvider>,
+    );
+    view.rerender(
+      <RuntimeProvider runtime={at(0).env.runtime!}>
+        <ANIMATION_NODE.Body {...at(0)} />
+      </RuntimeProvider>,
+    );
     await screen.findByText('Step 0 of 2');
-    view.rerender(<ANIMATION_NODE.Body {...at(1)} />);
+    view.rerender(
+      <RuntimeProvider runtime={at(1).env.runtime!}>
+        <ANIMATION_NODE.Body {...at(1)} />
+      </RuntimeProvider>,
+    );
     expect(await screen.findByText('Step 1 of 2')).toBeTruthy();
   });
 
@@ -275,7 +306,11 @@ describe('ANIMATION_NODE body', () => {
 
   it('a read-only viewer steps locally and never writes', async () => {
     const { props, board } = setup({ board: { canEdit: false } });
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await screen.findByTestId('viz');
     fireEvent.click(screen.getByText('next'));
     await screen.findByText('Step 1 of 2');
@@ -285,28 +320,44 @@ describe('ANIMATION_NODE body', () => {
   it('shows a lock instead of the stage when the problem is walled, and a label when far', () => {
     access.current = { read: false, reason: 'plan' };
     const locked = setup();
-    const { unmount } = render(<ANIMATION_NODE.Body {...locked.props} />);
+    const { unmount } = render(
+      <RuntimeProvider runtime={locked.props.env.runtime!}>
+        <ANIMATION_NODE.Body {...locked.props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('This replay is part of Pro.')).toBeTruthy();
     expect(screen.queryByTestId('viz')).toBeNull();
     unmount();
 
     access.current = { read: true, reason: null };
     const far = setup({ far: true, note: { meta: { animation: 'two-sum-sorted' } } });
-    render(<ANIMATION_NODE.Body {...far.props} />);
+    render(
+      <RuntimeProvider runtime={far.props.env.runtime!}>
+        <ANIMATION_NODE.Body {...far.props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Sorted')).toBeTruthy();
     expect(screen.queryByTestId('viz')).toBeNull();
   });
 
   it('says so for a card whose problem left the catalog', () => {
     const { props } = setup({ note: { referenceId: 'gone' } });
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Not in this catalog.')).toBeTruthy();
   });
 
   it('does not record a walk for a card off the canvas', () => {
     recordWorkspaceFrames.mockClear();
     const { props } = setup({ onStage: false });
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(recordWorkspaceFrames).not.toHaveBeenCalled();
     expect(screen.queryByTestId('viz')).toBeNull();
     expect(screen.getByText('Two Sum')).toBeTruthy();
@@ -316,7 +367,11 @@ describe('ANIMATION_NODE body', () => {
 describe('ANIMATION_NODE features', () => {
   it('drives the live player from the toolbar and switches replay variants', async () => {
     const { props, board } = setup();
-    render(<ANIMATION_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={props.env.runtime!}>
+        <ANIMATION_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await screen.findByTestId('viz');
     const actions = ANIMATION_NODE.actions!(props);
     expect(actions.filter((action) => action.primary).map((action) => action.id)).toEqual([
@@ -349,7 +404,11 @@ describe('ANIMATION_NODE features', () => {
     expect(early.find((action) => action.id === 'play')?.disabled).toBe(false);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      render(<ANIMATION_NODE.Body {...props} />);
+      render(
+        <RuntimeProvider runtime={props.env.runtime!}>
+          <ANIMATION_NODE.Body {...props} />
+        </RuntimeProvider>,
+      );
       expect(screen.getByText('Loading replay…')).toBeTruthy();
       await act(async () => {
         vi.advanceTimersByTime(0);
@@ -379,7 +438,11 @@ describe('ANIMATION_NODE features', () => {
 
     access.current = { read: false, reason: 'plan' };
     const walled = setup({ note: { id: 'walled' } });
-    const { unmount } = render(<ANIMATION_NODE.Body {...walled.props} />);
+    const { unmount } = render(
+      <RuntimeProvider runtime={walled.props.env.runtime!}>
+        <ANIMATION_NODE.Body {...walled.props} />
+      </RuntimeProvider>,
+    );
     expect(
       ANIMATION_NODE.actions!(walled.props).find((action) => action.id === 'play')?.disabled,
     ).toBe(true);

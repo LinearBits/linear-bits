@@ -91,7 +91,7 @@ export function useProblemCanvasSync(
   const syncGenRef = useRef(0);
 
   // The screen showing the canvas holds it open (a live room's mirror included).
-  useEffect(() => (doc ? retainProblemCanvasDoc(doc) : undefined), [doc]);
+  useEffect(() => (doc ? retainProblemCanvasDoc(doc, runtime) : undefined), [doc, runtime]);
 
   const initialQuery = useQuery(
     {
@@ -184,7 +184,7 @@ export function useProblemCanvasSync(
         if (reset && result.data?.resetAt !== null) sentResetAt = resetAt;
         setStatus('saved');
         if (dirty) schedule();
-        else markProblemCanvasSent(doc);
+        else markProblemCanvasSent(doc, runtime);
         return;
       }
       if (result.status === 412) {
@@ -248,7 +248,7 @@ export function useProblemCanvasSync(
       mergeProblemCanvas(doc, latest.data.update);
       base = latest.data.updatedAt;
       // This tab's own pending edits go up on top of the newer copy.
-      if (timer !== undefined || problemCanvasUnsent(doc)) schedule(0);
+      if (timer !== undefined || problemCanvasUnsent(doc, runtime)) schedule(0);
     };
     const onHidden = () => {
       if (document.visibilityState === 'hidden') flushNow();
@@ -257,7 +257,7 @@ export function useProblemCanvasSync(
     // Back online: what is owed goes now, not after the retry back-off.
     const onOnline = () => {
       if (refused || inFlight) return;
-      if (timer !== undefined || problemCanvasUnsent(doc)) schedule(0);
+      if (timer !== undefined || problemCanvasUnsent(doc, runtime)) schedule(0);
     };
     doc.on('update', onUpdate);
     document.addEventListener('visibilitychange', onHidden);
@@ -276,7 +276,7 @@ export function useProblemCanvasSync(
       base = result.ok ? (result.data?.updatedAt ?? null) : null;
       const remote = result.ok ? (result.data?.update ?? '') : '';
       // Owed edits (deletions too, which add no version) or a copy the account lacks.
-      let behind = !remote || problemCanvasUnsent(doc);
+      let behind = !remote || problemCanvasUnsent(doc, runtime);
       if (remote && mergeProblemCanvas(doc, remote) && !behind) {
         // This browser may hold cards the account copy lacks: send the merged canvas back.
         try {
@@ -334,6 +334,7 @@ export function useProblemCanvasSync(
     initialQuery.isError,
     initialQuery.isFetching,
     initialQuery.isSuccess,
+    runtime,
   ]);
 
   return {

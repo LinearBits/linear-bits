@@ -28,7 +28,7 @@ const startI: SpecCell[] = ['i', e, 'l', 'i', 'k', 'e'];
 const startLike: SpecCell[] = ['l', 'i', 'k', 'e', e, e];
 const startPie: SpecCell[] = ['p', 'i', 'e', e, 'i', e];
 
-const cache: Omit<ArrayScene, 'frames' | 'headline'> = {
+const rowTransitions: Omit<ArrayScene, 'frames' | 'headline'> = {
   kind: 'array',
   rows: [
     { label: 'word', values: ['i', 'like', 'pie'] },
@@ -233,7 +233,7 @@ const spec: ScribbleSpec = {
       ],
       note: 'Four rows, four lookups. No letters are placed at all.',
       scene: {
-        ...cache,
+        ...rowTransitions,
         headline: 'The cache: first word → next word, slogans',
         frames: [
           {

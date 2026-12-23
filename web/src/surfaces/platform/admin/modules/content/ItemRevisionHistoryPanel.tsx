@@ -39,22 +39,12 @@ function joined(value: unknown, separator: string): string {
   return Array.isArray(value) ? value.map((entry) => String(entry)).join(separator) : '';
 }
 
-// Snapshots are immutable server data and the panel re-renders on every editor
-// keystroke, so each jsonb body is pretty-printed once per snapshot, not per render.
-const snapshotBodyText = new WeakMap<Record<string, unknown>, string>();
-
 function snapshotLessonBody(snapshot: Record<string, unknown>): string {
-  let body = snapshotBodyText.get(snapshot);
-  if (body === undefined) {
-    body =
-      snapshot.lesson_body == null
-        ? ''
-        : typeof snapshot.lesson_body === 'string'
-          ? snapshot.lesson_body
-          : JSON.stringify(snapshot.lesson_body, null, 2);
-    snapshotBodyText.set(snapshot, body);
-  }
-  return body;
+  return snapshot.lesson_body == null
+    ? ''
+    : typeof snapshot.lesson_body === 'string'
+      ? snapshot.lesson_body
+      : JSON.stringify(snapshot.lesson_body, null, 2);
 }
 
 /**

@@ -4,6 +4,8 @@ import { problemArcadeEngineForPlugin } from '@/content/dojo/problem-arcade/prob
 import type { ProblemArcadeEngineKind } from '@/content/dojo/problem-arcade/problemArcadeEngines';
 import { pluginIdFromProblemArcadeGameId } from '@/content/dojo/problem-arcade/problemArcadeId';
 import { buildRuntimeProblemDojoSeed } from '@/content/dojo/problem/buildRuntimeProblemDojoSeed';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content/types';
 import {
@@ -43,11 +45,11 @@ type ArcadeSpecStatus = 'loading' | 'ready' | 'missing' | 'failed';
  * or brief that did not load) is a failure the learner can retry. The seed
  * cache drops a rejected build, so a retry really loads again.
  */
-function arcadeSpecQuery(pluginId: string) {
+function arcadeSpecQuery(pluginId: string, runtime: AppRuntime) {
   return accountQuery(
     ['learning', 'problem-arcade-spec', pluginId],
     async () => {
-      const seed = await buildRuntimeProblemDojoSeed(pluginId);
+      const seed = await buildRuntimeProblemDojoSeed(pluginId, runtime);
       return seed ? problemArcadeSpecFromSeed(seed) : null;
     },
     { staleTime: Infinity },
@@ -59,7 +61,8 @@ function useArcadeSpec(pluginId: string): {
   status: ArcadeSpecStatus;
   retry: () => void;
 } {
-  const read = useAccountQuery(arcadeSpecQuery(pluginId));
+  const runtime = useAppRuntime();
+  const read = useAccountQuery(arcadeSpecQuery(pluginId, runtime));
   const { refetch } = read;
   const retry = useCallback(() => void refetch(), [refetch]);
   const status: ArcadeSpecStatus = read.isSuccess

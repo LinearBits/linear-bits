@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon, UserXIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -59,9 +61,30 @@ interface RosterSlot {
   gen: number;
 }
 
-const rosterSlots = new Map<string, RosterSlot>();
+const ROSTER_SLOTS_TOKEN = createRuntimeToken<Map<string, RosterSlot>>(
+  'career/admission-roster-slots',
+);
 
-function rosterSlot(sessionId: string): RosterSlot {
+function createRosterSlots(runtime: AppRuntime): Map<string, RosterSlot> {
+  const slots = new Map<string, RosterSlot>();
+  runtime.onAccountReset(() => {
+    for (const slot of slots.values()) {
+      slot.loop = null;
+      if (slot.timer !== undefined) window.clearTimeout(slot.timer);
+      slot.timer = undefined;
+      slot.gen += 1;
+      slot.listeners.clear();
+    }
+    slots.clear();
+  });
+  return slots;
+}
+
+function getRosterSlots(runtime: AppRuntime): Map<string, RosterSlot> {
+  return runtime.get(ROSTER_SLOTS_TOKEN, createRosterSlots);
+}
+
+function rosterSlot(rosterSlots: Map<string, RosterSlot>, sessionId: string): RosterSlot {
   let slot = rosterSlots.get(sessionId);
   if (!slot) {
     slot = {
@@ -78,7 +101,11 @@ function rosterSlot(sessionId: string): RosterSlot {
   return slot;
 }
 
-function releaseRosterSlot(sessionId: string, slot: RosterSlot): void {
+function releaseRosterSlot(
+  rosterSlots: Map<string, RosterSlot>,
+  sessionId: string,
+  slot: RosterSlot,
+): void {
   if (slot.listeners.size > 0 || slot.pollers > 0) return;
   if (rosterSlots.get(sessionId) === slot) rosterSlots.delete(sessionId);
 }
@@ -101,7 +128,10 @@ function noteRosterFailure(slot: RosterSlot): void {
   }
 }
 
-async function refreshRoster(sessionId: string): Promise<void> {
+async function refreshRoster(
+  rosterSlots: Map<string, RosterSlot>,
+  sessionId: string,
+): Promise<void> {
   // An admit that settles after every copy left must not leave behind a slot
   // nobody releases (the next mount would open on its rows).
   const slot = rosterSlots.get(sessionId);
@@ -134,8 +164,8 @@ async function refreshRoster(sessionId: string): Promise<void> {
  * cap) instead of hitting a down API twenty times a minute. Ref-counted: the
  * first copy starts it, the last one to go stops it.
  */
-function startRosterPoll(sessionId: string): () => void {
-  const slot = rosterSlot(sessionId);
+function startRosterPoll(rosterSlots: Map<string, RosterSlot>, sessionId: string): () => void {
+  const slot = rosterSlot(rosterSlots, sessionId);
   slot.pollers += 1;
   if (slot.pollers === 1) {
     const loop = {};
@@ -147,7 +177,7 @@ function startRosterPoll(sessionId: string): () => void {
       // A backgrounded host tab has nobody to admit anyone; don't poll it.
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
         try {
-          await refreshRoster(sessionId);
+          await refreshRoster(rosterSlots, sessionId);
         } catch {
           slot.failures += 1;
         }
@@ -166,7 +196,7 @@ function startRosterPoll(sessionId: string): () => void {
     slot.timer = undefined;
     // A read still out when the last copy leaves must not land.
     slot.gen += 1;
-    releaseRosterSlot(sessionId, slot);
+    releaseRosterSlot(rosterSlots, sessionId, slot);
   };
 }
 
@@ -174,23 +204,26 @@ function startRosterPoll(sessionId: string): () => void {
  * Host-facing admit list: pending join requests + kick for approved guests.
  */
 export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
+  const runtime = useAppRuntime();
   const { session, isHost, isCollaborating } = useCanvasCollab();
   const sessionId = session.sessionId;
   const subscribe = useCallback(
     (listener: () => void) => {
       if (!sessionId) return () => {};
-      const slot = rosterSlot(sessionId);
+      const rosterSlots = getRosterSlots(runtime);
+      const slot = rosterSlot(rosterSlots, sessionId);
       slot.listeners.add(listener);
       return () => {
         slot.listeners.delete(listener);
-        releaseRosterSlot(sessionId, slot);
+        releaseRosterSlot(rosterSlots, sessionId, slot);
       };
     },
-    [sessionId],
+    [runtime, sessionId],
   );
   const readRoster = useCallback(
-    () => (sessionId ? (rosterSlots.get(sessionId)?.snapshot ?? EMPTY_ROSTER) : EMPTY_ROSTER),
-    [sessionId],
+    () =>
+      sessionId ? (getRosterSlots(runtime).get(sessionId)?.snapshot ?? EMPTY_ROSTER) : EMPTY_ROSTER,
+    [runtime, sessionId],
   );
   const { rows, pollError, counts, pendingCap } = useSyncExternalStore(
     subscribe,
@@ -213,8 +246,8 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
 
   const refresh = useCallback(async () => {
     if (!sessionId || !isHost) return;
-    await refreshRoster(sessionId);
-  }, [isHost, sessionId]);
+    await refreshRoster(getRosterSlots(runtime), sessionId);
+  }, [isHost, runtime, sessionId]);
 
   useEffect(() => {
     setBusyIds(new Set());
@@ -224,8 +257,8 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     if (!sessionId || !isHost || !isCollaborating) return;
-    return startRosterPoll(sessionId);
-  }, [sessionId, isHost, isCollaborating]);
+    return startRosterPoll(getRosterSlots(runtime), sessionId);
+  }, [runtime, sessionId, isHost, isCollaborating]);
 
   if (!isHost || !sessionId || !isCollaborating) return null;
 
@@ -283,7 +316,7 @@ export function AdmissionRoster({ compact = false }: { compact?: boolean }) {
       return;
     }
     const updated = result.data;
-    const slot = rosterSlots.get(sessionId);
+    const slot = getRosterSlots(runtime).get(sessionId);
     if (updated && slot) {
       // Every copy of the roster shows the guest's new state at once.
       setRosterSnapshot(slot, {

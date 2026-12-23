@@ -15,6 +15,10 @@ import { holdPrerenderShell } from '@/lib/runtime/prerenderShellHold';
 import App from './App';
 import { applyStoredAppearanceBeforePaint } from '@/store/workspace/workspace';
 import { hasDecided, subscribeConsent } from '@/lib/consent/consentStore';
+import {
+  registerAccountSessionRefresh,
+  registerAccountSessionReset,
+} from '@/lib/session/accountSession';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
@@ -260,6 +264,8 @@ rootStore.__linearPadBootGen__ = (rootStore.__linearPadBootGen__ ?? 0) + 1;
 const bootGeneration = rootStore.__linearPadBootGen__;
 
 const runtime = createAppRuntime();
+registerAccountSessionReset(() => runtime.resetAccountState());
+registerAccountSessionRefresh(() => runtime.refreshAccountState());
 
 const renderApplication = () => {
   if (rootStore.__linearPadBootGen__ !== bootGeneration) return;

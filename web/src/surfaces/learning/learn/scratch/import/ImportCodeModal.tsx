@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { SparklesIcon, XIcon, Code2Icon, PlayIcon, UploadIcon, Trash2Icon } from 'lucide-react';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
+import type { PublishedStatementMetadata } from '@/content/publicStatementMetadataContract';
 import { countLabel } from '@/lib/utils/plural';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import { detectLanguage } from '@/store/learn/detectLanguage';
@@ -55,14 +56,18 @@ const MAX_IMPORT_FILE_BYTES = 200 * 1024;
 /** Detection reads at most this much of the editor, however much is pasted. */
 const MAX_ANALYSED_CHARS = 50_000;
 
-const publishedStatementsMetadataQuery = accountQuery<boolean>(
+const EMPTY_PUBLISHED_STATEMENTS: Readonly<Record<string, PublishedStatementMetadata>> =
+  Object.freeze({});
+
+const publishedStatementsMetadataQuery = accountQuery<
+  Readonly<Record<string, PublishedStatementMetadata>>
+>(
   ['learning', 'published-statement-metadata'],
   async () => {
     try {
-      await preloadPublishedStatementMetadata();
-      return true;
+      return await preloadPublishedStatementMetadata();
     } catch {
-      return false;
+      return EMPTY_PUBLISHED_STATEMENTS;
     }
   },
   { staleTime: Infinity },
@@ -107,11 +112,11 @@ export function ImportCodeModal({
   // Auto-detect problem; published statements load lazily, so detection runs
   // again once they are in.
   const statementsQuery = useAccountQuery(publishedStatementsMetadataQuery);
-  const statementsReady = statementsQuery.data === true;
-  const detection = useMemo(() => {
-    void statementsReady;
-    return detectProblem(analysedCode);
-  }, [analysedCode, statementsReady]);
+  const publishedStatements = statementsQuery.data ?? EMPTY_PUBLISHED_STATEMENTS;
+  const detection = useMemo(
+    () => detectProblem(analysedCode, publishedStatements),
+    [analysedCode, publishedStatements],
+  );
 
   // Sync selected problem id with primary match when detection updates (if not manually overridden)
   // Keyed by id: `detectProblem` returns a fresh match object per keystroke, and

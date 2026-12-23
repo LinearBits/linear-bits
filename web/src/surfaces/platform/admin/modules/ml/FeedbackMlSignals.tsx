@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GitMergeIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { isFeedbackOpen, type AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
 import { Chip } from '@admin/modules/feedback/feedbackChip';
@@ -40,7 +41,7 @@ export type SuggestedPriority = (typeof SUGGESTED_PRIORITIES)[number];
 
 /** Coalesces the reloads a triage pass fires back to back into one request. */
 const TRIAGE_DEBOUNCE_MS = 120;
-const EMPTY: ReadonlyMap<string, FeedbackSignals> = new Map();
+const EMPTY: ReadonlyMap<string, FeedbackSignals> = new Map<string, FeedbackSignals>([]);
 
 function label(value: string): string {
   return value.replace(/_/g, ' ');
@@ -55,6 +56,7 @@ function label(value: string): string {
 export function useFeedbackTriage(
   reports: readonly FeedbackMlSubject[],
 ): ReadonlyMap<string, FeedbackSignals> {
+  const runtime = useAppRuntime();
   const key = reports.map((report) => `${report.id}@${report.updatedAt ?? ''}`).join('|');
   const latest = useRef(reports);
   latest.current = reports;
@@ -71,7 +73,7 @@ export function useFeedbackTriage(
     debouncedKey
       ? accountQuery(
           ['admin', 'ml', 'feedback-triage', debouncedKey],
-          () => fetchFeedbackTriage(latest.current),
+          () => fetchFeedbackTriage(latest.current, runtime),
           { staleTime: 0 },
         )
       : null,
@@ -189,6 +191,7 @@ export function FeedbackPossibleDuplicate({
   onMerge?: ((into: string, notifyReporter: boolean) => Promise<string>) | undefined;
   onOpen?: ((id: string) => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   const eligible =
     !record.duplicateOf &&
     isFeedbackOpen(record.status) &&
@@ -204,10 +207,13 @@ export function FeedbackPossibleDuplicate({
       ? accountQuery(
           ['admin', 'ml', 'feedback-duplicates', record.id, record.updatedAt],
           async () => {
-            const rows = await fetchFeedbackDuplicates({
-              id: record.id,
-              updatedAt: record.updatedAt,
-            });
+            const rows = await fetchFeedbackDuplicates(
+              {
+                id: record.id,
+                updatedAt: record.updatedAt,
+              },
+              runtime,
+            );
             return rows?.[0] ?? null;
           },
           { staleTime: 0 },

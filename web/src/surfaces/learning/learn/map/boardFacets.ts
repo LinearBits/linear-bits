@@ -79,25 +79,16 @@ function matchesDifficulty(card: MapCardData, difficulty: Difficulty | null): bo
   return !difficulty || card.difficulty === difficulty;
 }
 
-// Graph builders mint a fresh data object per rebuild, so keying on identity
-// builds each card's haystack once instead of on every keystroke.
-const haystacks = new WeakMap<MapCardData, string>();
-
 function cardHaystack(card: MapCardData): string {
-  let haystack = haystacks.get(card);
-  if (haystack === undefined) {
-    let str = card.title;
-    if (card.subtitle) str += ` ${card.subtitle}`;
-    if (card.meta) str += ` ${card.meta}`;
-    if (card.kind) str += ` ${card.kind}`;
-    if (card.difficulty) str += ` ${card.difficulty}`;
-    if (card.tags && card.tags.length > 0) {
-      str += ` ${card.tags.join(' ')}`;
-    }
-    haystack = str.toLowerCase();
-    haystacks.set(card, haystack);
+  let str = card.title;
+  if (card.subtitle) str += ` ${card.subtitle}`;
+  if (card.meta) str += ` ${card.meta}`;
+  if (card.kind) str += ` ${card.kind}`;
+  if (card.difficulty) str += ` ${card.difficulty}`;
+  if (card.tags && card.tags.length > 0) {
+    str += ` ${card.tags.join(' ')}`;
   }
-  return haystack;
+  return str.toLowerCase();
 }
 
 function matchesQuery(card: MapCardData, query: string): boolean {

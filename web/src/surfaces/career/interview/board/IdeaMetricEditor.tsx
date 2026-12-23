@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNote } from './ideaBoardDocument';
 import {
   METRIC_AGGS,
@@ -33,10 +34,11 @@ export function useMetric(
   note: IdeaNote,
   board: IdeaBoardApi,
 ): { config: MetricConfig; rollup: MetricRollup } {
+  const runtime = useAppRuntime();
   const config = useMemo(() => metricConfig(note), [note]);
   const rollup = useMemo(
-    () => rollupMetric(note.id, metricInputs(note, board.notes), board.links),
-    [note, board.notes, board.links],
+    () => rollupMetric(note.id, metricInputs(note, board.notes, runtime), board.links, runtime),
+    [note, board.notes, board.links, runtime],
   );
   return { config, rollup };
 }

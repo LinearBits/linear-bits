@@ -43,19 +43,12 @@ function timeAgo(at: number, now = Date.now()): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-const MENTION_REGEX_CACHE = new WeakMap<readonly RosterEntry[], RegExp | null>();
-
 function getMentionRegex(roster: readonly RosterEntry[]): RegExp | null {
-  if (MENTION_REGEX_CACHE.has(roster)) return MENTION_REGEX_CACHE.get(roster) ?? null;
   const names = roster
     .map((entry) => entry.name)
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
-  const compiled = names.length
-    ? new RegExp(`(@(?:${names.map(escapeRegExp).join('|')}))`, 'gi')
-    : null;
-  MENTION_REGEX_CACHE.set(roster, compiled);
-  return compiled;
+  return names.length ? new RegExp(`(@(?:${names.map(escapeRegExp).join('|')}))`, 'gi') : null;
 }
 
 function MentionText({ text, roster }: { text: string; roster: readonly RosterEntry[] }) {

@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { setToolsOnBoard } from './ideaToolCards';
 import {
   EMPTY_SHARED_RAIL,
@@ -238,12 +240,17 @@ describe('InterviewToolsSurface', () => {
   });
 
   it('sends the Scorecard and Question bank to the dock while it serves them', () => {
+    const runtime = createTestRuntime();
     const asked: unknown[] = [];
     const listener = (event: Event) => asked.push((event as CustomEvent).detail);
     window.addEventListener(REVEAL_INTERVIEW_PANEL_EVENT, listener);
-    act(() => publishDockPanels(['scorecard', 'questions']));
+    act(() => publishDockPanels(['scorecard', 'questions'], runtime));
     try {
-      render(<InterviewToolsSurface active requestedTool={{ tool: 'rubric' }} />);
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <InterviewToolsSurface active requestedTool={{ tool: 'rubric' }} />
+        </RuntimeProvider>,
+      );
       expect(screen.queryByRole('region', { name: 'Scorecard' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Open Question bank' }));
       expect(screen.getByRole('button', { name: 'Open Scorecard' })).toBeTruthy();
@@ -256,7 +263,7 @@ describe('InterviewToolsSurface', () => {
       expect(screen.getByRole('region', { name: 'Stage timer' })).toBeTruthy();
     } finally {
       window.removeEventListener(REVEAL_INTERVIEW_PANEL_EVENT, listener);
-      act(() => publishDockPanels([]));
+      act(() => publishDockPanels([], runtime));
     }
   });
 
@@ -271,17 +278,22 @@ describe('InterviewToolsSurface', () => {
   });
 
   it('pins a tool to the rail from the gallery and from the open tool', () => {
+    const runtime = createTestRuntime();
     const requests: unknown[] = [];
     const listener = (event: Event) => requests.push((event as CustomEvent).detail);
     window.addEventListener(OPEN_TOOL_PANEL_EVENT, listener);
-    act(() => publishRailSnapshot(BOARD_RAIL));
-    render(<InterviewToolsSurface active />);
+    act(() => publishRailSnapshot(BOARD_RAIL, runtime));
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <InterviewToolsSurface active />
+      </RuntimeProvider>,
+    );
     // Every tool pins to the board's rail.
     expect(screen.getAllByRole('button', { name: /^Pin .* to the rail$/ })).toHaveLength(9);
     const polls = screen.getByRole('button', { name: 'Open Live polls' }).parentElement!;
     fireEvent.click(within(polls).getByRole('button', { name: 'Pin Live polls to the rail' }));
     expect(requests).toEqual([{ tool: 'polls', pin: true }]);
-    expect(isToolPinned('polls')).toBe(true);
+    expect(isToolPinned('polls', runtime)).toBe(true);
 
     act(() => pinTool('retro'));
     unpinTool('polls');
@@ -292,30 +304,38 @@ describe('InterviewToolsSurface', () => {
     window.removeEventListener(OPEN_TOOL_PANEL_EVENT, listener);
     unpinTool('polls');
     unpinTool('retro');
-    openToolPanel(null);
+    openToolPanel(null, runtime);
   });
 
   it('opens a tool the host pinned for everyone without pinning it again for this person', () => {
+    const runtime = createTestRuntime();
     const requests: unknown[] = [];
     const listener = (event: Event) => requests.push((event as CustomEvent).detail);
     window.addEventListener(OPEN_TOOL_PANEL_EVENT, listener);
     act(() =>
-      publishRailSnapshot({
-        ...BOARD_RAIL,
-        tools: new Set(['polls'] as const),
-        shared: { ...EMPTY_SHARED_RAIL, pins: ['polls'] },
-        sharedLayer: true,
-      }),
+      publishRailSnapshot(
+        {
+          ...BOARD_RAIL,
+          tools: new Set(['polls'] as const),
+          shared: { ...EMPTY_SHARED_RAIL, pins: ['polls'] },
+          sharedLayer: true,
+        },
+        runtime,
+      ),
     );
-    render(<InterviewToolsSurface active />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <InterviewToolsSurface active />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Open Live polls' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Live polls beside the board' }));
     expect(requests).toEqual([{ tool: 'polls', pin: false }]);
     window.removeEventListener(OPEN_TOOL_PANEL_EVENT, listener);
     // Once the host unpins it for everyone it leaves this person's rail too.
-    act(() => publishRailSnapshot(BOARD_RAIL));
-    expect(isToolPinned('polls')).toBe(false);
-    openToolPanel(null);
+    act(() => publishRailSnapshot(BOARD_RAIL, runtime));
+    expect(isToolPinned('polls', runtime)).toBe(false);
+    openToolPanel(null, runtime);
   });
 
   it('offers no pinning where there is no board rail', () => {
@@ -332,8 +352,13 @@ describe('InterviewToolsSurface', () => {
       added.push(detail.notes.length);
       detail.added = detail.notes.length;
     };
-    act(() => publishRailSnapshot(BOARD_RAIL));
-    render(<InterviewToolsSurface active requestedTool={{ tool: 'notes' }} />);
+    const runtime = createTestRuntime();
+    act(() => publishRailSnapshot(BOARD_RAIL, runtime));
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <InterviewToolsSurface active requestedTool={{ tool: 'notes' }} />
+      </RuntimeProvider>,
+    );
     const notes = await screen.findByRole('region', { name: 'Session notes' });
     fireEvent.change(within(notes).getByRole('textbox', { name: 'Add to Decisions' }), {
       target: { value: 'Advance to onsite' },

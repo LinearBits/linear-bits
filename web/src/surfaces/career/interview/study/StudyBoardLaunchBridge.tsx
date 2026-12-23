@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ArrowRightIcon, Loader2Icon, RotateCcwIcon } from 'lucide-react';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import {
@@ -17,6 +18,7 @@ import {
 import { isYjsTransportEnabled } from '@/surfaces/collaboration/collab/yjs/yjsConfig';
 
 export function StudyBoardLaunchBridge() {
+  const runtime = useAppRuntime();
   const { startInterviewSession } = useCanvasCollab();
   const anonymousHost = useIsAnonymousHost();
   const { canUpgrade, planName, promptUpgrade } = useInterviewBoardLimitPrompt(
@@ -68,7 +70,7 @@ export function StudyBoardLaunchBridge() {
           title: nextTitle,
         });
         if (!room) throw new Error('Room unavailable');
-        clearStudyBoardRequest();
+        clearStudyBoardRequest(runtime);
         setTitle(null);
       } catch (err) {
         const limit = err instanceof Error && err.name === 'InterviewBoardLimitError';
@@ -87,7 +89,7 @@ export function StudyBoardLaunchBridge() {
         setLoading(false);
       }
     },
-    [startInterviewSession],
+    [runtime, startInterviewSession],
   );
 
   // Consume on mount and again whenever My interviews queues a request while
@@ -95,7 +97,7 @@ export function StudyBoardLaunchBridge() {
   useEffect(() => {
     const consume = () => {
       if (launching.current) return;
-      const next = takeStudyBoardRequest();
+      const next = takeStudyBoardRequest(runtime);
       if (!next) return;
       launching.current = true;
       setTitle(next);
@@ -104,13 +106,13 @@ export function StudyBoardLaunchBridge() {
       });
     };
     consume();
-    return subscribeStudyBoardRequest(consume);
-  }, [start]);
+    return subscribeStudyBoardRequest(consume, runtime);
+  }, [runtime, start]);
 
   const dismiss = useCallback(() => {
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     setTitle(null);
-  }, []);
+  }, [runtime]);
   // The card covers the page: Esc is always a way back to the board behind it.
   const failed = !!title && !loading && !!error;
   useEffect(() => {

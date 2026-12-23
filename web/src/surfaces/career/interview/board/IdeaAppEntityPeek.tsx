@@ -5,7 +5,9 @@
  * native view, larger, with the way into the app one click away. One peek at
  * a time; any card's Peek action replaces it.
  */
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createPortal } from 'react-dom';
 import { SquareArrowOutUpRightIcon, XIcon } from 'lucide-react';
 import { useAppEntityAccess } from './appEntities/appEntityAccess';
@@ -21,33 +23,43 @@ interface PeekTarget {
   canOpen: boolean;
 }
 
-let current: PeekTarget | null = null;
-const listeners = new Set<() => void>();
+interface PeekStore {
+  current: PeekTarget | null;
+  listeners: Set<() => void>;
+}
 
-function setPeek(next: PeekTarget | null): void {
-  current = next;
-  for (const listener of listeners) listener();
+const PEEK_STORE_TOKEN = createRuntimeToken<PeekStore>('career/idea-app-entity-peek');
+
+function peekStoreOf(runtime: AppRuntime): PeekStore {
+  return runtime.get(PEEK_STORE_TOKEN, (rt) => {
+    const store: PeekStore = { current: null, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.current = null;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function setPeek(runtime: AppRuntime, next: PeekTarget | null): void {
+  const store = peekStoreOf(runtime);
+  store.current = next;
+  for (const listener of store.listeners) listener();
 }
 
 export function openAppEntityPeek(
   noteId: string,
   type: string,
   id: string,
-  options: { canOpen?: boolean } = {},
+  options: { canOpen?: boolean | undefined; runtime?: AppRuntime | undefined } = {},
 ): void {
-  setPeek({ noteId, type, id, canOpen: options.canOpen !== false });
-}
-
-function closeAppEntityPeek(): void {
-  setPeek(null);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  if (!options.runtime) return;
+  setPeek(options.runtime, { noteId, type, id, canOpen: options.canOpen !== false });
 }
 
 function PeekSheet({ target }: { target: PeekTarget }) {
+  const runtime = useAppRuntime();
+  const closeAppEntityPeek = useCallback(() => setPeek(runtime, null), [runtime]);
   const adapter = appEntityAdapter(target.type);
   const state = useAppEntity(target.type, target.id);
   const entity = state.status === 'ready' ? state.entity : null;
@@ -66,7 +78,7 @@ function PeekSheet({ target }: { target: PeekTarget }) {
       window.removeEventListener('keydown', onKey, true);
       previous?.focus?.();
     };
-  }, []);
+  }, [closeAppEntityPeek]);
   if (!adapter) return null;
   const href = target.canOpen ? adapter.href(target.id) : null;
   const view = entity?.view;
@@ -139,12 +151,20 @@ function PeekSheet({ target }: { target: PeekTarget }) {
 
 /** Mounted once by the board; renders the open peek, if any. */
 export function IdeaAppEntityPeekHost() {
-  const target = useSyncExternalStore(
-    subscribe,
-    () => current,
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = peekStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
-  useEffect(() => closeAppEntityPeek, []);
+  const getSnapshot = useCallback(() => peekStoreOf(runtime).current, [runtime]);
+  const target = useSyncExternalStore(subscribe, getSnapshot, () => null);
+  useEffect(() => () => setPeek(runtime, null), [runtime]);
   if (!target || typeof document === 'undefined') return null;
   const host = document.fullscreenElement ?? document.body;
   return createPortal(<PeekSheet key={`${target.type}:${target.id}`} target={target} />, host);

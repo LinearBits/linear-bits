@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   addMemorizeDpNote,
@@ -14,9 +15,12 @@ import {
 } from './memorizeDpState';
 
 describe('memorize DP state', () => {
+  let runtime = createTestRuntime();
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     localStorage.clear();
-    writeMemorizeDpState(createEmptyMemorizeDpState());
+    writeMemorizeDpState(runtime, createEmptyMemorizeDpState());
   });
 
   it('hydrates only safe, bounded personal cards', () => {
@@ -39,19 +43,23 @@ describe('memorize DP state', () => {
   });
 
   it('persists cards independently and remembers the active card', () => {
-    const next = addMemorizeDpNote({ title: 'Capacity mantra', body: '0/1 walks backward.' }, 100);
+    const next = addMemorizeDpNote(
+      runtime,
+      { title: 'Capacity mantra', body: '0/1 walks backward.' },
+      100,
+    );
     const noteId = next.notes[0]?.id;
     expect(noteId).toBeTruthy();
     expect(localStorage.getItem(STORAGE_KEYS.MEMORIZE_DP_STATE)).toContain('Capacity mantra');
 
-    setMemorizeDpLastCard('note:personal');
-    expect(readMemorizeDpState().lastCardId).toBe('note:personal');
-    expect(removeMemorizeDpNote(noteId ?? '')).toMatchObject({ notes: [] });
+    setMemorizeDpLastCard(runtime, 'note:personal');
+    expect(readMemorizeDpState(runtime).lastCardId).toBe('note:personal');
+    expect(removeMemorizeDpNote(runtime, noteId ?? '')).toMatchObject({ notes: [] });
   });
 
   it('rejects empty custom cards', () => {
-    const before = readMemorizeDpState();
-    expect(addMemorizeDpNote({ title: '  ', body: 'remember' })).toBe(before);
-    expect(addMemorizeDpNote({ title: 'remember', body: '  ' })).toBe(before);
+    const before = readMemorizeDpState(runtime);
+    expect(addMemorizeDpNote(runtime, { title: '  ', body: 'remember' })).toBe(before);
+    expect(addMemorizeDpNote(runtime, { title: 'remember', body: '  ' })).toBe(before);
   });
 });

@@ -6,15 +6,8 @@ import { closeOverlay, openOverlay, useOverlayClaim } from '@/lib/navigation/ove
 import { MIND_MAP_ATLAS_TABS } from '../mindMapAtlasData';
 
 // The scene copy and the memory-room dialog shell only matter after a click.
-let sceneDialogChunk: Promise<typeof import('./MindMapMemorySceneDialog')> | undefined;
 function loadSceneDialog() {
-  if (!sceneDialogChunk) {
-    sceneDialogChunk = import('./MindMapMemorySceneDialog');
-    sceneDialogChunk.catch(() => {
-      sceneDialogChunk = undefined;
-    });
-  }
-  return sceneDialogChunk;
+  return import('./MindMapMemorySceneDialog');
 }
 const MindMapMemorySceneDialogHost = lazy(() =>
   loadSceneDialog().then((module) => ({ default: module.MindMapMemorySceneDialogHost })),

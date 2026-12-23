@@ -29,15 +29,13 @@ const roomCueSets = new Map<string, ReadonlyMap<string, CueSet>>([
   ],
 ]);
 
-const EMPTY_CUES: ReadonlyMap<number, RoomCodeCue> = new Map();
-
 export function roomCodeCuesFor(
   itemId: string,
   roomId: string | null | undefined,
   source: string | undefined,
 ): ReadonlyMap<number, RoomCodeCue> {
   const build = roomId ? roomCueSets.get(itemId)?.get(roomId) : undefined;
-  if (!build || !source) return EMPTY_CUES;
+  if (!build || !source) return new Map();
   const notes = [...build(source)].sort(([a], [b]) => a - b);
   return new Map<number, RoomCodeCue>(
     notes.map(([line, note], index) => [line, { ...note, step: index + 1, total: notes.length }]),

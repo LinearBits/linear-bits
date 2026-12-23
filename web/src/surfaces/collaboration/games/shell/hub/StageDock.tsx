@@ -7,7 +7,7 @@ import { useId } from 'react';
 import { ArrowLeftIcon, EyeIcon, PlayIcon, TrophyIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import { useRoomComms } from '../net/useRoomComms';
@@ -33,6 +33,7 @@ export function StageDock({
   /** The hub's R key toggles ready here (desktop keyboards). */
   readyShortcut?: boolean;
 }) {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const t = useArcadeStrings();
   const { players, playerCount, role, isSpectator, sharedState, publishState, capacity } =

@@ -19,6 +19,7 @@
  * `enabled={false}` for them.
  */
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { useGameRoom } from '@/surfaces/collaboration/realtime';
 import { readPlayerName } from '../planning-poker/playerName';
@@ -66,6 +67,7 @@ export function BoardToolkitAutoLive({
    */
   followBoard?: boolean;
 }): null {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const { status, room, connect } = useGameRoom();
   const cardTools = useToolsOnBoard();
@@ -100,7 +102,7 @@ export function BoardToolkitAutoLive({
     if (leftRooms().has(boardRoom)) return;
     const name = readPlayerName() || selfName || 'Guest';
     const join = (code: string) => {
-      if (attempted.current.has(code) || !claimToolkitJoin(code)) return;
+      if (attempted.current.has(code) || !claimToolkitJoin(code, runtime)) return;
       attempted.current.add(code);
       idle.current = false;
       connect(code, name, { capacity: TOOLKIT_CAPACITY });
@@ -123,8 +125,9 @@ export function BoardToolkitAutoLive({
       join(advertised.code);
       return;
     }
-    if (!isBoardHost || (sharedTools === 0 && !followBoard) || isToolkitRoomStarting()) return;
-    void startToolkitRoom(connect, name, () => idle.current).catch(() => undefined);
+    if (!isBoardHost || (sharedTools === 0 && !followBoard) || isToolkitRoomStarting(runtime))
+      return;
+    void startToolkitRoom(connect, name, () => idle.current, runtime).catch(() => undefined);
   }, [
     enabled,
     boardRoom,
@@ -139,6 +142,7 @@ export function BoardToolkitAutoLive({
     collab?.players,
     collab?.spectators,
     followBoard,
+    runtime,
   ]);
 
   return null;

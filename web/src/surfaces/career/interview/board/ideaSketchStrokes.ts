@@ -48,8 +48,6 @@ function fmt(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-const strokePathCache = new WeakMap<readonly SketchPoint[], string>();
-
 /**
  * Detect whether a point list represents a sharp geometric polygon (rectangle,
  * square, diamond) or directional arrow (`[start, tip, wing1, tip, wing2]`).
@@ -203,9 +201,6 @@ export function buildArrowPoints(
  * - Smooth quadratic Bezier curves via midpoints for freehand pen/highlighter strokes
  */
 export function strokePath(points: readonly SketchPoint[]): string {
-  const cached = strokePathCache.get(points);
-  if (cached !== undefined) return cached;
-
   const first = points[0];
   if (!first) return '';
 
@@ -217,32 +212,29 @@ export function strokePath(points: readonly SketchPoint[]): string {
     if (pt[0] !== prev[0] || pt[1] !== prev[1]) deduped.push(pt);
   }
 
-  let result: string;
   if (deduped.length === 1) {
-    result = `M${first[0]} ${first[1]}h0.01`;
-  } else if (deduped.length === 2) {
+    return `M${first[0]} ${first[1]}h0.01`;
+  }
+  if (deduped.length === 2) {
     const last = deduped[1]!;
-    result = `M${first[0]} ${first[1]}L${last[0]} ${last[1]}`;
-  } else if (isSharpGeometricPoints(deduped)) {
+    return `M${first[0]} ${first[1]}L${last[0]} ${last[1]}`;
+  }
+  if (isSharpGeometricPoints(deduped)) {
     let d = `M${deduped[0]![0]} ${deduped[0]![1]}`;
     for (let index = 1; index < deduped.length; index++) {
       const [x, y] = deduped[index]!;
       d += `L${x} ${y}`;
     }
-    result = d;
-  } else {
-    let d = `M${first[0]} ${first[1]}`;
-    for (let index = 1; index < points.length - 1; index++) {
-      const [x, y] = points[index]!;
-      const [nx, ny] = points[index + 1]!;
-      d += `Q${x} ${y} ${fmt((x + nx) / 2)} ${fmt((y + ny) / 2)}`;
-    }
-    const last = points[points.length - 1]!;
-    result = `${d}L${last[0]} ${last[1]}`;
+    return d;
   }
-
-  strokePathCache.set(points, result);
-  return result;
+  let d = `M${first[0]} ${first[1]}`;
+  for (let index = 1; index < points.length - 1; index++) {
+    const [x, y] = points[index]!;
+    const [nx, ny] = points[index + 1]!;
+    d += `Q${x} ${y} ${fmt((x + nx) / 2)} ${fmt((y + ny) / 2)}`;
+  }
+  const last = points[points.length - 1]!;
+  return `${d}L${last[0]} ${last[1]}`;
 }
 
 /** True when the eraser at `point` (radius in canvas units) touches the stroke. */

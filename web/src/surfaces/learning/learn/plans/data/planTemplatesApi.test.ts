@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { staticCatalog } from '@/content/staticCatalog';
 import { FREE_PRACTICE_PLAN_SIZE } from '@/content/freePracticePlan';
 import type { Catalog, Item } from '@/content';
@@ -382,15 +383,17 @@ describe('findPlanIdFromTemplate', () => {
 
 describe('the free-practice start handshake', () => {
   it('is read-and-clear, so one request starts exactly one run', () => {
-    requestFreePracticeStart();
-    expect(takeFreePracticeStartRequest()).toBe(true);
-    expect(takeFreePracticeStartRequest()).toBe(false);
+    const runtime = createTestRuntime();
+    requestFreePracticeStart(runtime);
+    expect(takeFreePracticeStartRequest(runtime)).toBe(true);
+    expect(takeFreePracticeStartRequest(runtime)).toBe(false);
   });
 
   it('expires rather than firing on a later visit', () => {
-    requestFreePracticeStart();
+    const runtime = createTestRuntime();
+    requestFreePracticeStart(runtime);
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
-    expect(takeFreePracticeStartRequest()).toBe(false);
+    expect(takeFreePracticeStartRequest(runtime)).toBe(false);
     vi.mocked(Date.now).mockRestore();
   });
 });

@@ -214,39 +214,42 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
     if (configured) void refresh(neededOffset);
   }, [configured, refresh, userId, isAnonymous, neededOffset]);
 
-  const removeSession = useCallback(async (session: InterviewSummary) => {
-    setDeleteError(null);
-    setDeletingId(session.id);
-    try {
-      const result = await deleteInterviewSession(session.id);
-      if (!result.ok) {
-        setDeleteError(
-          result.status === 409
-            ? 'End this room before deleting it.'
-            : humanizeRequestError(result, 'Could not delete this room.'),
-        );
-        return;
+  const removeSession = useCallback(
+    async (session: InterviewSummary) => {
+      setDeleteError(null);
+      setDeletingId(session.id);
+      try {
+        const result = await deleteInterviewSession(session.id);
+        if (!result.ok) {
+          setDeleteError(
+            result.status === 409
+              ? 'End this room before deleting it.'
+              : humanizeRequestError(result, 'Could not delete this room.'),
+          );
+          return;
+        }
+        setConfirmDeleteId(null);
+        // The room is gone; its audio takes on this device must not outlive it.
+        void import('../console/recording/recordingLibrary')
+          .then((library) => library.deleteTakesForSession(session.id, runtime))
+          .catch(() => null);
+        setItems((current) => current.filter((row) => row.id !== session.id));
+        setTotal((current) => Math.max(0, current - 1));
+        if (countsTowardCap(session)) {
+          setReportedActiveCount((current) =>
+            current === null ? current : Math.max(0, current - 1),
+          );
+        }
+        // The window has a hole now; refill the page (and view) the user is on now.
+        void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
+      } catch {
+        setDeleteError('Could not delete this room.');
+      } finally {
+        setDeletingId(null);
       }
-      setConfirmDeleteId(null);
-      // The room is gone; its audio takes on this device must not outlive it.
-      void import('../console/recording/recordingLibrary')
-        .then((library) => library.deleteTakesForSession(session.id))
-        .catch(() => null);
-      setItems((current) => current.filter((row) => row.id !== session.id));
-      setTotal((current) => Math.max(0, current - 1));
-      if (countsTowardCap(session)) {
-        setReportedActiveCount((current) =>
-          current === null ? current : Math.max(0, current - 1),
-        );
-      }
-      // The window has a hole now; refill the page (and view) the user is on now.
-      void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
-    } catch {
-      setDeleteError('Could not delete this room.');
-    } finally {
-      setDeletingId(null);
-    }
-  }, []);
+    },
+    [runtime],
+  );
 
   const toggleArchived = useCallback(
     async (session: InterviewSummary) => {

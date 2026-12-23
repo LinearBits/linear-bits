@@ -25,6 +25,7 @@ import {
   type Viewport,
 } from './ideaBoardSurfaceModel';
 import { UNDO_KEYS } from './ideaBoardSurfaceParts';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { preloadNodeKinds } from './ideaNodeLoader';
 import { cardSummary } from './ideaNodeKinds';
 import type { IdeaCatalogItem } from './ideaNodeCatalog';
@@ -116,6 +117,7 @@ export function useIdeaBoardActions({
   toWorld: (clientX: number, clientY: number) => Point;
   notify: (message: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const lastNudgeRef = useRef(0);
 
   const toClient = (point: Point) => {
@@ -426,12 +428,15 @@ export function useIdeaBoardActions({
 
   const exportBoard = async () => {
     if (!board.ready) return;
-    await preloadNodeKinds(board.exportable.notes.map((note) => note.kind));
+    await preloadNodeKinds(
+      board.exportable.notes.map((note) => note.kind),
+      runtime,
+    );
     downloadBoardMarkdown(
       boardTitle(),
       boardMarkdown(viewerBoard.exportable, {
         title: boardTitle(),
-        summarize: cardSummary,
+        summarize: (note) => cardSummary(note, runtime),
         pages: board.pages,
       }),
     );
@@ -455,7 +460,10 @@ export function useIdeaBoardActions({
       return;
     }
     const background = getComputedStyle(stageRef.current ?? world).backgroundColor || '#ffffff';
-    await preloadNodeKinds(shared.notes.map((note) => note.kind));
+    await preloadNodeKinds(
+      shared.notes.map((note) => note.kind),
+      runtime,
+    );
     clearSelection();
     flushSync(() => setMountAll(true));
     await new Promise((resolve) => requestAnimationFrame(resolve));

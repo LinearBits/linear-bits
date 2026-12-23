@@ -45,6 +45,7 @@ import { useGameRoom } from '@/surfaces/collaboration/realtime';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { hiddenToolkitSlots } from '../board/boardSharePolicy';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readPlayerName, subscribePlayerName } from '../planning-poker/playerName';
 import { isObj, LOCAL_SELF_ID } from './shared';
 
@@ -57,7 +58,7 @@ import {
   extractTree,
   mergeTree,
   NO_TOOLKIT_SLOTS,
-  pendingFlushes,
+  pendingFlushesOf,
   PERSIST_MS,
   publishedTree,
   readStored,
@@ -105,6 +106,7 @@ export function ToolkitStoreProvider({
   localScope?: ToolkitLocalScope | null;
   children: ReactNode;
 }) {
+  const runtime = useAppRuntime();
   const {
     sharedState,
     publishState,
@@ -134,7 +136,7 @@ export function ToolkitStoreProvider({
   const heldRef = useRef<Record<string, unknown> | null>(null);
   if (statesRef.current === null) {
     const held: Record<string, unknown> = {};
-    statesRef.current = readStored(defs, scope, held);
+    statesRef.current = readStored(defs, scope, held, runtime);
     heldRef.current = held;
   }
   const [version, bump] = useReducer((n: number) => n + 1, 0);
@@ -306,7 +308,7 @@ export function ToolkitStoreProvider({
   const flushStored = useCallback(() => {
     if (persistTimer.current !== null) window.clearTimeout(persistTimer.current);
     persistTimer.current = null;
-    pendingFlushes.delete(flushStored);
+    pendingFlushesOf(runtime).delete(flushStored);
     const slots = [...pendingSlots.current];
     pendingSlots.current.clear();
     const tree = statesRef.current;
@@ -320,7 +322,7 @@ export function ToolkitStoreProvider({
     const shared = slots.find((slot) => !scope.slots.includes(slot));
     if (own !== undefined) writeStored(tree, scope, own);
     if (shared !== undefined) writeStored(tree, scope, shared);
-  }, [scope]);
+  }, [runtime, scope]);
   useEffect(() => {
     window.addEventListener('pagehide', flushStored);
     return () => {
@@ -337,7 +339,7 @@ export function ToolkitStoreProvider({
       pendingSlots.current.add(slot);
       if (persistTimer.current === null) {
         persistTimer.current = window.setTimeout(flushStored, PERSIST_MS);
-        pendingFlushes.add(flushStored);
+        pendingFlushesOf(runtime).add(flushStored);
       }
       bump();
       if (!soloRef.current) {
@@ -345,7 +347,7 @@ export function ToolkitStoreProvider({
         publishAll();
       }
     },
-    [publishAll, flushStored],
+    [publishAll, flushStored, runtime],
   );
 
   const contextFor = useCallback((fromId: string): ToolContext => {

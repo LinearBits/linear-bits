@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   LayersIcon,
   ActivityIcon,
@@ -52,8 +54,12 @@ import { TECH_SKILL_MARKS } from './techSkillMarks';
 // goes through sanitizeSvg and this one must not be the exception the next
 // admin-editable mark source slips through. Cached because skill rails render
 // dozens of icons per frame off a small, fixed set of mark strings.
-const sanitizedPaths = new Map<string, string>();
-function safeMarkPaths(paths: string): string {
+const SANITIZED_TECH_PATHS_TOKEN = createRuntimeToken<Map<string, string>>(
+  'learning/tech-skill-sanitized-paths',
+);
+
+function safeMarkPaths(runtime: AppRuntime, paths: string): string {
+  const sanitizedPaths = runtime.get(SANITIZED_TECH_PATHS_TOKEN, () => new Map<string, string>());
   const hit = sanitizedPaths.get(paths);
   if (hit !== undefined) return hit;
   const clean = sanitizeSvg(paths);
@@ -157,6 +163,7 @@ export function TechSkillIcon({
   style?: CSSProperties | undefined;
   title?: string | undefined;
 }) {
+  const runtime = useAppRuntime();
   const box = SIZE[size];
   const mark = skillId ? TECH_SKILL_MARKS[skillId] : undefined;
 
@@ -181,7 +188,7 @@ export function TechSkillIcon({
           fill={mark.mono === false ? mark.color : 'currentColor'}
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="xMidYMid meet"
-          dangerouslySetInnerHTML={{ __html: safeMarkPaths(mark.paths) }}
+          dangerouslySetInnerHTML={{ __html: safeMarkPaths(runtime, mark.paths) }}
         />
       </span>
     );

@@ -21,7 +21,14 @@ export type OperatorInfoDetails = Readonly<{
   note?: string;
 }>;
 
-let operatorTimeFormatter: Intl.DateTimeFormat | null = null;
+const OPERATOR_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZoneName: 'short',
+});
 
 export function formatOperatorTime(
   value: string | null | undefined,
@@ -29,15 +36,7 @@ export function formatOperatorTime(
   if (!value) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
-  operatorTimeFormatter ??= new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  });
-  return operatorTimeFormatter.format(parsed);
+  return OPERATOR_TIME_FORMATTER.format(parsed);
 }
 
 export function OperatorContentInfoButton({

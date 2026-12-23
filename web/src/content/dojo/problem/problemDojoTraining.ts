@@ -106,8 +106,15 @@ export interface FamilyProfile {
   misconceptions: (context: TrainingContext) => readonly [string, string, string];
 }
 
-const UNIT_WORD_CACHE = new Map<string, RegExp>();
-const WORD_START_CACHE = new Map<string, RegExp>();
+const UNIT_WORD_REGEXES: ReadonlyMap<string, RegExp> = new Map([
+  ['time', /\btime\b/i],
+  ['space', /\bspace\b/i],
+]);
+const WORD_START_REGEXES: ReadonlyMap<string, RegExp> = new Map([
+  ['trie', /\btrie/],
+  ['tree', /\btree/],
+  ['bst', /\bbst/],
+]);
 
 /**
  * Appends `unit` unless `value` already ends with it — the fallback
@@ -117,11 +124,7 @@ const WORD_START_CACHE = new Map<string, RegExp>();
  * problem had no explicit complexity metadata.
  */
 function withUnit(value: string, unit: string): string {
-  let re = UNIT_WORD_CACHE.get(unit);
-  if (!re) {
-    re = new RegExp(`\\b${escapeRegExp(unit)}\\b`, 'i');
-    UNIT_WORD_CACHE.set(unit, re);
-  }
+  const re = UNIT_WORD_REGEXES.get(unit) ?? new RegExp(`\\b${escapeRegExp(unit)}\\b`, 'i');
   return re.test(value) ? value : `${value} ${unit}`;
 }
 
@@ -152,12 +155,7 @@ function includesAny(haystack: string, needles: readonly string[]): boolean {
  * did.
  */
 function wordStartRegex(needle: string): RegExp {
-  let re = WORD_START_CACHE.get(needle);
-  if (!re) {
-    re = new RegExp(`\\b${needle}`);
-    WORD_START_CACHE.set(needle, re);
-  }
-  return re;
+  return WORD_START_REGEXES.get(needle) ?? new RegExp(`\\b${needle}`);
 }
 
 function startsWordAny(haystack: string, needles: readonly string[]): boolean {

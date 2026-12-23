@@ -7,6 +7,7 @@ import { markCueAsked, setActiveCue, useStudioField } from './studioStore';
 import { useStudioSessionActions, useStudioSessionData } from './StudioSessionProvider';
 import { useFeatureEnabled } from './consoleConfig';
 import { suggestNextQuestion } from './logic/nextQuestion';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recordEvent } from './sessionTimeline';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
 
@@ -39,6 +40,7 @@ function matchBankQuestion(
  * knows where to go next.
  */
 export function QuestionCueChip() {
+  const runtime = useAppRuntime();
   const activeCue = useStudioField('activeCue');
   const { questions } = useStudioSessionData();
   const { patch } = useStudioSessionActions();
@@ -49,7 +51,7 @@ export function QuestionCueChip() {
     const next = suggested;
     if (!next) return;
     setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
-    recordEvent('question', `Cued: ${next.text.slice(0, 60)}`);
+    recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
   };
 
   if (!activeCue) {
@@ -92,7 +94,7 @@ export function QuestionCueChip() {
     const next = suggestNextQuestion(updated);
     if (next) {
       setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
-      recordEvent('question', `Cued: ${next.text.slice(0, 60)}`);
+      recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
       return;
     }
     setActiveCue(null);

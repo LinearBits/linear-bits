@@ -4,6 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { readGalleryPagerSession } from '@/store/study/galleryPagerSession';
 import { GUEST_DATA_MIGRATED_EVENT } from '@/store/guestPersistence/events';
 
@@ -255,12 +257,14 @@ function AccessProbe() {
   ) : null;
 }
 
+let testRuntime = createTestRuntime();
+
 async function renderSurface() {
   render(
-    <>
+    <RuntimeProvider runtime={testRuntime}>
       <PlansSurface />
       <AccessProbe />
-    </>,
+    </RuntimeProvider>,
   );
   // Flush the initial summaries fetch so state updates settle inside act.
   await act(async () => {});
@@ -268,6 +272,7 @@ async function renderSurface() {
 
 describe('PlansSurface', () => {
   beforeEach(() => {
+    testRuntime = createTestRuntime();
     plansAccess.open = true;
     plansAccess.locked = false;
     plansAccess.prompt.mockReset();
@@ -765,7 +770,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -852,7 +857,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     expect(planApi.repo.refreshFreePractice).toHaveBeenCalledWith('plan-1', [
@@ -882,7 +887,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -913,7 +918,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     expect(planApi.resumeRun).toHaveBeenCalledWith(loaded, expect.any(Function));
@@ -939,7 +944,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -955,7 +960,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>
@@ -984,7 +989,7 @@ describe('PlansSurface', () => {
       },
     ]);
     planApi.loadPlan.mockResolvedValue({ id: 'plan-1', items: [{ itemId: 'two-sum-sorted' }] });
-    requestFreePracticeStart();
+    requestFreePracticeStart(testRuntime);
 
     await renderSurface();
 
@@ -1011,7 +1016,7 @@ describe('PlansSurface', () => {
     const fetchesBefore = summaries.mock.calls.length;
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() => expect(summaries.mock.calls.length).toBeGreaterThan(fetchesBefore));
@@ -1193,7 +1198,7 @@ describe('PlansSurface', () => {
     await renderSurface();
 
     await act(async () => {
-      requestFreePracticeStart();
+      requestFreePracticeStart(testRuntime);
     });
 
     await waitFor(() =>

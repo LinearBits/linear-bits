@@ -9,6 +9,8 @@
  * you just left is the strongest cue for the next one.
  */
 import { useMemo } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useCatalog } from '@/content/catalogLive';
 import { canonicalItemId, legacyItemIdsFor } from '@/lib/content/itemAliases';
@@ -180,7 +182,9 @@ export function buildMemoryRoomWalk(source: readonly MemoryRoomDoor[]): MemoryRo
  * per-component useMemo made each of them pay for its own copy on every
  * catalog swap.
  */
-const houseWalkCache = new WeakMap<object, MemoryRoomWalk>();
+const HOUSE_WALK_TOKEN = createRuntimeToken<WeakMap<object, MemoryRoomWalk>>(
+  'learning/house-walk-cache',
+);
 const standalonePreviewTopics: Readonly<Record<string, Readonly<{ id: string; title: string }>>> = {
   'lc-4-median-of-two-sorted-arrays': { id: 'binary-search', title: 'Binary search' },
   'lc-410-split-array-largest-sum': { id: 'binary-search', title: 'Binary search' },
@@ -263,6 +267,7 @@ const depthRoomCardsQuery = accountQuery<readonly LocalAuthorBeastRoomSummary[]>
 );
 
 export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryRoomWalk {
+  const runtime = useAppRuntime();
   const wantsPreviews = options?.loadPreviews ?? true;
   const { catalog } = useCatalog();
   const overlays = useMemoryRoomOverlayVersion();
@@ -303,6 +308,10 @@ export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryR
   }, [localPreviews]);
 
   const authored = useMemo(() => {
+    const houseWalkCache = runtime.get(
+      HOUSE_WALK_TOKEN,
+      () => new WeakMap<object, MemoryRoomWalk>(),
+    );
     const cached = localPreviews.length ? null : houseWalkCache.get(catalog);
     if (cached) return cached;
     const doors: MemoryRoomDoor[] = [];
@@ -470,7 +479,7 @@ export function useMemoryRoomWalk(options?: MemoryRoomWalkOptions): HouseMemoryR
     const walk = buildMemoryRoomWalk(doors);
     if (!localPreviews.length) houseWalkCache.set(catalog, walk);
     return walk;
-  }, [catalog, localPreviews, previewById]);
+  }, [catalog, localPreviews, previewById, runtime]);
 
   const visibleWalk = useMemo(() => {
     void overlays;

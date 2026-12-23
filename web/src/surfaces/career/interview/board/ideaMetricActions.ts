@@ -48,7 +48,12 @@ export function buildMetricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const { note, board, env, setEditing } = props;
   const canEdit = board.canEdit;
   const config = metricConfig(note);
-  const rollup = rollupMetric(note.id, metricInputs(note, board.notes), board.links);
+  const rollup = rollupMetric(
+    note.id,
+    metricInputs(note, board.notes, env.runtime),
+    board.links,
+    env.runtime,
+  );
   const title =
     note.title || (config.tier === 'criterion' ? 'Untitled criterion' : 'Untitled metric');
   const criterion = config.tier === 'criterion';
@@ -247,7 +252,7 @@ export function buildMetricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         const wanted = title.trim().toLowerCase();
         let score: number | undefined;
         let scale = config.scale ?? 4;
-        if (dockPanelForTool('rubric')) {
+        if (dockPanelForTool('rubric', undefined, env.runtime)) {
           const criterionEntry = readStudioRubric()?.find(
             (entry) => entry.label.trim().toLowerCase() === wanted,
           );

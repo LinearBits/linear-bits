@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   FileSearchIcon,
   FileTextIcon,
@@ -46,33 +48,57 @@ type CandidateResume = Partial<
   /** The full reading of an upload; the sample has none. */
   reading?: Pick<ReadResume, 'mapping' | 'unplaced'> | undefined;
 };
-const candidateResumes = new Map<string, CandidateResume>();
-const candidateListeners = new Set<() => void>();
-const subscribeCandidateResumes = (l: () => void) => {
-  candidateListeners.add(l);
-  return () => {
-    candidateListeners.delete(l);
-  };
-};
+interface CandidateResumeStore {
+  resumes: Map<string, CandidateResume>;
+  listeners: Set<() => void>;
+}
+
+const CANDIDATE_RESUME_TOKEN = createRuntimeToken<CandidateResumeStore>('career/candidate-resumes');
+
+function candidateResumeStoreOf(runtime: AppRuntime): CandidateResumeStore {
+  return runtime.get(CANDIDATE_RESUME_TOKEN, (rt) => {
+    const store: CandidateResumeStore = { resumes: new Map(), listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.resumes.clear();
+      store.listeners.forEach((l) => l());
+    });
+    return store;
+  });
+}
 
 function useCandidateResume(key: string): [CandidateResume | null, (p: CandidateResume) => void] {
-  const value = useSyncExternalStore(
-    subscribeCandidateResumes,
-    () => candidateResumes.get(key) ?? null,
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (l: () => void) => {
+      const { listeners } = candidateResumeStoreOf(runtime);
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    [runtime],
   );
+  const read = useCallback(
+    () => candidateResumeStoreOf(runtime).resumes.get(key) ?? null,
+    [key, runtime],
+  );
+  const value = useSyncExternalStore(subscribe, read, () => null);
   const update = useCallback(
     (partial: CandidateResume) => {
-      candidateResumes.set(key, { ...candidateResumes.get(key), ...partial });
-      candidateListeners.forEach((l) => l());
+      const store = candidateResumeStoreOf(runtime);
+      store.resumes.set(key, { ...store.resumes.get(key), ...partial });
+      store.listeners.forEach((l) => l());
     },
-    [key],
+    [key, runtime],
   );
   return [value, update];
 }
 
-export function resetCandidateResumesForTests(): void {
-  candidateResumes.clear();
+export function resetCandidateResumesForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = candidateResumeStoreOf(runtime);
+  store.resumes.clear();
+  store.listeners.forEach((l) => l());
 }
 
 export function computeResumeJdMatch(

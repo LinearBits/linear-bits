@@ -128,18 +128,9 @@ export function rebaseDraft(
   return { order, rooms, reason };
 }
 
-// Drafts are replaced, never mutated, so one serialization per object holds —
-// a keystroke in one card no longer re-serializes every card's pair.
-const draftStateKeys = new WeakMap<ProblemDraft, string>();
-
 /** Compares everything except `reason` — the field a save clears but a reload never should. */
 export function draftStateKey(draft: ProblemDraft): string {
-  let key = draftStateKeys.get(draft);
-  if (key === undefined) {
-    key = JSON.stringify({ order: draft.order, rooms: draft.rooms });
-    draftStateKeys.set(draft, key);
-  }
-  return key;
+  return JSON.stringify({ order: draft.order, rooms: draft.rooms });
 }
 
 export function renumber(

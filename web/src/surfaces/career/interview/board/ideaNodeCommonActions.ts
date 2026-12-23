@@ -109,7 +109,7 @@ function nodeMarkdown(note: IdeaNote, env: IdeaNodeEnv): string {
   const masked = note.kind === 'room' && candidatePolicy(env).hideHints;
   const title = masked ? 'Memory room' : note.title || 'Untitled';
   const lines = [`**${title}** (${module.label.toLowerCase()})`];
-  const summary = masked ? '' : cardSummary(note).trim();
+  const summary = masked ? '' : cardSummary(note, env.runtime).trim();
   if (summary) lines.push('', summary);
   const facts = [
     note.status !== 'open' ? `status: ${note.status}` : '',
@@ -198,7 +198,7 @@ function commonNodeActions(
   const conversionLocked =
     !canEdit ||
     board.mayEditNote?.(note.id) === false ||
-    referenceCodeHidden(note) ||
+    referenceCodeHidden(note, env.runtime) ||
     (note.kind === 'code' &&
       env.role?.() === 'guest' &&
       (note.meta.locked === true || !candidatePolicy(env).codeEditable));
@@ -399,7 +399,7 @@ export function allNodeActions(
   const effectiveProps: IdeaNodeBodyProps =
     canEdit === props.board.canEdit ? props : { ...props, board: { ...props.board, canEdit } };
   const actions = [
-    ...(nodeKind(props.note.kind).actions?.(effectiveProps) ?? []),
+    ...(nodeKind(props.note.kind, props.env.runtime).actions?.(effectiveProps) ?? []),
     ...commonNodeActions(effectiveProps, handlers),
   ];
   return candidatePolicy(props.env).hideSolutions

@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { Palace } from '@linearbits/rooms-3d/rooms';
 import { ROOM_NODE } from './IdeaRoomCardBody';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -113,6 +116,7 @@ function setup(
     ...options.board,
   } as unknown as IdeaBoardApi;
   const env: IdeaNodeEnv = {
+    runtime,
     board: () => board,
     selfName: () => 'Ada',
     peers: () => [],
@@ -145,12 +149,14 @@ function setup(
   return { note, board, env, props, actions, action };
 }
 
+let runtime: AppRuntime;
 beforeEach(() => {
+  runtime = createTestRuntime();
   ACCESS.open = false;
-  resetRoomPalacesForTests(PALACES as unknown as readonly Palace[]);
+  resetRoomPalacesForTests(PALACES as unknown as readonly Palace[], runtime);
 });
 afterEach(() => {
-  resetRoomPalacesForTests();
+  resetRoomPalacesForTests(undefined, runtime);
   vi.restoreAllMocks();
 });
 
@@ -159,16 +165,28 @@ describe('ROOM_NODE body', () => {
     const { props } = setup({
       note: { referenceId: 'prep-arrays-two-sum', palaceId: '', meta: { roomId: 'problem' } },
     });
-    const view = render(<ROOM_NODE.Body {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(view.container.querySelector('img')).toBeNull();
     ACCESS.open = true;
-    view.rerender(<ROOM_NODE.Body {...props} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(view.container.querySelector('img')).toBeTruthy();
   });
 
   it('renders a static, draggable view: art, real locus, cue and the notes hint', () => {
     const { props } = setup();
-    const { container } = render(<ROOM_NODE.Body {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
 
     expect(screen.getByAltText('Two Pointers scene').getAttribute('src')).toContain('two-pointers');
     expect(screen.getByText('Front hall · Ground floor · Locus 1 of 3')).toBeTruthy();
@@ -183,7 +201,7 @@ describe('ROOM_NODE body', () => {
   });
 
   it('loads the palace lazily and badges the palace', async () => {
-    resetRoomPalacesForTests();
+    resetRoomPalacesForTests(undefined, runtime);
     const { props } = setup();
     render(
       <>
@@ -196,7 +214,7 @@ describe('ROOM_NODE body', () => {
   });
 
   it('leaves the palace chunk and the art alone until the card is seen up close', async () => {
-    resetRoomPalacesForTests();
+    resetRoomPalacesForTests(undefined, runtime);
     const { props } = setup();
     const view = render(
       <>
@@ -205,7 +223,7 @@ describe('ROOM_NODE body', () => {
       </>,
     );
     await act(async () => {});
-    expect(cachedRoomPalaces()).toBeNull();
+    expect(cachedRoomPalaces(runtime)).toBeNull();
     expect(view.container.querySelector('img')).toBeNull();
 
     view.rerender(
@@ -247,14 +265,22 @@ describe('ROOM_NODE body', () => {
 
   it('never fakes loci for a room it cannot place', () => {
     const { props } = setup({ note: { referenceId: 'mystery', palaceId: '' } });
-    const { container } = render(<ROOM_NODE.Body {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByText(/loci|Locus/)).toBeNull();
   });
 
   it('expands the art in a lightbox that Escape closes', () => {
     const { props } = setup();
-    render(<ROOM_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Expand Two Pointers art' }));
     const dialog = screen.getByRole('dialog', { name: 'Two Pointers scene' });
     expect(dialog.textContent).toContain('let the sum say');
@@ -264,7 +290,11 @@ describe('ROOM_NODE body', () => {
 
   it('keeps Tab inside the lightbox and hides it when a recall drill starts', () => {
     const { props } = setup();
-    const view = render(<ROOM_NODE.Body {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Expand Two Pointers art' }));
     const close = screen.getByRole('button', { name: 'Close scene' });
     expect(document.activeElement).toBe(close);
@@ -279,16 +309,28 @@ describe('ROOM_NODE body', () => {
     view.rerender(<ROOM_NODE.Body {...props} note={drilled} />);
     expect(screen.queryByRole('dialog')).toBeNull();
     // Ending the drill does not pop the scene back open.
-    view.rerender(<ROOM_NODE.Body {...props} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('adopts a peer edit to the mnemonic notes while editing', () => {
     const { props, board } = setup({ editing: true, note: { body: 'Peg 1' } });
-    const view = render(<ROOM_NODE.Body {...props} />);
+    const view = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     const field = screen.getByRole('textbox', { name: 'Mnemonic notes' }) as HTMLTextAreaElement;
     expect(field.maxLength).toBe(4000);
-    view.rerender(<ROOM_NODE.Body {...props} note={{ ...props.note, body: 'Peg 1\nPeg 2' }} />);
+    view.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} note={{ ...props.note, body: 'Peg 1\nPeg 2' }} />
+      </RuntimeProvider>,
+    );
     expect(field.value).toBe('Peg 1\nPeg 2');
     fireEvent.change(field, { target: { value: 'Peg 1\nPeg 2\nPeg 3' } });
     expect(board.updateNote).toHaveBeenLastCalledWith('note-room-1', {
@@ -298,7 +340,11 @@ describe('ROOM_NODE body', () => {
 
   it('edits mnemonic notes only in edit mode', () => {
     const { props, board } = setup({ editing: true });
-    render(<ROOM_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     const field = screen.getByRole('textbox', { name: 'Mnemonic notes' });
     fireEvent.change(field, { target: { value: 'Peg 1: brass handles' } });
     expect(board.updateNote).toHaveBeenCalledWith('note-room-1', { body: 'Peg 1: brass handles' });
@@ -329,7 +375,11 @@ describe('ROOM_NODE body', () => {
     const { props, board } = setup({
       note: { body: 'secret peg', meta: { recall: true, recallAt: 5 } },
     });
-    const { container } = render(<ROOM_NODE.Body {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByRole('group', { name: 'Recall drill' })).toBeTruthy();
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByText('secret peg')).toBeNull();
@@ -345,7 +395,11 @@ describe('ROOM_NODE body', () => {
         candidatePolicy: () => ({ codeEditable: true, hideHints: true, hideSolutions: false }),
       },
     });
-    const { container } = render(<ROOM_NODE.Body {...props} />);
+    const { container } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Pattern hidden')).toBeTruthy();
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByText(/Front hall/)).toBeNull();
@@ -376,7 +430,11 @@ describe('ROOM_NODE body', () => {
       note: { body: 'secret peg', meta: { recall: true, recallAt: 5 } },
       board: { canEdit: false },
     });
-    render(<ROOM_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: /Reveal/ }));
     expect(board.setNoteMeta).not.toHaveBeenCalled();
     expect(screen.getByText('secret peg')).toBeTruthy();
@@ -471,7 +529,11 @@ describe('ROOM_NODE features', () => {
 
   it('opens the lightbox from the menu', () => {
     const { props, action } = setup();
-    render(<ROOM_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ROOM_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     act(() => action('expand').run());
     expect(screen.getByRole('dialog', { name: 'Two Pointers scene' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close scene' }));
@@ -487,14 +549,14 @@ describe('ROOM_NODE features', () => {
 
   it('summarises cue, locus and notes for export', () => {
     const { note } = setup({ note: { body: 'brass handles' } });
-    expect(ROOM_NODE.summary!(note)).toBe(
+    expect(ROOM_NODE.summary!(note, runtime)).toBe(
       'Cue: Two Pointers: let the sum say which hand moves.\nFront hall · Ground floor · Locus 1 of 3\nbrass handles',
     );
   });
 
   it('keeps the cue and notes out of the outline and exports during a recall drill', () => {
     const { note } = setup({ note: { body: 'brass handles', meta: { recall: true } } });
-    const summary = ROOM_NODE.summary!(note);
+    const summary = ROOM_NODE.summary!(note, runtime);
     expect(summary).not.toContain('let the sum say');
     expect(summary).not.toContain('brass handles');
     expect(summary).toMatch(/Recall drill/);

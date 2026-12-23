@@ -45,6 +45,7 @@ import { getRubricTemplate } from '../console/logic/rubricTemplates';
 import { scoreRubric } from '../console/logic/scoreRubric';
 import { useStudioSessionActions, useStudioSessionData } from '../console/StudioSessionProvider';
 import { useStudioField } from '../console/studioStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { IdeaInterviewPanel, loadIdeaInterviewBodies } from './ideaInterviewPanelLoader';
 import {
   interviewPanel,
@@ -228,10 +229,11 @@ export const BoardModeDock = memo(function BoardModeDock({
     hasTabs &&
     boardView !== 'tools';
   // The interview forms load on first open; warm them once the board is quiet.
+  const runtime = useAppRuntime();
   const warmForms = isVisible && mode.id === 'interview';
   useEffect(
-    () => (warmForms ? whenIdle(() => void loadIdeaInterviewBodies()) : undefined),
-    [warmForms],
+    () => (warmForms ? whenIdle(() => void loadIdeaInterviewBodies(runtime)) : undefined),
+    [runtime, warmForms],
   );
 
   // The interview panels are the studio session's once the host's gate opens
@@ -248,9 +250,12 @@ export const BoardModeDock = memo(function BoardModeDock({
       (debriefMode && !collab.isCollaborating && (sessionId != null || practiceMode)));
   const servesPanels = studioBacked && mode.id === 'interview' && !hidden && !isCandidate;
   useEffect(() => {
-    publishDockPanels(servesPanels ? tabs.flatMap((tab) => interviewPanel(tab.id)?.id ?? []) : []);
-  }, [servesPanels, tabs]);
-  useEffect(() => () => publishDockPanels([]), []);
+    publishDockPanels(
+      servesPanels ? tabs.flatMap((tab) => interviewPanel(tab.id)?.id ?? []) : [],
+      runtime,
+    );
+  }, [runtime, servesPanels, tabs]);
+  useEffect(() => () => publishDockPanels([], runtime), [runtime]);
 
   const clusters = useMemo(() => {
     if (mode.clusters && mode.clusters.length > 0) return mode.clusters;

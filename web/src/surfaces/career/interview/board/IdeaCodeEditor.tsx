@@ -36,7 +36,8 @@ import {
   type CodeEdit,
   type CodeToken,
 } from './ideaCodeCardHelpers';
-import { pendingFocus, tokenSignature } from './ideaCodeShared';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { pendingFocusOf, tokenSignature } from './ideaCodeShared';
 
 const CodeRow = memo(
   function CodeRow({ n, tokens }: { n: number; tokens: CodeToken[]; sig: string }) {
@@ -106,6 +107,7 @@ export function CodeEditor({
   onRun,
   onCancel,
 }: IdeaNodeBodyProps & { running?: boolean; onRun?: () => void; onCancel?: () => void }) {
+  const runtime = useAppRuntime();
   const shared = note.body;
   // The textarea reads this draft, never the board directly: the board's echo of
   // a keystroke can land a render (or several) late, and a controlled textarea
@@ -134,11 +136,12 @@ export function CodeEditor({
 
   useEffect(() => {
     board.checkpoint();
-    const target = pendingFocus.get(note.id) ?? 'code';
-    pendingFocus.delete(note.id);
+    const pendingFocus = pendingFocusOf(runtime);
+    const target = pendingFocus?.get(note.id) ?? 'code';
+    pendingFocus?.delete(note.id);
     // A typed first key (type-to-edit) lands at the end of the code; read once.
-    const typed = target === 'code' ? typedStartFor(note.id) : '';
-    dropTypedStart(note.id);
+    const typed = target === 'code' ? typedStartFor(note.id, runtime) : '';
+    dropTypedStart(note.id, runtime);
     if (target === 'lang') langRef.current?.focus({ preventScroll: true });
     else if (target === 'time') timeRef.current?.focus({ preventScroll: true });
     else if (inputRef.current) {

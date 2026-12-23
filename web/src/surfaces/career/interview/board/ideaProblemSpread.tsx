@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   BookImageIcon,
   Code2Icon,
@@ -48,7 +49,11 @@ const SPREAD_LABELLED_MAX = 4;
  * learns it from the access hooks; the menu's action (built without hooks)
  * reads it here.
  */
-export const solutionAllowed = new Map<string, boolean>();
+const SOLUTION_ALLOWED_TOKEN = createRuntimeToken<Map<string, boolean>>(
+  'career/problem-solution-allowed',
+);
+export const solutionAllowedOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(SOLUTION_ALLOWED_TOKEN, () => new Map());
 
 /** The Studio workspace for a problem; null for a card not tied to the catalog. */
 export function problemStudioUrl(note: Pick<IdeaNote, 'referenceId'>): string | null {

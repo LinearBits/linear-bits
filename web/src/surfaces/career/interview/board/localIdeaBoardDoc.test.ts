@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import * as Y from 'yjs';
 import {
   getLocalIdeaBoardDoc,
@@ -14,14 +16,16 @@ import { addIdeaNote, addIdeaSection, readIdeaBoard } from './ideaBoardDocument'
 import { SOLO_AUTHOR, addThread, readComments, replyThread } from './ideaBoardComments';
 
 describe('localIdeaBoardDoc', () => {
+  let runtime: AppRuntime;
   beforeEach(() => {
-    resetLocalIdeaBoard();
+    runtime = createTestRuntime();
+    resetLocalIdeaBoard(runtime);
     localStorage.clear();
     vi.useRealTimers();
   });
 
   it('creates and returns a local Y.Doc instance', () => {
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     expect(doc).toBeInstanceOf(Y.Doc);
     expect(readIdeaBoard(doc).notes).toHaveLength(0);
   });
@@ -35,7 +39,7 @@ describe('localIdeaBoardDoc', () => {
     const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(doc, { x: 0, y: 0 }, 'Solo', null, { title: 'One' });
     vi.advanceTimersByTime(500);
     addIdeaNote(doc, { x: 0, y: 200 }, 'Solo', null, { title: 'Two' });
@@ -52,7 +56,7 @@ describe('localIdeaBoardDoc', () => {
 
   it('saves updates to localStorage and restores on next access', async () => {
     vi.useFakeTimers();
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(doc, { x: 100, y: 150 }, 'Solo User', null, {
       title: 'Solo Note',
       body: 'Testing solo board',
@@ -67,11 +71,11 @@ describe('localIdeaBoardDoc', () => {
     expect(saved).toBeTruthy();
 
     // Reset instance and simulate re-opening
-    resetLocalIdeaBoard();
+    resetLocalIdeaBoard(runtime);
     // But keep localStorage populated
     localStorage.setItem(LOCAL_IDEA_BOARD_STORAGE_KEY, saved!);
 
-    const restoredDoc = getLocalIdeaBoardDoc();
+    const restoredDoc = getLocalIdeaBoardDoc(runtime);
     const snapshot = readIdeaBoard(restoredDoc);
     expect(snapshot.notes).toHaveLength(1);
     expect(snapshot.notes[0]?.title).toBe('Solo Note');
@@ -81,20 +85,20 @@ describe('localIdeaBoardDoc', () => {
   it('keeps an empty "New section" across a reload', () => {
     vi.useFakeTimers();
     // Its only card may sit in the private layer, which this doc never sees.
-    const sectionId = addIdeaSection(getLocalIdeaBoardDoc(), { x: 0, y: 0 });
+    const sectionId = addIdeaSection(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 });
     vi.advanceTimersByTime(500);
     const saved = localStorage.getItem(LOCAL_IDEA_BOARD_STORAGE_KEY)!;
 
-    resetLocalIdeaBoard();
+    resetLocalIdeaBoard(runtime);
     localStorage.setItem(LOCAL_IDEA_BOARD_STORAGE_KEY, saved);
 
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).sections.map((section) => section.id)).toEqual([
-      sectionId,
-    ]);
+    expect(
+      readIdeaBoard(getLocalIdeaBoardDoc(runtime)).sections.map((section) => section.id),
+    ).toEqual([sectionId]);
   });
 
   it('merges local notes into a remote collaborative doc', () => {
-    const localDoc = getLocalIdeaBoardDoc();
+    const localDoc = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(localDoc, { x: 50, y: 80 }, 'Host User', null, {
       title: 'Imported Note',
     });
@@ -102,7 +106,7 @@ describe('localIdeaBoardDoc', () => {
     const remoteDoc = new Y.Doc();
     expect(readIdeaBoard(remoteDoc).notes).toHaveLength(0);
 
-    const merged = exportLocalIdeaBoardToRemote(remoteDoc);
+    const merged = exportLocalIdeaBoardToRemote(remoteDoc, undefined, undefined, runtime);
     expect(merged).toBe(true);
 
     const remoteSnapshot = readIdeaBoard(remoteDoc);
@@ -111,14 +115,14 @@ describe('localIdeaBoardDoc', () => {
   });
 
   it('hands comments written on the solo board to the host when it seeds a room', () => {
-    const localDoc = getLocalIdeaBoardDoc();
+    const localDoc = getLocalIdeaBoardDoc(runtime);
     const note = addIdeaNote(localDoc, { x: 0, y: 0 }, 'Host User', null, { title: 'Plan' })!;
     const thread = addThread(localDoc, note, 'Start with the brute force', SOLO_AUTHOR)!;
     replyThread(localDoc, thread, 'Then a heap', SOLO_AUTHOR);
 
     const remoteDoc = new Y.Doc();
     expect(
-      exportLocalIdeaBoardToRemote(remoteDoc, undefined, { id: 'host-1', name: 'Grace' }),
+      exportLocalIdeaBoardToRemote(remoteDoc, undefined, { id: 'host-1', name: 'Grace' }, runtime),
     ).toBe(true);
     const [copied] = readComments(remoteDoc);
     expect(copied).toMatchObject({ authorId: 'host-1', authorName: 'Grace' });
@@ -128,7 +132,7 @@ describe('localIdeaBoardDoc', () => {
   });
 
   it("folds in another tab's save, off this tab's undo stack", () => {
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     const mine = addIdeaNote(doc, { x: 0, y: 0 }, 'Solo', null, { title: 'Mine' })!;
     const undo = new Y.UndoManager(doc.getMap('idea-board-notes-v1'));
     const other = new Y.Doc();
@@ -160,7 +164,7 @@ describe('localIdeaBoardDoc', () => {
 
   it('writes the pending save when the page is hidden or closed', () => {
     vi.useFakeTimers();
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(doc, { x: 0, y: 0 }, 'Solo', null, { title: 'Last edit' });
     expect(localStorage.getItem(LOCAL_IDEA_BOARD_STORAGE_KEY)).toBeNull();
     window.dispatchEvent(new Event('pagehide'));

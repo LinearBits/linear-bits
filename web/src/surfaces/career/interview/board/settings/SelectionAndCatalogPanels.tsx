@@ -1,6 +1,7 @@
 import { countLabel } from '@/lib/utils/plural';
 import { draftRawFromPlainText } from '@linearbits/draft-editor/raw';
 import { PanelRightIcon, PinIcon, PinOffIcon, SquareDashedMousePointerIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { TOOLKIT_CATALOG, type ToolkitToolId } from '../../toolkit/toolkitCatalog';
 import {
   pinTool,
@@ -37,15 +38,16 @@ export function CardPanel({
   onMoveToSection?: ((noteId: string, sectionId: string | null) => void) | undefined;
 }) {
   const { note, board } = props;
+  const runtime = useAppRuntime();
   // The kind's own options arrive with its module.
   useNodeKindStatus(note.kind);
-  const module = nodeKind(note.kind);
+  const module = nodeKind(note.kind, runtime);
   const canEdit = board.canEdit;
   const viewer = useBoardViewer();
   // A guest cannot retype a code card the interviewer locked (or the room's code),
   // and nobody retypes a reference solution they may not read (its code would show).
   const codeLocked =
-    referenceCodeHidden(note) ||
+    referenceCodeHidden(note, runtime) ||
     (note.kind === 'code' &&
       viewer.role === 'guest' &&
       (note.meta.locked === true || !viewer.policy.codeEditable));
@@ -273,8 +275,9 @@ export function KindPanel({
   cardProps?: IdeaNodeBodyProps | null | undefined;
   onSelectCards?: ((ids: string[]) => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   useNodeKindStatus(kind);
-  const module = nodeKind(kind);
+  const module = nodeKind(kind, runtime);
   const [appearance, setAppearance] = useBoardAppearance();
   // `board.notes` is the page on screen: say so once the board has pages.
   const ofKind = board.notes.filter((note: IdeaNote) => note.kind === kind);

@@ -181,7 +181,7 @@ export function addIdeaNote(
   if (preset.height && preset.height > 0) note.set('height', cardSize(preset.height)!);
   note.set('sectionId', sectionId && maps.sections.has(sectionId) ? sectionId : null);
   note.set('author', author.slice(0, 80));
-  note.set('createdAt', stamp());
+  note.set('createdAt', stamp(maps.notes));
   doc.transact(() => {
     maps.notes.set(id, note);
     if (preset.meta && Object.keys(preset.meta).length) writeMeta(note, preset.meta);

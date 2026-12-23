@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import * as Y from 'yjs';
 import { ideaBoardMaps } from './ideaBoardDocument';
 import { base64ToUint8Array } from './localIdeaBoardDoc';
@@ -27,14 +29,18 @@ function addCard(doc: Y.Doc, id: string) {
   ideaBoardMaps(doc).notes.set(id, card);
 }
 
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
 afterEach(() => {
-  resetProblemCanvasDocs({ clear: true });
+  resetProblemCanvasDocs({ clear: true }, runtime);
   localStorage.clear();
 });
 
 describe('study canvas documents', () => {
   it('restores an account checkpoint without cloning or replacing a private layer', () => {
-    const canvas = getProblemCanvasDoc('two-sum', 'ada');
+    const canvas = getProblemCanvasDoc('two-sum', 'ada', runtime);
     const privateLayer = new Y.Doc();
     try {
       addCard(canvas, 'shared-note');
@@ -50,11 +56,11 @@ describe('study canvas documents', () => {
   });
 
   it('keeps one document per problem, saved under its own key', async () => {
-    const twoSum = getProblemCanvasDoc('two-sum', 'ada');
-    expect(getProblemCanvasDoc('two-sum', 'ada')).toBe(twoSum);
-    expect(getProblemCanvasDoc('three-sum', 'ada')).not.toBe(twoSum);
+    const twoSum = getProblemCanvasDoc('two-sum', 'ada', runtime);
+    expect(getProblemCanvasDoc('two-sum', 'ada', runtime)).toBe(twoSum);
+    expect(getProblemCanvasDoc('three-sum', 'ada', runtime)).not.toBe(twoSum);
     // Another account on the same browser has a canvas of its own.
-    expect(getProblemCanvasDoc('two-sum', 'grace')).not.toBe(twoSum);
+    expect(getProblemCanvasDoc('two-sum', 'grace', runtime)).not.toBe(twoSum);
     expect(problemCanvasLayerKey('two-sum', 'ada')).toBe('problem:ada:two-sum');
 
     addCard(twoSum, 'brief');
@@ -64,13 +70,15 @@ describe('study canvas documents', () => {
     expect(localStorage.getItem(problemCanvasStorageKey('two-sum', 'grace'))).toBeNull();
 
     // A fresh tab reads the same canvas back.
-    resetProblemCanvasDocs();
-    expect(ideaBoardMaps(getProblemCanvasDoc('two-sum', 'ada')).notes.has('brief')).toBe(true);
-    expect(ideaBoardMaps(getProblemCanvasDoc('two-sum', 'grace')).notes.size).toBe(0);
+    resetProblemCanvasDocs(undefined, runtime);
+    expect(ideaBoardMaps(getProblemCanvasDoc('two-sum', 'ada', runtime)).notes.has('brief')).toBe(
+      true,
+    );
+    expect(ideaBoardMaps(getProblemCanvasDoc('two-sum', 'grace', runtime)).notes.size).toBe(0);
   });
 
   it('resets in place: every card goes, the layout is marked to be laid out again', () => {
-    const doc = getProblemCanvasDoc('two-sum', 'ada');
+    const doc = getProblemCanvasDoc('two-sum', 'ada', runtime);
     addCard(doc, 'a');
     ideaBoardMaps(doc).session.set('timer', 5);
     markProblemCanvasSeeded(doc, 100);
@@ -83,7 +91,7 @@ describe('study canvas documents', () => {
   });
 
   it('merges the account copy, and a reset on another device removes the same cards here', () => {
-    const here = getProblemCanvasDoc('two-sum', 'ada');
+    const here = getProblemCanvasDoc('two-sum', 'ada', runtime);
     addCard(here, 'shared');
     const elsewhere = new Y.Doc();
     expect(mergeProblemCanvas(elsewhere, encodeProblemCanvas(here))).toBe(true);
@@ -100,7 +108,7 @@ describe('study canvas documents', () => {
 
 describe('study canvas lifecycle', () => {
   it('resets the private layer too, and undoes a reset exactly', () => {
-    const doc = getProblemCanvasDoc('two-sum', 'ada');
+    const doc = getProblemCanvasDoc('two-sum', 'ada', runtime);
     const privateDoc = new Y.Doc();
     addCard(doc, 'mine');
     addCard(privateDoc, 'private');
@@ -131,7 +139,7 @@ describe('study canvas lifecycle', () => {
   });
 
   it('keeps only the board after a live room', () => {
-    const doc = getProblemCanvasDoc('two-sum', 'ada');
+    const doc = getProblemCanvasDoc('two-sum', 'ada', runtime);
     addCard(doc, 'card');
     const room = new Y.Doc();
     Y.applyUpdate(room, Y.encodeStateAsUpdate(doc));
@@ -151,14 +159,15 @@ describe('study canvas lifecycle', () => {
   // listener, for the life of the tab.
   it('lets a canvas go a few closes after no screen holds it, saving it first', () => {
     const removed = vi.spyOn(window, 'removeEventListener');
-    const first = getProblemCanvasDoc('p0', 'ada');
-    const release = retainProblemCanvasDoc(first);
+    const first = getProblemCanvasDoc('p0', 'ada', runtime);
+    const release = retainProblemCanvasDoc(first, runtime);
     addCard(first, 'unsaved');
     release();
     // Recently closed: reopening is the same document.
-    expect(getProblemCanvasDoc('p0', 'ada')).toBe(first);
-    for (const id of ['p1', 'p2', 'p3']) retainProblemCanvasDoc(getProblemCanvasDoc(id, 'ada'))();
-    const reopened = getProblemCanvasDoc('p0', 'ada');
+    expect(getProblemCanvasDoc('p0', 'ada', runtime)).toBe(first);
+    for (const id of ['p1', 'p2', 'p3'])
+      retainProblemCanvasDoc(getProblemCanvasDoc(id, 'ada', runtime), runtime)();
+    const reopened = getProblemCanvasDoc('p0', 'ada', runtime);
     expect(reopened).not.toBe(first);
     expect(ideaBoardMaps(reopened).notes.has('unsaved')).toBe(true);
     expect(removed.mock.calls.filter(([type]) => (type as string) === 'storage')).toHaveLength(1);
@@ -166,32 +175,32 @@ describe('study canvas lifecycle', () => {
   });
 
   it('never lets go of a canvas a screen still holds', () => {
-    const held = getProblemCanvasDoc('held', 'ada');
-    const releaseOnce = retainProblemCanvasDoc(held);
-    const releaseTwice = retainProblemCanvasDoc(held);
+    const held = getProblemCanvasDoc('held', 'ada', runtime);
+    const releaseOnce = retainProblemCanvasDoc(held, runtime);
+    const releaseTwice = retainProblemCanvasDoc(held, runtime);
     releaseOnce();
     releaseOnce();
     for (const id of ['a', 'b', 'c', 'd', 'e'])
-      retainProblemCanvasDoc(getProblemCanvasDoc(id, 'ada'))();
-    expect(getProblemCanvasDoc('held', 'ada')).toBe(held);
+      retainProblemCanvasDoc(getProblemCanvasDoc(id, 'ada', runtime), runtime)();
+    expect(getProblemCanvasDoc('held', 'ada', runtime)).toBe(held);
     releaseTwice();
-    expect(getProblemCanvasDoc('held', 'ada')).toBe(held);
+    expect(getProblemCanvasDoc('held', 'ada', runtime)).toBe(held);
   });
 
   it('remembers edits the account has not taken, deletions included', () => {
-    const doc = getProblemCanvasDoc('two-sum', 'ada');
-    expect(problemCanvasUnsent(doc)).toBe(false);
+    const doc = getProblemCanvasDoc('two-sum', 'ada', runtime);
+    expect(problemCanvasUnsent(doc, runtime)).toBe(false);
     addCard(doc, 'card');
-    expect(problemCanvasUnsent(doc)).toBe(true);
-    markProblemCanvasSent(doc);
-    expect(problemCanvasUnsent(doc)).toBe(false);
+    expect(problemCanvasUnsent(doc, runtime)).toBe(true);
+    markProblemCanvasSent(doc, runtime);
+    expect(problemCanvasUnsent(doc, runtime)).toBe(false);
     ideaBoardMaps(doc).notes.delete('card');
-    expect(problemCanvasUnsent(doc)).toBe(true);
+    expect(problemCanvasUnsent(doc, runtime)).toBe(true);
     // The account's own copy arriving is not an edit to send back.
-    markProblemCanvasSent(doc);
+    markProblemCanvasSent(doc, runtime);
     const other = new Y.Doc();
     addCard(other, 'from-account');
     mergeProblemCanvas(doc, encodeProblemCanvas(other));
-    expect(problemCanvasUnsent(doc)).toBe(false);
+    expect(problemCanvasUnsent(doc, runtime)).toBe(false);
   });
 });

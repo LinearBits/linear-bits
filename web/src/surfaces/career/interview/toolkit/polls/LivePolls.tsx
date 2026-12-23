@@ -12,6 +12,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import { isStringArray, newId } from '../shared';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { forgetEcho, recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import { useToolkitTool } from '../toolkitStore';
 import { Btn, ConfirmBtn, EmptyState, RoomStrip, ToolHeader } from '../ui';
@@ -208,16 +209,18 @@ function PollCard({
   const { rows, voterCount, leader } = tallyPoll(poll);
   // An anonymous poll reaches guests without voter ids: a guest reads its own
   // pick back from what it sent.
-  useEchoVersion();
+  const runtime = useAppRuntime();
+  useEchoVersion(runtime);
   const echoKey = `poll:${poll.id}`;
   const mine =
-    poll.votes[selfId] ?? (poll.anonymous ? (recallEcho(echoKey, isStringArray) ?? []) : []);
+    poll.votes[selfId] ??
+    (poll.anonymous ? (recallEcho(echoKey, isStringArray, runtime) ?? []) : []);
   const vote = (optionIds: string[]) => {
-    if (poll.anonymous) rememberEcho(echoKey, optionIds);
+    if (poll.anonymous) rememberEcho(echoKey, optionIds, runtime);
     onVote(optionIds);
   };
   const retract = () => {
-    forgetEcho(echoKey);
+    forgetEcho(echoKey, runtime);
     onRetract();
   };
   const open = poll.status === 'open';

@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   DEFAULT_PROGRAMMING_LANGUAGE,
   PROGRAMMING_LANGUAGES,
@@ -10,11 +11,20 @@ import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeEnv } from './ideaNodeTypes';
 import { DEFAULT_CODE_LANGUAGE, type CodeToken } from './ideaCodeCardHelpers';
 
-/**
- * The mounted body's own run (spinner, console) per card, so the overflow
- * menu's "Run code" behaves exactly like the in-card button.
- */
-export const runRequests = new Map<string, () => void>();
+const RUN_REQUESTS_TOKEN = createRuntimeToken<Map<string, () => void>>('career/code-run-requests');
+const PENDING_FOCUS_TOKEN = createRuntimeToken<Map<string, FocusTarget>>(
+  'career/code-pending-focus',
+);
+const REFERENCE_SELECTION_TOKEN = createRuntimeToken<Map<string, ProgrammingLanguage>>(
+  'career/code-reference-selection',
+);
+
+export const runRequestsOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(RUN_REQUESTS_TOKEN, () => new Map());
+export const pendingFocusOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(PENDING_FOCUS_TOKEN, () => new Map());
+export const referenceSelectionOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(REFERENCE_SELECTION_TOKEN, () => new Map());
 
 /**
  * A guest reads but cannot edit this code: the interviewer locked the card, or
@@ -29,8 +39,6 @@ export function lockedFor(note: IdeaNote, env: IdeaNodeEnv): boolean {
 export const FAR_LINES = 12;
 
 export type FocusTarget = 'code' | 'lang' | 'time';
-/** Which editor field an action wants focused when it opens the editor. */
-export const pendingFocus = new Map<string, FocusTarget>();
 
 export function tokenSignature(tokens: CodeToken[]): string {
   let sig = '';
@@ -46,21 +54,21 @@ export function tokenSignature(tokens: CodeToken[]): string {
 /** What a hidden reference solution reads as (ideaNodeLoader's REFERENCE_SOLUTION_LINE). */
 export const REFERENCE_SOLUTION_LINE = 'Reference solution';
 
-export function referenceHidden(note: Pick<IdeaNote, 'id' | 'meta'>): boolean {
-  return note.meta.reference === true && !referenceReadable(note);
+export function referenceHidden(
+  note: Pick<IdeaNote, 'id' | 'meta'>,
+  runtime?: AppRuntime,
+): boolean {
+  return note.meta.reference === true && !referenceReadable(note, runtime);
 }
-
-/** The doc never holds a reference card's code: the view takes this viewer's own load. */
-export const referenceSelection = new Map<string, ProgrammingLanguage>();
 
 export function isProgrammingLanguage(value: unknown): value is ProgrammingLanguage {
   return typeof value === 'string' && (PROGRAMMING_LANGUAGES as readonly string[]).includes(value);
 }
 
-function selectedReferenceLanguage(note: IdeaNote): ProgrammingLanguage {
+function selectedReferenceLanguage(note: IdeaNote, runtime?: AppRuntime): ProgrammingLanguage {
   const stored = note.meta.referenceLanguage;
   return (
-    referenceSelection.get(note.id) ??
+    referenceSelectionOf(runtime)?.get(note.id) ??
     (isProgrammingLanguage(stored) ? stored : DEFAULT_PROGRAMMING_LANGUAGE)
   );
 }
@@ -73,12 +81,16 @@ export function withReferenceCode(
 }
 
 /** A reference card as this viewer reads it (no code while hidden or not loaded). */
-export function referenceView(note: IdeaNote): IdeaNote {
+export function referenceView(note: IdeaNote, runtime?: AppRuntime): IdeaNote {
   return withReferenceCode(
     note,
-    referenceHidden(note)
+    referenceHidden(note, runtime)
       ? null
-      : cachedReferenceCode(referenceProblemOf(note), selectedReferenceLanguage(note)),
+      : cachedReferenceCode(
+          referenceProblemOf(note),
+          selectedReferenceLanguage(note, runtime),
+          runtime,
+        ),
   );
 }
 

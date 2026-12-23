@@ -94,11 +94,16 @@ export function linkWeight(value: unknown): number | null {
 }
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ?? `idea-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-let lastStamp = 0;
-export const stamp = () => {
+/** Strictly monotonic per-collection timestamp using Date.now() with zero module state. */
+export const stamp = (existing?: Y.Map<Y.Map<unknown>>) => {
   const now = Date.now();
-  lastStamp = now > lastStamp ? now : lastStamp + 1;
-  return lastStamp;
+  if (!existing) return now;
+  let max = 0;
+  existing.forEach((entry) => {
+    const value = Number(entry.get('createdAt'));
+    if (Number.isFinite(value) && value > max) max = value;
+  });
+  return now > max ? now : max + 1;
 };
 export const finite = (value: unknown, fallback = 0) =>
   Number.isFinite(Number(value)) ? Math.max(-10000, Math.min(10000, Number(value))) : fallback;

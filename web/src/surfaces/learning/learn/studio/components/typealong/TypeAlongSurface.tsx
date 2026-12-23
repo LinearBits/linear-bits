@@ -33,6 +33,7 @@ import { useTypeAlongKeyDispatch, useTypeAlongTextDispatch } from './useTypeAlon
 import { TypeAlongInputSink } from './TypeAlongInputSink';
 import { useTypeAlongLinePicker } from './useTypeAlongLinePicker';
 import { TypeAlongPracticePanel, TypeAlongRunScope } from './TypeAlongPractice';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerSurfaceScroll } from './typeAlongScroll';
 import { TypeAlongSummary } from './TypeAlongSummary';
 import { TypeAlongSectionProgress } from './TypeAlongSectionProgress';
@@ -127,6 +128,7 @@ function SurfaceInner({
   memoryNotesOverride?: ReadonlyMap<number, MemoryRoomNote> | undefined;
   lineNumbers?: boolean | undefined;
 }) {
+  const runtime = useAppRuntime();
   const sound = useTypeAlongSound(soundEnabled(prefs), prefs.soundPack);
   const derived = useTypeAlongDerived(session, prefs);
   const echoSelection = useEchoSelection(sessionId);
@@ -204,14 +206,14 @@ function SurfaceInner({
   // Let sibling nodes (the section Map) scroll a section into view here.
   useEffect(
     () =>
-      registerSurfaceScroll(sessionId, (si) => {
+      registerSurfaceScroll(runtime, sessionId, (si) => {
         surfaceRef.current?.querySelector(`[data-sec="${si}"]`)?.scrollIntoView({
           block: 'center',
           behavior: still ? 'auto' : 'smooth',
         });
         surfaceRef.current?.focus();
       }),
-    [sessionId, still],
+    [runtime, sessionId, still],
   );
 
   // Next-key whisper: after a short pause with no keystroke, glow the next key.

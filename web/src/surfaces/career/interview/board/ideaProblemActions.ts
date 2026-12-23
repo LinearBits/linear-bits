@@ -35,13 +35,14 @@ import {
   type ProblemView,
 } from './ideaProblemNode';
 import { problemRoomPreset } from './ideaRoomNode';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import {
   addReferenceSolution,
   layOutSpread,
   problemStudioUrl,
   problemTitle,
-  solutionAllowed,
+  solutionAllowedOf,
 } from './ideaProblemSpread';
 
 const MAX_SIMILAR = 3;
@@ -66,13 +67,16 @@ export function setSolved(
 }
 
 /** Cards with an "Add similar problems" run still waiting on the index. */
-const similarInFlight = new Set<string>();
+const SIMILAR_IN_FLIGHT_TOKEN = createRuntimeToken<Set<string>>('career/problem-similar-in-flight');
+const similarInFlightOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(SIMILAR_IN_FLIGHT_TOKEN, () => new Set());
 
 /** Up to three neighbours not already on the board, linked to the right. */
 async function addSimilarProblems(note: IdeaNote, env: IdeaNodeEnv): Promise<void> {
+  const similarInFlight = similarInFlightOf(env.runtime);
   // A double click must not add the same neighbours twice.
-  if (similarInFlight.has(note.id)) return;
-  similarInFlight.add(note.id);
+  if (similarInFlight?.has(note.id)) return;
+  similarInFlight?.add(note.id);
   try {
     await ensureSimilarProblemsIndex();
     const catalog = getLiveCatalog();
@@ -121,7 +125,7 @@ async function addSimilarProblems(note: IdeaNote, env: IdeaNodeEnv): Promise<voi
         : 'Could not add similar problems',
     );
   } finally {
-    similarInFlight.delete(note.id);
+    similarInFlight?.delete(note.id);
   }
 }
 
@@ -142,7 +146,7 @@ export function problemActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
   const hasReplay = item ? listProblemAnimations(item).length > 0 : false;
   const hasGame = ref ? dojoGameIdForProblem(ref) !== null : false;
   const allowSolution =
-    (solutionAllowed.get(note.id) ?? false) && !candidatePolicy(env).hideSolutions;
+    (solutionAllowedOf(env.runtime)?.get(note.id) ?? false) && !candidatePolicy(env).hideSolutions;
   const view = isProblemView(note.meta.view) ? note.meta.view : 'brief';
 
   const reveal = (id: string) => {

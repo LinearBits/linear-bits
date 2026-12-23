@@ -75,7 +75,7 @@ export const StrokeShape = memo(function StrokeShape({
   );
 });
 
-export const EMPTY_SET: ReadonlySet<number> = new Set();
+export const EMPTY_SET: ReadonlySet<number> = new Set<number>([]);
 
 /** Committed strokes; memoised so live drawing does not re-render every path. */
 export const StrokeLayer = memo(function StrokeLayer({

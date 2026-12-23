@@ -149,8 +149,6 @@ export function CheckpointBranch({ item }: { item: Item }) {
   );
 }
 
-const EMPTY_COMPLETED = new Set<string>();
-
 /**
  * Understand stays on one book. The studio canvas is a second copy of that
  * spread, so it mounts only after the learner leaves Understand (or opens a
@@ -225,7 +223,7 @@ function ProblemHubStage({
     setStudioSpineApi({
       presentNodeIds,
       activeNodeId: 'overview',
-      completedNodeIds: EMPTY_COMPLETED,
+      completedNodeIds: new Set<string>(),
       onSelect: openStage,
     });
     registerStudioStageNav(openStage, prefetchRunStage);

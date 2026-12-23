@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { countLabel } from '@/lib/utils/plural';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   FileCode2Icon,
   GraduationCapIcon,
@@ -76,6 +77,7 @@ export function useCanvasCommandPalette({
   onProblemDrop,
   collab,
 }: UseCanvasCommandPaletteOptions) {
+  const runtime = useAppRuntime();
   const [menu, setMenu] = useState<CanvasContextMenuState | null>(null);
   // On-canvas command palette (double-click empty pane / Cmd-K).
   const [cmdMenu, setCmdMenu] = useState<CmdMenuState | null>(null);
@@ -196,7 +198,7 @@ export function useCanvasCommandPalette({
               elements: [],
             };
           });
-          recordEvent('question', `Prompt: ${p.title}`);
+          recordEvent('question', `Prompt: ${p.title}`, undefined, runtime);
           return;
         }
       }
@@ -213,6 +215,7 @@ export function useCanvasCommandPalette({
       enterProblemInMode,
       onProblemDrop,
       nodesRef,
+      runtime,
     ],
   );
   const commandCatalog = useMemo<CommandSection[]>(() => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { ContentCatalogTree } from './ContentCatalogTree';
 import { useContentAdminModel } from './useContentAdminModel';
@@ -11,6 +12,7 @@ import { ItemEditorPanel } from './ItemEditorPanel';
 import { clearCatalogCourseFocus, useCatalogCourseFocus } from './catalogFocus';
 
 export function ContentModule() {
+  const runtime = useAppRuntime();
   const model = useContentAdminModel();
   const {
     saveScope,
@@ -67,10 +69,10 @@ export function ContentModule() {
     if (!focusCourseId || loading) return;
     const target = courses.find((course) => course.id === focusCourseId);
     if (!target) return;
-    clearCatalogCourseFocus();
+    clearCatalogCourseFocus(runtime);
     setExpanded((current) => ({ ...current, [target.id]: true }));
     requestSelectCourse(target);
-  }, [focusCourseId, loading, courses, requestSelectCourse, setExpanded]);
+  }, [runtime, focusCourseId, loading, courses, requestSelectCourse, setExpanded]);
   const clearQuery = useCallback(() => setQuery(''), [setQuery]);
   const toggleExpanded = useCallback(
     (id: string) => setExpanded((e) => ({ ...e, [id]: !e[id] })),

@@ -318,19 +318,7 @@ export const guestPlanRepository: PlansRepository = {
  * them, and the account's Pro migration (`migrateGuestData`) carries them up.
  * Unclaimed guest plans stay visible: the guest who just signed in keeps them.
  */
-const devicePlanRepositories = new Map<string, PlansRepository>();
-
-/** One device repository per account, so remounts (Practice ↔ Studio) share its identity. */
-export function devicePlanRepositoryFor(owner: string): PlansRepository {
-  let repo = devicePlanRepositories.get(owner);
-  if (!repo) {
-    repo = createDevicePlanRepository(owner);
-    devicePlanRepositories.set(owner, repo);
-  }
-  return repo;
-}
-
-function createDevicePlanRepository(owner: string): PlansRepository {
+export function createDevicePlanRepository(owner: string): PlansRepository {
   return {
     ...guestPlanRepository,
     summaries: () => listMigratableGuestPrepPlanSummaries(owner),

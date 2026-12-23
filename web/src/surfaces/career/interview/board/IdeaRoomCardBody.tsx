@@ -5,7 +5,9 @@
  * hides all of it (the outline and exports too) until someone reveals the room.
  * The palace data and the art load once the card is first seen up close.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createPortal } from 'react-dom';
 import {
   BrainIcon,
@@ -42,30 +44,46 @@ import './idea-node-room.css';
 
 // ---- art lightbox: one at a time, opened from the body or the action menu ----
 
-let lightboxId: string | null = null;
-const lightboxListeners = new Set<() => void>();
-
-function setLightbox(id: string | null): void {
-  if (lightboxId === id) return;
-  lightboxId = id;
-  for (const listener of lightboxListeners) listener();
+interface LightboxStore {
+  id: string | null;
+  listeners: Set<() => void>;
 }
 
-function closeLightbox(): void {
-  setLightbox(null);
+const LIGHTBOX_STORE_TOKEN = createRuntimeToken<LightboxStore>('career/idea-room-lightbox');
+
+function lightboxStoreOf(runtime: AppRuntime): LightboxStore {
+  return runtime.get(LIGHTBOX_STORE_TOKEN, (rt) => {
+    const store: LightboxStore = { id: null, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.id = null;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
 }
 
-function subscribeLightbox(listener: () => void): () => void {
-  lightboxListeners.add(listener);
-  return () => lightboxListeners.delete(listener);
+function setLightbox(runtime: AppRuntime | undefined, id: string | null): void {
+  if (!runtime) return;
+  const store = lightboxStoreOf(runtime);
+  if (store.id === id) return;
+  store.id = id;
+  for (const listener of store.listeners) listener();
 }
 
 function useLightboxOpen(id: string): boolean {
-  return useSyncExternalStore(
-    subscribeLightbox,
-    () => lightboxId === id,
-    () => false,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = lightboxStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const getSnapshot = useCallback(() => lightboxStoreOf(runtime).id === id, [id, runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 // ---- room data ----
@@ -93,8 +111,10 @@ function RoomLightbox({
   art: string;
   caption: string | null;
 }) {
+  const runtime = useAppRuntime();
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const closeLightbox = useCallback(() => setLightbox(runtime, null), [runtime]);
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
@@ -113,7 +133,7 @@ function RoomLightbox({
       window.removeEventListener('keydown', onKey, true);
       previous?.focus();
     };
-  }, []);
+  }, [closeLightbox]);
   if (typeof document === 'undefined') return null;
   // A fullscreen board only paints its own subtree.
   const host = document.fullscreenElement ?? document.body;
@@ -154,6 +174,7 @@ function RoomLightbox({
 }
 
 function RoomArt({ note, art }: { note: IdeaNote; art: string }) {
+  const runtime = useAppRuntime();
   const [failed, setFailed] = useState<string | null>(null);
   const title = note.title || 'Memory room';
   if (failed === art) {
@@ -181,7 +202,7 @@ function RoomArt({ note, art }: { note: IdeaNote; art: string }) {
         title="Expand"
         onClick={(event) => {
           event.stopPropagation();
-          setLightbox(note.id);
+          setLightbox(runtime, note.id);
         }}
       >
         <Maximize2Icon size={12} aria-hidden />
@@ -199,6 +220,7 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
   const visible = !far && onStage;
   const [seen, setSeen] = useState(visible);
   if (visible && !seen) setSeen(true);
+  const runtime = useAppRuntime();
   const { view } = useRoom(note, seen);
   const expanded = useLightboxOpen(note.id);
   // Read-only viewers can peek without clearing the drill for everyone.
@@ -209,14 +231,14 @@ function RoomBodyContent(props: IdeaNodeBodyProps & { variantLocked?: boolean })
   const recall = note.meta.recall === true && peeked !== drillKey;
   useEffect(
     () => () => {
-      if (lightboxId === noteId) closeLightbox();
+      if (lightboxStoreOf(runtime).id === noteId) setLightbox(runtime, null);
     },
-    [noteId],
+    [noteId, runtime],
   );
   // A drill started elsewhere hides the art; don't let it pop back afterwards.
   useEffect(() => {
-    if (recall && lightboxId === noteId) closeLightbox();
-  }, [recall, noteId]);
+    if (recall && lightboxStoreOf(runtime).id === noteId) setLightbox(runtime, null);
+  }, [recall, noteId, runtime]);
 
   const editingNotes = editing && board.canEdit;
   const notesEditor = editingNotes ? (
@@ -343,9 +365,13 @@ function RoomBadge({ note }: IdeaNodeBodyProps) {
 // ---- features ----
 
 const roomActions = (props: IdeaNodeBodyProps) =>
-  buildRoomActions(props, { open: setLightbox, close: closeLightbox });
+  buildRoomActions(props, {
+    open: (id) => setLightbox(props.env.runtime, id),
+    close: () => setLightbox(props.env.runtime, null),
+  });
 
 function RoomSettings({ note, board }: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const recall = note.meta.recall === true;
   const at = note.meta.recallAt;
   // An out-of-range stamp makes an invalid Date, whose toISOString throws.
@@ -364,7 +390,7 @@ function RoomSettings({ note, board }: IdeaNodeBodyProps) {
         label="Recall drill"
         checked={recall}
         disabled={!board.canEdit}
-        onChange={(on) => setRoomRecall(note, board, on, closeLightbox)}
+        onChange={(on) => setRoomRecall(note, board, on, () => setLightbox(runtime, null))}
       />
     </SettingsRow>
   );
@@ -386,12 +412,15 @@ export const ROOM_NODE: IdeaNodeKindModule = {
     // The room page shows the scene, cue and place the host's "hide hints" withholds.
     if (env && candidatePolicy(env).hideHints) return null;
     const roomsStudio = env?.roomsStudioEnabled?.() !== false;
-    return ideaNoteUrl(note, roomsStudio) ?? roomHref(note, roomNow(note).view, roomsStudio);
+    return (
+      ideaNoteUrl(note, roomsStudio) ??
+      roomHref(note, roomNow(note, env?.runtime).view, roomsStudio)
+    );
   },
-  summary: (note) => {
+  summary: (note, runtime) => {
     // The outline and exports must not give the room away mid-drill.
     if (note.meta.recall === true) return 'Recall drill: hidden until the room is revealed';
-    const { view } = roomNow(note);
+    const { view } = roomNow(note, runtime);
     return [
       view.cue ? `Cue: ${view.cue}` : (view.blurb ?? ''),
       [view.where, view.stop].filter(Boolean).join(' · '),

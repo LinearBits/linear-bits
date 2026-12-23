@@ -1,4 +1,5 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   ArrowRightIcon,
@@ -152,6 +153,7 @@ export function freePracticePriceDetail(sheet: TokenPriceSheet, problemCount: nu
 }
 
 function FreePracticeRow() {
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const planUnconfirmed = entitlements?.meError === true;
   const freeSet = useFreeSetConfig();
@@ -193,7 +195,7 @@ function FreePracticeRow() {
         type="button"
         className="learn-runq__jump"
         onClick={() => {
-          requestFreePracticeStart();
+          requestFreePracticeStart(runtime);
           enterPlans();
         }}
       >

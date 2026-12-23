@@ -10,6 +10,8 @@ import {
   __resetBookOverviewStateForTests,
   __setCachedSpreadForTests,
 } from '@/surfaces/learning/book';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { PracticeAccessContext } from '@/surfaces/learning/learn/premium/practiceAccess';
 import { ProblemOverviewBody } from './ProblemOverviewBody';
 
@@ -265,14 +267,23 @@ describe('ProblemOverviewBody', () => {
     };
     mocks.captureBookSpread.mockResolvedValue(incoming);
 
-    const { container, rerender } = render(<ProblemOverviewBody />);
-    __setCachedSpreadForTests(outgoing);
+    const runtime = createTestRuntime();
+    const { container, rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ProblemOverviewBody />
+      </RuntimeProvider>,
+    );
+    __setCachedSpreadForTests(outgoing, runtime);
 
     recordBookTurn('next');
     mockItem(second.id, second.title);
 
     await act(async () => {
-      rerender(<ProblemOverviewBody />);
+      rerender(
+        <RuntimeProvider runtime={runtime}>
+          <ProblemOverviewBody />
+        </RuntimeProvider>,
+      );
     });
 
     await waitFor(() => {
@@ -350,12 +361,16 @@ describe('ProblemOverviewBody', () => {
   });
 
   it('freezes the outgoing spread until the incoming capture finishes', async () => {
+    const runtime = createTestRuntime();
     mockItem(flipItems[0].id, flipItems[0].title);
-    __setCachedSpreadForTests({
-      dataUrl: 'data:image/png;base64,frozen',
-      width: 800,
-      height: 600,
-    });
+    __setCachedSpreadForTests(
+      {
+        dataUrl: 'data:image/png;base64,frozen',
+        width: 800,
+        height: 600,
+      },
+      runtime,
+    );
 
     let releasePaint: (() => void) | undefined;
     mocks.waitForPaint.mockImplementation(
@@ -370,12 +385,20 @@ describe('ProblemOverviewBody', () => {
       height: 600,
     });
 
-    const { container, rerender } = render(<ProblemOverviewBody />);
+    const { container, rerender } = render(
+      <RuntimeProvider runtime={runtime}>
+        <ProblemOverviewBody />
+      </RuntimeProvider>,
+    );
     recordBookTurn('next');
     mockItem(flipItems[1].id, flipItems[1].title);
 
     await act(async () => {
-      rerender(<ProblemOverviewBody />);
+      rerender(
+        <RuntimeProvider runtime={runtime}>
+          <ProblemOverviewBody />
+        </RuntimeProvider>,
+      );
     });
 
     const freeze = container.querySelector('.overview-book-freeze') as HTMLElement | null;

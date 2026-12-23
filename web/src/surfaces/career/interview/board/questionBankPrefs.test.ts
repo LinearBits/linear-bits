@@ -1,6 +1,10 @@
 /** @vitest-environment happy-dom */
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { writeSignedInHint } from '@/store/auth/signedInHint';
 import { resetBoardLocalOwnerForTests, syncBoardLocalOwner } from './boardLocalOwner';
 import {
@@ -11,23 +15,31 @@ import {
   useQuestionStars,
 } from './questionBankPrefs';
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 /** A verified sign-in (or out, with null) as AuthProvider records it. */
 function signIn(account: string | null) {
   writeSignedInHint(!!account, account ?? undefined);
-  syncBoardLocalOwner();
+  syncBoardLocalOwner(runtime);
 }
 
 afterEach(() => {
   signIn(null);
   localStorage.clear();
-  resetBoardLocalOwnerForTests();
+  resetBoardLocalOwnerForTests(runtime);
 });
 
 describe('question bank on a shared browser', () => {
   it("keeps each account's stars and own questions to itself", () => {
     signIn('alice');
-    const stars = renderHook(() => useQuestionStars());
-    const custom = renderHook(() => useCustomQuestions());
+    const stars = renderHook(() => useQuestionStars(), { wrapper });
+    const custom = renderHook(() => useCustomQuestions(), { wrapper });
     act(() => {
       toggleQuestionStar('two-sum-hashmap');
       addCustomQuestion({
@@ -58,7 +70,7 @@ describe('question bank on a shared browser', () => {
   it('gives stars saved before keys were tagged to the first account that loads them', () => {
     localStorage.setItem(QUESTION_STARS_KEY, JSON.stringify(['legacy-star']));
     signIn('alice');
-    const stars = renderHook(() => useQuestionStars());
+    const stars = renderHook(() => useQuestionStars(), { wrapper });
     expect(stars.result.current).toEqual(['legacy-star']);
     act(() => signIn(null));
     expect(stars.result.current).toEqual([]);

@@ -4,7 +4,7 @@ import { Avatar } from '../../ui/Avatar';
 import { CountdownRing } from '../../ui/effects';
 import { TouchButton, TurnBadge } from '../../ui/gamesUi';
 import { cn } from '../../../lib/utils/cn';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { BRAND_INK, EYEBROW, FROST_CARD, MATCH_TONE, TAP_MOTION, TILE } from '../shared/chrome';
 import { useReclaimFocus } from '../shared/a11y';
 import { isMatch, type WyrChoice } from './logic';
@@ -20,6 +20,7 @@ export function CategoryPicker({
   isHost: boolean;
   onStart: (cats: WyrCategory[]) => void;
 }) {
+  const playCue = usePlayCue();
   const [selected, setSelected] = useState<Set<WyrCategory>>(new Set());
   const titleId = useId();
   const groupRef = useRef<HTMLDivElement>(null);

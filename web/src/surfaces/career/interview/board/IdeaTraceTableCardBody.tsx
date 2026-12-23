@@ -28,6 +28,8 @@ import {
 } from './ideaAlgorithmKit';
 import { ideaRowFlagKey, isIdeaRowKey } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard, useSharedNoteMeta } from './ideaCardBodyKit';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import { SettingsRow, SettingsSelect } from './IdeaSettingsControls';
 import {
@@ -68,7 +70,9 @@ function writeRows(props: IdeaNodeBodyProps, rows: TraceRow[], extra = {}) {
 }
 
 /** Cards whose new blank step should take the keyboard once its row renders. */
-const focusNewStep = new Set<string>();
+const FOCUS_NEW_STEP_TOKEN = createRuntimeToken<Set<string>>('career/trace-focus-new-step');
+const focusNewStepSet = (runtime: AppRuntime | undefined) =>
+  runtime?.get(FOCUS_NEW_STEP_TOKEN, () => new Set());
 
 /** A blank step after the last one, made current and opened for editing. */
 function addTraceRow(props: IdeaNodeBodyProps) {
@@ -85,7 +89,7 @@ function addTraceRow(props: IdeaNodeBodyProps) {
     result: '',
   };
   if (writeRows(props, [...rows, next], { activeStep: rows.length })) {
-    focusNewStep.add(props.note.id);
+    focusNewStepSet(props.env.runtime)?.add(props.note.id);
     props.setEditing(true);
   }
 }
@@ -115,14 +119,16 @@ const IdeaTraceTableCardBody = memo(function IdeaTraceTableCardBody(props: IdeaN
   const edit = editing && canEdit;
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const runtime = useAppRuntime();
   // A step just added (from the card or its menus) opens with its first field focused.
   useEffect(() => {
-    if (!edit || !focusNewStep.has(note.id)) return;
-    focusNewStep.delete(note.id);
+    const pending = focusNewStepSet(runtime);
+    if (!edit || !pending?.has(note.id)) return;
+    pending.delete(note.id);
     rootRef.current
       ?.querySelector<HTMLInputElement>('tbody tr:last-child input[aria-label$="variables"]')
       ?.focus({ preventScroll: true });
-  }, [edit, note.id, rows.length]);
+  }, [edit, note.id, rows.length, runtime]);
 
   if (far) {
     return (

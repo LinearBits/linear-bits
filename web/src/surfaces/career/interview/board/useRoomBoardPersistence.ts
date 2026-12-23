@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { saveInterviewSessionPatch } from '@/platform/api/interviewApi';
 import { onPageHidden } from '@/lib/utils/onPageHidden';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -35,6 +36,7 @@ const SESSION_CANVAS_BYTES = 2 << 20;
  * failing says so in the session health strip.
  */
 export function useRoomBoardPersistence(): void {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { doc, synced } = useYjsCollab();
   const { canvas } = useStudioSessionData();
@@ -58,7 +60,7 @@ export function useRoomBoardPersistence(): void {
     const maps = ideaBoardMaps(doc);
     // Interviewer cards kept in the host layer belong in the debrief too, and
     // so do the speaker notes kept there.
-    const hostLayer = privateLayerDoc(privateLayerKey(room));
+    const hostLayer = privateLayerDoc(privateLayerKey(room), runtime);
     const hostMaps = ideaBoardMaps(hostLayer);
     const observed = [
       maps.notes,
@@ -87,6 +89,7 @@ export function useRoomBoardPersistence(): void {
           sessionId,
           withSessionBoard(null, doc, hostLayer, maxBytes),
           canvasRef.current,
+          runtime,
         );
       let next = compose();
       // The server refuses a canvas over its cap, and would refuse every later
@@ -129,7 +132,9 @@ export function useRoomBoardPersistence(): void {
       timer = null;
       while (wait && inFlight) await inFlight;
       if (!dirty) return;
-      const run = wait ? queueInterviewCanvasSave(sessionId, () => send(opts)) : send(opts);
+      const run = wait
+        ? queueInterviewCanvasSave(sessionId, () => send(opts), runtime)
+        : send(opts);
       inFlight = run;
       try {
         await run;
@@ -145,7 +150,7 @@ export function useRoomBoardPersistence(): void {
     for (const map of observed) map.observeDeep(onChange);
     // The first copy goes out once the room's board has loaded.
     onChange();
-    const unregister = registerInterviewBoardFlush(() => save(), sessionId);
+    const unregister = registerInterviewBoardFlush(() => save(), sessionId, runtime);
     // The debounce dies with the tab: keepalive lets the last PATCH outlive it.
     // A PATCH still in flight when the page goes may die with it, so the copy
     // goes again.
@@ -163,5 +168,5 @@ export function useRoomBoardPersistence(): void {
       activeWriterRef.current += 1;
       if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
     };
-  }, [active, doc, sessionId, room]);
+  }, [active, doc, runtime, sessionId, room]);
 }

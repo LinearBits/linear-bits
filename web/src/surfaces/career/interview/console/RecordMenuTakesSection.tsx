@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { DownloadIcon, Trash2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -41,16 +42,17 @@ function SavedTakeAudio({
   onStart: (audio: HTMLAudioElement) => void;
   onStop: (audio: HTMLAudioElement) => void;
 }) {
+  const runtime = useAppRuntime();
   const activeAudio = useRef<HTMLAudioElement | null>(null);
   useEffect(
     () => () => {
-      setTakePlaybackActive(id, false);
+      setTakePlaybackActive(id, false, runtime);
       if (activeAudio.current) onStop(activeAudio.current);
     },
-    [id, onStop],
+    [id, onStop, runtime],
   );
   const stop = (audio: HTMLAudioElement) => {
-    setTakePlaybackActive(id, false);
+    setTakePlaybackActive(id, false, runtime);
     if (activeAudio.current === audio) activeAudio.current = null;
     onStop(audio);
   };
@@ -59,7 +61,7 @@ function SavedTakeAudio({
       <button
         tabIndex={0}
         type="button"
-        onClick={() => void ensureTakeUrl(id)}
+        onClick={() => void ensureTakeUrl(id, runtime)}
         className={cn(RECORD_MENU_ACTION, 'w-full', chromeText.xs)}
       >
         Load audio
@@ -75,7 +77,7 @@ function SavedTakeAudio({
       onPlay={(event) => {
         activeAudio.current = event.currentTarget;
         onStart(event.currentTarget);
-        setTakePlaybackActive(id, true);
+        setTakePlaybackActive(id, true, runtime);
       }}
       onPause={(event) => stop(event.currentTarget)}
       onEnded={(event) => stop(event.currentTarget)}
@@ -84,9 +86,10 @@ function SavedTakeAudio({
 }
 
 function FailedTakeAudio({ id, url }: { id: string; url: string }) {
+  const runtime = useAppRuntime();
   useEffect(() => {
-    if (!url) ensureFailedTakeUrl(id);
-  }, [id, url]);
+    if (!url) ensureFailedTakeUrl(id, runtime);
+  }, [id, url, runtime]);
   return <audio controls src={url || undefined} className="h-8 w-full" preload="metadata" />;
 }
 
@@ -139,6 +142,7 @@ export function RecordMenuTakesSection({
   onSavedStart: (audio: HTMLAudioElement) => void;
   onSavedStop: (audio: HTMLAudioElement) => void;
 }) {
+  const runtime = useAppRuntime();
   return (
     <>
       {showLastTake && lastTake ? (
@@ -162,7 +166,7 @@ export function RecordMenuTakesSection({
               <button
                 tabIndex={0}
                 type="button"
-                onClick={discardTake}
+                onClick={() => discardTake(runtime)}
                 aria-label="Discard take"
                 className={cn(
                   'grid h-8 w-9 shrink-0 place-items-center rounded-theme border border-border bg-secondary text-muted-foreground transition-colors hover:bg-badbg hover:text-bad',
@@ -211,7 +215,7 @@ export function RecordMenuTakesSection({
                   onClick={(event) => {
                     if (take.url) return;
                     event.preventDefault();
-                    const url = ensureFailedTakeUrl(take.id);
+                    const url = ensureFailedTakeUrl(take.id, runtime);
                     if (url) {
                       triggerDownload(url, takeFilename(undefined, take.mimeType, take.createdAt));
                     }
@@ -278,7 +282,7 @@ export function RecordMenuTakesSection({
                       if (t.url) return;
                       event.preventDefault();
                       const filename = takeFilename(candidateName, t.mimeType, t.createdAt);
-                      void ensureTakeUrl(t.id).then((url) => {
+                      void ensureTakeUrl(t.id, runtime).then((url) => {
                         if (url) triggerDownload(url, filename);
                       });
                     }}
@@ -305,7 +309,7 @@ export function RecordMenuTakesSection({
             <button
               tabIndex={0}
               type="button"
-              onClick={() => void loadMoreRecordingTakes()}
+              onClick={() => void loadMoreRecordingTakes(runtime)}
               className={cn(RECORD_MENU_ACTION, 'w-full', chromeText.xs)}
             >
               Load 20 more

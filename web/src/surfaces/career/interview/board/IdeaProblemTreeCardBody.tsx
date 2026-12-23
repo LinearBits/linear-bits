@@ -38,6 +38,8 @@ import type {
   IdeaNodeEnv,
   IdeaNodeKindModule,
 } from './ideaNodeTypes';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { FAMILY_PROBLEMS, isFamilyStudyCanvas } from './problemCanvasFamilyIds';
 import {
   expandTreeNode,
@@ -86,13 +88,14 @@ const VIEW_BODY: Record<TreeView, ComponentType<IdeaNodeBodyProps>> = {
 
 /** What this viewer sees on the card (re-renders on a read-only viewer's own switch). */
 function useCardView(note: IdeaNote, board: IdeaBoardApi): TreeView {
+  const runtime = useAppRuntime();
   useLocalTreeViews();
-  return shownView(note, treeRootOf(board.notes), board.canEdit);
+  return shownView(note, treeRootOf(board.notes), board.canEdit, runtime);
 }
 
-function pickView(note: IdeaNote, board: IdeaBoardApi, view: TreeView): void {
+function pickView(note: IdeaNote, board: IdeaBoardApi, view: TreeView, runtime?: AppRuntime): void {
   if (!board.canEdit) {
-    setLocalTreeView(note.id, view);
+    setLocalTreeView(note.id, view, runtime);
     return;
   }
   board.checkpoint();
@@ -216,6 +219,7 @@ function TreeBody(props: IdeaNodeBodyProps) {
 
 /** After the title: main problem or kinship, difficulty, then the card's own view switch. */
 function TreeBadge({ note, board }: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const view = useCardView(note, board);
   const item = useCatalogItem(note.referenceId);
   const why = typeof note.meta.treeWhy === 'string' ? note.meta.treeWhy : '';
@@ -252,7 +256,7 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
             onDoubleClick={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
-              pickView(note, board, id);
+              pickView(note, board, id, runtime);
             }}
           >
             <Icon size={12} aria-hidden />
@@ -288,12 +292,15 @@ async function treePicks(note: IdeaNote): Promise<TreePick[]> {
 }
 
 /** Branches being opened: a second press while the list loads does nothing. */
-const opening = new Set<string>();
+const OPENING_TOKEN = createRuntimeToken<Set<string>>('career/problem-tree-opening');
+const openingSetOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(OPENING_TOKEN, () => new Set());
 
 /** Opens the level under `note`; resolves to how many cards it added. */
 async function openBranch(note: IdeaNote, env: IdeaNodeEnv): Promise<number> {
-  if (opening.has(note.id)) return 0;
-  opening.add(note.id);
+  const opening = openingSetOf(env.runtime);
+  if (opening?.has(note.id)) return 0;
+  opening?.add(note.id);
   try {
     const picks = await treePicks(note);
     const board = env.board();
@@ -336,7 +343,7 @@ async function openBranch(note: IdeaNote, env: IdeaNodeEnv): Promise<number> {
     env.notify('Could not load similar problems — try again');
     return 0;
   } finally {
-    opening.delete(note.id);
+    opening?.delete(note.id);
   }
 }
 
@@ -419,7 +426,7 @@ function TreeEdge({ note, board, env }: IdeaNodeBodyProps) {
 
 function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] {
   const open = treeChildren(board.notes, note.id).length > 0;
-  const view = shownView(note, treeRootOf(board.notes), board.canEdit);
+  const view = shownView(note, treeRootOf(board.notes), board.canEdit, env.runtime);
   return [
     {
       id: 'branch',
@@ -436,7 +443,7 @@ function treeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeAction[] 
       icon,
       group: 'edit' as const,
       active: view === id,
-      run: () => pickView(note, board, id),
+      run: () => pickView(note, board, id, env.runtime),
     })),
     {
       id: 'study-canvas',

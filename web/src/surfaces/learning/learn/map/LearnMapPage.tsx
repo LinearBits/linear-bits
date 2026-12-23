@@ -99,7 +99,6 @@ const EMPTY_GRAPH: MapGraph = { nodes: [], edges: [], beaconNodeId: null };
 const ATLAS_DEPTH = 'learnMapAtlasDepth';
 /** History marker: this topic entry was opened from its course page. */
 const PARENT_COURSE = 'learnMapParentCourse';
-let loadedDevLabs: readonly AtlasLabDef[] | null = null;
 
 /**
  * The Labs territories, loaded only for the enabled dev atlas. `labsCourse` maps the data
@@ -111,10 +110,8 @@ const devAtlasLabsQuery = accountQuery<readonly AtlasLabDef[]>(
   ['learning', 'dev-atlas-labs'],
   async () => {
     if (!import.meta.env.DEV) return NO_LABS;
-    if (loadedDevLabs) return loadedDevLabs;
     try {
       const module = await import('./labsCourse');
-      loadedDevLabs = module.LABS;
       return module.LABS;
     } catch {
       // A dev-only chunk that fails to load leaves the atlas without Labs, not
@@ -127,9 +124,9 @@ const devAtlasLabsQuery = accountQuery<readonly AtlasLabDef[]>(
 
 function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
   const result = useAccountQuery(devAtlasLabsQuery, {
-    enabled: import.meta.env.DEV && enabled && !loadedDevLabs,
+    enabled: import.meta.env.DEV && enabled,
   });
-  return enabled ? (loadedDevLabs ?? result.data ?? NO_LABS) : NO_LABS;
+  return enabled ? (result.data ?? NO_LABS) : NO_LABS;
 }
 
 /**

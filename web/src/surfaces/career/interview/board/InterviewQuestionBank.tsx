@@ -3,6 +3,7 @@
  * “Ask in session” action that logs the question to the shared session notes.
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   BookOpenIcon,
   CheckIcon,
@@ -88,6 +89,7 @@ const QuestionCard = memo(function QuestionCard({
   live: boolean;
   actions: QuestionCardActions;
 }) {
+  const runtime = useAppRuntime();
   const isCustom = q.id.startsWith('custom-');
   // Your question has no other copy: the first click arms the delete for a few seconds.
   const [deleteArmed, setDeleteArmed] = useState(false);
@@ -110,7 +112,7 @@ const QuestionCard = memo(function QuestionCard({
         setToolDragImage(event.dataTransfer, q.text);
       }}
       onDragEnd={() => {
-        if (didToolCardsLand()) markQuestionSent(q.text);
+        if (didToolCardsLand(runtime)) markQuestionSent(q.text, runtime);
       }}
     >
       <div className="interview-question-bank__card-header">

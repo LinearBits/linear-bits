@@ -1,4 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon, FlagIcon, XIcon } from 'lucide-react';
 import { markCueAsked, useStudioField } from '../console/studioStore';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
@@ -15,9 +17,11 @@ const CUE_DOCK_H = 40;
  * Each mounted dock's reserve. Two board frames can mount at once, so :root
  * carries the largest and one dock's unmount never clears another's.
  */
-const rootReserves = new Map<symbol, number>();
+const ROOT_RESERVES_TOKEN = createRuntimeToken<Map<symbol, number>>(
+  'career/question-cue-root-reserves',
+);
 
-function writeRootReserve(): void {
+function writeRootReserve(rootReserves: Map<symbol, number>): void {
   const root = document.documentElement;
   if (rootReserves.size === 0) root.style.removeProperty('--pinned-dock-bottom');
   else root.style.setProperty('--pinned-dock-bottom', `${Math.max(...rootReserves.values())}px`);
@@ -42,6 +46,7 @@ export const QuestionCueDock = memo(function QuestionCueDock({
   boardView,
   hidden = false,
 }: QuestionCueDockProps) {
+  const runtime = useAppRuntime();
   const pinned = useCuePinned();
   const activeCue = useStudioField('activeCue');
   const { screenSafe } = useBoardShareView();
@@ -57,15 +62,16 @@ export const QuestionCueDock = memo(function QuestionCueDock({
   useLayoutEffect(() => {
     const host = dockRef.current?.parentElement ?? null;
     if (!host) return;
+    const rootReserves = runtime.get(ROOT_RESERVES_TOKEN, () => new Map());
     host.style.setProperty('--pinned-dock-reserve', `${reserve}px`);
     rootReserves.set(writer, reserve);
-    writeRootReserve();
+    writeRootReserve(rootReserves);
     return () => {
       host.style.removeProperty('--pinned-dock-reserve');
       rootReserves.delete(writer);
-      writeRootReserve();
+      writeRootReserve(rootReserves);
     };
-  }, [reserve, writer]);
+  }, [reserve, runtime, writer]);
 
   return (
     <aside

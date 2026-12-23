@@ -87,7 +87,7 @@ it('keeps section names and jumps behind Pro in the keyboard palette', () => {
   );
   openPalette();
   fireEvent.click(screen.getByRole('option', { name: /Go to: Private section/ }));
-  expect(access.scroll).toHaveBeenCalledWith('test', 0);
+  expect(access.scroll).toHaveBeenCalledWith(expect.anything(), 'test', 0);
 });
 
 it('names the resolved plan and keeps memory room cues toggleable without code insights', () => {

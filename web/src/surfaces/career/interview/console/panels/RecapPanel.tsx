@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { DownloadIcon, FileTextIcon, RefreshCwIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { cn } from '@/lib/utils/cn';
@@ -22,6 +23,7 @@ import { useTransientValue } from '@/hooks/useTransientValue';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 
 function RecapBody() {
+  const runtime = useAppRuntime();
   // Notes and the beat log change constantly during a live interview; the
   // markdown that needs them is only built when the host copies or downloads.
   const beatCount = useTimelineEventCount();
@@ -59,7 +61,7 @@ function RecapBody() {
       recommendation,
       entries: parsedNotes.entries,
       freeNotes: parsedNotes.freeText,
-      beats: getTimelineEvents().map((e) => ({ at: e.at, kind: e.kind, label: e.label })),
+      beats: getTimelineEvents(runtime).map((e) => ({ at: e.at, kind: e.kind, label: e.label })),
     });
   };
 

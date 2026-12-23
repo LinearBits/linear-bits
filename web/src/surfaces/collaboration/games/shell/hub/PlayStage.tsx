@@ -8,7 +8,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 import { ConfirmDialog, focusRing } from '@linearbits/sdk/ui';
 import { PanelBoundary } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import type { GameDef } from '../types';
@@ -24,6 +24,7 @@ import { GLASS_PILL_BUTTON } from './StageDock';
 const TICK_MS = 700;
 
 export function PlayStage({ game }: { game: GameDef }) {
+  const playCue = usePlayCue();
   const { locale, isRtl } = useGamesLocale();
   const t = useArcadeStrings();
   const { role, sharedState, publishState } = useGameRoom();
@@ -190,6 +191,7 @@ function StartCountdown({
   matchStartAt: number | null;
   onDone: () => void;
 }) {
+  const playCue = usePlayCue();
   const startAtRef = useRef(matchStartAt ?? Date.now() + 3 * TICK_MS);
   if (matchStartAt != null) startAtRef.current = matchStartAt;
 
@@ -227,7 +229,7 @@ function StartCountdown({
       window.clearInterval(id);
       if (doneTimer !== null) window.clearTimeout(doneTimer);
     };
-  }, []);
+  }, [playCue]);
 
   return (
     <div className="game-countdown flex flex-col items-center gap-3 py-8">

@@ -10,6 +10,7 @@ import {
   TagIcon,
   VoteIcon,
 } from 'lucide-react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { copyTextToClipboard } from '../interviewControls';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -30,8 +31,11 @@ import type { IdeaBoardApi } from './useIdeaBoardDocument';
 const SPRINT_MINUTES = 2;
 
 /** Same lookup without hooks, for actions, links and summaries. */
-export function roomNow(note: IdeaNote): { view: RoomView; locus: RoomLocus | null } {
-  const locus = findLocus(cachedRoomPalaces(), note);
+export function roomNow(
+  note: IdeaNote,
+  runtime?: AppRuntime,
+): { view: RoomView; locus: RoomLocus | null } {
+  const locus = findLocus(cachedRoomPalaces(runtime), note);
   return { locus, view: describeRoom(note, locus, (id) => getLiveCatalog().getItem(id)) };
 }
 
@@ -67,7 +71,7 @@ export function buildRoomActions(
 ): IdeaNodeAction[] {
   const { note, board, env, setEditing } = props;
   const canEdit = board.canEdit;
-  const { view, locus } = roomNow(note);
+  const { view, locus } = roomNow(note, env.runtime);
   const title = note.title || 'Memory room';
   const recall = note.meta.recall === true;
   const href = roomHref(note, view, env.roomsStudioEnabled?.() !== false);

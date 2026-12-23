@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { TOOL_NODE } from './IdeaToolCardBody';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
@@ -64,12 +67,15 @@ const Body = TOOL_NODE.Body;
 const solo = () => ({ room: { live: false, isHost: false, roomCode: null, peers: [] } });
 
 describe('tool node', () => {
+  let runtime: AppRuntime;
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     state.store = solo();
     state.status = 'idle';
     state.connect.mockReset();
   });
-  afterEach(() => act(() => resetPokerMounts()));
+  afterEach(() => act(() => resetPokerMounts(runtime)));
 
   it('runs its tool in a no-drag body that turns keys on only while focused', () => {
     const { container } = render(<Body {...makeProps({ tool: 'timer' })} />);
@@ -121,14 +127,20 @@ describe('tool node', () => {
   });
 
   it('shows one Planning Poker table: a second card or the open Tools view points to it', () => {
-    const first = render(<Body {...makeProps({ tool: 'poker' })} />);
+    const first = render(
+      <RuntimeProvider runtime={runtime}>
+        <Body {...makeProps({ tool: 'poker' })} />
+      </RuntimeProvider>,
+    );
     const second = render(
-      <Body
-        {...{
-          ...makeProps({ tool: 'poker' }),
-          note: { id: 'n2', kind: 'tool', meta: { tool: 'poker' } } as unknown as IdeaNote,
-        }}
-      />,
+      <RuntimeProvider runtime={runtime}>
+        <Body
+          {...{
+            ...makeProps({ tool: 'poker' }),
+            note: { id: 'n2', kind: 'tool', meta: { tool: 'poker' } } as unknown as IdeaNote,
+          }}
+        />
+      </RuntimeProvider>,
     );
     const inSecond = within(second.container);
     expect(inSecond.getByText('Planning poker is open in another card')).toBeTruthy();
@@ -143,7 +155,11 @@ describe('tool node', () => {
       usePokerMount(POKER_TOOLS_VIEW_ID, true, 2);
       return null;
     }
-    render(<ToolsView />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ToolsView />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Planning poker is open in the Tools view')).toBeTruthy();
   });
 
@@ -152,9 +168,17 @@ describe('tool node', () => {
       usePokerMount(POKER_RAIL_ID, true, 2.5);
       return null;
     }
-    const card = render(<Body {...makeProps({ tool: 'poker' })} />);
+    const card = render(
+      <RuntimeProvider runtime={runtime}>
+        <Body {...makeProps({ tool: 'poker' })} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText(/poker view/)).toBeTruthy();
-    const panel = render(<RailPanel />);
+    const panel = render(
+      <RuntimeProvider runtime={runtime}>
+        <RailPanel />
+      </RuntimeProvider>,
+    );
     const inCard = within(card.container);
     expect(inCard.getByText('Planning poker is open in the tool rail')).toBeTruthy();
     // The card cannot take it back from the open panel: no button that does nothing.
@@ -277,10 +301,22 @@ describe('tool node', () => {
       usePokerMount(POKER_TOOLS_VIEW_ID, on, 2);
       return null;
     }
-    const tools = render(<ToolsView on />);
-    render(<Body {...makeProps({ tool: 'poker' })} />);
+    const tools = render(
+      <RuntimeProvider runtime={runtime}>
+        <ToolsView on />
+      </RuntimeProvider>,
+    );
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <Body {...makeProps({ tool: 'poker' })} />
+      </RuntimeProvider>,
+    );
     expect(screen.getByText('Planning poker is open in the Tools view')).toBeTruthy();
-    tools.rerender(<ToolsView on={false} />);
+    tools.rerender(
+      <RuntimeProvider runtime={runtime}>
+        <ToolsView on={false} />
+      </RuntimeProvider>,
+    );
     act(() => screen.getByRole('button', { name: 'inner' }).focus());
     expect(screen.getByText(/poker view focused/)).toBeTruthy();
   });

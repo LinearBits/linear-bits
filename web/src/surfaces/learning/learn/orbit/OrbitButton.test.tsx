@@ -1,7 +1,20 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { OrbitSnapshot } from '@/platform';
+
+let runtime = createTestRuntime();
+function render(ui: ReactElement) {
+  const result = rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+  return {
+    ...result,
+    rerender: (next: ReactElement) =>
+      result.rerender(<RuntimeProvider runtime={runtime}>{next}</RuntimeProvider>),
+  };
+}
 
 const mocks = vi.hoisted(() => ({
   flag: { enabled: true },
@@ -97,7 +110,8 @@ function signIn() {
 }
 
 beforeEach(() => {
-  resetOrbitStoreForTests();
+  runtime = createTestRuntime();
+  resetOrbitStoreForTests(runtime);
   mocks.flag.enabled = true;
   mocks.auth.loading = false;
   mocks.auth.userId = null;

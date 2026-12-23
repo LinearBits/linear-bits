@@ -18,7 +18,9 @@ import {
   TimerIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { FeatureKey } from '../console/consoleConfig';
 import {
   type IdeaBoardSnapshot,
@@ -286,28 +288,52 @@ const TOOLKIT_TWIN_PANELS: Readonly<Record<string, InterviewPanelId>> = {
   questions: 'questions',
 };
 
-let dockPanels: ReadonlySet<InterviewPanelId> = new Set();
-const dockListeners = new Set<() => void>();
+interface DockPanelsStore {
+  panels: ReadonlySet<InterviewPanelId>;
+  listeners: Set<() => void>;
+}
+
+const EMPTY_DOCK_PANELS: ReadonlySet<InterviewPanelId> = new Set<InterviewPanelId>([]);
+const DOCK_PANELS_TOKEN = createRuntimeToken<DockPanelsStore>('career/idea-dock-panels');
+
+function dockPanelsStoreOf(runtime: AppRuntime): DockPanelsStore {
+  return runtime.get(DOCK_PANELS_TOKEN, (rt) => {
+    const store: DockPanelsStore = { panels: EMPTY_DOCK_PANELS, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.panels = EMPTY_DOCK_PANELS;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
 
 /**
  * The mode dock says which interview panels it serves from the studio session
  * to this viewer now (none off an interview, or before one goes live).
  */
-export function publishDockPanels(panels: readonly InterviewPanelId[]): void {
-  if (panels.length === dockPanels.size && panels.every((panel) => dockPanels.has(panel))) return;
-  dockPanels = new Set(panels);
-  for (const listener of dockListeners) listener();
+export function publishDockPanels(panels: readonly InterviewPanelId[], runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = dockPanelsStoreOf(runtime);
+  if (panels.length === store.panels.size && panels.every((panel) => store.panels.has(panel)))
+    return;
+  store.panels = new Set(panels);
+  for (const listener of store.listeners) listener();
 }
-
-function subscribeDockPanels(listener: () => void): () => void {
-  dockListeners.add(listener);
-  return () => dockListeners.delete(listener);
-}
-
-const readDockPanels = () => dockPanels;
 
 export function useDockPanels(): ReadonlySet<InterviewPanelId> {
-  return useSyncExternalStore(subscribeDockPanels, readDockPanels, readDockPanels);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = dockPanelsStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => dockPanelsStoreOf(runtime).panels, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => EMPTY_DOCK_PANELS);
 }
 
 /**
@@ -318,10 +344,12 @@ export function useDockPanels(): ReadonlySet<InterviewPanelId> {
  */
 export function dockPanelForTool(
   tool: string | null | undefined,
-  panels: ReadonlySet<InterviewPanelId> = dockPanels,
+  panels?: ReadonlySet<InterviewPanelId>,
+  runtime?: AppRuntime,
 ): InterviewPanelId | null {
   const panel = tool ? TOOLKIT_TWIN_PANELS[tool] : undefined;
-  return panel && panels.has(panel) ? panel : null;
+  const active = panels ?? (runtime ? dockPanelsStoreOf(runtime).panels : EMPTY_DOCK_PANELS);
+  return panel && active.has(panel) ? panel : null;
 }
 
 /**

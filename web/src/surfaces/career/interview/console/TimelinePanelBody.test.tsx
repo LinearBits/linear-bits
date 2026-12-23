@@ -2,6 +2,9 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { clearTimeline, hydrateTimeline, type TimelineEvent } from './sessionTimeline';
 import {
   __resetRecordingLibraryForTests,
@@ -47,6 +50,8 @@ function fakeBackend(): Backend {
   };
 }
 
+let runtime: AppRuntime;
+
 function seedBeats(count: number): void {
   const beats: TimelineEvent[] = Array.from({ length: count }, (_, index) => ({
     id: `ev${index}`,
@@ -54,26 +59,29 @@ function seedBeats(count: number): void {
     kind: index % 50 === 0 ? 'marker' : 'candidate',
     label: `Beat ${index}`,
   }));
-  act(() => hydrateTimeline(beats));
+  act(() => hydrateTimeline(beats, undefined, runtime));
 }
 
 beforeEach(() => {
-  clearTimeline();
+  runtime = createTestRuntime();
+  clearTimeline(undefined, runtime);
   recorder.status = 'idle';
 });
 
 afterEach(() => {
   cleanup();
-  clearTimeline();
-  __resetRecordingLibraryForTests();
-  __setRecordingBackendForTests(null);
+  clearTimeline(undefined, runtime);
+  __resetRecordingLibraryForTests(runtime);
+  __setRecordingBackendForTests(null, runtime);
   vi.unstubAllGlobals();
 });
+
+const wrap = (ui: React.ReactElement) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
 
 describe('TimelinePanelBody', () => {
   it('keeps the rendered beat rows and scrubber stops bounded in a full log', () => {
     seedBeats(500);
-    const { container } = render(<TimelinePanelBody />);
+    const { container } = render(wrap(<TimelinePanelBody />));
 
     const rows = container.querySelectorAll('.interview-timeline-row');
     expect(rows).toHaveLength(100);
@@ -90,7 +98,7 @@ describe('TimelinePanelBody', () => {
 
   it('labels scrubber stops for assistive tech with a padded hit area', () => {
     seedBeats(3);
-    const { container } = render(<TimelinePanelBody />);
+    const { container } = render(wrap(<TimelinePanelBody />));
     const stop = container.querySelector<HTMLButtonElement>('button[title*="Beat 1"]')!;
     expect(stop.getAttribute('aria-label')).toBe(stop.title);
     expect(stop.className).toContain('before:-inset-[7px]');
@@ -101,25 +109,32 @@ describe('TimelinePanelBody', () => {
       'URL',
       Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:saved'), revokeObjectURL: vi.fn() }),
     );
-    __setRecordingBackendForTests(fakeBackend());
-    setRecordingScope({ sessionId: 's1', identityEpoch: 'owner' });
-    await saveTake({
-      sessionId: 's1',
-      identityEpoch: 'owner',
-      blob: new Blob(['x'.repeat(8)], { type: 'audio/webm' }),
-      mimeType: 'audio/webm',
-      sizeBytes: 8,
-      durationSec: 30,
-      beatOffsetSec: 4,
-      createdAt: 100,
-    });
-    act(() =>
-      hydrateTimeline([
-        { id: 'ev0', at: 2, kind: 'marker', label: 'Before the mic' },
-        { id: 'ev1', at: 10, kind: 'marker', label: 'Later beat' },
-      ]),
+    __setRecordingBackendForTests(fakeBackend(), runtime);
+    setRecordingScope({ sessionId: 's1', identityEpoch: 'owner' }, runtime);
+    await saveTake(
+      {
+        sessionId: 's1',
+        identityEpoch: 'owner',
+        blob: new Blob(['x'.repeat(8)], { type: 'audio/webm' }),
+        mimeType: 'audio/webm',
+        sizeBytes: 8,
+        durationSec: 30,
+        beatOffsetSec: 4,
+        createdAt: 100,
+      },
+      runtime,
     );
-    const { container } = render(<TimelinePanelBody />);
+    act(() =>
+      hydrateTimeline(
+        [
+          { id: 'ev0', at: 2, kind: 'marker', label: 'Before the mic' },
+          { id: 'ev1', at: 10, kind: 'marker', label: 'Later beat' },
+        ],
+        undefined,
+        runtime,
+      ),
+    );
+    const { container } = render(wrap(<TimelinePanelBody />));
     expect(screen.getByText('Session audio')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Load audio' }));
@@ -147,7 +162,7 @@ describe('TimelinePanelBody', () => {
   it('disables Clear while a take is recording', () => {
     seedBeats(3);
     recorder.status = 'recording';
-    render(<TimelinePanelBody />);
+    render(wrap(<TimelinePanelBody />));
     const clear = screen.getByRole('button', { name: 'Clear' }) as HTMLButtonElement;
     expect(clear.disabled).toBe(true);
     fireEvent.click(clear);
@@ -156,7 +171,7 @@ describe('TimelinePanelBody', () => {
 
   it('says a search found nothing instead of calling a full timeline empty', () => {
     seedBeats(3);
-    render(<TimelinePanelBody />);
+    render(wrap(<TimelinePanelBody />));
     fireEvent.change(screen.getByPlaceholderText('Search beats…'), { target: { value: 'zzz' } });
     expect(screen.getByText('No matching beats')).toBeTruthy();
     expect(screen.queryByText('No beats yet')).toBeNull();
@@ -164,7 +179,7 @@ describe('TimelinePanelBody', () => {
 
   it('pages search matches from the newest', () => {
     seedBeats(500);
-    const { container } = render(<TimelinePanelBody />);
+    const { container } = render(wrap(<TimelinePanelBody />));
 
     fireEvent.change(screen.getByPlaceholderText('Search beats…'), { target: { value: 'Beat 4' } });
 

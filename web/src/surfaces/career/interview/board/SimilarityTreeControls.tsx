@@ -12,6 +12,8 @@ import { useLiveCatalog } from '@/content/catalogStore';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import type { IdeaNote } from './ideaBoardDocument';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   cachedReferenceCode,
   loadReferenceCode,
@@ -63,14 +65,16 @@ function cardContent(
   view: TreeView,
   locked: boolean,
   getItem: Lookup,
+  runtime: AppRuntime,
 ): TreeCardContent {
   const id = note.referenceId;
   const rooms = view === 'room' ? treeRooms(id, note.title, getItem(id)) : [];
   let code: string | null | undefined;
   if (view === 'code' && !locked && id) {
     const language = normalizeProgrammingLanguage(note.meta.referenceLanguage);
-    const cached = cachedReferenceCode(id, language ?? undefined);
-    if (cached === undefined) void loadReferenceCode(id, language ?? undefined).catch(() => {});
+    const cached = cachedReferenceCode(id, language ?? undefined, runtime);
+    if (cached === undefined)
+      void loadReferenceCode(id, language ?? undefined, runtime).catch(() => {});
     code = cached === undefined ? undefined : (cached?.text ?? null);
   }
   return {
@@ -107,6 +111,7 @@ function wantedSize(
 
 /** Keeps the tree sized to its content and laid out (editors only; bookkeeping, not undo). */
 function useTreeKeeper(board: IdeaBoardApi): void {
+  const runtime = useAppRuntime();
   const verdictFor: Verdict = useCatalogItemVerdict();
   const codes = useReferenceCodesVersion();
   const catalog = useLiveCatalog();
@@ -123,7 +128,7 @@ function useTreeKeeper(board: IdeaBoardApi): void {
     for (const note of tree) {
       const view = cardView(note, root);
       const locked = !!note.referenceId && verdictFor(note.referenceId).locked;
-      const content = cardContent(note, view, locked, (id) => catalog.getItem(id));
+      const content = cardContent(note, view, locked, (id) => catalog.getItem(id), runtime);
       const size = wantedSize(note, view, content);
       if (size) sizes.set(note.id, size);
     }
@@ -140,19 +145,20 @@ function useTreeKeeper(board: IdeaBoardApi): void {
     if (!sizes.size && shape === lastShape.current) return;
     lastShape.current = shape;
     boardRef.current.transact((doc) => syncTree(doc, sizes));
-  }, [notes, canEdit, verdictFor, codes, catalog]);
+  }, [notes, canEdit, verdictFor, codes, catalog, runtime]);
 }
 
 export default function SimilarityTreeControls({ board }: { board: IdeaBoardApi }) {
   useLocalTreeViews();
   useTreeKeeper(board);
   const root = treeRootOf(board.notes);
-  const view = shownViewAll(root, board.canEdit);
+  const runtime = useAppRuntime();
+  const view = shownViewAll(root, board.canEdit, runtime);
   const layout = treeLayoutOf(root);
   const editable = board.canEdit && !!root;
   const pickView = (next: TreeView) => {
     if (!editable) {
-      setLocalTreeViewAll(next);
+      setLocalTreeViewAll(next, runtime);
       return;
     }
     board.checkpoint();

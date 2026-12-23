@@ -72,7 +72,7 @@ export function useProblemCanvasSeed({
       retry: false,
       queryFn: async () => {
         const [doodle, blueprintMod] = await Promise.all([
-          doodlesOn && item ? problemHasDoodles(item.id) : false,
+          doodlesOn && item ? problemHasDoodles(item.id, runtime) : false,
           import('./problemCanvasBlueprint'),
         ]);
         return { doodle, blueprintMod };

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { authoringProblemDojoSeeds } from './problemDojoAuthoring.testSupport';
 import { buildRuntimeProblemDojoSeed } from './buildRuntimeProblemDojoSeed';
 import { PROBLEM_DOJO_AUTHORED_TRAINING } from './problemDojoCatalog';
@@ -39,21 +40,27 @@ describe('buildRuntimeProblemDojoSeed', () => {
   });
 
   it('shares one rebuilt seed per problem across opens', async () => {
+    const runtime = createTestRuntime();
     const [pluginId] = Object.keys(authoringProblemDojoSeeds);
-    const first = await buildRuntimeProblemDojoSeed(pluginId);
+    const first = await buildRuntimeProblemDojoSeed(pluginId, runtime);
     expect(first).toBeDefined();
-    await expect(buildRuntimeProblemDojoSeed(pluginId)).resolves.toBe(first);
+    await expect(buildRuntimeProblemDojoSeed(pluginId, runtime)).resolves.toBe(first);
   });
 
   it('drops a failed rebuild so the next open retries it', async () => {
+    const runtime = createTestRuntime();
     // Not the first id: the test above already cached its seed. An authored
     // override skips the generated model, so pick a problem that derives one.
     const pluginId = Object.keys(authoringProblemDojoSeeds)
       .slice(1)
       .find((id) => !(id in PROBLEM_DOJO_AUTHORED_TRAINING))!;
     training.failNext = true;
-    await expect(buildRuntimeProblemDojoSeed(pluginId)).rejects.toThrow('training model failed');
-    await expect(buildRuntimeProblemDojoSeed(pluginId)).resolves.toMatchObject({ id: pluginId });
+    await expect(buildRuntimeProblemDojoSeed(pluginId, runtime)).rejects.toThrow(
+      'training model failed',
+    );
+    await expect(buildRuntimeProblemDojoSeed(pluginId, runtime)).resolves.toMatchObject({
+      id: pluginId,
+    });
   });
 
   it('shards every authored training override without drift', async () => {

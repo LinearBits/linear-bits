@@ -4,6 +4,8 @@
 import { Profiler } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { CoverageBody } from './panels/CoveragePanel';
 import { seedStudioSession } from './studioSessionSeed';
 import type { InterviewSession, UpdateInterviewPatch } from '@/platform/api/interviewApi';
@@ -354,11 +356,14 @@ describe('StudioSessionProvider', () => {
   });
 
   it('hydrates from a resume seed without refetching the session', async () => {
-    seedStudioSession({ id: 'sess-1', notes: 'seeded' } as InterviewSession);
+    const runtime = createTestRuntime();
+    seedStudioSession({ id: 'sess-1', notes: 'seeded' } as InterviewSession, runtime);
     render(
-      <StudioSessionProvider>
-        <Harness />
-      </StudioSessionProvider>,
+      <RuntimeProvider runtime={runtime}>
+        <StudioSessionProvider>
+          <Harness />
+        </StudioSessionProvider>
+      </RuntimeProvider>,
     );
     await act(async () => undefined);
 

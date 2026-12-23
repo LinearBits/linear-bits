@@ -5,6 +5,7 @@
  * (StudioAppearanceMenu + ConsoleSettingsMenu).
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ContrastIcon,
   MoonIcon,
@@ -263,6 +264,7 @@ function AppearanceSection() {
 }
 
 function FeaturesSection() {
+  const runtime = useAppRuntime();
   const config = useConsoleConfig();
   const providers = listAnalysisProviders();
   const grouped = useMemo(
@@ -282,7 +284,7 @@ function FeaturesSection() {
           <StudioMetaLabel>Scorecard template</StudioMetaLabel>
           <select
             value={config.rubricTemplateId}
-            onChange={(e) => patchConsoleConfig({ rubricTemplateId: e.target.value })}
+            onChange={(e) => patchConsoleConfig({ rubricTemplateId: e.target.value }, runtime)}
             className={cn(
               'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
               chromeText.sm,
@@ -300,7 +302,7 @@ function FeaturesSection() {
             <StudioMetaLabel>Analysis engine</StudioMetaLabel>
             <select
               value={config.analysisProviderId}
-              onChange={(e) => patchConsoleConfig({ analysisProviderId: e.target.value })}
+              onChange={(e) => patchConsoleConfig({ analysisProviderId: e.target.value }, runtime)}
               className={cn(
                 'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
                 chromeText.sm,
@@ -339,7 +341,7 @@ function FeaturesSection() {
                 label={f.label}
                 hint={f.description}
                 checked={config.features[f.key] !== false}
-                onChange={(v) => setFeatureEnabled(f.key, v)}
+                onChange={(v) => setFeatureEnabled(f.key, v, runtime)}
               />
             ))}
           </div>
@@ -348,7 +350,7 @@ function FeaturesSection() {
       <button
         tabIndex={0}
         type="button"
-        onClick={() => resetConsoleConfig()}
+        onClick={() => resetConsoleConfig(runtime)}
         className={cn(
           'inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-muted-foreground hover:text-ink',
           chromeText.xs,

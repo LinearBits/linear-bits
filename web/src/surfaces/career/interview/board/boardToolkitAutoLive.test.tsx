@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
 import { act, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   CanvasCollabContext,
   type CanvasCollabApi,
@@ -35,11 +38,19 @@ function collab(self: typeof HOST | typeof GUEST): CanvasCollabApi {
   } as unknown as CanvasCollabApi;
 }
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function mount(self: typeof HOST | typeof GUEST, enabled = true, followBoard = false) {
   return render(
-    <CanvasCollabContext.Provider value={collab(self)}>
-      <BoardToolkitAutoLive enabled={enabled} followBoard={followBoard} />
-    </CanvasCollabContext.Provider>,
+    <RuntimeProvider runtime={runtime}>
+      <CanvasCollabContext.Provider value={collab(self)}>
+        <BoardToolkitAutoLive enabled={enabled} followBoard={followBoard} />
+      </CanvasCollabContext.Provider>
+    </RuntimeProvider>,
   );
 }
 
@@ -49,7 +60,7 @@ const toolCard = (meta: Record<string, unknown> = {}) => ({
 });
 
 afterEach(() => {
-  setToolsOnBoard([]);
+  setToolsOnBoard([], runtime);
   unpinTool('timer');
   room.connect.mockClear();
   room.fetchNewRoomCode.mockClear();
@@ -60,7 +71,7 @@ afterEach(() => {
 
 describe('BoardToolkitAutoLive', () => {
   it('the board host starts a toolkit session once the board has a tool card', async () => {
-    act(() => setToolsOnBoard([toolCard()]));
+    act(() => setToolsOnBoard([toolCard()], runtime));
     mount(HOST);
     await act(async () => {});
     expect(room.fetchNewRoomCode).toHaveBeenCalledTimes(1);
@@ -86,7 +97,7 @@ describe('BoardToolkitAutoLive', () => {
   });
 
   it('a teammate joins the session a card advertises', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })], runtime));
     mount(GUEST);
     expect(room.connect).toHaveBeenCalledWith('TXQL', expect.any(String), { capacity: 8 });
     expect(room.fetchNewRoomCode).not.toHaveBeenCalled();
@@ -94,14 +105,14 @@ describe('BoardToolkitAutoLive', () => {
 
   it('a host back from a reload rejoins its own session', () => {
     sessionStorage.setItem('lp-toolkit-room', 'MXNE');
-    act(() => setToolsOnBoard([toolCard({ session: 'MXNE', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'MXNE', sessionBy: 'host-1' })], runtime));
     mount(HOST);
     expect(room.connect).toHaveBeenCalledWith('MXNE', expect.any(String), { capacity: 8 });
   });
 
   it('never follows a code in the host’s name that this tab was not live in', async () => {
     sessionStorage.setItem('lp-toolkit-room', 'MXNE');
-    act(() => setToolsOnBoard([toolCard({ session: 'GSTR', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'GSTR', sessionBy: 'host-1' })], runtime));
     mount(HOST);
     await act(async () => {});
     expect(room.connect).not.toHaveBeenCalledWith('GSTR', expect.anything(), expect.anything());
@@ -109,25 +120,25 @@ describe('BoardToolkitAutoLive', () => {
   });
 
   it('does not pull anyone into a session a teammate who is not the host put up', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'guest-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'guest-1' })], runtime));
     mount({ id: 'guest-2', name: 'Gia', role: 'player' as const });
     expect(room.connect).not.toHaveBeenCalled();
   });
 
   it('ignores a card session code the realtime server could not have minted', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'OOPS', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'OOPS', sessionBy: 'host-1' })], runtime));
     mount(GUEST);
     expect(room.connect).not.toHaveBeenCalled();
   });
 
   it('ignores a stale code put up by someone no longer on the board', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'XLD2', sessionBy: 'gone' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'XLD2', sessionBy: 'gone' })], runtime));
     mount(GUEST);
     expect(room.connect).not.toHaveBeenCalled();
   });
 
   it('the board host starts a fresh session over a stale code left by a closed tab', async () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'XLD2', sessionBy: 'gone' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'XLD2', sessionBy: 'gone' })], runtime));
     mount(HOST);
     await act(async () => {});
     expect(room.connect).not.toHaveBeenCalledWith('XLD2', expect.anything(), expect.anything());
@@ -143,28 +154,30 @@ describe('BoardToolkitAutoLive', () => {
           resolve = done;
         }),
     );
-    act(() => setToolsOnBoard([toolCard()]));
+    act(() => setToolsOnBoard([toolCard()], runtime));
     const view = mount(HOST);
     expect(room.fetchNewRoomCode).toHaveBeenCalledTimes(1);
     room.status = 'connecting';
     room.room = 'JOIN';
     view.rerender(
-      <CanvasCollabContext.Provider value={collab(HOST)}>
-        <BoardToolkitAutoLive enabled />
-      </CanvasCollabContext.Provider>,
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabContext.Provider value={collab(HOST)}>
+          <BoardToolkitAutoLive enabled />
+        </CanvasCollabContext.Provider>
+      </RuntimeProvider>,
     );
     await act(async () => resolve('NEWC'));
     expect(room.connect).not.toHaveBeenCalled();
   });
 
   it('never brings a candidate in', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })], runtime));
     mount(GUEST, false);
     expect(room.connect).not.toHaveBeenCalled();
   });
 
   it('does not pull back someone who left the toolkit on purpose', () => {
-    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })]));
+    act(() => setToolsOnBoard([toolCard({ session: 'TXQL', sessionBy: 'host-1' })], runtime));
     room.status = 'open';
     room.room = 'TXQL';
     const view = mount(GUEST);

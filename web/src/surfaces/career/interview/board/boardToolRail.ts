@@ -14,6 +14,7 @@
  *   interview's candidates never see the rail or its session code.
  */
 import * as Y from 'yjs';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { createMemoryStore, createSyncStore } from '@/store/createSyncStore';
 import { readStorageJson } from '@/store/persistence/storage';
 import { toolkitTool, type ToolkitToolId } from '../toolkit/toolkitCatalog';
@@ -99,21 +100,21 @@ export function useOpenToolPanel(): ToolkitToolId | null {
  * Scorecard and Question bank) opens the dock's panel, never its own copy in
  * the rail's panel: the debrief reads only the dock's.
  */
-function openInDock(tool: ToolkitToolId | null): boolean {
-  const panel = dockPanelForTool(tool);
+function openInDock(tool: ToolkitToolId | null, runtime?: AppRuntime): boolean {
+  const panel = dockPanelForTool(tool, undefined, runtime);
   if (!panel) return false;
   if (openStore.get() === tool) openStore.set(null);
   requestInterviewPanel(panel, { add: false });
   return true;
 }
 
-export function openToolPanel(tool: ToolkitToolId | null): void {
-  if (openInDock(tool)) return;
+export function openToolPanel(tool: ToolkitToolId | null, runtime?: AppRuntime): void {
+  if (openInDock(tool, runtime)) return;
   openStore.set(tool);
 }
 
-export function toggleToolPanel(tool: ToolkitToolId): void {
-  if (openInDock(tool)) return;
+export function toggleToolPanel(tool: ToolkitToolId, runtime?: AppRuntime): void {
+  if (openInDock(tool, runtime)) return;
   openStore.set(openStore.get() === tool ? null : tool);
 }
 
@@ -147,8 +148,10 @@ export function unpinTool(tool: ToolkitToolId): void {
 }
 
 /** Pinned on the rail: by this person, or for everyone by the host of the board on screen. */
-export function isToolPinned(tool: ToolkitToolId): boolean {
-  return prefsStore.get().pins.includes(tool) || sharedPinsOf(getRailSnapshot()).includes(tool);
+export function isToolPinned(tool: ToolkitToolId, runtime?: AppRuntime): boolean {
+  return (
+    prefsStore.get().pins.includes(tool) || sharedPinsOf(getRailSnapshot(runtime)).includes(tool)
+  );
 }
 
 export interface ToolPin {
@@ -189,12 +192,16 @@ export function setPanelWidth(width: number): void {
  * Open a tool on the board's rail from anywhere (the Tools view, a card's
  * intent, the palette). The stage switches to the board; the rail opens it.
  */
-export function requestToolPanel(tool: ToolkitToolId, options: { pin?: boolean } = {}): void {
+export function requestToolPanel(
+  tool: ToolkitToolId,
+  options: { pin?: boolean } = {},
+  runtime?: AppRuntime,
+): void {
   if (typeof window === 'undefined' || !isToolId(tool)) return;
   if (options.pin) pinTool(tool);
   // The dock's own request already brings the board up.
-  if (openInDock(tool)) return;
-  openToolPanel(tool);
+  if (openInDock(tool, runtime)) return;
+  openToolPanel(tool, runtime);
   window.dispatchEvent(
     new CustomEvent<OpenToolPanelDetail>(OPEN_TOOL_PANEL_EVENT, {
       detail: { tool, pin: !!options.pin },

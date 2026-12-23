@@ -2657,10 +2657,13 @@ describe('FeedbackWorkbench', () => {
 
       const suggestion = await within(report).findByRole('group', { name: 'Possible duplicate' });
       expect(suggestion.textContent).toContain('Possible duplicate of FB-PARENT (82%)');
-      expect(mlApi.fetchFeedbackDuplicates).toHaveBeenCalledWith({
-        id: 'fb-1',
-        updatedAt: '2026-07-28T09:00:00Z',
-      });
+      expect(mlApi.fetchFeedbackDuplicates).toHaveBeenCalledWith(
+        {
+          id: 'fb-1',
+          updatedAt: '2026-07-28T09:00:00Z',
+        },
+        expect.anything(),
+      );
       fireEvent.click(within(suggestion).getByRole('button', { name: 'Merge into FB-PARENT' }));
       await waitFor(() =>
         expect(mergeAdminFeedback).toHaveBeenCalledWith('fb-1', 'FB-PARENT', false),

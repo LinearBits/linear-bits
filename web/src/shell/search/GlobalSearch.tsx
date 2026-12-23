@@ -7,6 +7,7 @@ import './commandPalette.css';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToast } from '@/shell/ToastProvider';
 import { useLiveCatalog } from '@/content/catalogStore';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   flattenSearchSections,
   isUnifiedServerHit,
@@ -341,6 +342,7 @@ export function GlobalSearchDialog({
   // Live snapshot, not the store proxy: the sections memo below reads catalog
   // items (recents, lock hints) and must recompute when the API catalog lands.
   const catalog = useLiveCatalog();
+  const runtime = useAppRuntime();
   const extra = useMemo(() => allCommands.map(commandToSearchDoc), [allCommands]);
   // Recents / default actions stay instant. A non-empty box uses the debounced
   // string, and the memo below keys on this value alone so mid-word keystrokes
@@ -361,6 +363,7 @@ export function GlobalSearchDialog({
       visibleServerHits,
       destinationAvailable,
       catalog,
+      runtime,
     });
   }, [
     open,
@@ -373,6 +376,7 @@ export function GlobalSearchDialog({
     visibleServerHits,
     destinationAvailable,
     catalog,
+    runtime,
   ]);
   const sections = querySettling ? EMPTY_SECTIONS : scoredSections;
   const searchPending = querySettling || serverLoading || indexLoading;

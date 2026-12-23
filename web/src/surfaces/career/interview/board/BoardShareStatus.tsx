@@ -5,6 +5,7 @@
  * without any.
  */
 import { EyeIcon, MessageSquareIcon, MonitorUpIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { GUEST_ACCESS_SELF, boardLockedFor, boardSharePolicyOf } from './boardSharePolicy';
 import { setAudiencePreview, setScreenSafe, useBoardShareView } from './boardShareView';
@@ -12,6 +13,7 @@ import { useApplyShareDefaults } from './IdeaBoardLiveSharePanel';
 import './idea-board-share.css';
 
 export function BoardShareStatus() {
+  const runtime = useAppRuntime();
   useApplyShareDefaults();
   const collab = useCanvasCollabOptional();
   const { audiencePreview, screenSafe } = useBoardShareView();
@@ -46,7 +48,7 @@ export function BoardShareStatus() {
             tabIndex={0}
             type="button"
             aria-label="Leave audience view"
-            onClick={() => setAudiencePreview(false)}
+            onClick={() => setAudiencePreview(false, runtime)}
           >
             <XIcon size={12} aria-hidden />
           </button>
@@ -60,7 +62,7 @@ export function BoardShareStatus() {
             tabIndex={0}
             type="button"
             aria-label="Turn off screen-share safe"
-            onClick={() => setScreenSafe(false)}
+            onClick={() => setScreenSafe(false, runtime)}
           >
             <XIcon size={12} aria-hidden />
           </button>

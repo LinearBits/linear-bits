@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -99,12 +100,13 @@ export function StudyBoardChrome({
     setWorkspaceOpen(true);
   };
   const boardTitle = collab.session.boardTitle;
-  const title = boardTitle || peekStudyBoardRequest() || 'Collaboration board';
+  const runtime = useAppRuntime();
+  const title = boardTitle || peekStudyBoardRequest(runtime) || 'Collaboration board';
   // Once the room reports its own title the requested one has done its job;
   // keeping it made the next board opened via search wear this board's name.
   useEffect(() => {
-    if (boardTitle) settleStudyBoardTitle();
-  }, [boardTitle]);
+    if (boardTitle) settleStudyBoardTitle(runtime);
+  }, [boardTitle, runtime]);
   const people = roomParticipants(collab).length;
   const closeRoomActions = () => {
     if (closing) return;
@@ -114,7 +116,7 @@ export function StudyBoardChrome({
   };
 
   const back = () => {
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     useCollabBridgeStore.getState().openHub('boards');
   };
 
@@ -126,7 +128,7 @@ export function StudyBoardChrome({
     if (closing) return;
     setClosing(true);
     setCloseError(null);
-    const result = await endInterview(collab);
+    const result = await endInterview({ ...collab, runtime });
     setClosing(false);
     if (!result.ok) {
       setCloseError(result.error ?? 'Could not close the board. Try again.');
@@ -138,7 +140,7 @@ export function StudyBoardChrome({
 
   const leaveBoard = () => {
     collab.leaveSession();
-    clearStudyBoardRequest();
+    clearStudyBoardRequest(runtime);
     goHome();
   };
 

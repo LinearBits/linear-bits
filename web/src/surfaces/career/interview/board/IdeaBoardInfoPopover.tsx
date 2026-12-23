@@ -200,7 +200,21 @@ export function formatKeys(keys: string, apple = isApple()): string {
   });
 }
 
-const shortcutCache = new Map<boolean, Map<string, string>>();
+function buildShortcutMap(apple: boolean): ReadonlyMap<string, string> {
+  const byLabel = new Map<string, string>();
+  for (const group of boardShortcutGroups(apple)) {
+    for (const item of group.items) {
+      const combo = item.keys[0];
+      if (combo && !byLabel.has(item.label)) byLabel.set(item.label, combo.join(apple ? '' : '+'));
+    }
+  }
+  return byLabel;
+}
+
+const shortcutMaps: ReadonlyMap<boolean, ReadonlyMap<string, string>> = new Map([
+  [true, buildShortcutMap(true)],
+  [false, buildShortcutMap(false)],
+]);
 
 /**
  * The first key of a shortcut-sheet row (by its label) as hint text, e.g.
@@ -208,19 +222,7 @@ const shortcutCache = new Map<boolean, Map<string, string>>();
  * here so they never drift from the Shortcuts tab.
  */
 export function shortcutFor(label: string, apple = isApple()): string {
-  let byLabel = shortcutCache.get(apple);
-  if (!byLabel) {
-    byLabel = new Map();
-    for (const group of boardShortcutGroups(apple)) {
-      for (const item of group.items) {
-        const combo = item.keys[0];
-        if (combo && !byLabel.has(item.label))
-          byLabel.set(item.label, combo.join(apple ? '' : '+'));
-      }
-    }
-    shortcutCache.set(apple, byLabel);
-  }
-  return byLabel.get(label) ?? '';
+  return shortcutMaps.get(apple)?.get(label) ?? '';
 }
 
 export function boardShortcutGroups(apple = isApple()): ShortcutGroup[] {

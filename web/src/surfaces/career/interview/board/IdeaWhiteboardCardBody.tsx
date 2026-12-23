@@ -9,6 +9,7 @@
  * time someone starts drawing on it. `meta.grid` false hides the dot grid.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { PenToolIcon } from 'lucide-react';
 import { focusCard } from './ideaCardBodyKit';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
@@ -84,6 +85,7 @@ export function IdeaWhiteboardCardBody({
     viewHeight,
   });
 
+  const runtime = useAppRuntime();
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [selectedElementIds, setSelectedElementIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -316,7 +318,7 @@ export function IdeaWhiteboardCardBody({
   );
   const grid = note.meta.grid !== false;
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const canUndo = myLastStrokeIndex(note.id, activeStrokeStrings) >= 0;
+  const canUndo = myLastStrokeIndex(note.id, activeStrokeStrings, runtime) >= 0;
 
   // Starting to draw picks up the card's default pen (not saved as personal prefs).
   const penSeed = `${cardPenColor(note) ?? ''}|${cardPenSize(note) ?? ''}`;
@@ -356,11 +358,11 @@ export function IdeaWhiteboardCardBody({
   }, [confirmingClear]);
 
   const undo = () => {
-    if (!undoMyStroke(note, board)) env.notify('No strokes of yours left to undo');
+    if (!undoMyStroke(note, board, runtime)) env.notify('No strokes of yours left to undo');
   };
 
   const clear = () => {
-    const result = requestClear(note, board);
+    const result = requestClear(note, board, runtime);
     if (result === 'cleared') {
       setOptimisticStrokes(null);
       setSelectedStrokeIndices(EMPTY_SET);

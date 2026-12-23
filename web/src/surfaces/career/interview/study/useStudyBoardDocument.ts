@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type * as Y from 'yjs';
 import { pushAppToast } from '@/lib/hooks/toastBridge';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
@@ -66,12 +67,13 @@ const EMPTY: StudyBoardSnapshot = {
  * for them (reactions are theirs by id, so two people with one name stay two).
  */
 export function useStudyBoardDocument(author: string, authorId = '') {
+  const runtime = useAppRuntime();
   const { doc: remoteDoc, synced, status, mode, retry, persistenceError, rejoin } = useYjsCollab();
   const collab = useCanvasCollabOptional();
   // The device desk is the signed-in account's own: when another account (or a
   // guest) takes over this browser, this re-renders and hands back theirs.
   useBoardLocalOwner();
-  const localDoc = getLocalStudyBoardDoc();
+  const localDoc = getLocalStudyBoardDoc(runtime);
   // The room document is writable only after its first sync. Until then the
   // host of a new room keeps the device-local desk, which seeds it. A host
   // rejoining a room this device already held waits: that room is seeded, so

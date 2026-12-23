@@ -64,23 +64,18 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 const AUDIO_STORAGE_KEY = 'lp-poker-sound';
-let cachedAudioEnabled: boolean | null = null;
 
 export function isAudioEnabled(): boolean {
   if (typeof window === 'undefined') return false;
-  if (cachedAudioEnabled === null) {
-    try {
-      cachedAudioEnabled = localStorage.getItem(AUDIO_STORAGE_KEY) !== 'false';
-    } catch {
-      cachedAudioEnabled = true;
-    }
+  try {
+    return localStorage.getItem(AUDIO_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
   }
-  return cachedAudioEnabled;
 }
 
 export function setAudioEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return;
-  cachedAudioEnabled = enabled;
   try {
     localStorage.setItem(AUDIO_STORAGE_KEY, enabled ? 'true' : 'false');
   } catch {
