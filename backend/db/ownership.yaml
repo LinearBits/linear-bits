@@ -296,6 +296,8 @@ owners:
     - public.bank_statement_matches
     - public.batch_stock
     - public.card_settlement_lines
+    - public.collection_notices
+    - public.cost_center_defaults
     - public.credit_refund_allocations
     - public.custom_field_definitions
     - public.delivered_goods_costs
@@ -324,3 +326,4 @@ owners:
     - public.tax_payments
     - public.tax_rate_history
     - public.vendor_items
+    - public.withholding_types
