@@ -302,6 +302,8 @@ owners:
     - public.credit_refund_allocations
     - public.custom_field_definitions
     - public.customer_consents
+    - public.customer_page_visits
+    - public.customer_pages
     - public.delivered_goods_costs
     - public.document_share_links
     - public.document_share_opens
