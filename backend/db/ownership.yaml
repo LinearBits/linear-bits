@@ -317,6 +317,7 @@ owners:
     - public.deposit_uses
     - public.document_share_links
     - public.document_share_opens
+    - public.einvoice_documents
     - public.employee_changes
     - public.employee_documents
     - public.employee_loan_entries
@@ -327,6 +328,9 @@ owners:
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.import_rows
+    - public.intercompany_documents
+    - public.intercompany_partners
+    - public.intercompany_payments
     - public.invoice_emails
     - public.job_runs
     - public.layaways
