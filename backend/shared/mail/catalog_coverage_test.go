@@ -20,6 +20,8 @@ func TestCatalogCoversOutboundMailOwners(t *testing.T) {
 	carriers := map[string]bool{
 		"internal/domains/admin/admin/templates.go":     true,
 		"internal/platform/notificationemail/worker.go": true,
+		// The ERP writes its own emails; the host only sends them.
+		"internal/app/subsystem_erp.go": true,
 	}
 	methods := map[string]bool{"SendNotification": true, "SendFrom": true, "SendPlain": true, "SendPlainReplyTo": true, "SendRaw": true, "SendTemplate": true, "SendPasswordReset": true, "SendAccountActivation": true, "SendCompInvitation": true, "SendCompGranted": true, "SendVerificationCode": true, "SendPlatformReport": true}
 	roots := []struct {

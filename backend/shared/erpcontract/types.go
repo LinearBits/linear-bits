@@ -64,6 +64,10 @@ type Options struct {
 	SharedDBPool       *pgxpool.Pool
 	PadSessionResolver PadSessionResolver
 	ExternalMailSender func(ctx context.Context, to, subject, htmlBody string) error
+	// ExternalFileMailer sends an email with files, such as an invoice's PDF.
+	// Nil when the host's mail transport cannot carry files: ERP then sends
+	// the email without them.
+	ExternalFileMailer func(ctx context.Context, mail MailWithFiles) error
 	DomainEventHook    func(ctx context.Context, eventType, tenantID, companyID, entityID string)
 	// ReportError and ReportPanic send the runtime's internal errors and
 	// recovered panics to the host's error reporter. The text and tags they get
@@ -74,6 +78,21 @@ type Options struct {
 	// <AppURL>/erp on that one origin, and the links ERP mails out open there
 	// instead of on per-workspace subdomains the unified host does not serve.
 	AppURL string
+}
+
+// MailWithFiles is an email ERP sends to one recipient through the host's mail
+// service. IdempotencyKey, when set, names the email: a send that is repeated
+// must not reach the recipient twice.
+type MailWithFiles struct {
+	To, Subject, HTML string
+	IdempotencyKey    string
+	Files             []MailFile
+}
+
+// MailFile is a file sent with an email.
+type MailFile struct {
+	Name, ContentType string
+	Content           []byte
 }
 
 // DomainModuleInfo describes one registered ERP domain module for Linear Pad's

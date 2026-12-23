@@ -95,8 +95,12 @@ func openERPSubsystem(
 	}
 
 	var externalMail func(ctx context.Context, to, subject, htmlBody string) error
+	var externalFileMail func(ctx context.Context, mail erp.MailWithFiles) error
 	if mailSvc != nil && mailSvc.Available() {
 		externalMail = mailSvc.SendRaw
+		if mailSvc.SupportsExplicitFrom() {
+			externalFileMail = erpFileMailer(mailSvc)
+		}
 	}
 
 	var eventHook func(ctx context.Context, eventType, tenantID, companyID, entityID string)
@@ -133,6 +137,7 @@ func openERPSubsystem(
 		SharedDBPool:       db.Pool(),
 		PadSessionResolver: padResolver,
 		ExternalMailSender: externalMail,
+		ExternalFileMailer: externalFileMail,
 		DomainEventHook:    eventHook,
 		AppURL:             appURL,
 		ReportError:        observability.CaptureError,
@@ -232,5 +237,18 @@ func padEventMetadata(payload any) (string, map[string]any) {
 		return p.TicketID, map[string]any{"comment_id": p.CommentID, "author_role": p.AuthorRole}
 	default:
 		return "", nil
+	}
+}
+
+// erpFileMailer sends the ERP's emails that carry files, such as an invoice
+// with its PDF.
+func erpFileMailer(mailSvc *mail.Service) func(ctx context.Context, m erp.MailWithFiles) error {
+	return func(ctx context.Context, m erp.MailWithFiles) error {
+		params := mail.SendParams{To: m.To, Subject: m.Subject, HTML: m.HTML, IdempotencyKey: m.IdempotencyKey}
+		for _, file := range m.Files {
+			params.Attachments = append(params.Attachments, mail.Attachment{Filename: file.Name, ContentType: file.ContentType, Content: file.Content})
+		}
+		_, err := mailSvc.SendFrom(ctx, params)
+		return err
 	}
 }

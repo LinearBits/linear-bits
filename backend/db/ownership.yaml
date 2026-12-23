@@ -301,6 +301,7 @@ owners:
     - public.employment_contracts
     - public.fund_transfers
     - public.http_idempotency_keys
+    - public.invoice_emails
     - public.job_runs
     - public.opening_balances
     - public.pos_ephemeral_kv
