@@ -19,33 +19,7 @@ const maxProductionGoFileLines = 600
 // oversizeFileRatchet holds legacy production Go files frozen at <= their
 // recorded line count while trending down below maxProductionGoFileLines (600).
 // Splitting any file below 600 lines requires removing its ratchet entry.
-var oversizeFileRatchet = map[string]int{
-	"cmd/gen-api-types/model.go":                                                  628,
-	"internal/domains/admin/admin/billing_catalog.go":                             607,
-	"internal/domains/admin/admin/handler.go":                                     636,
-	"internal/domains/admin/admin/plan_templates.go":                              651,
-	"internal/domains/admin/admin/referrals.go":                                   601,
-	"internal/domains/admin/admin/users_learning.go":                              627,
-	"internal/domains/admin/youtubestudio/youtube_studio_ai.go":                   670,
-	"internal/domains/admin/youtubestudio/youtube_studio_db.go":                   660,
-	"internal/domains/admin/youtubestudio/youtube_studio_db_articles_handlers.go": 660,
-	"internal/domains/admin/youtubestudio/youtube_studio_db_scripts_handlers.go":  647,
-	"internal/domains/admin/youtubestudio/youtube_studio_db_scripts_store.go":     646,
-	"internal/domains/admin/youtubestudio/youtube_studio_db_seed_articles.go":     610,
-	"internal/domains/admin/youtubestudio/youtube_studio_db_seed_scripts.go":      654,
-	"internal/domains/commerce/billing/regional_readiness.go":                     678,
-	"internal/domains/commerce/billing/support_ops.go":                            681,
-	"internal/domains/enterprise/feedback/ml.go":                                  684,
-	"internal/domains/identity/auth/api_session.go":                               643,
-	"internal/domains/learning/content/catalog_cache.go":                          618,
-	"internal/domains/learning/credential/repository.go":                          625,
-	"internal/domains/learning/learndrip/drip.go":                                 689,
-	"internal/domains/learning/learning/ai_repository.go":                         669,
-	"internal/domains/learning/learning/memory_room_admin_api.go":                 671,
-	"internal/domains/learning/learning/ml_gateway_repository.go":                 605,
-	"internal/domains/learning/learning/run_token_api.go":                         614,
-	"internal/domains/learning/learning/scenes_api.go":                            609,
-}
+var oversizeFileRatchet = map[string]int{}
 
 type qualityViolation struct {
 	rule string

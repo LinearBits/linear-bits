@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
-	"os"
-	"strings"
 
+	"github.com/LinearBits/linear-bits/shared/config"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -36,8 +35,9 @@ func Tree(fsys fs.FS) *Runner {
 // configurePlatformOwner hands migration 003 the configured platform owner email
 // and optional domain (PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_DOMAIN).
 func configurePlatformOwner(ctx context.Context, tx pgx.Tx, _ Migration) error {
-	ownerEmail := strings.TrimSpace(os.Getenv("PLATFORM_ADMIN_EMAIL"))
-	ownerDomain := strings.TrimSpace(os.Getenv("PLATFORM_ADMIN_DOMAIN"))
+	owner := config.LoadPlatformOwner()
+	ownerEmail := owner.Email
+	ownerDomain := owner.Domain
 	if ownerEmail == "" {
 		return fmt.Errorf("PLATFORM_ADMIN_EMAIL is required")
 	}

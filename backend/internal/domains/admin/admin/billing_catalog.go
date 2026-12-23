@@ -11,7 +11,6 @@ import (
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -91,25 +90,6 @@ func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
 	}
 }
 
-func (h *Handler) registerBillingCatalogRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/admin/billing/catalog", h.handleAdminBillingCatalog)
-	mux.HandleFunc("PUT /api/admin/billing/plans/{id}", h.handleAdminUpsertPlan)
-	mux.HandleFunc("PUT /api/admin/billing/plans/{id}/prices/{interval}", h.handleAdminUpsertPlanPrice)
-	mux.HandleFunc("DELETE /api/admin/billing/plans/{id}/prices/{interval}", h.handleAdminDeletePlanPrice)
-	mux.HandleFunc("PUT /api/admin/billing/plans/{id}/prices/{price_book}/{interval}", h.handleAdminUpsertPlanPrice)
-	mux.HandleFunc("DELETE /api/admin/billing/plans/{id}/prices/{price_book}/{interval}", h.handleAdminDeletePlanPrice)
-	mux.HandleFunc("PUT /api/admin/billing/offers/{id}", h.handleAdminUpsertOffer)
-	mux.HandleFunc("PUT /api/admin/billing/entitlements/{key}", h.handleAdminUpsertEntitlement)
-	mux.HandleFunc("POST /api/admin/billing/grant-rules", h.handleAdminCreateGrantRule)
-	mux.HandleFunc("DELETE /api/admin/billing/grant-rules/{id}", h.handleAdminDeleteGrantRule)
-	mux.HandleFunc("PUT /api/admin/billing/paywalls", h.handleAdminUpsertPaywall)
-	mux.HandleFunc("DELETE /api/admin/billing/paywalls/{id}", h.handleAdminDeletePaywall)
-	mux.HandleFunc("POST /api/admin/billing/grants", h.handleAdminCreateGrant)
-	mux.HandleFunc("GET /api/admin/billing/grants", h.handleAdminListGrants)
-	mux.HandleFunc("POST /api/admin/billing/grants/{id}/revoke", h.handleAdminRevokeGrant)
-	mux.HandleFunc("POST /api/admin/billing/services", h.handleAdminUpsertService)
-}
-
 // writeBillingCatalogUnavailable answers a catalog write that cannot run. A bare
 // return used to fall out of the handler, and net/http then sent a 200 with an
 // empty body, so a write that never happened read to any caller as one that did.
@@ -171,21 +151,6 @@ func isInvalidInputValue(err error) bool {
 	return false
 }
 
-// adminPlanPrice is a billing.plan_prices row as the console edits it — the
-// public shape plus the Stripe price id.
-type adminPlanPrice struct {
-	PlanID        string `json:"plan_id"`
-	PriceBook     string `json:"price_book"`
-	Interval      string `json:"interval"`
-	PriceCents    int    `json:"price_cents"`
-	Currency      string `json:"currency"`
-	StripePriceID string `json:"stripe_price_id"`
-	TrialDays     int    `json:"trial_days"`
-	SortOrder     int    `json:"sort_order"`
-	Visible       bool   `json:"visible"`
-	Active        bool   `json:"active"`
-}
-
 // loadAdminPlanPrices reads every cycle row, inactive included: an operator
 // staging a repricing has to see the rows that are not live yet, which are
 // exactly the ones the public catalog hides.
@@ -220,19 +185,6 @@ from billing.plan_prices order by plan_id, sort_order, price_cents`)
 	return out, rows.Err()
 }
 
-// billingIntervals are the cycles billing.plan_prices accepts. Kept in step with
-// the table's check constraint and billing.normalizeInterval; a value outside it
-// is rejected here rather than surfacing as a constraint violation 500.
-var billingIntervals = map[string]bool{"week": true, "month": true, "year": true}
-
-var errAccessPriceBookIncomplete = errors.New("access activation requires distinct configured USD prices at $2/week, $6/month, and $30/year")
-var errAccessStripeNotReady = errors.New("Regional Access Stripe prices and portal configurations are not ready")
-var errStandardStripeNotReady = errors.New("Standard Pro Stripe prices and portal configuration are not ready")
-var errStripePriceCatalogCollision = errors.New("Stripe Price ID is already assigned to another billing catalog item")
-var errActiveAccessBookMutation = errors.New("active Regional Access prices must remain available; disable new sales with REGIONAL_ACCESS_PRICING_ENABLED=false")
-
-const proPlanPriceMutationLockKey int64 = 0x4c4250524f505249
-
 func lockProPlanPriceMutation(ctx context.Context, tx pgx.Tx, planID string) error {
 	if planID != billing.PlanPro {
 		return nil
@@ -240,14 +192,6 @@ func lockProPlanPriceMutation(ctx context.Context, tx pgx.Tx, planID string) err
 	_, err := tx.Exec(ctx, `select pg_advisory_xact_lock($1)`, proPlanPriceMutationLockKey)
 	return err
 }
-
-type accessBookMutation uint8
-
-const (
-	accessBookPreserve accessBookMutation = iota
-	accessBookDeactivate
-	accessBookDelete
-)
 
 func guardActiveAccessBook(ctx context.Context, tx pgx.Tx, priceBook string, mutation accessBookMutation) error {
 	if priceBook != billing.PriceBookAccess || mutation == accessBookPreserve {
@@ -264,33 +208,6 @@ where plan_id = 'pro' and price_book = 'access' and active
 		return errActiveAccessBookMutation
 	}
 	return nil
-}
-
-func adminPriceBook(r *http.Request, planID string) (string, bool) {
-	priceBook := strings.ToLower(strings.TrimSpace(r.PathValue("price_book")))
-	if priceBook == "" {
-		priceBook = "standard"
-	}
-	if priceBook != "standard" && priceBook != "access" {
-		return "", false
-	}
-	if priceBook == "access" && planID != "pro" {
-		return "", false
-	}
-	return priceBook, true
-}
-
-func validStripePriceID(id string) bool {
-	id = strings.TrimSpace(id)
-	if !strings.HasPrefix(id, "price_") || len(id) <= len("price_") || len(id) > 255 {
-		return false
-	}
-	for _, ch := range id[len("price_"):] {
-		if (ch < 'a' || ch > 'z') && (ch < 'A' || ch > 'Z') && (ch < '0' || ch > '9') && ch != '_' {
-			return false
-		}
-	}
-	return true
 }
 
 func (h *Handler) handleAdminUpsertPlanPrice(w http.ResponseWriter, r *http.Request) {

@@ -9,10 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 	"sync"
 	"unicode"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 var scopedSecretMagic = []byte{'L', 'J', 'S', 1}
@@ -48,8 +49,9 @@ func loadSecretsKey() ([]byte, [][]byte, error) {
 }
 
 func loadSecretsRing() (cachedSecretsRing, error) {
-	raw := strings.TrimSpace(os.Getenv("SECRETS_ENCRYPTION_KEY"))
-	prevRaw := strings.TrimSpace(os.Getenv("SECRETS_ENCRYPTION_KEY_PREVIOUS"))
+	keys := config.LoadSecretsKeys()
+	raw := keys.Active
+	prevRaw := keys.Previous
 
 	secretsCacheMu.RLock()
 	cached := secretsCache
