@@ -262,9 +262,9 @@ select
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("anonymize without billing status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	handler.SetClosureBilling(&recordingClosureBilling{})
+	handler.closureBilling = &recordingClosureBilling{}
 	grants := &storageGrantSpy{pool: pool, failProvider: "google_drive"}
-	handler.SetAccountErasure(spyingErasure{
+	handler.erasure = spyingErasure{
 		OperatorErasure: profile.NewOperatorErasure(profile.NewRepository(database.NewDB(pool), testPrivacyPlan(t)), nil),
 		grants:          grants,
 	})

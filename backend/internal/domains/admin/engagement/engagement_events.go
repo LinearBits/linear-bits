@@ -200,10 +200,6 @@ func (h *Handler) requireEngagementProfile(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusUnauthorized, "profile required")
 		return nil, false
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
-		return nil, false
-	}
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		httputil.WriteErr(w, http.StatusUnsupportedMediaType, "JSON required")
 		return nil, false

@@ -194,9 +194,6 @@ func FreeSolutionLanguagesOf(cfg map[string]any) []string {
 // cache so every replica follows a save within seconds. A failed read keeps
 // the default rather than opening every language.
 func (h *Handler) FreeSolutionLanguages(ctx context.Context) []string {
-	if h == nil || h.db == nil {
-		return slices.Clone(defaultFreeSolutionLanguages)
-	}
 	cfg, err := h.getSiteConfig(ctx)
 	if err != nil {
 		return slices.Clone(defaultFreeSolutionLanguages)

@@ -158,9 +158,6 @@ func (h *Handler) invalidateIntegrationCache() {
 
 func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyticsIntegrationConfig {
 	defaults := defaultAnalyticsProviderMap()
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return defaults
-	}
 	now := time.Now().UTC()
 	h.extraCaches.integrationMu.RLock()
 	if h.extraCaches.integrationRows != nil && now.Before(h.extraCaches.integrationExpires) {
@@ -237,9 +234,6 @@ func (h *Handler) cacheIntegrationFallback(now time.Time, defaults map[string]an
 
 // AnalyticsIntegrationEnabled returns whether the named analytics provider is active.
 func (h *Handler) AnalyticsIntegrationEnabled(ctx context.Context, provider string) bool {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return true
-	}
 	configs := h.loadCachedIntegrations(ctx)
 	if cfg, ok := configs[provider]; ok {
 		return cfg.Enabled
@@ -286,7 +280,7 @@ func clampAlertWindowHours(windowHours int) int {
 // product_engagement_events and one scan of analytics_telemetry_logs,
 // deduplicating identical (metric_key, window_hours) pairs.
 func (h *Handler) measureAlertRules(ctx context.Context, rules []analyticsAlertRule) {
-	if h.db == nil || h.db.Pool() == nil || len(rules) == 0 {
+	if len(rules) == 0 {
 		return
 	}
 	values := make(map[alertMetricKey]float64, len(rules))
@@ -497,9 +491,6 @@ func (h *Handler) recordTelemetryLog(category, eventName, outcome, planID, featu
 }
 
 func (h *Handler) insertTelemetryLogs(ctx context.Context, rows []telemetryLogRow) error {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil
-	}
 	n := len(rows)
 	category := make([]string, 0, n)
 	eventName := make([]string, 0, n)
@@ -529,9 +520,6 @@ order by n`, category, eventName, outcome, planID, featureKey, meterKey, metadat
 }
 
 func (h *Handler) pruneTelemetryLogs(ctx context.Context) error {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil
-	}
 	for batches := 0; batches < maxTelemetryLogPruneBatches; batches++ {
 		tag, err := h.db.Pool().Exec(ctx, `
 delete from public.analytics_telemetry_logs

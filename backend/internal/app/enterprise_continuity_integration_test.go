@@ -300,8 +300,7 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
-	hub := newJobsBridge(jobsRT)
-	hub.SetFeatureGate(allFlagsOn{})
+	hub := newJobsBridge(jobsRT, allFlagsOn{})
 	notifHandler := notifications.NewHandler(notifications.NewRepository(db), auth)
 	adminHandler := admin.NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth)
 	notifHandler.Subscribe(events)

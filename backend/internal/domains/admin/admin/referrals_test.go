@@ -117,7 +117,7 @@ func TestReferralMailboxFoldsAliasesOfOneInbox(t *testing.T) {
 func TestReferralRoutesRequireASignedInAccount(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, nil).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, nil).Register(mux)
 	for _, req := range []*http.Request{
 		httptest.NewRequest(http.MethodGet, "/api/referrals/me", nil),
 		httptest.NewRequest(http.MethodPost, "/api/referrals/claim", strings.NewReader(`{"code":"ABCD2345"}`)),
@@ -143,7 +143,7 @@ func TestReferralClaimValidatesTheCodeBeforeTheDatabase(t *testing.T) {
 		{"no code", `{}`, http.StatusBadRequest},
 		{"short code", `{"code":"ABC"}`, http.StatusBadRequest},
 		{"punctuation", `{"code":"ABCD-234"}`, http.StatusBadRequest},
-		{"well-formed, no database", `{"code":"abcd2345"}`, http.StatusServiceUnavailable},
+		{"well-formed, no database", `{"code":"abcd2345"}`, http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -156,8 +156,8 @@ func TestReferralClaimValidatesTheCodeBeforeTheDatabase(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/referrals/me", nil))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("GET /api/referrals/me without a database = %d, want 503", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("GET /api/referrals/me without a database = %d, want 500", rec.Code)
 	}
 }
 
@@ -167,15 +167,13 @@ func TestReferralRewardWorkerStandsDownWithoutAPool(t *testing.T) {
 		t.Fatal("a worker with no pool must be nil so the service never starts it")
 	}
 	var w *ReferralRewardWorker
-	w.SetOnReward(func(string) { t.Fatal("nil worker must not invoke callback") })
 	w.notifyRewardCommitted("referrer-1")
 	w.Run(t.Context()) // must return at once, not dereference
 	if _, err := w.RewardDue(t.Context()); err == nil {
 		t.Fatal("RewardDue on a nil worker must report that rewards are unavailable")
 	}
 	var rewarded []string
-	live := &ReferralRewardWorker{}
-	live.SetOnReward(func(profileID string) { rewarded = append(rewarded, profileID) })
+	live := &ReferralRewardWorker{onReward: func(profileID string) { rewarded = append(rewarded, profileID) }}
 	live.notifyRewardCommitted("  referrer-42  ")
 	live.notifyRewardCommitted("   ")
 	if len(rewarded) != 1 || rewarded[0] != "referrer-42" {

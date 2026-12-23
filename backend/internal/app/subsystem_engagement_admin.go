@@ -75,35 +75,34 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	adminOpts := append([]admin.HandlerOption{
 		admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
 		admin.WithFeatureFlagService(deps.flagService),
+		admin.WithPlanTemplatesInvalidator(deps.prepHandler),
+		admin.WithClosureBilling(deps.billingHandler),
+		admin.WithStoredFilePurger(deps.jobsHub),
+		admin.WithRegionalPriceValidator(deps.billingHandler),
+		admin.WithEntitlementEngine(deps.entEngine),
+		admin.WithFreeAccessService(deps.freeAccessSvc),
+		admin.WithFreeLibraryFilter(deps.contentHandler),
+		admin.WithCatalogCacheInvalidator(deps.contentHandler),
+		admin.WithRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured()),
+		admin.WithMailStatus(deps.mailSvc),
+		admin.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
 	}, deps.adminOpts...)
+	if deps.jobsHub.Mounted() {
+		adminOpts = append(adminOpts, admin.WithJobsMetrics(deps.jobsHub))
+	}
 	platformHandler := admin.NewHandler(deps.db, deps.profileRepo, deps.billingRepo, deps.jobsHub.CreditsLedger(), deps.authSvc, adminOpts...)
 	telemetry.SetDBSink(platformHandler.RecordDomainTelemetryLog)
 	telemetry.SetStructuredLoggingCheck(func(ctx context.Context) bool {
 		return platformHandler.AnalyticsIntegrationEnabled(ctx, "structured_logging")
 	})
-	platformHandler.SetPlanTemplatesInvalidator(deps.prepHandler)
-	platformHandler.SetFeatureFlagService(deps.flagService)
-	platformHandler.SetClosureBilling(deps.billingHandler)
-	platformHandler.SetStoredFilePurger(deps.jobsHub)
-	platformHandler.SetRegionalPriceValidator(deps.billingHandler)
-	platformHandler.SetEntitlementEngine(deps.entEngine)
-	platformHandler.SetFreeAccessService(deps.freeAccessSvc)
-	platformHandler.SetFreeLibraryFilter(deps.contentHandler)
-	platformHandler.SetCatalogCacheInvalidator(deps.contentHandler)
 	if deps.lateContent != nil {
 		deps.lateContent.freeSolutionLanguages = platformHandler.FreeSolutionLanguages
 	}
-	platformHandler.SetRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured())
-	platformHandler.SetMailStatus(deps.mailSvc)
-	platformHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc})
-	wireJobsCrossModule(deps.jobsHub, deps.billingHandler, platformHandler)
-	engagementHandler := engagement.NewHandler(deps.db, deps.authSvc)
-	engagementHandler.SetIntegrations(platformHandler)
-	engagementHandler.SetReportConfig(platformHandler)
-	engagementHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc})
-	youtubeStudioHandler := youtubestudio.NewHandler(deps.db, deps.profileRepo, deps.authSvc)
-	youtubeStudioHandler.SetEntitlementEngine(deps.entEngine)
-	youtubeStudioHandler.SetStudioAISpend(deps.aiGuard, aiMeterAdapter{guard: deps.aiGuard, source: "youtube-studio"})
+	youtubeStudioHandler := youtubestudio.NewHandler(
+		deps.db, deps.profileRepo, deps.authSvc,
+		youtubestudio.WithEntitlementEngine(deps.entEngine),
+		youtubestudio.WithStudioAISpend(deps.aiGuard, aiMeterAdapter{guard: deps.aiGuard, source: "youtube-studio"}),
+	)
 
 	var (
 		notificationEmailWorker *notificationemail.Worker
@@ -113,11 +112,13 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		progressSummaryWorker   *reminders.ProgressSummaryWorker
 		dripUnsubscribeHandler  *reminders.DripUnsubscribeHandler
 	)
-	referralRewardWorker := admin.NewReferralRewardWorker(deps.db.Pool(), deps.mailSvc)
-	referralRewardWorker.SetOnReward(func(profileID string) {
-		deps.authSvc.InvalidateAuthCache(profileID)
-		deps.entEngine.InvalidateResolveCache(profileID)
-	})
+	referralRewardWorker := admin.NewReferralRewardWorker(
+		deps.db.Pool(), deps.mailSvc,
+		admin.WithOnReward(func(profileID string) {
+			deps.authSvc.InvalidateAuthCache(profileID)
+			deps.entEngine.InvalidateResolveCache(profileID)
+		}),
+	)
 	if deps.mailSvc.Available() {
 		notifyPool, bypassErr := deps.db.BypassPool(context.Background())
 		if bypassErr != nil || notifyPool == nil {
@@ -142,8 +143,12 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	engagementEmailHandler := reminders.NewEngagementEmailHandler(
 		deps.db.Pool(), deps.authSvc, progressSummaryWorker != nil,
 	)
-	engagementHandler.SetProductUpdateDeliveryReady(
-		progressSummaryWorker != nil && notificationEmailWorker != nil,
+	engagementHandler := engagement.NewHandler(
+		deps.db, deps.authSvc,
+		engagement.WithIntegrations(platformHandler),
+		engagement.WithReportConfig(platformHandler),
+		engagement.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
+		engagement.WithProductUpdateDeliveryReady(progressSummaryWorker != nil && notificationEmailWorker != nil),
 	)
 
 	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(deps.db))
@@ -195,11 +200,4 @@ func (s *Service) BootstrapSeededTestUsers(ctx context.Context) {
 		return
 	}
 	auth.BootstrapSeededTestUsers(ctx, profile.NewRepository(s.db, s.privacyPlan))
-}
-
-// SetLessonMediaStorage uses the same store as the public media routes.
-func (s *Service) SetLessonMediaStorage(store admin.LessonMediaStorage) {
-	if s != nil && s.platform != nil {
-		s.platform.SetLessonMediaStorage(store)
-	}
 }

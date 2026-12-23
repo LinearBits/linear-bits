@@ -83,10 +83,6 @@ func (h *Handler) communityReady(w http.ResponseWriter, r *http.Request, allowed
 	if !ok {
 		return nil, false
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return nil, false
-	}
 	return p, true
 }
 

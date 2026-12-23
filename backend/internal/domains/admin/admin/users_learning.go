@@ -39,10 +39,6 @@ func (h *Handler) handleUserLearning(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	var xp int
 	var termsVersion *string

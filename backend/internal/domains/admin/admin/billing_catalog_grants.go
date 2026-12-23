@@ -185,10 +185,6 @@ func (h *Handler) handleAdminListGrants(w http.ResponseWriter, r *http.Request) 
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanManageBilling); !ok {
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	state := strings.TrimSpace(r.URL.Query().Get("state"))
 	if state == "" {
 		state = "active"

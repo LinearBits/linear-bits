@@ -20,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collabrelay"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	httptransport "github.com/LinearBits/linear-bits/internal/transport/http"
 	"github.com/LinearBits/linear-bits/realtime/hub"
@@ -106,30 +107,10 @@ func run() error {
 	})
 	var relayStop sync.WaitGroup
 
-	api, err := app.Open(rootCtx, cfg)
-	defer func() {
-		stopRoot()
-		if api != nil {
-			closeWithin(stopCtx(), api.Shutdown)
-		}
-		relayStop.Wait()
-	}()
-	if err != nil {
-		slog.Error("app database initialization failed", "error", err)
-		return err
-	}
-	if api != nil {
-		api.BootstrapPlatformAdmin(rootCtx)
-		api.BootstrapSeededTestUsers(rootCtx)
-		api.StartBackgroundWorkers(rootCtx)
-	} else {
-		slog.Warn("database not configured; /api/* routes including /api/config/site are disabled and only /healthz and /readyz are served",
-			"hint", "set DATABASE_URL in backend/.env and restart")
-	}
-
 	var relay *collabrelay.Relay
 	var relayFatal atomic.Pointer[error]
 	var outerWrap func(http.Handler) http.Handler
+	var openOpts []app.OpenOption
 	if collabrelay.Embedded() {
 		started, startErr := collabrelay.Start(
 			rootCtx,
@@ -148,16 +129,49 @@ func run() error {
 		}
 		outerWrap = relay.Mount
 		// Straight to the child: /collab/* is proxied to the relay's root only.
-		api.SetCollabRelayRevokeURL(func() string {
+		openOpts = append(openOpts, app.WithCollabRelayRevokeURL(func() string {
 			if upstream := relay.Upstream(); upstream != "" {
 				return "http://" + upstream + "/revoke"
 			}
 			return ""
-		})
+		}))
+	}
+
+	mediaCfg, mediaStore := mediahttp.NewStore()
+	if mediaStore != nil {
+		openOpts = append(openOpts, app.WithMediaStorage(mediaStore))
+	}
+
+	api, err := app.Open(rootCtx, cfg, openOpts...)
+	defer func() {
+		stopRoot()
+		if api != nil {
+			closeWithin(stopCtx(), api.Shutdown)
+		}
+		if relay != nil {
+			shutCtx, cancel := context.WithTimeout(stopCtx(), relayShutdownTimeout)
+			defer cancel()
+			if shutErr := relay.Shutdown(shutCtx); shutErr != nil {
+				slog.Error("collab relay shutdown", "error", shutErr)
+			}
+		}
+		relayStop.Wait()
+	}()
+	if err != nil {
+		slog.Error("app database initialization failed", "error", err)
+		return err
+	}
+	if api != nil {
+		api.BootstrapPlatformAdmin(rootCtx)
+		api.BootstrapSeededTestUsers(rootCtx)
+		api.StartBackgroundWorkers(rootCtx)
+	} else {
+		slog.Warn("database not configured; /api/* routes including /api/config/site are disabled and only /healthz and /readyz are served",
+			"hint", "set DATABASE_URL in backend/.env and restart")
 	}
 
 	wsHub := hub.NewWithMaxRooms(cfg.MaxRooms)
-	handler := httptransport.HandlerWithMiddleware(wsHub, api, cfg, outerWrap)
+	handler := httptransport.HandlerWithMedia(wsHub, api, cfg, outerWrap, mediaCfg, mediaStore)
 	srv := newHTTPServer(*addr, handler)
 
 	err = serve(rootCtx, stopCtx, srv, srv.ListenAndServe)
@@ -165,10 +179,12 @@ func run() error {
 	if relay != nil {
 		// Sequence child shutdown AFTER the HTTP server drains in-flight
 		// HTTP/collab requests instead of terminating Hocuspocus at t=0.
+		r := relay
+		relay = nil
 		safe.GoWG(stopCtx(), &relayStop, "collab-relay-shutdown", func(ctx context.Context) {
 			ctx, cancel := context.WithTimeout(ctx, relayShutdownTimeout)
 			defer cancel()
-			if shutErr := relay.Shutdown(ctx); shutErr != nil {
+			if shutErr := r.Shutdown(ctx); shutErr != nil {
 				slog.Error("collab relay shutdown", "error", shutErr)
 			}
 		})

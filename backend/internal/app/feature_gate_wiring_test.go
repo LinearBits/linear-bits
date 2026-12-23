@@ -19,17 +19,14 @@ type wiringGate struct{}
 
 func (*wiringGate) FeatureEnabled(context.Context, featureflags.Key) bool { return true }
 
-// freshHandlers installs a new, ungated handler in each gate-capable Service
-// field. It is both the fixture builder and the way a single missed wire is
-// simulated: putting a fresh handler back after wiring is exactly the state a
-// handler that featureGatedHandlers misses leaves that field in.
-var freshHandlers = map[string]func(*Service){
-	"jobs": func(s *Service) { s.jobs = &jobsBridge{} },
-}
+// freshHandlers installs a new, ungated handler in each setter-gated Service
+// field. All core Service handlers now receive their feature gate at
+// construction time, so this map is empty until a setter-gated field exists.
+var freshHandlers = map[string]func(*Service){}
 
-// gateCapableFields reads the gate-capable Service fields off the struct itself
-// rather than a hand-kept list, so a NEW gated handler joins this guard the day
-// it is added to Service.
+// gateCapableFields reads the setter-gated Service fields off the struct itself
+// rather than a hand-kept list, so a NEW setter-gated handler joins this guard
+// the day it is added to Service.
 func gateCapableFields(t *testing.T) []string {
 	t.Helper()
 	fields := reflect.TypeOf(Service{})
@@ -39,9 +36,6 @@ func gateCapableFields(t *testing.T) []string {
 		if field.Type.Kind() == reflect.Pointer && field.Type.Implements(featureGatedType) {
 			names = append(names, field.Name)
 		}
-	}
-	if len(names) == 0 {
-		t.Fatal("no gate-capable fields found on Service — the reflection walk is broken, not the wiring")
 	}
 	return names
 }
@@ -102,9 +96,19 @@ func TestEveryGateCapableHandlerIsWired(t *testing.T) {
 	}
 }
 
-// The verifier has to name a single missed handler, or the test above could pass
-// on a walk that inspects nothing.
+// TestVerifyFeatureGatesRejectsOneMissedHandler checks that verifyFeatureGates
+// rejects any setter-gated Service field or extension module left without a gate.
 func TestVerifyFeatureGatesRejectsOneMissedHandler(t *testing.T) {
+	t.Run("extension-module", func(t *testing.T) {
+		svc := &Service{modules: []Module{&stubModule{name: "ungated"}}}
+		err := svc.verifyFeatureGates()
+		if err == nil {
+			t.Fatal("verifyFeatureGates accepted an extension module with no feature gate")
+		}
+		if !strings.Contains(err.Error(), "ungated") {
+			t.Fatalf("error does not name the ungated module: %v", err)
+		}
+	})
 	for _, name := range gateCapableFields(t) {
 		t.Run(name, func(t *testing.T) {
 			svc := ungatedService(t)

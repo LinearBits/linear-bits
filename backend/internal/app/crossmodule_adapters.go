@@ -400,7 +400,6 @@ func wireCrossModule(
 	if jobsHub == nil || erpHandler == nil {
 		return peopleHandler, searchHandler
 	}
-	jobsHub.SetERPHiring(jobsERPHiring{bridge: erpHandler})
 	if events != nil {
 		domainevents.Subscribe(events, domainevents.ERPDomainEvent, "jobs_erp_hiring",
 			func(ctx context.Context, e domainevents.Event[domainevents.ERPDomainEventPayload]) {

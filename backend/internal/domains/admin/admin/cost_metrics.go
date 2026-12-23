@@ -171,7 +171,7 @@ func (h *Handler) costMetrics(ctx context.Context, ops *opsSnapshot) costMetrics
 	var openAI float64
 	var sends int
 	usageAvailable := false
-	if h != nil && h.db != nil && h.db.Pool() != nil {
+	if h != nil {
 		if err := h.db.Pool().QueryRow(ctx, costUsageQuery).Scan(&openAI, &sends); err != nil {
 			slog.Warn("admin: cost usage query failed", "error", err)
 		} else {

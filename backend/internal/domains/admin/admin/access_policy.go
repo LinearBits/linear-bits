@@ -53,10 +53,6 @@ func (h *Handler) handleGetAccessPolicy(w http.ResponseWriter, r *http.Request) 
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	domains, err := h.allowedAdminDomains(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "admin access policy unavailable")

@@ -78,8 +78,7 @@ values
 	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetMailStatus(mailer)
+		}}, admin.WithMailStatus(mailer))
 	h.Register(mux)
 	post := func(key, body string) (int, map[string]any) {
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/comps", strings.NewReader(body))

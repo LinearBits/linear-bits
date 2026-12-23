@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
@@ -37,7 +36,7 @@ func accessMux(role, email string, grants ...map[string]string) *http.ServeMux {
 	if len(grants) > 0 {
 		auth.grants = grants[0]
 	}
-	NewHandler(nil, nil, nil, nil, auth).Register(mux)
+	NewHandler(closedTestDB(), stubProfileStore{}, nil, nil, auth).Register(mux)
 	return mux
 }
 
@@ -145,7 +144,7 @@ func TestAdminDetailEchoesClearedRoleAndGrants(t *testing.T) {
 
 func TestDefaultAdminDomainsWithoutDatabase(t *testing.T) {
 	t.Parallel()
-	handler := NewHandler(nil, nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: "owner@linearbits.com"})
+	handler := NewHandler(closedTestDB(), nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: "owner@linearbits.com"})
 	domains, err := handler.allowedAdminDomains(context.Background())
 	if err != nil || len(domains) != 1 || domains[0] != "linearbits.com" {
 		t.Fatalf("fallback domains=%v err=%v, want [linearbits.com]", domains, err)
@@ -157,8 +156,8 @@ func TestOwnerCannotReadAccessPolicyWithoutDatabase(t *testing.T) {
 	rec := httptest.NewRecorder()
 	accessMux(identitykit.RoleOwner, "owner@linearbits.com").ServeHTTP(rec,
 		httptest.NewRequest(http.MethodGet, "/api/admin/access", nil))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("status = %d, want 503; body=%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500; body=%s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -168,15 +167,15 @@ func TestOwnerCannotReadUserDetailWithoutDatabase(t *testing.T) {
 	accessMux(identitykit.RoleOwner, "owner@linearbits.com").ServeHTTP(rec,
 		httptest.NewRequest(http.MethodGet,
 			"/api/admin/users/11111111-1111-4111-8111-111111111111", nil))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("status=%d, want 503: %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status=%d, want 500: %s", rec.Code, rec.Body.String())
 	}
 }
 
 func TestAdminUserDetailRejectsMalformedID(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(nil), nil, nil, nil, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, billingAdminAuth{}).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/users/not-a-uuid", nil))
 	if rec.Code != http.StatusBadRequest {

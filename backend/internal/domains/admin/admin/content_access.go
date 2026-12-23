@@ -163,10 +163,6 @@ func (h *Handler) handleGetContentAccess(w http.ResponseWriter, r *http.Request)
 	if _, ok := h.adminProfileWith(w, r, canViewContentAccess); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	snap, err := h.loadContentAccess(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "content access unavailable")

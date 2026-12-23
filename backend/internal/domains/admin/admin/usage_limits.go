@@ -243,7 +243,7 @@ func (h *Handler) handleAdminUpsertUsageLimit(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}

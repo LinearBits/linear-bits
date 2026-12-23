@@ -337,7 +337,7 @@ func (h *Handler) handleUpsertTokenPrice(w http.ResponseWriter, r *http.Request)
 	// body — so a repricing that never happened reads to the caller as one that
 	// did. On a kill switch that is the difference between "the meter is off"
 	// and "I clicked the button".
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "billing catalog unavailable")
 		return
 	}

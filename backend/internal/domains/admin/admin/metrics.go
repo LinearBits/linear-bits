@@ -116,10 +116,6 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "metrics unavailable")
-		return
-	}
 	ctx := r.Context()
 	// Counts and the Jobs overlay ride a short TTL: every open dashboard tab
 	// polls every 30s, and the overlay is a cross-service call that would

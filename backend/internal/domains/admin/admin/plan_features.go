@@ -194,7 +194,7 @@ func (h *Handler) handleAdminUpdatePlanFeature(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}

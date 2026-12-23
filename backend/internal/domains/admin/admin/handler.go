@@ -69,16 +69,14 @@ type BillingStore interface {
 }
 
 type Handler struct {
+	configured             bool
 	db                     *database.DB
 	profiles               ProfileStore
 	billing                BillingStore
 	credits                CreditsAdjuster
 	auth                   Authenticator
 	engine                 entitlementEngine
-	regionalPriceValidator interface {
-		ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-		ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-	}
+	regionalPriceValidator RegionalPriceValidator
 	flags *featureflags.Service
 	// telemetryLogs queues Integrations & Logging rows off the request
 	// goroutine (StartTelemetryLogs / CloseTelemetryLogs). Nil without a
@@ -135,16 +133,6 @@ type ProfileStore interface {
 	platformAISettingsAdminStore
 }
 
-// SetERPSyncHook synchronizes Pad identity/role changes with the embedded ERP runtime.
-func (h *Handler) SetERPSyncHook(fn func(ctx context.Context, profileID, email, displayName string)) {
-	if h != nil {
-		h.erpSync = fn
-	}
-}
-
-// SetAccountErasure wires the erasure steps of an operator anonymization.
-func (h *Handler) SetAccountErasure(e AccountErasure) { h.erasure = e }
-
 // ClosureBilling stops a subscription when an account loses access. Satisfied by
 // the billing handler.
 //
@@ -156,43 +144,21 @@ type ClosureBilling interface {
 	CancelForAccountSuspension(ctx context.Context, profileID string) (bool, error)
 }
 
-// SetClosureBilling wires subscription cancellation into admin erasure.
-func (h *Handler) SetClosureBilling(b ClosureBilling) { h.closureBilling = b }
-
 // StoredFilePurger deletes a member's objects in media storage, best effort.
 // Satisfied by the Jobs hub, which owns the only stored member files today.
 type StoredFilePurger interface {
 	PurgeStoredFiles(ctx context.Context, profileID string)
 }
 
-// SetStoredFilePurger wires stored-file deletion into admin erasure.
-func (h *Handler) SetStoredFilePurger(p StoredFilePurger) { h.storedFiles = p }
-
-func (h *Handler) SetRegionalPriceValidator(validator interface {
-	ValidateRegionalAccessPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-	ValidateStandardPriceBook(context.Context, []billing.RegionalPriceCandidate, []billing.RegionalPriceCandidate) error
-}) {
-	h.regionalPriceValidator = validator
-}
-
 func NewHandler(db *database.DB, profiles ProfileStore, billingRepo BillingStore, credits CreditsAdjuster, auth Authenticator, opts ...HandlerOption) *Handler {
-	h := &Handler{db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
+	h := &Handler{configured: true, db: db, profiles: profiles, billing: billingRepo, credits: credits, auth: auth}
 	applyHandlerOptions(h, opts)
-	if db != nil {
-		h.ensureDefaultFlags(db)
-		h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
+	if h.flags != nil {
+		h.flags.UpdateCapability(featureflags.RunAttestation, h.runAttestationConfigured)
 	}
+	h.ensureDefaultFlags(db)
+	h.telemetryLogs = newTelemetryLogWriter(telemetryLogQueueSize, h.insertTelemetryLogs, h.pruneTelemetryLogs)
 	return h
-}
-
-// SetFeatureFlagService shares one cache and capability view across the public
-// config endpoint, admin mutations, and every server-side feature gate.
-func (h *Handler) SetFeatureFlagService(flags *featureflags.Service) {
-	if h == nil || flags == nil {
-		return
-	}
-	h.flags = flags
-	h.flags.UpdateCapability(featureflags.RunAttestation, h.runAttestationConfigured)
 }
 
 func (h *Handler) adminProfile(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {

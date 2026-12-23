@@ -198,13 +198,6 @@ type platformReportSnapshot struct {
 	Health               reportHealth        `json:"health"`
 }
 
-// SetPlatformReportMailer wires durable report delivery into the admin handler.
-func (h *Handler) SetPlatformReportMailer(mailer PlatformReportMailer) {
-	if h != nil {
-		h.platformReportMail = mailer
-	}
-}
-
 func (h *Handler) registerPlatformReportRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/platform-reports/daily", h.handleGetPlatformReport)
 	mux.HandleFunc("PUT /api/admin/platform-reports/daily", h.handlePutPlatformReport)
@@ -250,10 +243,6 @@ func (h *Handler) handleGetPlatformReport(w http.ResponseWriter, r *http.Request
 func (h *Handler) handlePutPlatformReport(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "platform report unavailable")
 		return
 	}
 	var input platformReportConfigInput

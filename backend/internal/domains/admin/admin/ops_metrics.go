@@ -268,9 +268,6 @@ var webhookBacklogMinutes = strconv.Itoa(int(opsalert.DefaultThresholds().Webhoo
 // opsMetrics returns the customer-operations block, cached for opsMetricsTTL.
 // A failed aggregate is unavailable, never an authoritative zero snapshot.
 func (h *Handler) opsMetrics(ctx context.Context) (*opsSnapshot, error) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return nil, errors.New("ops metrics database unavailable")
-	}
 	opsMetricsCache.mu.Lock()
 	if opsMetricsCache.ok && time.Since(opsMetricsCache.at) < opsMetricsTTL {
 		cached := opsMetricsCache.snapshot

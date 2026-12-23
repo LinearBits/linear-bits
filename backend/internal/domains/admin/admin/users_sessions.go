@@ -188,10 +188,6 @@ func (h *Handler) handleListUserSessions(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	id := database.PgUUIDString(uid)
 	var epoch int
 	var hasTable, targetIsAdmin bool
@@ -246,10 +242,6 @@ func (h *Handler) handleRevokeUserSession(w http.ResponseWriter, r *http.Request
 	sessionID := r.PathValue("sessionId")
 	if !sessionPublicIDPattern.MatchString(sessionID) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid session id")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	id := database.PgUUIDString(uid)

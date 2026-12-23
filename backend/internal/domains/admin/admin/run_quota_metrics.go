@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"time"
 )
@@ -111,9 +110,6 @@ func (h *Handler) runQuotaMetrics(ctx context.Context) (*runQuotaMetrics, error)
 }
 
 func (h *Handler) queryRunQuotaMetrics(ctx context.Context) (*runQuotaMetrics, error) {
-	if h.db == nil {
-		return nil, fmt.Errorf("database unavailable")
-	}
 	now := time.Now().UTC()
 	dayStart := now.Truncate(24 * time.Hour)
 	out := runQuotaMetrics{DayRef: now.Format("2006-01-02")}

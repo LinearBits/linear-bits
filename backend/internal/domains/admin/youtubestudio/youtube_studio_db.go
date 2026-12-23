@@ -287,7 +287,7 @@ func formatDurationLabel(seconds int) string {
 }
 
 func (h *Handler) dbAvailable() bool {
-	return h != nil && h.db != nil && h.db.Pool() != nil
+	return h != nil && !h.useMemStore
 }
 
 func writeStudioSaveError(w http.ResponseWriter, noun string, err error) {

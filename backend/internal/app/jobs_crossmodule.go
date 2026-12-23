@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
@@ -35,15 +34,4 @@ func (b *jobsBridge) DashboardMetrics(ctx context.Context) (jobcontract.Dashboar
 		return jobcontract.DashboardMetrics{}, errJobsNotMounted
 	}
 	return b.rt.DashboardMetrics(ctx)
-}
-
-// wireJobsCrossModule hands the admin dashboard the Jobs figures it shows.
-// Billing's Jobs progress is wired into lateBillingJobs in service.go.
-func wireJobsCrossModule(jobsHub *jobsBridge, _ *billing.Handler, platformHandler *admin.Handler) {
-	if !jobsHub.Mounted() {
-		return
-	}
-	if platformHandler != nil {
-		platformHandler.SetJobsMetrics(jobsHub)
-	}
 }

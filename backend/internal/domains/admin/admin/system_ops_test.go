@@ -47,8 +47,8 @@ func TestSystemOpsOwnerWithoutDatabaseIs503(t *testing.T) {
 	for _, path := range systemOpsPaths {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		if rec.Code != http.StatusServiceUnavailable {
-			t.Errorf("GET %s as owner without db = %d, want 503", path, rec.Code)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("GET %s as owner without db = %d, want 500", path, rec.Code)
 		}
 	}
 }

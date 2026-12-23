@@ -22,10 +22,6 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	start, end := parsePagination(r)
 	filter, err := parseListUsersQuery(r.URL.Query())
 	if err != nil {
@@ -54,10 +50,6 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanManageUsers)
 	if !ok {
-		return
-	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	id := r.PathValue("id")
@@ -138,10 +130,6 @@ func (h *Handler) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.DisplayName != nil && !actor.CanEditUsers() {
 		httputil.WriteErr(w, http.StatusForbidden, "forbidden")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	var domains []string

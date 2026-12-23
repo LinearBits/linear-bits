@@ -167,10 +167,6 @@ func (h *Handler) handlePutContentAccess(w http.ResponseWriter, r *http.Request)
 		writeContentAccessError(w, err)
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 
 	ctx := r.Context()
 	changed := 0

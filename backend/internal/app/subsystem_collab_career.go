@@ -29,8 +29,10 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
@@ -67,6 +69,8 @@ func openCollabAndCareer(
 	events *domainevents.Bus,
 	flags featureflags.Gate,
 	limitsReader *runtimeconfig.Reader,
+	mediaStore storage.Storage,
+	erpHiring jobcontract.ERPHiring,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
 		collab.DeleteDocumentByNameTx,
@@ -157,6 +161,9 @@ func openCollabAndCareer(
 		meteredOpenAIClient(aiGuard, "jobs-ai"),
 		hostedDraftSpendGuard,
 		techskillsHandler,
+		flags,
+		withJobsFileStore(mediaStore),
+		withJobsERPHiring(erpHiring),
 	)
 	if err != nil {
 		voicecloneHandler.Close()
@@ -407,16 +414,6 @@ func (s *Service) CollabRoomAdmissionInfo(
 		return "", "", false, false, nil
 	}
 	return s.collab.RoomAdmissionInfo(ctx, roomCode, profileID, claim)
-}
-
-// SetCollabRelayRevokeURL tells the collab handler where the embedded relay
-// listens, so a revocation reaches live connections at once.
-func (s *Service) SetCollabRelayRevokeURL(url func() string) {
-	if s != nil && s.roomHub != nil {
-		s.roomHub.mu.Lock()
-		s.roomHub.revokeURL = url
-		s.roomHub.mu.Unlock()
-	}
 }
 
 // InterviewRoomAdmission gates /ws joins for active interview rooms and names

@@ -40,16 +40,6 @@ type MailStatus interface {
 	Config() mail.Config
 }
 
-// SetMailStatus wires outbound-mail configuration into the template registry.
-// A nil service leaves the registry reporting delivery as unconfigured, which
-// is the honest answer for a deploy without SMTP or Resend credentials.
-func (h *Handler) SetMailStatus(m MailStatus) {
-	if h == nil {
-		return
-	}
-	h.mail = m
-}
-
 func (h *Handler) registerTemplateRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/templates", h.handleListTemplates)
 	mux.HandleFunc("GET /api/admin/templates/preview", h.handlePreviewTemplate)

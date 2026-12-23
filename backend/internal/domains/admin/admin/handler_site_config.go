@@ -16,18 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
-// SetRunAttestationConfigured marks whether one-time judge verification can
-// succeed. Called once at boot from the app service.
-func (h *Handler) SetRunAttestationConfigured(ok bool) {
-	if h == nil {
-		return
-	}
-	h.runAttestationConfigured = ok
-	if h.flags != nil {
-		h.flags.UpdateCapability(featureflags.RunAttestation, ok)
-	}
-}
-
 func (h *Handler) handlePublicSiteConfig(w http.ResponseWriter, r *http.Request) {
 	cfg, err := h.getSiteConfig(r.Context())
 	if err != nil {

@@ -62,9 +62,8 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hub := newJobsBridge(runtime)
 	flags := featureflags.StaticGate{featureflags.Plans: true, featureflags.GlobalSearch: true, featureflags.Credentials: true, featureflags.JobsConnectors: true, featureflags.JobsCustomers: true, featureflags.Jobs: true}
-	hub.SetFeatureGate(flags)
+	hub := newJobsBridge(runtime, flags)
 	wireMCP(hub, platformMCP{flags: flags, search: search.NewRepository(db), learning: learning.NewRepository(db), credentials: credential.NewRepository(db), erp: &mcpSources{}})
 	mux := http.NewServeMux()
 	hub.Register(mux)

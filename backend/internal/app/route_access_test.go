@@ -333,7 +333,7 @@ func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.Serve
 	svc.erp = erpbridge.NewHandlerWithRepo(nil, nil, auth, erpbridge.WithFeatureGate(flags))
 	if jobcontract.HasProvider() {
 		if rt, err := jobcontract.Open(jobcontract.Deps{Auth: newJobsAuthAdapter(auth)}, jobcontract.Config{HostManagedMCP: true}); err == nil {
-			svc.jobs = newJobsBridge(rt)
+			svc.jobs = newJobsBridge(rt, flags)
 		}
 	}
 	svc.engagement = engagement.NewHandler(nil, auth)

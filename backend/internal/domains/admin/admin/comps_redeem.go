@@ -34,10 +34,6 @@ func (h *Handler) handlePreviewComp(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "token required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	var planID, duration, note string
 	if err := h.db.Pool().QueryRow(r.Context(), `
 select plan_id, duration, note from public.comp_invitations
@@ -87,10 +83,6 @@ func (h *Handler) handleRedeemComp(w http.ResponseWriter, r *http.Request) {
 	token := strings.TrimSpace(body.Token)
 	if token == "" {
 		httputil.WriteErr(w, http.StatusBadRequest, "token required")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 

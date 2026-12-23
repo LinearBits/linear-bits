@@ -36,10 +36,6 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "you cannot anonymize your own account")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	// Resolve the target before making the external billing change. The row is
 	// locked and revalidated below after billing cancellation.
 	var preIsAdmin, preIsAnonymous, targetEmailVerified bool
@@ -252,10 +248,6 @@ func (h *Handler) handleUserActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := database.PgUUIDString(uid)
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	out, err := h.queryUserActivityRows(r.Context(), id, actor.IsPlatformOwner())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
@@ -310,10 +302,6 @@ func (h *Handler) handleAddUserNote(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	id := database.PgUUIDString(uid)
 	exists, err := h.profileExists(r.Context(), uid)
 	if err != nil {
@@ -347,7 +335,7 @@ func (h *Handler) handleSendPasswordReset(w http.ResponseWriter, r *http.Request
 		return
 	}
 	issuer, ok := h.auth.(passwordResetIssuer)
-	if !ok || h.db == nil || h.db.Pool() == nil {
+	if !ok {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "password reset is unavailable")
 		return
 	}

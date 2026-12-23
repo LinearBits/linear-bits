@@ -169,8 +169,7 @@ values
 		mux := http.NewServeMux()
 		h := admin.NewHandler(db, profiles, billingRepo, nil, billingOverrideAuth{
 			actor: actor, invalidate: invalidate,
-		})
-		h.SetEntitlementEngine(engine)
+		}, admin.WithEntitlementEngine(engine))
 		h.Register(mux)
 		return mux
 	}

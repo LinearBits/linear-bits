@@ -60,8 +60,8 @@ values ($1, $2, 'Catalog Admin', false, true, 'owner', 'free', 'none')`,
 	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner,
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}},
+		admin.WithEntitlementEngine(entitlement.NewEngine(db)))
 	h.Register(mux)
 	return catalogWriteHarness{pool: pool, mux: mux}
 }

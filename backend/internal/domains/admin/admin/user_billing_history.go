@@ -66,10 +66,6 @@ func (h *Handler) handleUserBillingHistory(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid user id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	out := userBillingHistoryResponse{
 		ProfileID:          profileID,

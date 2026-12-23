@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -98,9 +97,6 @@ type pageInput struct {
 }
 
 func (h *Handler) listUsers(ctx context.Context, f listUsersFilter) ([]identitykit.Profile, int, error) {
-	if h.db == nil || h.db.Pool() == nil {
-		return nil, 0, errors.New("database unavailable")
-	}
 	whereSQL, args := buildListUsersWhere(f)
 	argN := len(args) + 1
 

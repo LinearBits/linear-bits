@@ -27,7 +27,7 @@ func (billingAdminAuth) StartImpersonation(context.Context, string) error { retu
 func TestCreditRoutesReportUnavailableWithoutAdjuster(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, billingAdminAuth{}).Register(mux)
 
 	const id = "00000000-0000-0000-0000-000000000001"
 	for _, probe := range []struct {
@@ -86,7 +86,7 @@ func TestCreditRoutesUseTheWiredAdjuster(t *testing.T) {
 	t.Parallel()
 	credits := &fakeCreditsAdjuster{balance: 7}
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, credits, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, credits, billingAdminAuth{}).Register(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+creditLearnerID+"/credits", nil))
@@ -149,7 +149,7 @@ func TestCreditReasonLimitCountsCharacters(t *testing.T) {
 	t.Parallel()
 	credits := &fakeCreditsAdjuster{balance: 7}
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, credits, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, credits, billingAdminAuth{}).Register(mux)
 	post := func(reason string) int {
 		recorder := httptest.NewRecorder()
 		mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost,
@@ -171,7 +171,7 @@ func TestCreditAdjustmentRefusesOutOfRangeInput(t *testing.T) {
 	t.Parallel()
 	credits := &fakeCreditsAdjuster{balance: 7}
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, credits, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, credits, billingAdminAuth{}).Register(mux)
 	for _, tc := range []struct{ id, body string }{
 		{creditLearnerID, `{"delta":9000000000000000000,"reason":"typo"}`},
 		{creditLearnerID, `{"delta":-100001,"reason":"typo"}`},
@@ -211,7 +211,7 @@ func TestCreditRoutesGrantTheMonthBeforeSeeding(t *testing.T) {
 	t.Parallel()
 	credits := &grantingCreditsAdjuster{fakeCreditsAdjuster: fakeCreditsAdjuster{balance: 7}}
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, credits, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, credits, billingAdminAuth{}).Register(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+creditLearnerID+"/credits", nil))
@@ -238,7 +238,7 @@ func TestCreditRoutesRefuseWhenTheProfileLookupFails(t *testing.T) {
 	credits := &grantingCreditsAdjuster{fakeCreditsAdjuster: fakeCreditsAdjuster{balance: 7}}
 	profiles := profile.NewRepository(database.NewDB(closedMetricsPool(t)), nil)
 	mux := http.NewServeMux()
-	NewHandler(nil, profiles, nil, credits, billingAdminAuth{}).Register(mux)
+	NewHandler(closedTestDB(), profiles, nil, credits, billingAdminAuth{}).Register(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+creditLearnerID+"/credits", nil))

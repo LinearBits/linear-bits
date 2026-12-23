@@ -108,10 +108,6 @@ func (h *Handler) handleTriageClientError(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	table, err := h.firstExistingTable(ctx, "public.client_error_triage")
 	if err != nil {

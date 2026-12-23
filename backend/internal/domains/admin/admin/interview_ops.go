@@ -196,10 +196,6 @@ func (h *Handler) handleInterviewSessionPatch(w http.ResponseWriter, r *http.Req
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 
 	tx, err := h.db.Pool().Begin(r.Context())
 	if err != nil {

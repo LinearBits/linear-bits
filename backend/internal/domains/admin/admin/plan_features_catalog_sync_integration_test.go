@@ -67,8 +67,7 @@ values ($1, 'learn', 'flag', 'Catalog sync test')`, key); err != nil {
 	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}}, admin.WithEntitlementEngine(entitlement.NewEngine(db)))
 	h.Register(mux)
 
 	put := func(t *testing.T, body string) {

@@ -31,10 +31,6 @@ func (h *Handler) handleListPromoCodes(w http.ResponseWriter, r *http.Request) {
 			"status must be live, scheduled, expired, exhausted, inactive, archived, or all")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	// Status is derived (dates and capacity), so it is computed once in Go
 	// rather than restated in SQL; the code ledger is small enough to filter
 	// after the read.
@@ -88,10 +84,6 @@ func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) 
 	}
 	if err := normalizePromoCodeSpec(&spec); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	// A retried create (same Idempotency-Key) answers with the code the first
@@ -239,10 +231,6 @@ func (h *Handler) handlePatchPromoCode(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
@@ -336,10 +324,6 @@ func (h *Handler) setPromoCodeArchived(w http.ResponseWriter, r *http.Request, a
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
@@ -410,10 +394,6 @@ func (h *Handler) handleListPromoRedemptions(w http.ResponseWriter, r *http.Requ
 	}
 	id, ok := promoPathID(w, r)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	ctx := r.Context()
@@ -492,10 +472,6 @@ func (h *Handler) handlePromoOverview(w http.ResponseWriter, r *http.Request) {
 	days, err := parseReferralOverviewDays(r.URL.Query().Get("days"))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	ctx := r.Context()

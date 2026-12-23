@@ -64,9 +64,19 @@ type ReferralRewardWorker struct {
 	resumeID string
 }
 
+// ReferralRewardWorkerOption configures optional behavior on a ReferralRewardWorker.
+type ReferralRewardWorkerOption func(*ReferralRewardWorker)
+
+// WithOnReward registers an invalidation callback fired after a referrer's comp
+// or milestone grant commits so auth and entitlement caches drop stale Free
+// snapshots immediately.
+func WithOnReward(fn func(profileID string)) ReferralRewardWorkerOption {
+	return func(w *ReferralRewardWorker) { w.onReward = fn }
+}
+
 // NewReferralRewardWorker returns nil without a pool. mailer may be nil or
 // any value; only one that satisfies referralRewardMailer is used.
-func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any) *ReferralRewardWorker {
+func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any, opts ...ReferralRewardWorkerOption) *ReferralRewardWorker {
 	if pool == nil {
 		return nil
 	}
@@ -77,16 +87,12 @@ func NewReferralRewardWorker(pool *pgxpool.Pool, mailer any) *ReferralRewardWork
 	if m, ok := mailer.(referralRewardMailer); ok && m != nil && m.Available() {
 		w.mail = m
 	}
-	return w
-}
-
-// SetOnReward registers an invalidation callback fired after a referrer's comp
-// or milestone grant commits so auth and entitlement caches drop stale Free
-// snapshots immediately.
-func (w *ReferralRewardWorker) SetOnReward(fn func(profileID string)) {
-	if w != nil {
-		w.onReward = fn
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
 	}
+	return w
 }
 
 func (w *ReferralRewardWorker) notifyRewardCommitted(profileID string) {

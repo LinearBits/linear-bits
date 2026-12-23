@@ -118,10 +118,6 @@ func (h *Handler) handleCreateComp(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "note must be at most 500 characters")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 
 	// A retry of a request that already landed answers from its ledger row: no
 	// second period, no second row, no second email.
@@ -441,10 +437,6 @@ func (h *Handler) handleResendComp(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if _, err := database.ParseUUID(id); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	mailer, ok := h.compMailer()

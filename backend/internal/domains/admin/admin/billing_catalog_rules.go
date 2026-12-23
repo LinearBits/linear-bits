@@ -36,7 +36,7 @@ func (h *Handler) handleAdminUpsertOffer(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -115,7 +115,7 @@ func (h *Handler) handleAdminUpsertEntitlement(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -179,7 +179,7 @@ func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -265,7 +265,7 @@ func (h *Handler) handleAdminDeleteGrantRule(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -310,7 +310,7 @@ func (h *Handler) handleAdminUpsertPaywall(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -358,7 +358,7 @@ func (h *Handler) handleAdminDeletePaywall(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -393,7 +393,7 @@ func (h *Handler) handleAdminUpsertService(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}

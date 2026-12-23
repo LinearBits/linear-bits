@@ -60,8 +60,8 @@ values ($1, 'admin@linearbits.com', 'Cap Admin', false, true, 'owner', 'free', '
 	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(engine)
+		}},
+		admin.WithEntitlementEngine(engine))
 	h.Register(mux)
 
 	put := func(t *testing.T, body string) {

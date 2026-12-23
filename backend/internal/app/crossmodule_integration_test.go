@@ -255,8 +255,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
-	hub := newJobsBridge(jobsRT)
-	hub.SetFeatureGate(everyFlag(true))
+	hub := newJobsBridge(jobsRT, everyFlag(true), withJobsERPHiring(jobsERPHiring{bridge: erpHandler}))
 	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
 	mux := http.NewServeMux()
 	hub.Register(mux)

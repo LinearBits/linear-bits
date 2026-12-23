@@ -210,7 +210,7 @@ func (s *Service) StartTelemetryLogs(context.Context) {
 //
 // The worker runs when the existing hosted embeddings provider is configured.
 func (s *Service) StartContentEmbeddingWorker(ctx context.Context) {
-	if s == nil || s.db == nil {
+	if s == nil || !s.Enabled() {
 		return
 	}
 	s.runWorker(ctx, "content-embedding", func(ctx context.Context) {
@@ -227,7 +227,7 @@ func (s *Service) StartContentEmbeddingWorker(ctx context.Context) {
 // notification mail once they are past their windows. Nothing else removes them,
 // and they hold token hashes and recipient addresses.
 func (s *Service) StartRetentionSweeper(ctx context.Context) {
-	if s == nil || s.db == nil {
+	if s == nil || !s.Enabled() {
 		return
 	}
 	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},

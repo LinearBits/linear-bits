@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"slices"
 	"time"
@@ -145,9 +144,6 @@ func (h *Handler) walletMetrics(ctx context.Context) (*walletMetrics, error) {
 }
 
 func (h *Handler) queryWalletMetrics(ctx context.Context) (*walletMetrics, error) {
-	if h.db == nil {
-		return nil, fmt.Errorf("database unavailable")
-	}
 	now := time.Now().UTC()
 	out := walletMetrics{
 		PeriodRef: entitlementkit.TokenPeriodRef(now),

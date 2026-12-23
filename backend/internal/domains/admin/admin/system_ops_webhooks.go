@@ -210,10 +210,6 @@ func (h *Handler) handleDismissSystemWebhook(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	eventID := strings.TrimSpace(r.PathValue("id"))
 	if eventID == "" || len(eventID) > 255 {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid event id")

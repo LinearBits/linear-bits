@@ -49,7 +49,7 @@ func TestFunnelMetricsQueryShape(t *testing.T) {
 }
 
 func TestFunnelMetricsRequireADatabase(t *testing.T) {
-	h := &Handler{}
+	h := NewHandler(closedTestDB(), nil, nil, nil, nil)
 	funnelMetricsCache.reset()
 	if _, err := h.funnelMetrics(t.Context()); err == nil {
 		t.Fatal("expected an error without a database")

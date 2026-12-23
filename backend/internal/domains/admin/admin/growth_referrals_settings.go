@@ -43,10 +43,6 @@ func (h *Handler) handleGetReferralSettings(w http.ResponseWriter, r *http.Reque
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	program, err := loadReferralProgram(r.Context(), h.db.Pool())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
@@ -78,10 +74,6 @@ func (h *Handler) handlePutReferralSettings(w http.ResponseWriter, r *http.Reque
 		return
 	} else if utf8.RuneCountInString(reason) > referralMaxSettingsReason {
 		httputil.WriteErr(w, http.StatusBadRequest, "reason must be at most 500 characters")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	ctx := r.Context()
@@ -211,10 +203,6 @@ func (h *Handler) setReferralCodeDisabled(w http.ResponseWriter, r *http.Request
 	}
 	reason, ok := readReferralCodeReason(w, r, disable)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	ctx := r.Context()

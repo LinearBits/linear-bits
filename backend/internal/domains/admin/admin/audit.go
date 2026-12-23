@@ -46,9 +46,6 @@ func (h *Handler) registerAuditRoutes(mux httproute.Router) {
 // recordAudit writes one audit row. It is strictly best-effort: an audit failure
 // must never fail or roll back the operation being recorded.
 func (h *Handler) recordAudit(ctx context.Context, actor *identitykit.Profile, r *http.Request, e auditEntry) {
-	if h.db == nil || h.db.Pool() == nil {
-		return
-	}
 	audit.RecordEntry(ctx, h.db.Pool(), actor, r, e)
 }
 

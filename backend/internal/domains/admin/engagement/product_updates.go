@@ -45,12 +45,6 @@ type productUpdateInput struct {
 	Body    string `json:"body"`
 }
 
-func (h *Handler) SetProductUpdateDeliveryReady(ready bool) {
-	if h != nil {
-		h.productUpdateDeliveryReady = ready
-	}
-}
-
 func (h *Handler) registerProductUpdateRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/engagement/product-updates", h.handleGetProductUpdates)
 	mux.HandleFunc("POST /api/admin/engagement/product-updates", h.handlePostProductUpdates)
@@ -98,10 +92,6 @@ func (h *Handler) handleGetProductUpdates(w http.ResponseWriter, r *http.Request
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "product updates unavailable")
-		return
-	}
 	out, err := h.productUpdateView(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "product updates unavailable")
@@ -130,7 +120,7 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady || strings.TrimRight(config.LoadOrigins().APIPublicURL, "/") == "" {
+	if !h.productUpdateDeliveryReady || strings.TrimRight(config.LoadOrigins().APIPublicURL, "/") == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "product update delivery unavailable")
 		return
 	}
@@ -348,7 +338,7 @@ where id=$1::uuid and lease_token=$2::uuid`,
 }
 
 func (h *Handler) RunProductUpdateWorker(ctx context.Context) {
-	if h == nil || h.db == nil || h.db.Pool() == nil || !h.productUpdateDeliveryReady {
+	if h == nil || !h.productUpdateDeliveryReady {
 		return
 	}
 	ticker := time.NewTicker(30 * time.Second)

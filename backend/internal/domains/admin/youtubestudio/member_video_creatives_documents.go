@@ -144,13 +144,9 @@ func validMemberCreativeDocument(kind, id string, raw json.RawMessage) bool {
 	return data.ID == id && strings.TrimSpace(data.Name) != "" && len(data.Name) <= 200 && strings.HasPrefix(data.URL, "https://")
 }
 
-func (h *Handler) memberCreativeStorage(w http.ResponseWriter) memberCreativeDocumentStore {
+func (h *Handler) memberCreativeStorage(_ http.ResponseWriter) memberCreativeDocumentStore {
 	if h.memberCreativeStore != nil {
 		return h.memberCreativeStore
-	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio storage unavailable")
-		return nil
 	}
 	return memberCreativeDocumentDB{db: h.db}
 }

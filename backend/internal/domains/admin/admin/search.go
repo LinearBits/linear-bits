@@ -57,10 +57,6 @@ func (h *Handler) handleGlobalSearch(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, fmt.Sprintf("search text must be at most %d characters", maxGlobalSearchQuery))
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	if len(q) < 3 {
 		httputil.WriteJSON(w, http.StatusOK, map[string]any{"results": []searchHit{}})
 		return

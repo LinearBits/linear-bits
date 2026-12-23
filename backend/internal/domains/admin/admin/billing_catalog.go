@@ -82,14 +82,6 @@ order by sort_order`, priceBook, includeInactive)
 	return candidates, rows.Err()
 }
 
-// SetEntitlementEngine wires the billing catalog admin CRUD.
-func (h *Handler) SetEntitlementEngine(e entitlementEngine) {
-	h.engine = e
-	if h.credits == nil && e != nil {
-		h.credits = e
-	}
-}
-
 // writeBillingCatalogUnavailable answers a catalog write that cannot run. A bare
 // return used to fall out of the handler, and net/http then sent a 200 with an
 // empty body, so a write that never happened read to any caller as one that did.
@@ -160,9 +152,6 @@ func isInvalidInputValue(err error) bool {
 // 168, and one absent table must not take the whole billing console down.
 func (h *Handler) loadAdminPlanPrices(ctx context.Context) ([]adminPlanPrice, error) {
 	out := []adminPlanPrice{}
-	if h.db == nil {
-		return out, nil
-	}
 	rows, err := h.db.Pool().Query(ctx, `
 select plan_id, price_book, interval, price_cents, coalesce(currency, 'usd'),
        coalesce(stripe_price_id, ''), trial_days, sort_order, visible, active
@@ -215,7 +204,7 @@ func (h *Handler) handleAdminUpsertPlanPrice(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -403,7 +392,7 @@ func (h *Handler) handleAdminDeletePlanPrice(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}
@@ -464,7 +453,7 @@ func (h *Handler) handleAdminUpsertPlan(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	if h.engine == nil || h.db == nil {
+	if h.engine == nil {
 		writeBillingCatalogUnavailable(w)
 		return
 	}

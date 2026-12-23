@@ -34,10 +34,7 @@ func (a freeSetAdminAuth) ProfileFromRequest(context.Context, *http.Request) (*i
 func (freeSetAdminAuth) StartImpersonation(context.Context, string) error { return nil }
 
 func freeSetMux(auth Authenticator, service *freeaccess.Service) *http.ServeMux {
-	handler := NewHandler(nil, nil, nil, nil, auth)
-	if service != nil {
-		handler.SetFreeAccessService(service)
-	}
+	handler := NewHandler(closedTestDB(), nil, nil, nil, auth, WithFreeAccessService(service))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux
@@ -82,7 +79,7 @@ func TestFreeSetRejectsWritesAndUnavailableReadWithoutDatabase(t *testing.T) {
 }
 
 func TestFreeSetAvailabilityDoesNotReportZeroWhenDatabaseIsMissing(t *testing.T) {
-	handler := NewHandler(nil, nil, nil, nil, freeSetAdminAuth{})
+	handler := NewHandler(closedTestDB(), nil, nil, nil, freeSetAdminAuth{})
 	for _, ids := range [][]string{nil, {"two-sum"}} {
 		if count, err := handler.resolvedFreeSetCount(context.Background(), ids); err == nil || count != 0 {
 			t.Fatalf("resolved count=%d err=%v, want an unavailable error", count, err)
@@ -141,8 +138,7 @@ func TestResolvedFreeSetCountUsesPublicProblemVisibility(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(database.NewDB(pool), nil, nil, nil, freeSetAdminAuth{})
-	handler.SetFreeAccessService(freeaccess.NewService(pool))
+	handler := NewHandler(database.NewDB(pool), nil, nil, nil, freeSetAdminAuth{}, WithFreeAccessService(freeaccess.NewService(pool)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	get := freeSetRequest(mux, http.MethodGet)

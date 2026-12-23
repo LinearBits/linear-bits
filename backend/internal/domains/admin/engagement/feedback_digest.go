@@ -47,7 +47,7 @@ func (h *Handler) registerFeedbackDigestRoutes(mux httproute.Router) {
 
 func (h *Handler) feedbackDigestSettings(ctx context.Context) (feedbackDigestSettings, error) {
 	var out feedbackDigestSettings
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil {
 		return out, fmt.Errorf("feedback digest store unavailable")
 	}
 	err := h.db.Pool().QueryRow(ctx, `
@@ -94,10 +94,6 @@ func (h *Handler) handlePutFeedbackDigest(w http.ResponseWriter, r *http.Request
 	}
 	if !sameOriginEngagement(r) {
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "feedback digest unavailable")
 		return
 	}
 	var input feedbackDigestSettingsInput
@@ -451,7 +447,7 @@ where status in ('queued','sending') and (
 }
 
 func (h *Handler) RunFeedbackDigestWorker(ctx context.Context) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil || !h.configured {
 		return
 	}
 	ticker := time.NewTicker(15 * time.Minute)

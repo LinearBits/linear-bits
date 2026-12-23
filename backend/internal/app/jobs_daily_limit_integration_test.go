@@ -59,8 +59,7 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		hub := newJobsBridge(runtime)
-		hub.SetFeatureGate(featureflags.StaticGate{featureflags.Jobs: true, featureflags.JobsCustomers: true})
+		hub := newJobsBridge(runtime, featureflags.StaticGate{featureflags.Jobs: true, featureflags.JobsCustomers: true})
 		mux := http.NewServeMux()
 		hub.Register(mux)
 		return mux

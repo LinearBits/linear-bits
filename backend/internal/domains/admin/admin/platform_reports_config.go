@@ -118,9 +118,6 @@ func scanPlatformReportConfig(row pgx.Row) (platformReportConfig, error) {
 }
 
 func (h *Handler) loadPlatformReportConfig(ctx context.Context) (platformReportConfig, error) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return platformReportConfig{}, fmt.Errorf("platform report store unavailable")
-	}
 	return scanPlatformReportConfig(h.db.Pool().QueryRow(ctx, selectPlatformReportConfigQuery))
 }
 

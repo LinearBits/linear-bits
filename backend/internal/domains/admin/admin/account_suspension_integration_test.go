@@ -116,7 +116,7 @@ values ($1, 'suspension-reset-token-173', now() + interval '1 hour')`, accountSt
 		t.Fatalf("suspend without billing status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 	closure := &recordingClosureBilling{}
-	handler.SetClosureBilling(closure)
+	handler.closureBilling = closure
 	rec = request("/api/admin/users/"+accountStatusTargetID+"/suspend", `{"reason":"Confirmed account takeover"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("suspend status = %d, body = %s", rec.Code, rec.Body.String())
@@ -315,8 +315,7 @@ func TestRefusedAccountChangesNeverReachBillingIntegration(t *testing.T) {
 
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankSupportID, AdminRole: identitykit.RoleSupport}}
 	closure := &recordingClosureBilling{}
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(closure)
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(closure))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	post := func(path, body string) *httptest.ResponseRecorder {
@@ -405,8 +404,7 @@ returning id::text`, []string{rankOperatorID, rankAdminID, rankSecondAdmin})
 
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankOperatorID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
 	closure := &recordingClosureBilling{}
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(closure)
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(closure))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	suspend := func(id string) *httptest.ResponseRecorder {
@@ -462,8 +460,7 @@ func TestSuspensionCompletesAfterBillingStopsEvenIfTheRequestEndsIntegration(t *
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: rankOwnerID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
 	reqCtx, cancelReq := context.WithCancel(context.Background())
 	defer cancelReq()
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth)
-	handler.SetClosureBilling(&cancelingClosureBilling{cancelRequest: cancelReq})
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, auth, WithClosureBilling(&cancelingClosureBilling{cancelRequest: cancelReq}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

@@ -64,7 +64,7 @@ func (h *Handler) handlePatchFeatureFlags(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	if h.flags == nil || h.db == nil {
+	if h.flags == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "feature flag store unavailable")
 		return
 	}

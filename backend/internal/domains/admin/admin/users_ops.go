@@ -60,10 +60,6 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "you cannot impersonate yourself")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	target, err := h.profiles.ProfileByID(r.Context(), id)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
@@ -109,10 +105,6 @@ func (h *Handler) handleForceLogout(w http.ResponseWriter, r *http.Request) {
 	// predicate the read handlers use, and a view grant must not sign anyone out.
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanEditUsers)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	uid, err := database.ParseUUID(r.PathValue("id"))
@@ -242,10 +234,6 @@ func (h *Handler) handleAdjustXP(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Delta < -maxProfileXP || body.Delta > maxProfileXP {
 		httputil.WriteErr(w, http.StatusBadRequest, "delta is outside the XP range")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	tx, err := h.db.Pool().Begin(r.Context())

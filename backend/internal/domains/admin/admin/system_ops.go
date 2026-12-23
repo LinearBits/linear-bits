@@ -46,10 +46,6 @@ func (h *Handler) systemReady(w http.ResponseWriter, r *http.Request) bool {
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return false
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return false
-	}
 	return true
 }
 

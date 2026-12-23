@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/shared/llm"
 )
 
@@ -44,14 +43,6 @@ func (a jobsAccountExport) AnonymizeProfile(ctx context.Context, profileID strin
 		a.jobs.PurgeStoredFiles(ctx, profileID)
 	}
 	return a.Repository.AnonymizeProfile(ctx, profileID)
-}
-
-// SetUserFileStorage uses the media store for members' uploaded files (Jobs
-// résumé originals). A nil store keeps them in the database only.
-func (s *Service) SetUserFileStorage(store storage.Storage) {
-	if s != nil && s.jobs != nil {
-		s.jobs.SetFileStore(store)
-	}
 }
 
 func jobsAIWithEmbeddingMode(ai *llm.Client, mode string, padConfigured bool) *llm.Client {

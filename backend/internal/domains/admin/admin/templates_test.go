@@ -31,12 +31,9 @@ func (s stubMail) Config() mail.Config { return s.cfg }
 
 func templateMux(t *testing.T, role string, m MailStatus) *http.ServeMux {
 	t.Helper()
-	h := NewHandler(nil, nil, nil, nil, templateAuth{profile: &identitykit.Profile{
+	h := NewHandler(closedTestDB(), nil, nil, nil, templateAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000001", AdminRole: role,
-	}})
-	if m != nil {
-		h.SetMailStatus(m)
-	}
+	}}, WithMailStatus(m))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -273,10 +270,7 @@ func (s sendingMail) SendRaw(_ context.Context, to, subject, body string) error 
 
 func testSendMux(t *testing.T, p *identitykit.Profile, m MailStatus) *http.ServeMux {
 	t.Helper()
-	h := NewHandler(nil, nil, nil, nil, templateAuth{profile: p})
-	if m != nil {
-		h.SetMailStatus(m)
-	}
+	h := NewHandler(closedTestDB(), nil, nil, nil, templateAuth{profile: p}, WithMailStatus(m))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

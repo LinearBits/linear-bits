@@ -323,10 +323,6 @@ func (h *Handler) handleAcknowledgeSystemAlert(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	key := strings.TrimSpace(r.PathValue("key"))
 	if key == "" || len(key) > 200 {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid alert key")

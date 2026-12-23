@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"time"
 )
 
@@ -207,9 +206,6 @@ func (h *Handler) acquisitionMetrics(ctx context.Context) (*acquisitionMetrics, 
 }
 
 func (h *Handler) queryAcquisitionMetrics(ctx context.Context) (*acquisitionMetrics, error) {
-	if h.db == nil {
-		return nil, fmt.Errorf("database unavailable")
-	}
 	var out acquisitionMetrics
 	out.WindowDays = 90
 	err := h.db.Pool().QueryRow(ctx, acquisitionMetricsQuery).Scan(

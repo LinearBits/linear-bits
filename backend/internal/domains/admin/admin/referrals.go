@@ -83,10 +83,6 @@ func (h *Handler) handleReferralMe(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	mintIfMissing := false
 	if impersonation, ok := h.auth.(interface{ IsImpersonating(context.Context) bool }); ok {
@@ -237,10 +233,6 @@ func (h *Handler) handleReferralClaim(w http.ResponseWriter, r *http.Request) {
 	code, valid := normalizeReferralCode(body.Code)
 	if !valid {
 		httputil.WriteErr(w, http.StatusBadRequest, "that does not look like a referral code")
-		return
-	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	program, err := loadReferralProgram(r.Context(), h.db.Pool())
@@ -409,10 +401,6 @@ func (h *Handler) handleReferralVisit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	if h.db == nil || h.db.Pool() == nil {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
 	visitor := referralVisitorHash(h.referralVisitSalt(), clientip.From(r), r.UserAgent(), time.Now())
 	if _, err := h.db.Pool().Exec(r.Context(), `
 insert into public.referral_visits (code, visitor_hash, landing_path)

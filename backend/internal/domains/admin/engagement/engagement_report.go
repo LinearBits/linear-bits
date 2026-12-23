@@ -214,10 +214,6 @@ func (h *Handler) handleEngagementReport(w http.ResponseWriter, r *http.Request)
 	if _, ok := h.engagementReader(w, r); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
-		return
-	}
 	window, err := parseEngagementWindow(r, time.Now())
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())

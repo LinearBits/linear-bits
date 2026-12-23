@@ -220,13 +220,9 @@ func (h *Handler) memberStudioOwner(w http.ResponseWriter, r *http.Request) (*id
 	return p, true
 }
 
-func (h *Handler) memberStudioStorage(w http.ResponseWriter) memberYouTubeStorage {
+func (h *Handler) memberStudioStorage(_ http.ResponseWriter) memberYouTubeStorage {
 	if h.memberYouTubeStore != nil {
 		return h.memberYouTubeStore
-	}
-	if h.db == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio storage unavailable")
-		return nil
 	}
 	return memberYouTubeDB{db: h.db}
 }

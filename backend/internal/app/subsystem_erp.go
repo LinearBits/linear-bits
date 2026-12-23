@@ -62,7 +62,7 @@ func openERPSubsystem(
 		return nil, false, nil
 	}
 	dsn := strings.TrimSpace(cfg.DatabaseURL)
-	if dsn == "" || db == nil || db.Pool() == nil {
+	if dsn == "" {
 		if requested {
 			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL")
 		}

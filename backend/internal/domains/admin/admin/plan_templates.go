@@ -14,14 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (h *Handler) SetCatalogCacheInvalidator(inv CatalogCacheInvalidator) {
-	h.catalogCache = inv
-}
-
-func (h *Handler) SetPlanTemplatesInvalidator(inv PlanTemplatesInvalidator) {
-	h.planTemplates = inv
-}
-
 func (h *Handler) registerPlanTemplateRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/plan-templates", h.handleListAdminPlanTemplates)
 	mux.HandleFunc("POST /api/admin/plan-templates", h.handleCreateAdminPlanTemplate)
@@ -47,10 +39,6 @@ func (h *Handler) planTemplateActor(
 ) (*identitykit.Profile, bool) {
 	actor, ok := h.adminProfileWith(w, r, perm)
 	if !ok {
-		return nil, false
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return nil, false
 	}
 	w.Header().Set("Cache-Control", "no-store")

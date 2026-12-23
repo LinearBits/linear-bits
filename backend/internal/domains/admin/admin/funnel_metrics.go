@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"time"
 )
@@ -158,9 +157,6 @@ func (h *Handler) funnelMetrics(ctx context.Context) (*funnelMetrics, error) {
 }
 
 func (h *Handler) queryFunnelMetrics(ctx context.Context) (*funnelMetrics, error) {
-	if h.db == nil {
-		return nil, fmt.Errorf("database unavailable")
-	}
 	out := funnelMetrics{WindowDays: funnelWindowDays, CancelReasons: map[string]int{}}
 	since := time.Now().UTC().AddDate(0, 0, -funnelWindowDays)
 	if err := h.db.Pool().QueryRow(ctx, funnelMetricsQuery, since, entitlementkit.MeterSandboxRuns, runQuotaReason).Scan(

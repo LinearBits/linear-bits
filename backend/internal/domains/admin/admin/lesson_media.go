@@ -32,10 +32,6 @@ type lessonMediaFormat struct {
 	ext  string
 }
 
-func (h *Handler) SetLessonMediaStorage(store LessonMediaStorage) {
-	h.lessonMediaStore = store
-}
-
 func lessonMediaFormatFor(raw string) (lessonMediaFormat, bool) {
 	mediaType, _, err := mime.ParseMediaType(strings.TrimSpace(raw))
 	if err != nil {

@@ -60,10 +60,6 @@ func (h *Handler) handleGetAnalyticsIntegrations(w http.ResponseWriter, r *http.
 	if _, ok := h.analyticsReader(w, r); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
-		return
-	}
 	ctx := r.Context()
 	out := analyticsIntegrationsResponse{
 		Providers:  []analyticsIntegrationConfig{},
@@ -240,10 +236,6 @@ func (h *Handler) handleUpdateAnalyticsIntegration(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusBadRequest, "unknown analytics provider")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
-		return
-	}
 	var in updateAnalyticsIntegrationInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
@@ -351,10 +343,6 @@ func (h *Handler) handleCreateAnalyticsAlertRule(w http.ResponseWriter, r *http.
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
-		return
-	}
 	var in createAlertRuleInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
@@ -425,10 +413,6 @@ func (h *Handler) handleDeleteAnalyticsAlertRule(w http.ResponseWriter, r *http.
 	id := strings.TrimSpace(r.PathValue("id"))
 	if !pgkit.IsCanonicalUUID(id) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid alert rule id")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
 	tx, err := h.db.Pool().Begin(r.Context())

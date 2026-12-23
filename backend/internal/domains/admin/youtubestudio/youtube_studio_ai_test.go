@@ -207,10 +207,7 @@ func TestStudioAIConfigClearDeletesEncryptedProfileKey(t *testing.T) {
 	const profileID = "52000000-0000-4000-8000-000000000299"
 	clearStudioAITestProfile(t, profileID)
 	store := &fakeStudioAIProfiles{}
-	h := &Handler{
-		studioAIProfiles: store,
-		auth:             bookAuth{profile: &identitykit.Profile{ID: profileID, AdminRole: "admin"}},
-	}
+	h := NewHandler(nil, store, bookAuth{profile: &identitykit.Profile{ID: profileID, AdminRole: "admin"}}, WithInMemoryStore())
 	mux := http.NewServeMux()
 	h.registerYouTubeStudioDBRoutes(mux)
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -130,6 +131,7 @@ type Service struct {
 	events          *domainevents.Bus
 	extStorage      *extstorage.Handler
 	roomHub         *lateRoomHub
+	adminInspectors *lateAdminInspectors
 }
 
 // WorkerDrainTimeout bounds how long Close waits for background workers to
@@ -146,7 +148,13 @@ const collabCloseTimeout = 2 * time.Second
 
 // Open connects optional Postgres persistence, domain subsystems, and
 // registered /api/ext/* modules.
-func Open(ctx context.Context, cfg config.Config) (*Service, error) {
+func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service, error) {
+	var openCfg openConfig
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&openCfg)
+		}
+	}
 	llm.ConfigureLocalEndpoints(cfg.AllowLocalLLMEndpoints)
 	if err := validateEmbeddedCatalogs(); err != nil {
 		return nil, err
@@ -170,12 +178,12 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		}
 	}()
 
+	if strings.TrimSpace(cfg.Database.URL) == "" {
+		return nil, errors.New("app: DATABASE_URL is required")
+	}
 	db, err := database.Open(ctx, cfg.Database)
 	if err != nil {
 		return nil, err
-	}
-	if db == nil {
-		return nil, errors.New("app: database.Open returned nil db without error")
 	}
 	cleanup = append(cleanup, db.Close)
 
@@ -217,7 +225,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	lateJobs := &lateBillingJobs{}
 	lateProfile := &lateProfileHooks{}
 	lateAuth := &lateAuthHooks{}
-	lateHub := &lateRoomHub{}
+	lateHub := &lateRoomHub{revokeURL: openCfg.collabRelayRevokeURL}
 	lateContent := &lateContentHooks{}
 	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateProfile, lateAuth)
 	if err != nil {
@@ -245,6 +253,13 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		return nil, err
 	}
 
+	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
+	if err != nil {
+		return nil, err
+	}
+	if erpHandler == nil {
+		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc, erpbridge.WithFeatureGate(flagService))
+	}
 	careerBundle, err := openCollabAndCareer(
 		backgroundCtx,
 		db,
@@ -265,6 +280,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events,
 		flagService,
 		limitsReader,
+		openCfg.mediaStore,
+		jobsERPHiring{bridge: erpHandler},
 	)
 	if err != nil {
 		return nil, err
@@ -277,6 +294,25 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		}
 	}
 
+	adminInspectors := &lateAdminInspectors{}
+	adminOpts := []admin.HandlerOption{
+		admin.WithLimitsReader(limitsReader),
+		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
+		admin.WithExtensionModulesInspector(adminInspectors.inspectExtensions),
+		admin.WithCoreModulesInspector(adminInspectors.inspectCore),
+		admin.WithERPModulesInspector(adminInspectors.inspectERP),
+		admin.WithLessonMediaStorage(openCfg.mediaStore),
+	}
+	var erpDetach profile.ERPDetachHook
+	if erpHandler.Mounted() {
+		adminOpts = append(adminOpts, admin.WithERPSyncHook(erpHandler.SyncPadProfile))
+		lateProfile.erpSync = erpHandler.SyncPadProfile
+		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
+		lateProfile.erpDetach = erpHandler.DetachPadProfile
+		lateProfile.erpExport = erpHandler.ExportWorkspacesForProfile
+		erpDetach = erpHandler.DetachPadProfile
+	}
+	adminOpts = append(adminOpts, admin.WithAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach)))
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
 		db:              db,
 		authSvc:         identity.authSvc,
@@ -297,32 +333,9 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		aiGuard:         identity.aiGuard,
 		opsNotifier:     identity.opsNotifier,
 		mailSvc:         mailSvc,
-		adminOpts: []admin.HandlerOption{
-			admin.WithLimitsReader(limitsReader),
-			admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
-		},
+		adminOpts:       adminOpts,
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
-
-	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
-	if err != nil {
-		return nil, err
-	}
-	if erpHandler == nil {
-		// The bridge is served without a runtime too: /api/erp/status reports
-		// mounted=false and runtime routes answer 503 erp_not_mounted.
-		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc, erpbridge.WithFeatureGate(flagService))
-	}
-	var erpDetach profile.ERPDetachHook
-	if erpHandler.Mounted() {
-		engageBundle.platformHandler.SetERPSyncHook(erpHandler.SyncPadProfile)
-		lateProfile.erpSync = erpHandler.SyncPadProfile
-		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
-		lateProfile.erpDetach = erpHandler.DetachPadProfile
-		lateProfile.erpExport = erpHandler.ExportWorkspacesForProfile
-		erpDetach = erpHandler.DetachPadProfile
-	}
-	engageBundle.platformHandler.SetAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach))
 	flagService.UpdateCapability(featureflags.Erp, erpHandler.Mounted())
 	flagService.UpdateCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
@@ -435,6 +448,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		catalogWG:       identity.catalogWG,
 		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 		roomHub:         lateHub,
+		adminInspectors: adminInspectors,
 		telemetryUnwind: engageBundle.unwind,
 		healthInFlight:  map[int]bool{},
 	}
@@ -478,7 +492,7 @@ func (s *Service) Database() *database.DB {
 
 // Enabled reports whether Postgres persistence is active.
 func (s *Service) Enabled() bool {
-	return s != nil && s.db != nil && s.db.Pool() != nil
+	return s != nil
 }
 
 // PingDatabase round-trips a query to Postgres for readiness probes (and checks
@@ -568,9 +582,7 @@ func (s *Service) Shutdown(ctx context.Context) {
 	if s.flags != nil {
 		s.flags.Wait()
 	}
-	if s.db != nil {
-		s.db.Close()
-	}
+	s.db.Close()
 }
 
 type cachedMCPContent struct {

@@ -166,13 +166,6 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	return client, status
 }
 
-// SetStudioAISpend wires the platform AI spend guard and meter into the
-// studio's server-keyed AI calls. Nil leaves them unmetered and uncapped.
-func (h *Handler) SetStudioAISpend(guard resumeopenai.SpendGuard, meter resumeopenai.UsageMeter) {
-	h.studioAIGuard = guard
-	h.studioAIMeter = meter
-}
-
 // studioAIDailyLedger implements aispend.AccountLedger on the admin's studio
 // preferences row, which holds one UTC day's tally: a call on a later day
 // starts it again. The preferences writes never touch these columns, and a

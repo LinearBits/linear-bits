@@ -24,10 +24,6 @@ func (h *Handler) handleUploadErrorSourceMap(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, 503, "database unavailable")
-		return
-	}
 	release, asset := r.PathValue("release"), r.PathValue("asset")
 	if len(release) > 60 || !errorArtifactID.MatchString(release) || !errorArtifactID.MatchString(asset) || !strings.HasSuffix(asset, ".js") {
 		httputil.WriteErr(w, 400, "invalid release or JavaScript asset")

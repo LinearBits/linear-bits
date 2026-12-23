@@ -31,8 +31,8 @@ func TestRevenueLedgersRequirePlatformOwner(t *testing.T) {
 		}
 		rec = httptest.NewRecorder()
 		owner.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		if rec.Code != http.StatusServiceUnavailable {
-			t.Errorf("%s for owner = %d, want 503 past the gate", path, rec.Code)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("%s for owner = %d, want 500 past the gate", path, rec.Code)
 		}
 	}
 }

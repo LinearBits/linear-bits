@@ -260,10 +260,6 @@ func (h *Handler) handleListComps(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	whereSQL, args, err := buildCompListFilter(r.URL.Query().Get("q"), r.URL.Query().Get("status"))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
@@ -334,10 +330,6 @@ func (h *Handler) handleRevokeComp(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if _, err := database.ParseUUID(id); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	var email string

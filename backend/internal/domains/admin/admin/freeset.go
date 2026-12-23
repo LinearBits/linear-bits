@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -13,13 +12,6 @@ import (
 )
 
 const frozenFreePracticeVersion = "v1"
-
-// SetFreeAccessService wires the curated free set into the admin routes.
-// Without it the endpoints answer 503 rather than 404, so the admin app can
-// render the workbench and explain why it is inert rather than 404ing.
-func (h *Handler) SetFreeAccessService(svc *freeaccess.Service) {
-	h.freeAccess = svc
-}
 
 func (h *Handler) registerFreeSetRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/admin/learn/free-set", h.handleGetFreeSet)
@@ -57,12 +49,6 @@ func (h *Handler) freeSetAdminWith(
 // leaves in the Free library. Satisfied by *content.Handler.
 type FreeLibraryFilter interface {
 	FreeLibraryItemIDs(ctx context.Context, ids []string) ([]string, bool)
-}
-
-// SetFreeLibraryFilter wires the paywall check the public free set is derived
-// through. Without it the public block lists the curated set as authored.
-func (h *Handler) SetFreeLibraryFilter(filter FreeLibraryFilter) {
-	h.freeLibrary = filter
 }
 
 // freeLibraryLookupTimeout bounds the public site config's wait on that check.
@@ -205,9 +191,6 @@ where i.id = any($1::text[])
 
 // resolvedFreeSetCount counts curated ids learners can still open.
 func (h *Handler) resolvedFreeSetCount(ctx context.Context, ids []string) (int, error) {
-	if h.db == nil || h.db.Pool() == nil {
-		return 0, errors.New("free set database unavailable")
-	}
 	var n int
 	err := h.db.Pool().QueryRow(ctx, resolvedFreeSetCountSQL, ids).Scan(&n)
 	if err != nil {

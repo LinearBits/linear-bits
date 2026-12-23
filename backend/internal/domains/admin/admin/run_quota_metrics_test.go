@@ -30,7 +30,7 @@ func TestRunQuotaMetricsQueryShape(t *testing.T) {
 // Without a database the funnel reports an error, never zeros an operator
 // would read as "nobody runs code".
 func TestRunQuotaMetricsRequiresADatabase(t *testing.T) {
-	h := &Handler{}
+	h := NewHandler(closedTestDB(), nil, nil, nil, nil)
 	runQuotaMetricsCache.reset()
 	if _, err := h.runQuotaMetrics(t.Context()); err == nil {
 		t.Fatal("expected an error without a database")

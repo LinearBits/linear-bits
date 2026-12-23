@@ -171,10 +171,6 @@ func (h *Handler) handleGrowthReferralOverview(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	ctx := r.Context()
 	start := referralWindowStart(time.Now(), days)
 	out, err := h.referralOverview(ctx, start, days)
@@ -418,10 +414,6 @@ func (h *Handler) handleGrowthReferralClaims(w http.ResponseWriter, r *http.Requ
 	whereSQL, args, err := buildReferralClaimFilter(r.URL.Query().Get("q"), r.URL.Query().Get("status"))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 	ctx := r.Context()
