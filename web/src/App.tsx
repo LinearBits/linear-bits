@@ -54,6 +54,7 @@ import {
   useSidebarViewer,
 } from '@/shell/sidebarViewer';
 import { useCompanyPage } from '@/shell/companyPage';
+import { SiteOnly } from '@/shell/SiteOnly';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { setHeaderNavHidden, setUnifiedRailVisible } from './lib/chrome/unifiedRail';
 import {
@@ -315,11 +316,6 @@ function WelcomeDockGate() {
       </Suspense>
     </ErrorBoundary>
   );
-}
-
-/** Notices and tools of LinearBits, which a company's own customers never see. */
-function SiteOnly({ children }: { readonly children: ReactNode }) {
-  return useCompanyPage() ? null : children;
 }
 
 export function AppFrame() {

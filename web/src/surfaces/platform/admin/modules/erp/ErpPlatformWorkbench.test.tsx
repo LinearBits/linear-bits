@@ -73,6 +73,13 @@ vi.mock('@erp-platform/api/platformApi', async (importOriginal) => {
   };
 });
 
+vi.mock('@erp-platform/api/deletedWorkspacesApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@erp-platform/api/deletedWorkspacesApi')>()),
+  fetchPlatformDeletedWorkspaces: vi
+    .fn()
+    .mockResolvedValue({ workspaces: [], erasure_enabled: false, grace_days: 0 }),
+}));
+
 import { ErpPlatformWorkbench } from './ErpPlatformWorkbench';
 
 describe('ErpPlatformWorkbench', () => {
