@@ -176,7 +176,7 @@ function View({ frame }: PluginViewProps<StocksState>) {
             );
           })}
         </div>
-        <Hopper at={s.done ? s.bestSellIdx : s.i} label={s.done ? 'sell' : 'day'} />
+        <Hopper at={s.done ? s.bestSellIdx : s.i} label={s.done ? 'sell' : 'day'} side="right" />
         <Hopper at={s.done ? s.bestBuyIdx : s.minIdx} label="buy" tone="good" side="left" />
       </Track>
     </ArrayCanvas>

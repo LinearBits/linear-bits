@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   applyCourseItemOverrides,
@@ -6,6 +8,7 @@ import {
   withChapterCheckpoints,
 } from './courseAuthoring.js';
 import { withCourseLessonStudy } from './course-practice.js';
+import { coursePracticeReplay } from './coursePracticeReplay.js';
 import type { PackCurriculum } from './packCurriculum.js';
 
 const curriculum: PackCurriculum = {
@@ -328,5 +331,32 @@ describe('withCourseLessonStudy', () => {
       | undefined;
     expect(cp?.estimatedMinutes).toBe(2);
     expect(cp?.skillIds).toEqual(['demo-topic', 'demo-course', 'java', 'chapter-checkpoint']);
+  });
+});
+
+describe('coursePracticeReplay', () => {
+  it('wraps every row in one board area, the element the replay sizes itself to', () => {
+    const plugin = coursePracticeReplay({
+      topicId: 'demo-topic',
+      similar: [],
+      meta: { id: 'ext-demo', title: 'Demo', difficulty: 'Easy', summary: '', tags: [] },
+      statement: '',
+      sample: { stdin: '', stdout: '' },
+      trace: [
+        {
+          label: 'Prices',
+          explanation: 'Each base price ends at its final price.',
+          rows: [
+            ['base', [100, 10]],
+            ['final', [60, 3]],
+          ],
+        },
+      ],
+    });
+    const frame = plugin.record({ stdin: '', stdout: '' })[0]!;
+    const html = renderToStaticMarkup(createElement(plugin.View, { frame }));
+    expect(html).toMatch(/^<div class="board-area"/);
+    expect(html.match(/class="board-area"/g)).toHaveLength(1);
+    expect(html.match(/class="arow"/g)).toHaveLength(2);
   });
 });

@@ -162,7 +162,7 @@ function View({ frame, previousFrame }: PluginViewProps<ZerosState>) {
             );
           })}
         </Cells>
-        <Hopper at={s.i} label="i" />
+        <Hopper at={s.i} label="i" side="right" />
         <Hopper at={writeAt} label="w" tone="good" side="left" />
       </Track>
     </ArrayCanvas>

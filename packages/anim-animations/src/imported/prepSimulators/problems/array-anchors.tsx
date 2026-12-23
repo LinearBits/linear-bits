@@ -118,6 +118,12 @@ function sameMetrics(prev: RowMetrics, next: RowMetrics): boolean {
   );
 }
 
+/** The row's `index`-th cell: a bar row's area band is a leading child but not a cell. */
+export function cellAt(row: Element, index: number): HTMLElement | null {
+  const cells = Array.from(row.children).filter((el) => !el.classList.contains('ac-band'));
+  return (cells[index] as HTMLElement | undefined) ?? null;
+}
+
 /** Pixel center of a cell, measured from the marker's parent (the track). */
 export function useSiblingCenter(index: number | null, rowSelector: string) {
   const ref = useRef<HTMLSpanElement>(null!);
@@ -129,7 +135,7 @@ export function useSiblingCenter(index: number | null, rowSelector: string) {
     if (!marker || !host || index == null) return;
     const read = () => {
       const row = host.querySelector(rowSelector);
-      const cell = row?.children.item(index) as HTMLElement | null;
+      const cell = row ? cellAt(row, index) : null;
       if (!cell) return;
       const [cellLeft] = measureLayoutLefts([{ el: cell, origin: host }]);
       const next = round((cellLeft ?? 0) + cell.offsetWidth / 2);

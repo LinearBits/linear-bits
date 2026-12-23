@@ -695,7 +695,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-width: 0;
+  min-width: min-content;
   min-height: 32px;
   padding: 2px 10px 2px 12px;
   overflow: visible;
