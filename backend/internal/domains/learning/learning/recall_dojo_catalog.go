@@ -66,15 +66,16 @@ type recallDojoExport struct {
 	Definitions     json.RawMessage `json:"definitions"`
 }
 
-var (
-	recallDojoCatalogOnce    sync.Once
-	recallDojoCatalog        map[string]RecallDojoDefinition
-	recallDojoByAssessment   map[string]string
-	recallDojoAssessmentKeys map[string]string
-	recallDojoCheckpointIDs  []string
-	recallDojoPluginIDs      []string
-	recallDojoCatalogErr     error
-)
+type recallDojoCatalogState struct {
+	once           sync.Once
+	source         []byte
+	catalog        map[string]RecallDojoDefinition
+	byAssessment   map[string]string
+	assessmentKeys map[string]string
+	checkpointIDs  []string
+	pluginIDs      []string
+	err            error
+}
 
 func compactRecallDojoDigest(raw json.RawMessage) (string, error) {
 	var compact bytes.Buffer
@@ -167,14 +168,18 @@ func validateRecallDojoDefinition(definition RecallDojoDefinition) error {
 	return nil
 }
 
-func loadRecallDojoCatalog() {
-	recallDojoCatalogOnce.Do(func() {
-		catalog, err := decodeRecallDojoCatalog(recallDojoJSON)
+func (s *recallDojoCatalogState) load() {
+	s.once.Do(func() {
+		raw := s.source
+		if raw == nil {
+			raw = recallDojoJSON
+		}
+		catalog, err := decodeRecallDojoCatalog(raw)
 		if err != nil {
 			// The catalog stays empty, which every Recall Dojo route reports as "no
 			// dojo for this problem". Say why, once, where an operator will see it.
-			recallDojoCatalogErr = err
-			recallDojoPluginIDs = nil
+			s.err = err
+			s.pluginIDs = nil
 			slog.Error("learning: embedded Recall Dojo catalog did not validate; Recall Dojo is unavailable", "error", err)
 			return
 		}
@@ -190,34 +195,17 @@ func loadRecallDojoCatalog() {
 			assessmentKeys[id] = key
 		}
 		sort.Strings(ids)
-		recallDojoPluginIDs = ids
-		recallDojoCatalog = catalog
-		recallDojoByAssessment = byAssessment
-		recallDojoAssessmentKeys = assessmentKeys
-		recallDojoCheckpointIDs = checkpoints
+		s.pluginIDs = ids
+		s.catalog = catalog
+		s.byAssessment = byAssessment
+		s.assessmentKeys = assessmentKeys
+		s.checkpointIDs = checkpoints
 	})
 }
 
-// ValidateRecallDojoCatalog loads the embedded catalog now, so a catalog that
-// does not validate is found at startup instead of on the first request.
-func ValidateRecallDojoCatalog() error {
-	loadRecallDojoCatalog()
-	return recallDojoCatalogErr
-}
-
-func RecallDojoPluginIDs() []string {
-	loadRecallDojoCatalog()
-	if recallDojoCatalog == nil {
-		return nil
-	}
-	return append([]string(nil), recallDojoPluginIDs...)
-}
-
-// LookupRecallDojo returns a private copy so response redaction cannot mutate
-// the answer key used by another request or the grading handler.
-func LookupRecallDojo(pluginID string) (*RecallDojoDefinition, bool) {
-	loadRecallDojoCatalog()
-	definition, found := recallDojoCatalog[strings.ToLower(strings.TrimSpace(pluginID))]
+func (s *recallDojoCatalogState) lookup(pluginID string) (*RecallDojoDefinition, bool) {
+	s.load()
+	definition, found := s.catalog[strings.ToLower(strings.TrimSpace(pluginID))]
 	if !found {
 		return nil, false
 	}
@@ -227,4 +215,31 @@ func LookupRecallDojo(pluginID string) (*RecallDojoDefinition, bool) {
 		definition.Levels[index].Options = append([]RecallDojoOption(nil), definition.Levels[index].Options...)
 	}
 	return &definition, true
+}
+
+func (s *recallDojoCatalogState) allPluginIDs() []string {
+	s.load()
+	if s.catalog == nil {
+		return nil
+	}
+	return append([]string(nil), s.pluginIDs...)
+}
+
+// ValidateRecallDojoCatalog validates the embedded catalog directly without
+// caching state at package scope.
+func ValidateRecallDojoCatalog() error {
+	_, err := decodeRecallDojoCatalog(recallDojoJSON)
+	return err
+}
+
+func RecallDojoPluginIDs() []string {
+	var state recallDojoCatalogState
+	return state.allPluginIDs()
+}
+
+// LookupRecallDojo returns a private copy so response redaction cannot mutate
+// the answer key used by another request or the grading handler.
+func LookupRecallDojo(pluginID string) (*RecallDojoDefinition, bool) {
+	var state recallDojoCatalogState
+	return state.lookup(pluginID)
 }

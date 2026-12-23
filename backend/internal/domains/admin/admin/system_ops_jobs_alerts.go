@@ -71,7 +71,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	seeds := []systemSeedRow{}
-	states, seedErr := database.InspectSeeds(ctx, pool)
+	states, seedErr := h.db.InspectSeeds(ctx)
 	if seedErr != nil {
 		slog.Warn("admin: system jobs seed inspect failed", "error", seedErr)
 	}

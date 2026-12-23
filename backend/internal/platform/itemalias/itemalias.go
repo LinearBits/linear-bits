@@ -34,7 +34,11 @@ type courseAliases struct {
 	reverse map[string][]string
 }
 
-var installedCourses atomic.Pointer[courseAliases]
+type courseAliasStore struct {
+	current atomic.Pointer[courseAliases]
+}
+
+var installedCourses courseAliasStore
 
 // SetCourseAliases installs the route aliases from the applied course catalog.
 func SetCourseAliases(items, courses map[string]string) {
@@ -42,12 +46,12 @@ func SetCourseAliases(items, courses map[string]string) {
 	for previous, current := range items {
 		reverse[current] = append(reverse[current], previous)
 	}
-	installedCourses.Store(&courseAliases{maps.Clone(items), maps.Clone(courses), reverse})
+	installedCourses.current.Store(&courseAliases{maps.Clone(items), maps.Clone(courses), reverse})
 }
 
 func CanonicalCourse(id string) string {
 	id = strings.TrimSpace(id)
-	if aliases := installedCourses.Load(); aliases != nil {
+	if aliases := installedCourses.current.Load(); aliases != nil {
 		if current, ok := aliases.courses[id]; ok {
 			return current
 		}
@@ -106,7 +110,7 @@ func Lookup(id string) (canonical string, retiredID bool) {
 		canonical, retiredID = foundation[id]
 	}
 	if !retiredID {
-		if aliases := installedCourses.Load(); aliases != nil {
+		if aliases := installedCourses.current.Load(); aliases != nil {
 			canonical, retiredID = aliases.items[id]
 		}
 	}
@@ -144,7 +148,7 @@ func CanonicalIDs(ids []string) []string {
 func RetiredFor(canonical string) []string {
 	canonical = strings.TrimSpace(canonical)
 	out := append([]string(nil), retiredByCanonical[canonical]...)
-	if aliases := installedCourses.Load(); aliases != nil {
+	if aliases := installedCourses.current.Load(); aliases != nil {
 		out = append(out, aliases.reverse[canonical]...)
 	}
 	sort.Strings(out)

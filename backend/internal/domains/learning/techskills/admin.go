@@ -118,7 +118,7 @@ func (h *Handler) writeRepo(w http.ResponseWriter) (writeStore, bool) {
 
 // ensureSeeded materializes the embedded catalog before the first edit.
 func (h *Handler) ensureSeeded(store writeStore, r *http.Request) error {
-	embedded, err := loadEmbedded()
+	embedded, err := h.embeddedCatalog.load()
 	if err != nil {
 		return err
 	}

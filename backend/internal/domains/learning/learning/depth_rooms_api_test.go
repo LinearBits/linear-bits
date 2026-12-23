@@ -67,7 +67,7 @@ func TestDepthRoomsOpenOnlyForViewersWhoWalkEveryRoom(t *testing.T) {
 }
 
 func TestDepthRoomsAnswerAnAliasWithItsEntry(t *testing.T) {
-	book, err := loadDepthRoomBook()
+	book, err := parseDepthRoomBook(depthRoomsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}

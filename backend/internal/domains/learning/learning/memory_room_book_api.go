@@ -88,25 +88,25 @@ type memoryRoomSummaryReferences struct {
 	Witness    *string  `json:"witness"`
 }
 
-var (
-	memoryRoomBookOnce sync.Once
-	memoryRoomBook     memoryRoomBookState
-	memoryRoomBookErr  error
-)
+type memoryRoomBookCache struct {
+	once  sync.Once
+	state memoryRoomBookState
+	err   error
+}
 
-func loadMemoryRoomBook() (*memoryRoomBookState, error) {
-	memoryRoomBookOnce.Do(func() {
-		memoryRoomBook, memoryRoomBookErr = parseMemoryRoomBook(memoryRoomBookJSON)
+func (c *memoryRoomBookCache) load() (*memoryRoomBookState, error) {
+	c.once.Do(func() {
+		c.state, c.err = parseMemoryRoomBook(memoryRoomBookJSON)
 	})
-	if memoryRoomBookErr != nil {
-		return nil, memoryRoomBookErr
+	if c.err != nil {
+		return nil, c.err
 	}
-	return &memoryRoomBook, nil
+	return &c.state, nil
 }
 
 // ValidateMemoryRoomBook eagerly validates the embedded Memory Room catalog.
 func ValidateMemoryRoomBook() error {
-	_, err := loadMemoryRoomBook()
+	_, err := parseMemoryRoomBook(memoryRoomBookJSON)
 	return err
 }
 
@@ -290,7 +290,7 @@ func (h *Handler) handleGetMemoryRoom(w http.ResponseWriter, r *http.Request) {
 	// for everyone who was not already Pro.
 	viewer := h.optionalViewer(r)
 	scenesCode, scenesMsg := memoryRoomScenesDenial(r.Context(), h.engine, viewer)
-	book, err := loadMemoryRoomBook()
+	book, err := h.memoryRooms.load()
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "memory rooms unavailable")
 		return

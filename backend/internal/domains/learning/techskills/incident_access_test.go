@@ -36,7 +36,7 @@ func TestIncidentAnswersAreWithheldFromEveryPublicReadWithoutPro(t *testing.T) {
 		{"pro", viewerAuth{profile: pro}, proOnly, true},
 		{"plan check not wired", viewerAuth{profile: pro}, nil, false},
 	}
-	embedded, err := loadEmbedded()
+	embedded, err := parseEmbeddedCatalog(techSkillsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -219,7 +219,7 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		seedStates, seedErr = h.extraCaches.seedStates.get("", analyticsMetricsTTL, func() (map[string]database.SeedState, error) {
 			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
-			return database.InspectSeeds(loadCtx, h.db.Pool())
+			return h.db.InspectSeeds(loadCtx)
 		})
 		return nil
 	})

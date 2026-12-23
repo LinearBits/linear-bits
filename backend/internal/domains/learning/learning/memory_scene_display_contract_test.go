@@ -27,10 +27,8 @@ func memorySceneDisplayTestAudit(actorID, email string) memorySceneAuditContext 
 
 func memorySceneDisplayTestProblem(t *testing.T) sceneCatalogProblem {
 	t.Helper()
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
-	for _, problem := range sceneProblems {
+	book := testSceneBook(t)
+	for _, problem := range book.problems {
 		if len(problem.Samples) >= 2 {
 			return problem
 		}

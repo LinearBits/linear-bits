@@ -98,7 +98,7 @@ func (s *Service) ReadinessLifecycle(ctx context.Context) (ReadinessLifecycle, e
 	})
 	g.Go(func() error {
 		var err error
-		seeds, err = database.InspectSeeds(gctx, s.db.Pool())
+		seeds, err = s.db.InspectSeeds(gctx)
 		return err
 	})
 	g.Go(func() error {

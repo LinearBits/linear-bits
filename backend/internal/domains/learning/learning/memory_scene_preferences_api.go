@@ -154,7 +154,7 @@ func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http
 		}
 	}
 	if hasLookup {
-		prefetched, err := prefetchSceneReactionTargets(r.Context(), lookup, targetKeys)
+		prefetched, err := prefetchSceneReactionTargets(r.Context(), &h.sceneBook, lookup, targetKeys)
 		if err != nil {
 			h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 			return
@@ -172,7 +172,7 @@ func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http
 			continue
 		}
 		if hasLookup {
-			exists, err := sceneReactionTargetExists(r.Context(), lookup, pref.ProblemID, pref.SceneID)
+			exists, err := sceneReactionTargetExists(r.Context(), &h.sceneBook, lookup, pref.ProblemID, pref.SceneID)
 			if err != nil {
 				h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 				return

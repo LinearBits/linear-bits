@@ -185,10 +185,8 @@ func TestSceneTopicIndexIsServedAtEveryTier(t *testing.T) {
 }
 
 func TestSceneTopicIndexHidesProblemsWithoutPublishedScenes(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
-	topic := sceneTopicByID["arrays"]
+	sb := testSceneBook(t)
+	topic := sb.topicByID["arrays"]
 	var entry sceneEntryMetadata
 	for _, raw := range topic.Entries {
 		var candidate sceneEntryMetadata

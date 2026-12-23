@@ -266,7 +266,7 @@ func (h *Handler) writeMemorySceneDisplayResult(
 		h.writeErr(w, r, err, http.StatusInternalServerError, "load memory scene failed")
 		return
 	}
-	problem, ok := findAdminMemorySceneProblem(state, problemID)
+	problem, ok := findAdminMemorySceneProblem(&h.sceneBook, state, problemID)
 	if !ok {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown memory-scene problem")
 		return
@@ -281,12 +281,12 @@ func (h *Handler) handleReorderAdminMemoryScenes(w http.ResponseWriter, r *http.
 	if !ok {
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
-	catalogProblem, exists := sceneProblemByID[problemID]
+	catalogProblem, exists := h.sceneBook.problemByID[problemID]
 	if !exists {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown memory-scene problem")
 		return
@@ -304,7 +304,7 @@ func (h *Handler) handleReorderAdminMemoryScenes(w http.ResponseWriter, r *http.
 		h.writeErr(w, r, err, http.StatusInternalServerError, "load memory scene failed")
 		return
 	}
-	current, ok := findAdminMemorySceneProblem(state, problemID)
+	current, ok := findAdminMemorySceneProblem(&h.sceneBook, state, problemID)
 	if !ok {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown memory-scene problem")
 		return
@@ -335,13 +335,13 @@ func (h *Handler) handleSetDefaultAdminMemoryScene(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
 	sceneID := strings.TrimSpace(r.PathValue("sceneId"))
-	catalogProblem, exists := sceneProblemByID[problemID]
+	catalogProblem, exists := h.sceneBook.problemByID[problemID]
 	if !exists {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown memory-scene problem")
 		return
@@ -368,7 +368,7 @@ func (h *Handler) handleSetDefaultAdminMemoryScene(w http.ResponseWriter, r *htt
 		return
 	}
 	if sceneID != platformFrontSceneID {
-		_, scene, ok := adminMemorySceneTarget(w, r, state)
+		_, scene, ok := adminMemorySceneTarget(&h.sceneBook, w, r, state)
 		if !ok {
 			return
 		}

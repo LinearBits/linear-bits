@@ -34,28 +34,32 @@ type depthRoomBook struct {
 	Aliases map[string]string          `json:"aliases"`
 }
 
-var (
-	depthRoomBookOnce sync.Once
-	depthRoomBookDoc  depthRoomBook
-	depthRoomBookErr  error
-)
+type depthRoomBookCache struct {
+	once sync.Once
+	doc  depthRoomBook
+	err  error
+}
 
-// loadDepthRoomBook parses the embedded book once. A malformed export answers
-// 503 on this route rather than taking down the other learning routes.
-func loadDepthRoomBook() (*depthRoomBook, error) {
-	depthRoomBookOnce.Do(func() {
-		if err := json.Unmarshal(depthRoomsJSON, &depthRoomBookDoc); err != nil {
-			depthRoomBookErr = fmt.Errorf("depth rooms: %w", err)
-			return
+func parseDepthRoomBook(raw []byte) (depthRoomBook, error) {
+	var doc depthRoomBook
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return depthRoomBook{}, fmt.Errorf("depth rooms: %w", err)
+	}
+	for alias, owner := range doc.Aliases {
+		if _, ok := doc.Items[owner]; !ok {
+			return depthRoomBook{}, fmt.Errorf("depth rooms: alias %q names no entry %q", alias, owner)
 		}
-		for alias, owner := range depthRoomBookDoc.Aliases {
-			if _, ok := depthRoomBookDoc.Items[owner]; !ok {
-				depthRoomBookErr = fmt.Errorf("depth rooms: alias %q names no entry %q", alias, owner)
-				return
-			}
-		}
+	}
+	return doc, nil
+}
+
+// load parses the embedded book once per Handler instance. A malformed export
+// answers 503 on this route rather than taking down the other learning routes.
+func (c *depthRoomBookCache) load() (*depthRoomBook, error) {
+	c.once.Do(func() {
+		c.doc, c.err = parseDepthRoomBook(depthRoomsJSON)
 	})
-	return &depthRoomBookDoc, depthRoomBookErr
+	return &c.doc, c.err
 }
 
 // The depth rooms are the Pro half of Memory House. The client opens them only
@@ -75,7 +79,7 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 	if !h.requireReleaseFeature(w, r, featureflags.MemoryRooms) {
 		return
 	}
-	book, err := loadDepthRoomBook()
+	book, err := h.depthRooms.load()
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "depth rooms unavailable")
 		return

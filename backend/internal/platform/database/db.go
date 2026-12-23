@@ -100,6 +100,8 @@ type DB struct {
 	pinOnce  sync.Once
 	pinSlots chan struct{}
 
+	seedChecksums seedChecksumCache
+
 	// bypass is the RLS bypass pool (RLS_BYPASS_DATABASE_URL); see BypassPool.
 	bypass       *pgxpool.Pool
 	bypassMu     sync.Mutex

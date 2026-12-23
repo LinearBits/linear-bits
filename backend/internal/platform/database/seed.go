@@ -77,9 +77,21 @@ func seedChecksum(body []byte) string {
 	return fmt.Sprintf("%x", sha256.Sum256(body))
 }
 
-// expectedSeedChecksums hashes the embedded seeds (several MB) once; callers
+type seedChecksumCache struct {
+	once sync.Once
+	sums map[string]string
+}
+
+// get hashes the embedded seeds (several MB) once per DB instance; callers
 // must treat the returned map as read-only.
-var expectedSeedChecksums = sync.OnceValue(func() map[string]string {
+func (c *seedChecksumCache) get() map[string]string {
+	c.once.Do(func() {
+		c.sums = computeExpectedSeedChecksums()
+	})
+	return c.sums
+}
+
+func computeExpectedSeedChecksums() map[string]string {
 	return map[string]string{
 		SeedAchievementsName: seedChecksum(db.AchievementSeedSQL),
 		SeedContentName:      seedChecksum(db.ContentSeedSQL),
@@ -87,7 +99,7 @@ var expectedSeedChecksums = sync.OnceValue(func() map[string]string {
 		SeedMemoryRoomsName:  seedChecksum(db.MemoryRoomSeedSQL),
 		SeedJobtraceName:     seedChecksum(db.JobtraceSeedSQL),
 	}
-})
+}
 
 func recordSeedRun(ctx context.Context, tx pgx.Tx, result SeedResult, details string) error {
 	_, err := tx.Exec(ctx, `
@@ -308,8 +320,17 @@ func applyLiveSeedInventory(states map[string]SeedState, inventory seedInventory
 	states[SeedMemoryRoomsName] = roomState
 }
 
+// InspectSeeds reports seed ledger state using the DB instance's memoized
+// embedded seed checksums.
+func (d *DB) InspectSeeds(ctx context.Context) (map[string]SeedState, error) {
+	return inspectSeeds(ctx, d.pool, d.seedChecksums.get())
+}
+
 func InspectSeeds(ctx context.Context, pool *pgxpool.Pool) (map[string]SeedState, error) {
-	expected := expectedSeedChecksums()
+	return inspectSeeds(ctx, pool, computeExpectedSeedChecksums())
+}
+
+func inspectSeeds(ctx context.Context, pool *pgxpool.Pool, expected map[string]string) (map[string]SeedState, error) {
 	states := make(map[string]SeedState, len(expected))
 	for name, checksum := range expected {
 		states[name] = SeedState{Name: name, ExpectedChecksum: checksum}

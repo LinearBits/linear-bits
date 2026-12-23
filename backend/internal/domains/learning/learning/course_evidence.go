@@ -194,8 +194,8 @@ const courseEvidenceQuery = `
 func (r *Repository) courseEvidenceItems(
 	ctx context.Context, profileID pgtype.UUID, courseID *string,
 ) (map[string][]CourseEvidenceItem, error) {
-	loadRecallDojoCatalog()
-	rows, err := r.reader().Query(ctx, courseEvidenceQuery, profileID, courseID, recallDojoAssessmentKeys)
+	r.recallDojos.load()
+	rows, err := r.reader().Query(ctx, courseEvidenceQuery, profileID, courseID, r.recallDojos.assessmentKeys)
 	if err != nil {
 		return nil, err
 	}

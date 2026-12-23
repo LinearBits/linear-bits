@@ -176,11 +176,11 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 	if err != nil {
 		return nil, err
 	}
-	loadRecallDojoCatalog()
+	r.recallDojos.load()
 	rows, err := r.reader().Query(ctx, `
 		select checkpoint_id from public.assessment_results
 		where profile_id = $1 and checkpoint_id = any($2)
-		  and best_pct = 100 and passed_at is not null`, uid, recallDojoCheckpointIDs)
+		  and best_pct = 100 and passed_at is not null`, uid, r.recallDojos.checkpointIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +191,7 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 		if err := rows.Scan(&key); err != nil {
 			return nil, err
 		}
-		if id, ok := recallDojoByAssessment[key]; ok {
+		if id, ok := r.recallDojos.byAssessment[key]; ok {
 			completed = append(completed, id)
 		}
 	}

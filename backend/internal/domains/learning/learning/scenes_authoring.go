@@ -99,14 +99,15 @@ func memorySceneCreatedSample(override memorySceneOverride) (json.RawMessage, er
 }
 
 func adminMemorySceneProblems(
+	book *sceneBookCache,
 	state memorySceneState,
 ) ([]adminMemorySceneProblem, int, int) {
 	retired := retirementMap(state.Retirements)
 	overrides := memorySceneOverridesByProblem(state.Overrides)
 	display := memorySceneDisplayByProblem(state.Display)
-	problems := make([]adminMemorySceneProblem, 0, len(sceneProblems))
+	problems := make([]adminMemorySceneProblem, 0, len(book.problems))
 	activeTotal, deletedTotal := 0, 0
-	for _, problem := range sceneProblems {
+	for _, problem := range book.problems {
 		out := adminMemorySceneProblem{
 			TopicID: problem.TopicID, TopicTitle: problem.TopicTitle,
 			ProblemID: problem.ProblemID, ProblemTitle: problem.ProblemTitle,
@@ -257,6 +258,7 @@ func decodeAdminMemorySceneWrite(
 }
 
 func normalizeMemorySceneWrite(
+	book *sceneBookCache,
 	problem sceneCatalogProblem,
 	body adminMemorySceneWriteRequest,
 	created bool,
@@ -286,7 +288,7 @@ func normalizeMemorySceneWrite(
 	if body.ArtSrc != "" {
 		// An uploaded src is only shape-checked here; the handler confirms the
 		// image exists, because that needs the store.
-		_, catalogAsset := sceneAssetBySrc[body.ArtSrc]
+		_, catalogAsset := book.assetBySrc[body.ArtSrc]
 		if _, _, uploaded := parseMemorySceneImageSrc(body.ArtSrc); !catalogAsset && !uploaded {
 			return body, errors.New("choose an uploaded image or one from the published scene asset catalog")
 		}
@@ -325,10 +327,11 @@ func memorySceneTextLength(value string, min, max int) bool {
 }
 
 func findAdminMemorySceneProblem(
+	book *sceneBookCache,
 	state memorySceneState,
 	problemID string,
 ) (adminMemorySceneProblem, bool) {
-	problems, _, _ := adminMemorySceneProblems(state)
+	problems, _, _ := adminMemorySceneProblems(book, state)
 	for _, problem := range problems {
 		if problem.ProblemID == problemID {
 			return problem, true
@@ -359,12 +362,12 @@ func (h *Handler) handleCreateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
-	problem, exists := sceneProblemByID[problemID]
+	problem, exists := h.sceneBook.problemByID[problemID]
 	if !exists {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown memory-scene problem")
 		return
@@ -373,7 +376,7 @@ func (h *Handler) handleCreateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	body, err := normalizeMemorySceneWrite(problem, body, true)
+	body, err := normalizeMemorySceneWrite(&h.sceneBook, problem, body, true)
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -395,7 +398,7 @@ func (h *Handler) handleCreateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		h.writeErr(w, r, err, http.StatusInternalServerError, "load memory scenes failed")
 		return
 	}
-	current, _ := findAdminMemorySceneProblem(state, problemID)
+	current, _ := findAdminMemorySceneProblem(&h.sceneBook, state, problemID)
 	for _, scene := range current.Scenes {
 		if scene.ID == body.ID {
 			httputil.WriteErr(w, http.StatusConflict, "memory scene id already exists for this problem")
@@ -448,7 +451,7 @@ func (h *Handler) handleUpdateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
@@ -457,7 +460,7 @@ func (h *Handler) handleUpdateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		return
 	}
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
-	problemMeta, exists := sceneProblemByID[problemID]
+	problemMeta, exists := h.sceneBook.problemByID[problemID]
 	if !exists {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown problem")
 		return
@@ -467,7 +470,7 @@ func (h *Handler) handleUpdateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		h.writeErr(w, r, err, http.StatusInternalServerError, "load memory scene failed")
 		return
 	}
-	problem, scene, ok := adminMemorySceneTarget(w, r, state)
+	problem, scene, ok := adminMemorySceneTarget(&h.sceneBook, w, r, state)
 	if !ok {
 		return
 	}
@@ -487,8 +490,8 @@ func (h *Handler) handleUpdateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusBadRequest, "publish or unpublish an existing scene with its own endpoint")
 		return
 	}
-	catalogProblem := sceneProblemByID[problem.ProblemID]
-	body, err = normalizeMemorySceneWrite(catalogProblem, body, false)
+	catalogProblem := h.sceneBook.problemByID[problem.ProblemID]
+	body, err = normalizeMemorySceneWrite(&h.sceneBook, catalogProblem, body, false)
 	if err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return

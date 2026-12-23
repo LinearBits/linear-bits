@@ -26,38 +26,41 @@ import (
 //go:embed scene_book.json
 var sceneBookJSON []byte
 
-var (
-	sceneBookOnce    sync.Once
-	sceneTopicByID   map[string]*sceneTopic
-	sceneTopicIndex  []sceneTopicSummary
-	sceneProblemByID map[string]sceneCatalogProblem
-	sceneProblems    []sceneCatalogProblem
-	sceneAssets      []adminMemorySceneAsset
-	sceneAssetBySrc  map[string]adminMemorySceneAsset
-	sceneBookLoadErr error
-)
-
-// loadSceneBook parses the embedded book once. A parse failure is kept and
-// answered as 503 rather than panicking the process: a malformed export must
-// not take down every other learning route.
-func loadSceneBook() error {
-	sceneBookOnce.Do(func() {
-		state, err := parseSceneBook(sceneBookJSON)
-		if err != nil {
-			sceneBookLoadErr = err
-			return
-		}
-		sceneTopicByID = state.topicByID
-		sceneTopicIndex = state.topicIndex
-		sceneProblemByID = state.problemByID
-		sceneProblems = state.problems
-		sceneAssets = state.assets
-		sceneAssetBySrc = state.assetBySrc
-	})
-	return sceneBookLoadErr
+type sceneBookCache struct {
+	once        sync.Once
+	topicByID   map[string]*sceneTopic
+	topicIndex  []sceneTopicSummary
+	problemByID map[string]sceneCatalogProblem
+	problems    []sceneCatalogProblem
+	assets      []adminMemorySceneAsset
+	assetBySrc  map[string]adminMemorySceneAsset
+	loadErr     error
 }
 
-func ValidateSceneBook() error { return loadSceneBook() }
+// load parses the embedded book once per owner instance. A parse failure is
+// kept and answered as 503 rather than panicking the process: a malformed
+// export must not take down every other learning route.
+func (c *sceneBookCache) load() error {
+	c.once.Do(func() {
+		state, err := parseSceneBook(sceneBookJSON)
+		if err != nil {
+			c.loadErr = err
+			return
+		}
+		c.topicByID = state.topicByID
+		c.topicIndex = state.topicIndex
+		c.problemByID = state.problemByID
+		c.problems = state.problems
+		c.assets = state.assets
+		c.assetBySrc = state.assetBySrc
+	})
+	return c.loadErr
+}
+
+func ValidateSceneBook() error {
+	_, err := parseSceneBook(sceneBookJSON)
+	return err
+}
 
 func (h *Handler) registerSceneRoutes(mux, free, saved httproute.Router) {
 	free.HandleFunc("GET /api/learn/scenes", h.learnGated(privateSceneResponse(h.handleGetSceneTopics)))
@@ -117,7 +120,7 @@ func (h *Handler) resolveSceneAllowance(
 	if !h.requireReleaseFeature(w, r, featureflags.Scenes) {
 		return 0, false
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return 0, false
 	}
@@ -171,7 +174,7 @@ func (h *Handler) handleGetSceneTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	topicID := strings.TrimSpace(r.PathValue("topicId"))
-	topic, ok := sceneTopicByID[topicID]
+	topic, ok := h.sceneBook.topicByID[topicID]
 	if !ok {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown scene topic")
 		return

@@ -83,7 +83,7 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "dojo access unavailable")
 		return nil, false
 	}
-	definition, found := LookupRecallDojo(pluginID)
+	definition, found := h.recallDojos.lookup(pluginID)
 	if problemID == "" || !found {
 		httputil.WriteErr(w, http.StatusNotFound, "recall dojo not found")
 		return nil, false

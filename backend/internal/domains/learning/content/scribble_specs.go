@@ -53,17 +53,17 @@ type scribbleSpecSet struct {
 	methods map[string]scribbleMethodSpec
 }
 
-var (
-	scribbleSpecsOnce sync.Once
-	scribbleSpecs     *scribbleSpecSet
-	scribbleSpecsErr  error
-)
+type scribbleSpecCache struct {
+	once sync.Once
+	set  *scribbleSpecSet
+	err  error
+}
 
-func loadScribbleSpecs() (*scribbleSpecSet, error) {
-	scribbleSpecsOnce.Do(func() {
-		scribbleSpecs, scribbleSpecsErr = parseScribbleSpecs(scribbleSpecsJSON)
+func (c *scribbleSpecCache) load() (*scribbleSpecSet, error) {
+	c.once.Do(func() {
+		c.set, c.err = parseScribbleSpecs(scribbleSpecsJSON)
 	})
-	return scribbleSpecs, scribbleSpecsErr
+	return c.set, c.err
 }
 
 func parseScribbleSpecs(data []byte) (*scribbleSpecSet, error) {
@@ -192,7 +192,7 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	specs, err := loadScribbleSpecs()
+	specs, err := h.scribbleSpecs.load()
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "doodles unavailable")
 		return

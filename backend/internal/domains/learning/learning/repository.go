@@ -19,7 +19,9 @@ type Repository struct {
 	db      *database.DB
 	freeSet FreeSet
 	// batch is set on the copy a readTogether read runs on.
-	batch postgres.DBTX
+	batch       postgres.DBTX
+	recallDojos recallDojoCatalogState
+	sceneBook   sceneBookCache
 }
 
 func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }

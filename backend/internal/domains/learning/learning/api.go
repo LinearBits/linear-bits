@@ -184,6 +184,11 @@ type Handler struct {
 	runCeiling runCeilingLimits
 	// Cached embedded-catalog snapshot shared by the similar-items rankers.
 	embeddedItems embeddedCatalogCache
+	// Lazily parsed embedded books owned by this Handler instance.
+	depthRooms  depthRoomBookCache
+	memoryRooms memoryRoomBookCache
+	recallDojos recallDojoCatalogState
+	sceneBook   sceneBookCache
 	// Exact company scores and report dates, read from the private dataset.
 	companyFrequency companyFrequencyData
 	// TTL cache for GET /api/learning/mastery responses.

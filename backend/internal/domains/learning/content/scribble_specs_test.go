@@ -13,7 +13,7 @@ import (
 )
 
 func TestScribbleSpecsEmbedEveryExplainerUnderItsOwnID(t *testing.T) {
-	set, err := loadScribbleSpecs()
+	set, err := parseScribbleSpecs(scribbleSpecsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -234,7 +234,7 @@ func (h *Handler) handleListAdminMemoryScenes(w http.ResponseWriter, r *http.Req
 	if _, ok := h.contentViewer(w, r); !ok {
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
@@ -247,10 +247,10 @@ func (h *Handler) handleListAdminMemoryScenes(w http.ResponseWriter, r *http.Req
 		h.writeErr(w, r, err, http.StatusInternalServerError, "list memory scenes failed")
 		return
 	}
-	problems, activeTotal, deletedTotal := adminMemorySceneProblems(state)
+	problems, activeTotal, deletedTotal := adminMemorySceneProblems(&h.sceneBook, state)
 	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"problems": problems, "assets": sceneAssets,
+		"problems": problems, "assets": h.sceneBook.assets,
 		"uploads": h.adminMemorySceneUploads(r),
 		"totals": map[string]int{
 			"problems": len(problems), "active": activeTotal, "deleted": deletedTotal,
@@ -288,13 +288,14 @@ func memorySceneAuditContextFor(p *identitykit.Profile, r *http.Request) memoryS
 }
 
 func adminMemorySceneTarget(
+	book *sceneBookCache,
 	w http.ResponseWriter,
 	r *http.Request,
 	state memorySceneState,
 ) (adminMemorySceneProblem, adminMemoryScene, bool) {
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
 	sceneID := strings.TrimSpace(r.PathValue("sceneId"))
-	problems, _, _ := adminMemorySceneProblems(state)
+	problems, _, _ := adminMemorySceneProblems(book, state)
 	for _, problem := range problems {
 		if problem.ProblemID != problemID {
 			continue
@@ -352,7 +353,7 @@ func (h *Handler) transitionAdminMemoryScene(
 	if !ok {
 		return
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := h.sceneBook.load(); err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "scenes unavailable")
 		return
 	}
@@ -365,7 +366,7 @@ func (h *Handler) transitionAdminMemoryScene(
 		return
 	}
 	problemID := strings.TrimSpace(r.PathValue("problemId"))
-	problemMeta, exists := sceneProblemByID[problemID]
+	problemMeta, exists := h.sceneBook.problemByID[problemID]
 	if !exists {
 		httputil.WriteErr(w, http.StatusNotFound, "unknown problem")
 		return
@@ -375,7 +376,7 @@ func (h *Handler) transitionAdminMemoryScene(
 		h.writeErr(w, r, err, http.StatusInternalServerError, "load memory scene failed")
 		return
 	}
-	problem, scene, ok := adminMemorySceneTarget(w, r, state)
+	problem, scene, ok := adminMemorySceneTarget(&h.sceneBook, w, r, state)
 	if !ok {
 		return
 	}

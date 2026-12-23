@@ -121,8 +121,8 @@ order by problem_id, scene_id`, topicID)
 	var topicProblemIDs []string
 	if topicID != "" {
 		seenProblems := make(map[string]struct{})
-		if loadSceneBook() == nil {
-			for _, p := range sceneProblems {
+		if r.sceneBook.load() == nil {
+			for _, p := range r.sceneBook.problems {
 				if p.TopicID == topicID {
 					seenProblems[p.ProblemID] = struct{}{}
 				}

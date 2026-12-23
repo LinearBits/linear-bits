@@ -27,19 +27,17 @@ import (
 )
 
 type sentryState struct {
+	initOnce sync.Once
 	enabled  atomic.Bool
 	testSink atomic.Pointer[func(testCapture)]
 }
 
-var (
-	initOnce sync.Once
-	sentryRT sentryState
-)
+var sentryRT sentryState
 
 // Init reads SENTRY_DSN once per process and is safe to call from anywhere on
 // the startup path. Returns whether reporting is actually on.
 func Init() bool {
-	initOnce.Do(func() {
+	sentryRT.initOnce.Do(func() {
 		settings := config.LoadSentry()
 		dsn := settings.DSN
 		if dsn == "" {

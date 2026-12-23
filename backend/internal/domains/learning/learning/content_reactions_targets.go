@@ -52,14 +52,14 @@ func (h *Handler) contentReactionTargetExists(
 		if !ok {
 			return false, nil
 		}
-		return sceneReactionTargetExists(ctx, lookup, problemID, sceneID)
+		return sceneReactionTargetExists(ctx, &h.sceneBook, lookup, problemID, sceneID)
 	case ContentReactionAnimation:
 		return problemPluginExists(ctx, lookup, entityID)
 	case ContentReactionGame:
 		switch {
 		case strings.HasPrefix(entityID, problemDojoGamePrefix):
 			pluginID := strings.TrimPrefix(entityID, problemDojoGamePrefix)
-			if _, ok := LookupRecallDojo(pluginID); ok {
+			if _, ok := h.recallDojos.lookup(pluginID); ok {
 				return true, nil
 			}
 			return problemPluginExists(ctx, lookup, pluginID)
@@ -79,16 +79,17 @@ func (h *Handler) contentReactionTargetExists(
 // needs a known problem.
 func sceneReactionTargetExists(
 	ctx context.Context,
+	book *sceneBookCache,
 	lookup contentReactionTargetLookup,
 	problemID, sceneID string,
 ) (bool, error) {
 	if isRemovedIllustration(problemID, sceneID) {
 		return false, nil
 	}
-	if err := loadSceneBook(); err != nil {
+	if err := book.load(); err != nil {
 		return false, err
 	}
-	problem, inBook := sceneProblemByID[problemID]
+	problem, inBook := book.problemByID[problemID]
 	if sceneID == platformFrontSceneID {
 		if inBook {
 			return true, nil
@@ -276,6 +277,7 @@ type prefetchedSceneReactionTargets struct {
 
 func prefetchSceneReactionTargets(
 	ctx context.Context,
+	book *sceneBookCache,
 	lookup contentReactionTargetLookup,
 	keys []sceneReactionTargetKey,
 ) (contentReactionTargetLookup, error) {
@@ -289,7 +291,7 @@ func prefetchSceneReactionTargets(
 	}
 	plugins := map[string]bool{}
 	if pluginBatch, ok := lookup.(problemPluginBatchLookup); ok {
-		if ids := frontScenePluginIDs(keys); len(ids) > 0 {
+		if ids := frontScenePluginIDs(book, keys); len(ids) > 0 {
 			if plugins, err = pluginBatch.KnownProblemPlugins(ctx, ids); err != nil {
 				return nil, err
 			}
@@ -301,8 +303,8 @@ func prefetchSceneReactionTargets(
 // frontScenePluginIDs lists the ids sceneReactionTargetExists hands
 // problemPluginExists: the front illustration of a problem outside the book,
 // and the base of an alternate-solution replay id.
-func frontScenePluginIDs(keys []sceneReactionTargetKey) []string {
-	if loadSceneBook() != nil {
+func frontScenePluginIDs(book *sceneBookCache, keys []sceneReactionTargetKey) []string {
+	if book.load() != nil {
 		return nil
 	}
 	seen := make(map[string]bool, len(keys))
@@ -317,7 +319,7 @@ func frontScenePluginIDs(keys []sceneReactionTargetKey) []string {
 		if k.sceneID != platformFrontSceneID {
 			continue
 		}
-		if _, inBook := sceneProblemByID[k.problemID]; inBook {
+		if _, inBook := book.problemByID[k.problemID]; inBook {
 			continue
 		}
 		id := strings.TrimSpace(k.problemID)
