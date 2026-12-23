@@ -309,4 +309,5 @@ owners:
     - public.stock_value_positions
     - public.suite_fk_archive
     - public.tax_payments
+    - public.tax_rate_history
     - public.vendor_items
