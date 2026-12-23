@@ -89,6 +89,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		admin.WithMailStatus(deps.mailSvc),
 		admin.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
 		admin.WithH1Ports(newAdminH1Ports(deps.db)),
+		admin.WithH2Ports(newAdminH2Ports(deps.db)),
 	}, deps.adminOpts...)
 	if deps.jobsHub.Mounted() {
 		adminOpts = append(adminOpts, admin.WithJobsMetrics(deps.jobsHub))
@@ -118,6 +119,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	referralRewardWorker := admin.NewReferralRewardWorker(
 		deps.db.Pool(), deps.mailSvc,
 		admin.WithReferralOwnershipPorts(adminProfileAdapter{db: deps.db}, adminBillingAdapter{db: deps.db}),
+		admin.WithReferralLearningPort(adminLearningAdapter{db: deps.db}),
 		admin.WithOnReward(func(profileID string) {
 			deps.authSvc.InvalidateAuthCache(profileID)
 			deps.entEngine.InvalidateResolveCache(profileID)

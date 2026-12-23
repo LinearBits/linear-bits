@@ -56,18 +56,6 @@ func dailyStreakFrom(days []time.Time, today time.Time) int {
 	return streak
 }
 
-// learningCountTables maps each count to its table and owner column. Values
-// are compile-time constants; they are interpolated, never request input.
-var learningCountTables = []struct{ key, table, owner string }{
-	{"notes", "public.learning_notes", "profile_id"},
-	{"bookmarks", "public.bookmarks", "profile_id"},
-	{"tags", "public.learner_problem_tags", "profile_id"},
-	{"studyCanvases", "public.problem_canvases", "profile_id"},
-	{"prepPlans", "public.prep_plans", "owner_profile_id"},
-	{"credentials", "public.credentials", "profile_id"},
-	{"submissions", "public.problem_submissions", "profile_id"},
-}
-
 // ---- usage ------------------------------------------------------------------
 
 // learningUsageBlock answers what the learner's own /api/billing/usage would:

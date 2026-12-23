@@ -173,7 +173,7 @@ func (h *Handler) handleReorderAdminPlanTemplates(w http.ResponseWriter, r *http
 		return
 	}
 	h.invalidatePlanTemplateCaches()
-	result, err := listAdminPlanTemplates(r.Context(), h.db.Pool(), "", "all")
+	result, err := h.listAdminPlanTemplates(r.Context(), "", "all")
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "read reordered plan templates failed")
 		return

@@ -125,6 +125,7 @@ type Handler struct {
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
 	mcpTokenRevoker  mcpTokenRevokerFunc
 	h1               H1Ports
+	h2               H2Ports
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI

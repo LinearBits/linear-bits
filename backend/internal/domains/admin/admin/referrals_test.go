@@ -201,11 +201,11 @@ func TestRevokedReferralsAndDeletedCommentsAreExcludedFromWindowAndTopEntitiesSQ
 		t.Fatal("duePage and rewardOne must exclude revoked claims from rolling reward cap window")
 	}
 
-	communitySrc, err := os.ReadFile("community_repository.go")
+	orbitSrc, err := os.ReadFile("../../learning/orbit/admin_h2_queries.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(communitySrc), "where deleted_at is null and created_at >= now() - interval '30 days' group by 1, 2") {
+	if !strings.Contains(string(orbitSrc), "where deleted_at is null and created_at >= now() - interval '30 days' group by 1, 2") {
 		t.Fatal("handleCommunityOverview topEntities CTE must exclude soft-deleted comments")
 	}
 }

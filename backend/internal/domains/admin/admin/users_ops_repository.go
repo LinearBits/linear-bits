@@ -69,26 +69,18 @@ func (h *Handler) revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, p
 }
 
 func (h *Handler) countUserExportRows(ctx context.Context, uid pgtype.UUID) (int64, error) {
-	// Export row count stays over the learning tables (reserved for Wave 4C-7h2).
-	var total int64
-	for _, q := range []string{
-		`select count(*) from public.problem_progress where profile_id = $1`,
-		`select count(*) from public.problem_attempts where profile_id = $1`,
-		`select count(*) from public.problem_submissions where profile_id = $1`,
-		`select count(*) from public.prep_plans where owner_profile_id = $1`,
-		`select count(*) from public.learning_notes where profile_id = $1`,
-		`select count(*) from public.bookmarks where profile_id = $1`,
-		`select count(*) from public.review_schedule where profile_id = $1`,
-		`select count(*) from public.course_enrollments where profile_id = $1`,
-		`select count(*) from public.study_events where profile_id = $1`,
-	} {
-		var n int64
-		if err := h.db.Pool().QueryRow(ctx, q, uid).Scan(&n); err != nil {
-			return 0, err
-		}
-		total += n
+	if h.h2.Learning == nil || h.h2.Prep == nil {
+		return 0, errH2PortsUnavailable
 	}
-	return total, nil
+	learningRows, err := h.h2.Learning.CountUserExportLearningRows(ctx, uid)
+	if err != nil {
+		return 0, err
+	}
+	planRows, err := h.h2.Prep.CountPlansForExport(ctx, uid)
+	if err != nil {
+		return 0, err
+	}
+	return learningRows + planRows, nil
 }
 
 func (h *Handler) anonymizeRefusalCheck(

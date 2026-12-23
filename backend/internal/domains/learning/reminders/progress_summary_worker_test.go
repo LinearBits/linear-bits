@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -143,8 +144,28 @@ func (f *fakeProgressLearningPort) LoadDigestLearnerSignals(context.Context, str
 	return LearnerSignals{}, nil
 }
 
+type fakeProgressRecipientPort struct{}
+
+func (fakeProgressRecipientPort) ResolveEmail(context.Context, notificationemail.DBTX, string) (string, bool, error) {
+	return "", false, nil
+}
+func (fakeProgressRecipientPort) FilterEligibleIDs(_ context.Context, _ notificationemail.DBTX, ids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+func (fakeProgressRecipientPort) CheckEligibility(context.Context, notificationemail.DBTX, string, string) (notificationemail.RecipientStatus, error) {
+	return notificationemail.RecipientStatus{}, nil
+}
+func (fakeProgressRecipientPort) HasVerifiedEmailIdentity(context.Context, notificationemail.DBTX, string, string) (bool, error) {
+	return false, nil
+}
+
 func TestProgressSummaryBatchesPageQueriesAndCachesHandledRecipients(t *testing.T) {
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
+	ctx := notificationemail.ContextWithRecipientPort(context.Background(), fakeProgressRecipientPort{})
 	db := &fakeProgressDB{
 		queuedIDs: []string{"already-queued"},
 	}
@@ -165,7 +186,7 @@ func TestProgressSummaryBatchesPageQueriesAndCachesHandledRecipients(t *testing.
 		{ID: "active-2", Email: "a2@example.test", Timezone: "UTC", Token: "tok-a2"},
 		{ID: "quiet-1", Email: "quiet@example.test", Timezone: "UTC", Token: "tok-quiet"},
 	}
-	if err := w.enqueuePage(context.Background(), db, now, page); err != nil {
+	if err := w.enqueuePage(ctx, db, now, page); err != nil {
 		t.Fatalf("enqueuePage: %v", err)
 	}
 	if db.queryCalls != 1 || learningPort.activityCalls != 1 || learningPort.solveCalls != 1 || db.execCalls != 1 {
@@ -182,7 +203,7 @@ func TestProgressSummaryBatchesPageQueriesAndCachesHandledRecipients(t *testing.
 	}
 
 	// Second hourly pass on the same Monday hits 0 DB queries for the whole page.
-	if err := w.enqueuePage(context.Background(), db, now.Add(time.Hour), page); err != nil {
+	if err := w.enqueuePage(ctx, db, now.Add(time.Hour), page); err != nil {
 		t.Fatalf("second enqueuePage: %v", err)
 	}
 	if db.queryCalls != 1 || learningPort.activityCalls != 1 || learningPort.solveCalls != 1 || db.execCalls != 1 {

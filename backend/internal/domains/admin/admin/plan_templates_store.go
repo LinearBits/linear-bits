@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -13,12 +12,12 @@ import (
 )
 
 var (
-	errPlanTemplateIDExists         = errors.New("plan template id already exists")
-	errPlanTemplateNotFound         = errors.New("plan template not found")
-	errPlanTemplateArchived         = errors.New("restore the plan template before editing")
-	errPlanTemplateFreeSetFixed     = errors.New("Free Practice v1 ordered items are fixed")
-	errPlanTemplateVersionRequired  = errors.New("expectedVersion is required")
-	errPlanTemplateVersionMismatch  = errors.New("plan template changed; reload and try again")
+	errPlanTemplateIDExists        = errors.New("plan template id already exists")
+	errPlanTemplateNotFound        = errors.New("plan template not found")
+	errPlanTemplateArchived        = errors.New("restore the plan template before editing")
+	errPlanTemplateFreeSetFixed    = errors.New("Free Practice v1 ordered items are fixed")
+	errPlanTemplateVersionRequired = errors.New("expectedVersion is required")
+	errPlanTemplateVersionMismatch = errors.New("plan template changed; reload and try again")
 )
 
 type planTemplateStepError struct {
@@ -37,172 +36,144 @@ func (e *planTemplatePublishConflictError) Error() string {
 	return "published template update rejected: " + e.err.Error()
 }
 
-func scanAdminPlanTemplate(row planTemplateScanner) (*adminPlanTemplate, error) {
-	var out adminPlanTemplate
-	var accent *string
-	var targetMinutes *int
-	if err := row.Scan(
-		&out.ID, &out.Title, &out.Tagline, &out.Icon, &accent, &targetMinutes,
-		&out.SortOrder, &out.IsFreeSet, &out.PublishedAt, &out.ArchivedAt,
-		&out.CreatedAt, &out.UpdatedAt, &out.Version, &out.Stats.ItemCount,
-		&out.Stats.ResolvedCount, &out.Stats.EstimatedMinutes, &out.Stats.Easy,
-		&out.Stats.Medium, &out.Stats.Hard, &out.ReferencedPlanCount,
-	); err != nil {
-		return nil, err
+func fromH2PlanTemplate(p *H2PlanTemplate) *adminPlanTemplate {
+	if p == nil {
+		return nil
 	}
-	out.Accent = accent
-	out.TargetMinutes = targetMinutes
-	out.Status = planTemplateStatus(out.PublishedAt, out.ArchivedAt)
-	out.Stats.UnresolvedCount = out.Stats.ItemCount - out.Stats.ResolvedCount
-	out.Items = []adminPlanTemplateItem{}
-	out.UnresolvedItemIDs = []string{}
-	return &out, nil
+	items := make([]adminPlanTemplateItem, len(p.Items))
+	for i, it := range p.Items {
+		items[i] = adminPlanTemplateItem{
+			ItemID: it.ItemID, Position: it.Position, Resolved: it.Resolved,
+			Title: it.Title, Kind: it.Kind, Difficulty: it.Difficulty, EstimatedMinutes: it.EstimatedMinutes,
+		}
+	}
+	unresolved := p.UnresolvedItemIDs
+	if unresolved == nil {
+		unresolved = []string{}
+	}
+	return &adminPlanTemplate{
+		ID: p.ID, Title: p.Title, Tagline: p.Tagline, Icon: p.Icon, Accent: p.Accent,
+		TargetMinutes: p.TargetMinutes, SortOrder: p.SortOrder, IsFreeSet: p.IsFreeSet,
+		Status: planTemplateStatus(p.PublishedAt, p.ArchivedAt),
+		PublishedAt: p.PublishedAt, ArchivedAt: p.ArchivedAt, CreatedAt: p.CreatedAt,
+		UpdatedAt: p.UpdatedAt, Version: p.Version, ReferencedPlanCount: p.ReferencedPlanCount,
+		Stats: adminPlanTemplateStats{
+			ItemCount: p.Stats.ItemCount, ResolvedCount: p.Stats.ResolvedCount,
+			UnresolvedCount: p.Stats.UnresolvedCount, EstimatedMinutes: p.Stats.EstimatedMinutes,
+			Easy: p.Stats.Easy, Medium: p.Stats.Medium, Hard: p.Stats.Hard,
+		},
+		Items: items, UnresolvedItemIDs: unresolved,
+	}
 }
 
-const adminPlanTemplateSelect = `
-select
-  t.id, t.title, t.tagline, t.icon, t.accent, t.target_minutes,
-  t.sort_order, t.is_free_set, t.published_at, t.archived_at,
-  t.created_at, t.updated_at, t.version,
-  coalesce(s.item_count, 0)::int,
-  coalesce(s.resolved_count, 0)::int,
-  coalesce(s.estimated_minutes, 0)::int,
-  coalesce(s.easy_count, 0)::int,
-  coalesce(s.medium_count, 0)::int,
-  coalesce(s.hard_count, 0)::int,
-  coalesce(rc.referenced_plan_count, 0)::int
-from public.plan_templates t
-left join (
-  select source_template_id as template_id, count(*)::int as referenced_plan_count
-  from public.prep_plans
-  where source_template_id is not null
-  group by source_template_id
-) rc on rc.template_id = t.id
-left join lateral (
-  select
-    count(*)::int as item_count,
-    count(*) filter (
-      where i.id is not null and i.archived_at is null and i.published_at is not null
-        and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-    )::int as resolved_count,
-    coalesce(sum(
-      case when i.id is not null and i.archived_at is null and i.published_at is not null
-        and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-        then coalesce(i.estimated_minutes, 15) else 0 end
-    ), 0)::int as estimated_minutes,
-    count(*) filter (
-      where i.archived_at is null and i.published_at is not null and i.difficulty = 'Easy'
-        and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-    )::int as easy_count,
-    count(*) filter (
-      where i.archived_at is null and i.published_at is not null and i.difficulty = 'Medium'
-        and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-    )::int as medium_count,
-    count(*) filter (
-      where i.archived_at is null and i.published_at is not null and i.difficulty = 'Hard'
-        and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-    )::int as hard_count
-  from public.plan_template_items ti
-  left join public.items i on i.id = ti.item_id
-  left join public.problems p on p.id = i.problem_id
-  where ti.template_id = t.id
-) s on true`
+func (h *Handler) applyTemplateItemInfo(ctx context.Context, tx pgx.Tx, templates []*adminPlanTemplate, includeItems bool) error {
+	seen := map[string]struct{}{}
+	var allIDs []string
+	for _, t := range templates {
+		for _, it := range t.Items {
+			if _, ok := seen[it.ItemID]; !ok {
+				seen[it.ItemID] = struct{}{}
+				allIDs = append(allIDs, it.ItemID)
+			}
+		}
+	}
+	infoByID, err := h.h2.Content.LookupPlanTemplateItems(ctx, tx, allIDs)
+	if err != nil {
+		return err
+	}
+	for _, t := range templates {
+		stats := adminPlanTemplateStats{ItemCount: len(t.Items)}
+		unresolved := []string{}
+		for i := range t.Items {
+			info, ok := infoByID[t.Items[i].ItemID]
+			if ok && info.Resolved {
+				stats.ResolvedCount++
+				stats.EstimatedMinutes += info.EstimatedMinutes
+				switch info.Difficulty {
+				case "Easy":
+					stats.Easy++
+				case "Medium":
+					stats.Medium++
+				case "Hard":
+					stats.Hard++
+				}
+			} else {
+				unresolved = append(unresolved, t.Items[i].ItemID)
+			}
+			if ok {
+				t.Items[i].Resolved = info.Resolved
+				t.Items[i].Title = info.Title
+				t.Items[i].Kind = info.Kind
+				t.Items[i].Difficulty = info.Difficulty
+				t.Items[i].EstimatedMinutes = info.EstimatedMinutes
+			}
+		}
+		stats.UnresolvedCount = stats.ItemCount - stats.ResolvedCount
+		t.Stats = stats
+		if includeItems {
+			t.UnresolvedItemIDs = unresolved
+		} else {
+			t.Items = []adminPlanTemplateItem{}
+			t.UnresolvedItemIDs = []string{}
+		}
+	}
+	return nil
+}
 
-func loadAdminPlanTemplate(ctx context.Context, q planTemplateQuerier, id string) (*adminPlanTemplate, error) {
-	out, err := scanAdminPlanTemplate(q.QueryRow(ctx, adminPlanTemplateSelect+` where t.id = $1`, id))
-	if database.IsNoRows(err) {
-		return nil, nil
+func (h *Handler) loadAdminPlanTemplate(ctx context.Context, tx pgx.Tx, id string) (*adminPlanTemplate, error) {
+	if h.h2.Prep == nil || h.h2.Content == nil {
+		return nil, errH2PortsUnavailable
 	}
-	if err != nil {
+	p, err := h.h2.Prep.LoadPlanTemplate(ctx, tx, id)
+	if err != nil || p == nil {
 		return nil, err
 	}
-	rows, err := q.Query(ctx, `
-select
-  ti.item_id, ti.position,
-  (
-    i.id is not null and i.archived_at is null and i.published_at is not null
-    and (i.kind <> 'problem' or (i.problem_id is not null and p.id is not null and p.archived_at is null))
-  ) as resolved,
-  coalesce(i.title, ''), coalesce(i.kind, ''), coalesce(i.difficulty, ''),
-  case when i.id is null then 0 else coalesce(i.estimated_minutes, 15) end
-from public.plan_template_items ti
-left join public.items i on i.id = ti.item_id
-left join public.problems p on p.id = i.problem_id
-where ti.template_id = $1
-order by ti.position asc, ti.item_id asc`, id)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var item adminPlanTemplateItem
-		if err := rows.Scan(&item.ItemID, &item.Position, &item.Resolved, &item.Title,
-			&item.Kind, &item.Difficulty, &item.EstimatedMinutes); err != nil {
-			return nil, err
-		}
-		out.Items = append(out.Items, item)
-		if !item.Resolved {
-			out.UnresolvedItemIDs = append(out.UnresolvedItemIDs, item.ItemID)
-		}
-	}
-	if err := rows.Err(); err != nil {
+	out := fromH2PlanTemplate(p)
+	if err := h.applyTemplateItemInfo(ctx, tx, []*adminPlanTemplate{out}, true); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func listAdminPlanTemplates(ctx context.Context, q planTemplateQuerier, query, status string) ([]adminPlanTemplate, error) {
-	args := []any{}
-	where := []string{"true"}
+func (h *Handler) listAdminPlanTemplates(ctx context.Context, query, status string) ([]adminPlanTemplate, error) {
+	if h.h2.Prep == nil || h.h2.Content == nil {
+		return nil, errH2PortsUnavailable
+	}
+	like := ""
 	if query = strings.TrimSpace(query); query != "" {
-		args = append(args, likeContains(query))
-		where = append(where, fmt.Sprintf(`(t.id ilike $%[1]d escape '\' or t.title ilike $%[1]d escape '\' or t.tagline ilike $%[1]d escape '\')`, len(args)))
+		like = likeContains(query)
 	}
-	switch status {
-	case "", "all":
-	case "draft":
-		where = append(where, "t.published_at is null and t.archived_at is null")
-	case "published":
-		where = append(where, "t.published_at is not null and t.archived_at is null")
-	case "archived":
-		where = append(where, "t.archived_at is not null")
-	default:
-		return nil, fmt.Errorf("status must be draft, published, archived, or all")
-	}
-	rows, err := q.Query(ctx, adminPlanTemplateSelect+" where "+strings.Join(where, " and ")+" order by t.sort_order asc, t.id asc", args...)
+	rows, err := h.h2.Prep.ListPlanTemplates(ctx, nil, like, status)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []adminPlanTemplate{}
-	for rows.Next() {
-		row, err := scanAdminPlanTemplate(rows)
-		if err != nil {
-			return nil, err
+	out := make([]adminPlanTemplate, len(rows))
+	ptrs := make([]*adminPlanTemplate, len(rows))
+	tids := make([]string, len(rows))
+	for i := range rows {
+		out[i] = *fromH2PlanTemplate(&rows[i])
+		ptrs[i] = &out[i]
+		tids[i] = out[i].ID
+	}
+	if len(tids) == 0 {
+		return out, nil
+	}
+	itemsByTID, err := h.h2.Prep.ListPlanTemplateItemIDs(ctx, nil, tids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		raw := itemsByTID[out[i].ID]
+		items := make([]adminPlanTemplateItem, len(raw))
+		for j, it := range raw {
+			items[j] = adminPlanTemplateItem{ItemID: it.ItemID, Position: it.Position}
 		}
-		out = append(out, *row)
+		out[i].Items = items
 	}
-	return out, rows.Err()
-}
-
-func replacePlanTemplateItems(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) error {
-	if _, err := tx.Exec(ctx, `delete from public.plan_template_items where template_id = $1`, id); err != nil {
-		return err
+	if err := h.applyTemplateItemInfo(ctx, nil, ptrs, false); err != nil {
+		return nil, err
 	}
-	if len(itemIDs) == 0 {
-		return nil
-	}
-	_, err := tx.Exec(ctx, `
-insert into public.plan_template_items (template_id, item_id, position)
-select $1, item_id, (ordinality - 1)::int
-from unnest($2::text[]) with ordinality as authored(item_id, ordinality)`, id, itemIDs)
-	return err
-}
-
-func lockAdminPlanTemplate(ctx context.Context, tx pgx.Tx, id string) (int64, error) {
-	var version int64
-	err := tx.QueryRow(ctx, `select version from public.plan_templates where id = $1 for update`, id).Scan(&version)
-	return version, err
+	return out, nil
 }
 
 func (h *Handler) createAdminPlanTemplate(
@@ -211,26 +182,27 @@ func (h *Handler) createAdminPlanTemplate(
 	r *http.Request,
 	in planTemplateInput,
 ) (*adminPlanTemplate, error) {
+	if h.h2.Prep == nil {
+		return nil, errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, &planTemplateStepError{msg: "create plan template failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	_, err = tx.Exec(ctx, `
-insert into public.plan_templates
-  (id, title, tagline, icon, accent, target_minutes, sort_order, published_at, archived_at, version, updated_at)
-values ($1, $2, $3, $4, $5, $6, $7, null, null, 1, now())`,
-		in.ID, in.Title, in.Tagline, in.Icon, in.Accent, in.TargetMinutes, in.SortOrder)
-	if err != nil {
+	if err := h.h2.Prep.CreatePlanTemplateTx(ctx, tx, H2PlanTemplateInput{
+		ID: in.ID, Title: in.Title, Tagline: in.Tagline, Icon: in.Icon,
+		Accent: in.Accent, TargetMinutes: in.TargetMinutes, SortOrder: in.SortOrder,
+	}); err != nil {
 		if database.IsUniqueViolation(err) {
 			return nil, errPlanTemplateIDExists
 		}
 		return nil, &planTemplateStepError{msg: "create plan template failed", err: err}
 	}
-	if err := replacePlanTemplateItems(ctx, tx, in.ID, in.ItemIDs); err != nil {
+	if err := h.h2.Prep.ReplacePlanTemplateItemsTx(ctx, tx, in.ID, in.ItemIDs); err != nil {
 		return nil, &planTemplateStepError{msg: "create plan template items failed", err: err}
 	}
-	created, err := loadAdminPlanTemplate(ctx, tx, in.ID)
+	created, err := h.loadAdminPlanTemplate(ctx, tx, in.ID)
 	if err != nil {
 		return nil, &planTemplateStepError{msg: "read created plan template failed", err: err}
 	}
@@ -253,12 +225,15 @@ func (h *Handler) updateAdminPlanTemplate(
 	id string,
 	in planTemplateInput,
 ) (*adminPlanTemplate, error) {
+	if h.h2.Prep == nil {
+		return nil, errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, &planTemplateStepError{msg: "update plan template failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	actual, err := lockAdminPlanTemplate(ctx, tx, id)
+	actual, err := h.h2.Prep.LockPlanTemplateTx(ctx, tx, id)
 	if database.IsNoRows(err) {
 		return nil, errPlanTemplateNotFound
 	}
@@ -271,7 +246,7 @@ func (h *Handler) updateAdminPlanTemplate(
 	if actual != in.ExpectedVersion {
 		return nil, errPlanTemplateVersionMismatch
 	}
-	before, err := loadAdminPlanTemplate(ctx, tx, id)
+	before, err := h.loadAdminPlanTemplate(ctx, tx, id)
 	if err != nil {
 		return nil, &planTemplateStepError{msg: "read plan template failed", err: err}
 	}
@@ -281,20 +256,18 @@ func (h *Handler) updateAdminPlanTemplate(
 	if before.IsFreeSet && !equalPlanTemplateItemIDs(planTemplateItemIDs(before), in.ItemIDs) {
 		return nil, errPlanTemplateFreeSetFixed
 	}
-	_, err = tx.Exec(ctx, `
-update public.plan_templates
-set title = $2, tagline = $3, icon = $4, accent = $5, target_minutes = $6,
-    sort_order = $7, updated_at = now(), version = version + 1
-where id = $1`, id, in.Title, in.Tagline, in.Icon, in.Accent, in.TargetMinutes, in.SortOrder)
-	if err != nil {
+	if err := h.h2.Prep.UpdatePlanTemplateTx(ctx, tx, id, H2PlanTemplateInput{
+		Title: in.Title, Tagline: in.Tagline, Icon: in.Icon,
+		Accent: in.Accent, TargetMinutes: in.TargetMinutes, SortOrder: in.SortOrder,
+	}); err != nil {
 		return nil, &planTemplateStepError{msg: "update plan template failed", err: err}
 	}
 	if !before.IsFreeSet {
-		if err := replacePlanTemplateItems(ctx, tx, id, in.ItemIDs); err != nil {
+		if err := h.h2.Prep.ReplacePlanTemplateItemsTx(ctx, tx, id, in.ItemIDs); err != nil {
 			return nil, &planTemplateStepError{msg: "update plan template items failed", err: err}
 		}
 	}
-	after, err := loadAdminPlanTemplate(ctx, tx, id)
+	after, err := h.loadAdminPlanTemplate(ctx, tx, id)
 	if err != nil {
 		return nil, &planTemplateStepError{msg: "read updated plan template failed", err: err}
 	}

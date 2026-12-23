@@ -37,9 +37,8 @@ const (
 	communityThreadSize   = 10
 	communityTopEntities  = 8
 	communityExportMax    = 5000
-	communityCommentTable = "public.orbit_comments"
-	communityOrbitTable   = "public.orbit_reactions"
-	communityContentTable = "public.content_reactions"
+	communityKindOrbit    = "orbit"
+	communityKindContent  = "content"
 
 	auditCommunityCommentDelete  = "community.comment_delete"
 	auditCommunityCommentRestore = "community.comment_restore"
@@ -175,16 +174,20 @@ func (h *Handler) handleCommunityComments(w http.ResponseWriter, r *http.Request
 	}
 	page, size := parseCommunityPage(r)
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		writeCommunityUnavailable(w)
 		return
 	}
-	items, total, err := h.queryCommunityComments(ctx, table, f, size, (page-1)*size, true)
+	items, total, err := h.queryCommunityComments(ctx, f, size, (page-1)*size, true)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community comments failed")
 		return
@@ -205,16 +208,20 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 	}
 	id := database.PgUUIDString(uid)
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	item, err := h.queryCommunityCommentByID(ctx, table, id)
+	item, err := h.queryCommunityCommentByID(ctx, id)
 	if database.IsNoRows(err) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
@@ -223,7 +230,7 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community comment failed")
 		return
 	}
-	thread, err := h.queryCommunityThread(ctx, table, item.EntityType, item.EntityID)
+	thread, err := h.queryCommunityThread(ctx, item.EntityType, item.EntityID)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community thread failed")
 		return
@@ -285,16 +292,20 @@ func (h *Handler) mutateCommunityComment(w http.ResponseWriter, r *http.Request,
 		verb, failed = "restore", "comment restore failed"
 	}
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, failed)
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "community comments unavailable")
 		return
 	}
-	after, err := h.mutateCommunityCommentTx(ctx, actor, audit.RequestMetaFromRequest(r), table, id, reason, restore)
+	after, err := h.mutateCommunityCommentTx(ctx, actor, audit.RequestMetaFromRequest(r), id, reason, restore)
 	if err != nil {
 		switch {
 		case errors.Is(err, errCommunityCommentNotFound):
@@ -325,29 +336,28 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	comments, err := h.firstExistingTable(ctx, communityCommentTable)
-	if err == nil && comments != "" {
-		var orbit string
-		orbit, err = h.firstExistingTable(ctx, communityOrbitTable)
-		if err == nil && orbit == "" {
-			comments = ""
+	if h.h2.Orbit == nil || h.h2.Learning == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
+	if err == nil && hasComments {
+		var hasOrbit bool
+		hasOrbit, err = h.h2.Orbit.HasReactionsTable(ctx)
+		if err == nil && !hasOrbit {
+			hasComments = false
 		}
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if comments == "" {
+	if !hasComments {
 		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	content, err := h.firstExistingTable(ctx, communityContentTable)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
-		return
-	}
 
-	c, re, top, err := h.queryCommunityOverview(ctx, content)
+	c, re, top, err := h.queryCommunityOverview(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community overview failed")
 		return
@@ -362,7 +372,7 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 // listCommunityReactionAggregates pages the per-entity aggregate of one
 // reaction table. sort is "total" or "recent"; the table and entity-type set
 // are compile-time constants.
-func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http.Request, table string, set map[string]bool) {
+func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http.Request, kind string, set map[string]bool) {
 	if _, ok := h.communityReady(w, r, communityCanView); !ok {
 		return
 	}
@@ -384,18 +394,13 @@ func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http
 	search := clipSearchTerm(q.Get("q"), 200)
 	page, size := parseCommunityPage(r)
 	ctx := r.Context()
-	existing, err := h.firstExistingTable(ctx, table)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
-		return
-	}
-	if existing == "" {
-		writeCommunityUnavailable(w)
-		return
-	}
-	items, total, err := h.queryCommunityReactions(ctx, existing, entityType, search, sort, page, size)
+	items, total, available, err := h.queryCommunityReactions(ctx, kind, entityType, search, sort, page, size)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community reactions failed")
+		return
+	}
+	if !available {
+		writeCommunityUnavailable(w)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, communityReactionsListResponse{
@@ -404,11 +409,11 @@ func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http
 }
 
 func (h *Handler) handleCommunityReactions(w http.ResponseWriter, r *http.Request) {
-	h.listCommunityReactionAggregates(w, r, communityOrbitTable, communityOrbitEntityTypes)
+	h.listCommunityReactionAggregates(w, r, communityKindOrbit, communityOrbitEntityTypes)
 }
 
 func (h *Handler) handleCommunityContentReactions(w http.ResponseWriter, r *http.Request) {
-	h.listCommunityReactionAggregates(w, r, communityContentTable, communityContentEntityTypes)
+	h.listCommunityReactionAggregates(w, r, communityKindContent, communityContentEntityTypes)
 }
 
 // ---- export ----------------------------------------------------------------
@@ -460,16 +465,20 @@ func (h *Handler) handleCommunityExport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, communityCommentTable)
+	if h.h2.Orbit == nil {
+		httputil.LogAndWriteErr(w, errH2PortsUnavailable, http.StatusInternalServerError, "community lookup failed")
+		return
+	}
+	hasComments, err := h.h2.Orbit.HasCommentsTable(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community lookup failed")
 		return
 	}
-	if table == "" {
+	if !hasComments {
 		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	items, _, err := h.queryCommunityComments(ctx, table, f, communityExportMax, 0, false)
+	items, _, err := h.queryCommunityComments(ctx, f, communityExportMax, 0, false)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community export failed")
 		return

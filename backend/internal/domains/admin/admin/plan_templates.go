@@ -68,7 +68,7 @@ func (h *Handler) handleListAdminPlanTemplates(w http.ResponseWriter, r *http.Re
 	if _, ok := h.planTemplateAdmin(w, r); !ok {
 		return
 	}
-	rows, err := listAdminPlanTemplates(r.Context(), h.db.Pool(), r.URL.Query().Get("q"), r.URL.Query().Get("status"))
+	rows, err := h.listAdminPlanTemplates(r.Context(), r.URL.Query().Get("q"), r.URL.Query().Get("status"))
 	if err != nil {
 		if strings.Contains(err.Error(), "status must") {
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
@@ -84,7 +84,7 @@ func (h *Handler) handleGetAdminPlanTemplate(w http.ResponseWriter, r *http.Requ
 	if _, ok := h.planTemplateAdmin(w, r); !ok {
 		return
 	}
-	row, err := loadAdminPlanTemplate(r.Context(), h.db.Pool(), r.PathValue("id"))
+	row, err := h.loadAdminPlanTemplate(r.Context(), nil, r.PathValue("id"))
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "get plan template failed")
 		return

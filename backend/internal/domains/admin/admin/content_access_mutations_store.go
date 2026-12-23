@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"sort"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -40,13 +39,14 @@ func (h *Handler) applyContentAccessChanges(
 		}
 	}
 
-	unknownCourses, err := unknownIDs(ctx, tx,
-		`select id from public.courses where id = any($1) and archived_at is null`, courseIDs)
+	if h.h2.Content == nil {
+		return 0, auditEntry{}, errH2PortsUnavailable
+	}
+	unknownCourses, err := h.h2.Content.UnknownCourseIDsTx(ctx, tx, courseIDs)
 	if err != nil {
 		return 0, auditEntry{}, err
 	}
-	unknownProblems, err := unknownIDs(ctx, tx,
-		`select id from public.problems where id = any($1) and archived_at is null`, problemIDs)
+	unknownProblems, err := h.h2.Content.UnknownProblemIDsTx(ctx, tx, problemIDs)
 	if err != nil {
 		return 0, auditEntry{}, err
 	}
@@ -148,35 +148,4 @@ func (h *Handler) applyContentAccessChanges(
 		Before:   beforeJSON,
 		After:    afterJSON,
 	}, nil
-}
-
-func unknownIDs(ctx context.Context, tx pgx.Tx, query string, ids []string) ([]string, error) {
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	rows, err := tx.Query(ctx, query, ids)
-	if err != nil {
-		return nil, err
-	}
-	found := map[string]bool{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		found[id] = true
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	var missing []string
-	for _, id := range ids {
-		if !found[id] {
-			missing = append(missing, id)
-		}
-	}
-	sort.Strings(missing)
-	return missing, nil
 }

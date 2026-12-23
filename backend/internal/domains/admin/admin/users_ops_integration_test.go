@@ -267,7 +267,7 @@ select
 	handler.erasure = spyingErasure{
 		OperatorErasure: profile.NewOperatorErasure(profile.NewRepository(database.NewDB(pool), testPrivacyPlan(t)), nil),
 		grants:          grants,
-	})
+	}
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusOK {
 		t.Fatalf("anonymize status = %d, body = %s", rec.Code, rec.Body.String())
 	}

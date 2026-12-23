@@ -6,8 +6,13 @@ import (
 )
 
 func (h *Handler) loadContentAccess(ctx context.Context) (contentAccessSnapshot, error) {
-	pool := h.db.Pool()
 	out := contentAccessSnapshot{Courses: []contentAccessCourse{}, Problems: []contentAccessProblem{}}
+	if h.h1.Billing == nil {
+		return out, errH1PortsUnavailable
+	}
+	if h.h2.Content == nil {
+		return out, errH2PortsUnavailable
+	}
 
 	pwRows, err := h.h1.Billing.ListContentPaywalls(ctx)
 	if err != nil {
@@ -20,23 +25,15 @@ func (h *Handler) loadContentAccess(ctx context.Context) (contentAccessSnapshot,
 		}
 	}
 
-	courseIndex := map[string]int{}
-	rows, err := pool.Query(ctx, `
-select c.id, coalesce(nullif(btrim(c.title), ''), c.id), coalesce(c.family, ''),
-  coalesce(c."group", ''), c.sort_order
-from public.courses c
-where c.archived_at is null
-order by c.sort_order, c.title, c.id`)
+	courseRows, err := h.h2.Content.ListContentAccessCourses(ctx)
 	if err != nil {
 		return out, fmt.Errorf("content access courses: %w", err)
 	}
-	for rows.Next() {
-		var c contentAccessCourse
-		if err := rows.Scan(&c.ID, &c.Title, &c.Family, &c.Group, &c.SortOrder); err != nil {
-			rows.Close()
-			return out, fmt.Errorf("content access courses: %w", err)
+	courseIndex := map[string]int{}
+	for _, r := range courseRows {
+		c := contentAccessCourse{
+			ID: r.ID, Title: r.Title, Family: r.Family, Group: r.Group, SortOrder: r.SortOrder, Preview: true,
 		}
-		c.Preview = true
 		if pw, ok := paywalls[paywallKey{"course", c.ID}]; ok {
 			c.IsPro = pw.isPlan()
 			c.Preview = pw.preview
@@ -45,47 +42,25 @@ order by c.sort_order, c.title, c.id`)
 		courseIndex[c.ID] = len(out.Courses)
 		out.Courses = append(out.Courses, c)
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return out, fmt.Errorf("content access courses: %w", err)
-	}
 
-	problemIndex := map[string]int{}
-	rows, err = pool.Query(ctx, `
-select p.id, coalesce(nullif(btrim(p.title), ''), p.id), coalesce(p.difficulty, ''),
-  i.id, c.id, coalesce(nullif(btrim(c.title), ''), c.id),
-  coalesce(t.id, ''), coalesce(t.title, ''),
-  coalesce(nullif(btrim(i.difficulty), ''), p.difficulty, '')
-from public.problems p
-join public.items i on i.problem_id = p.id and i.kind = 'problem' and i.archived_at is null
-  and i.published_at is not null
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-where p.archived_at is null
-  and (i.topic_id is null or t.id is not null)
-order by c.sort_order, c.title, c.id, t.sort_order nulls first, i.sort_order, i.id`)
+	placements, err := h.h2.Content.ListContentAccessProblemPlacements(ctx)
 	if err != nil {
 		return out, fmt.Errorf("content access problems: %w", err)
 	}
-	for rows.Next() {
-		var id, title, difficulty string
-		var pl contentAccessPlacement
-		if err := rows.Scan(&id, &title, &difficulty, &pl.ItemID, &pl.CourseID, &pl.CourseTitle,
-			&pl.TopicID, &pl.TopicTitle, &pl.difficulty); err != nil {
-			rows.Close()
-			return out, fmt.Errorf("content access problems: %w", err)
-		}
-		idx, seen := problemIndex[id]
+	problemIndex := map[string]int{}
+	for _, r := range placements {
+		idx, seen := problemIndex[r.ProblemID]
 		if !seen {
 			idx = len(out.Problems)
-			problemIndex[id] = idx
-			out.Problems = append(out.Problems, contentAccessProblem{ID: id, Title: title, Difficulty: difficulty})
+			problemIndex[r.ProblemID] = idx
+			out.Problems = append(out.Problems, contentAccessProblem{
+				ID: r.ProblemID, Title: r.ProblemTitle, Difficulty: r.ProblemDifficulty,
+			})
 		}
-		out.Problems[idx].Placements = append(out.Problems[idx].Placements, pl)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return out, fmt.Errorf("content access problems: %w", err)
+		out.Problems[idx].Placements = append(out.Problems[idx].Placements, contentAccessPlacement{
+			ItemID: r.ItemID, CourseID: r.CourseID, CourseTitle: r.CourseTitle,
+			TopicID: r.TopicID, TopicTitle: r.TopicTitle, difficulty: r.EffectiveDifficulty,
+		})
 	}
 
 	out.FreeSetActive = h.freeAccess != nil && h.freeAccess.Active(ctx)

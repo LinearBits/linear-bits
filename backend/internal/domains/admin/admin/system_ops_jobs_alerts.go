@@ -86,17 +86,10 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(seeds, func(i, j int) bool { return seeds[i].Name < seeds[j].Name })
 
-	problemStats := systemProblemStatsState{Available: false}
-	if t, err := h.firstExistingTable(ctx, "public.problem_stats_refresh"); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "jobs lookup failed")
+	problemStats, err := h.queryProblemStatsState(ctx)
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "problem stats lookup failed")
 		return
-	} else if t != "" {
-		state, err := h.queryProblemStatsState(ctx)
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "problem stats lookup failed")
-			return
-		}
-		problemStats = state
 	}
 
 	reports := systemPlatformReportsState{Available: false, Runs: []systemReportRun{}, Deliveries: map[string]int64{}}

@@ -122,25 +122,18 @@ func (h *Handler) dailyPlatformReportActivity(ctx context.Context, start, end ti
 			out.PreviousSignups++
 		}
 	}
-	// Learning activity counts stay on admin/admin for Wave 4C-7h2.
-	if err := h.db.Pool().QueryRow(ctx, `
-with active_learners as (
-  select profile_id from public.problem_submissions where ingested_at >= $1 and ingested_at < $2
-  union
-  select profile_id from public.problem_attempts where created_at >= $1 and created_at < $2
-)
-select
-  (select count(*)::int from active_learners a where not (a.profile_id::text = any($3::text[]))),
-  (select count(*)::int from public.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2),
-  (select count(*)::int from public.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2 and s.verdict='accepted'),
-  (select count(*)::int from public.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2),
-  (select count(*)::int from public.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2 and a.correct)`,
-		start, end, testIDs).Scan(
-		&out.ActiveLearners, &out.Submissions, &out.LearnerReportedAcceptedSubmissions,
-		&out.PracticeAttempts, &out.CorrectAttempts,
-	); err != nil {
+	if h.h2.Learning == nil {
+		return out, errH2PortsUnavailable
+	}
+	la, err := h.h2.Learning.QueryDailyReportActivity(ctx, start, end, testIDs)
+	if err != nil {
 		return out, err
 	}
+	out.ActiveLearners = la.ActiveLearners
+	out.Submissions = la.Submissions
+	out.LearnerReportedAcceptedSubmissions = la.LearnerReportedAcceptedSubmissions
+	out.PracticeAttempts = la.PracticeAttempts
+	out.CorrectAttempts = la.CorrectAttempts
 	ba, err := h.h1.Billing.QueryDailyBillingActivity(ctx, start, end, testIDs)
 	if err != nil {
 		return out, err
@@ -170,14 +163,14 @@ func (h *Handler) platformReportDashboard(ctx context.Context) (reportDashboard,
 	out.Admins = pc.ReportAdmins
 	out.Starter = pc.Starter
 	out.Pro = pc.Pro
-	if err := h.db.Pool().QueryRow(ctx, `
-select
-  (select count(*)::int from public.courses where archived_at is null),
-  (select count(*)::int from public.problems where archived_at is null),
-  (select count(*)::int from public.items where archived_at is null),
-  (select count(*)::int from public.pages where published)`).Scan(
-		&out.Courses, &out.Problems, &out.Items, &out.PagesPublished,
-	); err != nil {
+	if h.h2.Content == nil {
+		return reportDashboard{}, errH2PortsUnavailable
+	}
+	out.Courses, out.Problems, out.Items, err = h.h2.Content.QueryDashboardCatalogCounts(ctx)
+	if err != nil {
+		return reportDashboard{}, err
+	}
+	if err := h.db.Pool().QueryRow(ctx, `select count(*)::int from public.pages where published`).Scan(&out.PagesPublished); err != nil {
 		return reportDashboard{}, err
 	}
 	out.AuditEstimated, err = audit.EstimatedRowCount(ctx, h.db.Pool())

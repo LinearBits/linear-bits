@@ -69,15 +69,11 @@ func (h *Handler) queryFunnelMetrics(ctx context.Context) (*funnelMetrics, error
 	}
 	out.Signups = len(signupIDs)
 	if len(signupIDs) > 0 {
-		if err := h.db.Pool().QueryRow(ctx, `
-select count(*)::int
-from unnest($1::uuid[], $2::timestamptz[]) as s(profile_id, created_at)
-where exists (
-  select 1 from public.learning_activity_days d
-  where d.profile_id = s.profile_id
-    and d.first_at >= s.created_at
-    and d.first_at <= s.created_at + interval '24 hours'
-)`, signupIDs, signupTimes).Scan(&out.Activated); err != nil {
+		if h.h2.Learning == nil {
+			return nil, errH2PortsUnavailable
+		}
+		out.Activated, err = h.h2.Learning.CountFunnelActivated(ctx, signupIDs, signupTimes)
+		if err != nil {
 			return nil, err
 		}
 		hitIDs, err := h.h1.Entitlements.HitLimitProfileIDs(ctx, signupIDs, entitlementkit.MeterSandboxRuns, runQuotaReason)

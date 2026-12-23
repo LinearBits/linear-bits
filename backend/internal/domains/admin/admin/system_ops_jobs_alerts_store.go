@@ -5,9 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -25,13 +23,14 @@ func (e *systemOpsStepError) Error() string { return e.msg + ": " + e.err.Error(
 func (e *systemOpsStepError) Unwrap() error { return e.err }
 
 func (h *Handler) queryProblemStatsState(ctx context.Context) (systemProblemStatsState, error) {
-	var watermark, refreshed *time.Time
-	err := h.db.Pool().QueryRow(ctx, `select nullif(watermark, '-infinity'::timestamptz), refreshed_at
-  from public.problem_stats_refresh limit 1`).Scan(&watermark, &refreshed)
-	if err != nil && !database.IsNoRows(err) {
+	if h.h2.Learning == nil {
+		return systemProblemStatsState{}, errH2PortsUnavailable
+	}
+	avail, watermark, refreshed, err := h.h2.Learning.QueryProblemStatsRefreshState(ctx)
+	if err != nil {
 		return systemProblemStatsState{}, err
 	}
-	return systemProblemStatsState{Available: true, Watermark: watermark, RefreshedAt: refreshed}, nil
+	return systemProblemStatsState{Available: avail, Watermark: watermark, RefreshedAt: refreshed}, nil
 }
 
 func (h *Handler) systemReportState(ctx context.Context) ([]systemReportRun, map[string]int64, error) {

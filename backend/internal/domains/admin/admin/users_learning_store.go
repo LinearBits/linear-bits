@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -82,18 +81,12 @@ func (h *Handler) buildUserLearningView(
 // ---- progress ---------------------------------------------------------------
 
 func (h *Handler) learningProgressBlock(ctx context.Context, uid pgtype.UUID, xp int) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.problem_progress")
-	if err != nil || !ok {
-		return unavailableBlock(), err
+	if h.h2.Learning == nil {
+		return nil, errH2PortsUnavailable
 	}
-	var attempted, solved int
-	var lastActivity *time.Time
-	if err := h.db.Pool().QueryRow(ctx, `
-select count(*) filter (where attempts > 0)::int,
-       count(*) filter (where mastered)::int,
-       max(last_attempt_at)
-from public.problem_progress where profile_id = $1`, uid).Scan(&attempted, &solved, &lastActivity); err != nil {
-		return nil, err
+	avail, attempted, solved, lastActivity, err := h.h2.Learning.GetProblemProgress(ctx, uid)
+	if err != nil || !avail {
+		return unavailableBlock(), err
 	}
 	streak, active30, lastDay, err := h.learningActivityDays(ctx, uid)
 	if err != nil {
@@ -117,27 +110,11 @@ from public.problem_progress where profile_id = $1`, uid).Scan(&attempted, &solv
 // migration 281) and derives the current daily streak the same way the
 // learner's dashboard does: consecutive UTC days ending today or yesterday.
 func (h *Handler) learningActivityDays(ctx context.Context, uid pgtype.UUID) (streak, active30 int, last *time.Time, err error) {
-	ok, err := h.tableExists(ctx, "public.learning_activity_days")
-	if err != nil || !ok {
-		return 0, 0, nil, err
+	if h.h2.Learning == nil {
+		return 0, 0, nil, errH2PortsUnavailable
 	}
-	rows, err := h.db.Pool().Query(ctx, `
-select distinct day from public.learning_activity_days
-where profile_id = $1 and day >= (current_date - interval '400 days')
-order by day desc`, uid)
-	if err != nil {
-		return 0, 0, nil, err
-	}
-	defer rows.Close()
-	var days []time.Time
-	for rows.Next() {
-		var d time.Time
-		if err := rows.Scan(&d); err != nil {
-			return 0, 0, nil, err
-		}
-		days = append(days, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC))
-	}
-	if err := rows.Err(); err != nil {
+	avail, days, err := h.h2.Learning.ListActivityDays(ctx, uid)
+	if err != nil || !avail {
 		return 0, 0, nil, err
 	}
 	now := time.Now().UTC()
@@ -158,38 +135,23 @@ order by day desc`, uid)
 // ---- enrollments ------------------------------------------------------------
 
 func (h *Handler) learningEnrollmentsBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.course_enrollments")
-	if err != nil || !ok {
+	if h.h2.Learning == nil {
+		return nil, errH2PortsUnavailable
+	}
+	avail, rows, err := h.h2.Learning.ListCourseEnrollments(ctx, uid, 100)
+	if err != nil || !avail {
 		return unavailableBlock(), err
 	}
-	rows, err := h.db.Pool().Query(ctx, `
-select course_id, completed_at is not null, progress, enrolled_at, updated_at
-from public.course_enrollments where profile_id = $1
-order by updated_at desc limit 100`, uid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []map[string]any{}
-	for rows.Next() {
-		var courseID string
-		var completed bool
-		var progress float32
-		var enrolledAt, updatedAt time.Time
-		if err := rows.Scan(&courseID, &completed, &progress, &enrolledAt, &updatedAt); err != nil {
-			return nil, err
-		}
+	items := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
 		status := "active"
-		if completed {
+		if r.Completed {
 			status = "completed"
 		}
 		items = append(items, map[string]any{
-			"courseId": courseID, "status": status, "progress": progress,
-			"enrolledAt": enrolledAt, "updatedAt": updatedAt,
+			"courseId": r.CourseID, "status": status, "progress": r.Progress,
+			"enrolledAt": r.EnrolledAt, "updatedAt": r.UpdatedAt,
 		})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return map[string]any{"available": true, "items": items}, nil
 }
@@ -197,15 +159,12 @@ order by updated_at desc limit 100`, uid)
 // ---- reviews ----------------------------------------------------------------
 
 func (h *Handler) learningReviewsBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.review_schedule")
-	if err != nil || !ok {
-		return unavailableBlock(), err
+	if h.h2.Learning == nil {
+		return nil, errH2PortsUnavailable
 	}
-	var due, scheduled int
-	if err := h.db.Pool().QueryRow(ctx, `
-select count(*) filter (where due <= now())::int, count(*)::int
-from public.review_schedule where profile_id = $1`, uid).Scan(&due, &scheduled); err != nil {
-		return nil, err
+	avail, due, scheduled, err := h.h2.Learning.GetReviewScheduleCounts(ctx, uid)
+	if err != nil || !avail {
+		return unavailableBlock(), err
 	}
 	return map[string]any{"available": true, "due": due, "scheduled": scheduled}, nil
 }
@@ -213,64 +172,47 @@ from public.review_schedule where profile_id = $1`, uid).Scan(&due, &scheduled);
 // ---- counts -----------------------------------------------------------------
 
 func (h *Handler) learningCountsBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
-	tableNames := make([]string, len(learningCountTables))
-	for i, c := range learningCountTables {
-		tableNames[i] = c.table
+	if h.h2.Learning == nil || h.h2.ProblemCanvas == nil || h.h2.Prep == nil || h.h2.Credential == nil {
+		return nil, errH2PortsUnavailable
 	}
-	rows, err := h.db.Pool().Query(ctx,
-		`select t from unnest($1::text[]) as t where to_regclass(t) is not null`,
-		tableNames,
-	)
+	learningCounts, err := h.h2.Learning.CountLearningTablesIfExists(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
-	exists := make(map[string]bool, len(learningCountTables))
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		exists[name] = true
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
+	canvases, err := h.h2.ProblemCanvas.CountForProfileIfExists(ctx, uid)
+	if err != nil {
 		return nil, err
 	}
-	rows.Close()
-
-	out := make(map[string]any, len(learningCountTables))
-	presentIdx := make([]int, 0, len(learningCountTables))
-	var sqlBuf strings.Builder
-	sqlBuf.WriteString("select ")
-	for i, c := range learningCountTables {
-		if !exists[c.table] {
-			out[c.key] = nil
-			continue
-		}
-		if len(presentIdx) > 0 {
-			sqlBuf.WriteString(", ")
-		}
-		presentIdx = append(presentIdx, i)
-		sqlBuf.WriteString("(select count(*)::int from ")
-		sqlBuf.WriteString(c.table)
-		sqlBuf.WriteString(" where ")
-		sqlBuf.WriteString(c.owner)
-		sqlBuf.WriteString(" = $1)")
-	}
-	if len(presentIdx) == 0 {
-		return out, nil
-	}
-	counts := make([]int, len(presentIdx))
-	scanDest := make([]any, len(presentIdx))
-	for i := range presentIdx {
-		scanDest[i] = &counts[i]
-	}
-	if err := h.db.Pool().QueryRow(ctx, sqlBuf.String(), uid).Scan(scanDest...); err != nil {
+	prepPlans, err := h.h2.Prep.CountPlansForProfileIfExists(ctx, uid)
+	if err != nil {
 		return nil, err
 	}
-	for i, tblIdx := range presentIdx {
-		out[learningCountTables[tblIdx].key] = counts[i]
+	creds, err := h.h2.Credential.CountForProfileIfExists(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{
+		"notes":         nil,
+		"bookmarks":     nil,
+		"tags":          nil,
+		"studyCanvases": nil,
+		"prepPlans":     nil,
+		"credentials":   nil,
+		"submissions":   nil,
+	}
+	for k, v := range learningCounts {
+		if v != nil {
+			out[k] = *v
+		}
+	}
+	if canvases != nil {
+		out["studyCanvases"] = *canvases
+	}
+	if prepPlans != nil {
+		out["prepPlans"] = *prepPlans
+	}
+	if creds != nil {
+		out["credentials"] = *creds
 	}
 	return out, nil
 }
@@ -278,48 +220,30 @@ func (h *Handler) learningCountsBlock(ctx context.Context, uid pgtype.UUID) (map
 // ---- mail -------------------------------------------------------------------
 
 func (h *Handler) learningMailBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
+	if h.h2.Reminders == nil || h.h2.LearnDrip == nil {
+		return nil, errH2PortsUnavailable
+	}
 	out := map[string]any{
 		"available": false, "reminders": nil, "drip": nil,
 		"notifications": nil, "recentLifecycle": []map[string]any{},
 	}
-	if ok, err := h.tableExists(ctx, "public.learning_reminder_preferences"); err != nil {
+	if view, found, avail, err := h.h2.Reminders.GetPreferenceForProfile(ctx, uid); err != nil {
 		return nil, err
-	} else if ok {
+	} else if avail {
 		out["available"] = true
-		var optedIn bool
-		var cadence, tz string
-		var qStart, qEnd *string
-		var inAt, outAt *time.Time
-		var updatedAt time.Time
-		err := h.db.Pool().QueryRow(ctx, `
-select opted_in, cadence, timezone, quiet_hours_start::text, quiet_hours_end::text,
-       opted_in_at, opted_out_at, updated_at
-from public.learning_reminder_preferences where profile_id = $1`, uid).
-			Scan(&optedIn, &cadence, &tz, &qStart, &qEnd, &inAt, &outAt, &updatedAt)
-		if err != nil && !database.IsNoRows(err) {
-			return nil, err
-		}
-		if err == nil {
+		if found {
 			out["reminders"] = map[string]any{
-				"optedIn": optedIn, "cadence": cadence, "timezone": tz,
-				"quietHoursStart": qStart, "quietHoursEnd": qEnd,
-				"optedInAt": inAt, "optedOutAt": outAt, "updatedAt": updatedAt,
+				"optedIn": view.OptedIn, "cadence": view.Cadence, "timezone": view.Timezone,
+				"quietHoursStart": view.QuietHoursStart, "quietHoursEnd": view.QuietHoursEnd,
+				"optedInAt": view.OptedInAt, "optedOutAt": view.OptedOutAt, "updatedAt": view.UpdatedAt,
 			}
 		}
 	}
-	if ok, err := h.tableExists(ctx, "public.learning_drip_preferences"); err != nil {
+	if outAt, createdAt, found, avail, err := h.h2.LearnDrip.GetDripPreferenceForProfile(ctx, uid); err != nil {
 		return nil, err
-	} else if ok {
+	} else if avail {
 		out["available"] = true
-		var outAt *time.Time
-		var createdAt time.Time
-		err := h.db.Pool().QueryRow(ctx, `
-select opted_out_at, created_at from public.learning_drip_preferences where profile_id = $1`, uid).
-			Scan(&outAt, &createdAt)
-		if err != nil && !database.IsNoRows(err) {
-			return nil, err
-		}
-		if err == nil {
+		if found {
 			out["drip"] = map[string]any{"optedOut": outAt != nil, "optedOutAt": outAt, "createdAt": createdAt}
 		}
 	}
@@ -340,30 +264,14 @@ select opted_out_at, created_at from public.learning_drip_preferences where prof
 		}
 		out["notifications"] = items
 	}
-	if ok, err := h.tableExists(ctx, "public.learning_lifecycle_mail"); err != nil {
+	if lifeRows, avail, err := h.h2.LearnDrip.ListRecentLifecycleMailForProfile(ctx, uid, 10); err != nil {
 		return nil, err
-	} else if ok {
+	} else if avail {
 		out["available"] = true
-		rows, err := h.db.Pool().Query(ctx, `
-select kind, sent_at from public.learning_lifecycle_mail
-where profile_id = $1 order by sent_at desc limit 10`, uid)
-		if err != nil {
-			return nil, err
-		}
-		items := []map[string]any{}
-		for rows.Next() {
-			var kind string
-			var sentAt time.Time
-			if err := rows.Scan(&kind, &sentAt); err != nil {
-				rows.Close()
-				return nil, err
-			}
+		items := make([]map[string]any, 0, len(lifeRows))
+		for _, r := range lifeRows {
 			// The table records a send, never a bounce, so every row is "sent".
-			items = append(items, map[string]any{"kind": kind, "sentAt": sentAt, "status": "sent"})
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
+			items = append(items, map[string]any{"kind": r.Kind, "sentAt": r.SentAt, "status": "sent"})
 		}
 		out["recentLifecycle"] = items
 	}

@@ -41,6 +41,9 @@ func (h *Handler) resolveResourceDef(d resourceDef) resourceDef {
 	if d.Table == "" && h.h1.ResourceTables != nil {
 		d.Table = h.h1.ResourceTables[d.Name]
 	}
+	if d.Table == "" && h.h2.ResourceTables != nil {
+		d.Table = h.h2.ResourceTables[d.Name]
+	}
 	return d
 }
 

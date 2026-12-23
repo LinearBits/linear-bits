@@ -1,43 +1,4 @@
 # Units that touch a table they do not own, as "<unit>\t<schema>.<table>".
 # Shrink-only: fix a pair and delete its line; never add one. Regenerate the
 # shrunk file with UPDATE_TABLE_OWNERSHIP_BASELINE=1 go test ./internal/archtest -run TestTableOwnership
-domains/admin/admin	public.achievements
-domains/admin/admin	public.bookmarks
-domains/admin/admin	public.content_reactions
-domains/admin/admin	public.course_enrollments
-domains/admin/admin	public.courses
-domains/admin/admin	public.credentials
-domains/admin/admin	public.daily_challenges
-domains/admin/admin	public.games
-domains/admin/admin	public.items
-domains/admin/admin	public.learner_problem_tags
-domains/admin/admin	public.learning_activity_days
-domains/admin/admin	public.learning_daily_challenges
-domains/admin/admin	public.learning_drip_preferences
-domains/admin/admin	public.learning_lifecycle_mail
-domains/admin/admin	public.learning_notes
-domains/admin/admin	public.learning_reminder_preferences
-domains/admin/admin	public.matches
-domains/admin/admin	public.orbit_comments
-domains/admin/admin	public.orbit_reactions
-domains/admin/admin	public.plan_template_items
-domains/admin/admin	public.plan_templates
-domains/admin/admin	public.prep_plans
-domains/admin/admin	public.problem_attempts
-domains/admin/admin	public.problem_canvases
-domains/admin/admin	public.problem_progress
-domains/admin/admin	public.problem_stats
-domains/admin/admin	public.problem_stats_refresh
-domains/admin/admin	public.problem_submissions
-domains/admin/admin	public.problems
-domains/admin/admin	public.quiz_choices
-domains/admin/admin	public.quiz_questions
-domains/admin/admin	public.review_schedule
-domains/admin/admin	public.rooms
-domains/admin/admin	public.solutions
-domains/admin/admin	public.story_regions
-domains/admin/admin	public.study_events
-domains/admin/admin	public.tags
-domains/admin/admin	public.tech_skill_categories
-domains/admin/admin	public.tech_skills
-domains/admin/admin	public.topics
+

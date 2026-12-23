@@ -34,16 +34,23 @@ func (h *Handler) dashboardCounts(ctx context.Context) (dashCounts, error) {
 	c.starter = pc.Starter
 	c.pro = pc.Pro
 
+	if h.h2.Content == nil || h.h2.Learning == nil {
+		return dashCounts{}, errH2PortsUnavailable
+	}
+	c.courses, c.problems, c.items, err = h.h2.Content.QueryDashboardCatalogCounts(ctx)
+	if err != nil {
+		return c, err
+	}
 	if err := h.db.Pool().QueryRow(ctx, `
 select
-  (select count(*) from public.courses where archived_at is null),
-  (select count(*) from public.problems where archived_at is null),
-  (select count(*) from public.items where archived_at is null),
   (select count(*) from public.pages),
-  (select count(*) filter (where published=true) from public.pages),
-  (select count(*) from public.achievements)`).Scan(
-		&c.courses, &c.problems, &c.items, &c.pagesTotal, &c.pagesPublished, &c.achievements,
+  (select count(*) filter (where published=true) from public.pages)`).Scan(
+		&c.pagesTotal, &c.pagesPublished,
 	); err != nil {
+		return c, err
+	}
+	c.achievements, err = h.h2.Learning.CountDashboardAchievements(ctx)
+	if err != nil {
 		return c, err
 	}
 	c.auditRows, err = audit.EstimatedRowCount(ctx, h.db.Pool())

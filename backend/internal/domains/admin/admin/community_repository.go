@@ -4,13 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/jackc/pgx/v5"
 )
 
 type communityComment struct {
@@ -29,10 +27,6 @@ type communityComment struct {
 	// DeletedBySelf is true when the author removed their own comment.
 	DeletedBySelf bool `json:"deletedBySelf"`
 }
-
-const communityCommentColumns = `c.id::text, c.entity_type, c.entity_id, c.profile_id::text,
-  ''::text, ''::text, coalesce(c.reaction, ''), c.body,
-  c.created_at, c.edited_at, c.deleted_at, c.deleted_by_profile_id::text`
 
 type communityCommentFilter struct {
 	q          string
@@ -71,33 +65,14 @@ type communityTopEntity struct {
 	Reactions  int64  `json:"reactions"`
 }
 
-func communityCommentWhere(f communityCommentFilter, add func(any) string) string {
-	where := []string{"true"}
-	switch f.status {
-	case "live":
-		where = append(where, "c.deleted_at is null")
-	case "deleted":
-		where = append(where, "c.deleted_at is not null")
+func fromOrbitComment(r H2OrbitCommentRow) communityComment {
+	c := communityComment{
+		ID: r.ID, EntityType: r.EntityType, EntityID: r.EntityID, ProfileID: r.ProfileID,
+		Reaction: r.Reaction, Body: r.Body, CreatedAt: r.CreatedAt, EditedAt: r.EditedAt,
+		DeletedAt: r.DeletedAt, DeletedByProfileID: r.DeletedByProfileID,
 	}
-	if f.entityType != "" {
-		where = append(where, "c.entity_type = "+add(f.entityType))
-	}
-	if f.profileID != "" {
-		where = append(where, "c.profile_id = "+add(f.profileID)+"::uuid")
-	}
-	if f.q != "" {
-		p := add(likeContains(f.q))
-		where = append(where, "(c.body ilike "+p+` escape '\'`+" or c.entity_id ilike "+p+` escape '\'`+" or p.email ilike "+p+` escape '\'`+")")
-	}
-	return strings.Join(where, " and ")
-}
-
-func scanCommunityComment(row interface{ Scan(...any) error }) (communityComment, error) {
-	var c communityComment
-	err := row.Scan(&c.ID, &c.EntityType, &c.EntityID, &c.ProfileID, &c.AuthorEmail, &c.AuthorName,
-		&c.Reaction, &c.Body, &c.CreatedAt, &c.EditedAt, &c.DeletedAt, &c.DeletedByProfileID)
 	c.DeletedBySelf = communityDeletedBySelf(c)
-	return c, err
+	return c
 }
 
 func communityDeletedBySelf(c communityComment) bool {
@@ -133,36 +108,23 @@ func (h *Handler) hydrateCommunityAuthors(ctx context.Context, comments []commun
 	return nil
 }
 
-func (h *Handler) queryCommunityComments(ctx context.Context, table string, f communityCommentFilter, limit, offset int, count bool) ([]communityComment, int, error) {
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
+func (h *Handler) queryCommunityComments(ctx context.Context, f communityCommentFilter, limit, offset int, count bool) ([]communityComment, int, error) {
+	if h.h2.Orbit == nil {
+		return nil, 0, errH2PortsUnavailable
 	}
-	from := ` from ` + table + ` c where ` +
-		communityCommentWhere(f, add)
-	total := 0
-	if count {
-		if err := h.db.Pool().QueryRow(ctx, `select count(*)`+from, args...).Scan(&total); err != nil {
-			return nil, 0, err
-		}
+	like := ""
+	if f.q != "" {
+		like = likeContains(f.q)
 	}
-	rows, err := h.db.Pool().Query(ctx, `select `+communityCommentColumns+from+
-		` order by c.created_at desc, c.id desc limit `+add(limit)+` offset `+add(offset), args...)
+	rows, total, err := h.h2.Orbit.ListComments(ctx, H2OrbitCommentFilter{
+		Like: like, EntityType: f.entityType, Status: f.status, ProfileID: f.profileID,
+	}, limit, offset, count)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-	out := []communityComment{}
-	for rows.Next() {
-		c, err := scanCommunityComment(rows)
-		if err != nil {
-			return nil, 0, err
-		}
-		out = append(out, c)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
+	out := make([]communityComment, len(rows))
+	for i, r := range rows {
+		out[i] = fromOrbitComment(r)
 	}
 	if err := h.hydrateCommunityAuthors(ctx, out); err != nil {
 		return nil, 0, err
@@ -170,24 +132,17 @@ func (h *Handler) queryCommunityComments(ctx context.Context, table string, f co
 	return out, total, nil
 }
 
-func (h *Handler) queryCommunityThread(ctx context.Context, table, entityType, entityID string) ([]communityComment, error) {
-	rows, err := h.db.Pool().Query(ctx, `select `+communityCommentColumns+` from `+table+` c
-where c.entity_type = $1 and c.entity_id = $2 and c.deleted_at is null
-order by c.created_at desc, c.id desc limit $3`, entityType, entityID, communityThreadSize)
+func (h *Handler) queryCommunityThread(ctx context.Context, entityType, entityID string) ([]communityComment, error) {
+	if h.h2.Orbit == nil {
+		return nil, errH2PortsUnavailable
+	}
+	rows, err := h.h2.Orbit.ListThread(ctx, entityType, entityID, communityThreadSize)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []communityComment{}
-	for rows.Next() {
-		c, err := scanCommunityComment(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, c)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	out := make([]communityComment, len(rows))
+	for i, r := range rows {
+		out[i] = fromOrbitComment(r)
 	}
 	if err := h.hydrateCommunityAuthors(ctx, out); err != nil {
 		return nil, err
@@ -195,110 +150,70 @@ order by c.created_at desc, c.id desc limit $3`, entityType, entityID, community
 	return out, nil
 }
 
-func (h *Handler) queryCommunityOverview(ctx context.Context, contentTable string) (communityCommentStats, communityReactionStats, []communityTopEntity, error) {
-	var c communityCommentStats
-	if err := h.db.Pool().QueryRow(ctx, `select count(*),
-  count(*) filter (where deleted_at is null),
-  count(*) filter (where deleted_at is not null),
-  count(*) filter (where created_at >= now() - interval '7 days'),
-  count(*) filter (where created_at >= now() - interval '30 days')
-from `+communityCommentTable).Scan(&c.Total, &c.Live, &c.Deleted, &c.Last7d, &c.Last30d); err != nil {
-		return communityCommentStats{}, communityReactionStats{}, nil, err
+func (h *Handler) queryCommunityOverview(ctx context.Context) (communityCommentStats, communityReactionStats, []communityTopEntity, error) {
+	if h.h2.Orbit == nil || h.h2.Learning == nil {
+		return communityCommentStats{}, communityReactionStats{}, nil, errH2PortsUnavailable
 	}
-	var re communityReactionStats
-	if err := h.db.Pool().QueryRow(ctx, `select count(*),
-  count(*) filter (where created_at >= now() - interval '7 days') from `+communityOrbitTable).
-		Scan(&re.OrbitTotal, &re.OrbitLast7d); err != nil {
-		return communityCommentStats{}, communityReactionStats{}, nil, err
-	}
-	if contentTable != "" {
-		if err := h.db.Pool().QueryRow(ctx, `select count(*),
-  count(*) filter (where created_at >= now() - interval '7 days') from `+contentTable).
-			Scan(&re.ContentTotal, &re.ContentLast7d); err != nil {
-			return communityCommentStats{}, communityReactionStats{}, nil, err
-		}
-	}
-	rows, err := h.db.Pool().Query(ctx, `with c as (
-  select entity_type, entity_id, count(*) as n from `+communityCommentTable+`
-  where deleted_at is null and created_at >= now() - interval '30 days' group by 1, 2
-), r as (
-  select entity_type, entity_id, count(*) as n from `+communityOrbitTable+`
-  where created_at >= now() - interval '30 days' group by 1, 2
-)
-select coalesce(c.entity_type, r.entity_type), coalesce(c.entity_id, r.entity_id),
-  coalesce(c.n, 0), coalesce(r.n, 0)
-from c full outer join r on r.entity_type = c.entity_type and r.entity_id = c.entity_id
-order by coalesce(c.n, 0) + coalesce(r.n, 0) desc, 1, 2
-limit $1`, communityTopEntities)
+	cs, orbitTotal, orbitLast7d, topRows, err := h.h2.Orbit.QueryOverview(ctx, communityTopEntities)
 	if err != nil {
 		return communityCommentStats{}, communityReactionStats{}, nil, err
 	}
-	defer rows.Close()
-	top := []communityTopEntity{}
-	for rows.Next() {
-		var t communityTopEntity
-		if err := rows.Scan(&t.EntityType, &t.EntityID, &t.Comments, &t.Reactions); err != nil {
-			return communityCommentStats{}, communityReactionStats{}, nil, err
-		}
-		top = append(top, t)
+	c := communityCommentStats{
+		Total: cs.Total, Live: cs.Live, Deleted: cs.Deleted, Last7d: cs.Last7d, Last30d: cs.Last30d,
 	}
-	if err := rows.Err(); err != nil {
+	re := communityReactionStats{OrbitTotal: orbitTotal, OrbitLast7d: orbitLast7d}
+	if avail, total, last7d, err := h.h2.Learning.QueryContentReactionStats(ctx); err != nil {
 		return communityCommentStats{}, communityReactionStats{}, nil, err
+	} else if avail {
+		re.ContentTotal = total
+		re.ContentLast7d = last7d
+	}
+	top := make([]communityTopEntity, len(topRows))
+	for i, t := range topRows {
+		top[i] = communityTopEntity{
+			EntityType: t.EntityType, EntityID: t.EntityID, Comments: t.Comments, Reactions: t.Reactions,
+		}
 	}
 	return c, re, top, nil
 }
 
-func (h *Handler) queryCommunityReactions(ctx context.Context, table, entityType, search, sort string, page, size int) ([]communityReactionRow, int, error) {
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
-	where := []string{"true"}
-	if entityType != "" {
-		where = append(where, "entity_type = "+add(entityType))
-	}
+func (h *Handler) queryCommunityReactions(ctx context.Context, kind, entityType, search, sort string, page, size int) ([]communityReactionRow, int, bool, error) {
+	like := ""
 	if search != "" {
-		where = append(where, "entity_id ilike "+add(likeContains(search))+` escape '\'`)
+		like = likeContains(search)
 	}
-	base := `from ` + table + ` where ` + strings.Join(where, " and ")
+	var rows []H2ReactionRow
 	var total int
-	if err := h.db.Pool().QueryRow(ctx,
-		`select count(*) from (select 1 `+base+` group by entity_type, entity_id) g`, args...).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	order := "total desc, last_at desc"
-	if sort == "recent" {
-		order = "last_at desc, total desc"
-	}
-	rows, err := h.db.Pool().Query(ctx, `select entity_type, entity_id, counts, total, last_at from (
-  select entity_type, entity_id,
-    jsonb_object_agg(reaction, n) as counts, sum(n)::bigint as total, max(last_at) as last_at
-  from (
-    select entity_type, entity_id, reaction, count(*) as n, max(updated_at) as last_at `+base+`
-    group by entity_type, entity_id, reaction
-  ) per_reaction
-  group by entity_type, entity_id
-) agg order by `+order+`, entity_type, entity_id limit `+add(size)+` offset `+add((page-1)*size), args...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	items := []communityReactionRow{}
-	for rows.Next() {
-		var row communityReactionRow
-		if err := rows.Scan(&row.EntityType, &row.EntityID, &row.Counts, &row.Total, &row.LastAt); err != nil {
-			return nil, 0, err
+	var err error
+	if kind == communityKindContent {
+		if h.h2.Learning == nil {
+			return nil, 0, false, errH2PortsUnavailable
 		}
-		if row.Counts == nil {
-			row.Counts = map[string]int64{}
+		var avail bool
+		avail, rows, total, err = h.h2.Learning.ListContentReactions(ctx, entityType, like, sort, page, size)
+		if err != nil || !avail {
+			return nil, 0, avail, err
 		}
-		items = append(items, row)
+	} else {
+		if h.h2.Orbit == nil {
+			return nil, 0, false, errH2PortsUnavailable
+		}
+		avail, err := h.h2.Orbit.HasReactionsTable(ctx)
+		if err != nil || !avail {
+			return nil, 0, avail, err
+		}
+		rows, total, err = h.h2.Orbit.ListReactions(ctx, entityType, like, sort, page, size)
+		if err != nil {
+			return nil, 0, true, err
+		}
 	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
+	items := make([]communityReactionRow, len(rows))
+	for i, r := range rows {
+		items[i] = communityReactionRow{
+			EntityType: r.EntityType, EntityID: r.EntityID, Counts: r.Counts, Total: r.Total, LastAt: r.LastAt,
+		}
 	}
-	return items, total, nil
+	return items, total, true, nil
 }
 
 var (
@@ -310,15 +225,20 @@ var (
 	errCommunityAuditFailed           = errors.New("community audit failed")
 )
 
-func (h *Handler) queryCommunityCommentByID(ctx context.Context, table, id string) (communityComment, error) {
-	c, err := scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c where c.id = $1::uuid`, id))
-	if err != nil {
-		return c, err
+func (h *Handler) queryCommunityCommentByID(ctx context.Context, id string) (communityComment, error) {
+	if h.h2.Orbit == nil {
+		return communityComment{}, errH2PortsUnavailable
 	}
-	slice := []communityComment{c}
+	r, found, err := h.h2.Orbit.GetCommentByID(ctx, id)
+	if err != nil {
+		return communityComment{}, err
+	}
+	if !found {
+		return communityComment{}, pgx.ErrNoRows
+	}
+	slice := []communityComment{fromOrbitComment(r)}
 	if err := h.hydrateCommunityAuthors(ctx, slice); err != nil {
-		return c, err
+		return slice[0], err
 	}
 	return slice[0], nil
 }
@@ -327,24 +247,27 @@ func (h *Handler) mutateCommunityCommentTx(
 	ctx context.Context,
 	actor *identitykit.Profile,
 	meta audit.RequestMeta,
-	table, id, reason string,
+	id, reason string,
 	restore bool,
 ) (communityComment, error) {
 	var zero communityComment
+	if h.h2.Orbit == nil {
+		return zero, errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return zero, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	before, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c where c.id = $1::uuid for update of c`, id))
-	if database.IsNoRows(err) {
-		return zero, errCommunityCommentNotFound
-	}
+	beforeRow, found, err := h.h2.Orbit.LockCommentTx(ctx, tx, id)
 	if err != nil {
 		return zero, err
 	}
+	if !found {
+		return zero, errCommunityCommentNotFound
+	}
+	before := fromOrbitComment(beforeRow)
 	if restore && before.DeletedAt == nil {
 		return zero, errCommunityCommentNotDeleted
 	}
@@ -364,22 +287,16 @@ func (h *Handler) mutateCommunityCommentTx(
 	if !restore && before.DeletedAt != nil {
 		return zero, errCommunityCommentAlreadyDeleted
 	}
-	set := `deleted_at = now(), deleted_by_profile_id = $2::uuid`
+	var afterRow H2OrbitCommentRow
 	if restore {
-		set = `deleted_at = null, deleted_by_profile_id = null`
+		afterRow, err = h.h2.Orbit.RestoreCommentTx(ctx, tx, id)
+	} else {
+		afterRow, err = h.h2.Orbit.SoftDeleteCommentTx(ctx, tx, id, actor.ID)
 	}
-	args := []any{id}
-	if !restore {
-		args = append(args, actor.ID)
-	}
-	if _, err := tx.Exec(ctx, `update `+table+` set `+set+` where id = $1::uuid`, args...); err != nil {
-		return zero, err
-	}
-	after, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c where c.id = $1::uuid`, id))
 	if err != nil {
 		return zero, err
 	}
+	after := fromOrbitComment(afterRow)
 	if before.ProfileID != nil {
 		if summaries, sErr := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{*before.ProfileID}); sErr == nil {
 			if s, ok := summaries[*before.ProfileID]; ok {

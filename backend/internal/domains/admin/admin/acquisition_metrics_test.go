@@ -7,29 +7,33 @@ import (
 )
 
 func TestAcquisitionMetricsUseAuthoritativeAccountActivity(t *testing.T) {
-	srcBytes, err := os.ReadFile("acquisition_metrics.go")
+	queryBytes, err := os.ReadFile("../../learning/learning/admin_h2_metrics.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(srcBytes)
+	querySrc := string(queryBytes)
 	for _, table := range []string{
 		"public.problem_submissions",
 		"public.problem_attempts",
 		"public.problem_progress",
 		"public.learning_activity_days",
 	} {
-		if !strings.Contains(src, table) {
+		if !strings.Contains(querySrc, table) {
 			t.Fatalf("acquisition query is missing %s", table)
 		}
 	}
-	sqlOnly := strings.ReplaceAll(strings.ToLower(src), "analyticsmetricsttl", "")
+	sqlOnly := strings.ReplaceAll(strings.ToLower(querySrc), "analyticsmetricsttl", "")
 	if strings.Contains(sqlOnly, "analytics") {
 		t.Fatal("retention must not depend on consent-gated browser analytics")
 	}
-	if strings.Contains(src, "select profile_id, created_at from public.problem_submissions") {
+	if strings.Contains(querySrc, "select profile_id, created_at from public.problem_submissions") {
 		t.Fatal("submission retention activity must use server-stamped ingested_at")
 	}
-	compact := strings.Join(strings.Fields(src), " ")
+	srcBytes, err := os.ReadFile("acquisition_metrics.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	compact := strings.Join(strings.Fields(string(srcBytes)+" "+querySrc), " ")
 	for _, required := range []string{
 		"ProEventTimesByProfiles",
 		"EarliestIdentityCreatedAtMap",

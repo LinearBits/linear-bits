@@ -10,7 +10,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 var (
@@ -36,12 +35,15 @@ func (h *Handler) applyPlanTemplateLifecycle(
 	id, operation string,
 	expectedVersion int64,
 ) (*adminPlanTemplate, bool, error) {
+	if h.h2.Prep == nil {
+		return nil, false, errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, false, &planTemplateStepError{msg: operation + " plan template failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	actual, err := lockAdminPlanTemplate(ctx, tx, id)
+	actual, err := h.h2.Prep.LockPlanTemplateTx(ctx, tx, id)
 	if database.IsNoRows(err) {
 		return nil, false, errPlanTemplateNotFound
 	}
@@ -54,7 +56,7 @@ func (h *Handler) applyPlanTemplateLifecycle(
 	if actual != expectedVersion {
 		return nil, false, errPlanTemplateVersionMismatch
 	}
-	before, err := loadAdminPlanTemplate(ctx, tx, id)
+	before, err := h.loadAdminPlanTemplate(ctx, tx, id)
 	if err != nil {
 		return nil, false, &planTemplateStepError{msg: "read plan template failed", err: err}
 	}
@@ -66,10 +68,7 @@ func (h *Handler) applyPlanTemplateLifecycle(
 		if before.Status == "published" {
 			return before, false, nil
 		}
-		_, err = tx.Exec(ctx, `
-update public.plan_templates
-set published_at = now(), archived_at = null, updated_at = now(), version = version + 1
-where id = $1`, id)
+		err = h.h2.Prep.PublishPlanTemplateTx(ctx, tx, id)
 	case "archive":
 		if before.IsFreeSet {
 			return nil, false, errPlanTemplateFreeSetNoArchive
@@ -77,25 +76,19 @@ where id = $1`, id)
 		if before.Status == "archived" {
 			return before, false, nil
 		}
-		_, err = tx.Exec(ctx, `
-update public.plan_templates
-set published_at = null, archived_at = now(), updated_at = now(), version = version + 1
-where id = $1`, id)
+		err = h.h2.Prep.ArchivePlanTemplateTx(ctx, tx, id)
 	case "restore":
 		if before.Status != "archived" {
 			return before, false, nil
 		}
-		_, err = tx.Exec(ctx, `
-update public.plan_templates
-set archived_at = null, updated_at = now(), version = version + 1
-where id = $1`, id)
+		err = h.h2.Prep.RestorePlanTemplateTx(ctx, tx, id)
 	default:
 		return nil, false, errPlanTemplateBadOperation
 	}
 	if err != nil {
 		return nil, false, &planTemplateStepError{msg: operation + " plan template failed", err: err}
 	}
-	after, err := loadAdminPlanTemplate(ctx, tx, id)
+	after, err := h.loadAdminPlanTemplate(ctx, tx, id)
 	if err != nil {
 		return nil, false, &planTemplateStepError{msg: "read changed plan template failed", err: err}
 	}
@@ -119,12 +112,15 @@ func (h *Handler) deleteAdminPlanTemplate(
 	id string,
 	expectedVersion int64,
 ) error {
+	if h.h2.Prep == nil {
+		return errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return &planTemplateStepError{msg: "delete plan template failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	actual, err := lockAdminPlanTemplate(ctx, tx, id)
+	actual, err := h.h2.Prep.LockPlanTemplateTx(ctx, tx, id)
 	if database.IsNoRows(err) {
 		return errPlanTemplateNotFound
 	}
@@ -137,7 +133,7 @@ func (h *Handler) deleteAdminPlanTemplate(
 	if actual != expectedVersion {
 		return errPlanTemplateVersionMismatch
 	}
-	before, err := loadAdminPlanTemplate(ctx, tx, id)
+	before, err := h.loadAdminPlanTemplate(ctx, tx, id)
 	if err != nil {
 		return &planTemplateStepError{msg: "read plan template failed", err: err}
 	}
@@ -150,7 +146,7 @@ func (h *Handler) deleteAdminPlanTemplate(
 	if before.ReferencedPlanCount > 0 {
 		return errPlanTemplateHasLearnerPlans
 	}
-	if _, err := tx.Exec(ctx, `delete from public.plan_templates where id = $1`, id); err != nil {
+	if err := h.h2.Prep.DeletePlanTemplateTx(ctx, tx, id); err != nil {
 		return &planTemplateStepError{msg: "delete plan template failed", err: err}
 	}
 	if err := insertAudit(ctx, tx, actor, r, auditEntry{
@@ -171,68 +167,48 @@ func (h *Handler) reorderAdminPlanTemplates(
 	r *http.Request,
 	in planTemplateOrderInput,
 ) error {
+	if h.h2.Prep == nil {
+		return errH2PortsUnavailable
+	}
 	tx, err := h.db.Pool().Begin(ctx)
 	if err != nil {
 		return &planTemplateStepError{msg: "reorder plan templates failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	rows, err := tx.Query(ctx, `select id, version, sort_order from public.plan_templates order by id for update`)
+	rows, err := h.h2.Prep.LockAllPlanTemplatesForReorderTx(ctx, tx)
 	if err != nil {
 		return &planTemplateStepError{msg: "lock plan templates failed", err: err}
 	}
-	type currentOrderEntry struct {
-		id        string
-		version   int64
-		sortOrder int
-	}
-	current := map[string]currentOrderEntry{}
-	for rows.Next() {
-		var id string
-		var version int64
-		var sortOrder int
-		if err := rows.Scan(&id, &version, &sortOrder); err != nil {
-			rows.Close()
-			return &planTemplateStepError{msg: "read plan template versions failed", err: err}
-		}
-		current[id] = currentOrderEntry{id: id, version: version, sortOrder: sortOrder}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return &planTemplateStepError{msg: "read plan template versions failed", err: err}
+	current := make(map[string]H2PlanTemplateOrderRow, len(rows))
+	for _, row := range rows {
+		current[row.ID] = row
 	}
 	if len(current) != len(in.Items) {
 		return errPlanTemplateOrderChanged
 	}
-	currentOrder := make([]currentOrderEntry, 0, len(current))
+	currentOrder := make([]H2PlanTemplateOrderRow, 0, len(current))
 	for _, entry := range current {
 		currentOrder = append(currentOrder, entry)
 	}
 	sort.Slice(currentOrder, func(i, j int) bool {
-		if currentOrder[i].sortOrder != currentOrder[j].sortOrder {
-			return currentOrder[i].sortOrder < currentOrder[j].sortOrder
+		if currentOrder[i].SortOrder != currentOrder[j].SortOrder {
+			return currentOrder[i].SortOrder < currentOrder[j].SortOrder
 		}
-		return currentOrder[i].id < currentOrder[j].id
+		return currentOrder[i].ID < currentOrder[j].ID
 	})
 	beforeOrder := make([]string, len(currentOrder))
 	for i := range currentOrder {
-		beforeOrder[i] = currentOrder[i].id
+		beforeOrder[i] = currentOrder[i].ID
 	}
 	afterOrder := make([]string, len(in.Items))
 	for i, item := range in.Items {
 		entry, exists := current[item.ID]
-		if !exists || entry.version != item.Version {
+		if !exists || entry.Version != item.Version {
 			return errPlanTemplateOrderChanged
 		}
 		afterOrder[i] = item.ID
 	}
-	reorder := &pgx.Batch{}
-	for i, item := range in.Items {
-		reorder.Queue(`
-update public.plan_templates
-set sort_order = $2, updated_at = now(), version = version + 1
-where id = $1`, item.ID, i*10)
-	}
-	if err := tx.SendBatch(ctx, reorder).Close(); err != nil {
+	if err := h.h2.Prep.ReorderPlanTemplatesTx(ctx, tx, afterOrder); err != nil {
 		return &planTemplateStepError{msg: "reorder plan templates failed", err: err}
 	}
 	beforeRaw, _ := json.Marshal(map[string]any{"order": beforeOrder})

@@ -193,8 +193,20 @@ insert into public.items (id, course_id, topic_id, problem_id, kind, title, publ
 		liveCourse, liveTopic, liveProblem, archivedCourse, archivedCourseTopic, archivedTopic, archivedProblem); err != nil {
 		t.Fatal(err)
 	}
+	srcBytes, err := os.ReadFile("../../learning/content/admin_h2_queries.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, ok := strings.Cut(string(srcBytes), "const AdminResolvedFreeSetCountSQL = `")
+	if !ok {
+		t.Fatal("AdminResolvedFreeSetCountSQL not found in content/admin_h2_queries.go")
+	}
+	freeSetCountSQL, _, ok := strings.Cut(after, "`")
+	if !ok {
+		t.Fatal("unterminated AdminResolvedFreeSetCountSQL in content/admin_h2_queries.go")
+	}
 	var count int
-	if err := tx.QueryRow(ctx, resolvedFreeSetCountSQL, ids).Scan(&count); err != nil || count != 1 {
+	if err := tx.QueryRow(ctx, freeSetCountSQL, ids).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("resolved count=%d err=%v, want only the public problem", count, err)
 	}
 }

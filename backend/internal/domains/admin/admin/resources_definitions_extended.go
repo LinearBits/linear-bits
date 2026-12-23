@@ -52,7 +52,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "prep_plans", Label: "Prep plans", Group: "Interview", Icon: "ListTodo",
 			Description: "Learner progress clones started from curated plan templates (content is read-only in Learn).",
-			Table:       "public.prep_plans", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "notes"},
 			Perm:       permAdmin,
@@ -67,7 +67,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "plan_templates", Label: "Plan templates", Group: "Interview", Icon: "BookMarked",
 			Description: "Curated default study plans shown on Learn /learn/plans. Use Content Studio > Plan templates for validated aggregate changes.",
-			Table:       "public.plan_templates", PK: "id", PKType: ftText,
+			PK:          "id", PKType: ftText,
 			MutationMode: mutationDomainOnly, ManagedBy: "Content Studio > Plan templates",
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id", "title", "tagline"},
@@ -96,7 +96,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "plan_template_items", Label: "Plan template items", Group: "Interview", Icon: "ListOrdered",
 			Description: "Ordered problem membership for curated plan templates. Use Content Studio > Plan templates so order and parent revision stay atomic.",
-			Table:       "public.plan_template_items", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			MutationMode: mutationDomainOnly, ManagedBy: "Content Studio > Plan templates",
 			DefaultSort: "position", DefaultOrder: "asc",
 			Searchable: []string{"template_id", "item_id"},
@@ -126,7 +126,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "problem_attempts", Label: "Problem attempts", Group: "Learning", Icon: "Target",
 			Description: "Every practice attempt with correctness and timing — read-only.",
-			Table:       "public.problem_attempts", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"problem_id", "kind"},
 			Perm:       permAdmin,
@@ -139,7 +139,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "study_events", Label: "Study events", Group: "Learning", Icon: "BookOpen",
 			Description: "Raw learning-activity event stream — read-only.",
-			Table:       "public.study_events", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"kind"},
 			Perm:       permAdmin,
@@ -154,7 +154,7 @@ func buildExtendedResources() []resourceDef {
 			// the Learn app's server-authoritative daily pick.
 			Name: "learning_daily_challenges", Label: "Learn daily pick", Group: "Learning", Icon: "CalendarCheck",
 			Description: "Learn app: one catalog item per UTC day, identical for every learner. Separate from the Arcade \"Daily challenges\" table.",
-			Table:       "public.learning_daily_challenges", PK: "challenge_date", PKType: ftDate, ReadOnly: true,
+			PK:          "challenge_date", PKType: ftDate, ReadOnly: true,
 			DefaultSort: "challenge_date", DefaultOrder: "desc",
 			Searchable: []string{"item_id"},
 			Perm:       permAdmin,
@@ -165,7 +165,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "problem_submissions", Label: "Problem submissions", Group: "Learning", Icon: "Code",
 			Description: "Durable per-learner graded-run history including source — read-only. Learner-reported, so never authoritative for run_passed or credentials.",
-			Table:       "public.problem_submissions", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "ingested_at", DefaultOrder: "desc",
 			Searchable: []string{"problem_id", "verdict", "language"},
 			Perm:       permAdmin,
@@ -186,7 +186,7 @@ func buildExtendedResources() []resourceDef {
 			// list/filter surface and never builds a single-row URL for it.
 			Name: "problem_stats", Label: "Problem stats", Group: "Learning", Icon: "Activity",
 			Description: "Precomputed per-(problem, language) submission stats; language \"\" is the all-languages rollup. Read-only and list-only — the key is a (problem_id, language) pair, so there is no single-row view.",
-			Table:       "public.problem_stats", PKType: ftText, ReadOnly: true, NoGlobalSearch: true,
+			PKType:      ftText, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "computed_at", DefaultOrder: "desc",
 			// computed_at is written per recompute batch, so thousands of rows
 			// share one value; the composite key restores a total order.
@@ -206,7 +206,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "credentials", Label: "Credentials", Group: "Learning", Icon: "IdCard",
 			Description: "Issued, publicly verifiable proof pages (problem / track / interview / certification). Read-only: issuance and revocation are signed operations owned by the credential service, not generic row edits. The signed JWS artifact is deliberately not projected here.",
-			Table:       "public.credentials", PK: "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
+			PK:          "id", PKType: ftUUID, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "issued_at", DefaultOrder: "desc",
 			Searchable: []string{"public_slug", "subject_kind", "status"},
 			Perm:       permAdmin,

@@ -174,18 +174,26 @@ func TestCommunityQueryParsing(t *testing.T) {
 	if msg != "" || f.status != "all" || f.entityType != "scene" || f.q != "two%" {
 		t.Errorf("filter = %+v %q", f, msg)
 	}
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$x"
+	var gotFilter H2OrbitCommentFilter
+	h := &Handler{h2: H2Ports{Orbit: spyOrbitFilterPort{onList: func(filter H2OrbitCommentFilter) { gotFilter = filter }}}}
+	if _, _, err := h.queryCommunityComments(context.Background(), f, 10, 0, false); err != nil {
+		t.Fatalf("queryCommunityComments: %v", err)
 	}
-	where := communityCommentWhere(f, add)
-	if strings.Contains(where, "deleted_at") {
-		t.Errorf("status=all must not filter deleted_at: %s", where)
+	if gotFilter.Status != "all" || gotFilter.EntityType != "scene" || gotFilter.Like != `%two\%%` {
+		t.Errorf("forwarded filter = %+v, want status=all entityType=scene like=%%two\\%%%%", gotFilter)
 	}
-	if len(args) != 2 || args[1] != `%two\%%` {
-		t.Errorf("q must be escaped for LIKE: %v", args)
+}
+
+type spyOrbitFilterPort struct {
+	H2OrbitPort
+	onList func(H2OrbitCommentFilter)
+}
+
+func (s spyOrbitFilterPort) ListComments(_ context.Context, f H2OrbitCommentFilter, _, _ int, _ bool) ([]H2OrbitCommentRow, int, error) {
+	if s.onList != nil {
+		s.onList(f)
 	}
+	return nil, 0, nil
 }
 
 func TestCommunityCSVSafe(t *testing.T) {

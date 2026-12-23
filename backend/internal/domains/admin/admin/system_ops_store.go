@@ -115,29 +115,12 @@ func (h *Handler) systemMailSummary(ctx context.Context, hasOutbox bool) (map[st
 	}
 
 	lifecycle := map[string]int64{}
-	lifeTable, err := h.firstExistingTable(ctx, "public.learning_lifecycle_mail")
+	if h.h2.LearnDrip == nil {
+		return nil, errH2PortsUnavailable
+	}
+	lifecycle, err = h.h2.LearnDrip.LifecycleMailCounts7d(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if lifeTable != "" {
-		rows, err := h.db.Pool().Query(ctx, `select kind, count(*) from public.learning_lifecycle_mail
-  where sent_at >= now() - interval '7 days' group by kind`)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var k string
-			var n int64
-			if err := rows.Scan(&k, &n); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			lifecycle[k] = n
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
 	}
 	return map[string]any{
 		"statuses":   statuses,
