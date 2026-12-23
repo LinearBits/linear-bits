@@ -330,6 +330,7 @@ owners:
     - public.invoice_emails
     - public.job_runs
     - public.layaways
+    - public.membership_periods
     - public.opening_balances
     - public.outbound_emails
     - public.payroll_paid_days
