@@ -297,6 +297,8 @@ owners:
     - public.batch_stock
     - public.card_settlement_lines
     - public.credit_refund_allocations
+    - public.employee_documents
+    - public.employment_contracts
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.job_runs
@@ -305,6 +307,7 @@ owners:
     - public.record_attachments
     - public.revenue_schedule_lines
     - public.seed_metadata
+    - public.staff_date_reminders
     - public.stock_movement_batches
     - public.stock_value_days
     - public.stock_value_positions
