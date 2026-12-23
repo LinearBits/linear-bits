@@ -103,7 +103,7 @@ export function useProblemHasDoodles(itemId: string, enabled = true): boolean | 
     {
       queryKey: ['problem-has-doodles', itemId],
       enabled: Boolean(doodlesOn && enabled && itemId),
-      staleTime: Infinity,
+      staleTime: () => (storeOf(runtime).known.has(itemId) ? Infinity : 0),
       // `known` keeps real answers; a failed load must be asked again on reopen.
       gcTime: 0,
       queryFn: () => problemHasDoodles(itemId, runtime),

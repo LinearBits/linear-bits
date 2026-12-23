@@ -10,7 +10,7 @@ import type * as Y from 'yjs';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
-import { problemHasDoodles } from './ideaDoodleRegistry';
+import { knownProblemDoodles, problemHasDoodles } from './ideaDoodleRegistry';
 import { applyBoardBlueprint, blueprintBounds } from './ideaBoardPresets';
 import {
   markProblemCanvasSeeded,
@@ -68,14 +68,19 @@ export function useProblemCanvasSeed({
     {
       queryKey: ['problem-canvas-seed-modules', item?.id ?? null, doodlesOn],
       enabled: unseeded,
-      staleTime: Infinity,
+      // A failed doodle registry load resolves to `false` so seeding still
+      // finishes; avoid caching that fallback forever.
+      staleTime: (query) => (query.state.data?.doodleResolved === false ? 0 : Infinity),
+      gcTime: 0,
       retry: false,
       queryFn: async () => {
         const [doodle, blueprintMod] = await Promise.all([
           doodlesOn && item ? problemHasDoodles(item.id, runtime) : false,
           import('./problemCanvasBlueprint'),
         ]);
-        return { doodle, blueprintMod };
+        const doodleResolved =
+          !doodlesOn || !item || knownProblemDoodles(item.id, runtime) !== undefined;
+        return { doodle, doodleResolved, blueprintMod };
       },
     },
     runtime.queryClient,

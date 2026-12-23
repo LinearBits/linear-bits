@@ -49,6 +49,67 @@ describe('useRunnerAvailability', () => {
     await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
     expect(result.current).toBe('unknown');
   });
+
+  it('returns unknown instead of a stale unavailable status while re-probing', async () => {
+    stubFetch(503, { configured: false, status: 'missing-url' });
+    const first = renderHook(() => useRunnerAvailability('go'));
+    await waitFor(() => expect(first.result.current).toBe('unavailable'));
+    first.unmount();
+
+    resetRunnerStatusProbe();
+    let resolveNext!: (value: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveNext = resolve;
+          }),
+      ),
+    );
+    const second = renderHook(() => useRunnerAvailability('go'));
+    expect(second.result.current).toBe('unknown');
+    resolveNext({
+      status: 200,
+      json: () => Promise.resolve({ configured: true, status: 'ok' }),
+    } as unknown as Response);
+    await waitFor(() => expect(second.result.current).toBe('available'));
+    second.unmount();
+  });
+
+  it('ignores an in-flight probe response after resetRunnerStatusProbe', async () => {
+    let resolveStale!: (value: Response) => void;
+    let callCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        callCount += 1;
+        if (callCount === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveStale = resolve;
+          });
+        }
+        return Promise.resolve({
+          status: 200,
+          json: () => Promise.resolve({ configured: true, status: 'ok' }),
+        } as unknown as Response);
+      }),
+    );
+
+    const { probeRunnerStatus } = await import('./runnerStatus');
+    const stalePromise = probeRunnerStatus();
+    resetRunnerStatusProbe();
+    const freshPromise = probeRunnerStatus();
+    expect(await freshPromise).toBe('available');
+
+    resolveStale({
+      status: 503,
+      json: () => Promise.resolve({ configured: false, status: 'missing-url' }),
+    } as unknown as Response);
+    await stalePromise;
+
+    expect(await probeRunnerStatus()).toBe('available');
+  });
 });
 
 describe('useRunnableLang', () => {

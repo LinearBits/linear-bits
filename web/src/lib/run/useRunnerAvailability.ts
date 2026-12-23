@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
+  cachedRunnerStatus,
   probeRunnerStatus,
   runnerBlockedByDeployment,
   runnerDeploymentDisabledReason,
@@ -32,7 +33,9 @@ export function useRunnerAvailability(lang?: string): RunnerAvailability {
     runtime.queryClient,
   );
 
-  return sandboxed ? (query.data ?? 'unknown') : 'unknown';
+  if (!sandboxed) return 'unknown';
+  if (query.isFetching) return cachedRunnerStatus(runtime) ?? 'unknown';
+  return query.data ?? 'unknown';
 }
 
 /**
