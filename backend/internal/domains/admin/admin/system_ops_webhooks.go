@@ -1,11 +1,8 @@
 package admin
 
 import (
-	"context"
-	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -55,16 +52,6 @@ type systemWebhookRow struct {
 	DismissedBy *string    `json:"dismissed_by"`
 }
 
-// webhookDismissColumnsExist reports whether migration 347 has added the
-// dismissal columns, so the list keeps working one release behind.
-func (h *Handler) webhookDismissColumnsExist(ctx context.Context) (bool, error) {
-	var ok bool
-	err := h.db.Pool().QueryRow(ctx, `select exists (
-  select 1 from information_schema.columns
-  where table_schema = 'billing' and table_name = 'stripe_webhook_events' and column_name = 'dismissed_at')`).Scan(&ok)
-	return ok, err
-}
-
 func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 	if !h.systemReady(w, r) {
 		return
@@ -108,72 +95,14 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	where := []string{"true"}
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
-	if status != "" {
-		where = append(where, "status = "+add(status))
-	}
-	if search != "" {
-		p := add(likeContains(search))
-		where = append(where, "(event_id ilike "+p+` escape '\'`+" or event_type ilike "+p+` escape '\'`+")")
-	}
-	base := `with e as (select event_id, event_type, ` + statusExpr + ` as status, ` + errorExpr + ` as error,
-  processed_at, ` + dismissExpr + ` from ` + table + ` w)
-select %s from e where ` + strings.Join(where, " and ")
-
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, fmt.Sprintf(base, "count(*)"), args...).Scan(&total); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook count failed")
-		return
-	}
-	listSQL := fmt.Sprintf(base, "event_id, event_type, status, error, processed_at, dismissed_at, dismissed_by") +
-		" order by processed_at desc nulls last, event_id desc limit " + add(end-start) + " offset " + add(start)
-	rows, err := h.db.Pool().Query(ctx, listSQL, args...)
+	out, total, summary, err := h.querySystemWebhooks(ctx, provider, table, statusExpr, errorExpr, dismissExpr, status, search, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
-		return
-	}
-	defer rows.Close()
-	out := []systemWebhookRow{}
-	for rows.Next() {
-		row := systemWebhookRow{Provider: provider}
-		if err := rows.Scan(&row.EventID, &row.EventType, &row.Status, &row.Error, &row.ProcessedAt,
-			&row.DismissedAt, &row.DismissedBy); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
+		var stepErr *systemWebhookStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		row.Error = clipSystemText(row.Error, systemErrorRunes)
-		out = append(out, row)
-	}
-	if err := rows.Err(); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
-		return
-	}
-	rows.Close()
-
-	summary := map[string]int64{}
-	srows, err := h.db.Pool().Query(ctx, `select `+statusExpr+`, count(*) from `+table+`
-  where processed_at >= now() - interval '7 days' group by 1`)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook summary failed")
-		return
-	}
-	defer srows.Close()
-	for srows.Next() {
-		var s string
-		var n int64
-		if err := srows.Scan(&s, &n); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook summary failed")
-			return
-		}
-		summary[s] = n
-	}
-	if err := srows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook summary failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemWebhooksListResponse{
@@ -230,57 +159,25 @@ func (h *Handler) handleDismissSystemWebhook(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, http.StatusForbidden, "owner profile id invalid")
 		return
 	}
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
+	row, err := h.dismissSystemWebhook(ctx, actor, r, eventID, actorID)
+	if errors.Is(err, errSystemWebhookNotFound) {
+		httputil.WriteErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	var status string
-	var processedAt, dismissedAt *time.Time
-	err = tx.QueryRow(ctx, `
-select coalesce(status, 'processed'), processed_at, dismissed_at
-  from billing.stripe_webhook_events where event_id = $1 for update`, eventID).Scan(&status, &processedAt, &dismissedAt)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "webhook event not found")
+	if errors.Is(err, errSystemWebhookNotDismissed) {
+		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
-		return
-	}
-	if !webhookDismissable(status, processedAt, time.Now()) {
-		httputil.WriteErr(w, http.StatusConflict,
-			"only a failed webhook event, or one stuck processing past its claim lease, can be dismissed")
-		return
-	}
-	row := systemWebhookRow{Provider: "stripe"}
-	if err := tx.QueryRow(ctx, `
-update billing.stripe_webhook_events w
-   set dismissed_at = coalesce(w.dismissed_at, now()),
-       dismissed_by = case when w.dismissed_at is null then $2 else w.dismissed_by end
- where w.event_id = $1
-returning w.event_id, w.event_type, coalesce(w.status, 'processed'), coalesce(w.error, ''), w.processed_at,
-  w.dismissed_at, (select coalesce(nullif(p.email, ''), p.id::text) from public.profiles p where p.id = w.dismissed_by)`,
-		eventID, actorID).Scan(&row.EventID, &row.EventType, &row.Status, &row.Error, &row.ProcessedAt,
-		&row.DismissedAt, &row.DismissedBy); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
-		return
-	}
-	row.Error = clipSystemText(row.Error, systemErrorRunes)
-	if dismissedAt == nil {
-		afterJSON, _ := json.Marshal(map[string]any{"dismissedAt": row.DismissedAt, "status": row.Status})
-		if err := insertAudit(ctx, tx, actor, r, auditEntry{
-			Action: auditUpdate, Resource: "stripe_webhook_events", RecordID: eventID,
-			Summary: "Dismissed " + status + " Stripe webhook " + eventID, After: afterJSON,
-		}); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
-				"audit write failed; the webhook was not dismissed", "event", eventID)
+		var stepErr *systemWebhookStepError
+		if errors.As(err, &stepErr) {
+			if strings.HasPrefix(stepErr.msg, "audit write failed") {
+				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg, "event", eventID)
+				return
+			}
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
 		return
 	}

@@ -7,8 +7,8 @@ package admin
 // database without that table still lists every group as open.
 
 import (
-	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -31,24 +31,6 @@ type clientErrorTriageRow struct {
 // openTriage is the state of a fingerprint nobody has touched.
 func openTriage(fingerprint string) clientErrorTriageRow {
 	return clientErrorTriageRow{Fingerprint: fingerprint, Status: "open"}
-}
-
-// clientErrorTriage reads one fingerprint's triage row, answering the open
-// default when the row or the whole table is absent.
-func (h *Handler) clientErrorTriage(ctx context.Context, fingerprint string) (clientErrorTriageRow, error) {
-	out := openTriage(fingerprint)
-	table, err := h.firstExistingTable(ctx, "public.client_error_triage")
-	if err != nil || table == "" {
-		return out, err
-	}
-	err = h.db.Pool().QueryRow(ctx, `
-select status, note, updated_by::text, updated_at
-from public.client_error_triage where fingerprint = $1`, fingerprint).
-		Scan(&out.Status, &out.Note, &out.UpdatedBy, &out.UpdatedAt)
-	if database.IsNoRows(err) {
-		return openTriage(fingerprint), nil
-	}
-	return out, err
 }
 
 type clientErrorTriageInput struct {
@@ -123,57 +105,21 @@ func (h *Handler) handleTriageClientError(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusForbidden, "actor profile id invalid")
 		return
 	}
-	tx, err := h.db.Pool().Begin(ctx)
+	after, err := h.upsertClientErrorTriage(ctx, actor, r, fingerprint, in, actorID)
+	if errors.Is(err, errTriageCrashGroupNotFound) {
+		httputil.WriteErr(w, http.StatusNotFound, err.Error())
+		return
+	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage update failed")
-		return
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	var reported bool
-	if err := tx.QueryRow(ctx, `select exists(select 1 from public.client_error_reports where fingerprint = $1)`,
-		fingerprint).Scan(&reported); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage lookup failed")
-		return
-	}
-	if !reported {
-		httputil.WriteErr(w, http.StatusNotFound, "crash group not found")
-		return
-	}
-	before := openTriage(fingerprint)
-	err = tx.QueryRow(ctx, `
-select status, note, updated_by::text, updated_at
-from public.client_error_triage where fingerprint = $1 for update`, fingerprint).
-		Scan(&before.Status, &before.Note, &before.UpdatedBy, &before.UpdatedAt)
-	if err != nil && !database.IsNoRows(err) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage lookup failed")
-		return
-	}
-	after := clientErrorTriageRow{Fingerprint: fingerprint}
-	if err := tx.QueryRow(ctx, `
-insert into public.client_error_triage (fingerprint, status, note, updated_by, updated_at)
-values ($1, $2, $3, $4, now())
-on conflict (fingerprint) do update
-  set status = excluded.status, note = excluded.note,
-      updated_by = excluded.updated_by, updated_at = now()
-returning status, note, updated_by::text, updated_at`,
-		fingerprint, in.Status, in.Note, actorID).
-		Scan(&after.Status, &after.Note, &after.UpdatedBy, &after.UpdatedAt); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage update failed")
-		return
-	}
-	beforeJSON, _ := json.Marshal(map[string]any{"status": before.Status, "note": before.Note})
-	afterJSON, _ := json.Marshal(map[string]any{"status": after.Status, "note": after.Note})
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: auditUpdate, Resource: "client_error_triage", RecordID: fingerprint,
-		Summary: "Marked crash group " + fingerprint + " " + after.Status,
-		Before:  beforeJSON, After: afterJSON,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
-			"audit write failed; the crash group was not changed", "fingerprint", fingerprint)
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
+		var stepErr *triageStepError
+		if errors.As(err, &stepErr) {
+			if strings.HasPrefix(stepErr.msg, "audit write failed") {
+				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg, "fingerprint", fingerprint)
+				return
+			}
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			return
+		}
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage update failed")
 		return
 	}
