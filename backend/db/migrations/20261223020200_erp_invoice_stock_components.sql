@@ -1,9 +1,10 @@
 -- Migration: 20261223020200_erp_invoice_stock_components.sql
 --
 -- What each bundle on an issued invoice was made of when it shipped:
--- {"<product id>|<variant id>": [{"product_id", "variant_id", "quantity"}]}.
--- A credit note puts those components back, whatever the bundle has become
--- since. A sales delivery (document_kind 'delivery') records the same of what it
+-- {"<product id>|<variant id>": [{"quantity", "parts": [{"product_id", "variant_id", "quantity"}]}]},
+-- one entry per recipe with how many units left as it. A credit note puts those
+-- components back, whatever the bundle has become since, and records the same of
+-- what it brought back. A sales delivery (document_kind 'delivery') records the same of what it
 -- sent, for the invoice that bills it. credited_document_id is the invoice a credit note's row credits, so
 -- the batches its notes already brought back are not given back twice.
 -- Runs inside a DO block because sqlc cannot resolve an unqualified
