@@ -296,6 +296,7 @@ owners:
     - public.bank_statement_matches
     - public.batch_stock
     - public.card_settlement_lines
+    - public.collection_notices
     - public.cost_center_defaults
     - public.credit_refund_allocations
     - public.fund_transfers
