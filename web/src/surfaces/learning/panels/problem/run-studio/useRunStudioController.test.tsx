@@ -63,6 +63,7 @@ vi.mock('@/store/persistence/srs', () => ({
 vi.mock('@/store/persistence/learningEventQueue', () => ({ recordLearningEvent: vi.fn() }));
 import { recordLearningEvent } from '@/store/persistence/learningEventQueue';
 vi.mock('@/surfaces/learning/learn/submissions/submissionsClient', () => ({
+  notifySubmissionHistory: vi.fn(),
   submissionsApi: { record: schedulerMocks.recordSubmission, list: vi.fn(), detail: vi.fn() },
 }));
 vi.mock('@/platform/api/learningApi', () => attestationMocks);

@@ -379,7 +379,9 @@ function isPureBarrel(file) {
     .split(';')
     .map((stmt) => stmt.trim())
     .filter(Boolean)
-    .every((stmt) => /^export\s+(?:\*|\{[\s\S]*?\})\s+from\s+['"][^'"]+['"]$/.test(stmt));
+    .every((stmt) =>
+      /^export\s+(?:type\s+)?(?:\*|\{[\s\S]*?\})\s+from\s+['"][^'"]+['"]$/.test(stmt),
+    );
 }
 
 function reachableFrom(entries) {

@@ -219,6 +219,7 @@ vi.mock('@/store/persistence/progress', () => ({
 
 // A graded suite run posts a submission; keep the test off the network.
 vi.mock('@/surfaces/learning/learn/submissions/submissionsClient', () => ({
+  notifySubmissionHistory: vi.fn(),
   submissionsApi: { record: vi.fn(async () => true), list: vi.fn(), detail: vi.fn() },
 }));
 vi.mock('@/store/persistence/learningEventQueue', () => ({

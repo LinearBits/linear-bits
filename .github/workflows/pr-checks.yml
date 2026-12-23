@@ -403,6 +403,8 @@ jobs:
         with:
           path: linear-bits
           persist-credentials: false
+          # The base of a pull request too: golangci-lint compares against it.
+          fetch-depth: 2
       - name: Read pinned workspace revisions
         id: workspace
         shell: bash
@@ -444,8 +446,9 @@ jobs:
         with:
           version: v2.16.0
           working-directory: linear-bits/backend
-          only-new-issues: true
-          args: --config .golangci.yml
+          # Not `only-new-issues`: GitHub serves no diff of more than 300 files, and
+          # the action then reports every old issue as new.
+          args: --config .golangci.yml --new-from-rev=HEAD^1
       - name: Run every backend module's hermetic Go tests
         run: make backend-test
       # No sqlc binary is installed: the script falls back to the Go module pinned
