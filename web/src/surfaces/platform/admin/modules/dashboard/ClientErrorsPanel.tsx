@@ -3,27 +3,15 @@ import {
   BugIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  DownloadIcon,
   Loader2Icon,
   RefreshCwIcon,
 } from 'lucide-react';
-import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
-import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
-import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
+import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
-import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
-import { AdminDisclosure, AdminJsonDisclosure, InfoButton } from '@admin/shell/InfoPopover';
-import {
-  btnCls,
-  Field,
-  inputCls,
-  LoadingLine,
-  primaryBtnCls,
-} from '@admin/shell/forms/adminFormUi';
-import { Dialog } from '@admin/shell/overlays';
+import { btnCls, LoadingLine, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {
@@ -38,86 +26,19 @@ import {
 } from './clientErrorsApi';
 import { countLabel } from '@/lib/utils/plural';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-
-const WINDOWS: ClientErrorWindow[] = ['1h', '6h', '24h', '7d'];
-const PAGE_SIZE = 30;
-const SEARCH_DEBOUNCE_MS = 300;
-const STATUS_FILTERS: readonly { id: ClientErrorStatusFilter; label: string }[] = [
-  { id: 'open', label: 'Open' },
-  { id: 'resolved', label: 'Resolved' },
-  { id: 'muted', label: 'Muted' },
-  { id: 'all', label: 'All' },
-];
-const STATUS_TONE: Record<ClientErrorStatus, 'bad' | 'good' | 'muted'> = {
-  open: 'bad',
-  resolved: 'good',
-  muted: 'muted',
-};
-const TRIAGE_ACTIONS: readonly { status: ClientErrorStatus; label: string }[] = [
-  { status: 'resolved', label: 'Resolve' },
-  { status: 'muted', label: 'Mute' },
-  { status: 'open', label: 'Reopen' },
-];
-
-/**
- * Local rather than the API module's helper: the Overview mounts this panel
- * with `./clientErrorsApi` fully mocked, and a status read through a mocked
- * module is undefined, not open.
- */
-function statusOf(group: Pick<ClientErrorGroup, 'status'>): ClientErrorStatus {
-  return group.status === 'resolved' || group.status === 'muted' ? group.status : 'open';
-}
-
-/** The panel's own line for what just happened; it lives on the Overview too, outside any toast host. */
-type Notice = { text: string; tone: 'good' | 'bad' };
-
-const CLIENT_ERROR_CSV_COLUMNS: readonly CsvColumn<ClientErrorGroup>[] = [
-  { header: 'fingerprint', value: (g) => g.fingerprint },
-  { header: 'name', value: (g) => g.name },
-  { header: 'message', value: (g) => g.message },
-  { header: 'where', value: (g) => g.where },
-  { header: 'app', value: (g) => g.app },
-  { header: 'release', value: (g) => g.release },
-  { header: 'count', value: (g) => g.count },
-  { header: 'affected_users', value: (g) => g.affectedUsers },
-  { header: 'first_seen', value: (g) => g.firstSeen },
-  { header: 'last_seen', value: (g) => g.lastSeen },
-  { header: 'status', value: (g) => statusOf(g) },
-  { header: 'note', value: (g) => g.note ?? '' },
-];
-
-/** The triage an operator is about to confirm, with its optional note. */
-type PendingTriage = { group: ClientErrorGroup; status: ClientErrorStatus };
-
-function StatusChip({ status }: { status: ClientErrorStatus }) {
-  return <StatusCode code={status} tone={STATUS_TONE[status]} />;
-}
-
-/** The rows on screen, and the window and status they were actually read from. */
-type LoadedPage = {
-  query: string;
-  source: string;
-  window: ClientErrorWindow;
-  status: ClientErrorStatusFilter;
-  groups: ClientErrorGroup[];
-  total: number;
-  /** Net groups triaged out of `status` since `total` was read: the server no longer counts them. */
-  movedOut: number;
-};
-
-/**
- * Append a further page of groups. Groups are ordered by their newest report, so
- * a crash that fires again between two pages moves up into rows already shown
- * and comes back on the next page too — appended blindly it was listed twice,
- * under a duplicate React key.
- */
-function appendGroups(
-  shown: readonly ClientErrorGroup[],
-  next: readonly ClientErrorGroup[],
-): ClientErrorGroup[] {
-  const seen = new Set(shown.map((group) => group.fingerprint));
-  return [...shown, ...next.filter((group) => !seen.has(group.fingerprint))];
-}
+import {
+  appendGroups,
+  CLIENT_ERROR_CSV_COLUMNS,
+  PAGE_SIZE,
+  SEARCH_DEBOUNCE_MS,
+  statusOf,
+  TRIAGE_ACTIONS,
+  type LoadedPage,
+  type Notice,
+  type PendingTriage,
+} from './clientErrorsHelpers';
+import { ClientErrorDetailSections, LatestReport, StatusChip } from './ClientErrorsDetailBody';
+import { ClientErrorsToolbar, ClientErrorTriageDialog } from './ClientErrorsToolbar';
 
 /** Crash-beacon triage: fingerprint groups with expandable recent reports. */
 export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }) {
@@ -377,101 +298,25 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {workbench ? (
-        <div className="mb-2 flex flex-wrap gap-2">
-          <input
-            className={cn(inputCls, 'min-w-48 flex-1')}
-            aria-label="Search errors"
-            placeholder="Search messages, releases, or locations…"
-            maxLength={200}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <select
-            className={cn(inputCls, 'w-auto')}
-            aria-label="Error source"
-            value={source}
-            onChange={(event) => setSource(event.target.value as typeof source)}
-          >
-            <option value="all">All sources</option>
-            <option value="browser">Browser</option>
-            <option value="backend">Backend</option>
-          </select>
-        </div>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-1">
-        {WINDOWS.map((w) => (
-          <button
-            tabIndex={0}
-            key={w}
-            type="button"
-            aria-pressed={w === window}
-            className={cn(
-              'min-h-8 rounded-[var(--radius)] border px-2 font-mono text-[11px] font-medium transition-colors',
-              w === window
-                ? 'border-border-brand bg-brand-200/30 text-accent'
-                : 'border-border-control bg-control text-foreground-light hover:border-border-control-hover hover:text-ink',
-            )}
-            onClick={() => setWindow(w)}
-          >
-            {w}
-          </button>
-        ))}
-        <select
-          className={cn(inputCls, 'ml-1 w-auto min-w-0')}
-          aria-label="Status"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as ClientErrorStatusFilter)}
-        >
-          {STATUS_FILTERS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {/* The list is capped at 30 fingerprints, so a bare count read as "this
-            is all of them" on a bad day. */}
-        <span className="ml-auto text-[11px] text-ink3">
-          {more ? `top ${listed} of ${remaining}` : countLabel(remaining, 'group')}
-        </span>
-        <button
-          tabIndex={0}
-          type="button"
-          className={btnCls}
-          disabled={exporting || loading || groups.length === 0}
-          onClick={() => void exportCsv()}
-          aria-label="Export client errors CSV"
-          title="Download the loaded groups as CSV"
-        >
-          <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
-        </button>
-        <button
-          tabIndex={0}
-          type="button"
-          className="inline-flex size-8 items-center justify-center rounded-[var(--radius)] border border-border-control bg-control text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          onClick={() => load()}
-          aria-label="Refresh client errors"
-        >
-          <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} />
-        </button>
-        <InfoButton
-          label="About client errors"
-          icon={BugIcon}
-          align="end"
-          info={{
-            title: 'Client errors',
-            summary:
-              'Crash beacons from learners’ browsers, grouped by a fingerprint the server computes from the error’s name, message and location.',
-            points: [
-              'Pick a window (1h to 7d) and a triage status; Open is the default.',
-              'Click a group to read its latest stack, URL and browser in the details sidebar.',
-              'Resolve, Mute or Reopen a group with an optional note for the next operator (Site Config manage, audited).',
-              'CSV exports the groups loaded here, after an audit row is written.',
-            ],
-            note: 'Reports are kept for 7 days, so 7d is the longest window. The list shows 30 groups at a time, newest report first; Load more pages through the rest.',
-          }}
-        />
-      </div>
+      <ClientErrorsToolbar
+        workbench={workbench}
+        query={query}
+        onQueryChange={setQuery}
+        source={source}
+        onSourceChange={setSource}
+        window={window}
+        onWindowChange={setWindow}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        more={more}
+        listed={listed}
+        remaining={remaining}
+        exporting={exporting}
+        loading={loading}
+        groupsCount={groups.length}
+        onExportCsv={() => void exportCsv()}
+        onRefresh={() => load()}
+      />
       {/* A failed refresh keeps the rows it already had, so without this the
           panel showed one window's fingerprints under another window's button
           and said nothing at all about the request that failed. */}
@@ -515,63 +360,15 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
           ))}
         </ul>
       )}
-      <Dialog
-        open={pendingTriage !== null}
-        onClose={triaging ? () => undefined : () => setPendingTriage(null)}
-        title={
-          pendingTriage
-            ? `${TRIAGE_ACTIONS.find((a) => a.status === pendingTriage.status)?.label ?? 'Triage'} ${pendingTriage.group.name || 'error'}?`
-            : 'Triage'
-        }
-        description={
-          pendingTriage
-            ? `${pendingTriage.group.fingerprint} will be marked ${pendingTriage.status}.`
-            : undefined
-        }
-        footer={
-          <>
-            <button
-              tabIndex={triaging ? -1 : 0}
-              type="button"
-              className={btnCls}
-              disabled={triaging}
-              onClick={() => setPendingTriage(null)}
-            >
-              Cancel
-            </button>
-            <button
-              tabIndex={triaging ? -1 : 0}
-              type="button"
-              className={primaryBtnCls}
-              disabled={triaging}
-              onClick={() => void confirmTriage()}
-            >
-              {triaging ? (
-                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
-              {pendingTriage
-                ? (TRIAGE_ACTIONS.find((a) => a.status === pendingTriage.status)?.label ?? 'Save')
-                : 'Save'}
-            </button>
-          </>
-        }
-      >
-        <Field label="Note (optional)" hint="Kept with the fingerprint for the next operator.">
-          <textarea
-            className={cn(inputCls, 'min-h-16 resize-y')}
-            value={triageNote}
-            maxLength={500}
-            disabled={triaging}
-            onChange={(event) => setTriageNote(event.target.value)}
-            placeholder="Fixed in release abc123"
-          />
-        </Field>
-        {triageError ? (
-          <p role="alert" className="mt-2 text-xs text-bad">
-            {triageError}
-          </p>
-        ) : null}
-      </Dialog>
+      <ClientErrorTriageDialog
+        pendingTriage={pendingTriage}
+        triaging={triaging}
+        triageNote={triageNote}
+        triageError={triageError}
+        onNoteChange={setTriageNote}
+        onClose={() => setPendingTriage(null)}
+        onConfirm={() => void confirmTriage()}
+      />
       {/* Never offered while the rows belong to a window the operator has left:
           paging then appends the new window's fingerprints onto the old ones. */}
       {!stale && more ? (
@@ -734,27 +531,6 @@ function ErrorGroupRow({
   );
 }
 
-function LatestReport({ latest, count }: { latest: ClientErrorReport; count: number }) {
-  return (
-    <div className="space-y-1">
-      <p className="truncate text-[10px] text-ink3" title={latest.url}>
-        {latest.url || 'no url'}
-      </p>
-      {latest.stack ? (
-        <CodeBlock
-          code={latest.symbolicatedStack || latest.stack}
-          preClassName="max-h-40 overflow-auto p-1.5 text-[10px] leading-4"
-        />
-      ) : (
-        <p className="text-[11px] text-ink3">No stack captured.</p>
-      )}
-      <p className="text-[10px] text-ink3">
-        {count} recent report{count === 1 ? '' : 's'} · latest {stampedTime(latest.receivedAt)}
-      </p>
-    </div>
-  );
-}
-
 /**
  * One fingerprint in the details sidebar: what the group is, how it was
  * triaged, and the newest report behind it. Keyed by fingerprint and window, so
@@ -767,7 +543,6 @@ function ClientErrorDetail({
   group: ClientErrorGroup;
   window: ClientErrorWindow;
 }) {
-  const status = statusOf(group);
   const [reports, setReports] = useState<ClientErrorReport[] | null>(null);
   const [detailError, setDetailError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -792,123 +567,13 @@ function ClientErrorDetail({
     };
   }, [attempt, group.fingerprint, window]);
 
-  const latest = reports?.[0];
-  const extras = latest ? { ...latest.tags, ...latest.extra } : {};
   return (
-    <>
-      <AdminDetailSection
-        title="Group"
-        fields={[
-          {
-            label: 'Fingerprint',
-            value: <span className="break-all font-mono text-[11px]">{group.fingerprint}</span>,
-          },
-          {
-            label: 'Message',
-            value: <span className="whitespace-pre-wrap">{group.message}</span>,
-            wide: true,
-          },
-          { label: 'Where', value: group.where },
-          { label: 'App', value: group.app },
-          { label: 'Release', value: group.release },
-          { label: `Reports · ${window}`, value: group.count.toLocaleString() },
-          { label: 'Signed-in accounts', value: group.affectedUsers.toLocaleString() },
-          { label: 'First seen', value: stampedTime(group.firstSeen) },
-          { label: 'Last seen', value: stampedTime(group.lastSeen) },
-        ]}
-      />
-      <AdminDetailSection
-        title="Triage"
-        fields={[
-          { label: 'Status', value: <StatusChip status={status} /> },
-          {
-            label: 'Note',
-            value: group.note ? (
-              <span className="whitespace-pre-wrap">{group.note}</span>
-            ) : (
-              <span className="text-ink3">No note yet</span>
-            ),
-            wide: true,
-          },
-        ]}
-      />
-      <AdminDetailSection title="Latest report">
-        {detailError ? (
-          <div className="text-[11px] text-ink3" role="alert">
-            <p>Detail unavailable: {detailError}</p>
-            <button
-              tabIndex={0}
-              type="button"
-              className={cn(btnCls, 'mt-1')}
-              onClick={() => setAttempt((value) => value + 1)}
-            >
-              <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry detail
-            </button>
-          </div>
-        ) : !reports ? (
-          <LoadingLine>Loading error reports…</LoadingLine>
-        ) : !latest ? (
-          <p className="text-[11px] text-ink3">No reports left in this window.</p>
-        ) : (
-          <div className="space-y-2">
-            <AdminDetailSection
-              className="!mb-2"
-              fields={[
-                {
-                  label: 'URL',
-                  value: <span className="break-all">{latest.url || 'no url'}</span>,
-                  wide: true,
-                },
-                { label: 'Received', value: stampedTime(latest.receivedAt) },
-                {
-                  label: 'Occurred',
-                  value: latest.occurredAt ? stampedTime(latest.occurredAt) : '',
-                },
-                { label: 'Release', value: latest.release },
-                {
-                  label: 'Account',
-                  value: latest.profileId ? (
-                    <span className="break-all font-mono text-[11px]">{latest.profileId}</span>
-                  ) : (
-                    'signed out'
-                  ),
-                },
-                { label: 'Browser', value: latest.userAgent, wide: true },
-              ]}
-            />
-            {latest.stack ? (
-              <CodeBlock
-                code={latest.symbolicatedStack || latest.stack}
-                preClassName="max-h-64 overflow-auto p-2 text-[10px] leading-4"
-              />
-            ) : (
-              <p className="text-[11px] text-ink3">No stack captured.</p>
-            )}
-            {Object.keys(extras).length > 0 ? (
-              <AdminJsonDisclosure summary="Tags and extra fields" value={extras} />
-            ) : null}
-            {reports.length > 1 ? (
-              <AdminDisclosure summary={`${reports.length} recent reports`}>
-                <ul className="space-y-1 text-[11px]">
-                  {reports.map((report) => (
-                    <li
-                      key={report.id}
-                      className="rounded-md border border-[color:color-mix(in_srgb,var(--border)_55%,transparent)] px-2 py-1"
-                    >
-                      <span className="block tabular-nums text-ink2">
-                        {stampedTime(report.receivedAt)}
-                      </span>
-                      <span className="block truncate text-ink3" title={report.url}>
-                        {report.url || 'no url'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </AdminDisclosure>
-            ) : null}
-          </div>
-        )}
-      </AdminDetailSection>
-    </>
+    <ClientErrorDetailSections
+      group={group}
+      window={window}
+      reports={reports}
+      detailError={detailError}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
   );
 }

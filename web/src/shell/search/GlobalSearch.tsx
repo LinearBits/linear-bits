@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
-import { CircleXIcon, Loader2Icon, SearchIcon, XIcon } from 'lucide-react';
-import { KeyboardShortcut, LoadingLine } from '@linearbits/design/ui/ChromePolish';
-import { SpotIllustration } from '@linearbits/design/ui/feedback';
+import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { SearchCategoryFilter, matchesSearchScope, type SearchScope } from './SearchCategoryFilter';
 import './commandPalette.css';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToast } from '@/shell/ToastProvider';
 import { useLiveCatalog } from '@/content/catalogStore';
-import { getBrowseItemsForCategory, trackForCategory } from '@/content/browse';
-import type { TrackId } from '@/content/taxonomy';
-import { searchClient } from '@/content/search/clientIndex';
 import {
   flattenSearchSections,
   isUnifiedServerHit,
-  mergeSearchSections,
   serverHitToSearchHit,
   type SearchHit,
   type SearchSection,
 } from '@/lib/search';
-import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { searchServer } from '@/platform/api/searchApi';
 import { isFeatureEnabled } from '@/lib/siteConfig';
@@ -29,12 +22,8 @@ import { useJobsAccess } from '@/hooks/useJobsAccess';
 // the flags the destination route enforces, or the two drift and the palette
 // advertises a page that answers "unavailable".
 import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
-import { armKeepPlansHash, writePlansHash } from '@/lib/navigation/plansRoute';
-import { withPendingRecordingConfirmation } from '@/lib/navigation/pendingRecordingGuard';
-import { requestResume } from '@/store/navigation/resumeHandoff';
-import { catalogLockPresentation, useLockHold } from '@/surfaces/commerce/billing';
+import { useLockHold } from '@/surfaces/commerce/billing';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { ChromeKbd, chromeText } from '@/shell/chromeUi';
 import {
   useWorkspaceAppearance,
   useWorkspaceCanvasAdd,
@@ -46,30 +35,24 @@ import {
 // statically mounts the learning studio into this lazily loaded dialog chunk.
 import {
   commandToSearchDoc,
-  parseCommandSelectionKey,
-  resolveCommandSelection,
   type CommandPaletteCommand,
 } from '@/shell/workspace/commandPaletteModel';
 import {
   readCommandPaletteRecentIds,
   recordCommandPaletteRecentId,
 } from '@/shell/workspace/commandPaletteHistory';
-import { SearchHitOptionRow } from './SearchHitOptionRow';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
-import { isImeComposing } from '@/lib/utils/keyboard';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { countLabel } from '@/lib/utils/plural';
 import { useExtensionSearch } from '@/shell/extensions';
 import { usePlatformPaletteCommands } from '@/lib/search/platformModulePalette';
 import { buildBuiltInPaletteCommands } from './builtInPaletteCommands';
-import {
-  HIT_KIND_ROUTE,
-  hitKey,
-  isSearchHitAllowedInMode,
-  searchEmptyHintForMode,
-  searchPlaceholderForMode,
-} from './globalSearchMode';
+import { executeSearchHit } from './globalSearchExec';
+import { GlobalSearchInput } from './GlobalSearchInput';
+import { GlobalSearchResults } from './GlobalSearchResults';
+import { scoreGlobalSearchSections } from './globalSearchScoring';
+import { HIT_KIND_ROUTE, hitKey, isSearchHitAllowedInMode } from './globalSearchMode';
 
 const SERVER_DEBOUNCE_MS = 150;
 const EMPTY_SERVER_HITS: SearchHit[] = [];
@@ -401,99 +384,17 @@ export function GlobalSearchDialog({
       : EMPTY_SERVER_HITS;
   const scoredSections: SearchSection[] = useMemo(() => {
     if (!open) return EMPTY_SECTIONS;
-    const trimmed = effectiveQuery;
-    const attachRuns = (hits: SearchHit[]): SearchHit[] =>
-      hits.map((hit) => {
-        const command = commandById.get(hit.id);
-        if (!command) return hit;
-        return {
-          ...hit,
-          run: command.run,
-          title: command.label,
-          ...(command.hint
-            ? { subtitle: command.hint }
-            : hit.subtitle
-              ? { subtitle: hit.subtitle }
-              : {}),
-        };
-      });
-
-    if (!trimmed) {
-      const actionHits = attachRuns(
-        searchClient('', {
-          kinds: productMode === 'learn' ? ['action', 'panel', 'effect'] : ['action'],
-          extra,
-          limit: 30,
-          recentIds,
-        }),
-      );
-      const recentHits: SearchHit[] = [];
-      for (const id of recentIds) {
-        const cmd = commandById.get(id);
-        if (cmd) {
-          recentHits.push({
-            kind: 'action',
-            id: cmd.id,
-            title: cmd.label,
-            ...(cmd.hint ? { subtitle: cmd.hint } : {}),
-            score: 100,
-            run: cmd.run,
-          });
-          continue;
-        }
-        // Recent problem opens stored as open:<itemId>
-        if (productMode === 'learn' && id.startsWith('open:')) {
-          const itemId = id.slice(5);
-          const item = catalog.getItem(itemId);
-          if (item) {
-            recentHits.push({
-              kind: 'problem',
-              id: item.id,
-              title: item.title,
-              subtitle: item.difficulty ?? 'problem',
-              score: 100,
-            });
-          }
-        }
-      }
-      // A recent command also scores into its own Action/Panel/Effect section,
-      // so it rendered twice — and because `hitIndexByKey` is keyed on
-      // `kind:id`, the duplicate collapsed two rows onto one index and
-      // arrow-key selection skipped or stuck.
-      // `destinationAvailable` here too, for symmetry with the query branch
-      // below. Today every kind this branch can build — `action` from a stored
-      // command id, `problem` from an `open:` id — is ungated, so the filter is
-      // inert; it is here so a future recents source that stores a gated kind
-      // cannot enter through the no-typing list. Dedupe reads the FILTERED
-      // recents: keying it off the unfiltered list would let a withheld recent
-      // suppress its still-visible Action-section twin.
-      const visibleRecents = recentHits.filter(destinationAvailable);
-      const recentKeys = new Set(visibleRecents.map(hitKey));
-      return mergeSearchSections(
-        actionHits.filter((hit) => !recentKeys.has(hitKey(hit)) && destinationAvailable(hit)),
-        [],
-        { query: '', recentHits: visibleRecents },
-      );
-    }
-
-    // No 'glossary': the glossary only exists as a canvas panel, so a glossary
-    // row had nowhere to open and Enter silently did nothing.
-    const clientHits = searchClient(trimmed, {
+    return scoreGlobalSearchSections({
+      effectiveQuery,
       extra,
-      limit: 40,
+      extensionHits,
+      commandById,
+      productMode,
       recentIds,
-      kinds:
-        productMode === 'learn'
-          ? ['course', 'problem', 'category', 'action', 'panel', 'effect', 'skill', 'game']
-          : ['action'],
+      visibleServerHits,
+      destinationAvailable,
+      catalog,
     });
-    // Attach run handlers for action/panel/effect hits.
-    const withRuns = [...attachRuns(clientHits), ...extensionHits];
-    return mergeSearchSections(
-      withRuns.filter(destinationAvailable),
-      visibleServerHits.filter(destinationAvailable),
-      { query: trimmed },
-    );
   }, [
     open,
     effectiveQuery,
@@ -549,72 +450,21 @@ export function GlobalSearchDialog({
       setRecentIds(
         recordCommandPaletteRecentId(hit.kind === 'problem' ? `open:${hit.id}` : hit.id),
       );
-      if (hit.run) {
-        if ((hit.run as () => boolean | void)() === false) return;
-        onClose();
-        return;
-      }
-      let navigated: boolean | void = true;
-      switch (hit.kind) {
-        case 'course':
-          navigated = (enterCourseMap as (id?: string | null) => boolean | void)(hit.id);
-          break;
-        case 'problem':
-          navigated = (openProblem as (id: string) => boolean | void)(hit.id);
-          break;
-        case 'category': {
-          // The category board is where every other surface lands; only fall
-          // back to a problem when no track claims the category.
-          const track = trackForCategory(hit.id);
-          if (track) {
-            navigated = (enterBrowse as (t: TrackId, c: string) => boolean | void)(
-              track.id as TrackId,
-              hit.id,
-            );
-          } else {
-            const first = getBrowseItemsForCategory(hit.id, catalog)[0];
-            if (first) navigated = (openProblem as (id: string) => boolean | void)(first.id);
-          }
-          break;
-        }
-        case 'skill':
-          navigated = (enterTech as (id?: string) => boolean | void)(hit.id);
-          break;
-        case 'game':
-          navigated = (enterDojo as (id?: string) => boolean | void)(hit.id);
-          break;
-        case 'plan':
-          navigated = withPendingRecordingConfirmation(() => {
-            armKeepPlansHash();
-            writePlansHash(hit.id);
-            enterPlans();
-            return true;
-          });
-          break;
-        case 'interview':
-          navigated = withPendingRecordingConfirmation(() => {
-            requestResume({
-              id: hit.id,
-              title: hit.title,
-              brief: null,
-              status: 'active',
-              roomCode: null,
-              guestLinkEnabled: false,
-              canvasLocked: false,
-              updatedAt: '',
-            });
-            enterCanvas();
-            return true;
-          });
-          break;
-        default:
-          if (hit.href) {
-            navigateToAppUrl(hit.href);
-          }
-          break;
-      }
-      if (navigated === false) return;
-      onClose();
+      executeSearchHit(hit, {
+        catalog,
+        enterBrowse: enterBrowse as (
+          t: Parameters<typeof enterBrowse>[0],
+          c: string,
+        ) => boolean | void,
+        enterCanvas: enterCanvas as () => boolean | void,
+        enterCourseMap: enterCourseMap as (id?: string | null) => boolean | void,
+        enterDojo: enterDojo as (id?: string) => boolean | void,
+        enterPlans: enterPlans as () => boolean | void,
+        enterTech: enterTech as (id?: string) => boolean | void,
+        navigateToAppUrl,
+        onClose,
+        openProblem: openProblem as (id: string) => boolean | void,
+      });
     },
     [
       catalog,
@@ -664,97 +514,37 @@ export function GlobalSearchDialog({
         <h2 id={titleId} className="sr-only">
           Search workspace
         </h2>
-        <div className="command-palette__search flex shrink-0 items-center gap-2.5 border-b border-edge ps-4 pe-1.5 sm:pe-3">
-          <span
-            className={cn(
-              'grid size-4 shrink-0 place-items-center',
-              q.trim() ? 'text-ink' : 'text-ink3',
-            )}
-          >
-            <SearchIcon className="h-4 w-4" aria-hidden />
-          </span>
-          <input
-            ref={inputRef}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setSel(0);
-              setPendingEnter(null);
-            }}
-            onKeyDown={(e) => {
-              if (isImeComposing(e)) return;
-              if (e.key === 'Backspace' && q === '' && scopeFilter !== 'all') {
-                e.preventDefault();
-                chooseScope('all');
-                return;
-              }
-              const selectionKey = parseCommandSelectionKey(e.key);
-              if (selectionKey) {
-                e.preventDefault();
-                setSel((s) => resolveCommandSelection(s, visibleHits.length, selectionKey));
-              } else if ((e.key === 'Home' || e.key === 'End') && visibleHits.length > 0) {
-                e.preventDefault();
-                setSel(e.key === 'Home' ? 0 : visibleHits.length - 1);
-              } else if (e.key === 'Enter') {
-                e.preventDefault();
-                if (querySettling || (!activeHit && searchPending)) {
-                  setPendingEnter({ audience: audienceKey, query });
-                } else {
-                  exec(activeHit);
-                }
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                onClose();
-              }
-            }}
-            placeholder={searchPlaceholderForMode(productMode)}
-            className={cn(
-              'command-palette__input w-full min-w-0 bg-transparent py-3.5 text-ink outline-none placeholder:text-ink3 selection:bg-accent/20',
-              chromeText.base,
-            )}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-controls={listboxId}
-            aria-expanded="true"
-            {...(activeOptionId ? { 'aria-activedescendant': activeOptionId } : {})}
-            aria-label="Search"
-          />
-          {searchPending ? (
-            <Loader2Icon
-              className="size-3.5 shrink-0 text-ink2 motion-safe:animate-spin"
-              aria-hidden
-            />
-          ) : null}
-          <div className="flex shrink-0 items-center gap-1">
-            {q.length > 0 ? (
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => {
-                  setQ('');
-                  setSel(0);
-                  setPendingEnter(null);
-                  inputRef.current?.focus();
-                }}
-                className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                aria-label="Clear search"
-              >
-                <CircleXIcon className="size-5" aria-hidden />
-              </button>
-            ) : null}
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={onClose}
-              aria-label="Close search"
-              aria-keyshortcuts="Escape"
-              className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <XIcon className="size-5 sm:hidden" aria-hidden />
-              <ChromeKbd className="command-palette__esc hidden sm:inline-flex">esc</ChromeKbd>
-            </button>
-          </div>
-        </div>
+        <GlobalSearchInput
+          inputRef={inputRef}
+          q={q}
+          scopeFilter={scopeFilter}
+          productMode={productMode}
+          listboxId={listboxId}
+          activeOptionId={activeOptionId}
+          searchPending={searchPending}
+          visibleCount={visibleHits.length}
+          onChangeQuery={(value) => {
+            setQ(value);
+            setSel(0);
+            setPendingEnter(null);
+          }}
+          onClearQuery={() => {
+            setQ('');
+            setSel(0);
+            setPendingEnter(null);
+            inputRef.current?.focus();
+          }}
+          onChooseScope={chooseScope}
+          onMoveSelection={setSel}
+          onSubmit={() => {
+            if (querySettling || (!activeHit && searchPending)) {
+              setPendingEnter({ audience: audienceKey, query });
+            } else {
+              exec(activeHit);
+            }
+          }}
+          onClose={onClose}
+        />
         <LoadingLine loading={searchPending} label="Searching" className="-mt-px" />
         <SearchCategoryFilter sections={sections} selected={scopeFilter} onSelect={chooseScope} />
         <div className="sr-only" aria-live="polite">
@@ -764,116 +554,27 @@ export function GlobalSearchDialog({
               ? 'Searching'
               : 'No matching results'}
         </div>
-        <div
-          id={listboxId}
-          className="command-palette__list ws-scroll max-h-[65dvh] min-h-0 overflow-auto overscroll-contain p-1.5 sm:max-h-[55dvh]"
-          role="listbox"
-          aria-busy={searchPending}
-          aria-label="Search results"
-        >
-          {visibleHits.length === 0 ? (
-            <div
-              className={cn(
-                'command-palette__empty flex flex-col items-center px-4 py-6 text-center text-ink3',
-                chromeText.base,
-              )}
-            >
-              <SpotIllustration
-                name={indexFailed ? 'error-state' : 'empty-search'}
-                size="md"
-                className="mb-2"
-              />
-              <p className="font-medium text-ink2">
-                {searchPending
-                  ? 'Searching…'
-                  : query
-                    ? 'No matching results'
-                    : indexFailed
-                      ? 'Search index failed to load'
-                      : 'Start typing to search'}
-              </p>
-              {!searchPending && (
-                <p className={cn('mt-1 max-w-[18rem] text-ink3', chromeText.sm)}>
-                  {q.trim()
-                    ? indexFailed
-                      ? 'The full catalog did not load. Close search and open it again, or refresh.'
-                      : searchEmptyHintForMode(productMode, true)
-                    : indexFailed
-                      ? 'Open search again after the catalog loads, or try a page refresh.'
-                      : searchEmptyHintForMode(productMode, false)}
-                </p>
-              )}
-            </div>
-          ) : (
-            filteredSections.map((section) => (
-              <div
-                key={section.id}
-                className="command-palette__section"
-                role="group"
-                aria-label={section.label}
-              >
-                <div className="command-palette__section-label flex items-center justify-between px-2.5 pb-1 pt-2 font-mono text-2xs font-medium uppercase tracking-[0.08em] text-ink3">
-                  <span>{section.label}</span>
-                  <span className="tabular-nums text-ink3/80">{section.hits.length}</span>
-                </div>
-                {section.hits.map((hit) => {
-                  const index = hitIndexByKey.get(hitKey(hit));
-                  if (index == null) return null;
-                  const active = index === clampedSel;
-                  const item = catalog.getItem(hit.id);
-                  const lock =
-                    hit.kind === 'problem'
-                      ? catalogLockPresentation(item, lockVerdictFor(hit.id), lockHold)
-                      : null;
-                  return (
-                    <SearchHitOptionRow
-                      key={hitKey(hit)}
-                      hit={hit}
-                      query={effectiveQuery}
-                      index={index}
-                      active={active}
-                      optionId={optionId(index)}
-                      theme={theme}
-                      catalogItemKind={item?.kind}
-                      catalogItem={item}
-                      lock={lock}
-                      planLocked={planLockedHit(hit)}
-                      onMouseEnter={setSel}
-                      onClick={exec}
-                    />
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </div>
-        <footer
-          className={cn(
-            'command-palette__footer hidden shrink-0 flex-wrap items-center justify-between gap-3 border-t border-edge bg-surface-75 px-3.5 py-2 text-ink2 sm:flex',
-            chromeText['2xs'],
-          )}
-          aria-hidden="true"
-        >
-          <span className="flex items-center gap-1.5">
-            <KeyboardShortcut keys={['ArrowUp', 'ArrowDown']} variant="keycaps" />
-            <span>navigate</span>
-            {visibleHits.length > 0 ? (
-              <span className="ml-1.5 text-ink3/80">
-                · {countLabel(visibleHits.length, 'result')}
-              </span>
-            ) : null}
-          </span>
-          <span className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1">
-              <KeyboardShortcut keys={['Enter']} variant="keycaps" />
-              open
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <KeyboardShortcut keys={['Esc']} variant="keycaps" />
-              close
-            </span>
-          </span>
-        </footer>
+        <GlobalSearchResults
+          listboxId={listboxId}
+          visibleHits={visibleHits}
+          filteredSections={filteredSections}
+          hitIndexByKey={hitIndexByKey}
+          clampedSel={clampedSel}
+          optionId={optionId}
+          searchPending={searchPending}
+          query={query}
+          rawQuery={q}
+          effectiveQuery={effectiveQuery}
+          indexFailed={indexFailed}
+          productMode={productMode}
+          catalog={catalog}
+          theme={theme}
+          lockVerdictFor={lockVerdictFor}
+          lockHold={lockHold}
+          planLockedHit={planLockedHit}
+          onSelect={setSel}
+          onExec={exec}
+        />
       </div>
     </div>
   );

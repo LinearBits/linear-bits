@@ -13,14 +13,7 @@
  * hotspot contract, so they survive any display size the painting is shown at.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CrosshairIcon,
-  Loader2Icon,
-  MapPinIcon,
-  RefreshCwIcon,
-  SaveIcon,
-  Trash2Icon,
-} from 'lucide-react';
+import { Loader2Icon, MapPinIcon, RefreshCwIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { mutationErrorMessage } from '@admin/lib/mutationResult';
@@ -28,15 +21,12 @@ import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameS
 import {
   btnCls,
   dangerCls,
-  Field,
-  inputCls,
   UnsavedPill,
   useUnsavedChangesWarning,
   LoadingLine,
 } from '@admin/shell/forms/adminFormUi';
-import { clampMemoryRoomPercent } from '@/lib/memory/memoryRoomAnnotations';
 import { countLabel } from '@/lib/utils/plural';
-import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
+import { Dialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { decodeMemoryRoom } from '@/surfaces/learning/learn/memory-room/decoder/specDecode';
 import type {
@@ -51,72 +41,21 @@ import {
   saveAdminMemoryRoomAnnotations,
   validateMemoryRoomReason,
   type AdminMemoryRoomAnnotation,
-  type AdminMemoryRoomPlacement,
 } from './memoryRoomsApi';
-
-type Point = Readonly<{ x: number; y: number }>;
-
-/** Draft coordinates by fact id. A fact absent here keeps the scene's own dot. */
-type PlacementDraft = Readonly<Record<string, Point>>;
-
-/** Arrow key → direction, in whole percentage points before the Shift divisor. */
-const NUDGE: Readonly<Record<string, Point>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
-
-const COARSE_STEP = 1;
-const FINE_STEP = 0.1;
-
-/** Fallback box shape for a plate whose dimensions are not known yet. */
-const FALLBACK_ASPECT: Point = { x: 16, y: 9 };
-
-/**
- * One decimal place, clamped to the plate.
- *
- * On a 1600px-wide painting 0.1% is under two pixels — finer than an operator
- * can aim and finer than the dot itself, so anything past it is a record of a
- * trembling hand rather than a reading of the picture.
- */
-function roundPercent(value: number): number {
-  return clampMemoryRoomPercent(value);
-}
-
-function formatPoint(point: Point): string {
-  return `${point.x.toFixed(1)}%, ${point.y.toFixed(1)}%`;
-}
-
-/** Draft → the write payload's array, in the scene's own read-path order. */
-function toPlacementList(
-  facts: readonly { id: string }[],
-  placements: PlacementDraft,
-): AdminMemoryRoomPlacement[] {
-  const list: AdminMemoryRoomPlacement[] = [];
-  for (const fact of facts) {
-    const point = placements[fact.id];
-    if (point) list.push({ factId: fact.id, x: point.x, y: point.y });
-  }
-  return list;
-}
-
-function fromPlacementList(placements: readonly AdminMemoryRoomPlacement[]): PlacementDraft {
-  const draft: Record<string, Point> = {};
-  for (const placement of placements) {
-    draft[placement.factId] = { x: placement.x, y: placement.y };
-  }
-  return draft;
-}
-
-/** Order-independent identity for a placement set, for the dirty check. */
-function placementsKey(placements: readonly AdminMemoryRoomPlacement[]): string {
-  return JSON.stringify(
-    [...placements]
-      .sort((a, b) => a.factId.localeCompare(b.factId))
-      .map((placement) => [placement.factId, placement.x, placement.y]),
-  );
-}
+import {
+  COARSE_STEP,
+  FALLBACK_ASPECT,
+  FINE_STEP,
+  fromPlacementList,
+  NUDGE,
+  placementsKey,
+  roundPercent,
+  toPlacementList,
+  type PlacementDraft,
+  type Point,
+} from './memoryRoomDotsHelpers';
+import { MemoryRoomDotsCueList, MemoryRoomDotsSelectedBar } from './MemoryRoomDotsCueList';
+import { MemoryRoomDotsConfirmDialogs, MemoryRoomDotsFooter } from './MemoryRoomDotsFooter';
 
 export function MemoryRoomDotsDialog({
   itemId,
@@ -524,11 +463,8 @@ export function MemoryRoomDotsDialog({
                    * `object-contain` letterboxes as soon as they differ: the
                    * painting then sits inside a band of empty box, and a click
                    * this tool records as a percentage of the BOX is read back by
-                   * the learner page as a percentage of the IMAGE. Every dot
-                   * would land offset by the band — consistently, silently, and
-                   * looking authoritative while pointing at nothing. Matching
-                   * the aspect collapses the two frames onto each other, so one
-                   * percentage means the same point in both.
+                   * the learner page as a percentage of the IMAGE. Matching
+                   * the aspect collapses the two frames onto each other.
                    */}
                   <div
                     ref={plateRef}
@@ -588,214 +524,65 @@ export function MemoryRoomDotsDialog({
                       : null}
                   </div>
 
-                  <div className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-2">
-                    {selectedFactId && selectedPoint ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink2">
-                          {selectedFactId} · {formatPoint(selectedPoint)} ·{' '}
-                          <span className={selectedPlaced ? 'text-good' : 'text-warn'}>
-                            {selectedPlaced ? 'authored' : 'derived'}
-                          </span>
-                        </span>
-                        <button
-                          tabIndex={!canPlace ? -1 : 0}
-                          type="button"
-                          className={btnCls}
-                          disabled={!canPlace}
-                          onClick={() => {
-                            const spot = derived.get(selectedFactId);
-                            if (spot) setPoint(selectedFactId, spot.x, spot.y);
-                          }}
-                        >
-                          <CrosshairIcon className="h-3.5 w-3.5" /> Place at derived spot
-                        </button>
-                        <button
-                          tabIndex={!canPlace || !selectedPlaced ? -1 : 0}
-                          type="button"
-                          className={btnCls}
-                          disabled={!canPlace || !selectedPlaced}
-                          onClick={() => clearPoint(selectedFactId)}
-                        >
-                          Remove dot
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-ink3">
-                        Select a cue on the right, then click the plate where it actually is.
-                      </p>
-                    )}
-                    <p className="mt-1 text-[10px] leading-snug text-ink3">
-                      Arrow keys nudge the selected cue by 1%, or 0.1% with Shift. A cue with no dot
-                      yet is placed at its derived spot first, so no step here needs a mouse. Drag a
-                      dot to move it.
-                    </p>
-                  </div>
+                  <MemoryRoomDotsSelectedBar
+                    selectedFactId={selectedFactId}
+                    selectedPoint={selectedPoint}
+                    selectedPlaced={selectedPlaced}
+                    canPlace={canPlace}
+                    onPlaceDerived={() => {
+                      if (!selectedFactId) return;
+                      const spot = derived.get(selectedFactId);
+                      if (spot) setPoint(selectedFactId, spot.x, spot.y);
+                    }}
+                    onClearPoint={() => {
+                      if (selectedFactId) clearPoint(selectedFactId);
+                    }}
+                  />
                 </div>
 
-                <div className="min-w-0">
-                  <div
-                    className="max-h-[24rem] space-y-1 overflow-y-auto pr-1"
-                    role="group"
-                    aria-label={`Cues in ${roomLabel}`}
-                  >
-                    {facts.map((fact, index) => {
-                      const point = placements[fact.id];
-                      const selected = selectedFactId === fact.id;
-                      const status = point ? `placed at ${formatPoint(point)}` : 'derived';
-                      return (
-                        <button
-                          tabIndex={0}
-                          key={fact.id}
-                          type="button"
-                          aria-pressed={selected}
-                          aria-label={`${fact.label} — ${status}`}
-                          className={cn(
-                            'flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left',
-                            selected
-                              ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                              : 'border-edge bg-panel',
-                          )}
-                          onClick={() => setSelectedFactId(fact.id)}
-                        >
-                          <span
-                            className={cn(
-                              'grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold',
-                              point
-                                ? 'border-accent bg-accent text-accent-contrast'
-                                : 'border-dashed border-ink3 text-ink3',
-                            )}
-                          >
-                            {index + 1}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[11px] font-semibold text-ink">
-                              {fact.label}
-                            </span>
-                            <span className="block truncate font-mono text-[10px] text-ink3">
-                              {fact.id}
-                            </span>
-                          </span>
-                          <span
-                            className={cn(
-                              'shrink-0 text-[10px] font-semibold',
-                              point ? 'text-good' : 'text-warn',
-                            )}
-                          >
-                            {point ? formatPoint(point) : 'derived'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <MemoryRoomDotsCueList
+                  roomLabel={roomLabel}
+                  facts={facts}
+                  placements={placements}
+                  selectedFactId={selectedFactId}
+                  onSelect={setSelectedFactId}
+                />
               </div>
             ) : null}
 
             {scene ? (
-              <div className="space-y-2 border-t border-edge pt-3">
-                {missingAssetKey ? (
-                  <p role="alert" className="text-[11px] text-warn">
-                    This room has no published asset key, so there is no plate revision to pin dots
-                    to. Placements cannot be saved until the painting is published.
-                  </p>
-                ) : null}
-                {aspect ? null : (
-                  <p role="alert" className="text-[11px] text-warn">
-                    The painting’s dimensions are not known yet, so the board cannot be shaped to
-                    match it. Placement stays locked until it loads — a percentage read off a box
-                    that is the wrong shape points at the wrong part of the picture.
-                  </p>
-                )}
-                <label className="flex items-start gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-xs font-medium text-ink">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5"
-                    checked={alignedNow}
-                    disabled={!canEdit || !allPlaced}
-                    onChange={(event) => setPlateAligned(event.target.checked)}
-                  />
-                  <span className="min-w-0">
-                    Plate matches the spec
-                    <span className="block text-[10px] font-normal text-ink3">
-                      {allPlaced
-                        ? 'Every cue has an authored dot, so the decode panel can drop the “approximate” label.'
-                        : `Available once all ${countLabel(facts.length, 'cue')} are placed — ${placedCount} so far.`}
-                    </span>
-                  </span>
-                </label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Field
-                    label="Operation reason"
-                    hint="3-500 characters, recorded in the audit log."
-                  >
-                    <input
-                      className={inputCls}
-                      value={reason}
-                      maxLength={500}
-                      placeholder="Why these dots are being placed"
-                      disabled={saving || !canEdit}
-                      onChange={(event) => setReason(event.target.value)}
-                    />
-                  </Field>
-                  <Field
-                    label="Plate note (optional)"
-                    hint="Stays on the plate for the next operator. Never shown to learners."
-                  >
-                    <input
-                      className={inputCls}
-                      value={note}
-                      maxLength={500}
-                      placeholder="What is hard to find in this painting"
-                      disabled={saving || !canEdit}
-                      onChange={(event) => setNote(event.target.value)}
-                    />
-                  </Field>
-                </div>
-                {clearBlocked ? (
-                  <p className="text-[11px] text-warn">Clearing every dot needs delete access.</p>
-                ) : null}
-                {saveError ? (
-                  <p role="alert" className="text-xs text-bad">
-                    {saveError}
-                  </p>
-                ) : null}
-                {conflict ? (
-                  <button tabIndex={0} type="button" className={btnCls} onClick={() => void load()}>
-                    <RefreshCwIcon className="h-3.5 w-3.5" /> Reload placements
-                  </button>
-                ) : null}
-                {!canEdit ? (
-                  <p className="text-[11px] text-ink3">
-                    Content edit access is required to place dots.
-                  </p>
-                ) : null}
-              </div>
+              <MemoryRoomDotsFooter
+                missingAssetKey={missingAssetKey}
+                hasAspect={Boolean(aspect)}
+                alignedNow={alignedNow}
+                canEdit={canEdit}
+                allPlaced={allPlaced}
+                factsCount={facts.length}
+                placedCount={placedCount}
+                onPlateAlignedChange={setPlateAligned}
+                reason={reason}
+                onReasonChange={setReason}
+                note={note}
+                onNoteChange={setNote}
+                saving={saving}
+                clearBlocked={clearBlocked}
+                saveError={saveError}
+                conflict={conflict}
+                onReload={() => void load()}
+              />
             ) : null}
           </div>
         )}
       </Dialog>
-      {pendingClear ? (
-        <ConfirmDialog
-          open
-          onClose={() => setPendingClear(false)}
-          title={`Clear every dot on ${roomLabel}?`}
-          description="Deletes the placements for every revision of this plate. Nobody can regenerate them — the coordinates only exist because an operator looked at the painting."
-          confirmLabel="Clear dots"
-          destructive
-          onConfirm={onClear}
-        />
-      ) : null}
-      {pendingDiscard ? (
-        <ConfirmDialog
-          open
-          onClose={() => setPendingDiscard(false)}
-          title="Discard unsaved dot placements?"
-          description="These coordinates exist nowhere else yet. Closing now loses them."
-          confirmLabel="Discard and close"
-          destructive
-          onConfirm={onClose}
-        />
-      ) : null}
+      <MemoryRoomDotsConfirmDialogs
+        roomLabel={roomLabel}
+        pendingClear={pendingClear}
+        onCloseClear={() => setPendingClear(false)}
+        onConfirmClear={onClear}
+        pendingDiscard={pendingDiscard}
+        onCloseDiscard={() => setPendingDiscard(false)}
+        onConfirmDiscard={onClose}
+      />
     </>
   );
 }

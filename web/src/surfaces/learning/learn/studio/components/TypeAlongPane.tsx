@@ -1,30 +1,14 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
-import {
-  EyeOffIcon,
-  GaugeIcon,
-  GripVerticalIcon,
-  KeyboardIcon,
-  LightbulbIcon,
-  ListTreeIcon,
-  LockIcon,
-  TrophyIcon,
-  WorkflowIcon,
-  ZapIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { EyeOffIcon, KeyboardIcon } from 'lucide-react';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas';
-import { recordEngagement } from '@/lib/analytics/engagement';
+import { TypeAlongExplainBody } from './typealong/TypeAlongExplainBody';
 import { useCodeStudioContent } from '../hooks/useCodeStudio';
 import { countMeaningful } from '@linearbits/typealong/typeAlongEngine';
 import { runProgressTotals } from '@linearbits/typealong/typeAlongUnitProgress';
-import {
-  loadBest,
-  type TypeAlongBest,
-  type TypeAlongRailTab,
-} from '@/store/typealong/typeAlongStats';
+import { loadBest, type TypeAlongBest } from '@/store/typealong/typeAlongStats';
 import {
   linesTracked,
   typeAlongStatsKey,
@@ -39,35 +23,27 @@ import {
   useTypeAlongEditorChrome,
 } from './typealong/useTypeAlongEditorChrome';
 import {
+  useTypeAlongDerived,
   ComboMeter,
   SECTION_META,
   typeAlongCodeBody,
-  useTypeAlongDerived,
   withInlineCode,
 } from './typealong/typeAlongView';
-import { TypeAlongConcepts } from './typealong/TypeAlongConcepts';
-import { TypeAlongExplainBody } from './typealong/TypeAlongExplainBody';
-import { TypeAlongExplainRail } from './typealong/TypeAlongExplainRail';
-import { TypeAlongSectionMap } from './typealong/TypeAlongSectionMap';
+import { TypeAlongCompactBar, TypeAlongPaneRail } from './TypeAlongPaneRail';
 import { TypeAlongSummary } from './typealong/TypeAlongSummary';
 import { useTypeAlongPaneSession } from './typealong/useTypeAlongPaneSession';
 import { useTypeAlongLinePicker } from './typealong/useTypeAlongLinePicker';
-import {
-  TypeAlongPracticeChip,
-  TypeAlongPracticePanel,
-  TypeAlongRunScope,
-} from './typealong/TypeAlongPractice';
+import { TypeAlongPracticePanel, TypeAlongRunScope } from './typealong/TypeAlongPractice';
 import { OwnedTypeAlongSession } from './typealong/useOwnedTypeAlongSession';
 import { TypeAlongLanguageDock } from './typealong/TypeAlongLanguageDock';
 import { TypeAlongComplexity } from './typealong/TypeAlongComplexity';
 import { TypeAlongCopyButton } from './typealong/TypeAlongCopyButton';
 import { TypeAlongInputSink } from './typealong/TypeAlongInputSink';
-import { TypeAlongModeControls } from './TypeAlongModeControls';
 import { TypeAlongMemoryNote } from './typealong/TypeAlongMemoryNote';
 import { useMemoryRoomNotes } from './typealong/useMemoryRoomNotes';
 import { LiveWpm, TypeAlongLocked, TypeAlongNoSource } from './typealong/TypeAlongGateViews';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { countLabel, plural } from '@/lib/utils/plural';
+import { countLabel } from '@/lib/utils/plural';
 import { codeVariantIdentity } from '@/domain/learn/codeVariants';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
@@ -380,15 +356,6 @@ function TypeAlongPaneLiveReady({
     surfaceRef.current?.focus();
   };
 
-  // ── Second-column tab bodies (maximized rail) ──────────────────────────────
-  const railTab: TypeAlongRailTab = prefs.railTab;
-
-  const railTabs: { id: TypeAlongRailTab; label: string; icon: LucideIcon }[] = [
-    { id: 'map', label: 'Map', icon: ListTreeIcon },
-    { id: 'explain', label: 'Explain', icon: LightbulbIcon },
-    { id: 'concepts', label: 'Concepts', icon: WorkflowIcon },
-  ];
-
   return (
     <div
       className={cn(
@@ -411,56 +378,26 @@ function TypeAlongPaneLiveReady({
       {/* Compact bar: stats + toggles. Skipped entirely when the panel header
           already hosts the densified HUD (hideChromeStats). */}
       {!fullMode && !hideChromeStats && (
-        <div className="tal-bar flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-edge px-3 py-1.5 text-xs">
-          {code?.lang && (
-            <span className="hidden uppercase tracking-wide text-ink3 sm:inline">{code.lang}</span>
-          )}
-          <span className="tabular-nums text-ink3" title="Progress through the solution">
-            <span className="text-ink">{pct}</span>%
-          </span>
-          <TypeAlongPracticeChip sessionId={sessionId} />
-
-          <div className="ml-auto flex items-center gap-2.5 tabular-nums text-ink3">
-            <span className="inline-flex items-center gap-1" title="Words per minute (typed chars)">
-              <GaugeIcon className="h-3 w-3" />
-              <span className="text-ink">{liveWpmNode}</span> wpm
-            </span>
-            {state.combo >= 3 && (
-              <span className="tal-combo-count inline-flex items-center gap-0.5 text-accent">
-                <ZapIcon className="h-3 w-3" />
-                {state.combo}
-              </span>
-            )}
-            <span className={cn(acc >= 95 ? 'text-good' : acc >= 80 ? 'text-ink' : 'text-bad')}>
-              {acc}%
-            </span>
-            <span>
-              <span className={cn(misses > 0 ? 'text-bad' : 'text-ink')}>{misses}</span>{' '}
-              {plural(misses, 'miss', 'misses')}
-            </span>
-            {best && (
-              <span className="hidden items-center gap-1 md:inline-flex" title="Your best WPM">
-                <TrophyIcon className="h-3 w-3 text-good" />
-                {best.wpm}
-                {runAcc.startedAt != null && !summary && vsBestNode}
-              </span>
-            )}
-
-            <span className="mx-0.5 h-3 w-px bg-edge" aria-hidden />
-
-            <TypeAlongModeControls
-              prefs={prefs}
-              codeInsightsAllowed={codeInsights.allowed}
-              codeInsightsPlanName={codeInsights.planName}
-              onRequestCodeInsights={codeInsights.requestAccess}
-              peek={peek}
-              onPrefs={persistPrefs}
-              onPeek={setPeek}
-              onRestart={restart}
-              variant="bar"
-            />
-          </div>
-        </div>
+        <TypeAlongCompactBar
+          sessionId={sessionId}
+          lang={code?.lang}
+          pct={pct}
+          liveWpmNode={liveWpmNode}
+          vsBestNode={vsBestNode}
+          combo={state.combo}
+          acc={acc}
+          misses={misses}
+          best={best}
+          showVsBest={runAcc.startedAt != null && !summary}
+          prefs={prefs}
+          codeInsightsAllowed={codeInsights.allowed}
+          codeInsightsPlanName={codeInsights.planName}
+          onRequestCodeInsights={codeInsights.requestAccess}
+          peek={peek}
+          onPrefs={persistPrefs}
+          onPeek={setPeek}
+          onRestart={restart}
+        />
       )}
 
       {/* Screen-reader progress announcements. */}
@@ -589,178 +526,40 @@ function TypeAlongPaneLiveReady({
         {/* Full mode: a resizable second column — live stats, a tabbed guide
             (Map / Explain / Concepts), and the mode + tip controls. */}
         {fullMode && (
-          <aside
-            className="tal-rail nowheel nodrag"
-            style={{ ['--tal-rail-w' as string]: `${railWidth}px` } as React.CSSProperties}
-            aria-label="Type-along guide"
-            onPointerDownCapture={(e) => e.stopPropagation()}
-          >
-            {/* Drag-to-resize handle on the column's inner edge. */}
-            <div
-              className="tal-rail__resize"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize the guide column"
-              onPointerDown={onRailResizeDown}
-              onPointerMove={onRailResizeMove}
-              onPointerUp={onRailResizeUp}
-              onPointerCancel={onRailResizeUp}
-            >
-              <GripVerticalIcon className="h-4 w-4" />
-            </div>
-
-            {!hideChromeStats && (
-              <div className="tal-rail__section tal-rail__head">
-                <div className="tal-rail__stats">
-                  <div className="tal-rail__stat" title="Progress through the solution">
-                    <span className="tal-rail__stat-value">{pct}%</span>
-                    <span className="tal-rail__stat-label">progress</span>
-                  </div>
-                  <div className="tal-rail__stat" title="Words per minute (typed chars)">
-                    <span className="tal-rail__stat-value inline-flex items-center gap-1">
-                      <GaugeIcon className="h-3.5 w-3.5 text-ink3" />
-                      {liveWpmNode}
-                    </span>
-                    <span className="tal-rail__stat-label">wpm</span>
-                  </div>
-                  <div className="tal-rail__stat">
-                    <span
-                      className={cn(
-                        'tal-rail__stat-value',
-                        acc >= 95 ? 'text-good' : acc >= 80 ? 'text-ink' : 'text-bad',
-                      )}
-                    >
-                      {acc}%
-                    </span>
-                    <span className="tal-rail__stat-label">accuracy</span>
-                  </div>
-                  <div className="tal-rail__stat">
-                    <span
-                      className={cn('tal-rail__stat-value', misses > 0 ? 'text-bad' : 'text-ink')}
-                    >
-                      {misses}
-                    </span>
-                    <span className="tal-rail__stat-label">misses</span>
-                  </div>
-                  {state.combo >= 3 && (
-                    <div className="tal-rail__stat">
-                      <span className="tal-rail__stat-value inline-flex items-center gap-1 text-accent">
-                        <ZapIcon className="h-3.5 w-3.5" />
-                        {state.combo}
-                      </span>
-                      <span className="tal-rail__stat-label">combo</span>
-                    </div>
-                  )}
-                  {best && (
-                    <div className="tal-rail__stat" title="Your best WPM">
-                      <span className="tal-rail__stat-value inline-flex items-center gap-1">
-                        <TrophyIcon className="h-3.5 w-3.5 text-good" />
-                        {best.wpm}
-                        {runAcc.startedAt != null && !summary && vsBestNode}
-                      </span>
-                      <span className="tal-rail__stat-label">best</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Tab bar */}
-            <div className="tal-rail__tabs" role="tablist" aria-label="Guide views">
-              {railTabs.map((t) => {
-                const on = railTab === t.id;
-                const TabIcon = t.icon;
-                return (
-                  <button
-                    tabIndex={0}
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    aria-label={
-                      codeInsights.allowed ? t.label : `${t.label} with ${codeInsights.planName}`
-                    }
-                    className={cn('tal-rail__tab', on && 'tal-rail__tab--active')}
-                    onClick={() => {
-                      if (!codeInsights.allowed) {
-                        codeInsights.requestAccess();
-                        return;
-                      }
-                      if (t.id === 'explain')
-                        recordEngagement('explanation_requested', {
-                          section: 'problem',
-                          feature: 'code_explanation',
-                          action: 'open',
-                          problemId: itemId,
-                        });
-                      persistPrefs({ railTab: t.id });
-                    }}
-                  >
-                    <TabIcon className="h-3.5 w-3.5" />
-                    {t.label}
-                    {!codeInsights.allowed ? (
-                      <LockIcon className="h-3 w-3" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active tab body */}
-            <div className="tal-rail__body" role="tabpanel">
-              {railTab === 'map' && codeInsights.allowed && (
-                <TypeAlongSectionMap sessionId={sessionId} onJump={jumpToSection} />
-              )}
-              {railTab === 'explain' && codeInsights.allowed && (
-                <TypeAlongExplainRail
-                  activeSection={activeSection}
-                  activeSectionIndex={activeSectionIndex}
-                  sectionCount={sections.length}
-                  hidePending={hidePending}
-                  activeExplain={activeExplain}
-                  activeLineIndex={activeLineIndex}
-                  lineNote={activeLineNote}
-                />
-              )}
-              {railTab === 'concepts' && codeInsights.allowed && (
-                <TypeAlongConcepts sessionId={sessionId} />
-              )}
-              {!codeInsights.allowed && (
-                <div className="p-3 text-sm text-ink3">
-                  <p>
-                    The code map, explanations, and concepts are included with{' '}
-                    {codeInsights.planName}.
-                  </p>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className="mt-2 font-semibold text-accent underline"
-                    onClick={codeInsights.requestAccess}
-                  >
-                    Open with {codeInsights.planName}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Footer — modes always reachable, tips hidden in zen. */}
-            <div className="tal-rail__foot">
-              <div className="tal-rail__modes">
-                <TypeAlongModeControls
-                  prefs={prefs}
-                  codeInsightsAllowed={codeInsights.allowed}
-                  codeInsightsPlanName={codeInsights.planName}
-                  onRequestCodeInsights={codeInsights.requestAccess}
-                  peek={peek}
-                  onPrefs={persistPrefs}
-                  onPeek={setPeek}
-                  onRestart={restart}
-                  variant="rail"
-                />
-              </div>
-              {!prefs.zen && <div className="tal-rail__tips">{tipItems}</div>}
-            </div>
-          </aside>
+          <TypeAlongPaneRail
+            sessionId={sessionId}
+            itemId={itemId}
+            railWidth={railWidth}
+            hideChromeStats={hideChromeStats}
+            pct={pct}
+            liveWpmNode={liveWpmNode}
+            vsBestNode={vsBestNode}
+            acc={acc}
+            misses={misses}
+            combo={state.combo}
+            best={best}
+            showVsBest={runAcc.startedAt != null && !summary}
+            prefs={prefs}
+            codeInsightsAllowed={codeInsights.allowed}
+            codeInsightsPlanName={codeInsights.planName}
+            onRequestCodeInsights={codeInsights.requestAccess}
+            peek={peek}
+            activeSection={activeSection}
+            activeSectionIndex={activeSectionIndex}
+            sectionCount={sections.length}
+            hidePending={hidePending}
+            activeExplain={activeExplain}
+            activeLineIndex={activeLineIndex}
+            lineNote={activeLineNote}
+            tipItems={tipItems}
+            onRailResizeDown={onRailResizeDown}
+            onRailResizeMove={onRailResizeMove}
+            onRailResizeUp={onRailResizeUp}
+            onPrefs={persistPrefs}
+            onPeek={setPeek}
+            onRestart={restart}
+            onJumpToSection={jumpToSection}
+          />
         )}
       </div>
     </div>

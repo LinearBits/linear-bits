@@ -8,33 +8,26 @@ import {
   SendIcon,
   SlidersHorizontalIcon,
 } from 'lucide-react';
-import { FEATURE_FLAG_GROUP_LABELS, type FeatureFlagGroup } from '@/lib/featureFlags';
 import { useQueryParam, useQueryText } from '@linearbits/sdk/ui';
 import { AdminConsoleCanvas, consoleChrome } from '@admin/shell/console';
 import {
   btnCls,
   dangerCls,
   ErrorRetry,
-  Field,
   inputCls,
   LoadingLine,
   primaryBtnCls,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
-import { ConfirmDialog, Dialog, Popover } from '@admin/shell/overlays';
+import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
 import { cn } from '@admin/lib/cn';
 import { FlagDetailSheet } from './FlagDetailSheet';
-import {
-  ConflictPanel,
-  FlagDriftPanel,
-  FlagFleetPanel,
-  FlagHistoryPanel,
-  StagedChangesTable,
-} from './FlagPanels';
+import { activeFilterCount, FlagFiltersPopover } from './FlagFiltersPopover';
+import { FlagDriftPanel, FlagFleetPanel, FlagHistoryPanel, StagedChangesTable } from './FlagPanels';
 import { FlagRow } from './FlagRow';
+import { FlagStagedPanel } from './FlagStagedPanel';
 import { FlagSwitchboardTable } from './FlagSwitchboardTable';
-import { FLAG_BATCH_LIMIT, REASON_MAX } from './flagDrafts';
 import {
   buildFlagRows,
   filterFlagRows,
@@ -51,30 +44,8 @@ import { useFlagsModel } from './useFlagsModel';
 import { CHANNELS, PRESETS } from './flagWorkbenchLayout';
 import { countLabel } from '@/lib/utils/plural';
 
-const STATE_CHIPS: { id: FlagRowState | 'overridden' | 'staged'; label: string }[] = [
-  { id: 'on', label: 'On' },
-  { id: 'off', label: 'Off' },
-  { id: 'blocked', label: 'Blocked' },
-  { id: 'unavailable', label: 'Unavailable' },
-  { id: 'store_unavailable', label: 'Storage outage' },
-  { id: 'build_blocked', label: 'Not in build' },
-  { id: 'overridden', label: 'Overridden' },
-  { id: 'staged', label: 'Staged' },
-];
-
-const SORT_OPTIONS: { id: FlagSort; label: string }[] = [
-  { id: 'group', label: 'Group order' },
-  { id: 'name', label: 'Name' },
-  { id: 'recent', label: 'Recently changed' },
-  { id: 'overrides', label: 'Overrides first' },
-];
-
 const warnNoteCls =
   'rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-xs text-warn';
-
-function activeFilterCount(filter: FlagFilter): number {
-  return filter.states.size + (filter.group === 'all' ? 0 : 1);
-}
 
 function useCompactSwitchboard(): boolean {
   const [compact, setCompact] = useState(() =>
@@ -224,93 +195,18 @@ export function FlagsWorkbench() {
           Filters{filterCount > 0 ? ` (${filterCount})` : ''}
         </button>
       </div>
-      <Popover
+      <FlagFiltersPopover
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         anchorRef={filtersButtonRef}
-        label="Feature flag filters"
-        className="w-[min(24rem,calc(100vw-1rem))] p-3"
-      >
-        <form
-          aria-label="Feature flag filters"
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setFiltersOpen(false);
-          }}
-        >
-          <fieldset>
-            <legend className={consoleChrome.metaLabel}>Effective state</legend>
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-              {STATE_CHIPS.map((chip) => (
-                <label
-                  key={chip.id}
-                  className="flex min-h-8 items-center gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2 py-1 text-xs text-ink2"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filter.states.has(chip.id)}
-                    onChange={() => toggleStateChip(chip.id)}
-                  />
-                  {chip.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block space-y-1">
-              <span className={consoleChrome.metaLabel}>Group</span>
-              <select
-                className={inputCls}
-                aria-label="Filter by group"
-                value={filter.group}
-                onChange={(event) =>
-                  setFilter((previous) => ({
-                    ...previous,
-                    group: event.target.value as FeatureFlagGroup | 'all',
-                  }))
-                }
-              >
-                <option value="all">All groups</option>
-                {Object.entries(FEATURE_FLAG_GROUP_LABELS).map(([group, label]) => (
-                  <option key={group} value={group}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className={consoleChrome.metaLabel}>Sort</span>
-              <select
-                className={inputCls}
-                aria-label="Sort flags"
-                value={sort}
-                onChange={(event) => setSort(event.target.value as FlagSort)}
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="flex items-center justify-between gap-2 border-t border-edge pt-2.5">
-            <button
-              tabIndex={!filtersActive ? -1 : 0}
-              type="button"
-              className={btnCls}
-              disabled={!filtersActive}
-              onClick={clearFilters}
-            >
-              Clear filters
-            </button>
-            <button tabIndex={0} type="submit" className={primaryBtnCls}>
-              Done
-            </button>
-          </div>
-        </form>
-      </Popover>
+        filter={filter}
+        sort={sort}
+        filtersActive={filtersActive}
+        onToggleStateChip={toggleStateChip}
+        onGroupChange={(group) => setFilter((previous) => ({ ...previous, group }))}
+        onSortChange={setSort}
+        onClearFilters={clearFilters}
+      />
       {filtersActive ? (
         <p className="flex flex-wrap items-center gap-2 text-[11px] text-ink3" role="status">
           Showing {visible.length} of {rows.length} flags
@@ -372,72 +268,9 @@ export function FlagsWorkbench() {
     </div>
   );
 
-  const renderStaged = (): ReactNode => {
-    if (model.conflicts && model.conflicts.length > 0) return <ConflictPanel model={model} />;
-    return (
-      <form
-        aria-label="Publish staged feature flag changes"
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          requestPublish();
-        }}
-      >
-        {model.staged.length === 0 ? (
-          <p className={consoleChrome.empty}>
-            Nothing staged — this editor matches the published flags.
-          </p>
-        ) : (
-          <>
-            <StagedChangesTable
-              changes={model.staged}
-              caption="Staged feature flag changes"
-              newLabel="Staged"
-              notes={model.revertNotes}
-            />
-            <p className={consoleChrome.metaLabel}>
-              {model.staged.length} / {FLAG_BATCH_LIMIT} changes
-            </p>
-            {model.overBatchLimit ? (
-              <p role="alert" className="text-xs text-bad">
-                The server applies a batch in one transaction and caps it at {FLAG_BATCH_LIMIT}.
-                Splitting it here would risk a half-published state, so publish fewer at a time.
-              </p>
-            ) : null}
-            <Field
-              label="Reason"
-              hint={`${model.reason.trim().length}/${REASON_MAX} · stored on the override and in the audit log`}
-              {...(model.reasonProblem ? { error: model.reasonProblem } : {})}
-            >
-              <textarea
-                className={inputCls}
-                name="reason"
-                rows={3}
-                required
-                maxLength={REASON_MAX}
-                value={model.reason}
-                onChange={(event) => model.setReason(event.target.value)}
-                placeholder="Why is this changing?"
-              />
-            </Field>
-            <button
-              tabIndex={!model.canPublish ? -1 : 0}
-              type="submit"
-              className="sr-only"
-              disabled={!model.canPublish}
-            >
-              Review staged feature flag changes
-            </button>
-          </>
-        )}
-        {model.saveNote ? (
-          <p role="alert" className="text-xs text-bad">
-            {model.saveNote}
-          </p>
-        ) : null}
-      </form>
-    );
-  };
+  const renderStaged = (): ReactNode => (
+    <FlagStagedPanel model={model} onRequestPublish={requestPublish} />
+  );
 
   const renderPanel = (kind: string): ReactNode => {
     if (model.loading && kind !== 'history')

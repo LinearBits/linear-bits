@@ -1,31 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useMcpToolsPref } from './useMcpToolsPref';
 import { createPortal } from 'react-dom';
-import {
-  BookOpenIcon,
-  BookOpenCheckIcon,
-  BotIcon,
-  BrainCircuitIcon,
-  BugIcon,
-  CalendarDaysIcon,
-  CloudIcon,
-  FlaskConicalIcon,
-  GitCompareArrowsIcon,
-  LightbulbIcon,
-  ListChecksIcon,
-  Loader2Icon,
-  MessageCircleQuestionIcon,
-  MessageSquareQuoteIcon,
-  RotateCcwIcon,
-  ScanSearchIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
-  TimerIcon,
-  WaypointsIcon,
-  WorkflowIcon,
-  XIcon,
-} from 'lucide-react';
-import type { Item } from '@/content/types';
+import { BotIcon, BrainCircuitIcon, CloudIcon, LightbulbIcon, Loader2Icon } from 'lucide-react';
 import {
   createLearningAiRequest,
   requestLearningAi,
@@ -37,10 +13,8 @@ import {
   actionLabel,
   countCompletedHints,
   mergeSocraticHintResult,
-  readableAuditTime,
   toConfirmedTool,
 } from './aiCoachPresentation';
-import { CoachAnswer } from './CoachAnswer';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { SavedGuidance } from './SavedGuidance';
 import { setAiCoachOptIn, useAiCoachOptIn } from '@/store/study/aiCoachPreferences';
@@ -48,136 +22,19 @@ import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useRunQuota } from '@/surfaces/learning/learn/premium/useRunQuota';
 import { cn } from '@/lib/utils/cn';
+import {
+  ACTIONS,
+  DEEP_DIVE_ACTIONS,
+  promptFor,
+  usesTestEvidence,
+  type AiCoachPanelProps,
+  type AiCoachTestEvidence,
+  type CoachAction,
+} from './aiCoachActions';
+import { AiCoachAnswerPopover, AiCoachDisclosure } from './AiCoachAnswerPopover';
 import './ai-coach.css';
 
-type AiCoachContext = 'lesson' | 'problem' | 'checkpoint';
-
-interface AiCoachWrongAnswer {
-  questionId: string;
-  questionNumber: number;
-  selectedChoiceIndex: number | null;
-}
-
-export interface AiCoachTestEvidence {
-  passed: number;
-  total: number;
-  latest: 'idle' | 'passed' | 'failed' | 'error' | 'unverified';
-}
-
-export interface AiCoachPanelProps {
-  item: Item;
-  context: AiCoachContext;
-  wrongAnswers?: readonly AiCoachWrongAnswer[];
-  testEvidence?: AiCoachTestEvidence;
-  compact?: boolean;
-  className?: string;
-  /** Show answers inline instead of an anchored popup (for floating panels). */
-  inlineAnswer?: boolean;
-}
-
-interface CoachAction {
-  mode: Exclude<LearnerAiMode, 'socratic_hint'>;
-  label: string;
-  icon: typeof SparklesIcon;
-}
-
-const ACTIONS: Record<AiCoachContext, CoachAction[]> = {
-  lesson: [
-    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestionIcon },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
-  ],
-  problem: [
-    { mode: 'test_feedback', label: 'Test feedback', icon: FlaskConicalIcon },
-    { mode: 'quiz_me', label: 'Quiz me', icon: MessageCircleQuestionIcon },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
-  ],
-  checkpoint: [
-    { mode: 'wrong_answer_explanation', label: 'Explain a miss', icon: LightbulbIcon },
-    { mode: 'review_brief', label: 'Review brief', icon: BookOpenCheckIcon },
-  ],
-};
-
-const ALL_CONTEXTS: readonly AiCoachContext[] = ['lesson', 'problem', 'checkpoint'];
-const DEEP_DIVE_ACTIONS: (CoachAction & { contexts: readonly AiCoachContext[] })[] = [
-  {
-    mode: 'concept_explanation',
-    label: 'Explain simply',
-    icon: BookOpenIcon,
-    contexts: ALL_CONTEXTS,
-  },
-  {
-    mode: 'worked_example',
-    label: 'Walk through an example',
-    icon: WorkflowIcon,
-    contexts: ['lesson', 'problem'],
-  },
-  {
-    mode: 'invariant_check',
-    label: 'Find the invariant',
-    icon: WaypointsIcon,
-    contexts: ['problem'],
-  },
-  {
-    mode: 'edge_case_probe',
-    label: 'Explore edge cases',
-    icon: ScanSearchIcon,
-    contexts: ['problem'],
-  },
-  {
-    mode: 'complexity_coach',
-    label: 'Reason about complexity',
-    icon: TimerIcon,
-    contexts: ['problem'],
-  },
-  {
-    mode: 'approach_compare',
-    label: 'Compare approaches',
-    icon: GitCompareArrowsIcon,
-    contexts: ['problem'],
-  },
-  { mode: 'debug_strategy', label: 'Plan a debug pass', icon: BugIcon, contexts: ['problem'] },
-  { mode: 'recall_drill', label: 'Recall drill', icon: ListChecksIcon, contexts: ALL_CONTEXTS },
-  {
-    mode: 'teach_back',
-    label: 'Teach it back',
-    icon: MessageSquareQuoteIcon,
-    contexts: ALL_CONTEXTS,
-  },
-  { mode: 'study_plan', label: 'Next study steps', icon: CalendarDaysIcon, contexts: ALL_CONTEXTS },
-];
-
-function wrongAnswerPrompt(answer: AiCoachWrongAnswer | undefined): string | undefined {
-  if (!answer) return undefined;
-  const questionId = answer.questionId.replace(/[^a-zA-Z0-9:_-]/g, '').slice(0, 100);
-  const selected =
-    answer.selectedChoiceIndex == null ? 'none' : String(Math.max(0, answer.selectedChoiceIndex));
-  return `Question id ${questionId}; selected option index ${selected}. Explain the misconception without revealing unrelated answers.`;
-}
-
-function testPrompt(evidence: AiCoachTestEvidence | undefined): string | undefined {
-  if (!evidence) return undefined;
-  const total = Math.max(0, Math.round(evidence.total));
-  const passed = Math.max(0, Math.min(total, Math.round(evidence.passed)));
-  return `Canonical test summary: ${passed} of ${total} passed; latest status ${evidence.latest}. Give test-grounded guidance without requesting or reconstructing source code.`;
-}
-
-function promptFor(
-  mode: LearnerAiMode,
-  answer: AiCoachWrongAnswer | undefined,
-  evidence: AiCoachTestEvidence | undefined,
-  learnerNote?: string,
-): string | undefined {
-  const cleanNote = learnerNote?.trim().slice(0, 320) ?? '';
-  let base: string | undefined;
-  if (mode === 'wrong_answer_explanation') base = wrongAnswerPrompt(answer);
-  else if (mode === 'test_feedback' || mode === 'debug_strategy') base = testPrompt(evidence);
-  if (!cleanNote) return base;
-  return base ? `${base} Learner note: ${cleanNote}` : cleanNote;
-}
-
-function usesTestEvidence(mode: LearnerAiMode | undefined): boolean {
-  return mode === 'test_feedback' || mode === 'debug_strategy';
-}
+export type { AiCoachPanelProps, AiCoachTestEvidence };
 
 /** Full coach UI — mounted from AiCoachPanel when `ai_coach` is on. */
 export function AiCoachPanelLive({
@@ -530,120 +387,41 @@ export function AiCoachPanelLive({
     );
   };
 
+  const closePopover = () => {
+    setAnswerOpen(false);
+    triggerRef.current?.focus();
+  };
+
   const answerPanel = (
-    <div
-      ref={panelRef}
-      id={panelId}
-      role={inlineAnswer ? 'region' : 'dialog'}
-      tabIndex={-1}
-      aria-label={popoverTitle}
-      aria-live="polite"
-      aria-busy={loadingMode != null}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.stopPropagation();
-        setAnswerOpen(false);
-        triggerRef.current?.focus();
+    <AiCoachAnswerPopover
+      panelRef={panelRef}
+      panelId={panelId}
+      inlineAnswer={inlineAnswer}
+      hasPosition={Boolean(pos)}
+      panelStyle={panelStyle}
+      popoverTitle={popoverTitle}
+      loadingMode={loadingMode}
+      hasAnswer={hasAnswer}
+      hints={hints}
+      response={response}
+      item={item}
+      requestError={requestError}
+      retryableFallback={retryableFallback}
+      latest={latest}
+      hasLastAttempt={Boolean(lastAttempt.current)}
+      onClose={closePopover}
+      onConfirmTool={(mode, tool, level) =>
+        confirmToolAction(mode, tool, level ?? lastAttempt.current?.hintLevel)
+      }
+      onRetry={() => {
+        const attempt = lastAttempt.current;
+        if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel);
       }}
-      style={inlineAnswer ? undefined : panelStyle}
-      className={cn(
-        'ai-coach__popover',
-        inlineAnswer && 'ai-coach__popover--inline',
-        !inlineAnswer && !pos && 'ai-coach__popover--measuring',
-        !inlineAnswer && pos && 'ai-coach__popover--visible',
-      )}
-    >
-      <header className="ai-coach__popover-head">
-        <div className="ai-coach__popover-title">
-          <span className="ai-coach__popover-eyebrow">AI Coach</span>
-          <strong>{popoverTitle}</strong>
-        </div>
-        <button
-          tabIndex={0}
-          type="button"
-          className="ai-coach__popover-close"
-          aria-label="Close coach response"
-          onClick={() => {
-            setAnswerOpen(false);
-            triggerRef.current?.focus();
-          }}
-        >
-          <XIcon aria-hidden="true" />
-        </button>
-      </header>
-      <div className="ai-coach__popover-body nowheel">
-        {loadingMode && !hasAnswer ? (
-          <p className="ai-coach__loading">
-            <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
-            Grounding guidance in this published item…
-          </p>
-        ) : null}
-        {hints.map((hint, index) => {
-          const hintNumber = Math.min(3, countCompletedHints(hints.slice(0, index)) + 1);
-          return (
-            <CoachAnswer
-              key={hint.requestId}
-              result={hint}
-              label={`Hint ${hintNumber}`}
-              item={item}
-              confirmDisabled={loadingMode != null}
-              onConfirmTool={(tool) => confirmToolAction(hint.mode, tool, hintNumber)}
-            />
-          );
-        })}
-        {response ? (
-          <CoachAnswer
-            key={response.requestId}
-            result={response}
-            label={actionLabel(response.mode)}
-            item={item}
-            confirmDisabled={loadingMode != null}
-            onConfirmTool={(tool) =>
-              confirmToolAction(response.mode, tool, lastAttempt.current?.hintLevel)
-            }
-          />
-        ) : null}
-        {loadingMode && hasAnswer ? (
-          <p className="ai-coach__loading">
-            <Loader2Icon className="ai-coach__spin" aria-hidden="true" />
-            Updating guidance…
-          </p>
-        ) : null}
-        {requestError ? (
-          <p className="ai-coach__empty" role="alert">
-            {requestError}
-          </p>
-        ) : null}
-        {!loadingMode && (requestError || retryableFallback) && lastAttempt.current ? (
-          <button
-            tabIndex={0}
-            type="button"
-            className="ai-coach__retry"
-            onClick={() => {
-              const attempt = lastAttempt.current;
-              if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel);
-            }}
-          >
-            <RotateCcwIcon aria-hidden="true" />
-            Retry this guidance
-          </button>
-        ) : null}
-        {!loadingMode && latest && !latest.fallback && lastAttempt.current ? (
-          <button
-            tabIndex={0}
-            type="button"
-            className="ai-coach__retry"
-            onClick={() => {
-              const attempt = lastAttempt.current;
-              if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel, true);
-            }}
-          >
-            <RotateCcwIcon aria-hidden="true" />
-            Generate a new answer · uses a reply
-          </button>
-        ) : null}
-      </div>
-    </div>
+      onRegenerate={() => {
+        const attempt = lastAttempt.current;
+        if (attempt) void run(attempt.mode, attempt.trigger, attempt.hintLevel, true);
+      }}
+    />
   );
 
   return (
@@ -804,40 +582,7 @@ export function AiCoachPanelLive({
         />
       ) : null}
 
-      <details className="ai-coach__disclosure">
-        <summary>
-          <ShieldCheckIcon aria-hidden="true" />
-          Privacy, quota & audit
-        </summary>
-        <p>
-          The server derives your identity and grounds responses from this published item. No full
-          source code, raw output, notes, or reflection text is transmitted. A requested explanation
-          sends only the stable question id and selected option index; test feedback sends aggregate
-          pass counts. Successful answers are saved privately to your account, with a delete option
-          above. Static guidance can be reused after access checks; personal feedback stays private.
-          AI cannot publish, certify mastery, or grade high-stakes work.
-        </p>
-        <dl>
-          <div>
-            <dt>Policy</dt>
-            <dd>{latest?.audit.policyVersion ?? 'learning-ai-v1'}</dd>
-          </div>
-          <div>
-            <dt>Provider</dt>
-            <dd>{latest?.audit.provider ?? 'Not called'}</dd>
-          </div>
-          <div>
-            <dt>Quota</dt>
-            <dd>
-              {latest?.quotaRemaining == null ? 'Available after request' : latest.quotaRemaining}
-            </dd>
-          </div>
-          <div>
-            <dt>Requested</dt>
-            <dd>{readableAuditTime(latest?.audit.requestedAt)}</dd>
-          </div>
-        </dl>
-      </details>
+      <AiCoachDisclosure latest={latest} />
     </section>
   );
 }

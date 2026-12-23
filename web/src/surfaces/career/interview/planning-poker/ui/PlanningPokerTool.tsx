@@ -15,62 +15,27 @@
  * live "waiting on" nudge, and an ARIA live region so screen readers hear each
  * phase change.
  */
-import { copyText } from '@/platform/clipboard';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { trapSheetTab } from './pokerFocusTrap';
-import {
-  BellIcon,
-  Code2Icon,
-  EyeIcon,
-  KeyboardIcon,
-  LayoutListIcon,
-  Maximize2Icon,
-  MessagesSquareIcon,
-  Minimize2Icon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
-  StickyNoteIcon,
-  UsersIcon,
-  Volume2Icon,
-  VolumeXIcon,
-  XIcon,
-} from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BellIcon, EyeIcon, MessagesSquareIcon } from 'lucide-react';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { Confetti, isAudioEnabled, playCue, setAudioEnabled } from '../chrome';
 import { ChatDock } from '../roomChat';
 import { QuickReactionBar, ReactionLayer } from '../reactions';
 import { usePokerStrings } from '../strings';
-import {
-  buildRetrospectiveSummary,
-  buildSessionCsv,
-  buildSessionSummary,
-  buildSlackSummary,
-  nextIncompleteStoryId,
-} from '../logic';
+import { nextIncompleteStoryId } from '../logic';
 import { usePlanningPoker } from '../usePlanningPoker';
-import { pushNoteToBoard } from '../../board/boardPushEvents';
 import { useToolEmbedded } from '../../toolkit/toolEmbedding';
-import { boardPushMessage } from '../../board/boardPushFeedback';
 import { PokerAtom } from './PokerAtom';
 import { HandPanel } from './HandPanel';
 import { ResultsPanel } from './ResultsPanel';
 import { StoryPanel, type StoryPanelDraftState } from './StoryPanel';
 import { StoryNotesCard } from './StoryNotesCard';
 import { FacilitatorBar } from './FacilitatorBar';
-import { PokerTimer } from './PokerTimer';
+import { PokerBacklogDrawer, PokerHeader, PokerZenHud } from './PokerChrome';
 import { RevealCountdown } from './RevealCountdown';
 import { ShortcutsSheet } from './ShortcutsSheet';
-import { SessionControl } from './SessionControl';
-import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { usePlanningPokerKeys } from './usePlanningPokerKeys';
+import { usePlanningPokerExports } from './usePlanningPokerExports';
 
 const DETAILS_RAIL_QUERY = '(min-width: 900px)';
 const BACKLOG_RAIL_QUERY = '(min-width: 1180px)';
@@ -245,9 +210,6 @@ export function PlanningPokerTool({
     if (hasBacklogRail) setShowBacklog(false);
   }, [hasBacklogRail]);
 
-  const trapBacklogFocus = (event: ReactKeyboardEvent<HTMLElement>) =>
-    trapSheetTab(event, backlogDrawerRef.current);
-
   // Keyboard shortcuts — skipped while typing in a field or mid-flourish.
   useEffect(() => {
     if (active) return;
@@ -255,185 +217,31 @@ export function PlanningPokerTool({
     setShowShortcuts(false);
   }, [active]);
 
-  // The key handler reads this render's state through a ref: the window
-  // listener is added once while keys are on, not again on every room frame.
-  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
-  onKeyRef.current = (e: KeyboardEvent) => {
-    if (showShortcuts) {
-      if (e.key === 'Escape' || e.key === '?' || (e.key === '/' && e.shiftKey)) {
-        e.preventDefault();
-        setShowShortcuts(false);
-      }
-      return;
-    }
-    const el = e.target as HTMLElement | null;
-    const isTextEntry =
-      !!el &&
-      (el.isContentEditable ||
-        el.tagName === 'INPUT' ||
-        el.tagName === 'TEXTAREA' ||
-        el.tagName === 'SELECT');
-    if (isTextEntry) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+  usePlanningPokerKeys({
+    active,
+    keyboard,
+    vm,
+    nextStoryId,
+    showShortcuts,
+    setShowShortcuts,
+    showBacklog,
+    setShowBacklog,
+    hasBacklogRail,
+    setBacklogCollapsed,
+    setZenMode,
+    toggleAudio,
+    castVote,
+  });
 
-    const backlogShortcut = e.key === 'b' || e.key === 'B';
-    if (showBacklog && !hasBacklogRail && backlogShortcut) {
-      e.preventDefault();
-      setShowBacklog(false);
-      return;
-    }
-    if (el?.closest('[role="dialog"]')) return;
-    if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
-      e.preventDefault();
-      setShowShortcuts(true);
-      return;
-    }
-    if (backlogShortcut) {
-      e.preventDefault();
-      if (hasBacklogRail) setBacklogCollapsed((value) => !value);
-      else setShowBacklog(true);
-      return;
-    }
-    if (e.key === 'z' || e.key === 'Z') {
-      e.preventDefault();
-      setZenMode((v) => !v);
-      return;
-    }
-    if (e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      toggleAudio();
-      return;
-    }
-    if (
-      el?.closest('button, a, [role="button"], [role="link"], [role="menuitem"], [role="option"]')
-    ) {
-      return;
-    }
-    if (vm.countingDown) return;
-
-    const isRevealed = vm.phase === 'revealed';
-
-    // Vote with number keys (1–9, 0); pressing the same key again clears it.
-    if (!isRevealed && !vm.isSpectator) {
-      let idx = -1;
-      if (e.key >= '1' && e.key <= '9') idx = Number(e.key) - 1;
-      else if (e.key === '0') idx = 9;
-      if (idx >= 0 && idx < vm.cards.length) {
-        e.preventDefault();
-        const face = vm.cards[idx]!;
-        if (vm.myVote === face) vm.clearVote();
-        else castVote(face);
-        return;
-      }
-    }
-    if ((e.key === 'c' || e.key === 'C' || e.key === 'Backspace') && !isRevealed) {
-      e.preventDefault();
-      vm.clearVote();
-      return;
-    }
-
-    if (!vm.isHost) return;
-    if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
-      e.preventDefault();
-      if (isRevealed) vm.reset();
-      else if (vm.votedCount > 0) vm.reveal();
-      return;
-    }
-    if ((e.key === 'r' || e.key === 'R') && isRevealed) {
-      e.preventDefault();
-      vm.reset();
-      return;
-    }
-    if ((e.key === 'n' || e.key === 'N') && nextStoryId) {
-      e.preventDefault();
-      vm.selectStory(nextStoryId);
-      return;
-    }
-    if (e.key === 't' || e.key === 'T') {
-      e.preventDefault();
-      if (vm.timerEndsAt) vm.cancelTimer();
-      else vm.startTimer(60);
-    }
-  };
-  useEffect(() => {
-    if (!active || !keyboard) return;
-    const onKey = (e: KeyboardEvent) => onKeyRef.current(e);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active, keyboard]);
-
-  const exportSummary = useCallback(
-    () => copyText(buildSessionSummary(vm.stories, t.poker)),
-    [vm.stories, t],
-  );
-
-  const csvStrings = useMemo(
-    () => ({
-      colStory: t.poker.csvStory,
-      colEstimate: t.poker.csvEstimate,
-      colNotes: t.poker.csvNotes,
-    }),
-    [t],
-  );
-
-  const exportCsv = useCallback(
-    () => copyText(buildSessionCsv(vm.stories, csvStrings)),
-    [vm.stories, csvStrings],
-  );
-
-  const downloadCsv = useCallback(() => {
-    const csv = buildSessionCsv(vm.stories, csvStrings);
-    downloadBlob('planning-poker.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  }, [vm.stories, csvStrings]);
-
-  const exportSlack = useCallback(() => copyText(buildSlackSummary(vm.stories)), [vm.stories]);
-
-  const exportRetro = useCallback(
-    () => copyText(buildRetrospectiveSummary(vm.stories)),
-    [vm.stories],
-  );
-
-  const exportStickyToWhiteboard = useCallback(() => {
-    const story = vm.activeStory;
-    if (!story) return;
-    const text = `📌 ${story.title}${story.estimate ? ` (${story.estimate} pts)` : ''}${story.priority ? ` [${story.priority}]` : ''}`;
-    // The board (when one is open and editable) adds the card; the clipboard
-    // copy covers a poker room with no board to receive it.
-    const added = pushNoteToBoard({
-      title: story.title,
-      body: [
-        story.estimate ? `Estimate: ${story.estimate} pts` : 'Not estimated yet',
-        story.priority ? `Priority: ${story.priority}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-      tags: ['poker', ...(story.priority ? [String(story.priority)] : [])],
-    });
-    void copyText(text);
-    showToast(
-      added > 0
-        ? `Added “${story.title}” to the board (and copied it)`
-        : `Copied “${story.title}” · ${boardPushMessage(0, 1)}`,
-      2500,
-    );
-  }, [vm.activeStory, showToast]);
-
-  const importDsaProblem = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    const sp = new URLSearchParams(window.location.search);
-    const itemParam = sp.get('item');
-    if (itemParam) {
-      const formattedTitle = itemParam
-        .split('-')
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      vm.addStory(`Implement ${formattedTitle} [P1]`);
-      showToast(`Imported ${formattedTitle} to backlog!`, 2500);
-      return;
-    }
-    vm.addStory('Implement Two Sum (Sorted Array) [P1]');
-    showToast('Imported DSA problem to backlog!', 2500);
-  }, [vm, showToast]);
+  const {
+    exportSummary,
+    exportCsv,
+    downloadCsv,
+    exportSlack,
+    exportRetro,
+    exportStickyToWhiteboard,
+    importDsaProblem,
+  } = usePlanningPokerExports({ vm, t, showToast });
 
   // On a split reveal, name the outliers and ask who should move.
   const discussInfo = useMemo(() => {
@@ -639,149 +447,34 @@ export function PlanningPokerTool({
         <Confetti fire={fireConfetti} />
 
         {/* Header */}
-        <header className="z-10 flex min-h-12 items-center gap-2 border-b border-white/50 px-2.5 py-1.5 dark:border-white/10 sm:px-3">
-          {!hasBacklogRail && !zenMode ? (
-            <button
-              tabIndex={0}
-              ref={backlogTriggerRef}
-              type="button"
-              onClick={() => setShowBacklog(true)}
-              aria-label={t.poker.backlog}
-              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/60 bg-white/70 text-slate-600 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
-            >
-              <LayoutListIcon className="h-4 w-4" />
-              {vm.progress.total > 0 ? (
-                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-cyan-600 px-1 text-[0.6rem] font-black text-white">
-                  {vm.progress.total}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
-
-          <div className="min-w-0 flex-1">
-            {embedded && !vm.activeStory ? null : (
-              <span className="block text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.18em] text-cyan-600/80 dark:text-cyan-200/70">
-                {vm.activeStory ? t.poker.currentStory : t.poker.title}
-              </span>
-            )}
-            <span className="block truncate text-[0.95rem] font-black leading-tight tracking-tight text-slate-950 dark:text-white sm:text-base">
-              {vm.activeStory?.title ?? (vm.isHost ? t.poker.noActiveStory : t.poker.waitingHost)}
-            </span>
-          </div>
-
-          {vm.timerEndsAt && !revealed ? (
-            <PokerTimer
-              endsAt={vm.timerEndsAt}
-              durationMs={vm.timerDurationMs}
-              label={t.poker.timeUp}
-            />
-          ) : null}
-
-          {vm.solo ? (
-            embedded ? null : (
-              <span className="hidden rounded-full bg-slate-950/5 px-2.5 py-1 text-xs font-black uppercase tracking-[0.12em] text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:inline-flex">
-                {t.poker.soloBadge}
-              </span>
-            )
-          ) : (
-            <span className="hidden items-center gap-1 rounded-full bg-slate-950/5 px-2.5 py-1 text-xs font-black text-slate-600 dark:bg-white/10 dark:text-slate-300 sm:inline-flex">
-              <UsersIcon className="h-3.5 w-3.5" />
-              {!revealed ? t.poker.waitingVotes(vm.votedCount, vm.seatedCount) : vm.seatedCount}
-            </span>
-          )}
-
-          {/* Quick Tools & Toggles */}
-          <div className="flex items-center gap-1">
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={importDsaProblem}
-              title="Import current interview challenge into story backlog"
-              aria-label="Import Challenge"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
-            >
-              <Code2Icon className="h-4 w-4" />
-            </button>
-            <button
-              tabIndex={!vm.activeStory ? -1 : 0}
-              type="button"
-              onClick={exportStickyToWhiteboard}
-              disabled={!vm.activeStory}
-              title="Put the story you are estimating on the board as a card (and copy it)"
-              aria-label="Add the story to the board"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
-            >
-              <StickyNoteIcon className="h-4 w-4" />
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={toggleAudio}
-              title={audioOn ? 'Mute soundscape (M)' : 'Enable soundscape (M)'}
-              aria-label={audioOn ? 'Mute Audio' : 'Unmute Audio'}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
-            >
-              {audioOn ? (
-                <Volume2Icon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-              ) : (
-                <VolumeXIcon className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => setZenMode((v) => !v)}
-              title={zenMode ? 'Exit Zen Mode (Z)' : 'Enter Zen Focus Mode (Z)'}
-              aria-label={zenMode ? 'Exit Zen Mode' : 'Zen Focus Mode'}
-              className={cn(
-                'grid h-9 w-9 shrink-0 place-items-center rounded-xl border shadow-sm transition',
-                zenMode
-                  ? 'border-cyan-400 bg-cyan-50 text-cyan-700 dark:border-cyan-300 dark:bg-cyan-500/20 dark:text-cyan-200'
-                  : 'border-white/60 bg-white/70 text-slate-500 hover:border-cyan-300/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200',
-              )}
-            >
-              {zenMode ? (
-                <Minimize2Icon className="h-4 w-4" />
-              ) : (
-                <Maximize2Icon className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-
-          {hasSideDetails && !zenMode ? (
-            <div className="flex items-center gap-1">
-              {hasBacklogRail ? (
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => setBacklogCollapsed((value) => !value)}
-                  aria-label={backlogCollapsed ? t.poker.showBacklog : t.poker.hideBacklog}
-                  title={backlogCollapsed ? t.poker.showBacklog : t.poker.hideBacklog}
-                  aria-keyshortcuts="B"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
-                >
-                  {backlogCollapsed ? (
-                    <PanelLeftOpenIcon className="h-4 w-4 rtl:-scale-x-100" />
-                  ) : (
-                    <PanelLeftCloseIcon className="h-4 w-4 rtl:-scale-x-100" />
-                  )}
-                </button>
-              ) : null}
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => setShowShortcuts(true)}
-                aria-label={t.poker.shortcutsTitle}
-                title={t.poker.shortcutsHint}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/70 text-slate-500 shadow-sm transition hover:border-cyan-300/60 hover:text-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:text-cyan-200"
-              >
-                <KeyboardIcon className="h-4 w-4" />
-              </button>
-            </div>
-          ) : null}
-
-          {sessionControl ? <SessionControl initialCode={initialCode} active={active} /> : null}
-        </header>
+        <PokerHeader
+          embedded={embedded}
+          hasBacklogRail={hasBacklogRail}
+          hasSideDetails={hasSideDetails}
+          backlogCollapsed={backlogCollapsed}
+          zenMode={zenMode}
+          audioOn={audioOn}
+          solo={vm.solo}
+          isHost={vm.isHost}
+          revealed={revealed}
+          votedCount={vm.votedCount}
+          seatedCount={vm.seatedCount}
+          progressTotal={vm.progress.total}
+          activeStoryTitle={vm.activeStory?.title}
+          timerEndsAt={vm.timerEndsAt}
+          timerDurationMs={vm.timerDurationMs ?? 0}
+          initialCode={initialCode}
+          active={active}
+          sessionControl={sessionControl}
+          backlogTriggerRef={backlogTriggerRef}
+          onOpenBacklog={() => setShowBacklog(true)}
+          onToggleBacklogCollapsed={() => setBacklogCollapsed((value) => !value)}
+          onImportDsaProblem={importDsaProblem}
+          onExportSticky={exportStickyToWhiteboard}
+          onToggleAudio={toggleAudio}
+          onToggleZen={() => setZenMode((v) => !v)}
+          onShowShortcuts={() => setShowShortcuts(true)}
+        />
 
         {/* Canvas + details */}
         <div
@@ -805,51 +498,19 @@ export function PlanningPokerTool({
 
             {/* Floating Zen Mode HUD */}
             {zenMode ? (
-              <div className="absolute bottom-6 left-1/2 z-40 -translate-x-1/2 flex max-w-[90vw] flex-wrap items-center gap-2 rounded-2xl border border-white/60 bg-white/90 p-2 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/90">
-                <span className="font-mono text-xs font-black text-cyan-700 dark:text-cyan-300 ps-1">
-                  Focus
-                </span>
-                {!revealed && !vm.isSpectator ? (
-                  <div className="flex items-center gap-1 border-s border-slate-200 ps-2 dark:border-white/10">
-                    {vm.cards.slice(0, 7).map((face) => (
-                      <button
-                        tabIndex={0}
-                        key={face}
-                        type="button"
-                        onClick={() => (vm.myVote === face ? vm.clearVote() : castVote(face))}
-                        className={cn(
-                          'h-8 min-w-8 rounded-lg font-mono text-xs font-black transition',
-                          vm.myVote === face
-                            ? 'bg-cyan-500 text-white shadow-md'
-                            : 'bg-white/80 text-slate-700 hover:bg-cyan-50 dark:bg-white/10 dark:text-slate-200',
-                        )}
-                      >
-                        {face}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {vm.isHost ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    onClick={revealed ? vm.reset : vm.reveal}
-                    disabled={!revealed && vm.votedCount === 0}
-                    className="rounded-xl bg-cyan-600 px-3 py-1.5 text-xs font-black text-white hover:bg-cyan-500 disabled:opacity-50"
-                  >
-                    {revealed ? 'Revote' : 'Reveal'}
-                  </button>
-                ) : null}
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => setZenMode(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
-                  title="Exit Zen Mode (Z)"
-                >
-                  <Minimize2Icon className="h-4 w-4" />
-                </button>
-              </div>
+              <PokerZenHud
+                revealed={revealed}
+                isSpectator={vm.isSpectator}
+                isHost={vm.isHost}
+                cards={vm.cards}
+                myVote={vm.myVote}
+                votedCount={vm.votedCount}
+                onVote={castVote}
+                onClearVote={vm.clearVote}
+                onReset={vm.reset}
+                onReveal={vm.reveal}
+                onExitZen={() => setZenMode(false)}
+              />
             ) : null}
           </div>
           {!zenMode ? (
@@ -872,43 +533,15 @@ export function PlanningPokerTool({
       ) : null}
 
       {/* Backlog drawer (mobile) */}
-      {!hasBacklogRail && showBacklog && typeof document !== 'undefined'
-        ? createPortal(
-            <div className="fixed inset-0 z-[60] flex">
-              <div
-                className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
-                onClick={() => setShowBacklog(false)}
-                aria-hidden
-              />
-              <aside
-                ref={backlogDrawerRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label={t.poker.backlog}
-                onKeyDown={trapBacklogFocus}
-                className="relative ms-auto flex h-full w-[85%] max-w-sm flex-col gap-3 border-s border-white/10 bg-white/95 p-3 shadow-2xl [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] dark:bg-slate-950/95"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-black text-slate-950 dark:text-white">
-                    {t.poker.backlog}
-                  </span>
-                  <button
-                    tabIndex={0}
-                    ref={backlogCloseRef}
-                    type="button"
-                    onClick={() => setShowBacklog(false)}
-                    aria-label={t.header.close}
-                    className="grid h-11 w-11 place-items-center rounded-2xl border border-white/60 bg-white/70 text-slate-500 dark:border-white/10 dark:bg-white/5"
-                  >
-                    <XIcon className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="flex min-h-0 flex-1 overflow-hidden">{backlog}</div>
-              </aside>
-            </div>,
-            document.body,
-          )
-        : null}
+      {!hasBacklogRail && showBacklog ? (
+        <PokerBacklogDrawer
+          backlogDrawerRef={backlogDrawerRef}
+          backlogCloseRef={backlogCloseRef}
+          onClose={() => setShowBacklog(false)}
+        >
+          {backlog}
+        </PokerBacklogDrawer>
+      ) : null}
     </div>
   );
 }

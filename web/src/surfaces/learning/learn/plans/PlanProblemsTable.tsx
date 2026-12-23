@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   BookMarkedIcon,
-  CalendarRangeIcon,
   CheckCircle2Icon,
   CircleIcon,
   ExternalLinkIcon,
-  ListTreeIcon,
   PlayIcon,
-  SearchIcon,
-  Table2Icon,
   XIcon,
 } from 'lucide-react';
 import { browseBreadcrumbForItem } from '@/content/browse';
@@ -30,6 +26,7 @@ import { useLibraryGameProgress } from '@/hooks/useLibraryGameProgress';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { usePlan } from './PlanContext';
 import { PlanProblemPracticeRail } from './PlanProblemPracticeRail';
+import { PlanProblemsFiltersBar } from './PlanProblemsFiltersBar';
 import { planItemFallbackTitle } from './planItemLabel';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import {
@@ -44,12 +41,6 @@ import {
   type PlanStatusFilter,
 } from './planProblemFilters';
 import { refreshPracticePagerScope } from './practicePagerScope';
-
-const STATUS_LABELS: Record<PlanStatusFilter, string> = {
-  all: 'All',
-  todo: 'To do',
-  done: 'Done',
-};
 
 type TableRow = PlanProblemRow & { item: Item | undefined };
 
@@ -202,112 +193,18 @@ export function PlanProblemsTable() {
   return (
     <div className="plan-problems-table w-full overflow-x-auto">
       {showFilters ? (
-        <div className="plan-problems-filters mb-2 flex flex-wrap items-center gap-1.5">
-          <div
-            role="group"
-            aria-label="Filter by status"
-            className="plan-problems-filters__status inline-flex rounded-lg border border-edge bg-panel p-0.5"
-          >
-            {(['all', 'todo', 'done'] as const).map((status) => (
-              <button
-                tabIndex={0}
-                key={status}
-                type="button"
-                aria-pressed={filters.status === status}
-                onClick={() => setStatus(status)}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors',
-                  chromeText.xs,
-                  filters.status === status
-                    ? 'bg-panel2 font-semibold text-ink shadow-theme-sm'
-                    : 'text-ink3 hover:text-ink',
-                )}
-              >
-                {STATUS_LABELS[status]}
-                <span className="tabular-nums text-ink3">{counts[status]}</span>
-              </button>
-            ))}
-          </div>
-          {difficulties.length > 1 ? (
-            <div role="group" aria-label="Filter by difficulty" className="inline-flex gap-1">
-              {difficulties.map((difficulty) => {
-                const on = filters.difficulties.has(difficulty);
-                return (
-                  <button
-                    tabIndex={0}
-                    key={difficulty}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleDifficulty(difficulty)}
-                    className={cn(
-                      'rounded-full border px-2 py-0.5 transition-colors',
-                      chromeText.xs,
-                      on
-                        ? 'border-accent/60 bg-accent/10 font-semibold text-accent'
-                        : 'border-edge text-ink3 hover:border-ink3/50 hover:text-ink',
-                    )}
-                  >
-                    {difficulty}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          {itemIds.length > 3 ? (
-            <div
-              role="group"
-              aria-label="Group problems"
-              className="inline-flex rounded-lg border border-edge bg-panel p-0.5"
-            >
-              {[
-                { id: 'flat' as const, label: 'Sequence', icon: Table2Icon },
-                { id: 'topic' as const, label: 'By topic', icon: ListTreeIcon },
-                ...(multiWeekParams
-                  ? [{ id: 'week' as const, label: 'By week', icon: CalendarRangeIcon }]
-                  : []),
-              ].map(({ id: modeId, label, icon: Icon }) => (
-                <button
-                  tabIndex={0}
-                  key={modeId}
-                  type="button"
-                  aria-pressed={groupMode === modeId}
-                  data-testid={`plan-group-mode-${modeId}`}
-                  onClick={() => setGroupMode(modeId)}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors',
-                    chromeText.xs,
-                    groupMode === modeId
-                      ? 'bg-panel2 font-semibold text-ink shadow-theme-sm'
-                      : 'text-ink3 hover:text-ink',
-                  )}
-                >
-                  <Icon className="h-3 w-3" aria-hidden />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <label className="plan-problems-filters__search relative ml-auto flex min-w-[9rem] flex-1 sm:max-w-[15rem]">
-            <span className="sr-only">Search this plan</span>
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink3"
-            />
-            <input
-              type="search"
-              value={filters.query}
-              onChange={(event) => {
-                const query = event.target.value;
-                setFilters((prev) => ({ ...prev, query }));
-              }}
-              placeholder="Search problems"
-              className={cn(
-                'w-full rounded-lg border border-edge bg-panel py-1 pl-6 pr-2 text-ink placeholder:text-ink3 focus:border-accent focus:outline-none',
-                chromeText.xs,
-              )}
-            />
-          </label>
-        </div>
+        <PlanProblemsFiltersBar
+          filters={filters}
+          counts={counts}
+          difficulties={difficulties}
+          hasMultiWeek={Boolean(multiWeekParams)}
+          groupMode={groupMode}
+          showGroupMode={itemIds.length > 3}
+          onStatusChange={setStatus}
+          onToggleDifficulty={toggleDifficulty}
+          onGroupModeChange={setGroupMode}
+          onQueryChange={(query) => setFilters((prev) => ({ ...prev, query }))}
+        />
       ) : null}
       {filtering ? (
         <div className="plan-problems-filters__result mb-2 flex flex-wrap items-center gap-2">
@@ -436,7 +333,7 @@ export function PlanProblemsTable() {
                 ? ({ locked: true, reason: 'plan' } as const)
                 : lockVerdictFor(id);
               const lock = catalogLockPresentation(
-                { ...(item ?? {}), kind: item?.kind ?? 'problem' },
+                { ...item, kind: item?.kind ?? 'problem' },
                 verdict,
                 lockHold,
               );

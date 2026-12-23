@@ -4,35 +4,18 @@
  */
 import './idea-board-collab.css';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CrosshairIcon,
-  CrownIcon,
-  EyeIcon,
-  MessageCircleIcon,
-  MessageSquareIcon,
-  PlayIcon,
-  RadioIcon,
-  SlidersHorizontalIcon,
-  SmileIcon,
-} from 'lucide-react';
-import { useCollabBridgeStore } from '@/store/collab';
+import { EyeIcon, RadioIcon } from 'lucide-react';
 import type * as Y from 'yjs';
-import { initialsOf } from '@/lib/utils/initials';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   useCanvasCollabOptional,
   useCanvasPresenceOptional,
 } from '@/surfaces/collaboration/collab/canvasCollabContext';
-import {
-  CURSOR_CHAT_MAX,
-  peerColor,
-} from '@/surfaces/collaboration/collab/protocol/collabProtocol';
+import { CURSOR_CHAT_MAX } from '@/surfaces/collaboration/collab/protocol/collabProtocol';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { useBoardSpotlight, setBoardSpotlight } from './IdeaBoardPresence';
 import { boardSharePolicyOf } from './boardSharePolicy';
 import { closeToolPanels, useToolPanelOpen } from './boardToolRail';
-import { useChromeMenu } from './IdeaBoardInfoPopover';
-import { menuKeyDown } from './IdeaNodeActionMenu';
 import { ideaBoardMaps } from './ideaBoardDocument';
 import { useOthersPresenting } from './useOthersPresenting';
 import {
@@ -49,17 +32,20 @@ import {
   threadDoc,
   type CommentAuthor,
 } from './ideaBoardComments';
-import { useCardComments, type RosterEntry } from './ideaBoardCollabStore';
+import { useCardComments } from './ideaBoardCollabStore';
 import { IdeaBoardPeerLayer } from './IdeaBoardPeerLayer';
 import { CommentsPanel } from './IdeaBoardCommentsPanel';
+import {
+  sameCommentRoster,
+  useBoardRoster as useRoster,
+  useCardEditLock,
+} from './IdeaBoardCollabRoster';
+import { IdeaBoardCollabBar, REACTION_EMOJI } from './IdeaBoardCollabBar';
 
 export { IdeaBoardPeerLayer };
 
-const REACTION_EMOJI = ['👍', '🎉', '❤️', '😂', '🤔', '👀'] as const;
 /** A sent cursor-chat line stays up this long after Enter. */
 const CHAT_LINGER_MS = 4000;
-/** While typing, the editing mark is refreshed this often (peers expire it at 25 s). */
-const EDITING_HEARTBEAT_MS = 8000;
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
 /** Keys inside these belong to them (tools, menus, dialogs, this module's own panels). */
 const KEY_OWNERS =
@@ -94,181 +80,6 @@ export interface IdeaBoardCollabOverlayProps {
   notify: (message: string) => void;
   titleOf: (id: string) => string;
   revealCard: (id: string) => void;
-}
-
-function useRoster(): RosterEntry[] {
-  const collab = useCanvasCollabOptional();
-  const presence = useCanvasPresenceOptional();
-  const players = collab?.players;
-  const spectators = collab?.spectators;
-  const selfId = collab?.self?.id;
-  const peers = presence?.peers;
-  return useMemo(() => {
-    const order = [...(players ?? [])].sort((a, b) => a.id.localeCompare(b.id));
-    const byId = new Map((peers ?? []).map((peer) => [peer.id, peer]));
-    const seats = [
-      ...(players ?? []).map((peer) => ({ peer, watching: false })),
-      ...(spectators ?? []).map((peer) => ({ peer, watching: true })),
-    ];
-    return seats.map(({ peer, watching }) => ({
-      id: peer.id,
-      authorId: peerAuthorId(peer),
-      name: peer.name || 'Teammate',
-      color:
-        byId.get(peer.id)?.color ??
-        peerColor(
-          peer.id,
-          order.findIndex((item) => item.id === peer.id),
-        ),
-      isSelf: peer.id === selfId,
-      isHost: peer.role === 'host',
-      watching,
-      peer: byId.get(peer.id) ?? null,
-    }));
-  }, [players, spectators, selfId, peers]);
-}
-
-/** Keeps this screen's "typing in card X" mark fresh and steps aside when someone else holds X. */
-function useCardEditLock({
-  live,
-  editingCard,
-  onLockedOut,
-  notify,
-  titleOf,
-}: {
-  live: boolean;
-  editingCard: string | null;
-  onLockedOut: () => void;
-  notify: (message: string) => void;
-  titleOf: (id: string) => string;
-}) {
-  const collab = useCanvasCollabOptional();
-  const presence = useCanvasPresenceOptional();
-  const broadcastEditing = collab?.broadcastEditing;
-  const selfId = collab?.self?.id ?? '';
-  const rosterSize = (collab?.players.length ?? 0) + (collab?.spectators.length ?? 0);
-  const holder = editingCard
-    ? (presence?.peers.find((peer) => peer.editing?.id === editingCard) ?? null)
-    : null;
-
-  // Announce, refresh while typing, clear on stop.
-  useEffect(() => {
-    if (!live || !broadcastEditing) return;
-    broadcastEditing(editingCard);
-    if (!editingCard) return;
-    const beat = window.setInterval(() => broadcastEditing(editingCard), EDITING_HEARTBEAT_MS);
-    return () => {
-      window.clearInterval(beat);
-      broadcastEditing(null);
-    };
-  }, [live, editingCard, broadcastEditing]);
-
-  // Re-announce to newcomers without clearing the lock on peer join/leave.
-  useEffect(() => {
-    if (!live || !editingCard || !broadcastEditing) return;
-    broadcastEditing(editingCard);
-  }, [live, editingCard, rosterSize, broadcastEditing]);
-
-  const startedFor = useRef<string | null>(null);
-  const lockedOut = useRef(onLockedOut);
-  lockedOut.current = onLockedOut;
-  const holderId = holder?.id ?? null;
-  const holderName = holder?.name || 'Someone';
-  useEffect(() => {
-    if (!editingCard) {
-      startedFor.current = null;
-      return;
-    }
-    const fresh = startedFor.current !== editingCard;
-    startedFor.current = editingCard;
-    if (!holderId) return;
-    // Someone was already in it, or we both started at once and they win the tie.
-    if (fresh || selfId > holderId) {
-      startedFor.current = null;
-      lockedOut.current();
-      notify(`${holderName} is editing “${titleOf(editingCard)}” — it unlocks when they finish`);
-    }
-  }, [editingCard, holderId, holderName, selfId, notify, titleOf]);
-}
-
-function Avatar({
-  entry,
-  following,
-  pinned = false,
-  onFollow,
-}: {
-  entry: RosterEntry;
-  following: boolean;
-  /** The host's "follow me" holds this screen on them: a click does not let go. */
-  pinned?: boolean;
-  onFollow: () => void;
-}) {
-  const who = entry.isSelf
-    ? `${entry.name} (you${entry.isHost ? ', host' : ''})`
-    : entry.isHost
-      ? `${entry.name} (host)`
-      : entry.name;
-  const label = entry.isSelf
-    ? who
-    : pinned
-      ? following
-        ? `${who} is leading — you’re following their view`
-        : `${who} — the host is leading`
-      : following
-        ? `Stop following ${who}`
-        : `Follow ${who}${entry.peer?.viewport ? '' : ' (waiting for their view)'}`;
-  const face = (
-    <span
-      className="idea-collab__avatar-face"
-      style={{ ['--peer-color' as string]: entry.isSelf ? 'var(--accent)' : entry.color }}
-    >
-      {initialsOf(entry.name)}
-      {entry.isHost ? (
-        <CrownIcon size={9} className="idea-collab__avatar-host" aria-hidden />
-      ) : null}
-      {entry.peer?.editing ? <span className="idea-collab__avatar-typing" aria-hidden /> : null}
-    </span>
-  );
-  if (entry.isSelf)
-    return (
-      <span className="idea-collab__avatar" title={label} aria-label={label} role="img">
-        {face}
-      </span>
-    );
-  return (
-    <button
-      tabIndex={pinned ? -1 : 0}
-      type="button"
-      className="idea-collab__avatar"
-      data-following={following || undefined}
-      data-watching={entry.watching || undefined}
-      data-host={entry.isHost || undefined}
-      data-pinned={pinned || undefined}
-      aria-pressed={following}
-      aria-label={label}
-      title={label}
-      disabled={pinned}
-      onClick={onFollow}
-    >
-      {face}
-    </button>
-  );
-}
-
-/** The fields the comments panel reads: names for @mentions, colours for the picker. */
-function sameCommentRoster(a: readonly RosterEntry[], b: readonly RosterEntry[]): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  return a.every((entry, i) => {
-    const other = b[i]!;
-    return (
-      entry.id === other.id &&
-      entry.authorId === other.authorId &&
-      entry.name === other.name &&
-      entry.color === other.color &&
-      entry.isSelf === other.isSelf
-    );
-  });
 }
 
 /**
@@ -434,13 +245,6 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
 
   // ---- reactions ----
   const [reactionsOpen, setReactionsOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const trayRef = useRef<HTMLDivElement>(null);
-  const trayButtonRef = useRef<HTMLButtonElement>(null);
-  const moreMenuRef = useRef<HTMLDivElement>(null);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  useChromeMenu(reactionsOpen, () => setReactionsOpen(false), trayRef, trayButtonRef);
-  const closeMore = useChromeMenu(moreOpen, () => setMoreOpen(false), moreMenuRef, moreButtonRef);
   const react = useCallback(
     (emoji: string) => {
       const at = pointerWorld() ?? centerWorld();
@@ -524,7 +328,6 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
 
   const others = roster.filter((entry) => !entry.isSelf);
   const self = roster.find((entry) => entry.isSelf);
-  const overflow = others.slice(2);
   const hostFrameFollow = !!collab?.session.interviewRuntime?.hostFrameFollow;
   const broadcastPing = collab?.broadcastPing ?? presence?.broadcastPing;
 
@@ -585,205 +388,37 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
       ) : null}
 
       {live || threads.length || canComment ? (
-        <div className="idea-collab idea-collab__bar" role="toolbar" aria-label="Collaboration">
-          {live ? (
-            <div className="idea-collab__avatars" role="group" aria-label="People on this board">
-              {self ? <Avatar entry={self} following={false} onFollow={() => {}} /> : null}
-              {others.slice(0, 2).map((entry) => (
-                <Avatar
-                  key={entry.id}
-                  entry={entry}
-                  following={followId === entry.id}
-                  pinned={pinnedToHost}
-                  onFollow={() => setFollowId?.(followId === entry.id ? null : entry.id)}
-                />
-              ))}
-              {overflow.length > 0 ? (
-                <span className="idea-collab__more-wrap">
-                  <button
-                    tabIndex={0}
-                    ref={moreButtonRef}
-                    type="button"
-                    className="idea-collab__more"
-                    aria-expanded={moreOpen}
-                    aria-haspopup="menu"
-                    aria-label={`${overflow.length} more people`}
-                    onClick={() => setMoreOpen((open) => !open)}
-                  >
-                    +{overflow.length}
-                  </button>
-                  {moreOpen ? (
-                    <div
-                      ref={moreMenuRef}
-                      className="idea-collab__more-menu"
-                      role="menu"
-                      aria-label="More people"
-                      onKeyDown={menuKeyDown}
-                    >
-                      {overflow.map((entry) => (
-                        <button
-                          tabIndex={pinnedToHost ? -1 : 0}
-                          key={entry.id}
-                          type="button"
-                          role="menuitem"
-                          disabled={pinnedToHost}
-                          onClick={() => {
-                            if (!pinnedToHost) {
-                              setFollowId?.(followId === entry.id ? null : entry.id);
-                            }
-                            closeMore();
-                          }}
-                        >
-                          {followId === entry.id
-                            ? `Stop following ${entry.name}`
-                            : `Follow ${entry.name}`}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          {live ? (
-            <>
-              {isHost ? (
-                <button
-                  tabIndex={0}
-                  type="button"
-                  className="idea-collab__tool"
-                  aria-pressed={spotlight}
-                  disabled={others.length === 0}
-                  title={spotlight ? 'Stop spotlight' : 'Spotlight: bring everyone to your view'}
-                  aria-label={spotlight ? 'Stop spotlight' : 'Spotlight me'}
-                  onClick={() => setBoardSpotlight(!spotlight)}
-                >
-                  <RadioIcon size={15} />
-                </button>
-              ) : null}
-              <button
-                tabIndex={!presenceOn ? -1 : 0}
-                type="button"
-                className="idea-collab__tool"
-                aria-pressed={!!chat}
-                disabled={!presenceOn}
-                title={presenceOn ? 'Cursor chat (T)' : 'Cursor chat is off: the host hid cursors'}
-                aria-label="Cursor chat"
-                aria-keyshortcuts="T"
-                data-cursor-chat-toggle=""
-                onMouseDown={(event) => {
-                  // Keep the field focused so this click does not publish the
-                  // draft on blur and then reopen an empty composer.
-                  event.preventDefault();
-                  chatToggleDown.current = true;
-                }}
-                onClick={() => {
-                  chatToggleDown.current = false;
-                  if (chat) closeChat(false);
-                  else openChat();
-                }}
-              >
-                <MessageCircleIcon size={15} />
-              </button>
-              <div className="idea-collab__tray-wrap">
-                <button
-                  tabIndex={0}
-                  ref={trayButtonRef}
-                  type="button"
-                  className="idea-collab__tool"
-                  aria-expanded={reactionsOpen}
-                  aria-haspopup="menu"
-                  aria-label="Reactions"
-                  title="Reactions, ping and playback"
-                  onClick={() => setReactionsOpen((open) => !open)}
-                >
-                  <SmileIcon size={15} />
-                </button>
-                {reactionsOpen ? (
-                  <div
-                    ref={trayRef}
-                    className="idea-collab__tray"
-                    role="menu"
-                    aria-label="Reactions and tools"
-                    onKeyDown={(event) => {
-                      // Focus is in the tray now: its 1–6 keys still react.
-                      if (/^[1-6]$/.test(event.key) && !event.metaKey && !event.ctrlKey) {
-                        event.preventDefault();
-                        react(REACTION_EMOJI[Number(event.key) - 1]!);
-                      } else menuKeyDown(event);
-                    }}
-                  >
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      role="menuitem"
-                      aria-label="Ping the board"
-                      title="Ping the board"
-                      onClick={() => {
-                        const at = pointerWorld() ?? centerWorld();
-                        broadcastPing?.(at.x, at.y);
-                      }}
-                    >
-                      <CrosshairIcon size={15} />
-                    </button>
-                    {isHost ? (
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        role="menuitem"
-                        aria-pressed={hostFrameFollow}
-                        aria-label={hostFrameFollow ? 'Stop driving playback' : 'Drive playback'}
-                        title={hostFrameFollow ? 'Stop driving playback' : 'Drive playback'}
-                        onClick={() => collab?.setHostFrameFollow(!hostFrameFollow)}
-                      >
-                        <PlayIcon size={15} />
-                      </button>
-                    ) : null}
-                    {REACTION_EMOJI.map((emoji, index) => (
-                      <button
-                        tabIndex={0}
-                        key={emoji}
-                        type="button"
-                        role="menuitem"
-                        aria-label={`React ${emoji}`}
-                        title={`${emoji} (${index + 1})`}
-                        onClick={() => react(emoji)}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-          <button
-            tabIndex={0}
-            type="button"
-            className="idea-collab__tool"
-            aria-pressed={!!panel}
-            aria-label={`Comments, ${openCount} open${unreadMentions ? `, ${unreadMentions} new mentions` : ''}`}
-            title="Comments"
-            onClick={() => {
-              setPanel((current) => (current ? null : { noteId: null }));
-              closeToolPanels();
-            }}
-          >
-            <MessageSquareIcon size={15} />
-            {openCount ? <span className="idea-collab__count">{openCount}</span> : null}
-            {unreadMentions ? <span className="idea-collab__unread" aria-hidden /> : null}
-          </button>
-          <button
-            tabIndex={0}
-            type="button"
-            className="idea-collab__tool"
-            title="Collaboration Hub (⌘⇧L)"
-            aria-label="Collaboration Hub"
-            onClick={() => useCollabBridgeStore.getState().openHub()}
-          >
-            <SlidersHorizontalIcon size={15} />
-          </button>
-        </div>
+        <IdeaBoardCollabBar
+          live={live}
+          self={self}
+          others={others}
+          followId={followId}
+          setFollowId={setFollowId}
+          pinnedToHost={pinnedToHost}
+          isHost={isHost}
+          spotlight={spotlight}
+          presenceOn={presenceOn}
+          chatOpen={!!chat}
+          chatToggleDown={chatToggleDown}
+          onToggleChat={() => {
+            chatToggleDown.current = false;
+            if (chat) closeChat(false);
+            else openChat();
+          }}
+          reactionsOpen={reactionsOpen}
+          setReactionsOpen={setReactionsOpen}
+          onReact={react}
+          onPing={() => {
+            const at = pointerWorld() ?? centerWorld();
+            broadcastPing?.(at.x, at.y);
+          }}
+          hostFrameFollow={hostFrameFollow}
+          onToggleHostFrameFollow={() => collab?.setHostFrameFollow(!hostFrameFollow)}
+          commentsOpen={!!panel}
+          openCount={openCount}
+          unreadMentions={unreadMentions}
+          onToggleComments={() => setPanel((current) => (current ? null : { noteId: null }))}
+        />
       ) : null}
 
       {chat ? (

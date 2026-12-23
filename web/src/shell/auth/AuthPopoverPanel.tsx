@@ -3,15 +3,11 @@ import {
   AlertCircleIcon,
   ArrowRightIcon,
   AtSignIcon,
-  ChevronDownIcon,
   EyeIcon,
   EyeOffIcon,
-  KeyRoundIcon,
   Loader2Icon,
   LockIcon,
   MailIcon,
-  MessageCircleIcon,
-  PhoneIcon,
   UserIcon,
   XIcon,
 } from 'lucide-react';
@@ -19,11 +15,11 @@ import { cn } from '@/lib/utils/cn';
 import { BrandLogo } from '@/shell/BrandLogo';
 import { LEGAL_PAGES, legalPageHref } from '@/surfaces/marketing/legal/legalPages';
 import { authStrings as s } from './strings';
-import { OTP_RE } from './authValidation';
 import type { AuthPopoverFormState } from './authFormState';
-import { GoogleMark } from './components/GoogleMark';
 import { GitHubMark } from './components/GitHubMark';
 import { AuthField } from './components/AuthField';
+import { AuthPopoverGoogleLead } from './components/AuthPopoverGoogleLead';
+import { AuthPopoverPhoneFields } from './components/AuthPopoverPhoneFields';
 import { AuthTabList, LoginMethodList, PasswordStrengthMeter } from './components/AuthControls';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 
@@ -58,16 +54,7 @@ export function AuthPopoverPanel({
     setAcceptTerms,
   } = credentials;
   const termsId = `${usernameId}-terms`;
-  const {
-    phone,
-    setPhone,
-    phoneChannel,
-    setPhoneChannel,
-    otpCode,
-    setOtpCode,
-    otpChallenge,
-    setOtpChallenge,
-  } = phoneOtp;
+  const otpChallenge = phoneOtp.otpChallenge;
   const {
     showPassword,
     setShowPassword,
@@ -211,63 +198,15 @@ export function AuthPopoverPanel({
         ) : null}
 
         {googleLeads ? (
-          <div className="auth-google-lead flex flex-col gap-2">
-            <button
-              type="button"
-              // aria-disabled, not disabled, while providers load: a disabled
-              // button cannot take the dialog's initial focus.
-              onClick={providersLoading ? undefined : continueWithGoogle}
-              aria-disabled={providersLoading || undefined}
-              aria-busy={providersLoading || undefined}
-              tabIndex={0}
-              {...(moreShown ? {} : { 'data-auth-autofocus': '' })}
-              className="auth-google-button inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2.5 rounded-md border border-border-control bg-control px-4 text-[0.875rem] font-semibold text-ink shadow-theme-sm transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99] aria-disabled:cursor-wait aria-disabled:opacity-70"
-            >
-              {providersLoading ? (
-                <Loader2Icon
-                  className="h-[1.125rem] w-[1.125rem] shrink-0 animate-spin"
-                  aria-hidden
-                />
-              ) : (
-                <GoogleMark className="h-[1.125rem] w-[1.125rem] shrink-0" />
-              )}
-              {s.continueWithGoogle}
-            </button>
-            <p className="text-center text-[length:var(--fs-2xs)] leading-snug text-ink3">
-              {s.continueLegalPrefix}{' '}
-              <a
-                href={legalPageHref('terms')}
-                className="auth-popover-link font-semibold underline underline-offset-2"
-              >
-                {LEGAL_PAGES.terms.label}
-              </a>{' '}
-              {s.signupLegalJoin}{' '}
-              <a
-                href={legalPageHref('privacy')}
-                className="auth-popover-link font-semibold underline underline-offset-2"
-              >
-                {LEGAL_PAGES.privacy.label}
-              </a>
-              .
-            </p>
-            {!moreShown ? errorNode : null}
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              // Only while the region exists; a dangling id is an ARIA error.
-              tabIndex={0}
-              {...(moreOpen ? { 'aria-controls': moreId } : {})}
-              data-testid="auth-more-options"
-              onClick={() => setMoreOpen(!moreOpen)}
-              className="auth-more-toggle mt-0.5 inline-flex items-center justify-center gap-1 self-center rounded-md px-3 py-1 text-xs font-semibold text-ink3 transition hover:bg-panel2 hover:text-ink"
-            >
-              {moreOpen ? s.fewerOptions : s.moreOptions}
-              <ChevronDownIcon
-                aria-hidden
-                className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')}
-              />
-            </button>
-          </div>
+          <AuthPopoverGoogleLead
+            providersLoading={providersLoading}
+            moreOpen={moreOpen}
+            moreShown={moreShown}
+            moreId={moreId}
+            errorNode={errorNode}
+            onContinueWithGoogle={continueWithGoogle}
+            onToggleMore={() => setMoreOpen(!moreOpen)}
+          />
         ) : null}
 
         {moreShown ? (
@@ -336,104 +275,20 @@ export function AuthPopoverPanel({
                 }}
               >
                 {tab === 'login' && loginMethod === 'phone' ? (
-                  otpChallenge ? (
-                    <>
-                      <div className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-2 text-xs leading-relaxed text-ink2">
-                        {s.codeSentTo} <span className="font-semibold text-ink">{phone}</span>{' '}
-                        {s.viaChannel[phoneChannel]}.
-                        {otpChallenge.expiresIn > 0 ? (
-                          <span className="text-ink3">
-                            {' '}
-                            {s.codeExpires(Math.max(1, Math.ceil(otpChallenge.expiresIn / 60)))}
-                          </span>
-                        ) : null}
-                      </div>
-                      <AuthField
-                        id={otpId}
-                        label={s.verificationCode}
-                        type="text"
-                        inputMode="numeric"
-                        value={otpCode}
-                        onChange={(value) => {
-                          const clean = value.replace(/\D/g, '').slice(0, 10);
-                          setOtpCode(clean);
-                          clearOtpTimer();
-                          if (clean.length === 6 && OTP_RE.test(clean)) {
-                            otpTimerRef.current = window.setTimeout(() => {
-                              otpTimerRef.current = null;
-                              void submit();
-                            }, 50);
-                          }
-                        }}
-                        placeholder={s.codePlaceholder}
-                        autoComplete="one-time-code"
-                        maxLength={10}
-                        required
-                        leading={<KeyRoundIcon className="h-4 w-4" />}
-                      />
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        className="auth-popover-link -mt-1 self-end text-xs font-semibold underline-offset-2 hover:underline"
-                        onClick={() => {
-                          clearOtpTimer();
-                          setOtpChallenge(null);
-                          setOtpCode('');
-                          setError(null);
-                        }}
-                      >
-                        {s.changePhone}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <AuthField
-                        id={phoneId}
-                        label={s.phoneNumber}
-                        type="tel"
-                        inputMode="tel"
-                        value={phone}
-                        onChange={setPhone}
-                        placeholder={s.phonePlaceholder}
-                        autoComplete="tel"
-                        maxLength={32}
-                        required
-                        leading={<PhoneIcon className="h-4 w-4" />}
-                        footer={<p className="mt-1 text-[0.6875rem] text-ink3">{s.phoneHint}</p>}
-                      />
-                      {providers.phone.channels.length > 1 ? (
-                        <fieldset className="flex flex-col gap-1">
-                          <legend className="auth-field__label text-xs font-medium text-ink2">
-                            {s.sendCodeBy}
-                          </legend>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {providers.phone.channels.map((channel) => (
-                              <button
-                                tabIndex={0}
-                                key={channel}
-                                type="button"
-                                aria-pressed={phoneChannel === channel}
-                                onClick={() => setPhoneChannel(channel)}
-                                className={cn(
-                                  'inline-flex min-h-[2.25rem] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition',
-                                  phoneChannel === channel
-                                    ? 'border-accent/50 bg-accent/10 text-accent'
-                                    : 'border-edge bg-panel text-ink3 hover:text-ink',
-                                )}
-                              >
-                                {channel === 'whatsapp' ? (
-                                  <MessageCircleIcon className="h-3.5 w-3.5" />
-                                ) : (
-                                  <PhoneIcon className="h-3.5 w-3.5" />
-                                )}
-                                {s.channel[channel]}
-                              </button>
-                            ))}
-                          </div>
-                        </fieldset>
-                      ) : null}
-                    </>
-                  )
+                  <AuthPopoverPhoneFields
+                    phoneId={phoneId}
+                    otpId={otpId}
+                    phoneOtp={phoneOtp}
+                    phoneChannels={providers.phone.channels}
+                    onClearOtpTimer={clearOtpTimer}
+                    onScheduleOtpSubmit={() => {
+                      otpTimerRef.current = window.setTimeout(() => {
+                        otpTimerRef.current = null;
+                        void submit();
+                      }, 50);
+                    }}
+                    onClearError={() => setError(null)}
+                  />
                 ) : (
                   <>
                     {tab === 'signup' ? (

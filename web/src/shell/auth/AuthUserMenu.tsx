@@ -11,17 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  ContrastIcon,
-  Link2Icon,
-  LogInIcon,
-  LogOutIcon,
-  MoonIcon,
-  PaletteIcon,
-  ShieldIcon,
-  SunIcon,
-  TrophyIcon,
-} from 'lucide-react';
+import { Link2Icon, LogOutIcon, TrophyIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -32,7 +22,6 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
 import { useStaffAccess } from '@/store/billing/staffAccess';
-import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
 import { PROFILE_CHARACTER_PICKER_ATTR } from '@/shell/profileCharacter';
 import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -48,11 +37,6 @@ import { useNavRegistry } from '@/shell/navRegistryContext';
 import { useSidebarCarriesMap } from '@/shell/sidebarViewer';
 import { useHeaderNavHidden } from '@/lib/chrome/unifiedRail';
 import { COMPACT_HEADER_PRIMARY_IDS, useHeaderSmallScreen } from '@/shell/AppHeaderContext';
-import {
-  colorBlindPaletteActionLabel,
-  colorBlindPaletteStateTitle,
-  COLOR_BLIND_PALETTE_LABEL,
-} from '@/lib/chrome/appearanceLabels';
 import { formatAuthError } from './formatAuthError';
 import { authStrings as s } from './strings';
 import { useAuth } from '@/platform/session/authContext';
@@ -63,6 +47,7 @@ import {
   AccountMenuSubmenu,
 } from './components/AccountMenuRows';
 import { ConnectAccounts } from './components/ConnectAccounts';
+import { AuthUserMenuAppearance, AuthUserMenuIdentity } from './components/AuthUserMenuSections';
 import { computeAnchoredStyle, useIsMobile } from './usePopoverAnchor';
 import { VIEWPORT_MARGIN } from './authValidation';
 import './auth-user-menu.css';
@@ -438,101 +423,20 @@ export function AuthUserMenu({
       onKeyDown={onKeyDown}
       className={cn('auth-user-menu account-menu ph-no-capture', isMobile && 'account-menu--sheet')}
     >
-      <div className="account-menu__identity">
-        {signedIn && profile ? (
-          <>
-            <ProfileCharacterAvatar
-              seed={profile.avatar_seed}
-              name={profile.display_name}
-              size={30}
-              className="account-menu__avatar"
-              editable={!impersonating}
-            />
-            <div className="account-menu__who">
-              <p className="account-menu__name">{profile.display_name}</p>
-              {profile.email ? <p className="account-menu__email">{profile.email}</p> : null}
-              {billingEnabled ? (
-                <div
-                  className="mt-1 flex items-center gap-1.5"
-                  data-testid="account-subscription-pill"
-                >
-                  <span className="inline-flex items-center gap-1 rounded-full border border-edge/80 px-2 py-0.5 text-[length:var(--fs-tight)] font-semibold text-ink2">
-                    <span
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        accountPlanLabel !== 'Free' ? 'bg-accent' : 'bg-ink/40',
-                      )}
-                    />
-                    {accountPlanLabel}
-                    {profile.current_period_end &&
-                    (heldPlan === 'pro' || heldPlan === 'starter') ? (
-                      <span className="opacity-75 font-normal">
-                        ·{' '}
-                        {['active', 'trialing'].includes(profile.subscription_status ?? '')
-                          ? 'Renews'
-                          : 'Access until'}{' '}
-                        {new Date(profile.current_period_end).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </span>
-                    ) : null}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-            {adminRole ? (
-              <span className="account-menu__badge">
-                <ShieldIcon className="h-3 w-3" aria-hidden />{' '}
-                {adminRole === 'owner' ? 'Platform admin' : adminRole}
-              </span>
-            ) : null}
-            {planHidden ? (
-              <p className="account-menu__email">{s.planHiddenWhileViewingAs}</p>
-            ) : null}
-            {offerPro ? (
-              <button
-                tabIndex={0}
-                type="button"
-                className="account-menu__cta"
-                onClick={() => {
-                  onClose();
-                  enterPricing();
-                }}
-              >
-                Become Pro
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <span className="account-menu__avatar account-menu__avatar--guest" aria-hidden>
-              <LogInIcon className="h-4 w-4" />
-            </span>
-            <div className="account-menu__who">
-              <p className="account-menu__name">Browsing as a guest</p>
-              <p className="account-menu__email account-menu__email--wrap">
-                Every Easy problem and lesson opens without signing in, and your progress saves in
-                this browser. Sign in free to open every Medium and Hard problem and keep bookmarks
-                and tags; Pro syncs your learning across devices.
-              </p>
-            </div>
-            {onRequestSignIn ? (
-              <button
-                tabIndex={0}
-                type="button"
-                className="account-menu__cta"
-                onClick={() => {
-                  onClose();
-                  onRequestSignIn();
-                }}
-              >
-                {s.signIn}
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
+      <AuthUserMenuIdentity
+        signedIn={signedIn}
+        profile={profile}
+        impersonating={Boolean(impersonating)}
+        billingEnabled={billingEnabled}
+        accountPlanLabel={accountPlanLabel}
+        heldPlan={heldPlan}
+        adminRole={adminRole}
+        planHidden={planHidden}
+        offerPro={offerPro}
+        onClose={onClose}
+        onEnterPricing={enterPricing}
+        {...(onRequestSignIn ? { onRequestSignIn } : {})}
+      />
 
       <div className="account-menu__scroll">
         {sections
@@ -544,62 +448,16 @@ export function AuthUserMenu({
             .filter((section) => section.id === 'account' || section.id === 'support')
             .map(renderSection)}
 
-          <AccountMenuSubmenu
-            id={`${menuId}-appearance`}
-            label="Appearance"
-            icon={PaletteIcon}
+          <AuthUserMenuAppearance
+            menuId={menuId}
             open={isOpen('appearance')}
             onToggle={() => toggle('appearance')}
-          >
-            {compactHeader ? (
-              <div className="account-menu__segment" role="group" aria-label="Theme">
-                {(['light', 'dark'] as const).map((value) => (
-                  <button
-                    tabIndex={0}
-                    key={value}
-                    type="button"
-                    data-account-menu-item=""
-                    aria-pressed={theme === value}
-                    onClick={() => setTheme(value)}
-                    className={cn(
-                      'account-menu__segment-btn',
-                      theme === value && 'account-menu__segment-btn--on',
-                    )}
-                  >
-                    {value === 'light' ? (
-                      <SunIcon className="h-3.5 w-3.5" aria-hidden />
-                    ) : (
-                      <MoonIcon className="h-3.5 w-3.5" aria-hidden />
-                    )}
-                    {value === 'light' ? 'Light' : 'Dark'}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <button
-              tabIndex={0}
-              type="button"
-              className="account-menu__row"
-              data-account-menu-item=""
-              role="switch"
-              aria-checked={palette === 'cb'}
-              aria-label={colorBlindPaletteActionLabel(palette === 'cb')}
-              title={colorBlindPaletteStateTitle(palette === 'cb')}
-              onClick={() => setPalette(palette === 'cb' ? 'default' : 'cb')}
-            >
-              <span className="account-menu__row-icon" aria-hidden>
-                <ContrastIcon className="h-4 w-4" />
-              </span>
-              <span className="account-menu__row-label">{COLOR_BLIND_PALETTE_LABEL}</span>
-              <span
-                className={cn(
-                  'account-menu__switch',
-                  palette === 'cb' && 'account-menu__switch--on',
-                )}
-                aria-hidden
-              />
-            </button>
-          </AccountMenuSubmenu>
+            compactHeader={compactHeader}
+            theme={theme}
+            setTheme={setTheme}
+            palette={palette}
+            setPalette={setPalette}
+          />
 
           {canConnect ? (
             <AccountMenuSubmenu

@@ -1,202 +1,28 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback } from 'react';
 import {
   BarChart3Icon,
-  BellIcon,
   CalendarClockIcon,
-  CheckIcon,
   DatabaseZapIcon,
   FileTextIcon,
-  Loader2Icon,
   MailIcon,
   SproutIcon,
 } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
-import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
+import { AdminTable } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
-import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
-import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
-import { StatCard, StatGrid, type StatTone } from '@admin/shell/StatCard';
-import { useToast } from '@admin/shell/ToastProvider';
+import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
+import { StatCard, StatGrid } from '@admin/shell/StatCard';
+import { ageLabel, fetchSystemAlerts, fetchSystemJobs } from './systemApi';
+import { RecentAlerts } from './RecentAlertsSection';
 import {
-  acknowledgeSystemAlert,
-  ageLabel,
-  alertAcknowledged,
-  fetchSystemAlerts,
-  fetchSystemJobs,
-  type AlertPage,
-  type AlertRow,
-  type OutboxBacklog,
-  type ReportRun,
-  type SeedRow,
-} from './systemApi';
-import { AckBadge, acknowledgementText, withAcknowledgement, type AckStamp } from './SystemLists';
-import { stamp, StatusBadge, useSystemFetch, When, type FetchState } from './systemUi';
-
-function backlogTone(b: OutboxBacklog): StatTone {
-  if (!b.available) return 'neutral';
-  if (b.dead_lettered_7d > 0) return 'bad';
-  if (b.retrying > 0) return 'warn';
-  return 'good';
-}
-
-function BacklogCard({
-  label,
-  backlog,
-  icon,
-  to,
-  info,
-}: {
-  label: string;
-  backlog: OutboxBacklog;
-  icon: typeof MailIcon;
-  to?: string;
-  info: AdminInfo;
-}) {
-  if (!backlog.available) {
-    return <StatCard label={label} value="—" sub="Not recorded here" icon={icon} tone="neutral" />;
-  }
-  const open = backlog.pending + backlog.retrying;
-  return (
-    <StatCard
-      label={label}
-      value={`${open.toLocaleString()} open`}
-      icon={icon}
-      tone={backlogTone(backlog)}
-      sub={
-        <>
-          {backlog.retrying} retrying · oldest {ageLabel(backlog.oldest_pending_at)} ·{' '}
-          {backlog.dead_lettered_7d} failed 7d · {backlog.delivered_24h} sent 24h
-        </>
-      }
-      info={info}
-      {...(to ? { to } : {})}
-    />
-  );
-}
-
-const SEED_COLUMNS: AdminColumn<SeedRow>[] = [
-  {
-    id: 'name',
-    header: 'Seed',
-    cell: (row) => <span className="font-mono text-[11px]">{row.name}</span>,
-  },
-  {
-    id: 'status',
-    header: 'Status',
-    cell: (row) => <StatusBadge status={row.status || 'never run'} />,
-  },
-  {
-    id: 'checksum',
-    header: 'Checksum',
-    cell: (row) =>
-      row.checksum_current ? (
-        <span className="text-good">current</span>
-      ) : (
-        <span className="text-warn">stale</span>
-      ),
-  },
-  { id: 'rows', header: 'Rows', align: 'right', cell: (row) => row.row_count.toLocaleString() },
-  { id: 'ran', header: 'Last run', cell: (row) => <When iso={row.last_run_at} /> },
-];
-
-const SEED_DETAIL: AdminTableDetail<SeedRow> = {
-  icon: SproutIcon,
-  title: (row) => row.name,
-  subtitle: () => 'Bootstrap seed',
-  badges: (row) => (
-    <>
-      <StatusBadge status={row.status || 'never run'} />
-      <span className={cn(consoleChrome.badge, row.checksum_current ? 'text-good' : 'text-warn')}>
-        checksum {row.checksum_current ? 'current' : 'stale'}
-      </span>
-    </>
-  ),
-  fields: (row) => [
-    { label: 'Last run (exact)', value: stamp(row.last_run_at) },
-    {
-      label: 'What stale means',
-      value: row.checksum_current
-        ? 'The stored checksum matches the seed compiled into this binary.'
-        : 'The seed in this binary differs from the one last applied; the next boot reapplies it.',
-      wide: true,
-    },
-  ],
-};
-
-const RUN_COLUMNS: AdminColumn<ReportRun>[] = [
-  { id: 'created', header: 'Created', cell: (row) => <When iso={row.created_at} /> },
-  { id: 'kind', header: 'Kind', cell: (row) => row.kind },
-  { id: 'date', header: 'For', cell: (row) => row.scheduled_date ?? '—' },
-  { id: 'status', header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  {
-    id: 'delivered',
-    header: 'Delivered',
-    align: 'right',
-    cell: (row) => `${row.delivered_count}/${row.recipient_count}`,
-  },
-  {
-    id: 'error',
-    header: 'Error',
-    hideBelow: 'lg',
-    cell: (row) =>
-      row.last_error ? (
-        <span className="line-clamp-1 max-w-[18rem] text-bad" title={row.last_error}>
-          {row.last_error}
-        </span>
-      ) : (
-        <span className="text-ink3">—</span>
-      ),
-  },
-];
-
-const RUN_DETAIL: AdminTableDetail<ReportRun> = {
-  icon: FileTextIcon,
-  title: (row) => `${row.kind} report${row.scheduled_date ? ` · ${row.scheduled_date}` : ''}`,
-  subtitle: (row) => `Run #${row.id}`,
-  badges: (row) => <StatusBadge status={row.status} />,
-  fields: (row) => [
-    { label: 'Run id', value: <span className="font-mono">{row.id}</span> },
-    { label: 'Created (exact)', value: stamp(row.created_at) },
-    { label: 'Completed', value: stamp(row.completed_at) },
-    {
-      label: 'Recipients',
-      value: `${row.delivered_count} of ${row.recipient_count} delivered`,
-    },
-    {
-      label: 'Last error',
-      value: row.last_error ? (
-        <span className="whitespace-pre-wrap text-bad">{row.last_error}</span>
-      ) : null,
-      wide: true,
-    },
-  ],
-};
-
-function Section({
-  title,
-  info,
-  children,
-}: {
-  title: string;
-  info?: AdminInfo;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-edge bg-panel">
-      <div className="flex items-center gap-1 border-b border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] px-3 py-1">
-        <h2 className="min-w-0 flex-1 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink3">
-          {title}
-        </h2>
-        {info ? (
-          <InfoButton info={{ title, ...info }} label={`About ${title}`} align="end" />
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
-}
+  BacklogCard,
+  OverviewSection,
+  RUN_COLUMNS,
+  RUN_DETAIL,
+  SEED_COLUMNS,
+  SEED_DETAIL,
+} from './SystemOverviewSections';
+import { useSystemFetch } from './systemUi';
 
 export function SystemOverview({
   reload,
@@ -362,7 +188,7 @@ export function SystemOverview({
         </div>
       ) : null}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <Section
+        <OverviewSection
           title="Recent alerts"
           info={{
             summary:
@@ -374,8 +200,8 @@ export function SystemOverview({
           }}
         >
           <RecentAlerts state={alerts} onRetry={onRetry} onOpenAlerts={onOpenAlerts} />
-        </Section>
-        <Section
+        </OverviewSection>
+        <OverviewSection
           title="Platform report runs"
           info={{
             summary: 'The latest daily platform report runs, newest first.',
@@ -398,9 +224,9 @@ export function SystemOverview({
               Platform reports are not recorded here.
             </p>
           )}
-        </Section>
+        </OverviewSection>
       </div>
-      <Section
+      <OverviewSection
         title="Bootstrap seeds"
         info={{
           summary:
@@ -418,226 +244,7 @@ export function SystemOverview({
           minWidth="28rem"
           focusable={false}
         />
-      </Section>
+      </OverviewSection>
     </div>
-  );
-}
-
-/**
- * The five newest alerts. Each row opens the console's details sidebar, where
- * an unacknowledged alert can be acknowledged without leaving the overview.
- */
-function RecentAlerts({
-  state,
-  onRetry,
-  onOpenAlerts,
-}: {
-  state: FetchState<AlertPage>;
-  onRetry: () => void;
-  onOpenAlerts: () => void;
-}) {
-  const host = useAdminDetail();
-  const ownerId = useId();
-  const { toast } = useToast();
-  const [acks, setAcks] = useState<Record<string, AckStamp>>({});
-  const [ackBusy, setAckBusy] = useState<string | null>(null);
-  const data = state.data;
-  const acknowledgements = data?.acknowledgements !== false;
-  const rows = useMemo(
-    () => (data?.rows ?? []).map((row) => withAcknowledgement(row, acks[row.key])),
-    [acks, data?.rows],
-  );
-  const openKey = host?.spec?.owner === ownerId ? host.spec.key : null;
-
-  const acknowledge = useCallback(
-    async (row: AlertRow) => {
-      setAckBusy(row.key);
-      try {
-        const res = await acknowledgeSystemAlert(row.key);
-        if (!res.ok) {
-          toast(res.error || `Could not acknowledge ${row.key}`, 'bad');
-          return;
-        }
-        const { acknowledged_at, acknowledged_by } = res.data;
-        setAcks((current) => ({ ...current, [row.key]: { acknowledged_at, acknowledged_by } }));
-        toast(`Acknowledged ${row.key}`, 'good');
-      } finally {
-        setAckBusy(null);
-      }
-    },
-    [toast],
-  );
-
-  const buildSpec = (index: number): AdminDetailSpec | null => {
-    const row = rows[index];
-    if (!row) return null;
-    const acked = alertAcknowledged(row);
-    return {
-      key: row.key,
-      owner: ownerId,
-      icon: BellIcon,
-      title: <span className="font-mono">{row.key}</span>,
-      subtitle: `Fired ${row.fire_count.toLocaleString()} ${row.fire_count === 1 ? 'time' : 'times'}`,
-      ...(acknowledgements ? { badges: <AckBadge row={row} /> } : {}),
-      body: (
-        <AdminDetailSection
-          title="Alert"
-          fields={[
-            { label: 'Alert key', value: <span className="font-mono">{row.key}</span> },
-            { label: 'Times fired', value: row.fire_count.toLocaleString() },
-            { label: 'Last fired', value: stamp(row.last_fired_at) },
-            { label: 'Updated', value: stamp(row.updated_at) },
-            ...(acknowledgements
-              ? [{ label: 'Acknowledged', value: acknowledgementText(row) }]
-              : []),
-            {
-              label: 'Last message',
-              value: row.last_message ? (
-                <span className="whitespace-pre-wrap">{row.last_message}</span>
-              ) : null,
-              wide: true,
-            },
-          ]}
-        />
-      ),
-      actions: (
-        <>
-          <button tabIndex={0} type="button" className={btnCls} onClick={onOpenAlerts}>
-            All alerts
-          </button>
-          {acknowledgements && !acked ? (
-            <button
-              tabIndex={0}
-              type="button"
-              className={btnCls}
-              disabled={ackBusy !== null}
-              onClick={() => void acknowledge(row)}
-            >
-              {ackBusy === row.key ? (
-                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              Acknowledge
-            </button>
-          ) : null}
-        </>
-      ),
-      position: `${index + 1} of ${rows.length}`,
-      onPrevious: index > 0 ? () => openRef.current(index - 1) : undefined,
-      onNext: index < rows.length - 1 ? () => openRef.current(index + 1) : undefined,
-    };
-  };
-  const openAt = (index: number) => {
-    const spec = buildSpec(index);
-    if (spec && host) host.open(spec);
-  };
-  const openRef = useRef(openAt);
-  openRef.current = openAt;
-
-  const hostRef = useRef(host);
-  hostRef.current = host;
-
-  // A refetch or an acknowledgement re-renders the open record in place; an
-  // alert the list no longer holds closes.
-  useEffect(() => {
-    if (!openKey) return;
-    const index = rows.findIndex((row) => row.key === openKey);
-    if (index >= 0) openRef.current(index);
-    else hostRef.current?.close();
-  }, [rows, openKey, ackBusy]);
-
-  // Leaving the overview takes its record with it.
-  useEffect(
-    () => () => {
-      const current = hostRef.current;
-      if (current?.spec?.owner === ownerId) current.close();
-    },
-    [ownerId],
-  );
-
-  if (data && !data.available) {
-    return <p className={cn(consoleChrome.empty, 'm-2.5')}>Ops alerts are not recorded here.</p>;
-  }
-  if (data && rows.length === 0) {
-    return <p className={cn(consoleChrome.empty, 'm-2.5')}>No alert has fired.</p>;
-  }
-  // The jobs snapshot can land first; an empty list here read as a blank section.
-  if (!data && state.status === 'loading') {
-    return (
-      <div className="p-2.5">
-        <LoadingLine>Loading alerts…</LoadingLine>
-      </div>
-    );
-  }
-  if (state.status === 'error') {
-    return (
-      <div className="p-2.5">
-        <ErrorRetry message={state.error} onRetry={onRetry} />
-      </div>
-    );
-  }
-  return (
-    <>
-      <ul
-        aria-label="Recent alerts"
-        className="divide-y divide-[color:color-mix(in_srgb,var(--border)_50%,transparent)]"
-      >
-        {rows.map((row, index) => {
-          const active = openKey === row.key;
-          const content = (
-            <>
-              <span className="font-mono text-[11px] text-ink">{row.key}</span>
-              <span className="min-w-0 flex-1 truncate text-ink3" title={row.last_message}>
-                {row.last_message}
-              </span>
-              {acknowledgements && !alertAcknowledged(row) ? (
-                <span
-                  className="size-1.5 shrink-0 self-center rounded-full bg-warn"
-                  title="Not acknowledged"
-                  aria-hidden="true"
-                />
-              ) : null}
-              <span className="shrink-0 text-[11px] text-ink3">
-                ×{row.fire_count} · <When iso={row.last_fired_at} />
-              </span>
-            </>
-          );
-          const rowCls = 'flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-xs';
-          return (
-            <li key={row.key}>
-              {host ? (
-                // Outside a details host (a test, a modal) the row stays plain text.
-                <button
-                  tabIndex={0}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => openAt(index)}
-                  className={cn(
-                    rowCls,
-                    'transition hover:bg-[color:color-mix(in_srgb,var(--surface-2)_45%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
-                    active && 'bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]',
-                  )}
-                >
-                  {content}
-                </button>
-              ) : (
-                <div className={rowCls}>{content}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {data && data.total > 0 ? (
-        <button
-          tabIndex={0}
-          type="button"
-          onClick={onOpenAlerts}
-          className="border-t border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] px-3 py-1.5 text-left text-[11px] font-semibold text-accent hover:underline"
-        >
-          All {data.total} alerts →
-        </button>
-      ) : null}
-    </>
   );
 }

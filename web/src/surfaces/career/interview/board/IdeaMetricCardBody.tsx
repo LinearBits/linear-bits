@@ -5,40 +5,15 @@
  * columns with deltas and goal progress; double-click opens a compact form.
  * Settings live in `note.meta` (see `ideaMetricNode.ts`).
  */
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react';
+import { useState } from 'react';
 import {
   ArrowDownRightIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
-  ArrowDownUpIcon,
-  ClipboardCheckIcon,
-  ClipboardListIcon,
-  CopyIcon,
   EraserIcon,
-  FileInputIcon,
   GaugeIcon,
-  GitMergeIcon,
-  HandIcon,
-  ListPlusIcon,
-  NetworkIcon,
-  SlidersHorizontalIcon,
-  UserRoundCheckIcon,
 } from 'lucide-react';
-import { copyTextToClipboard } from '../interviewControls';
-import {
-  IDEA_META_VALUE_LIMIT,
-  type IdeaNote,
-  type IdeaNoteMetaPatch,
-  type IdeaNotePreset,
-} from './ideaBoardDocument';
+import type { IdeaNoteMetaPatch } from './ideaBoardDocument';
 import {
   METRIC_AGGS,
   METRIC_AGG_LABEL,
@@ -47,38 +22,28 @@ import {
   METRIC_HISTORY_LIMIT,
   METRIC_TIERS,
   METRIC_TIER_LABEL,
-  appendMetricHistory,
   deltaTone,
   formatMetricDelta,
   formatMetricNumber,
-  formatMetricValue,
   goalLine,
   goalProgress,
-  inputTierFor,
   lastMetricRollup,
-  metricInputs,
   metricConfig,
   metricTierPatch,
   metricPeriods,
   metricSummary,
-  parentTierFor,
   rollupLine,
-  rollupMetric,
   sparklinePoints,
   splitMetricUnit,
   type MetricAgg,
   type MetricCadence,
   type MetricConfig,
-  type MetricRollup,
   type MetricTier,
 } from './ideaMetricNode';
-import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
-import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
-import { readScorecardDraft } from './scorecardDraft';
-import { dockPanelForTool } from './ideaInterviewPanels';
-import { readStudioRubric } from '../console/studioStore';
+import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import { SettingsRow, SettingsSelect, SettingsSwitch, SettingsText } from './IdeaSettingsControls';
-import type { IdeaBoardApi } from './useIdeaBoardDocument';
+import { buildMetricActions as metricActions } from './ideaMetricActions';
+import { MetricEditor, numberDraft, parseDraftNumber, useMetric } from './IdeaMetricEditor';
 import './idea-node-metric.css';
 
 const METRIC_SIZE = { width: 288, height: 204 };
@@ -102,18 +67,6 @@ const TREND_ICON = {
   down: ArrowDownRightIcon,
   flat: ArrowRightIcon,
 } as const;
-
-function useMetric(
-  note: IdeaNote,
-  board: IdeaBoardApi,
-): { config: MetricConfig; rollup: MetricRollup } {
-  const config = useMemo(() => metricConfig(note), [note]);
-  const rollup = useMemo(
-    () => rollupMetric(note.id, metricInputs(note, board.notes), board.links),
-    [note, board.notes, board.links],
-  );
-  return { config, rollup };
-}
 
 function Sparkline({
   values,
@@ -163,200 +116,6 @@ function MetricValue({
         <small className="idea-metric__unit">/ {formatMetricNumber(config.scale)}</small>
       ) : null}
     </strong>
-  );
-}
-
-function numberDraft(value: number | null): string {
-  return value === null ? '' : String(value);
-}
-
-/** '' clears the key; a partial number ("-", "1e") writes nothing yet. */
-function parseDraftNumber(raw: string): number | null | undefined {
-  if (!raw.trim()) return null;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function MetricEditor({ note, board, setEditing }: IdeaNodeBodyProps) {
-  const { config, rollup } = useMetric(note, board);
-  // Seeded once on mount; later remote edits don't yank the caret.
-  const [draft, setDraft] = useState(() => ({
-    value: numberDraft(config.value),
-    unit: config.unit,
-    goal: numberDraft(config.goal),
-    goalLabel: config.goalLabel,
-    scale: numberDraft(typeof note.meta.scale === 'number' ? note.meta.scale : null),
-  }));
-  const firstRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    firstRef.current?.focus();
-    firstRef.current?.select();
-  }, []);
-
-  const finish = (target: HTMLElement) => {
-    setEditing(false);
-    focusCard(target);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const field = event.target as HTMLElement;
-    if (
-      event.key === 'Escape' ||
-      (event.key === 'Enter' && (event.metaKey || event.ctrlKey || field.tagName === 'INPUT'))
-    ) {
-      event.preventDefault();
-      finish(field);
-    }
-  };
-  // A press on a label or a gap would move focus to the card and close the form.
-  const keepFocus = (event: MouseEvent<HTMLDivElement>) => {
-    if (!(event.target as Element).closest('input, select, textarea, button'))
-      event.preventDefault();
-  };
-  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (blurLeavesCard(event)) setEditing(false);
-  };
-  const setNumber = (key: 'value' | 'goal' | 'scale', field: HTMLInputElement) => {
-    const raw = field.value;
-    setDraft((current) => ({ ...current, [key]: raw }));
-    // A number field reports '' for a half-typed "-" or "1e": that must not clear the key.
-    if (field.validity?.badInput) return;
-    const parsed = parseDraftNumber(raw);
-    if (parsed === undefined) return;
-    board.setNoteMeta(note.id, {
-      [key]: key === 'scale' && parsed !== null && parsed <= 0 ? null : parsed,
-    });
-  };
-  const setText = (key: 'unit' | 'goalLabel', raw: string) => {
-    setDraft((current) => ({ ...current, [key]: raw }));
-    board.setNoteMeta(note.id, { [key]: raw.trim() ? raw : null });
-  };
-  const rolled = rollup.source === 'rollup' || rollup.source === 'count';
-
-  return (
-    <div
-      className="idea-metric idea-metric--editing nodrag"
-      onKeyDown={onKeyDown}
-      onBlur={onBlur}
-      onMouseDown={keepFocus}
-    >
-      <div className="idea-metric__form">
-        <label className="idea-metric__field">
-          <span>{rolled ? 'Fallback' : 'Value'}</span>
-          <input
-            ref={firstRef}
-            type="number"
-            inputMode="decimal"
-            aria-label="Value"
-            placeholder={rolled ? formatMetricNumber(rollup.value) : '0'}
-            value={draft.value}
-            onChange={(event) => setNumber('value', event.target)}
-          />
-        </label>
-        <label className="idea-metric__field">
-          <span>Unit</span>
-          <input
-            maxLength={12}
-            aria-label="Unit"
-            placeholder="users, $, %"
-            value={draft.unit}
-            onChange={(event) => setText('unit', event.target.value)}
-          />
-        </label>
-        <label className="idea-metric__field">
-          <span>Goal</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            aria-label="Goal"
-            placeholder="None"
-            value={draft.goal}
-            onChange={(event) => setNumber('goal', event.target)}
-          />
-        </label>
-        <label className="idea-metric__field">
-          <span>Goal label</span>
-          <input
-            maxLength={32}
-            aria-label="Goal label"
-            placeholder="for 2026"
-            value={draft.goalLabel}
-            onChange={(event) => setText('goalLabel', event.target.value)}
-          />
-        </label>
-        <label className="idea-metric__field">
-          <span>Tier</span>
-          <select
-            aria-label="Tier"
-            value={config.tier}
-            onChange={(event) => {
-              const tier = METRIC_TIERS.find((value) => value === event.target.value);
-              if (tier) board.setNoteMeta(note.id, metricTierPatch(note.meta, tier));
-            }}
-          >
-            {METRIC_TIERS.map((tier) => (
-              <option key={tier} value={tier}>
-                {METRIC_TIER_LABEL[tier]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="idea-metric__field">
-          <span>Rollup</span>
-          <select
-            aria-label="Aggregation"
-            value={config.agg}
-            onChange={(event) =>
-              board.setNoteMeta(note.id, { agg: event.target.value as MetricAgg })
-            }
-          >
-            {METRIC_AGGS.map((agg) => (
-              <option key={agg} value={agg}>
-                {METRIC_AGG_LABEL[agg]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="idea-metric__field">
-          <span>Scale</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            aria-label="Scale"
-            placeholder={config.agg === 'score' ? String(config.scale) : 'None'}
-            value={draft.scale}
-            onChange={(event) => setNumber('scale', event.target)}
-          />
-        </label>
-        <label className="idea-metric__field">
-          <span>Periods</span>
-          <select
-            aria-label="Periods"
-            value={config.cadence}
-            onChange={(event) =>
-              board.setNoteMeta(note.id, { cadence: event.target.value as MetricCadence })
-            }
-          >
-            {METRIC_CADENCES.map((cadence) => (
-              <option key={cadence} value={cadence}>
-                {METRIC_CADENCE_LABEL[cadence]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label className="idea-metric__check">
-        <input
-          type="checkbox"
-          checked={config.invert}
-          onChange={(event) => board.setNoteMeta(note.id, { invert: event.target.checked || null })}
-        />
-        Lower is better
-      </label>
-      <small className="idea-metric__hint">
-        {rolled ? 'Inputs set the value · ' : ''}Esc or ⏎ to finish
-      </small>
-    </div>
   );
 }
 
@@ -460,272 +219,6 @@ function MetricBadge({ note }: IdeaNodeBodyProps) {
       {METRIC_TIER_LABEL[tier]}
     </span>
   );
-}
-
-/** An input or evidence card on the left that points into this one (weight 1, "supports"). */
-function addFeeder(
-  { note, board, env }: IdeaNodeBodyProps,
-  preset: IdeaNotePreset,
-  label: string,
-): string | undefined {
-  if (!board.canEdit) return undefined;
-  return env.addLinked(
-    note.id,
-    { color: note.color, ...preset },
-    { side: 'left', label, direction: 'into', style: { weight: 1, relation: 'supports' } },
-  );
-}
-
-function metricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
-  const { note, board, env, setEditing } = props;
-  const canEdit = board.canEdit;
-  const config = metricConfig(note);
-  const rollup = rollupMetric(note.id, metricInputs(note, board.notes), board.links);
-  const title =
-    note.title || (config.tier === 'criterion' ? 'Untitled criterion' : 'Untitled metric');
-  const criterion = config.tier === 'criterion';
-  const scored = criterion || config.agg === 'score';
-  const childTier = inputTierFor(config.tier);
-  const parentTier = parentTierFor(config.tier);
-  const summary = () => `${title}: ${metricSummary(note, rollup)}`;
-
-  const actions: IdeaNodeAction[] = [
-    {
-      id: 'edit',
-      label: criterion ? 'Edit criterion' : 'Edit metric',
-      icon: SlidersHorizontalIcon,
-      group: 'edit',
-      primary: true,
-      shortcut: 'Enter',
-      disabled: !canEdit,
-      run: () => setEditing(true),
-    },
-    {
-      id: 'log',
-      label: 'Log reading',
-      icon: ListPlusIcon,
-      group: 'edit',
-      primary: !criterion,
-      disabled: !canEdit || rollup.value === null,
-      run: () => {
-        if (rollup.value === null) return;
-        const history = appendMetricHistory(config.history, rollup.value);
-        // The list is capped, but a refused write must never pass silently.
-        if (history.length > IDEA_META_VALUE_LIMIT) {
-          env.notify('This metric has too many readings to log another — clear some first');
-          return;
-        }
-        board.checkpoint();
-        board.setNoteMeta(note.id, { history });
-        const count = history.split(',').length;
-        env.notify(
-          `Logged ${formatMetricValue(rollup.value, config)} · ${count} ${count === 1 ? 'reading' : 'readings'}`,
-        );
-      },
-    },
-    {
-      id: 'add-input',
-      label: scored ? 'Add score input' : 'Add input metric',
-      icon: NetworkIcon,
-      group: 'create',
-      primary: !criterion,
-      disabled: !canEdit,
-      run: () => {
-        const meta: Record<string, string | number> = {
-          tier: childTier,
-          agg: childTier === 'kpi' ? 'sum' : 'manual',
-        };
-        if (scored) meta.scale = config.scale ?? 4;
-        else if (config.unit && config.agg !== 'count') meta.unit = config.unit;
-        addFeeder(
-          props,
-          { kind: 'metric', title: scored ? 'Score input' : 'Input metric', meta },
-          'input',
-        );
-      },
-    },
-    {
-      id: 'add-evidence',
-      label: 'Add evidence',
-      icon: FileInputIcon,
-      group: 'create',
-      primary: criterion,
-      disabled: !canEdit,
-      run: () => {
-        addFeeder(
-          props,
-          { kind: 'idea', title: 'Evidence', tags: ['evidence'], color: 'mint' },
-          'evidence',
-        );
-      },
-    },
-    ...(parentTier === null
-      ? []
-      : [
-          {
-            id: 'roll-up',
-            label:
-              parentTier === 'kpi'
-                ? 'Roll up into a KPI'
-                : criterion
-                  ? 'Roll up into a hire signal'
-                  : 'Roll up into the north star',
-            icon: GitMergeIcon,
-            group: 'create' as const,
-            disabled: !canEdit,
-            run: () => {
-              const meta: Record<string, string | number> = {
-                tier: parentTier,
-                agg: scored ? 'score' : 'sum',
-              };
-              if (scored) meta.scale = config.scale ?? 4;
-              else if (config.unit) meta.unit = config.unit;
-              env.addLinked(
-                note.id,
-                {
-                  kind: 'metric',
-                  title: criterion ? 'Hire signal' : parentTier === 'kpi' ? 'KPI' : 'North star',
-                  meta,
-                },
-                { side: 'right', label: 'rolls up' },
-              );
-            },
-          },
-        ]),
-    {
-      id: 'invert',
-      label: 'Lower is better',
-      icon: ArrowDownUpIcon,
-      group: 'edit',
-      active: config.invert,
-      disabled: !canEdit,
-      run: () => {
-        board.checkpoint();
-        board.setNoteMeta(note.id, { invert: config.invert ? null : true });
-      },
-    },
-    {
-      id: 'clear-history',
-      label: 'Clear readings',
-      icon: EraserIcon,
-      group: 'edit',
-      disabled: !canEdit || config.history.length === 0,
-      run: () => {
-        board.checkpoint();
-        board.setNoteMeta(note.id, { history: null });
-      },
-    },
-    {
-      id: 'score-room',
-      label: 'Score with the room',
-      icon: HandIcon,
-      group: 'session',
-      primary: criterion,
-      run: () =>
-        env.sendToToolkit(
-          {
-            intents: [
-              {
-                type: 'poll',
-                kind: 'fist',
-                question: criterion
-                  ? `Fist of five: how strong is the evidence for ${title}?`
-                  : `Fist of five: how are we tracking on ${title}?`,
-              },
-            ],
-            open: 'polls',
-          },
-          'Fist-of-five poll started',
-        ),
-    },
-  ];
-
-  if (config.tier === 'north-star') {
-    actions.push({
-      id: 'hire-poll',
-      label: 'Hire / no-hire poll',
-      icon: UserRoundCheckIcon,
-      group: 'session',
-      run: () =>
-        env.sendToToolkit(
-          {
-            intents: [{ type: 'poll', kind: 'hire', question: `Hire signal: ${title}` }],
-            open: 'polls',
-          },
-          'Hire poll started',
-        ),
-    });
-  }
-
-  actions.push({
-    id: 'share-notes',
-    label: 'Share in Session Notes',
-    icon: ClipboardListIcon,
-    group: 'session',
-    run: () =>
-      env.sendToToolkit(
-        { intents: [{ type: 'note', list: 'decisions', text: summary() }] },
-        'Shared in Session Notes → Decisions',
-      ),
-  });
-
-  if (scored) {
-    actions.push({
-      id: 'import-score',
-      label: 'Import scorecard score',
-      icon: ClipboardCheckIcon,
-      group: 'edit',
-      disabled: !canEdit,
-      run: () => {
-        const wanted = title.trim().toLowerCase();
-        let score: number | undefined;
-        let scale = config.scale ?? 4;
-        if (dockPanelForTool('rubric')) {
-          // An interview's scorecard lives in the dock (the studio session): 1–5, 0 unscored.
-          const criterion = readStudioRubric()?.find(
-            (entry) => entry.label.trim().toLowerCase() === wanted,
-          );
-          score = criterion && criterion.score > 0 ? criterion.score : undefined;
-          scale = 5;
-        } else {
-          const draft = readScorecardDraft();
-          const label = draft
-            ? Object.keys(draft.scores).find((key) => key.trim().toLowerCase() === wanted)
-            : undefined;
-          score = label && draft ? draft.scores[label] : undefined;
-        }
-        if (typeof score !== 'number' || !Number.isFinite(score)) {
-          env.notify(`No scorecard score for “${title}” yet`);
-          return;
-        }
-        board.checkpoint();
-        board.setNoteMeta(note.id, { value: score, scale });
-        env.notify(`Imported ${score} / ${scale} from the scorecard`);
-      },
-    });
-  }
-
-  actions.push(
-    {
-      id: 'scorecard',
-      label: 'Open scorecard',
-      icon: GaugeIcon,
-      group: 'app',
-      run: () => env.openTool('rubric'),
-    },
-    {
-      id: 'copy',
-      label: 'Copy summary',
-      icon: CopyIcon,
-      group: 'share',
-      run: () => {
-        void copyTextToClipboard(summary()).then((ok) =>
-          env.notify(ok ? 'Metric summary copied' : 'Could not reach the clipboard'),
-        );
-      },
-    },
-  );
-  return actions;
 }
 
 // ---------------------------------------------------------------------------

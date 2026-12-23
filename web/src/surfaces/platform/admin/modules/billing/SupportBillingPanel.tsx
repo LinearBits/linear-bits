@@ -1,16 +1,7 @@
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangleIcon,
-  BanIcon,
-  CalendarPlusIcon,
-  Loader2Icon,
-  ReceiptIcon,
-  Undo2Icon,
-} from 'lucide-react';
-import { safeExternalBillingUrl } from '@linearbits/shared/billing/helpers';
+import { AlertTriangleIcon, Loader2Icon, ReceiptIcon, Undo2Icon } from 'lucide-react';
 import { btnCls, dangerCls, Field, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { cn } from '@admin/lib/cn';
@@ -23,7 +14,7 @@ import {
   type AdminRefund,
   type RefundReason,
 } from './billingUserApi';
-import { formatMoney, stampedTime } from '@admin/lib/format';
+import { stampedTime } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
@@ -31,6 +22,21 @@ import {
   useDetailRows,
   type DetailRowSpec,
 } from '@admin/shell/detail/useDetailRows';
+import {
+  CANCELABLE_STATUSES,
+  money,
+  PAYMENT_HISTORY_LIMIT,
+  plannedRefundCents,
+  ReceiptLink,
+  REFUND_REASONS,
+  refundAmountProblem,
+  shortDate,
+} from './supportBillingHelpers';
+import { SupportBillingConfirmDialogs } from './SupportBillingConfirmDialogs';
+import {
+  SupportBillingRefundsList,
+  SupportBillingSubscriptionSection,
+} from './SupportBillingSubscriptionSection';
 
 /**
  * The money half of a support conversation.
@@ -40,63 +46,6 @@ import {
  * Each action is gated on the billing-edit permission, audited server-side, and
  * — for refunds — confirmed against the exact amount before it fires.
  */
-
-const REFUND_REASONS: { value: RefundReason; label: string }[] = [
-  { value: 'requested_by_customer', label: 'Requested by customer' },
-  { value: 'duplicate', label: 'Duplicate charge' },
-  { value: 'fraudulent', label: 'Fraudulent' },
-  { value: '', label: 'No reason recorded' },
-];
-
-const TRIAL_EXTENSION_DAYS = [3, 7, 14] as const;
-
-/** Statuses Stripe can still cancel; a canceled or missing subscription has nothing left to stop. */
-const CANCELABLE_STATUSES = ['active', 'trialing', 'past_due', 'unpaid'];
-
-/**
- * The charge list the server returns is capped at this many with no cursor, so
- * an older charge is only refundable from Stripe itself. The panel says so
- * rather than presenting the page as the whole history.
- */
-const PAYMENT_HISTORY_LIMIT = 20;
-
-function money(cents: number, currency: string): string {
-  return formatMoney(cents, { currency: currency || 'usd' });
-}
-
-function shortDate(iso: string): string {
-  const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? '—' : at.toISOString().slice(0, 10);
-}
-
-function ReceiptLink({ url }: { url: string | null | undefined }) {
-  const safe = safeExternalBillingUrl(url);
-  return safe ? (
-    <a className={btnCls} href={safe} target="_blank" rel="noreferrer noopener">
-      Receipt
-    </a>
-  ) : null;
-}
-
-/**
- * Cents the refund will send. Blank means the whole remaining balance — the
- * field exists so a goodwill refund smaller than the charge is reachable at all.
- */
-function plannedRefundCents(charge: AdminPayment, raw: string): number {
-  const trimmed = raw.trim();
-  return trimmed ? Number(trimmed) : charge.refundable_cents;
-}
-
-function refundAmountProblem(charge: AdminPayment, cents: number): string {
-  if (!Number.isInteger(cents) || cents <= 0) {
-    return 'Refund amount must be a whole number of cents above zero.';
-  }
-  if (cents > charge.refundable_cents) {
-    return `Only ${money(charge.refundable_cents, charge.currency)} is left to refund on this charge.`;
-  }
-  return '';
-}
-
 export function SupportBillingPanel({
   userId,
   hasSubscription,
@@ -543,159 +492,37 @@ export function SupportBillingPanel({
         </p>
       ) : null}
 
-      {refunds.length > 0 ? (
-        <div className="space-y-1">
-          <h4 className="text-[11px] font-semibold text-ink3">Refunds issued here</h4>
-          <ul className="space-y-1">
-            {refunds.map((r) => (
-              <li key={r.id} className="rounded-lg border border-edge px-2.5 py-1.5 text-xs">
-                <span className="font-semibold text-ink">{money(r.amount_cents, r.currency)}</span>{' '}
-                <span className="text-ink3">
-                  {shortDate(r.created_at)}
-                  {r.actor_email ? ` · ${r.actor_email}` : ''}
-                  {r.reason ? ` · ${r.reason.replace(/_/g, ' ')}` : ''}
-                </span>
-                {r.note ? <p className="mt-0.5 text-ink3">{r.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <SupportBillingRefundsList refunds={refunds} />
 
       {hasSubscription ? (
-        <div className="space-y-2 border-t border-edge pt-2.5">
-          <h4 className="text-[11px] font-semibold text-ink3">Subscription</h4>
-          {cancelable ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {cancelPending === true ? null : (
-                <button
-                  tabIndex={busy ? -1 : 0}
-                  type="button"
-                  className={btnCls}
-                  disabled={busy}
-                  onClick={() => setCancelMode('period_end')}
-                >
-                  <BanIcon className="h-3.5 w-3.5" aria-hidden="true" /> Cancel at period end
-                </button>
-              )}
-              <button
-                tabIndex={busy ? -1 : 0}
-                type="button"
-                className={dangerCls}
-                disabled={busy}
-                onClick={() => setCancelMode('immediate')}
-              >
-                <BanIcon className="h-3.5 w-3.5" aria-hidden="true" /> Cancel immediately
-              </button>
-              {cancelPending === false ? null : (
-                <button
-                  tabIndex={busy ? -1 : 0}
-                  type="button"
-                  className={btnCls}
-                  disabled={busy}
-                  onClick={() => setCancelMode('resume')}
-                >
-                  {cancelPending
-                    ? 'Undo pending cancellation'
-                    : 'Undo pending cancellation (if Stripe has one)'}
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="text-[11px] text-ink3">
-              Nothing to cancel: the subscription on file is{' '}
-              {subscriptionStatus.trim() || 'no longer'} billing.
-            </p>
-          )}
-
-          {trialing ? (
-            <div className="flex flex-wrap items-end gap-1.5">
-              <label className="flex flex-col gap-1 text-xs text-ink3">
-                Extend trial by
-                <select
-                  className={cn(inputCls, 'w-28')}
-                  value={trialDays}
-                  onChange={(e) => setTrialDays(Number(e.target.value))}
-                >
-                  {TRIAL_EXTENSION_DAYS.map((d) => (
-                    <option key={d} value={d}>
-                      {d} days
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                tabIndex={busy ? -1 : 0}
-                type="button"
-                className={btnCls}
-                disabled={busy}
-                onClick={() => setConfirmTrial(true)}
-              >
-                <CalendarPlusIcon className="h-3.5 w-3.5" aria-hidden="true" /> Extend trial
-              </button>
-            </div>
-          ) : null}
-        </div>
+        <SupportBillingSubscriptionSection
+          cancelable={cancelable}
+          cancelPending={cancelPending}
+          subscriptionStatus={subscriptionStatus}
+          trialing={trialing}
+          trialDays={trialDays}
+          busy={busy}
+          onCancelMode={setCancelMode}
+          onTrialDaysChange={setTrialDays}
+          onConfirmTrial={() => setConfirmTrial(true)}
+        />
       ) : null}
 
-      <ConfirmDialog
-        open={pending !== null}
-        onClose={() => setPending(null)}
-        title="Issue this refund?"
-        description={
-          pending
-            ? `Refunds ${money(plannedRefundCents(pending, refundAmount), pending.currency)} to the customer's original payment method. ` +
-              `Reason: ${REFUND_REASONS.find((r) => r.value === reason)?.label ?? 'No reason recorded'}. ` +
-              `Note: ${note.trim() || 'none'}. ` +
-              `Stripe emails them a refund receipt, and any entitlement the charge granted is revoked when the refund webhook lands. This cannot be undone.`
-            : ''
-        }
-        confirmLabel="Issue refund"
-        destructive
-        onConfirm={runRefund}
-      />
-      <ConfirmDialog
-        open={confirmTrial}
-        onClose={() => setConfirmTrial(false)}
-        title={`Extend this trial by ${trialDays} days?`}
-        description={
-          `The first charge moves ${trialDays} days later, counted from the current trial end. ` +
-          `Note: ${note.trim() || 'none'}. ` +
-          'Confirming again after a failed attempt does not add the days twice.'
-        }
-        confirmLabel={`Extend by ${trialDays} days`}
-        onConfirm={runTrialExtension}
-      />
-      <ConfirmDialog
-        open={cancelMode !== null}
-        onClose={() => setCancelMode(null)}
-        title={
-          cancelMode === 'resume'
-            ? 'Restart this subscription?'
-            : cancelMode === 'immediate'
-              ? 'Cancel immediately?'
-              : 'Cancel at the end of the period?'
-        }
-        description={
-          cancelMode === 'resume'
-            ? cancelPending
-              ? 'Undoes the pending cancellation: billing restarts and the customer is charged again at the next renewal date. The only way back is to cancel again, which Stripe treats as a fresh cancellation.'
-              : 'If a cancellation is pending, this undoes it: billing restarts and the customer is charged again at the next renewal date. The only way back is to cancel again, which Stripe treats as a fresh cancellation.'
-            : cancelMode === 'immediate'
-              ? 'Access ends now and no further invoices are issued. Time already paid for is NOT refunded automatically — issue a refund separately if that is the intent.'
-              : 'Billing stops at the end of the current period. The customer keeps everything they have already paid for until then.'
-        }
-        // Named actions, not a bare "Confirm" — these move a customer's money
-        // and access, and the dismiss button beside them is labelled "Cancel".
-        confirmLabel={
-          cancelMode === 'resume'
-            ? 'Restart subscription'
-            : cancelMode === 'immediate'
-              ? 'Cancel immediately'
-              : 'Cancel at period end'
-        }
-        destructive={cancelMode !== null && cancelMode !== 'resume'}
-        onConfirm={() =>
+      <SupportBillingConfirmDialogs
+        pending={pending}
+        onClosePending={() => setPending(null)}
+        refundAmount={refundAmount}
+        reason={reason}
+        note={note}
+        onConfirmRefund={runRefund}
+        confirmTrial={confirmTrial}
+        onCloseTrial={() => setConfirmTrial(false)}
+        trialDays={trialDays}
+        onConfirmTrial={runTrialExtension}
+        cancelMode={cancelMode}
+        onCloseCancel={() => setCancelMode(null)}
+        cancelPending={cancelPending}
+        onConfirmCancel={() =>
           cancelMode === 'resume'
             ? runSubscriptionChange({ resume: true, label: 'resumed' })
             : runSubscriptionChange({

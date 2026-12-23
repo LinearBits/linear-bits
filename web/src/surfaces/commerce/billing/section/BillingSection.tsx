@@ -1,26 +1,16 @@
-import {
-  clearOfferCheckoutSnapshot,
-  takeOfferCheckoutSnapshot,
-} from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangleIcon,
-  CalendarClockIcon,
-  CreditCardIcon,
-  Loader2Icon,
-  XCircleIcon,
-} from 'lucide-react';
+import { CreditCardIcon, Loader2Icon, XCircleIcon } from 'lucide-react';
+import { BillingAlerts } from './BillingAlerts';
 import { BillingReturnMessage } from './BillingReturnMessage';
+import { useCheckoutReturn } from './useCheckoutReturn';
 import { cn } from '@/lib/utils/cn';
-import { replaceAppUrl } from '@/lib/navigation/appRoute';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { chromeText } from '@/shell/chromeUi';
-import { useAuth, invalidateBillingPlansCache, useEntitlements } from '@/shell/auth';
+import { useAuth, useEntitlements } from '@/shell/auth';
 import { learnErrors } from '@/lib/errors/learnErrors';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 import { track } from '@/lib/analytics/track';
-import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { CycleSavingsBanner } from '../cards/CycleSavingsBanner';
 import { CycleToggle } from '../cards/CycleToggle';
 import { PlanCard, type BillingCycle } from '../cards/PlanCard';
@@ -48,12 +38,6 @@ import {
   useStaffAccess,
 } from '@/store/billing/staffAccess';
 import {
-  clearPendingPlanPurchaseAnalytics,
-  hasPendingPlanPurchaseAnalytics,
-  purchasePlanAnalyticsId,
-  takePendingPlanPurchaseAnalytics,
-} from '@/store/billing/pendingPurchaseAnalytics';
-import {
   billingProblemMessage,
   canManageBilling,
   cancelOffered,
@@ -75,13 +59,7 @@ import {
   planDisplayName,
   planHeldDuringOutage,
 } from '@/platform';
-import { refreshTokens } from '@/store/billing/tokensStore';
 import { checkoutReturnConfirmed } from '../checkout/checkoutReturn';
-import {
-  portalScheduleKey,
-  totalCreditBalance,
-  unlockedContentCount,
-} from './billingReturnSignals';
 
 export { checkoutReturnConfirmed };
 
@@ -128,234 +106,22 @@ export function BillingSection({
   const cancelOpen = cancelOpenFor === accountSession;
   const [portalError, setPortalError] = useState<{ key: string; message: string } | null>(null);
   const error = portalError?.key === accountSession ? portalError.message : null;
-  const [successMessageFor, setSuccessMessageFor] = useState<{
-    session: string;
-    message: string;
-  } | null>(null);
-  const successMessage =
-    successMessageFor?.session === accountSession ? successMessageFor.message : null;
-
   useEffect(() => ensureCatalog(), [ensureCatalog]);
 
-  // `?billing=success` only triggers a re-read; purchase confirmation uses refreshed account state.
-  const checkoutReturnHandledRef = useRef(false);
-  const creditsBeforeRef = useRef(0);
-  const unlocksBeforeRef = useRef(0);
   const periodEndNow =
     sharedEntitlements?.me?.current_period_end ?? profile?.current_period_end ?? null;
-  const planBeforeRef = useRef(planForReturn);
-  const statusBeforeRef = useRef(statusForReturn);
-  const periodEndBeforeRef = useRef<string | null>(periodEndNow);
-  const planNowRef = useRef(planForReturn);
-  const statusNowRef = useRef(statusForReturn);
-  const periodEndNowRef = useRef<string | null>(periodEndNow);
-  // The cancellation schedule as billing reported it before a portal visit;
-  // null until billing has answered once.
-  const portalScheduleBeforeRef = useRef<string | null>(null);
-  planNowRef.current = planForReturn;
-  statusNowRef.current = statusForReturn;
-  periodEndNowRef.current = periodEndNow;
-  const [pendingCheckout, setPendingCheckout] = useState<{
-    kind: 'plan' | 'credits' | 'portal';
-    session: string;
-    profileId: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (checkoutReturnHandledRef.current) return;
-    const url = new URL(window.location.href);
-    const billing = url.searchParams.get('billing');
-    const credits = url.searchParams.get('credits');
-    const returnSession = accountSessionRef.current.key;
-    const returnProfileId = accountSessionRef.current.userId;
-    if (billing === 'cancel') {
-      checkoutReturnHandledRef.current = true;
-      clearPendingPlanPurchaseAnalytics();
-      // An abandoned checkout's baseline must not be read by a later return.
-      clearOfferCheckoutSnapshot();
-      url.searchParams.delete('billing');
-      replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
-      return;
-    }
-    if (billing === 'portal') {
-      if (!returnProfileId) return;
-      // Re-read after customer portal return in case Stripe's redirect beat the webhook.
-      checkoutReturnHandledRef.current = true;
-      url.searchParams.delete('billing');
-      replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
-      planBeforeRef.current = planNowRef.current;
-      statusBeforeRef.current = statusNowRef.current;
-      portalScheduleBeforeRef.current = portalScheduleKey(sharedEntitlementsRef.current?.me);
-      void (async () => {
-        await Promise.allSettled([
-          refreshProfile(),
-          refreshEntitlementsRef.current?.(),
-          refreshTokens(),
-        ]);
-        if (accountSessionRef.current.key !== returnSession) return;
-        // A cold load from the portal has no billing read yet: the first one is the baseline.
-        portalScheduleBeforeRef.current ??= portalScheduleKey(sharedEntitlementsRef.current?.me);
-        setPendingCheckout({ kind: 'portal', session: returnSession, profileId: returnProfileId });
-      })();
-      return;
-    }
-    if (billing !== 'success' && credits !== 'success') return;
-    if (!returnProfileId) return;
-    checkoutReturnHandledRef.current = true;
-    invalidateBillingPlansCache();
-    url.searchParams.delete('billing');
-    url.searchParams.delete('credits');
-    replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
-    // This is a cold load: billing has usually not answered, and an empty
-    // "before" makes any balance the account already held look like a purchase.
-    // The tab that started the checkout left the real baseline behind. Without
-    // one, the first authoritative read is the baseline, so a typed success URL
-    // can never report growth.
-    const startedHere = takeOfferCheckoutSnapshot();
-    const meAtReturn = sharedEntitlementsRef.current?.me;
-    const baselineKnown = startedHere != null || meAtReturn != null;
-    creditsBeforeRef.current = totalCreditBalance(startedHere ?? meAtReturn);
-    unlocksBeforeRef.current = startedHere?.unlocks ?? unlockedContentCount(meAtReturn);
-    planBeforeRef.current = planNowRef.current;
-    statusBeforeRef.current = statusNowRef.current;
-    periodEndBeforeRef.current = periodEndNowRef.current;
-    void (async () => {
-      await Promise.allSettled([
-        refreshProfile(),
-        refreshEntitlementsRef.current?.(),
-        refreshTokens(),
-      ]);
-      if (accountSessionRef.current.key !== returnSession) return;
-      if (!baselineKnown) {
-        const firstRead = sharedEntitlementsRef.current?.me;
-        creditsBeforeRef.current = totalCreditBalance(firstRead);
-        unlocksBeforeRef.current = unlockedContentCount(firstRead);
-      }
-      setPendingCheckout({
-        kind: credits === 'success' ? 'credits' : 'plan',
-        session: returnSession,
-        profileId: returnProfileId,
-      });
-    })();
-  }, [refreshProfile, accountSession]);
-
-  const [confirmTick, setConfirmTick] = useState(0);
-  useEffect(() => {
-    if (!pendingCheckout) return;
-    if (pendingCheckout.session !== accountSession) {
-      setPendingCheckout(null);
-      setConfirmTick(0);
-      return;
-    }
-    const { kind, session, profileId } = pendingCheckout;
-    if (kind === 'portal') {
-      // Scheduling a cancel or replacing a card keeps the plan and its status, so
-      // those alone never looked settled and every such visit polled all 8 rounds.
-      const scheduleNow = portalScheduleKey(sharedEntitlements?.me);
-      const scheduleBefore = portalScheduleBeforeRef.current;
-      const changed =
-        planForReturn !== planBeforeRef.current ||
-        statusForReturn !== statusBeforeRef.current ||
-        (scheduleBefore !== null && scheduleNow !== null && scheduleNow !== scheduleBefore);
-      if (!changed && confirmTick < 8) {
-        const timer = window.setTimeout(() => {
-          void Promise.allSettled([
-            refreshProfile(),
-            refreshEntitlementsRef.current?.(),
-            refreshTokens(),
-          ]).then(() => setConfirmTick((tick) => tick + 1));
-        }, 2000);
-        return () => window.clearTimeout(timer);
-      }
-      setPendingCheckout(null);
-      setConfirmTick(0);
-      return undefined;
-    }
-    const creditsGrew = totalCreditBalance(sharedEntitlements?.me) > creditsBeforeRef.current;
-    const unlocksGrew = unlockedContentCount(sharedEntitlements?.me) > unlocksBeforeRef.current;
-    const confirmed = checkoutReturnConfirmed({
-      kind,
-      planBefore: planBeforeRef.current,
-      planNow: planForReturn,
-      statusBefore: statusBeforeRef.current,
-      statusNow: statusForReturn,
-      creditsGrew,
-      unlocksGrew,
-      pendingPurchase: hasPendingPlanPurchaseAnalytics(profileId),
-      periodEndBefore: periodEndBeforeRef.current,
-      periodEndNow: periodEndNowRef.current,
-    });
-    // Stripe's redirect routinely beats its own webhook by a few seconds, so a
-    // one-shot verdict told real payers their payment hadn't landed. Re-read a
-    // few times (bounded, ~30s) before settling on "unconfirmed".
-    if (!confirmed && confirmTick < 15) {
-      const timer = window.setTimeout(() => {
-        void Promise.allSettled([
-          refreshProfile(),
-          refreshEntitlementsRef.current?.(),
-          refreshTokens(),
-        ]).then(() => setConfirmTick((tick) => tick + 1));
-      }, 2000);
-      return () => window.clearTimeout(timer);
-    }
-    setSuccessMessageFor({
-      session,
-      message: confirmed
-        ? kind === 'credits'
-          ? learnErrors.billing.creditsAdded
-          : learnErrors.billing.subscriptionUpdated
-        : learnErrors.billing.checkoutUnconfirmed,
-    });
-    // Only on a confirmed flip. `?billing=success` is a URL anyone can type and
-    // can also beat its own webhook, so counting the redirect would inflate
-    // conversion with visits that never became paid.
-    const purchaseContext = takePendingPlanPurchaseAnalytics(profileId);
-    if (confirmed) {
-      const matchingPlanContext =
-        kind === 'plan' && purchaseContext?.plan === planForReturn ? purchaseContext : null;
-      track('purchase', {
-        plan:
-          kind === 'credits'
-            ? 'credits'
-            : purchasePlanAnalyticsId(
-                matchingPlanContext?.plan ?? planForReturn,
-                matchingPlanContext?.interval,
-              ),
-        ...(matchingPlanContext
-          ? {
-              price_book: matchingPlanContext.priceBook,
-              currency: matchingPlanContext.currency,
-            }
-          : {}),
-      });
-      trackGa4Ecommerce('purchase', {
-        currency: matchingPlanContext?.currency ?? 'usd',
-        items: [
-          {
-            item_id:
-              kind === 'credits'
-                ? 'credits'
-                : `${matchingPlanContext?.plan ?? planForReturn}:${matchingPlanContext?.interval ?? 'month'}`,
-            item_name:
-              kind === 'credits' ? 'Credits Pack' : planDisplayName(planForReturn, catalog),
-            ...(matchingPlanContext ? { item_category: matchingPlanContext.priceBook } : {}),
-          },
-        ],
-      });
-    }
-    setPendingCheckout(null);
-    setConfirmTick(0);
-    return undefined;
-  }, [
-    pendingCheckout,
+  const successMessage = useCheckoutReturn({
     accountSession,
-    confirmTick,
+    accountSessionRef,
     sharedEntitlements,
+    sharedEntitlementsRef,
+    refreshEntitlementsRef,
+    refreshProfile,
     planForReturn,
     statusForReturn,
-    refreshProfile,
+    periodEndNow,
     catalog,
-  ]);
+  });
 
   // The plan cards' Free and Manage actions reach this without the disabled
   // state the header buttons carry, so a double click opened two portal sessions.
@@ -467,48 +233,15 @@ export function BillingSection({
 
   return (
     <div id="billing" className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
-      {trialNotice ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-ink2"
-        >
-          <CalendarClockIcon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
-          <span className="min-w-0 flex-1">{trialNotice}</span>
-          {showManage ? (
-            <button
-              tabIndex={portalBusy ? -1 : 0}
-              type="button"
-              onClick={() => void manage()}
-              disabled={portalBusy}
-              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-md border border-accent/50 bg-accent/5 px-3 py-1.5 text-sm font-semibold transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50 touch-manipulation"
-            >
-              {portalBusy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : null}
-              {scheduledCancel ? 'Resume or manage' : 'Manage or cancel'}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      {billingProblem ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn"
-        >
-          <AlertTriangleIcon className="h-4 w-4 shrink-0 text-warn" aria-hidden />
-          <span className="min-w-0 flex-1">{billingProblem}</span>
-          {showManage ? (
-            <button
-              tabIndex={portalBusy ? -1 : 0}
-              type="button"
-              onClick={() => void manage()}
-              disabled={portalBusy}
-              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-md border border-warn/50 bg-warn/5 px-3 py-1.5 text-sm font-semibold transition hover:bg-warn/15 active:scale-[0.98] disabled:opacity-50 touch-manipulation"
-            >
-              {portalBusy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : null}
-              {refund ? 'Manage billing' : 'Update payment method'}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <BillingAlerts
+        trialNotice={trialNotice}
+        billingProblem={billingProblem}
+        showManage={showManage}
+        portalBusy={portalBusy}
+        scheduledCancel={scheduledCancel}
+        isRefund={Boolean(refund)}
+        onManage={() => void manage()}
+      />
       <LazyCancelPlanDialog
         key={accountSession}
         open={cancelOpen}

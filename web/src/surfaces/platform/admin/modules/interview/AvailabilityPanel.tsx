@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2Icon, PlusIcon, SaveIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { Loader2Icon, SaveIcon, SearchIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,
-  dangerCls,
   Field,
   inputCls,
   primaryBtnCls,
@@ -14,90 +13,24 @@ import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import {
-  deleteAdminAvailabilityOverride,
-  getAdminAvailability,
   listAdminEventTypes,
+  getAdminAvailability,
   replaceAdminAvailability,
   upsertAdminAvailabilityOverride,
+  deleteAdminAvailabilityOverride,
   type AdminAvailability,
   type AdminEventType,
-  type AvailabilityRule,
 } from './schedulingApi';
 import {
   OWNER_LIST_ID,
   ReadOnlyNote,
-  minuteToTime,
   ownerOptions,
   timeToMinute,
   type DirtyPanelProps,
 } from './schedulingShared';
-
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-type RangeDraft = { start: string; end: string };
-type DayDraft = { enabled: boolean; ranges: RangeDraft[] };
-
-const DEFAULT_RANGE: RangeDraft = { start: '09:00', end: '17:00' };
-
-const END_OF_DAY = '24:00';
-
-/**
- * A stored end of 1440 (midnight) reads back as "24:00", which a time input
- * cannot hold: the browser blanked the field. It shows as 23:59, the last time
- * the input can draw, while the draft keeps "24:00" so an untouched day still
- * saves its full evening.
- */
-function timeInputValue(value: string) {
-  return value === END_OF_DAY ? '23:59' : value;
-}
-
-/**
- * Every stored rule, grouped by day. The owner's own editor saves split days
- * (09:00–12:00 and 13:00–17:00), and keeping only the first rule per day meant
- * the next console save silently deleted the afternoon.
- */
-function rulesToDays(rules: readonly AvailabilityRule[]): DayDraft[] {
-  return DAYS.map((_, day) => {
-    const ranges = rules
-      .filter((rule) => rule.dayOfWeek === day)
-      .sort((a, b) => a.startMinute - b.startMinute)
-      .map((rule) => ({
-        start: minuteToTime(rule.startMinute),
-        end: minuteToTime(rule.endMinute),
-      }));
-    return ranges.length ? { enabled: true, ranges } : { enabled: false, ranges: [DEFAULT_RANGE] };
-  });
-}
-
-/** The PUT body for a week, or the first day whose hours cannot be saved. */
-function daysToRules(days: readonly DayDraft[]): AvailabilityRule[] | { problem: string } {
-  const rules: AvailabilityRule[] = [];
-  for (let day = 0; day < days.length; day += 1) {
-    const value = days[day]!;
-    if (!value.enabled) continue;
-    const ranges = value.ranges
-      .map((range) => ({
-        startMinute: timeToMinute(range.start),
-        endMinute: timeToMinute(range.end),
-      }))
-      .sort((a, b) => a.startMinute - b.startMinute);
-    for (let i = 0; i < ranges.length; i += 1) {
-      const { startMinute, endMinute } = ranges[i]!;
-      if (
-        !Number.isFinite(startMinute) ||
-        !Number.isFinite(endMinute) ||
-        endMinute <= startMinute
-      ) {
-        return { problem: `${DAYS[day]} needs an end time after its start time.` };
-      }
-      if (i > 0 && startMinute < ranges[i - 1]!.endMinute) {
-        return { problem: `${DAYS[day]} has overlapping hours.` };
-      }
-      rules.push({ dayOfWeek: day, startMinute, endMinute });
-    }
-  }
-  return rules;
-}
+import { daysToRules, rulesToDays, type DayDraft, type RangeDraft } from './availabilityDraft';
+import { AvailabilityWeeklyHours } from './AvailabilityWeeklyHours';
+import { AvailabilityOverridesSection } from './AvailabilityOverridesSection';
 
 export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
   const { toast } = useToast();
@@ -362,108 +295,12 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
           <p className={consoleChrome.empty}>Load an owner to edit the weekly schedule.</p>
         ) : (
           <>
-            <section className="space-y-1.5 rounded-xl border border-edge p-3">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <h3 className="text-sm font-semibold text-ink">Weekly hours</h3>
-                <span className="text-[11px] text-ink3">Applied in each event type’s timezone</span>
-              </div>
-              {days.map((day, index) => (
-                <div
-                  key={DAYS[index]}
-                  className="flex flex-wrap items-start gap-2 border-t border-[color:color-mix(in_srgb,var(--border)_60%,transparent)] pt-1.5 first-of-type:border-t-0"
-                >
-                  <label className="flex min-h-8 w-28 shrink-0 items-center gap-2 text-xs text-ink2">
-                    <input
-                      type="checkbox"
-                      checked={day.enabled}
-                      disabled={locked}
-                      onChange={(event) =>
-                        updateDay(index, (current) => ({
-                          enabled: event.target.checked,
-                          ranges: current.ranges.length ? current.ranges : [DEFAULT_RANGE],
-                        }))
-                      }
-                    />
-                    {DAYS[index]}
-                  </label>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    {day.ranges.map((range, rangeIndex) => {
-                      const suffix = rangeIndex === 0 ? '' : ` ${rangeIndex + 1}`;
-                      return (
-                        <div key={rangeIndex} className="flex items-center gap-1.5">
-                          <input
-                            aria-label={`${DAYS[index]} start${suffix}`}
-                            className={cn(inputCls, 'w-28')}
-                            type="time"
-                            value={range.start}
-                            disabled={!day.enabled || locked}
-                            onChange={(event) =>
-                              updateRange(index, rangeIndex, { start: event.target.value })
-                            }
-                          />
-                          <span className="text-ink3">–</span>
-                          <input
-                            aria-label={`${DAYS[index]} end${suffix}`}
-                            className={cn(inputCls, 'w-28')}
-                            type="time"
-                            value={timeInputValue(range.end)}
-                            title={range.end === END_OF_DAY ? 'Until midnight' : undefined}
-                            disabled={!day.enabled || locked}
-                            onChange={(event) =>
-                              updateRange(index, rangeIndex, { end: event.target.value })
-                            }
-                          />
-                          {day.ranges.length > 1 ? (
-                            <button
-                              tabIndex={!day.enabled || locked ? -1 : 0}
-                              type="button"
-                              className={cn(btnCls, '!px-2')}
-                              aria-label={`Remove ${DAYS[index]} hours${suffix || ' 1'}`}
-                              disabled={!day.enabled || locked}
-                              onClick={() =>
-                                updateDay(index, (current) => ({
-                                  ...current,
-                                  ranges: current.ranges.filter((_, i) => i !== rangeIndex),
-                                }))
-                              }
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <button
-                    tabIndex={!day.enabled || locked ? -1 : 0}
-                    type="button"
-                    className={cn(btnCls, '!px-2')}
-                    aria-label={`Add ${DAYS[index]} hours`}
-                    title="Add another block of hours"
-                    disabled={!day.enabled || locked}
-                    onClick={() =>
-                      updateDay(index, (current) => {
-                        const last = current.ranges[current.ranges.length - 1];
-                        const start = Math.min(last ? timeToMinute(last.end) + 60 : 540, 1380);
-                        const safeStart = Number.isFinite(start) ? start : 540;
-                        return {
-                          ...current,
-                          ranges: [
-                            ...current.ranges,
-                            {
-                              start: minuteToTime(safeStart),
-                              end: minuteToTime(Math.min(safeStart + 60, 1439)),
-                            },
-                          ],
-                        };
-                      })
-                    }
-                  >
-                    <PlusIcon className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </section>
+            <AvailabilityWeeklyHours
+              days={days}
+              locked={locked}
+              onUpdateDay={updateDay}
+              onUpdateRange={updateRange}
+            />
             <Field
               label="Operator reason"
               required
@@ -491,96 +328,29 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
               )}
               Save weekly schedule
             </button>
-            <section className="space-y-2 rounded-xl border border-edge p-3">
-              <h3 className="text-sm font-semibold text-ink">Date overrides</h3>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] items-center gap-2">
-                <input
-                  aria-label="Override date"
-                  className={inputCls}
-                  type="date"
-                  value={overrideDate}
-                  disabled={locked}
-                  onChange={(event) => setOverrideDate(event.target.value)}
-                />
-                <label className="flex items-center gap-2 text-xs text-ink2">
-                  <input
-                    type="checkbox"
-                    checked={overrideAvailable}
-                    disabled={locked}
-                    onChange={(event) => setOverrideAvailable(event.target.checked)}
-                  />
-                  Available
-                </label>
-                <input
-                  aria-label="Override start"
-                  className={inputCls}
-                  type="time"
-                  value={overrideStart}
-                  disabled={locked || !overrideAvailable}
-                  onChange={(event) => setOverrideStart(event.target.value)}
-                />
-                <input
-                  aria-label="Override end"
-                  className={inputCls}
-                  type="time"
-                  value={overrideEnd}
-                  disabled={locked || !overrideAvailable}
-                  onChange={(event) => setOverrideEnd(event.target.value)}
-                />
-                <button
-                  tabIndex={locked ? -1 : 0}
-                  type="button"
-                  className={btnCls}
-                  disabled={locked}
-                  onClick={() => void saveOverride()}
-                >
-                  Save override
-                </button>
-              </div>
-              {overrides.length ? (
-                <ul className="grid gap-1 sm:grid-cols-2">
-                  {overrides.map((override) => (
-                    <li
-                      key={override.id}
-                      className="flex items-center gap-2 rounded-lg border border-edge px-2 py-1 text-xs text-ink2"
-                    >
-                      <span className="min-w-0 flex-1 tabular-nums">
-                        {override.onDate} ·{' '}
-                        {override.available &&
-                        override.startMinute != null &&
-                        override.endMinute != null
-                          ? `${minuteToTime(override.startMinute)}–${minuteToTime(override.endMinute)}`
-                          : 'unavailable'}
-                      </span>
-                      <button
-                        tabIndex={locked ? -1 : 0}
-                        type="button"
-                        className={cn(dangerCls, '!px-2')}
-                        aria-label={`Delete override ${override.onDate}`}
-                        disabled={locked}
-                        onClick={() => {
-                          if (reason.trim().length < 3) {
-                            toast(
-                              'Add a reason of at least 3 characters before deleting an override.',
-                              'bad',
-                            );
-                            return;
-                          }
-                          setPendingDelete({ id: override.id, date: override.onDate });
-                        }}
-                      >
-                        <Trash2Icon className="h-3 w-3" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-[11px] text-ink3">No date-specific overrides.</p>
-              )}
-              <p className="text-[11px] text-ink3">
-                Unavailable blocks the whole date; available replaces that date’s weekly hours.
-              </p>
-            </section>
+            <AvailabilityOverridesSection
+              overrides={overrides}
+              overrideDate={overrideDate}
+              overrideAvailable={overrideAvailable}
+              overrideStart={overrideStart}
+              overrideEnd={overrideEnd}
+              locked={locked}
+              onDateChange={setOverrideDate}
+              onAvailableChange={setOverrideAvailable}
+              onStartChange={setOverrideStart}
+              onEndChange={setOverrideEnd}
+              onSaveOverride={() => void saveOverride()}
+              onRequestDelete={(override) => {
+                if (reason.trim().length < 3) {
+                  toast(
+                    'Add a reason of at least 3 characters before deleting an override.',
+                    'bad',
+                  );
+                  return;
+                }
+                setPendingDelete({ id: override.id, date: override.onDate });
+              }}
+            />
           </>
         )}
       </div>

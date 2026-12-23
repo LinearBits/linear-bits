@@ -1,13 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
-import {
-  CheckIcon,
-  CopyIcon,
-  EyeOffIcon,
-  Loader2Icon,
-  TriangleAlertIcon,
-  XIcon,
-} from 'lucide-react';
+import { CheckIcon, EyeOffIcon, Loader2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { formatShortcutKeys } from '@linearbits/design/ui/ShortcutTooltip';
 import type { RunResult } from '@/lib/run';
 import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/review';
@@ -32,7 +25,7 @@ import {
 import { singleRunState, trioFor } from './runResultCopy';
 import { cn, CTRL_BTN, nodeText } from './runStudioStyles';
 import { firstDiagnosticLine, remapCompilerLines } from './compilerLines';
-import { useRuntimePercentile } from './useRuntimePercentile';
+import { RunDiagnosticCards, RuntimePercentileNote } from './RunDiagnosticCards';
 import { RunSolutionInsight } from './RunSolutionInsight';
 import { PostSolveBar } from './PostSolveTools';
 import { QuickLogMistakeButton } from '@/components/shared/QuickLogMistakeButton';
@@ -42,54 +35,6 @@ import type { TrustedVerificationState } from './useRunStudioController';
 
 const RUN_KEYS = formatShortcutKeys(['mod', 'enter']).join(' ');
 const RUN_ALL_KEYS = formatShortcutKeys(['mod', 'shift', 'enter']).join(' ');
-
-/**
- * How this submission's runtime compares with everyone else's.
- *
- * The number is the server's, never this client's: with no server tier the note
- * renders nothing rather than inventing a ranking. When the server has too few
- * accepted submissions to rank against it says so out loud — hiding the panel
- * would leave the learner to assume the comparison was simply unflattering.
- */
-function RuntimePercentileNote({
-  accepted,
-  itemId,
-  language,
-  runtimeMs,
-}: {
-  accepted: boolean;
-  itemId: string;
-  language: string;
-  runtimeMs: number;
-}) {
-  const state = useRuntimePercentile({ accepted, itemId, language, runtimeMs });
-  if (state.kind === 'idle' || state.kind === 'unavailable') return null;
-
-  const message =
-    state.kind === 'loading'
-      ? 'Comparing this runtime with learner-reported accepted submissions…'
-      : state.kind === 'ranked'
-        ? // The note above reports the slowest single case when the suite was
-          // measured per case, so it is not always the number that was ranked.
-          // Naming the ranked quantity is the only wording true in both modes.
-          `At least as fast as ${state.percentile}% of ${state.sampleSize.toLocaleString('en-US')} learner-reported accepted submissions. Ranked on the whole suite's end-to-end wall time, so it includes compile and network.`
-        : `Not enough learner-reported accepted submissions yet to rank this runtime${
-            state.sampleSize > 0
-              ? ` — ${state.sampleSize.toLocaleString('en-US')} accepted so far${
-                  state.required > 0 ? ` of the ${state.required} needed` : ''
-                }`
-              : ''
-          }.`;
-
-  return (
-    // The suite has already been read by the time the server answers, so this
-    // line arrives after the fact — announce it instead of letting it appear
-    // silently below a report the learner has finished reading.
-    <p className="tal-run__suite-perf" data-level="measured" aria-live="polite">
-      {message}
-    </p>
-  );
-}
 
 /**
  * The right half of the testcase drawer: warnings, live suite progress, suite results,
@@ -507,78 +452,15 @@ export const RunResultsPane = memo(function RunResultsPane({
             }}
             diff={mismatch ? <OutputMismatchCard mismatch={mismatch} /> : null}
           />
-          {stderrText ? (
-            <div className="tal-run__result-card" data-result="bad">
-              <div className="flex items-center justify-between">
-                <span className="tal-run__result-label">stderr</span>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-hover"
-                  onClick={() => handleCopyTrace(stderrText)}
-                  title="Copy stack trace"
-                >
-                  {copiedTrace ? (
-                    <CheckIcon className="h-3 w-3 text-good" />
-                  ) : (
-                    <CopyIcon className="h-3 w-3" />
-                  )}
-                  <span>{copiedTrace ? 'Copied' : 'Copy trace'}</span>
-                </button>
-              </div>
-              <pre className="tal-run__result-value text-bad max-h-60 overflow-y-auto whitespace-pre-wrap break-all ws-scroll">
-                {remappedStderr}
-              </pre>
-              {diagnosticLine ? (
-                <>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className={cn(
-                      CTRL_BTN,
-                      nodeText['2xs'],
-                      'justify-self-start font-semibold underline underline-offset-2',
-                    )}
-                    onClick={() => onJumpToLine(diagnosticLine)}
-                  >
-                    Go to line {diagnosticLine}
-                  </button>
-                  {/* Keep the runner's own numbering reachable: a bad alignment must
-                      not leave the learner unable to see what was actually reported. */}
-                  <details className={nodeText['2xs']}>
-                    <summary className="cursor-pointer">Runner output as reported</summary>
-                    <pre className="tal-run__result-value text-bad max-h-48 overflow-y-auto whitespace-pre-wrap break-all ws-scroll">
-                      {stderrText}
-                    </pre>
-                  </details>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-          {result.error ? (
-            <div className="tal-run__result-card" data-result="bad">
-              <div className="flex items-center justify-between">
-                <span className="tal-run__result-label">Runner message</span>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-hover"
-                  onClick={() => handleCopyTrace(result.error ?? '')}
-                  title="Copy error message"
-                >
-                  {copiedTrace ? (
-                    <CheckIcon className="h-3 w-3 text-good" />
-                  ) : (
-                    <CopyIcon className="h-3 w-3" />
-                  )}
-                  <span>{copiedTrace ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-              <pre className="tal-run__result-value text-bad max-h-60 overflow-y-auto whitespace-pre-wrap break-all ws-scroll">
-                {result.error}
-              </pre>
-            </div>
-          ) : null}
+          <RunDiagnosticCards
+            stderrText={stderrText}
+            remappedStderr={remappedStderr}
+            diagnosticLine={diagnosticLine}
+            runnerError={result.error}
+            copiedTrace={copiedTrace}
+            onCopyTrace={handleCopyTrace}
+            onJumpToLine={onJumpToLine}
+          />
         </>
       ) : (
         <>
