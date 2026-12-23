@@ -997,16 +997,20 @@ describe('AuthProvider multi-provider auth', () => {
       </AuthProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('identity-epoch').textContent).toBe('1'));
-    expect(progressionAudience.set).toHaveBeenLastCalledWith('user:profile-1', {
-      confirmsSpeculation: true,
-    });
+    expect(progressionAudience.set).toHaveBeenLastCalledWith(
+      'user:profile-1',
+      { confirmsSpeculation: true },
+      runtime,
+    );
 
     // A re-verify after a 401 may sit on a replaced cookie: never an adoption.
     publishSessionUnauthorized('/api/learning/progress');
     await waitFor(() =>
-      expect(progressionAudience.set).toHaveBeenLastCalledWith('user:profile-1', {
-        confirmsSpeculation: false,
-      }),
+      expect(progressionAudience.set).toHaveBeenLastCalledWith(
+        'user:profile-1',
+        { confirmsSpeculation: false },
+        runtime,
+      ),
     );
     expect(screen.getByTestId('identity-epoch').textContent).toBe('1');
   });
@@ -1019,9 +1023,11 @@ describe('AuthProvider multi-provider auth', () => {
       </AuthProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('guest-1'));
-    expect(progressionAudience.set).toHaveBeenLastCalledWith('guest:guest-1', {
-      confirmsSpeculation: false,
-    });
+    expect(progressionAudience.set).toHaveBeenLastCalledWith(
+      'guest:guest-1',
+      { confirmsSpeculation: false },
+      runtime,
+    );
   });
 
   it('rechecks the latest session when identity changes during an in-flight recheck', async () => {
@@ -2237,8 +2243,8 @@ describe('AuthProvider multi-provider auth', () => {
       window.sessionStorage.clear();
       window.localStorage.clear();
       (window as Window & { dataLayer?: unknown[] }).dataLayer = [];
-      resetConsentForTests();
-      setConsent(true);
+      resetConsentForTests(runtime);
+      setConsent(true, runtime);
     });
 
     const events = (): unknown[] => (window as Window & { dataLayer?: unknown[] }).dataLayer ?? [];
