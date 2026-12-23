@@ -92,6 +92,12 @@ describe('useErpPublicPage', () => {
     expect(result.current).toBe(false);
   });
 
+  it('keeps the page behind the link in a campaign mail outside ERP workspace chrome', () => {
+    window.history.replaceState(null, '', '/erp/stop-emails#secret');
+    const { result } = renderHook(() => useErpPublicPage('erp'));
+    expect(result.current).toBe(true);
+  });
+
   it('keeps both shared workflow routes outside ERP workspace chrome', () => {
     window.history.replaceState(null, '', '/erp/workflow/share/guest-token');
     const { result } = renderHook(() => useErpPublicPage('erp'));

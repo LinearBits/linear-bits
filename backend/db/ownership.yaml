@@ -300,7 +300,10 @@ owners:
     - public.collection_notices
     - public.cost_center_defaults
     - public.credit_refund_allocations
+    - public.company_mail_accounts
     - public.custom_field_definitions
+    - public.customer_campaign_people
+    - public.customer_campaigns
     - public.customer_consents
     - public.customer_contacts
     - public.customer_enquiries
