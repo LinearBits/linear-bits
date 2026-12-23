@@ -68,8 +68,12 @@ type Target struct {
 	// MaxBatches is the batches one pass runs; zero means maxBatchesPerPass.
 	MaxBatches int
 	// Purge, when set, removes a batch instead of the ctid delete, for rows
-	// that take more than one statement to remove.
+	// that take more than one statement to remove or belong to another owner.
 	Purge PurgeFunc
+	// StopOnShort stops a pass when a Purge batch removes fewer than limit rows,
+	// matching plain ctid deletes (unlike guest erasure, which skips rows it
+	// cannot remove and only stops on zero).
+	StopOnShort bool
 }
 
 // PurgeFunc removes up to limit rows older than cutoff and reports how many.
@@ -108,7 +112,33 @@ func Targets(purgeGuests PurgeFunc) []Target {
 // AuthTokenTarget sweeps another domain's expired credentials on the sign-in
 // token window. purge is the owner's own delete; internal/app passes it in.
 func AuthTokenTarget(name string, purge PurgeFunc) Target {
-	return Target{Name: name, Window: authTokenWindow(), Purge: purge}
+	return Target{Name: name, Window: authTokenWindow(), Purge: purge, StopOnShort: true}
+}
+
+// OutboxTarget sweeps another domain's finished mail or preference audit rows
+// on the notification outbox window.
+func OutboxTarget(name string, purge PurgeFunc) Target {
+	return Target{Name: name, Window: outboxWindow(), Purge: purge, StopOnShort: true}
+}
+
+// EngagementTarget sweeps product engagement events on the engagement window.
+func EngagementTarget(purge PurgeFunc) Target {
+	return Target{
+		Name:        "product_engagement_events",
+		Window:      days("PRODUCT_ENGAGEMENT_RETENTION_DAYS", defaultEngagementDays, 30, 365),
+		Purge:       purge,
+		StopOnShort: true,
+	}
+}
+
+// ProblemCanvasVersionsTarget sweeps Study Canvas snapshots after their read window.
+func ProblemCanvasVersionsTarget(purge PurgeFunc) Target {
+	return Target{
+		Name:        "problem_canvas_versions",
+		Window:      problemCanvasRetentionDays * 24 * time.Hour,
+		Purge:       purge,
+		StopOnShort: true,
+	}
 }
 
 // MCPAuditTarget sweeps the MCP call log after MCP_AUDIT_RETENTION_DAYS
@@ -128,76 +158,14 @@ func authTokenWindow() time.Duration {
 	return days("AUTH_TOKEN_RETENTION_DAYS", defaultAuthTokenDays, 7, 3_650)
 }
 
+func outboxWindow() time.Duration {
+	return days("NOTIFICATION_OUTBOX_RETENTION_DAYS", defaultOutboxDays, 30, 3_650)
+}
+
 func coreTargets(purgeGuests PurgeFunc) []Target {
-	tokenWindow := authTokenWindow()
-	outboxWindow := days("NOTIFICATION_OUTBOX_RETENTION_DAYS", defaultOutboxDays, 30, 3_650)
-	engagementWindow := days("PRODUCT_ENGAGEMENT_RETENTION_DAYS", defaultEngagementDays, 30, 365)
 	guestWindow := days("GUEST_PROFILE_RETENTION_DAYS", defaultGuestDays, minGuestDays, 3_650)
 	leadWindow := days("CONTACT_LEAD_RETENTION_DAYS", defaultContactLeadDays, 90, 3_650)
 	targets := []Target{
-		{
-			Name:   "password_reset_tokens",
-			Table:  "public.password_reset_tokens",
-			Where:  "(used_at is not null or expires_at < $1) and created_at < $1",
-			Window: tokenWindow,
-		},
-		{
-			Name:   "email_activation_tokens",
-			Table:  "public.email_activation_tokens",
-			Where:  "(used_at is not null or expires_at < $1) and created_at < $1",
-			Window: tokenWindow,
-		},
-		{
-			// A ticket is minted per play (a reload gets the unplayed one back)
-			// and is read again only to score it; the rest accumulate forever.
-			// Scores live in daily_challenge_scores, so deleting consumed tickets
-			// changes nothing a learner or achievement rule can see.
-			Name:   "daily_challenge_attempts",
-			Table:  "public.daily_challenge_attempts",
-			Where:  "created_at < $1",
-			Window: tokenWindow,
-		},
-		{
-			Name:  "notification_email_outbox",
-			Table: "kernel.notification_email_outbox",
-			// Delivered, dead-lettered and suppressed rows are finished. A row still
-			// queued or retrying is never touched, whatever its age.
-			Where:  "coalesce(delivered_at, dead_lettered_at, suppressed_at) < $1",
-			Window: outboxWindow,
-		},
-		{
-			// Booking notices copy the invitee's address and phone, which the
-			// recipient cap reads for a day. A row still queued or retrying is
-			// never touched, whatever its age.
-			Name:   "calendly_booking_outbox",
-			Table:  "crm_ops.calendly_booking_outbox",
-			Where:  "coalesce(delivered_at, dead_lettered_at) < $1",
-			Window: outboxWindow,
-		},
-		{
-			Name:   "product_engagement_events",
-			Table:  "public.product_engagement_events",
-			Where:  "created_at < $1",
-			Window: engagementWindow,
-		},
-		{
-			Name:   "learning_email_preference_changes",
-			Table:  "public.learning_email_preference_changes",
-			Where:  "created_at < $1",
-			Window: outboxWindow,
-		},
-		{
-			Name:   "admin_feedback_digest_deliveries",
-			Table:  "crm_ops.admin_feedback_digest_deliveries",
-			Where:  "status in ('sent','failed','suppressed') and created_at < $1",
-			Window: outboxWindow,
-		},
-		{
-			Name:   "admin_product_update_campaigns",
-			Table:  "public.admin_product_update_campaigns",
-			Where:  "status in ('prepared','failed') and created_at < $1",
-			Window: outboxWindow,
-		},
 		{
 			// A contact-form lead keeps a visitor's name, address and message
 			// and links to no profile, so account erasure never reaches it.
@@ -205,12 +173,6 @@ func coreTargets(purgeGuests PurgeFunc) []Target {
 			Table:  "public.company_contact_leads",
 			Where:  "created_at < $1",
 			Window: leadWindow,
-		},
-		{
-			Name:   "problem_canvas_versions",
-			Table:  "public.problem_canvas_versions",
-			Where:  "captured_at < $1",
-			Window: problemCanvasRetentionDays * 24 * time.Hour,
 		},
 	}
 	if purgeGuests != nil {
@@ -220,7 +182,6 @@ func coreTargets(purgeGuests PurgeFunc) []Target {
 		perPass := envInt("GUEST_PURGE_MAX_PER_PASS", defaultGuestsPerPass, guestBatchSize, 100_000)
 		targets = append(targets, Target{
 			Name:       guestTargetName,
-			Table:      "public.profiles",
 			Window:     guestWindow,
 			Limit:      guestBatchSize,
 			MaxBatches: (perPass + guestBatchSize - 1) / guestBatchSize,
@@ -352,9 +313,9 @@ func (s *Sweeper) Pass(ctx context.Context) map[string]int64 {
 				break
 			}
 			removed[t.Name] += n
-			// A purge skips rows it cannot remove, so only an empty batch
-			// means it has caught up.
-			if n == 0 || (t.Purge == nil && n < int64(t.limit())) {
+			// A purge without StopOnShort skips rows it cannot remove, so only an
+			// empty batch means it has caught up.
+			if n == 0 || ((t.Purge == nil || t.StopOnShort) && n < int64(t.limit())) {
 				break
 			}
 			if batch == t.maxBatches()-1 {

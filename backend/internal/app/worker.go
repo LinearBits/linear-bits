@@ -10,11 +10,16 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
@@ -235,6 +240,16 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 		return
 	}
 	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},
+		retention.AuthTokenTarget("password_reset_tokens", auth.PurgePasswordResetTokens),
+		retention.AuthTokenTarget("email_activation_tokens", auth.PurgeEmailActivationTokens),
+		retention.AuthTokenTarget("daily_challenge_attempts", games.PurgeDailyChallengeAttempts),
+		retention.OutboxTarget("notification_email_outbox", notificationemail.PurgeFinishedOutbox),
+		retention.OutboxTarget("calendly_booking_outbox", calendly.PurgeFinishedBookingOutbox),
+		retention.EngagementTarget(engagement.PurgeProductEngagementEvents),
+		retention.OutboxTarget("learning_email_preference_changes", reminders.PurgeEmailPreferenceChanges),
+		retention.OutboxTarget("admin_feedback_digest_deliveries", engagement.PurgeFeedbackDigestDeliveries),
+		retention.OutboxTarget("admin_product_update_campaigns", engagement.PurgeProductUpdateCampaigns),
+		retention.ProblemCanvasVersionsTarget(problemcanvas.PurgeVersions),
 		retention.AuthTokenTarget("mcp_oauth_codes", hostmcp.PurgeExpiredCodes),
 		retention.AuthTokenTarget("mcp_oauth_tokens", hostmcp.PurgeExpiredTokens),
 		retention.MCPClientTarget(hostmcp.PurgeUnusedClients),

@@ -39,7 +39,7 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: profileID}}
+	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: profileID}, ports: testOwnershipPorts(pool)}
 	input, _ := json.Marshal(engagementEventInput{
 		ID: eventID, SessionID: sessionID, Name: "explanation_requested", Feature: "code_explanation",
 		Action: "open", ProblemID: "admin-smoke-problem", Pattern: "arrays",
@@ -201,7 +201,7 @@ returning id::text`, severity).Scan(&id)
 	}()
 	now := time.Now().UTC()
 	window := engagementWindow{From: now.Add(-7 * 24 * time.Hour), To: now, PreviousFrom: now.Add(-14 * 24 * time.Hour), ProblemID: "admin-feedback-smoke"}
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	analysis, err := h.queryFeedbackAnalysis(ctx, window)
 	if err != nil {
 		t.Fatal(err)
@@ -258,7 +258,7 @@ values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 		defer done()
 		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
-	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true}
+	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true, ports: testOwnershipPorts(pool)}
 	view, err := h.productUpdateView(ctx)
 	if err != nil || view.EligibleRecipients < 1 {
 		t.Fatalf("eligible recipients=%d error=%v", view.EligibleRecipients, err)

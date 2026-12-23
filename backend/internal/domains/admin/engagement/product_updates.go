@@ -131,7 +131,7 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 		return errors.New("API_PUBLIC_URL must be configured before sending product updates")
 	}
 	for page := 0; page < 100; page++ {
-		recipients, err := h.listProductRecipients(ctx, cursor)
+		recipients, nextCursor, hasMore, err := h.listProductRecipients(ctx, cursor)
 		if err != nil {
 			return err
 		}
@@ -162,15 +162,15 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 				return err
 			}
 		}
-		if len(recipients) == 0 {
+		if nextCursor == "" {
 			return h.markProductCampaignPrepared(ctx, c.ID, c.LeaseToken)
 		}
-		last := recipients[len(recipients)-1].ID
-		if err = h.advanceProductCampaignCursor(ctx, c.ID, c.LeaseToken, last); err != nil {
+		if err = h.advanceProductCampaignCursor(ctx, c.ID, c.LeaseToken, nextCursor); err != nil {
 			return err
 		}
+		last := nextCursor
 		cursor = &last
-		if len(recipients) < 200 {
+		if !hasMore {
 			return h.markProductCampaignPrepared(ctx, c.ID, c.LeaseToken)
 		}
 	}

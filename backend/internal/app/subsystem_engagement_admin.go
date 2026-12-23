@@ -181,6 +181,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		engagement.WithReportConfig(platformHandler),
 		engagement.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
 		engagement.WithProductUpdateDeliveryReady(progressSummaryWorker != nil && notificationEmailWorker != nil),
+		engagement.WithOwnershipPorts(newEngagementOwnershipPorts(deps.db)),
 	)
 
 	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(deps.db))

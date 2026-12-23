@@ -63,7 +63,7 @@ values ($1::uuid, 'News', 'Body', 'preparing', $2::uuid, $3::uuid)`, campaign, c
 	}
 
 	from := cursor
-	h := NewHandler(database.NewDB(pool), nil)
+	h := NewHandler(database.NewDB(pool), nil, WithOwnershipPorts(testOwnershipPorts(pool)))
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
 	if err := h.prepareProductCampaign(ctx, productCampaignClaim{
 		ID: campaign, Subject: "News", Body: "Body", Cursor: &from, LeaseToken: lease,

@@ -69,7 +69,7 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 		defer done()
 		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id::text=any($1::text[])`, eventIDs)
 	}()
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	out := engagementReport{}
 	if err := h.queryEngagementFeatureEligibility(ctx, w, &out); err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestGuestOnboardingAgainstPostgres(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	guestID := profiletest.EngagementProfile(t, ctx, pool, "free", true)
-	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}}
+	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}, ports: testOwnershipPorts(pool)}
 	var sessionID string
 	if err := pool.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&sessionID); err != nil {
 		t.Fatal(err)
@@ -214,7 +214,7 @@ func TestEngagementReportAuthorizationAndJSONAgainstPostgres(t *testing.T) {
 	} {
 		h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{
 			profileID: profileID, adminRole: "admin", adminModules: check.modules,
-		}}
+		}, ports: testOwnershipPorts(pool)}
 		response := httptest.NewRecorder()
 		h.handleEngagementReport(response, request)
 		if response.Code != check.want {
@@ -277,7 +277,7 @@ values ('calendly',$1::uuid,$2::uuid,gen_random_uuid()::text,$3,$4,$5,$6,$7)`,
 			t.Fatal(err)
 		}
 	}
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	got, err := h.queryEngagementScheduling(ctx, w)
 	if err != nil {
 		t.Fatal(err)
@@ -317,7 +317,7 @@ returning id::text`, profileID, start.Add(time.Minute)).Scan(&eventID); err != n
 		defer done()
 		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id=$1::uuid`, eventID)
 	}()
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	report, err := h.queryEngagementReport(ctx, w)
 	if err != nil {
 		t.Fatal(err)

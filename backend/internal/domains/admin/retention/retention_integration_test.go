@@ -10,9 +10,15 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -88,10 +94,21 @@ values ($1::uuid, $2, now() - interval '92 days', now() - interval '91 days', de
 	}
 
 	plan := testPrivacyPlan(t)
-	s := NewSweeper(database.NewDB(pool), func(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
+	s := NewSweeperWithAlerts(database.NewDB(pool), func(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 		return profile.PurgeAbandonedGuests(ctx, db.Pool(), plan, admin.GuestPurgeFailureStore{}, cutoff, limit,
 			profile.WithGuestAuthExclusionSQL(auth.AbandonedGuestAuthExclusionSQL))
-	})
+	}, nil,
+		AuthTokenTarget("password_reset_tokens", auth.PurgePasswordResetTokens),
+		AuthTokenTarget("email_activation_tokens", auth.PurgeEmailActivationTokens),
+		AuthTokenTarget("daily_challenge_attempts", games.PurgeDailyChallengeAttempts),
+		OutboxTarget("notification_email_outbox", notificationemail.PurgeFinishedOutbox),
+		OutboxTarget("calendly_booking_outbox", calendly.PurgeFinishedBookingOutbox),
+		EngagementTarget(engagement.PurgeProductEngagementEvents),
+		OutboxTarget("learning_email_preference_changes", reminders.PurgeEmailPreferenceChanges),
+		OutboxTarget("admin_feedback_digest_deliveries", engagement.PurgeFeedbackDigestDeliveries),
+		OutboxTarget("admin_product_update_campaigns", engagement.PurgeProductUpdateCampaigns),
+		ProblemCanvasVersionsTarget(problemcanvas.PurgeVersions),
+	)
 	s.pause = func(context.Context, time.Duration) {}
 	s.Pass(ctx)
 

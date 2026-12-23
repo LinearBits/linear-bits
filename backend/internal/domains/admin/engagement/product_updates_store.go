@@ -28,41 +28,125 @@ func (e productUpdateCreateError) Error() string        { return e.err.Error() }
 func (e productUpdateCreateError) Unwrap() error        { return e.err }
 func (e productUpdateCreateError) Is(target error) bool { return target == e.kind }
 
+func (h *Handler) filterEligibleRecipients(ctx context.Context, prefs []ProductUpdatePref) ([]productRecipient, error) {
+	if len(prefs) == 0 {
+		return []productRecipient{}, nil
+	}
+	ids := make([]string, len(prefs))
+	for i, p := range prefs {
+		ids[i] = p.ProfileID
+	}
+	eligible, err := h.ports.Profiles.ActiveEmailEligibilityByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var unverifiedIDs, unverifiedEmails []string
+	for _, p := range prefs {
+		em, ok := eligible[p.ProfileID]
+		if ok && !em.EmailVerified {
+			unverifiedIDs = append(unverifiedIDs, p.ProfileID)
+			unverifiedEmails = append(unverifiedEmails, em.Email)
+		}
+	}
+	verifiedByAuth, err := h.ports.Auth.VerifiedEmailIdentitiesByPairs(ctx, unverifiedIDs, unverifiedEmails)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]productRecipient, 0, len(prefs))
+	for _, p := range prefs {
+		em, ok := eligible[p.ProfileID]
+		if !ok || (!em.EmailVerified && !verifiedByAuth[p.ProfileID]) {
+			continue
+		}
+		out = append(out, productRecipient{
+			ID:       p.ProfileID,
+			Token:    p.UnsubscribeToken,
+			Email:    em.Email,
+			Timezone: p.Timezone,
+		})
+	}
+	return out, nil
+}
+
+func (h *Handler) countEligibleProductRecipients(ctx context.Context) (int, error) {
+	total := 0
+	var cursor *string
+	for {
+		prefs, err := h.ports.Reminders.ListProductUpdatePreferences(ctx, cursor, 1000)
+		if err != nil {
+			return 0, err
+		}
+		if len(prefs) == 0 {
+			return total, nil
+		}
+		eligible, err := h.filterEligibleRecipients(ctx, prefs)
+		if err != nil {
+			return 0, err
+		}
+		total += len(eligible)
+		if len(prefs) < 1000 {
+			return total, nil
+		}
+		last := prefs[len(prefs)-1].ProfileID
+		cursor = &last
+	}
+}
+
 func (h *Handler) productUpdateView(ctx context.Context) (productUpdateView, error) {
 	out := productUpdateView{DeliveryAvailable: h.productUpdateDeliveryReady, Campaigns: []productUpdateCampaign{}}
-	err := h.db.Pool().QueryRow(ctx, `
-select count(*)::int
-from public.learning_engagement_email_preferences pref
-join public.profiles p on p.id=pref.profile_id
-where pref.product_updates and not p.is_anonymous and not p.is_test and p.account_status = 'active'
-  and nullif(btrim(p.email),'') is not null
-  and (p.email_verified_at is not null or exists (
-    select 1 from public.auth_identities i where i.profile_id=p.id
-      and i.email_verified and lower(btrim(i.email))=lower(btrim(p.email))
-  ))`).Scan(&out.EligibleRecipients)
+	if err := h.requirePort("reminders", h.ports.Reminders != nil); err != nil {
+		return out, err
+	}
+	if err := h.requirePort("profiles", h.ports.Profiles != nil); err != nil {
+		return out, err
+	}
+	if err := h.requirePort("auth", h.ports.Auth != nil); err != nil {
+		return out, err
+	}
+	if err := h.requirePort("outbox", h.ports.Outbox != nil); err != nil {
+		return out, err
+	}
+	eligibleCount, err := h.countEligibleProductRecipients(ctx)
 	if err != nil {
 		return out, err
 	}
+	out.EligibleRecipients = eligibleCount
+
 	rows, err := h.db.Pool().Query(ctx, `
-select c.id::text,c.subject,c.body,c.status,c.created_at,c.last_error,
-  (select count(*)::int from kernel.notification_email_outbox o where o.event='product_updates' and o.dedupe_key='product-update:'||c.id::text),
-  (select count(*)::int from kernel.notification_email_outbox o where o.event='product_updates' and o.dedupe_key='product-update:'||c.id::text and o.delivered_at is not null)
+select c.id::text,c.subject,c.body,c.status,c.created_at,c.last_error
 from public.admin_product_update_campaigns c order by c.created_at desc limit 20`)
 	if err != nil {
 		return out, err
 	}
+	dedupeKeys := []string{}
 	for rows.Next() {
 		var x productUpdateCampaign
-		if err = rows.Scan(&x.ID, &x.Subject, &x.Body, &x.Status, &x.CreatedAt, &x.LastError, &x.Recipients, &x.Delivered); err != nil {
+		if err = rows.Scan(&x.ID, &x.Subject, &x.Body, &x.Status, &x.CreatedAt, &x.LastError); err != nil {
 			break
 		}
 		out.Campaigns = append(out.Campaigns, x)
+		dedupeKeys = append(dedupeKeys, "product-update:"+x.ID)
 	}
 	if err == nil {
 		err = rows.Err()
 	}
 	rows.Close()
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	if len(dedupeKeys) > 0 {
+		stats, err := h.ports.Outbox.ProductUpdateCampaignStats(ctx, dedupeKeys)
+		if err != nil {
+			return out, err
+		}
+		for i := range out.Campaigns {
+			if st, ok := stats["product-update:"+out.Campaigns[i].ID]; ok {
+				out.Campaigns[i].Recipients = st.Recipients
+				out.Campaigns[i].Delivered = st.Delivered
+			}
+		}
+	}
+	return out, nil
 }
 
 func (h *Handler) createProductUpdateCampaign(
@@ -138,38 +222,29 @@ func (h *Handler) claimNextProductCampaign(ctx context.Context) (productCampaign
 	return c, true, nil
 }
 
-func (h *Handler) listProductRecipients(ctx context.Context, cursor *string) ([]productRecipient, error) {
-	rows, err := h.db.Pool().Query(ctx, `
-select p.id::text,pref.unsubscribe_token,lower(btrim(p.email)),coalesce(nullif(btrim(pref.timezone),''),'UTC')
-from public.learning_engagement_email_preferences pref
-join public.profiles p on p.id=pref.profile_id
-where pref.product_updates and not p.is_anonymous and not p.is_test and p.account_status = 'active'
-  and nullif(btrim(p.email),'') is not null
-  and ($1::uuid is null or p.id>$1::uuid)
-  and (p.email_verified_at is not null or exists (
-    select 1 from public.auth_identities i where i.profile_id=p.id
-      and i.email_verified and lower(btrim(i.email))=lower(btrim(p.email))
-  ))
-order by p.id limit 200`, cursor)
+func (h *Handler) listProductRecipients(ctx context.Context, cursor *string) ([]productRecipient, string, bool, error) {
+	if err := h.requirePort("reminders", h.ports.Reminders != nil); err != nil {
+		return nil, "", false, err
+	}
+	if err := h.requirePort("profiles", h.ports.Profiles != nil); err != nil {
+		return nil, "", false, err
+	}
+	if err := h.requirePort("auth", h.ports.Auth != nil); err != nil {
+		return nil, "", false, err
+	}
+	const pageSize = 200
+	prefs, err := h.ports.Reminders.ListProductUpdatePreferences(ctx, cursor, pageSize)
 	if err != nil {
-		return nil, err
+		return nil, "", false, err
 	}
-	recipients := make([]productRecipient, 0, 200)
-	for rows.Next() {
-		var recipient productRecipient
-		if err = rows.Scan(&recipient.ID, &recipient.Token, &recipient.Email, &recipient.Timezone); err != nil {
-			break
-		}
-		recipients = append(recipients, recipient)
+	if len(prefs) == 0 {
+		return nil, "", false, nil
 	}
-	if err == nil {
-		err = rows.Err()
-	}
-	rows.Close()
+	recipients, err := h.filterEligibleRecipients(ctx, prefs)
 	if err != nil {
-		return nil, err
+		return nil, "", false, err
 	}
-	return recipients, nil
+	return recipients, prefs[len(prefs)-1].ProfileID, len(prefs) == pageSize, nil
 }
 
 func (h *Handler) enqueueProductCampaignBatch(ctx context.Context, batch []notificationemail.ResolvedEntry) error {

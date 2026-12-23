@@ -56,6 +56,7 @@ type Handler struct {
 	platformReportMail         ReportMailer
 	productUpdateDeliveryReady bool
 	productUpdateStarters      productUpdateStarterStore
+	ports                      OwnershipPorts
 }
 
 // HandlerOption configures optional constructor dependencies on a Handler.
