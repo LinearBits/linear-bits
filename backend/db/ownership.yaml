@@ -303,6 +303,7 @@ owners:
     - public.custom_field_definitions
     - public.customer_consents
     - public.delivered_goods_costs
+    - public.deposit_uses
     - public.employee_changes
     - public.employee_documents
     - public.employee_loan_entries
