@@ -190,8 +190,14 @@ describe('useSkillMastery auth audience', () => {
     rerender();
 
     expect(result.current).toEqual({ mastery: {}, loading: true, failed: false });
-    expect(peekSkillMasteryCache).toHaveBeenLastCalledWith(secondOwner);
-    expect(pullSkillMastery).toHaveBeenLastCalledWith(secondOwner);
+    expect(peekSkillMasteryCache).toHaveBeenLastCalledWith(
+      secondOwner,
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
+    expect(pullSkillMastery).toHaveBeenLastCalledWith(
+      secondOwner,
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
   });
 
   it('does not expose or fetch retained-user mastery while auth is unresolved', () => {
@@ -213,7 +219,10 @@ describe('useSkillMastery auth audience', () => {
     const { result } = renderHook(() => useSkillMastery());
 
     expect(result.current).toEqual({ mastery: {}, loading: true, failed: false });
-    expect(pullSkillMastery).toHaveBeenCalledWith('signed-in-hint');
+    expect(pullSkillMastery).toHaveBeenCalledWith(
+      'signed-in-hint',
+      expect.objectContaining({ queryClient: expect.anything() }),
+    );
   });
 
   it('uses same-session warm mastery without fetching when auth is unavailable', () => {
