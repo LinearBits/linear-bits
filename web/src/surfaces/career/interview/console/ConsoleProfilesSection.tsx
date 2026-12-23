@@ -71,10 +71,10 @@ export function ProfilesSection() {
   const saveProfile = () => {
     const name = saveName.trim();
     if (!name) return;
-    const { launchConfig, launchRoom, layoutPrefs } = getStudioState();
+    const { launchConfig, launchRoom, layoutPrefs } = getStudioState(runtime);
     const launch =
       liveRoom && launchConfig && (!launchRoom || launchRoom === liveRoom) ? launchConfig : null;
-    const draft = getPrepDraft();
+    const draft = getPrepDraft(runtime);
     const saved = saveTemplate({
       id: newId('tpl'),
       name,

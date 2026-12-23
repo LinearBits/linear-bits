@@ -158,7 +158,7 @@ export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanC
       await Promise.allSettled([
         refreshProfile(),
         refreshEntitlementsRef.current?.(),
-        refreshTokens(),
+        refreshTokens(undefined, runtime),
       ]);
       setPending(true);
     })();
@@ -208,7 +208,7 @@ export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanC
         void Promise.allSettled([
           refreshProfile(),
           refreshEntitlementsRef.current?.(),
-          refreshTokens(),
+          refreshTokens(undefined, runtime),
         ]).then(() => setConfirmTick((tick) => tick + 1));
       }, CONFIRM_INTERVAL_MS);
       return () => window.clearTimeout(timer);
@@ -249,6 +249,7 @@ export function usePlanCheckoutReturn(surface: PlanCheckoutReturnSurface): PlanC
     profileId,
     refreshProfile,
     surface,
+    runtime,
   ]);
 
   // 'unconfirmed' is not final: a Re-check (or any later read) that finds the

@@ -3,6 +3,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { useAppNavigation } from './useAppNavigation';
 import { LAST_ITEM_KEY } from './workspaceConstants';
 import { setLiveCatalog } from '@/content/catalogStore';
@@ -886,12 +889,15 @@ describe('useAppNavigation canvas variant', () => {
   });
 
   it('opens an explicitly staged review card directly in a clean Run workspace', () => {
+    const runtime = createAppRuntime();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(RuntimeProvider, { runtime, children });
     window.history.replaceState(
       null,
       '',
       '/learn/studio?item=old-item&tab=run&drill=puzzle&theme=dark',
     );
-    const { result } = renderHook(() => useAppNavigation(null));
+    const { result } = renderHook(() => useAppNavigation(null), { wrapper });
 
     act(() => result.current.openProblem('two-sum-sorted', { stage: 'run' }));
 
@@ -899,6 +905,6 @@ describe('useAppNavigation canvas variant', () => {
     expect(params.get('item')).toBe('two-sum-sorted');
     expect(params.get('tab')).toBe('run');
     expect(params.has('drill')).toBe(false);
-    expect(getCarriedStage()).toBe('run');
+    expect(getCarriedStage(runtime)).toBe('run');
   });
 });

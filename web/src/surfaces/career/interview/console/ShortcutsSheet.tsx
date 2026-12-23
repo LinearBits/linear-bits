@@ -1,5 +1,6 @@
 /** Keyboard reference sheet (More → Keyboard shortcuts): the board's keys, for host and guest alike. */
 import { KeyboardIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -9,12 +10,13 @@ import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { setStudioOverlay, useStudioField } from './studioStore';
 
 export function ShortcutsSheet() {
+  const runtime = useAppRuntime();
   const overlay = useStudioField('overlay');
   const open = overlay === 'shortcuts';
   return (
     <ConsoleSheet
       open={open}
-      onClose={() => setStudioOverlay(null)}
+      onClose={() => setStudioOverlay(null, runtime)}
       icon={KeyboardIcon}
       title="Keyboard shortcuts"
       description="Work the board without leaving the keyboard"

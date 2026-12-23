@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { parseDojoHash } from '@/lib/navigation/dojoRoute';
 import {
@@ -15,9 +17,9 @@ function onDojoHub(): boolean {
 }
 
 /** Address bar → dialog: boot with `?game=`, Back over the dialog, Forward onto it. */
-function syncDojoDialogFromUrl(): void {
+function syncDojoDialogFromUrl(runtime: AppRuntime): void {
   if (typeof location === 'undefined') return;
-  const dialog = getDojoDialogState();
+  const dialog = getDojoDialogState(runtime);
   if (onDojoHub()) {
     // Carried in from another page: the hub's hash is the only game route here.
     if (readOverlayParam('game')) {
@@ -25,7 +27,7 @@ function syncDojoDialogFromUrl(): void {
       return;
     }
     const hashGameId = parseDojoHash(location.hash)?.gameId;
-    if (dialog.open && dialog.gameId !== hashGameId) closeDojo();
+    if (dialog.open && dialog.gameId !== hashGameId) closeDojo(runtime);
     return;
   }
   const gameId = readOverlayParam('game');
@@ -33,16 +35,19 @@ function syncDojoDialogFromUrl(): void {
     const levelId = readOverlayParam('level');
     if (dialog.open && dialog.gameId === gameId && (dialog.levelId ?? null) === levelId) return;
     const identity = dialog.gameId === gameId ? dialog.identity : undefined;
-    openDojo({ gameId, ...(levelId ? { levelId } : {}), ...(identity ? { identity } : {}) });
+    openDojo(
+      { gameId, ...(levelId ? { levelId } : {}), ...(identity ? { identity } : {}) },
+      runtime,
+    );
     return;
   }
-  if (dialog.open) closeDojo();
+  if (dialog.open) closeDojo(runtime);
 }
 
 /** Dialog → address bar: opening pushes `?game=`, levels replace `&level=`, closing pops. */
-function syncUrlFromDojoDialog(): void {
+function syncUrlFromDojoDialog(runtime: AppRuntime): void {
   if (typeof location === 'undefined' || onDojoHub()) return;
-  const dialog = getDojoDialogState();
+  const dialog = getDojoDialogState(runtime);
   const urlGame = readOverlayParam('game');
   if (!dialog.open || dialog.mode !== 'game' || !dialog.gameId) {
     if (urlGame) closeOverlay('game');
@@ -61,16 +66,19 @@ function syncUrlFromDojoDialog(): void {
  * at its level. Mounted with the app chrome, ahead of the lazily loaded host.
  */
 export function useDojoDialogUrlSync(): void {
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.addEventListener('popstate', syncDojoDialogFromUrl);
-    const unsubscribeUrl = subscribeAppUrl(syncDojoDialogFromUrl);
-    const unsubscribeDialog = subscribeDojoDialog(syncUrlFromDojoDialog);
-    syncDojoDialogFromUrl();
+    const onUrl = () => syncDojoDialogFromUrl(runtime);
+    const onDialog = () => syncUrlFromDojoDialog(runtime);
+    window.addEventListener('popstate', onUrl);
+    const unsubscribeUrl = subscribeAppUrl(onUrl);
+    const unsubscribeDialog = subscribeDojoDialog(onDialog, runtime);
+    onUrl();
     return () => {
-      window.removeEventListener('popstate', syncDojoDialogFromUrl);
+      window.removeEventListener('popstate', onUrl);
       unsubscribeUrl();
       unsubscribeDialog();
     };
-  }, []);
+  }, [runtime]);
 }

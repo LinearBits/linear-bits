@@ -1,3 +1,4 @@
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { readShareFromUrl } from '@/store/navigation';
 import {
   canonicalStudioStage,
@@ -32,6 +33,6 @@ export function getStudioWorkspaceKind(
  * this problem was left on. Sequential next/prev is the one in-app exception; it
  * arms a carry so the stage travels with the pager.
  */
-export function seedStudioStage(): string {
-  return canonicalStudioStage(readShareFromUrl()?.tab ?? getCarriedStage() ?? 'overview');
+export function seedStudioStage(runtime?: AppRuntime): string {
+  return canonicalStudioStage(readShareFromUrl()?.tab ?? getCarriedStage(runtime) ?? 'overview');
 }

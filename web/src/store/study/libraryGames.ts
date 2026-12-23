@@ -5,6 +5,7 @@ import {
   problemHandsOnGame,
   type ProblemHandsOnGame,
 } from '@/store/dojo/problemHandsOnGame';
+import { memoizePure } from '@/lib/utils/pureMemo';
 import {
   dojoCompletedCount,
   dojoScopedStarTotal,
@@ -37,7 +38,19 @@ const MAX_STARS_PER_LEVEL = 3;
 // Same fallbacks the dojo dialog uses for a game with no registry entry.
 const ARCADE_TONE = { c1: '#0ea5e9', c2: '#7c3aed' } as const;
 
-const gamesByPlugin = new Map<string, LibraryGame | null>();
+const libraryGameByPluginId = memoizePure<string, LibraryGame | null>((pluginId) => {
+  const handsOn = problemHandsOnGame({ pluginId, title: '' });
+  if (!handsOn) return null;
+  const meta = problemArcadeCatalogGame(pluginId);
+  return {
+    ...handsOn,
+    title: meta?.title ?? 'Game Dojo',
+    concept: meta?.concept ?? '',
+    icon: meta?.icon ?? null,
+    c1: meta?.c1 ?? ARCADE_TONE.c1,
+    c2: meta?.c2 ?? ARCADE_TONE.c2,
+  };
+});
 
 /**
  * The game a library row offers, or null for lessons, quizzes and the rare
@@ -48,23 +61,7 @@ export function libraryGameFor(
   item: Pick<Item, 'kind' | 'pluginId' | 'title'>,
 ): LibraryGame | null {
   if (item.kind !== 'problem' || !item.pluginId) return null;
-  const cached = gamesByPlugin.get(item.pluginId);
-  if (cached !== undefined) return cached;
-  const handsOn = problemHandsOnGame({ pluginId: item.pluginId, title: item.title });
-  let game: LibraryGame | null = null;
-  if (handsOn) {
-    const meta = problemArcadeCatalogGame(item.pluginId);
-    game = {
-      ...handsOn,
-      title: meta?.title ?? 'Game Dojo',
-      concept: meta?.concept ?? '',
-      icon: meta?.icon ?? null,
-      c1: meta?.c1 ?? ARCADE_TONE.c1,
-      c2: meta?.c2 ?? ARCADE_TONE.c2,
-    };
-  }
-  gamesByPlugin.set(item.pluginId, game);
-  return game;
+  return libraryGameByPluginId(item.pluginId);
 }
 
 export function libraryGameProgress(

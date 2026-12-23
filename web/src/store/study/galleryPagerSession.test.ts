@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   clearGalleryPagerSession,
   getActiveGalleryPagerItems,
@@ -99,17 +100,18 @@ describe('galleryPagerSession', () => {
   });
 
   it('notifies subscribers on change, not on an identical re-record', () => {
+    const runtime = createAppRuntime();
     let calls = 0;
     const unsubscribe = subscribeGalleryPagerSession(() => {
       calls += 1;
-    });
-    recordGalleryPagerSession({ itemIds: ['a', 'b'] });
-    recordGalleryPagerSession({ itemIds: ['a', 'b'] });
+    }, runtime);
+    recordGalleryPagerSession({ itemIds: ['a', 'b'] }, runtime);
+    recordGalleryPagerSession({ itemIds: ['a', 'b'] }, runtime);
     expect(calls).toBe(1);
-    recordGalleryPagerSession({ itemIds: ['a', 'b'], source: 'practice', planId: 'p' });
+    recordGalleryPagerSession({ itemIds: ['a', 'b'], source: 'practice', planId: 'p' }, runtime);
     expect(calls).toBe(2);
-    clearGalleryPagerSession();
-    clearGalleryPagerSession();
+    clearGalleryPagerSession(runtime);
+    clearGalleryPagerSession(runtime);
     expect(calls).toBe(3);
     unsubscribe();
   });

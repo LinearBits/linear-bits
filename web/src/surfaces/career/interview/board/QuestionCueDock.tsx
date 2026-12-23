@@ -98,7 +98,7 @@ export const QuestionCueDock = memo(function QuestionCueDock({
               tabIndex={0}
               type="button"
               className="pinned-dock__btn"
-              onClick={() => markCueAsked()}
+              onClick={() => markCueAsked(runtime)}
             >
               <CheckIcon size={12} aria-hidden /> Mark asked
             </button>

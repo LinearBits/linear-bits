@@ -105,7 +105,7 @@ export function useRoomBoardPersistence(): void {
       if (result?.ok) {
         failures = 0;
         // Only this copy's warning: the whiteboard's goes in the same slot.
-        if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
+        if (getStudioState(runtime).boardSaveError === NOT_SAVED) clearBoardSaveError(runtime);
         return;
       }
       // 409: the session has ended and the server sealed the board; nothing
@@ -117,8 +117,11 @@ export function useRoomBoardPersistence(): void {
       // its own; the next ordinary save says whether copies are really failing.
       if (opts?.keepalive || activeWriterRef.current !== writerId) return;
       failures += 1;
-      if (failures >= FAILURES_BEFORE_NOTICE && getStudioState().boardSaveError !== NOT_SAVED) {
-        markBoardSaveError(NOT_SAVED);
+      if (
+        failures >= FAILURES_BEFORE_NOTICE &&
+        getStudioState(runtime).boardSaveError !== NOT_SAVED
+      ) {
+        markBoardSaveError(NOT_SAVED, runtime);
       }
     };
     /**
@@ -166,7 +169,7 @@ export function useRoomBoardPersistence(): void {
       // The warning goes with this writer (a relay drop re-runs the effect): the
       // next one raises it again if its copies still fail.
       activeWriterRef.current += 1;
-      if (getStudioState().boardSaveError === NOT_SAVED) clearBoardSaveError();
+      if (getStudioState(runtime).boardSaveError === NOT_SAVED) clearBoardSaveError(runtime);
     };
   }, [active, doc, runtime, sessionId, room]);
 }

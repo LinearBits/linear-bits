@@ -114,13 +114,13 @@ export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
     setCompletedNodeIds(readCompleted());
     if (stateFor.itemId !== item.id) {
       setSelectedPatternLessonId(null);
-      setActiveStage(seedStudioStage());
+      setActiveStage(seedStudioStage(runtime));
     }
   }
 
   useEffect(() => {
-    setCarriedStage(null);
-  }, []);
+    setCarriedStage(null, runtime);
+  }, [runtime]);
   const sourceStatus = useProblemSourceStatus(item.pluginId?.trim() || item.id);
   const availability = useMemo(
     () => pluginAvailability(plugin, sourceStatus !== 'unavailable'),

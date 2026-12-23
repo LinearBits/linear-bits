@@ -84,8 +84,8 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
           return;
         }
         if (purpose === 'study') {
-          exitPractice();
-          setDebriefMode(false);
+          exitPractice(runtime);
+          setDebriefMode(false, runtime);
         }
         const ended = full?.status === 'ended' || row.status === 'ended';
         // A newer interview may be live in the same room: review offline then.
@@ -94,7 +94,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         // Hand the read to StudioSessionProvider so binding the id does not refetch it.
         if (full && purpose === 'interview') seedStudioSession(full, runtime);
         if (reviewOffline) {
-          retainDebriefSession(row.id);
+          retainDebriefSession(row.id, runtime);
         } else {
           resumeInterviewSession(next);
           if (guestToken) setSessionIdentity({ guestToken });
@@ -108,7 +108,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
           // The debrief shows the board as the interview left it (saved in the session).
           const saved = sessionBoardOf(full?.canvas);
           if (saved) setRoomBoardSnapshot(docFromSessionBoard(saved), runtime);
-          setDebriefMode(true);
+          setDebriefMode(true, runtime);
         }
       } catch {
         toast.push('Something went wrong opening this board. Try again.', 'bad');
@@ -125,7 +125,7 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
   useEffect(() => {
     const consume = () => {
       if (startedRef.current) return;
-      if (!peekResumeRequest()) return;
+      if (!peekResumeRequest(runtime)) return;
       // A request that lands while a session is already live cannot be honoured
       // without dropping the room. Say so instead of swallowing it; the request
       // stays queued so leaving the room still opens it.
@@ -133,15 +133,15 @@ export function InterviewCanvasIntents({ studyBoard = false }: { studyBoard?: bo
         toast.push('Leave the current room first, then open that session.', 'info');
         return;
       }
-      const row = takeResumeRequest();
+      const row = takeResumeRequest(runtime);
       if (!row) return;
       startedRef.current = true;
       void runResume(row);
     };
     consume();
     // Search can ask for a session after this canvas is already mounted.
-    return subscribeResumeRequest(consume);
-  }, [runResume, isCollaborating, toast]);
+    return subscribeResumeRequest(runtime, consume);
+  }, [runResume, isCollaborating, runtime, toast]);
 
   return studyBoard ? null : <PracticeHud />;
 }

@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import { PREMIUM_CONTENT } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import {
@@ -22,6 +23,7 @@ interface NeighborPrefetch {
  * answers.
  */
 export function useNeighborPrefetch(): NeighborPrefetch {
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const staff = useStaffAccess();
   const can = entitlements?.can;
@@ -30,9 +32,9 @@ export function useNeighborPrefetch(): NeighborPrefetch {
   entitledRef.current = entitled;
   return useMemo(
     () => ({
-      curriculum: (itemId) => prefetchCurriculumBodyNeighbors(itemId, entitledRef.current),
-      problem: (itemId) => prefetchProblemBodyNeighbors(itemId, entitledRef.current),
+      curriculum: (itemId) => prefetchCurriculumBodyNeighbors(itemId, entitledRef.current, runtime),
+      problem: (itemId) => prefetchProblemBodyNeighbors(itemId, entitledRef.current, runtime),
     }),
-    [],
+    [runtime],
   );
 }

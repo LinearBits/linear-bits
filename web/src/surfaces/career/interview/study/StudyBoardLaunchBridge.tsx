@@ -62,8 +62,8 @@ export function StudyBoardLaunchBridge() {
         return;
       }
       setRetryable(true);
-      clearDebriefSession();
-      exitPractice();
+      clearDebriefSession(runtime);
+      exitPractice(runtime);
       try {
         const room = await startInterviewSession('', undefined, undefined, {
           purpose: 'study',

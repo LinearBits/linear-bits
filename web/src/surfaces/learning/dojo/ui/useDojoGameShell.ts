@@ -7,6 +7,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   dojoCompletedCount,
   dojoScopedStarTotal,
@@ -92,7 +93,8 @@ export function useDojoGameShell<L extends { id: string; par: number }>({
   latest.current = { ...levelSet, gameId };
   // `dojo_started` is recorded once by the dialog store when a game opens (it
   // also covers Vim, which has no shell); recording it here too doubled it.
-  const store = getDojoProgressStore(gameId);
+  const runtime = useAppRuntime();
+  const store = getDojoProgressStore(gameId, runtime);
 
   const { levelId, selectLevel } = useDojoLevelSync({
     gameId,

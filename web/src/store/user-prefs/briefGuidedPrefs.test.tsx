@@ -3,6 +3,8 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { BriefGuidedToggle } from '@/surfaces/learning/panels/problem/BriefGuidedToggle';
 import {
@@ -84,7 +86,12 @@ describe('briefGuidedPrefs undo', () => {
   });
 
   it('shows an Undo control beside Clear after a learner edit', () => {
-    render(<ToggleHarness />);
+    const runtime = createAppRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <ToggleHarness />
+      </RuntimeProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'enable' }));
     expect(screen.queryByRole('button', { name: 'Undo last circle' })).toBeNull();
 

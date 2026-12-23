@@ -2,6 +2,7 @@ import { Suspense, useEffect, useId, useMemo, useRef, type RefObject } from 'rea
 import { createPortal } from 'react-dom';
 import { SwordsIcon, XIcon } from 'lucide-react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
@@ -80,6 +81,7 @@ function DojoDialogLoading({ restoring = false }: { restoring?: boolean }) {
 }
 
 function DojoDialogBody() {
+  const runtime = useAppRuntime();
   // Field by field and never `levelId`, which changes on every level a game plays:
   // re-rendering the body would re-render the whole game page.
   const open = useDojoDialogSelector((dialog) => dialog.open);
@@ -126,9 +128,9 @@ function DojoDialogBody() {
   useEffect(() => {
     if (!open) return;
     if (mobileBlocked || mode !== 'game' || !gameId || !dojoGamePageFor(gameId)) {
-      closeDojo();
+      closeDojo(runtime);
     }
-  }, [gameId, mobileBlocked, mode, open]);
+  }, [gameId, mobileBlocked, mode, open, runtime]);
 
   if (!open || typeof document === 'undefined') return null;
   if (mode !== 'game' || !gameId) return null;
@@ -266,14 +268,15 @@ function DojoDialogBody() {
  * and deep links open every game in the same compact surface.
  */
 export function DojoDialogHost() {
+  const runtime = useAppRuntime();
   const open = useDojoDialogOpen();
   // `dojo` is enforced only in this client, and every way into a game lands
   // here — a `?game=` link, the landing page's game buttons, search, a board
   // card — so the kill switch has to hold here, not only on the launchers.
   const dojoEnabled = useFeatureFlag('dojo');
   useEffect(() => {
-    if (open && !dojoEnabled) closeDojo();
-  }, [dojoEnabled, open]);
+    if (open && !dojoEnabled) closeDojo(runtime);
+  }, [dojoEnabled, open, runtime]);
   if (!open || !dojoEnabled) return null;
   return (
     <DojoShellProvider>

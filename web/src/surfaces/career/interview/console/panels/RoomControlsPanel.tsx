@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon, CopyIcon, DownloadIcon, LockIcon, RefreshCwIcon } from 'lucide-react';
 import { Notice, Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -27,6 +28,7 @@ function ErrorLine({ children }: { children: ReactNode }) {
 }
 
 export function RoomControlsBody() {
+  const appRuntime = useAppRuntime();
   const { session, room, isHost, setLocked, setHostFollow, setSessionIdentity, players, self } =
     useCanvasCollab();
   const { activeItemId } = useWorkspaceNavigation();
@@ -108,7 +110,7 @@ export function RoomControlsBody() {
     if (status === 'active') {
       // Same wrap-up checklist confirm as the transport End button — ending
       // closes the room for the candidate, so no end path is one-click.
-      setStudioOverlay('end');
+      setStudioOverlay('end', appRuntime);
       return;
     }
     setBusy(true);

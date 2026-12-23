@@ -26,15 +26,20 @@ vi.mock('@/platform', () => ({
 
 import { enableDojoProgressSync, resetDojoProgressSync } from './dojoProgressSync';
 import { clearDojoProgress } from './dojoProgress';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
+let runtime: AppRuntime;
 
 beforeEach(() => {
+  runtime = createAppRuntime();
   localStorage.clear();
-  clearDojoProgress();
+  clearDojoProgress(runtime);
   platform.pushProgress.mockReset().mockResolvedValue({ ok: true, retryable: false, status: 200 });
 });
 
 afterEach(() => {
-  resetDojoProgressSync();
+  resetDojoProgressSync(runtime);
 });
 
 describe('dojo sync hydrate retry after a failed pull', () => {
@@ -44,24 +49,24 @@ describe('dojo sync hydrate retry after a failed pull', () => {
       .mockResolvedValueOnce({ ok: false, status: 500, error: 'boom', retryable: true })
       .mockResolvedValue({ ok: true, status: 200, data: [] });
 
-    const firstEnable = await enableDojoProgressSync('u1');
+    const firstEnable = await enableDojoProgressSync('u1', runtime);
     expect(firstEnable).toBe(true);
     expect(platform.pullProgress).toHaveBeenCalledTimes(1);
 
     // A second enable call (e.g. the next mount, or a retry after the outage
     // clears) must attempt the pull again rather than treating the module as
     // already hydrated from the failed attempt.
-    await enableDojoProgressSync('u1');
+    await enableDojoProgressSync('u1', runtime);
     expect(platform.pullProgress).toHaveBeenCalledTimes(2);
   });
 
   it('does not retry once a pull has actually succeeded', async () => {
     platform.pullProgress.mockReset().mockResolvedValue({ ok: true, status: 200, data: [] });
 
-    await enableDojoProgressSync('u1');
+    await enableDojoProgressSync('u1', runtime);
     expect(platform.pullProgress).toHaveBeenCalledTimes(1);
 
-    await enableDojoProgressSync('u1');
+    await enableDojoProgressSync('u1', runtime);
     expect(platform.pullProgress).toHaveBeenCalledTimes(1);
   });
 });

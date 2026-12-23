@@ -7,6 +7,7 @@
 import { catalog, getLiveCatalogSource, subscribeCatalog } from '@/content/catalogStore';
 import { isPositionallyPremium } from '@/content/catalogLock';
 import { canonicalItemId } from '@/lib/content/itemAliases';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { prefetchPlugin } from '@/core/prefetchPlugin';
 import type { Item, ItemKind } from '@/content/types';
 import { prefetchStudioItem } from '@/platform/api/contentBodyCache';
@@ -22,11 +23,42 @@ type SurfaceWarmer = (kind: ItemKind | undefined, itemId?: string) => void;
 /** The entitlement behind every Pro content wall (the plan's, not an offer's). */
 const PREMIUM_CONTENT_ENTITLEMENT = 'premium_content';
 
-let warmSurface: SurfaceWarmer | undefined;
+/** Only the latest opens are worth warming; an offline session must not grow this forever. */
+const MAX_PENDING_STUDIO_PREFETCH = 50;
+
+interface PrefetchStudioBodiesState {
+  warmSurface: SurfaceWarmer | undefined;
+  /**
+   * Ids opened before the compact boot catalog can classify them. A reading-body
+   * guess hits GET /api/content/items/{id} for problems such as Two Sum and can
+   * sit behind the catalog fill until the 15s client deadline. The retry runs
+   * when a later catalog install can name the kind.
+   */
+  readonly pendingStudioPrefetch: Set<string>;
+}
+
+const PREFETCH_STUDIO_BODIES_TOKEN = createRuntimeToken<PrefetchStudioBodiesState>(
+  'store/learn/prefetchStudioBodies',
+);
+
+function stateOf(runtime: AppRuntime): PrefetchStudioBodiesState {
+  return runtime.get(PREFETCH_STUDIO_BODIES_TOKEN, (rt) => {
+    const state: PrefetchStudioBodiesState = {
+      warmSurface: undefined,
+      pendingStudioPrefetch: new Set(),
+    };
+    subscribeCatalog(() => flushPendingStudioPrefetch(state, rt));
+    rt.onAccountReset(() => {
+      state.pendingStudioPrefetch.clear();
+    });
+    return state;
+  });
+}
 
 /** Shell registers lazy Lesson/Checkpoint surface importers here. */
-export function registerStudioSurfaceWarmer(warmer: SurfaceWarmer): void {
-  warmSurface = warmer;
+export function registerStudioSurfaceWarmer(warmer: SurfaceWarmer, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  stateOf(runtime).warmSurface = warmer;
 }
 
 /**
@@ -63,19 +95,24 @@ export function warmProblemStatement(itemId: string): void {
     .catch(() => undefined);
 }
 
-function warmStudioItem(item: Item | null | undefined, warmPlugin = true): void {
+function warmStudioItem(
+  item: Item | null | undefined,
+  warmPlugin = true,
+  state?: PrefetchStudioBodiesState,
+  runtime?: AppRuntime,
+): void {
   if (!item) return;
   try {
     if (OFFLINE_LESSON_IDS.includes(item.id)) {
       void loadOfflineSnapshot();
-      warmSurface?.(item.kind, item.id);
+      state?.warmSurface?.(item.kind, item.id);
       return;
     }
     if (item.kind === 'problem') {
-      warmSurface?.(item.kind, item.id);
+      state?.warmSurface?.(item.kind, item.id);
       warmProblemStatement(item.id);
       try {
-        prefetchProblemSourceAvailability(problemSourceLookupId(item));
+        prefetchProblemSourceAvailability(problemSourceLookupId(item), runtime);
       } catch {
         // Prefetch hints must never block the navigation they are warming.
       }
@@ -95,29 +132,19 @@ function warmStudioItem(item: Item | null | undefined, warmPlugin = true): void 
       return;
     }
     prefetchStudioItem(item);
-    warmSurface?.(item.kind, item.id);
+    state?.warmSurface?.(item.kind, item.id);
   } catch {
     // Hostile catalog payloads (throwing getters, bad plugin ids) must not
     // take down the navigation that asked for a prefetch hint.
   }
 }
 
-/**
- * Ids opened before the compact boot catalog can classify them. A reading-body
- * guess hits GET /api/content/items/{id} for problems such as Two Sum and can
- * sit behind the catalog fill until the 15s client deadline. The retry runs
- * when a later catalog install can name the kind.
- */
-const pendingStudioPrefetch = new Set<string>();
-/** Only the latest opens are worth warming; an offline session must not grow this forever. */
-const MAX_PENDING_STUDIO_PREFETCH = 50;
-
-function addPendingStudioPrefetch(id: string): void {
-  pendingStudioPrefetch.delete(id);
-  pendingStudioPrefetch.add(id);
-  if (pendingStudioPrefetch.size <= MAX_PENDING_STUDIO_PREFETCH) return;
-  const oldest = pendingStudioPrefetch.values().next().value;
-  if (oldest !== undefined) pendingStudioPrefetch.delete(oldest);
+function addPendingStudioPrefetch(state: PrefetchStudioBodiesState, id: string): void {
+  state.pendingStudioPrefetch.delete(id);
+  state.pendingStudioPrefetch.add(id);
+  if (state.pendingStudioPrefetch.size <= MAX_PENDING_STUDIO_PREFETCH) return;
+  const oldest = state.pendingStudioPrefetch.values().next().value;
+  if (oldest !== undefined) state.pendingStudioPrefetch.delete(oldest);
 }
 
 function authoritativeCatalogInstalled(): boolean {
@@ -125,29 +152,28 @@ function authoritativeCatalogInstalled(): boolean {
   return getLiveCatalogSource() === 'api' && Array.isArray(items) && items.length > 0;
 }
 
-function flushPendingStudioPrefetch(): void {
-  if (pendingStudioPrefetch.size === 0) return;
-  const pending = [...pendingStudioPrefetch];
-  pendingStudioPrefetch.clear();
+function flushPendingStudioPrefetch(state: PrefetchStudioBodiesState, runtime: AppRuntime): void {
+  if (state.pendingStudioPrefetch.size === 0) return;
+  const pending = [...state.pendingStudioPrefetch];
+  state.pendingStudioPrefetch.clear();
   for (const id of pending) {
     const item = catalog.getItem(id);
     if (item) {
-      warmStudioItem(item);
+      warmStudioItem(item, true, state, runtime);
       continue;
     }
-    if (!authoritativeCatalogInstalled()) addPendingStudioPrefetch(id);
+    if (!authoritativeCatalogInstalled()) addPendingStudioPrefetch(state, id);
   }
 }
 
-subscribeCatalog(flushPendingStudioPrefetch);
-
 /** Prefetch by id using the live catalog kind for a deliberate open. */
-export function prefetchStudioItemById(itemId: string | undefined): void {
+export function prefetchStudioItemById(itemId: string | undefined, runtime?: AppRuntime): void {
   const id = itemId?.trim();
   if (!id) return;
+  const state = runtime ? stateOf(runtime) : undefined;
   const item = catalog.getItem(id);
   if (item) {
-    warmStudioItem(item);
+    warmStudioItem(item, true, state, runtime);
     return;
   }
   // Legacy aliases name archived duplicate problems; the API 404s their item id.
@@ -156,25 +182,35 @@ export function prefetchStudioItemById(itemId: string | undefined): void {
     void loadOfflineSnapshot();
     return;
   }
-  addPendingStudioPrefetch(id);
+  if (state) addPendingStudioPrefetch(state, id);
 }
 
 /** After a lesson/checkpoint paints, warm the next curriculum neighbor body + surface. */
-export function prefetchCurriculumBodyNeighbors(itemId: string, viewerEntitled = false): void {
+export function prefetchCurriculumBodyNeighbors(
+  itemId: string,
+  viewerEntitled = false,
+  runtime?: AppRuntime,
+): void {
   const { next } = catalog.curriculumAdjacent(itemId);
   if (!next || neighborIsPaywalled(next, viewerEntitled)) return;
-  warmStudioItem(next);
+  warmStudioItem(next, true, runtime ? stateOf(runtime) : undefined, runtime);
 }
 
 /** After a problem paints, warm the next body without retaining an unused plugin chunk. */
-export function prefetchProblemNeighbors(itemId: string, viewerEntitled = false): void {
+export function prefetchProblemNeighbors(
+  itemId: string,
+  viewerEntitled = false,
+  runtime?: AppRuntime,
+): void {
   const { next } = catalog.adjacent(itemId);
   if (!next || neighborIsPaywalled(next, viewerEntitled)) return;
-  warmStudioItem(next, false);
+  warmStudioItem(next, false, runtime ? stateOf(runtime) : undefined, runtime);
 }
 
-/** Test-only: clear the shell-registered surface warmer. */
-export function resetStudioSurfaceWarmerForTests(): void {
-  warmSurface = undefined;
-  pendingStudioPrefetch.clear();
+/** Test-only: clear the shell-registered surface warmer on the given runtime. */
+export function resetStudioSurfaceWarmerForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  state.warmSurface = undefined;
+  state.pendingStudioPrefetch.clear();
 }

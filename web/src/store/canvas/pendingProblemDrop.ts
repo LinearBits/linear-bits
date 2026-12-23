@@ -48,8 +48,6 @@ function writeSessionStorage(val: PendingCanvasAddition | null): void {
   }
 }
 
-let pendingAddition: PendingCanvasAddition | null = null;
-
 function normalizeId(id: string): string | null {
   return trimToNull(id);
 }
@@ -71,11 +69,10 @@ export function setPendingCanvasAddition(addition: {
 }): void {
   const normId = normalizeId(addition.id);
   if (!normId) {
-    pendingAddition = null;
     writeSessionStorage(null);
     return;
   }
-  pendingAddition = {
+  const next: PendingCanvasAddition = {
     kind: addition.kind,
     id: normId,
     position: addition.position ? normalizePosition(addition.position) : null,
@@ -83,7 +80,7 @@ export function setPendingCanvasAddition(addition: {
     ...(addition.topicId ? { topicId: addition.topicId } : {}),
     ...(addition.target ? { target: addition.target } : {}),
   };
-  writeSessionStorage(pendingAddition);
+  writeSessionStorage(next);
   // Boards already on screen pick it up without polling.
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(PENDING_CANVAS_ADDITION_EVENT));
 }
@@ -92,9 +89,8 @@ export function setPendingCanvasAddition(addition: {
 export const PENDING_CANVAS_ADDITION_EVENT = 'linear-pad:pending-canvas-addition';
 
 export function peekPendingCanvasAddition(): PendingCanvasAddition | null {
-  const current = pendingAddition ?? readSessionStorage();
+  const current = readSessionStorage();
   if (!current) return null;
-  pendingAddition = current;
   return {
     ...current,
     ...(current.position ? { position: { ...current.position } } : {}),
@@ -103,13 +99,11 @@ export function peekPendingCanvasAddition(): PendingCanvasAddition | null {
 
 export function consumePendingCanvasAddition(): PendingCanvasAddition | null {
   const hit = peekPendingCanvasAddition();
-  pendingAddition = null;
   writeSessionStorage(null);
   return hit;
 }
 
 export function clearPendingCanvasAddition(): void {
-  pendingAddition = null;
   writeSessionStorage(null);
 }
 
@@ -149,12 +143,10 @@ export function peekPendingProblemDrop(itemId: string): PendingProblemDrop | nul
 export function consumePendingProblemDrop(itemId: string): { x: number; y: number } | null {
   const hit = peekPendingProblemDrop(itemId);
   if (!hit) return null;
-  pendingAddition = null;
   writeSessionStorage(null);
   return { ...hit.position };
 }
 
 export function clearPendingProblemDrop(): void {
-  pendingAddition = null;
   writeSessionStorage(null);
 }

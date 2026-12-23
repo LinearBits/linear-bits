@@ -222,7 +222,7 @@ function SessionsListBody() {
         // Hand the read to StudioSessionProvider so binding the id does not refetch it.
         if (full) seedStudioSession(full, runtime);
         if (reviewOffline) {
-          retainDebriefSession(row.id);
+          retainDebriefSession(row.id, runtime);
         } else {
           resumeInterviewSession(next);
           if (guestToken) setSessionIdentity({ guestToken });
@@ -232,7 +232,7 @@ function SessionsListBody() {
         if (purpose === 'interview' && full?.timeline?.length) {
           hydrateTimeline(full.timeline, { sessionId: full.id }, runtime);
         }
-        setDebriefMode(purpose === 'interview' && ended);
+        setDebriefMode(purpose === 'interview' && ended, runtime);
         // A reopened board changed status and room; the list must say so.
         void refresh();
       } catch {

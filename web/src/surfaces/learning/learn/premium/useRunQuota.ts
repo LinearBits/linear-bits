@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usagePeriodNoun, type UsagePeriod } from '@/platform/api/usageLimitApi';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -124,12 +125,13 @@ export function useRunQuota(): RunQuotaView {
         entitlements?.isAdmin,
       ])
     : null;
+  const runtime = useAppRuntime();
   const { status, state, accountMismatch } = useRunQuotaStore(accountKey, profileId);
   const refreshProfile = auth?.refreshProfile;
 
   useEffect(() => {
-    ensureRunQuota(accountKey, profileId);
-  }, [accountKey, profileId]);
+    ensureRunQuota(accountKey, profileId, runtime);
+  }, [accountKey, profileId, runtime]);
 
   useEffect(() => {
     if (accountMismatch) void refreshProfile?.();
@@ -138,9 +140,9 @@ export function useRunQuota(): RunQuotaView {
   return useMemo(() => {
     const base = {
       signedIn,
-      refresh: refreshRunQuota,
+      refresh: () => refreshRunQuota(runtime),
       noteRun: (quota: { limit: number; remaining: number; resetsAt: string; period?: string }) =>
-        noteRunQuota(quota, accountKey),
+        noteRunQuota(quota, accountKey, runtime),
       isPro: planSaysPaid,
     };
     if (!signedIn) return { ...base, ...EMPTY, loading: false, ready: false };
@@ -213,7 +215,7 @@ export function useRunQuota(): RunQuotaView {
       ready: true,
       isPro: runAllowanceIsTopTier({ unlimited: false, limit }, catalogPlans, planSaysPaid),
     };
-  }, [accountKey, catalogPlans, planSaysPaid, signedIn, state, status]);
+  }, [accountKey, catalogPlans, planSaysPaid, runtime, signedIn, state, status]);
 }
 
 /** "7 of 10 runs left today" / "… this week", or null when there is nothing to count. */

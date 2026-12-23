@@ -24,7 +24,7 @@ export function useDebriefRoomBoard(debriefMode: boolean, inRoom: boolean): Y.Do
   }, [debriefMode, inRoom, runtime]);
   useEffect(
     () => () => {
-      if (!getStudioState().debriefMode) clearRoomBoardSnapshot(runtime);
+      if (!getStudioState(runtime).debriefMode) clearRoomBoardSnapshot(runtime);
     },
     [runtime],
   );

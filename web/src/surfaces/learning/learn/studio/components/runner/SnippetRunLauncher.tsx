@@ -141,18 +141,21 @@ export function SnippetRunLauncher({
   }, [supported, isMobile, code, itemId, lang]);
 
   const openScratch = useCallback(() => {
-    openQuickScratch({
-      snippet: snippetScratchRequest({
-        code,
-        lang,
-        itemId,
-        gateItemId: gateTarget,
-        gateItemTitle: gateItem?.title,
-        run: runConfig,
-        onProblem: Boolean(onOpenRunPage),
-      }),
-    });
-  }, [code, gateItem?.title, gateTarget, itemId, lang, onOpenRunPage, runConfig]);
+    openQuickScratch(
+      {
+        snippet: snippetScratchRequest({
+          code,
+          lang,
+          itemId,
+          gateItemId: gateTarget,
+          gateItemTitle: gateItem?.title,
+          run: runConfig,
+          onProblem: Boolean(onOpenRunPage),
+        }),
+      },
+      runtime,
+    );
+  }, [code, gateItem?.title, gateTarget, itemId, lang, onOpenRunPage, runConfig, runtime]);
 
   const onTriggerClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {

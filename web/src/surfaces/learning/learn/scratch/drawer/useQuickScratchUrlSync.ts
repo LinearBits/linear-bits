@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import {
   closeOverlay,
@@ -23,9 +25,9 @@ import {
 } from '@/store/learn/quickScratchStore';
 
 /** Address bar → drawer: boot with `?scratch=`, Back over the drawer, Forward onto it. */
-function syncQuickScratchFromUrl(scopeReady = true): void {
+function syncQuickScratchFromUrl(runtime: AppRuntime, scopeReady = true): void {
   const scratchId = readOverlayParam('scratch');
-  const { open } = getQuickScratchState();
+  const { open } = getQuickScratchState(runtime);
   if (scratchId) {
     const scratch = getScratch(scratchId);
     if (!scratch && !isScratchViewId(scratchId) && scratchId !== 'open' && !scopeReady) {
@@ -40,15 +42,16 @@ function syncQuickScratchFromUrl(scopeReady = true): void {
         : isScratchViewId(scratchId)
           ? { scratchId }
           : {},
+      runtime,
     );
     return;
   }
-  if (open) closeQuickScratch();
+  if (open) closeQuickScratch(runtime);
 }
 
 /** Drawer → address bar: `?scratch={the pad on screen}`; opening pushes, switching pads replaces. */
-function syncUrlFromQuickScratch(): void {
-  const { open, scratchId } = getQuickScratchState();
+function syncUrlFromQuickScratch(runtime: AppRuntime): void {
+  const { open, scratchId } = getQuickScratchState(runtime);
   const inUrl = readOverlayParam('scratch');
   if (!open) {
     if (inUrl) closeOverlay('scratch');
@@ -61,6 +64,7 @@ function syncUrlFromQuickScratch(): void {
 
 /** Keeps the Quick Scratch drawer in the URL so a refresh reopens it on the same pad. */
 export function useQuickScratchUrlSync(): void {
+  const runtime = useAppRuntime();
   const activeScratchId = useActiveScratchId();
   const scope = useMultiScratchScope();
   const scopeReady = useScratchScopeReady();
@@ -69,19 +73,20 @@ export function useQuickScratchUrlSync(): void {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !ready) return;
-    const onUrl = () => syncQuickScratchFromUrl(scopeReady);
+    const onUrl = () => syncQuickScratchFromUrl(runtime, scopeReady);
+    const onDrawer = () => syncUrlFromQuickScratch(runtime);
     window.addEventListener('popstate', onUrl);
     const unsubscribeUrl = subscribeAppUrl(onUrl);
-    const unsubscribeDrawer = subscribeQuickScratch(syncUrlFromQuickScratch);
+    const unsubscribeDrawer = subscribeQuickScratch(runtime, onDrawer);
     onUrl();
     return () => {
       window.removeEventListener('popstate', onUrl);
       unsubscribeUrl();
       unsubscribeDrawer();
     };
-  }, [ready, scope, scopeReady]);
+  }, [ready, runtime, scope, scopeReady]);
 
   useEffect(() => {
-    if (ready && getQuickScratchState().open) syncUrlFromQuickScratch();
-  }, [activeScratchId, ready]);
+    if (ready && getQuickScratchState(runtime).open) syncUrlFromQuickScratch(runtime);
+  }, [activeScratchId, ready, runtime]);
 }

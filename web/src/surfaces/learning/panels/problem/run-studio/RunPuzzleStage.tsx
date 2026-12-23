@@ -24,6 +24,7 @@ import { useAssembleMode } from '@/surfaces/learning/learn/studio/components/ass
 import { SourceEmptyState } from '@/surfaces/learning/learn/studio/components/CodeStudioSourceNotice';
 import { useIsPracticeBlocked } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillStage';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadReassembleProgress, saveReassembleProgress } from '@/store/user-prefs';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { PUZZLE_DRILLS, type RunPuzzleDrill } from './runPuzzleDrills';
@@ -62,6 +63,7 @@ function PuzzlePaneHead({
  * puzzle on the Run stage must not move the learner's place in the spine.
  */
 function StructureDrill({ onSolved }: { onSolved: () => void }) {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
   const { active, code } = useCodeStudioContent();
   const variantKey = code ? codeVariantIdentity(code, active) : `variant-${active}`;
@@ -71,8 +73,8 @@ function StructureDrill({ onSolved }: { onSolved: () => void }) {
   // so storage is re-read exactly when a fresh pane could consume it.
   const saved = useMemo(() => {
     void reassembleKey;
-    return loadReassembleProgress(item.id, variantKey, canSave);
-  }, [item.id, variantKey, reassembleKey, canSave]);
+    return loadReassembleProgress(item.id, variantKey, canSave, runtime);
+  }, [item.id, variantKey, reassembleKey, canSave, runtime]);
   if (!pieces) return null;
   return (
     <ReassemblePane
@@ -83,7 +85,13 @@ function StructureDrill({ onSolved }: { onSolved: () => void }) {
       lang={code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE}
       onComplete={onSolved}
       onProgress={(placedIds, trayIds, mistakes) =>
-        saveReassembleProgress(item.id, variantKey, { placedIds, trayIds, mistakes }, canSave)
+        saveReassembleProgress(
+          item.id,
+          variantKey,
+          { placedIds, trayIds, mistakes },
+          canSave,
+          runtime,
+        )
       }
       {...(saved
         ? {

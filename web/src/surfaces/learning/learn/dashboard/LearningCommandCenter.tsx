@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { copyText } from '@/platform/clipboard';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
@@ -99,6 +100,7 @@ export function LearningCommandCenter({
   onEnterOnboarding,
   onWeeklyGoalChange,
 }: LearningCommandCenterProps) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const workspaceNav = useOptionalWorkspaceNavigation();
   const openStudioTool = (href: string) => {
@@ -351,7 +353,7 @@ export function LearningCommandCenter({
     // its opening stage from the URL (or a carry), so a saved position would no
     // longer be read and the card would open on Understand.
     onOpenDaily: (itemId) => {
-      armStageCarry('overview');
+      armStageCarry('overview', runtime);
       onOpenProblem(itemId);
     },
     onStartMission: (mission) => void startMission(mission),

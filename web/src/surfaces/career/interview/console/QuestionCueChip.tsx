@@ -50,7 +50,7 @@ export function QuestionCueChip() {
   const cueNext = () => {
     const next = suggested;
     if (!next) return;
-    setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
+    setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false }, runtime);
     recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
   };
 
@@ -87,17 +87,17 @@ export function QuestionCueChip() {
     // The cue is marked asked whichever way the nextQuestion flag is set. It used
     // to flip only on the non-suggest path, so with suggestions on the debrief
     // never saw the question the host had just asked.
-    markCueAsked();
+    markCueAsked(runtime);
 
     // Auto-advance to the next coverage-aware cue, or clear once the bank is done.
     if (!suggestEnabled) return;
     const next = suggestNextQuestion(updated);
     if (next) {
-      setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false });
+      setActiveCue({ id: next.id, text: next.text, at: Date.now(), asked: false }, runtime);
       recordEvent('question', `Cued: ${next.text.slice(0, 60)}`, undefined, runtime);
       return;
     }
-    setActiveCue(null);
+    setActiveCue(null, runtime);
   };
 
   return (
@@ -141,7 +141,7 @@ export function QuestionCueChip() {
           tabIndex={0}
           type="button"
           aria-label="Dismiss cue"
-          onClick={() => setActiveCue(null)}
+          onClick={() => setActiveCue(null, runtime)}
           className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-ink"
         >
           <XIcon className="h-3 w-3" />

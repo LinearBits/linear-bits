@@ -97,7 +97,7 @@ export function PracticeHud() {
       setCueIndex(0);
       setStartedAt(Date.now());
       const opening = practiceCueView(practiceConfig, 0, Date.now());
-      if (opening.cue) setActiveCue(opening.cue);
+      if (opening.cue) setActiveCue(opening.cue, runtime);
       // A practice run has no live room to start the beat timeline for it;
       // without this every "Practice started / cue / ended" beat was a no-op
       // and the debrief timeline stayed empty.
@@ -124,7 +124,7 @@ export function PracticeHud() {
     setCueIndex(next);
     const nextView = practiceCueView(practiceConfig, next, Date.now());
     if (nextView.cue) {
-      setActiveCue(nextView.cue);
+      setActiveCue(nextView.cue, runtime);
       recordEvent(
         'question',
         `Practice cue: ${nextView.cue.text.slice(0, 60)}`,
@@ -137,18 +137,18 @@ export function PracticeHud() {
   const scoreRun = () => {
     recordEvent('session', 'Practice ended', undefined, runtime);
     stopRecording(runtime);
-    endPractice();
+    endPractice(runtime);
   };
 
   const restart = () => {
     // Fresh object identity so the run effect re-inits the deck + clock even
     // when the config is unchanged.
-    if (practiceConfig) startPractice({ ...practiceConfig });
+    if (practiceConfig) startPractice({ ...practiceConfig }, runtime);
   };
 
   const leave = () => {
-    setActiveCue(null);
-    exitPractice();
+    setActiveCue(null, runtime);
+    exitPractice(runtime);
   };
 
   const view = practiceCueView(practiceConfig, cueIndex);

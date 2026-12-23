@@ -3,6 +3,9 @@
  */
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   getDojoDialogState,
   openDojo,
@@ -57,13 +60,17 @@ import { applyStoredAppearanceBeforePaint } from '@/store/workspace/workspace';
 import { resetDojoRouteForTests } from '@/lib/navigation/dojoRoute';
 import { DojoShellProvider, resetDojoShellForTests, useDojoShell } from './dojoShell';
 
+let runtime: AppRuntime;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <DojoShellProvider>{children}</DojoShellProvider>
+  <RuntimeProvider runtime={runtime}>
+    <DojoShellProvider>{children}</DojoShellProvider>
+  </RuntimeProvider>
 );
 
 beforeEach(() => {
-  resetDojoDialogForTests();
-  resetDojoShellForTests();
+  runtime = createAppRuntime();
+  resetDojoDialogForTests(runtime);
+  resetDojoShellForTests(runtime);
   resetDojoRouteForTests();
   localStorage.clear();
   window.history.replaceState(null, '', '/learn/dojo');
@@ -90,32 +97,28 @@ describe('dojoShell enterDojo / enterVim', () => {
   });
 
   it('writes the Vim hash and opens the shared dialog', () => {
-    const { result } = renderHook(() => useDojoShell(), {
-      wrapper: ({ children }) => <DojoShellProvider>{children}</DojoShellProvider>,
-    });
+    const { result } = renderHook(() => useDojoShell(), { wrapper });
 
     act(() => {
       result.current.enterDojo('vim', '1');
     });
 
     expect(location.hash).toBe('#g/vim/1');
-    expect(getDojoDialogState()).toMatchObject({ open: true, gameId: 'vim', levelId: '1' });
+    expect(getDojoDialogState(runtime)).toMatchObject({ open: true, gameId: 'vim', levelId: '1' });
   });
 
   it('switches an open game dialog to Vim without closing it', () => {
-    openDojo({ gameId: 'two-pointers' });
-    expect(getDojoDialogState().open).toBe(true);
+    openDojo({ gameId: 'two-pointers' }, runtime);
+    expect(getDojoDialogState(runtime).open).toBe(true);
 
-    const { result } = renderHook(() => useDojoShell(), {
-      wrapper: ({ children }) => <DojoShellProvider>{children}</DojoShellProvider>,
-    });
+    const { result } = renderHook(() => useDojoShell(), { wrapper });
 
     act(() => {
       result.current.enterVim();
     });
 
     expect(location.hash).toBe('#g/vim');
-    expect(getDojoDialogState()).toMatchObject({ open: true, gameId: 'vim' });
+    expect(getDojoDialogState(runtime)).toMatchObject({ open: true, gameId: 'vim' });
   });
 });
 
@@ -140,7 +143,7 @@ describe('dojoShell goHome history', () => {
       act(() => result.current.goHome());
       expect(go).toHaveBeenCalledWith(-2);
       expect(location.hash).toBe('');
-      expect(getDojoDialogState().open).toBe(false);
+      expect(getDojoDialogState(runtime).open).toBe(false);
     } finally {
       go.mockRestore();
     }
@@ -155,13 +158,13 @@ describe('dojoShell goHome history', () => {
       act(() => result.current.goHome());
       act(() => result.current.goHome());
       expect(go).toHaveBeenCalledTimes(1);
-      expect(getDojoDialogState().open).toBe(true);
+      expect(getDojoDialogState(runtime).open).toBe(true);
 
       act(() => {
         window.history.replaceState(null, '', '/learn/dojo');
         window.dispatchEvent(new PopStateEvent('popstate'));
       });
-      expect(getDojoDialogState().open).toBe(false);
+      expect(getDojoDialogState(runtime).open).toBe(false);
     } finally {
       go.mockRestore();
     }
@@ -169,14 +172,14 @@ describe('dojoShell goHome history', () => {
 
   it('rewrites a deep-linked game in place: there is no hub entry under it', () => {
     window.history.replaceState(null, '', '/learn/dojo#g/vim/1');
-    openDojo({ gameId: 'vim', levelId: '1' });
+    openDojo({ gameId: 'vim', levelId: '1' }, runtime);
     const { result } = renderHook(() => useDojoShell(), { wrapper });
     const go = vi.spyOn(window.history, 'go');
     try {
       act(() => result.current.goHome());
       expect(go).not.toHaveBeenCalled();
       expect(location.hash).toBe('');
-      expect(getDojoDialogState().open).toBe(false);
+      expect(getDojoDialogState(runtime).open).toBe(false);
     } finally {
       go.mockRestore();
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAuth } from '@/platform/session/authContext';
@@ -46,11 +46,12 @@ function useGuestProductMigration(enabled: boolean): void {
   const { userId, isAnonymous, loading } = useAuth();
   const { can } = useEntitlements();
   const { push } = useToast();
-  const registry = useSyncExternalStore(
-    subscribeGuestProductMigrators,
-    guestProductMigratorsVersion,
-    () => 0,
+  const subscribeMigrators = useCallback(
+    (listener: () => void) => subscribeGuestProductMigrators(runtime, listener),
+    [runtime],
   );
+  const readMigratorsVersion = useCallback(() => guestProductMigratorsVersion(runtime), [runtime]);
+  const registry = useSyncExternalStore(subscribeMigrators, readMigratorsVersion, () => 0);
   const canRef = useRef(can);
   canRef.current = can;
   // Tri-state like the plan migration: null until the first resolved session.
@@ -74,15 +75,17 @@ function useGuestProductMigration(enabled: boolean): void {
       releaseGuestProductClaimUnlessOwnedBy(userId);
     }
     if (!isGuestProductDataClaimedBy(userId)) return;
-    void runGuestProductMigrators({ userId, can: canRef.current }).then(({ messages, retry }) => {
-      if (activeUserRef.current !== userId) return;
-      if (messages.length > 0) {
-        dispatchGuestDataMigrated({ prepPlans: 0, failedPlans: 0, skippedPlans: false });
-        push(messages.join(' '), retry ? 'bad' : 'good');
-      }
-      if (retry) markGuestMigrationRetry('products', runtime);
-      else clearGuestMigrationRetry('products', runtime);
-    });
+    void runGuestProductMigrators({ userId, can: canRef.current }, runtime).then(
+      ({ messages, retry }) => {
+        if (activeUserRef.current !== userId) return;
+        if (messages.length > 0) {
+          dispatchGuestDataMigrated({ prepPlans: 0, failedPlans: 0, skippedPlans: false });
+          push(messages.join(' '), retry ? 'bad' : 'good');
+        }
+        if (retry) markGuestMigrationRetry('products', runtime);
+        else clearGuestMigrationRetry('products', runtime);
+      },
+    );
   }, [enabled, loading, userId, isAnonymous, registry, push, runtime]);
 }
 

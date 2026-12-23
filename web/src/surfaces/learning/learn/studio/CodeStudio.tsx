@@ -30,6 +30,7 @@ import {
   useEditorPrefs,
 } from '@/store/user-prefs';
 import { problemSourceLookupId } from '@/lib/run/problemSourceAvailability';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { useProblemStreak } from '@/store/persistence';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -418,6 +419,7 @@ function CodeStudioState({
 }
 
 export function CodeStudioBody() {
+  const runtime = useAppRuntime();
   const { canSave: canSaveDefaults } = usePersonalizationAccess();
   const { reference, code, theme, active, sourceState, retrySource, solutionView } =
     useCodeStudioContent();
@@ -536,6 +538,7 @@ export function CodeStudioBody() {
                   variantKey,
                   { placedIds, trayIds, mistakes },
                   canSaveDefaults,
+                  runtime,
                 )
               }
               {...(savedReassembleProgress

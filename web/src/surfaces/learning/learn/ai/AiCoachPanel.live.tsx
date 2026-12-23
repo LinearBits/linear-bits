@@ -18,6 +18,7 @@ import {
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { SavedGuidance } from './SavedGuidance';
 import { setAiCoachOptIn, useAiCoachOptIn } from '@/store/study/aiCoachPreferences';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useRunQuota } from '@/surfaces/learning/learn/premium/useRunQuota';
@@ -58,6 +59,7 @@ export function AiCoachPanelLive({
     title: 'Get more AI Coach replies',
     lede: 'Pro includes more daily coaching replies grounded in your current lesson or problem.',
   });
+  const runtime = useAppRuntime();
   const preferenceAccountId = verifiedAccountId;
   const optedIn = useAiCoachOptIn(preferenceAccountId);
   const savedAccountId = verifiedAccountId;
@@ -305,7 +307,7 @@ export function AiCoachPanelLive({
 
   const turnOff = () => {
     clearGuidance();
-    setAiCoachOptIn(preferenceAccountId, false);
+    setAiCoachOptIn(preferenceAccountId, false, runtime);
   };
 
   if (!optedIn) {
@@ -327,7 +329,8 @@ export function AiCoachPanelLive({
           className="ai-coach__enable"
           disabled={accountBlocked || quotaLoading || quotaErrored}
           onClick={() => {
-            if (coachTaster || requireAccount()) setAiCoachOptIn(preferenceAccountId, true);
+            if (coachTaster || requireAccount())
+              setAiCoachOptIn(preferenceAccountId, true, runtime);
           }}
         >
           Enable

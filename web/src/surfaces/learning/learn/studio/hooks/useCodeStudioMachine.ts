@@ -156,7 +156,7 @@ export function useCodeStudioMachine({
   );
 
   const [phase, setPhase] = useState<CodeStudioPhase>(
-    () => phaseLock ?? loadPhase(itemId, variantKey, av, canSave),
+    () => phaseLock ?? loadPhase(itemId, variantKey, av, canSave, runtime),
   );
   const avRef = useRef(av);
   avRef.current = av;
@@ -210,7 +210,7 @@ export function useCodeStudioMachine({
       // back to Structure; keep the attempt and its phase, held in that store.
       if (!canSave && signedInRef.current && resetKeyRef.current === `${attemptKey}|true`) {
         saveTemporaryCodeDraft(draftKey, onScreen, runtime);
-        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, false);
+        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, false, runtime);
         lapseRef.current = { attemptKey, ownerId: ownerRef.current };
         setDraft(onScreen);
         resetKeyRef.current = key;
@@ -230,7 +230,7 @@ export function useCodeStudioMachine({
           savePersistedDraft(draftKey, onScreen);
         }
         saveTemporaryCodeDraft(draftKey, '', runtime);
-        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true);
+        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true, runtime);
         setDraft(onScreen);
         resetKeyRef.current = key;
         return;
@@ -245,13 +245,13 @@ export function useCodeStudioMachine({
       if (guestDraft && !loadPersistedDraft(draftKey, { itemSwitch: true })) {
         savePersistedDraft(draftKey, guestDraft);
         saveTemporaryCodeDraft(draftKey, '', runtime);
-        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true);
+        if (!phaseLock) savePhase(itemId, variantKey, phaseRef.current, true, runtime);
         setDraft(guestDraft);
         resetKeyRef.current = key;
         return;
       }
       setDraft(loadDraft({ itemSwitch: true }));
-      setPhase(phaseLock ?? loadPhase(itemId, variantKey, avRef.current, canSave));
+      setPhase(phaseLock ?? loadPhase(itemId, variantKey, avRef.current, canSave, runtime));
       // Struggle state is per-attempt: reset counters so a new item starts clean.
       consecutiveFailuresRef.current = 0;
       hintLevelRef.current = 0;
@@ -338,15 +338,15 @@ export function useCodeStudioMachine({
       // Resume, don't wipe: keep any in-progress/saved attempt. The only intentional wipe is
       // the explicit "Clear draft" action (⌘⌥⌫ / Session menu). Wiping here silently destroyed
       // typed recall on every re-entry (data loss).
-      savePhase(itemId, variantKey, 'recall', canSave);
-      clearReassembleProgress(itemId, variantKey, canSave);
+      savePhase(itemId, variantKey, 'recall', canSave, runtime);
+      clearReassembleProgress(itemId, variantKey, canSave, runtime);
       scheduleTransition(() => {
         setPhase('recall');
         setPhaseTransition(false);
         if (startTimer) setTimerRunning(true);
       });
     },
-    [itemId, variantKey, canSave, scheduleTransition, setTimerRunning],
+    [itemId, variantKey, canSave, runtime, scheduleTransition, setTimerRunning],
   );
 
   /** Animated, persisted jump to any phase (stepper navigation). */
@@ -356,7 +356,7 @@ export function useCodeStudioMachine({
       if (target === phase) return;
       // Re-entering recall via the stepper resumes the saved attempt (no wipe) — data loss fix.
       setPhaseTransition(true);
-      savePhase(itemId, variantKey, target, canSave);
+      savePhase(itemId, variantKey, target, canSave, runtime);
       if (target !== 'recall') {
         setTimerRunning(false);
         setTimerSec(0);
@@ -372,6 +372,7 @@ export function useCodeStudioMachine({
       itemId,
       variantKey,
       canSave,
+      runtime,
       scheduleTransition,
       setTimerRunning,
       setTimerSec,
@@ -388,13 +389,13 @@ export function useCodeStudioMachine({
   }, [phaseLock, phase, av, enterRecall, goToPhase]);
 
   const resetReassemble = useCallback(() => {
-    clearReassembleProgress(itemId, variantKey, canSave);
-    savePhase(itemId, variantKey, 'reassemble', canSave);
+    clearReassembleProgress(itemId, variantKey, canSave, runtime);
+    savePhase(itemId, variantKey, 'reassemble', canSave, runtime);
     setPhase('reassemble');
     setReassembleKey((k) => k + 1);
     setTimerRunning(false);
     setTimerSec(0);
-  }, [itemId, variantKey, canSave, setTimerRunning, setTimerSec]);
+  }, [itemId, variantKey, canSave, runtime, setTimerRunning, setTimerSec]);
 
   const onReassembleComplete = useCallback(
     (_placed: CodePiece[], mistakes: number) => {
@@ -410,8 +411,10 @@ export function useCodeStudioMachine({
 
   const savedReassembleProgress = useMemo(() => {
     void reassembleKey;
-    return phase === 'reassemble' ? loadReassembleProgress(itemId, variantKey, canSave) : null;
-  }, [phase, itemId, variantKey, reassembleKey, canSave]);
+    return phase === 'reassemble'
+      ? loadReassembleProgress(itemId, variantKey, canSave, runtime)
+      : null;
+  }, [phase, itemId, variantKey, reassembleKey, canSave, runtime]);
 
   return {
     phase,

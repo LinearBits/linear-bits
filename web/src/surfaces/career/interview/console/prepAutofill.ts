@@ -161,7 +161,7 @@ export function applyJobTextToDraft(text: string, runtime?: AppRuntime): JobText
     return { ...none, ok: false, reason: 'Paste does not look like a job description.' };
   }
 
-  const current = getPrepDraft();
+  const current = getPrepDraft(runtime);
   const defaults = defaultInterviewPrepDraft();
   const role = extractRoleFromJobText(text);
   const company = extractCompanyFromJobText(text);

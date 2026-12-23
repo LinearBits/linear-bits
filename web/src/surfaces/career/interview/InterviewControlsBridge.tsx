@@ -89,9 +89,9 @@ export function InterviewControlsBridge() {
         // a stale practiceMode would overlay the PracticeHud on the live room.
         startingRef.current = true;
         try {
-          clearDebriefSession();
-          exitPractice();
-          setStudioLaunchConfig(config ?? null);
+          clearDebriefSession(runtime);
+          exitPractice(runtime);
+          setStudioLaunchConfig(config ?? null, runtime);
           enterCanvas();
           const room = await startInterviewSession('', undefined, config);
           if (!room) throw new Error('Unable to start interview room');
@@ -122,12 +122,12 @@ export function InterviewControlsBridge() {
         else startRecording(runtime);
       },
       toggleStage: () => {
-        setStageMode(!studio.stageMode);
+        setStageMode(!studio.stageMode, runtime);
         recordEvent('layout', studio.stageMode ? 'Stage off' : 'Stage mode', undefined, runtime);
       },
       // The palette ends through the same confirm dialog as the console button,
       // which also surfaces a failed end instead of dropping it.
-      end: () => setStudioOverlay('end'),
+      end: () => setStudioOverlay('end', runtime),
     }),
     [
       hasSession,

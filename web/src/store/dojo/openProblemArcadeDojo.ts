@@ -1,4 +1,5 @@
 import { DOJO_GAME_ID_BY_ARCADE_KIND, getDojoGame } from '@/content/dojo/dojoRegistry';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   hasProblemArcadeGame,
   problemArcadeEngineForPlugin,
@@ -38,9 +39,9 @@ export function problemArcadeGameIdForLaunch(problem: ProblemArcadeLaunch): stri
   return gameId && hasProblemArcadeGame(problem.pluginId) ? gameId : null;
 }
 
-export function openProblemArcadeDojo(problem: ProblemArcadeLaunch): boolean {
+export function openProblemArcadeDojo(problem: ProblemArcadeLaunch, runtime?: AppRuntime): boolean {
   const gameId = problemArcadeGameIdForLaunch(problem);
   if (!gameId) return false;
-  openDojo({ gameId, identity: problemArcadeDialogIdentity(problem) });
+  openDojo({ gameId, identity: problemArcadeDialogIdentity(problem) }, runtime);
   return true;
 }

@@ -58,6 +58,7 @@ import { startLearningBackgroundHydrate } from './learningSyncBackground';
 import {
   flushAccountLocalState,
   resetAccountLocalState,
+  resetAccountLocalStateWithRuntime,
   resetSyncedLocalState,
   setAsideOtherAccountLearningState,
 } from './learningSyncCleanup';
@@ -111,13 +112,14 @@ function resetMarksLocalState(
   deferred = false,
   accountId?: string | null,
   keepUnsent?: boolean,
+  runtime?: AppRuntime,
 ): void {
   const marks = marksSyncs();
   // A deferred cleanup runs under whoever is signed in now: never flush for them.
   if (!deferred) for (const engine of marks) engine.flush(true);
   for (const engine of allSyncs()) engine.flushPersist?.();
   stashAccountLearningState(accountId);
-  resetAccountLocalState(accountId, keepUnsent);
+  resetAccountLocalStateWithRuntime(runtime, accountId, keepUnsent);
 }
 
 function cleanupSignedOutAccount(
@@ -125,6 +127,7 @@ function cleanupSignedOutAccount(
   accountId?: string | null,
   deferred = false,
   keepUnsent = false,
+  runtime?: AppRuntime,
 ): void {
   if (state.accountCleanupScope === 'done') return;
   const owner = localLearningOwner();
@@ -133,8 +136,8 @@ function cleanupSignedOutAccount(
   state.accountCleanupScope = 'done';
   state.marksMigrateByUser.clear();
   setLocalLearningWriter(null);
-  if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId, keepUnsent);
-  else resetSyncedLocalState(deferred ? null : accountId, keepUnsent);
+  if (marksOnly) resetMarksLocalState(deferred, owner ?? accountId, keepUnsent, runtime);
+  else resetSyncedLocalState(deferred ? null : accountId, keepUnsent, runtime);
 }
 
 /** Tests share this module. A signed-in case must not leak its scope into the next one. */
@@ -219,7 +222,8 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     // cleanup was deferred to us. Run it before any migration bookkeeping so
     // the leftover state can neither read as a guest's work nor be batch-
     // uploaded into whichever account signs in next.
-    if (consumePendingAccountCleanup()) cleanupSignedOutAccount(syncState, null, true);
+    if (consumePendingAccountCleanup())
+      cleanupSignedOutAccount(syncState, null, true, false, runtime);
 
     const accountPresent = !!userId && !isAnonymous;
     // A sign-out this run is about to clean up sets its own data aside below.
@@ -227,7 +231,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       accountPresent ||
       (syncState.accountCleanupScope !== 'full' && syncState.accountCleanupScope !== 'marks')
     ) {
-      setAsideOtherAccountLearningState(accountPresent ? userId : null);
+      setAsideOtherAccountLearningState(accountPresent ? userId : null, runtime);
     }
     setMultiScratchScope(accountPresent ? userId : null);
     const signedIn = accountPresent && canSaveLearning && !keepOnDevice;
@@ -328,7 +332,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       marksInFlightRef.current = userId;
       retainReviewSessionForOwner(userId);
       if (!migrateMarks && ((previousMarksUser && previousMarksUser !== userId) || foreignLocal)) {
-        resetAccountLocalState();
+        resetAccountLocalStateWithRuntime(runtime);
         setLearningEventQueueScope(userId);
         setMultiScratchScope(userId);
         setLocalLearningWriter(
@@ -408,7 +412,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
     inFlightRef.current = userId;
     retainReviewSessionForOwner(userId);
     if (!migrate && ((previousUser && previousUser !== userId) || foreignLocal)) {
-      resetAccountLocalState();
+      resetAccountLocalStateWithRuntime(runtime);
       setLearningEventQueueScope(userId);
       setMultiScratchScope(userId);
     } else if (deferScopeSwitchToUser) {

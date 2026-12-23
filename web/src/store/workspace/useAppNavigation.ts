@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { type TrackId } from '@/content/browse';
 import { catalog, getCatalogGeneration, subscribeCatalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
@@ -80,6 +81,7 @@ export function useAppNavigation(
   shared: ShareState | null,
   profile: Profile | null = null,
 ): NavigationState {
+  const runtime = useAppRuntime();
   const premiumUpgrade = useOptionalPremiumUpgrade();
   const premiumUpgradeRef = useRef(premiumUpgrade);
   premiumUpgradeRef.current = premiumUpgrade;
@@ -187,10 +189,13 @@ export function useAppNavigation(
     itemTitle: string;
   } | null>(null);
   const dismissProblemSourceNotice = useCallback(() => setProblemSourceNotice(null), []);
-  const showProblemSourceNotice = useCallback((itemId: string, itemTitle: string) => {
-    setCarriedStage(null);
-    setProblemSourceNotice({ itemId, itemTitle });
-  }, []);
+  const showProblemSourceNotice = useCallback(
+    (itemId: string, itemTitle: string) => {
+      setCarriedStage(null, runtime);
+      setProblemSourceNotice({ itemId, itemTitle });
+    },
+    [runtime],
+  );
 
   const [initialBrowse] = useState(() =>
     typeof location === 'undefined'
@@ -266,8 +271,8 @@ export function useAppNavigation(
   useEffect(() => {
     if (!openableSharedItemId || !initialFocused || sharedItemWalled) return;
     markLearnOpenStart(openableSharedItemId, catalog.getItem(openableSharedItemId)?.kind);
-    prefetchStudioItemById(openableSharedItemId);
-  }, [openableSharedItemId, initialFocused, sharedItemWalled]);
+    prefetchStudioItemById(openableSharedItemId, runtime);
+  }, [openableSharedItemId, initialFocused, sharedItemWalled, runtime]);
 
   const catalogGeneration = useSyncExternalStore(
     subscribeCatalog,

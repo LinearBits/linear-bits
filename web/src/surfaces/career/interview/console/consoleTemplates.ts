@@ -176,8 +176,8 @@ export function deleteTemplate(id: string): void {
  */
 export function applyTemplate(t: ConsoleTemplate, runtime?: AppRuntime): void {
   setConsoleConfig(t.config, runtime);
-  saveLayoutPrefs(t.layout);
-  applyPrepPlan({ durationMinutes: t.durationMinutes, focus: t.focus });
+  saveLayoutPrefs(t.layout, runtime);
+  applyPrepPlan({ durationMinutes: t.durationMinutes, focus: t.focus }, runtime);
 }
 
 /* ── Profile files (export / import) ─────────────────────────────────────── */

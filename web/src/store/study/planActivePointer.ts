@@ -44,21 +44,15 @@ export const planActivePointer: ActivePlanPointer = {
   },
 };
 
-const accountPointers = new Map<string, ActivePlanPointer>();
-
 export function createAccountPlanActivePointer(accountId: string): ActivePlanPointer {
-  const existing = accountPointers.get(accountId);
-  if (existing) return existing;
   const key = STORAGE_KEYS.PREP_PLAN_ACTIVE_FOR_ACCOUNT(accountId);
-  const pointer: ActivePlanPointer = {
+  return {
     read: () => (readStorageText(key) === null ? planActivePointer.read() : readPointer(key)),
     write: (state) => writeStorageJson(key, state),
     // A null value remembers that this account has no active plan, so a stale
     // legacy pointer belonging to another account is not retried on reload.
     clear: () => writeStorageJson(key, null),
   };
-  accountPointers.set(accountId, pointer);
-  return pointer;
 }
 
 export function claimLegacyPlanActivePointer(accountId: string, planId: string): void {

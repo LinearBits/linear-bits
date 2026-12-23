@@ -253,7 +253,7 @@ export function buildMetricActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         let score: number | undefined;
         let scale = config.scale ?? 4;
         if (dockPanelForTool('rubric', undefined, env.runtime)) {
-          const criterionEntry = readStudioRubric()?.find(
+          const criterionEntry = readStudioRubric(env.runtime)?.find(
             (entry) => entry.label.trim().toLowerCase() === wanted,
           );
           score = criterionEntry && criterionEntry.score > 0 ? criterionEntry.score : undefined;

@@ -31,6 +31,7 @@ import {
   usePrepConfig,
 } from '@/store/interview/prepDraftStore';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { dismissSuggestedQuestion, useSuggestedQuestions } from '../../prepAutofill';
 import { StudioMetaLabel } from '@/shell/studioPrimitives';
 import { DerivedBadge, PrepSection } from './prepUi';
@@ -46,13 +47,16 @@ const ICON_BTN =
   'grid h-6 w-6 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:text-ink disabled:opacity-30';
 
 /** Append to the bank, detaching the auto bank first if needed. */
-function appendQuestion(text: string, category: QuestionCategory) {
+function appendQuestion(text: string, category: QuestionCategory, runtime: AppRuntime) {
   const trimmed = text.trim();
   if (!trimmed) return;
-  if (!isQuestionsDetached()) detachQuestions();
-  const current = getPrepConfig().questions;
+  if (!isQuestionsDetached(runtime)) detachQuestions(runtime);
+  const current = getPrepConfig(runtime).questions;
   if (current.some((question) => question.text === trimmed)) return;
-  setQuestionsOverride([...current, { id: newId('prepq'), text: trimmed, category, asked: false }]);
+  setQuestionsOverride(
+    [...current, { id: newId('prepq'), text: trimmed, category, asked: false }],
+    runtime,
+  );
 }
 
 function SuggestedTray() {
@@ -79,7 +83,7 @@ function SuggestedTray() {
               type="button"
               aria-label={`Add suggested question to bank`}
               onClick={() => {
-                appendQuestion(item.text, item.category as QuestionCategory);
+                appendQuestion(item.text, item.category as QuestionCategory, runtime);
                 dismissSuggestedQuestion(item.id, runtime);
               }}
               className={ICON_BTN}
@@ -105,6 +109,7 @@ function SuggestedTray() {
 }
 
 function LibrarySearch() {
+  const runtime = useAppRuntime();
   const [query, setQuery] = useState('');
   const results = useMemo(
     () => (query.trim() ? searchLibrary({ query, category: 'all' }).slice(0, 6) : []),
@@ -137,7 +142,7 @@ function LibrarySearch() {
               tabIndex={0}
               type="button"
               aria-label={`Add "${question.text}" to bank`}
-              onClick={() => appendQuestion(question.text, question.category)}
+              onClick={() => appendQuestion(question.text, question.category, runtime)}
               className={ICON_BTN}
             >
               <PlusIcon className="h-3 w-3" />
@@ -150,16 +155,20 @@ function LibrarySearch() {
 }
 
 export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean }) {
+  const runtime = useAppRuntime();
   const config = usePrepConfig();
-  const detached = isQuestionsDetached();
+  const detached = isQuestionsDetached(runtime);
   const libraryEnabled = useFeatureEnabled('questionLibrary');
   const [text, setText] = useState('');
   const [category, setCategory] = useState<QuestionCategory>('general');
   const questions = config.questions;
 
   const removeQuestion = (id: string) => {
-    if (!isQuestionsDetached()) detachQuestions();
-    setQuestionsOverride(getPrepConfig().questions.filter((question) => question.id !== id));
+    if (!isQuestionsDetached(runtime)) detachQuestions(runtime);
+    setQuestionsOverride(
+      getPrepConfig(runtime).questions.filter((question) => question.id !== id),
+      runtime,
+    );
   };
 
   // Pre-session: the question becomes a question card on the board, through
@@ -190,7 +199,11 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
         )
       }
       actions={
-        <DerivedBadge detached={detached} onDetach={detachQuestions} onResync={resyncQuestions} />
+        <DerivedBadge
+          detached={detached}
+          onDetach={() => detachQuestions(runtime)}
+          onResync={() => resyncQuestions(runtime)}
+        />
       }
     >
       <SuggestedTray />
@@ -269,7 +282,7 @@ export function QuestionsSection({ hideTitle = false }: { hideTitle?: boolean })
             tabIndex={0}
             type="button"
             onClick={() => {
-              appendQuestion(text, category);
+              appendQuestion(text, category, runtime);
               setText('');
             }}
             disabled={!text.trim()}

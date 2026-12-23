@@ -1,4 +1,5 @@
 import { NotebookPenIcon, ShapesIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
@@ -20,6 +21,7 @@ export function ProblemScratchButton({
   className,
   iconOnly = false,
 }: ProblemScratchButtonProps) {
+  const runtime = useAppRuntime();
   const scratchEnabled = useFeatureFlag('scratch');
   const [codeLang] = useProgrammingLanguage();
   // Scratch pads save in this browser on every plan (and with the account's
@@ -27,12 +29,15 @@ export function ProblemScratchButton({
   if (!scratchEnabled) return null;
 
   const handleClick = () => {
-    openQuickScratch({
-      problemId: itemId,
-      problemTitle: itemTitle,
-      initialType: 'code',
-      codeLang,
-    });
+    openQuickScratch(
+      {
+        problemId: itemId,
+        problemTitle: itemTitle,
+        initialType: 'code',
+        codeLang,
+      },
+      runtime,
+    );
   };
 
   const label = 'Scratchpad';

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircleIcon, CheckCircle2Icon, GiftIcon, Loader2Icon, LogInIcon } from 'lucide-react';
 import { platformAuthRequest, platformFetchStatus, requireDocument } from '@linearbits/shared';
@@ -42,6 +43,7 @@ function formatUntil(iso: string): string {
  * first.
  */
 export function RedeemGiftPage() {
+  const runtime = useAppRuntime();
   useDocumentTitle('Claim your free access · LinearBits');
   const [token] = useOneTimeToken('redeem', { surviveRedirect: true });
   const { profile, refreshProfile, identityEpoch } = useAuth();
@@ -109,13 +111,13 @@ export function RedeemGiftPage() {
       await Promise.all([
         refreshProfile(),
         refreshEntitlements?.() ?? Promise.resolve(),
-        refreshTokens(),
+        refreshTokens(undefined, runtime),
       ]);
       setAccessSync('ready');
     } catch {
       setAccessSync('error');
     }
-  }, [refreshEntitlements, refreshProfile]);
+  }, [refreshEntitlements, refreshProfile, runtime]);
 
   const claim = useCallback(async () => {
     const actionAudience = claimAudience;

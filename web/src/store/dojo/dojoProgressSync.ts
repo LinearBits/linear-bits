@@ -4,6 +4,7 @@
  * completion totals for clients that predate per-level sync.
  */
 import { SYNC_OK, syncFailure, type SyncResult } from '@/lib/network/syncResult';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { isPlatformConfigured, platformFetchResult } from '@/platform';
 import { pullProgress, pushProgress, type ProblemProgressRow } from '@/platform';
@@ -63,10 +64,6 @@ function logSyncFailure(op: string, result: SyncResult): void {
   if (import.meta.env.DEV) {
     console.warn(`[dojoProgressSync] ${op} failed`, result.code, result.status);
   }
-  // Narrow on purpose. Retryable failures (offline, 5xx) recover on a later flush
-  // and already reach the sink through platformFetch's own reporting, and 401/403
-  // is an ordinary session expiry. What is left is a poison request whose rows are
-  // dropped for good — the learner's dojo progress never reaches the account.
   if (result.retryable || result.status === 401 || result.status === 403) return;
   reportCrash(new Error(`Dojo progress ${op} failed (${result.code})`), {
     where: 'dojo-progress-sync',
@@ -114,20 +111,9 @@ export function mergeLevelFlags(
   remoteMastered: boolean,
   levelIds: readonly string[],
 ): DojoProgress {
-  // An older row carries only aggregates. When remote is ahead on completion count,
-  // mark enough real level ids (in catalog order) so unlocks match hub stats.
-  // `remoteStars` (the packed star total from `correct`) is never redistributed
-  // onto invented level rows — it is only used to spot the phantom row below.
   const levelCount = levelIds.length;
   if (levelCount === 0) return local;
-  // Completing a level always awards at least one star, so a row claiming
-  // completions with a zero star total is the aggregate an older client wrote
-  // from `Math.max(completed, 1)`. `attempts` is upserted with greatest(), so
-  // that phantom is permanent server-side — ignore it rather than resurrect it.
   if (remoteStars <= 0 && !remoteMastered) return local;
-  // Retired level ids still sit in the persisted map. Counting them made a
-  // remote row of current completions look behind, and subtracted those stale
-  // keys from how many current levels to fill.
   const localCompleted =
     levelIds.length > 0
       ? levelIds.filter((id) => local.levels[id]?.completed).length
@@ -182,28 +168,87 @@ export function mergeDojoProgress(
   return mergeLevelFlags(merged, remote.attempts, remote.correct, remote.mastered, levelIds);
 }
 
-let syncEnabled = false;
-/**
- * Games whose local progress moved since their last successful push. Rows are
- * always read from the current local stores, so an id is only a dirty marker.
- */
-let pendingGameIds = new Set<string>();
-/**
- * The account whose pull + converge push already ran. Hydration is per
- * account, not per dialog mount: reopening a Dojo must not re-download every
- * progress row and re-PUT every game. Forgotten on account switch / sign-out.
- */
-let hydratedUserId: string | null = null;
-let targetUserId: string | null = null;
-/**
- * Bumped by every enable and reset. Enabling takes several awaits (healthz,
- * /api/auth/me, pull), so an older request must not outlive a newer owner or
- * access decision.
- */
-let generation = 0;
+interface DojoProgressSyncState {
+  syncEnabled: boolean;
+  pendingGameIds: Set<string>;
+  hydratedUserId: string | null;
+  targetUserId: string | null;
+  generation: number;
+  clearedEpoch: number;
+  readonly clearedListeners: Set<() => void>;
+  dojoPushController: AbortController;
+  joinableEnable: { userId: string; generation: number; promise: Promise<boolean> } | null;
+}
 
-export function isDojoSyncEnabled(): boolean {
-  return syncEnabled;
+const DOJO_PROGRESS_SYNC_TOKEN = createRuntimeToken<DojoProgressSyncState>(
+  'store/dojo/dojoProgressSync',
+);
+
+function abortDojoPushes(state: DojoProgressSyncState): void {
+  state.dojoPushController.abort();
+  state.dojoPushController = new AbortController();
+}
+
+function forgetDojoSyncAccount(state: DojoProgressSyncState): void {
+  state.hydratedUserId = null;
+  state.pendingGameIds = new Set();
+}
+
+function resetState(state: DojoProgressSyncState): void {
+  state.generation += 1;
+  state.syncEnabled = false;
+  state.targetUserId = null;
+  forgetDojoSyncAccount(state);
+}
+
+function selectDojoSyncOwner(state: DojoProgressSyncState, userId: string | null): void {
+  if (state.targetUserId === userId) return;
+  state.targetUserId = userId;
+  state.syncEnabled = false;
+  abortDojoPushes(state);
+  forgetDojoSyncAccount(state);
+}
+
+function stateOf(runtime: AppRuntime): DojoProgressSyncState {
+  return runtime.get(DOJO_PROGRESS_SYNC_TOKEN, (rt) => {
+    const state: DojoProgressSyncState = {
+      syncEnabled: false,
+      pendingGameIds: new Set(),
+      hydratedUserId: null,
+      targetUserId: null,
+      generation: 0,
+      clearedEpoch: 0,
+      clearedListeners: new Set(),
+      dojoPushController: new AbortController(),
+      joinableEnable: null,
+    };
+
+    // Wire the level-complete signal from dojoProgress.ts.
+    setDojoLevelCompleteListener((gameId) => {
+      noteLocalLearningWrite();
+      if (!state.syncEnabled) {
+        if (state.hydratedUserId !== null && isSyncableDojoGameId(gameId)) {
+          state.pendingGameIds.add(gameId);
+        }
+        return;
+      }
+      void pushDojoModuleNow(gameId, rt);
+    }, rt);
+
+    const onCleared = () => {
+      abortDojoPushes(state);
+      resetState(state);
+      state.clearedEpoch += 1;
+      for (const listener of [...state.clearedListeners]) listener();
+    };
+    setDojoProgressClearedListener(onCleared, rt);
+    rt.onAccountReset(onCleared);
+    return state;
+  });
+}
+
+export function isDojoSyncEnabled(runtime?: AppRuntime): boolean {
+  return runtime ? stateOf(runtime).syncEnabled : false;
 }
 
 /** Cheap presence check so the full collect never opens a store for an unplayed game. */
@@ -211,16 +256,19 @@ function hasStoredProgress(gameId: string): boolean {
   return readStorageText(STORAGE_KEYS.DOJO_PROGRESS(gameId)) != null;
 }
 
-function allLocalGameIds(): Set<string> {
-  const ids = new Set(listPersistedDojoGameIds());
+function allLocalGameIds(runtime: AppRuntime): Set<string> {
+  const ids = new Set(listPersistedDojoGameIds(runtime));
   for (const gameId of CATALOG_DOJO_GAMES.keys()) {
     if (!ids.has(gameId) && hasStoredProgress(gameId)) ids.add(gameId);
   }
   return ids;
 }
 
-async function collectRows(gameIds?: Iterable<string>): Promise<ProblemProgressRow[]> {
-  const ids = gameIds != null ? new Set(gameIds) : allLocalGameIds();
+async function collectRows(
+  runtime: AppRuntime,
+  gameIds?: Iterable<string>,
+): Promise<ProblemProgressRow[]> {
+  const ids = gameIds != null ? new Set(gameIds) : allLocalGameIds(runtime);
   const rows: ProblemProgressRow[] = [];
   for (const gameId of ids) {
     const game = CATALOG_DOJO_GAMES.get(gameId);
@@ -228,25 +276,26 @@ async function collectRows(gameIds?: Iterable<string>): Promise<ProblemProgressR
     const levelIds = dojoLevelIdsFor(gameId);
     const levelCount = game?.levelCount ?? levelIds.length;
     if (levelCount === 0) continue;
-    const row = progressToRow(gameId, getDojoProgressStore(gameId).read(), levelIds, levelCount);
+    const row = progressToRow(
+      gameId,
+      getDojoProgressStore(gameId, runtime).read(),
+      levelIds,
+      levelCount,
+    );
     if (row.attempts > 0) rows.push(row);
   }
   return rows;
 }
 
-async function flushPush(): Promise<SyncResult> {
-  if (!syncEnabled) return SYNC_OK;
-  const ids = pendingGameIds;
-  // Level completes push immediately and failures re-queue their ids, so an
-  // empty set means the server already has everything — no full re-PUT on
-  // every tab hide / dialog close.
+async function flushPush(state: DojoProgressSyncState, runtime: AppRuntime): Promise<SyncResult> {
+  if (!state.syncEnabled) return SYNC_OK;
+  const ids = state.pendingGameIds;
   if (!ids.size) return SYNC_OK;
-  pendingGameIds = new Set();
-  const signal = currentDojoPushSignal();
-  const rows = await collectRows(ids);
+  state.pendingGameIds = new Set();
+  const signal = state.dojoPushController.signal;
+  const rows = await collectRows(runtime, ids);
   if (signal.aborted || !rows.length) return SYNC_OK;
   const chunks = chunkRowsForKeepalive(rows);
-  // Dispatched together: on pagehide there is no later turn to send the rest.
   const results = await Promise.all(
     chunks.map((chunk) => pushProgress(chunk, { keepalive: true, signal })),
   );
@@ -255,12 +304,10 @@ async function flushPush(): Promise<SyncResult> {
   results.forEach((result, index) => {
     if (result.ok) return;
     failure ??= result;
-    // Retryable / auth: keep that batch pending for a later flush. Poison 4xx
-    // would loop forever if re-queued — drop them like the learning-event queue does.
     if (result.retryable || result.status === 401 || result.status === 403) {
       for (const row of chunks[index] ?? []) {
         const gameId = parseModuleId(row.problemId);
-        if (gameId) pendingGameIds.add(gameId);
+        if (gameId) state.pendingGameIds.add(gameId);
       }
     }
     logSyncFailure('flushPush', result);
@@ -268,14 +315,6 @@ async function flushPush(): Promise<SyncResult> {
   return failure ?? results.at(-1) ?? SYNC_OK;
 }
 
-/**
- * Browsers refuse a keepalive request whose body passes 64 KiB, and that budget
- * is shared by every keepalive request the page has in flight (the other stores
- * flush on the same pagehide). One request for a large pending set was refused
- * whole and re-queued whole on every flush, so the flush goes out in small
- * batches: the first ones land even when the whole set would not, and a batch
- * the browser refuses re-queues only its own games.
- */
 export const DOJO_FLUSH_CHUNK_BYTES = 16 * 1024;
 const PUSH_ENVELOPE_BYTES = '{"problems":[]}'.length;
 
@@ -292,7 +331,6 @@ export function chunkRowsForKeepalive(
   let chunk: ProblemProgressRow[] = [];
   let bytes = PUSH_ENVELOPE_BYTES;
   for (const row of rows) {
-    // +1 for the separating comma (an overestimate for the first row).
     const rowBytes = utf8Length(JSON.stringify(row)) + 1;
     if (chunk.length > 0 && bytes + rowBytes > maxBytes) {
       chunks.push(chunk);
@@ -307,84 +345,44 @@ export function chunkRowsForKeepalive(
 }
 
 /** Immediate push (level complete → Learn streak). */
-export async function pushDojoModuleNow(gameId: string): Promise<SyncResult> {
-  if (!syncEnabled || !isSyncableDojoGameId(gameId)) return SYNC_OK;
-  pendingGameIds.delete(gameId);
-  const signal = currentDojoPushSignal();
-  const rows = await collectRows([gameId]);
+export async function pushDojoModuleNow(gameId: string, runtime?: AppRuntime): Promise<SyncResult> {
+  if (!runtime) return SYNC_OK;
+  const state = stateOf(runtime);
+  if (!state.syncEnabled || !isSyncableDojoGameId(gameId)) return SYNC_OK;
+  state.pendingGameIds.delete(gameId);
+  const signal = state.dojoPushController.signal;
+  const rows = await collectRows(runtime, [gameId]);
   if (signal.aborted || !rows.length) return SYNC_OK;
   const result = await pushProgress(rows, { signal });
   if (signal.aborted) return SYNC_OK;
   if (!result.ok) {
     if (result.retryable || result.status === 401 || result.status === 403) {
-      pendingGameIds.add(gameId);
+      state.pendingGameIds.add(gameId);
     }
     logSyncFailure('pushDojoModuleNow', result);
   }
   return result;
 }
 
-// Wire the level-complete signal from dojoProgress.ts (see setDojoLevelCompleteListener
-// doc comment for why this is a callback registration rather than an import).
-setDojoLevelCompleteListener((gameId) => {
-  // A Free session's levels are local-only learning data like its notes: tagged,
-  // so its sign-out sets them aside and no other account ever pushes them.
-  noteLocalLearningWrite();
-  if (!syncEnabled) {
-    // Suspended between Dojo opens for an already-hydrated account: there is
-    // no converge on the next open any more, so queue the game for it instead.
-    if (hydratedUserId !== null && isSyncableDojoGameId(gameId)) pendingGameIds.add(gameId);
-    return;
-  }
-  // Immediate push (level complete feeds the Learn streak).
-  void pushDojoModuleNow(gameId);
-});
-
-// Sign-out / account reset wiped local progress: the next enable must pull again,
-// and an enable still in flight belongs to the account that just left — its pull
-// must not write that account's rows into the cleared stores.
-// The reset also turns sync off, and nothing else re-enables it while the Dojo
-// host stays mounted (its enable only re-runs on an auth change), so the clear
-// is announced: the host re-enables for whichever account is signed in NOW.
-// A converge or level push already awaiting the network would otherwise PUT the
-// pre-reset rows (and, on a retryable failure, queue them again). Abort that
-// generation of pushes; the replacement controller is what later sync uses.
-let clearedEpoch = 0;
-const clearedListeners = new Set<() => void>();
-let dojoPushController = new AbortController();
-
-function currentDojoPushSignal(): AbortSignal {
-  return dojoPushController.signal;
+/** Bumps each time an account reset clears Dojo progress. */
+export function dojoProgressClearedEpoch(runtime?: AppRuntime): number {
+  return runtime ? stateOf(runtime).clearedEpoch : 0;
 }
 
-function abortDojoPushes(): void {
-  dojoPushController.abort();
-  dojoPushController = new AbortController();
+export function subscribeDojoProgressCleared(
+  listener: () => void,
+  runtime?: AppRuntime,
+): () => void {
+  if (!runtime) return () => {};
+  const state = stateOf(runtime);
+  state.clearedListeners.add(listener);
+  return () => {
+    state.clearedListeners.delete(listener);
+  };
 }
 
-setDojoProgressClearedListener(() => {
-  abortDojoPushes();
-  resetDojoProgressSync();
-  clearedEpoch += 1;
-  for (const listener of clearedListeners) listener();
-});
-
-/** Bumps each time an account reset clears Dojo progress (see above). */
-export function dojoProgressClearedEpoch(): number {
-  return clearedEpoch;
-}
-
-export function subscribeDojoProgressCleared(listener: () => void): () => void {
-  clearedListeners.add(listener);
-  return () => clearedListeners.delete(listener);
-}
-
-/**
- * Pull server dojo:* rows and merge into local stores. `stale` is checked after
- * the request: a reset while the pull was open means the rows belong to an
- * account that is no longer here, so nothing is written.
- */
 async function pullAndMergeDojoProgressInternal(
+  runtime: AppRuntime,
   stale: () => boolean = () => false,
 ): Promise<{ result: SyncResult; remoteByGameId: Map<string, ProblemProgressRow> }> {
   const remoteByGameId = new Map<string, ProblemProgressRow>();
@@ -408,7 +406,7 @@ async function pullAndMergeDojoProgressInternal(
     const mergeIds = levelIds.length
       ? levelIds
       : Array.from({ length: levelCount }, (_, i) => `level-${i}`);
-    const store = getDojoProgressStore(gameId);
+    const store = getDojoProgressStore(gameId, runtime);
     const local = store.read();
     const merged = mergeDojoProgress(local, row, mergeIds);
     if (merged !== local) store.write(merged);
@@ -418,107 +416,84 @@ async function pullAndMergeDojoProgressInternal(
 
 export async function pullAndMergeDojoProgress(
   stale: () => boolean = () => false,
+  runtime?: AppRuntime,
 ): Promise<SyncResult> {
-  const { result } = await pullAndMergeDojoProgressInternal(stale);
+  if (!runtime) return SYNC_OK;
+  const { result } = await pullAndMergeDojoProgressInternal(runtime, stale);
   return result;
-}
-
-function forgetDojoSyncAccount(): void {
-  hydratedUserId = null;
-  pendingGameIds = new Set();
-}
-
-function selectDojoSyncOwner(userId: string | null): void {
-  if (targetUserId === userId) return;
-  targetUserId = userId;
-  syncEnabled = false;
-  abortDojoPushes();
-  forgetDojoSyncAccount();
 }
 
 /**
  * Enable sync when a signed-in (non-anonymous) session exists.
  * Pulls + converge-pushes once per account; later calls for the same account
  * only re-enable pushes and retry anything still pending.
- *
- * `userId` lets a caller that already knows identity (the real app hook, via
- * `useAuth()`) skip this module's own `/api/auth/me` fetch — pass the resolved
- * non-anonymous id, or `null` for a known guest/signed-out session. Omitting the
- * argument entirely (tests, or any caller without identity at hand) falls back to
- * fetching it here, unchanged from before.
- *
- * Several surfaces enable at once (Library, its game cells, a board card, the
- * dialog). A call for the account an untouched enable is already hydrating
- * joins that run, so the account is still pulled once.
  */
-export function enableDojoProgressSync(userId?: string | null): Promise<boolean> {
-  const running = joinableEnable;
-  if (userId && running?.userId === userId && running.generation === generation) {
+export function enableDojoProgressSync(
+  userId?: string | null,
+  runtime?: AppRuntime,
+): Promise<boolean> {
+  if (!runtime) return Promise.resolve(false);
+  const state = stateOf(runtime);
+  const running = state.joinableEnable;
+  if (userId && running?.userId === userId && running.generation === state.generation) {
     return running.promise;
   }
-  const promise = runEnableDojoProgressSync(userId);
+  const promise = runEnableDojoProgressSync(state, runtime, userId);
   if (!userId) return promise;
-  const entry = { userId, generation, promise };
-  joinableEnable = entry;
+  const entry = { userId, generation: state.generation, promise };
+  state.joinableEnable = entry;
   const release = () => {
-    if (joinableEnable === entry) joinableEnable = null;
+    if (state.joinableEnable === entry) state.joinableEnable = null;
   };
   promise.then(release, release);
   return promise;
 }
 
-let joinableEnable: { userId: string; generation: number; promise: Promise<boolean> } | null = null;
-
-async function runEnableDojoProgressSync(userId?: string | null): Promise<boolean> {
-  const mine = ++generation;
-  const stale = () => mine !== generation;
-  if (userId !== undefined) selectDojoSyncOwner(userId);
-  // A known guest stays local-only: no health probe for every surface it opens.
+async function runEnableDojoProgressSync(
+  state: DojoProgressSyncState,
+  runtime: AppRuntime,
+  userId?: string | null,
+): Promise<boolean> {
+  const mine = ++state.generation;
+  const stale = () => mine !== state.generation;
+  if (userId !== undefined) selectDojoSyncOwner(state, userId);
   if (userId === null) {
-    syncEnabled = false;
+    state.syncEnabled = false;
     return false;
   }
   const configured = await isPlatformConfigured();
   if (stale()) return false;
   if (!configured) {
-    syncEnabled = false;
+    state.syncEnabled = false;
     return false;
   }
   const resolvedUserId =
     userId === undefined ? ((await fetchSignedInProfile())?.id ?? null) : userId;
   if (stale()) return false;
-  if (userId === undefined && resolvedUserId) selectDojoSyncOwner(resolvedUserId);
+  if (userId === undefined && resolvedUserId) selectDojoSyncOwner(state, resolvedUserId);
   if (!resolvedUserId) {
-    syncEnabled = false;
-    // A known guest / signed-out session: the previous account's sync state
-    // must not carry over. (An unresolved /me lookup is not a sign-out.)
+    state.syncEnabled = false;
     return false;
   }
-  if (hydratedUserId !== null && hydratedUserId !== resolvedUserId) forgetDojoSyncAccount();
-  syncEnabled = true;
-  if (hydratedUserId === resolvedUserId) {
-    if (pendingGameIds.size) void flushPush();
+  if (state.hydratedUserId !== null && state.hydratedUserId !== resolvedUserId) {
+    forgetDojoSyncAccount(state);
+  }
+  state.syncEnabled = true;
+  if (state.hydratedUserId === resolvedUserId) {
+    if (state.pendingGameIds.size) void flushPush(state, runtime);
     return true;
   }
-  const { result: pullResult, remoteByGameId } = await pullAndMergeDojoProgressInternal(stale);
+  const { result: pullResult, remoteByGameId } = await pullAndMergeDojoProgressInternal(
+    runtime,
+    stale,
+  );
   if (stale()) return false;
-  if (!pullResult.ok) {
-    // A failed pull is a failed hydrate, same as notes/bookmarks (Learn infra
-    // flaw audit item 17): `hydratedUserId` stays unset so the next enable — the
-    // next mount, or the retry after this session recovers — pulls again
-    // instead of skipping straight to push. Keep sync enabled so later
-    // pushes/pulls can recover; do not converge-push on a failed pull (would
-    // risk overwriting remote with stale local-only view).
-    return true;
-  }
-  // Converge: push only local progress that is strictly ahead of what the server returned.
-  // Levels another account's Free session left here are never this account's;
-  // the sign-in's account reset clears them and re-enables a clean converge.
+  if (!pullResult.ok) return true;
   const owner = localLearningOwner();
-  const allRows = owner && owner !== resolvedUserId ? [] : await collectRows();
+  const allRows = owner && owner !== resolvedUserId ? [] : await collectRows(runtime);
   const rows = allRows.filter((row) => {
     const gameId = parseModuleId(row.problemId);
-    if (gameId && pendingGameIds.has(gameId)) return true;
+    if (gameId && state.pendingGameIds.has(gameId)) return true;
     const remote = gameId ? remoteByGameId.get(gameId) : undefined;
     if (!remote) return true;
     const betterLevel = Object.entries(row.dojoLevels ?? {}).some(([id, result]) => {
@@ -533,24 +508,19 @@ async function runEnableDojoProgressSync(userId?: string | null): Promise<boolea
     );
   });
   if (stale()) return false;
-  const signal = currentDojoPushSignal();
+  const signal = state.dojoPushController.signal;
   if (signal.aborted) return false;
-  // Marked only once the converge is actually sent: a teardown before this
-  // point leaves the account unhydrated so the next enable converges again.
-  hydratedUserId = resolvedUserId;
+  state.hydratedUserId = resolvedUserId;
   if (rows.length) {
     const pushResult = await pushProgress(rows, { signal });
-    // Account reset aborted this push and cleared the rows it captured.
-    // Re-queuing them would PUT the wiped progress on the next flush.
     if (signal.aborted) return false;
     if (
       !pushResult.ok &&
       (pushResult.retryable || pushResult.status === 401 || pushResult.status === 403)
     ) {
-      // Later flushes only push pending ids, so a failed converge must queue its rows.
       for (const row of rows) {
         const gameId = parseModuleId(row.problemId);
-        if (gameId) pendingGameIds.add(gameId);
+        if (gameId) state.pendingGameIds.add(gameId);
       }
     }
     logSyncFailure('enableDojoProgressSync.converge', pushResult);
@@ -558,11 +528,9 @@ async function runEnableDojoProgressSync(userId?: string | null): Promise<boolea
   return true;
 }
 
-export function resetDojoProgressSync(): void {
-  generation += 1;
-  syncEnabled = false;
-  targetUserId = null;
-  forgetDojoSyncAccount();
+export function resetDojoProgressSync(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  resetState(stateOf(runtime));
 }
 
 /**
@@ -570,11 +538,14 @@ export function resetDojoProgressSync(): void {
  * any still-pending ids so the next open neither re-pulls nor loses a retry.
  * Invalidates an enable still in flight.
  */
-export function suspendDojoProgressSync(): void {
-  generation += 1;
-  syncEnabled = false;
+export function suspendDojoProgressSync(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  state.generation += 1;
+  state.syncEnabled = false;
 }
 
-export function flushDojoProgressSync(): void {
-  void flushPush();
+export function flushDojoProgressSync(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  void flushPush(stateOf(runtime), runtime);
 }

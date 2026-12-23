@@ -42,7 +42,7 @@ export async function endInterviewToDebrief(
   recordEvent('session', 'Interview ended', undefined, runtime);
   const rec = getRecorderState(runtime);
   if (rec.status === 'recording' || rec.status === 'paused') stopAudioRecording(runtime);
-  if (collab.session.sessionId) retainDebriefSession(collab.session.sessionId);
-  setDebriefMode(true);
+  if (collab.session.sessionId) retainDebriefSession(collab.session.sessionId, runtime);
+  setDebriefMode(true, runtime);
   return result;
 }

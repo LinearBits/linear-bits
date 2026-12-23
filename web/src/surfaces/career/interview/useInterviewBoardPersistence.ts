@@ -190,7 +190,7 @@ export function useInterviewBoardPersistence(): void {
       // Out of retries: the board has stopped persisting and nothing else in the
       // console would say so — the host would end the interview on a stale scene.
       if (retries.current >= MAX_RETRIES) {
-        markBoardSaveError(WHITEBOARD_NOT_SAVED);
+        markBoardSaveError(WHITEBOARD_NOT_SAVED, runtime);
         // The banner blames the connection, but a 413/400 on an oversized scene
         // never recovers and is not the learner's network. platformClient
         // reports the individual 5xx/network attempts; this reports the distinct
@@ -226,7 +226,9 @@ export function useInterviewBoardPersistence(): void {
             // Board-only: lastSavedAt stays owned by the session provider, whose
             // notes/rubric batch may still be unsaved while the board went through.
             // Only this board's warning: the shared board's copy uses the same slot.
-            if (getStudioState().boardSaveError === WHITEBOARD_NOT_SAVED) clearBoardSaveError();
+            if (getStudioState(runtime).boardSaveError === WHITEBOARD_NOT_SAVED) {
+              clearBoardSaveError(runtime);
+            }
             return;
           }
           onFailure(result.status);

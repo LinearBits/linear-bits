@@ -1,4 +1,5 @@
 import { closeOverlay } from '@/lib/navigation/overlayRoute';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { closeQuickScratch } from '@/store/learn/quickScratchStore';
 
 /**
@@ -7,8 +8,8 @@ import { closeQuickScratch } from '@/store/learn/quickScratchStore';
  * behind, it is a copy of the page underneath and Back would seem to do
  * nothing. Safe when the drawer is not open — nothing is closed or replaced.
  */
-export function leaveQuickScratch(): boolean {
+export function leaveQuickScratch(runtime: AppRuntime): boolean {
   const replace = closeOverlay('scratch');
-  closeQuickScratch();
+  closeQuickScratch(runtime);
   return replace;
 }

@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
+let runtime: AppRuntime;
 import { publishAccountSession } from '@/lib/session/accountSession';
 import type { TokenState } from '@/platform/api/tokensApi';
 import {
@@ -85,12 +89,13 @@ function refusal(outcome: TokenSpendOutcome) {
 
 async function loadWallet(state: TokenState) {
   api.fetchTokenState.mockResolvedValue(ok(state));
-  ensureTokens('learner-1');
-  await vi.waitFor(() => expect(getTokensSnapshot().status).toBe('ready'));
+  ensureTokens('learner-1', runtime);
+  await vi.waitFor(() => expect(getTokensSnapshot(runtime).status).toBe('ready'));
 }
 
 beforeEach(() => {
-  resetTokensStoreForTests();
+  runtime = createAppRuntime();
+  resetTokensStoreForTests(runtime);
   api.fetchTokenState.mockReset();
   api.spendTokens.mockReset();
 });
@@ -99,7 +104,11 @@ it('drops the loaded wallet immediately on sign-out', async () => {
   publishAccountSession({ id: 'learner-1', anonymous: false });
   await loadWallet(wallet());
   publishAccountSession({ id: null, anonymous: true });
-  expect(getTokensSnapshot()).toMatchObject({ accountKey: null, status: 'idle', state: null });
+  expect(getTokensSnapshot(runtime)).toMatchObject({
+    accountKey: null,
+    status: 'idle',
+    state: null,
+  });
 });
 
 describe('spendTokensFor price confirmation', () => {
@@ -107,7 +116,7 @@ describe('spendTokensFor price confirmation', () => {
     await loadWallet(wallet());
     api.spendTokens.mockResolvedValue(spent());
 
-    const outcome = await spendTokensFor('problem_unlock', 'two-sum');
+    const outcome = await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(outcome).toMatchObject({ ok: true, alreadyUnlocked: false });
     expect(api.spendTokens).toHaveBeenCalledTimes(1);
@@ -118,7 +127,7 @@ describe('spendTokensFor price confirmation', () => {
     await loadWallet(wallet());
     api.spendTokens.mockResolvedValue(spent({ action_key: 'dojo_session', cost: 3 }));
 
-    await spendTokensFor('dojo_session', 'two-sum');
+    await spendTokensFor('dojo_session', 'two-sum', undefined, runtime);
 
     expect(api.spendTokens).toHaveBeenCalledWith('dojo_session', 'two-sum', 3);
   });
@@ -127,7 +136,7 @@ describe('spendTokensFor price confirmation', () => {
     await loadWallet(wallet({ unlimited: true }));
     api.spendTokens.mockResolvedValue(spent({ unlimited: true, cost: 0 }));
 
-    await spendTokensFor('problem_unlock', 'two-sum');
+    await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(api.spendTokens).toHaveBeenCalledWith('problem_unlock', 'two-sum', 0);
   });
@@ -147,7 +156,7 @@ describe('spendTokensFor price confirmation', () => {
     );
     api.spendTokens.mockResolvedValue(spent({ already_unlocked: true, cost: 0 }));
 
-    await spendTokensFor('problem_unlock', 'two-sum');
+    await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(api.spendTokens).toHaveBeenCalledWith('problem_unlock', 'two-sum', 0);
   });
@@ -156,7 +165,7 @@ describe('spendTokensFor price confirmation', () => {
     await loadWallet(wallet({ price_confirmation: false }));
     api.spendTokens.mockResolvedValue(spent());
 
-    await spendTokensFor('problem_unlock', 'two-sum');
+    await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(api.spendTokens).toHaveBeenCalledWith('problem_unlock', 'two-sum');
   });
@@ -164,7 +173,7 @@ describe('spendTokensFor price confirmation', () => {
   it('sends no quote before any price has been read', async () => {
     api.spendTokens.mockResolvedValue(spent());
 
-    await spendTokensFor('problem_unlock', 'two-sum');
+    await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(api.spendTokens).toHaveBeenCalledWith('problem_unlock', 'two-sum');
   });
@@ -174,24 +183,24 @@ describe('spendTokensFor price confirmation', () => {
     api.spendTokens.mockResolvedValue(priceChanged(2));
     api.fetchTokenState.mockResolvedValue(ok(wallet({}, 2)));
 
-    const outcome = refusal(await spendTokensFor('problem_unlock', 'two-sum'));
+    const outcome = refusal(await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime));
 
     expect(outcome).toMatchObject({ reason: 'error', cost: 2 });
     expect(outcome.error).toContain('2 tokens');
     expect(outcome.error).toContain('Nothing was spent');
     // One request: the conflict is reported, never retried at the new price.
     expect(api.spendTokens).toHaveBeenCalledTimes(1);
-    expect(getTokensSnapshot().state?.prices[0]?.cost).toBe(2);
+    expect(getTokensSnapshot(runtime).state?.prices[0]?.cost).toBe(2);
   });
 
   it('charges the new price only once the next attempt quotes it', async () => {
     await loadWallet(wallet());
     api.spendTokens.mockResolvedValueOnce(priceChanged(2));
     api.fetchTokenState.mockResolvedValue(ok(wallet({}, 2)));
-    await spendTokensFor('problem_unlock', 'two-sum');
+    await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     api.spendTokens.mockResolvedValueOnce(spent({ cost: 2, balance: 48 }));
-    const outcome = await spendTokensFor('problem_unlock', 'two-sum');
+    const outcome = await spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
 
     expect(outcome).toMatchObject({ ok: true, balance: 48 });
     expect(api.spendTokens).toHaveBeenLastCalledWith('problem_unlock', 'two-sum', 2);
@@ -204,8 +213,8 @@ describe('spendTokensFor price confirmation', () => {
 
     // A second click lands while the first is still in flight; the first one's
     // refresh then publishes the new price before the second reaches the server.
-    const first = spendTokensFor('problem_unlock', 'two-sum');
-    const second = spendTokensFor('problem_unlock', 'two-sum');
+    const first = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
+    const second = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await Promise.all([first, second]);
 
     expect(api.spendTokens.mock.calls.map((call) => call[2])).toEqual([1, 1]);
@@ -231,7 +240,7 @@ describe('spendTokensFor price confirmation', () => {
       .mockResolvedValueOnce(priceChanged(0))
       .mockResolvedValueOnce(spent({ already_unlocked: true, cost: 0, balance: 50 }));
 
-    const outcome = await spendTokensFor('problem_unlock', 'two-sum', 'learner-1');
+    const outcome = await spendTokensFor('problem_unlock', 'two-sum', 'learner-1', runtime);
 
     expect(outcome).toMatchObject({ ok: true, alreadyUnlocked: true });
     expect(api.spendTokens.mock.calls.map((call) => call[2])).toEqual([1, 0]);
@@ -244,15 +253,15 @@ describe('spendTokensFor account guard', () => {
     await loadWallet(wallet());
     api.spendTokens.mockResolvedValue({ ok: false, status: 412, error: 'account changed' });
 
-    const first = spendTokensFor('problem_unlock', 'two-sum', 'learner-1');
-    const queued = spendTokensFor('problem_unlock', 'two-sum', 'learner-1');
+    const first = spendTokensFor('problem_unlock', 'two-sum', 'learner-1', runtime);
+    const queued = spendTokensFor('problem_unlock', 'two-sum', 'learner-1', runtime);
     const firstOutcome = await first;
     const queuedOutcome = await queued;
 
     expect(refusal(firstOutcome).reason).toBe('unavailable');
     expect(refusal(queuedOutcome).reason).toBe('unavailable');
     expect(api.spendTokens).toHaveBeenCalledTimes(1);
-    expect(getTokensSnapshot().accountKey).toBeNull();
+    expect(getTokensSnapshot(runtime).accountKey).toBeNull();
   });
 
   it('does not send a queued purchase after the account changes', async () => {
@@ -261,14 +270,17 @@ describe('spendTokensFor account guard', () => {
     api.spendTokens.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     api.spendTokens.mockResolvedValue(spent());
 
-    const first = spendTokensFor('problem_unlock', 'two-sum');
-    const queued = spendTokensFor('problem_unlock', 'two-sum');
+    const first = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
+    const queued = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await vi.waitFor(() => expect(api.spendTokens).toHaveBeenCalledTimes(1));
 
     api.fetchTokenState.mockResolvedValue(ok(wallet({ balance: 7 })));
-    ensureTokens('learner-2');
+    ensureTokens('learner-2', runtime);
     await vi.waitFor(() =>
-      expect(getTokensSnapshot()).toMatchObject({ accountKey: 'learner-2', status: 'ready' }),
+      expect(getTokensSnapshot(runtime)).toMatchObject({
+        accountKey: 'learner-2',
+        status: 'ready',
+      }),
     );
     answer(spent());
     const [firstOutcome, queuedOutcome] = await Promise.all([first, queued]);
@@ -276,7 +288,7 @@ describe('spendTokensFor account guard', () => {
     expect(api.spendTokens).toHaveBeenCalledTimes(1);
     expect(refusal(firstOutcome).reason).toBe('unavailable');
     expect(refusal(queuedOutcome).reason).toBe('unavailable');
-    expect(getTokensSnapshot().state?.balance).toBe(7);
+    expect(getTokensSnapshot(runtime).state?.balance).toBe(7);
   });
 
   it('does not reuse an old queued purchase after sign-out and return', async () => {
@@ -285,14 +297,17 @@ describe('spendTokensFor account guard', () => {
     api.spendTokens.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     api.spendTokens.mockResolvedValue(spent());
 
-    const first = spendTokensFor('problem_unlock', 'two-sum');
-    const queued = spendTokensFor('problem_unlock', 'two-sum');
+    const first = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
+    const queued = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await vi.waitFor(() => expect(api.spendTokens).toHaveBeenCalledTimes(1));
 
-    ensureTokens(null);
-    ensureTokens('learner-1');
+    ensureTokens(null, runtime);
+    ensureTokens('learner-1', runtime);
     await vi.waitFor(() =>
-      expect(getTokensSnapshot()).toMatchObject({ accountKey: 'learner-1', status: 'ready' }),
+      expect(getTokensSnapshot(runtime)).toMatchObject({
+        accountKey: 'learner-1',
+        status: 'ready',
+      }),
     );
     answer(spent());
     await Promise.all([first, queued]);
@@ -307,21 +322,24 @@ describe('spendTokensFor account guard', () => {
     api.spendTokens.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     api.spendTokens.mockResolvedValue(spent({ balance: 6 }));
 
-    const oldPurchase = spendTokensFor('problem_unlock', 'two-sum');
+    const oldPurchase = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await vi.waitFor(() => expect(api.spendTokens).toHaveBeenCalledTimes(1));
     api.fetchTokenState.mockResolvedValue(ok(wallet({ balance: 7 })));
-    ensureTokens('learner-2');
+    ensureTokens('learner-2', runtime);
     await vi.waitFor(() =>
-      expect(getTokensSnapshot()).toMatchObject({ accountKey: 'learner-2', status: 'ready' }),
+      expect(getTokensSnapshot(runtime)).toMatchObject({
+        accountKey: 'learner-2',
+        status: 'ready',
+      }),
     );
 
-    const newPurchase = spendTokensFor('problem_unlock', 'two-sum');
+    const newPurchase = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     api.fetchTokenState.mockResolvedValue(ok(wallet({ balance: 6 })));
     answer(spent());
     expect(refusal(await oldPurchase).reason).toBe('unavailable');
     expect(await newPurchase).toMatchObject({ ok: true, balance: 6 });
     expect(api.spendTokens).toHaveBeenCalledTimes(2);
-    expect(getTokensSnapshot().state?.balance).toBe(6);
+    expect(getTokensSnapshot(runtime).state?.balance).toBe(6);
   });
 
   it("does not paint one account's spend onto the next account's wallet", async () => {
@@ -329,19 +347,22 @@ describe('spendTokensFor account guard', () => {
     let answer: (value: ReturnType<typeof spent>) => void = () => {};
     api.spendTokens.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
 
-    const outcome = spendTokensFor('problem_unlock', 'two-sum');
+    const outcome = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await vi.waitFor(() => expect(api.spendTokens).toHaveBeenCalledTimes(1));
     api.fetchTokenState.mockResolvedValue(ok(wallet({ balance: 7 })));
-    ensureTokens('learner-2');
+    ensureTokens('learner-2', runtime);
     await vi.waitFor(() =>
-      expect(getTokensSnapshot()).toMatchObject({ accountKey: 'learner-2', status: 'ready' }),
+      expect(getTokensSnapshot(runtime)).toMatchObject({
+        accountKey: 'learner-2',
+        status: 'ready',
+      }),
     );
     // learner-2's re-read fails, so whatever the spend painted would stick.
     api.fetchTokenState.mockResolvedValue({ ok: false, status: 503 });
     answer(spent({ balance: 49 }));
     await outcome;
 
-    expect(getTokensSnapshot().state).toMatchObject({ balance: 7, unlocks: [] });
+    expect(getTokensSnapshot(runtime).state).toMatchObject({ balance: 7, unlocks: [] });
   });
 
   it('invalidates an earlier in-flight refresh when rememberSpend or noteTokensCharged paints a newer balance', async () => {
@@ -353,7 +374,7 @@ describe('spendTokensFor account guard', () => {
           resolveStaleGet = resolve;
         }),
     );
-    const staleRefresh = refreshTokens();
+    const staleRefresh = refreshTokens(undefined, runtime);
 
     let resolveSpend!: (value: ReturnType<typeof spent>) => void;
     api.spendTokens.mockImplementationOnce(
@@ -370,26 +391,26 @@ describe('spendTokensFor account guard', () => {
         }),
     );
 
-    const spendPromise = spendTokensFor('problem_unlock', 'two-sum');
+    const spendPromise = spendTokensFor('problem_unlock', 'two-sum', undefined, runtime);
     await vi.waitFor(() => expect(api.spendTokens).toHaveBeenCalledTimes(1));
     resolveSpend(spent({ balance: 49 }));
-    await vi.waitFor(() => expect(getTokensSnapshot().state?.balance).toBe(49));
+    await vi.waitFor(() => expect(getTokensSnapshot(runtime).state?.balance).toBe(49));
 
     // Stale pre-spend refresh resolves with 50 while post-spend refresh is still in flight;
     // generation fencing on rememberSpend/refreshTokens prevents 50 from clobbering 49.
     resolveStaleGet(ok(wallet({ balance: 50 })));
     await staleRefresh;
-    expect(getTokensSnapshot().state?.balance).toBe(49);
+    expect(getTokensSnapshot(runtime).state?.balance).toBe(49);
 
     resolveFreshGet(ok(wallet({ balance: 49 })));
     await spendPromise;
-    expect(getTokensSnapshot().state?.balance).toBe(49);
+    expect(getTokensSnapshot(runtime).state?.balance).toBe(49);
   });
 });
 
 describe('the monthly refill', () => {
   beforeEach(() => {
-    resetTokensStoreForTests();
+    resetTokensStoreForTests(runtime);
     api.fetchTokenState.mockReset();
   });
 
@@ -398,11 +419,15 @@ describe('the monthly refill', () => {
     api.fetchTokenState
       .mockResolvedValueOnce(ok(current))
       .mockResolvedValueOnce({ ok: false, status: 503 });
-    ensureTokens('acct-1');
-    await vi.waitFor(() => expect(getTokensSnapshot().status).toBe('ready'));
+    ensureTokens('acct-1', runtime);
+    await vi.waitFor(() => expect(getTokensSnapshot(runtime).status).toBe('ready'));
 
-    await refreshTokens();
-    expect(getTokensSnapshot()).toEqual({ accountKey: 'acct-1', status: 'ready', state: current });
+    await refreshTokens(undefined, runtime);
+    expect(getTokensSnapshot(runtime)).toEqual({
+      accountKey: 'acct-1',
+      status: 'ready',
+      state: current,
+    });
   });
 
   it('re-reads the wallet when the period ends, so an open tab sees the new allowance', async () => {
@@ -418,15 +443,15 @@ describe('the monthly refill', () => {
           }),
         ),
       );
-      ensureTokens('acct-1');
+      ensureTokens('acct-1', runtime);
       await vi.advanceTimersByTimeAsync(0);
-      expect(getTokensSnapshot().state?.balance).toBe(0);
+      expect(getTokensSnapshot(runtime).state?.balance).toBe(0);
 
       await vi.advanceTimersByTimeAsync(70_000);
       expect(api.fetchTokenState).toHaveBeenCalledTimes(2);
-      expect(getTokensSnapshot().state?.balance).toBe(100);
+      expect(getTokensSnapshot(runtime).state?.balance).toBe(100);
     } finally {
-      resetTokensStoreForTests();
+      resetTokensStoreForTests(runtime);
       vi.useRealTimers();
     }
   });
@@ -438,11 +463,15 @@ describe('the monthly refill', () => {
       api.fetchTokenState
         .mockResolvedValueOnce(ok(wallet({ balance: 0 })))
         .mockResolvedValueOnce({ ok: false, status: 503 });
-      ensureTokens('acct-1');
+      ensureTokens('acct-1', runtime);
       await vi.advanceTimersByTimeAsync(0);
 
       await vi.advanceTimersByTimeAsync(70_000);
-      expect(getTokensSnapshot()).toEqual({ accountKey: 'acct-1', status: 'error', state: null });
+      expect(getTokensSnapshot(runtime)).toEqual({
+        accountKey: 'acct-1',
+        status: 'error',
+        state: null,
+      });
 
       api.fetchTokenState.mockResolvedValueOnce(
         ok(
@@ -453,15 +482,15 @@ describe('the monthly refill', () => {
           }),
         ),
       );
-      await noteTokensCharged(9, 'acct-1');
+      await noteTokensCharged(9, 'acct-1', runtime);
       expect(api.fetchTokenState).toHaveBeenCalledTimes(3);
-      expect(getTokensSnapshot()).toMatchObject({
+      expect(getTokensSnapshot(runtime)).toMatchObject({
         accountKey: 'acct-1',
         status: 'ready',
         state: { balance: 9, period_ref: 'month:2026-11' },
       });
     } finally {
-      resetTokensStoreForTests();
+      resetTokensStoreForTests(runtime);
       vi.useRealTimers();
     }
   });
@@ -471,11 +500,11 @@ describe('the monthly refill', () => {
     try {
       vi.setSystemTime(new Date('2026-10-31T23:59:00Z'));
       api.fetchTokenState.mockResolvedValue(ok(wallet({ unlimited: true })));
-      ensureTokens('acct-1');
+      ensureTokens('acct-1', runtime);
       await vi.advanceTimersByTimeAsync(120_000);
       expect(api.fetchTokenState).toHaveBeenCalledTimes(1);
     } finally {
-      resetTokensStoreForTests();
+      resetTokensStoreForTests(runtime);
       vi.useRealTimers();
     }
   });

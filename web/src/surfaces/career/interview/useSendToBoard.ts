@@ -28,12 +28,15 @@ const NOT_ALLOWED = 'Only the host can add questions to the shared board';
 /** A question card landed (sent or dragged): the timeline beat and the live cue. */
 export function markQuestionSent(text: string, runtime?: AppRuntime): void {
   recordEvent('question', text.slice(0, 80), undefined, runtime);
-  setActiveCue({
-    id: `cue-${Date.now()}`,
-    text: text.slice(0, 120),
-    at: Date.now(),
-    asked: false,
-  });
+  setActiveCue(
+    {
+      id: `cue-${Date.now()}`,
+      text: text.slice(0, 120),
+      at: Date.now(),
+      asked: false,
+    },
+    runtime,
+  );
 }
 
 /**

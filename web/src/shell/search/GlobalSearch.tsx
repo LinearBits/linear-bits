@@ -435,6 +435,7 @@ export function GlobalSearchDialog({
         navigateToAppUrl,
         onClose,
         openProblem: openProblem as (id: string) => boolean | void,
+        runtime,
       });
     },
     [
@@ -448,6 +449,7 @@ export function GlobalSearchDialog({
       navigateToAppUrl,
       onClose,
       openProblem,
+      runtime,
     ],
   );
 

@@ -184,15 +184,18 @@ export function useInterviewGuestGate(): InterviewGuestGate {
     setSessionId(s.id);
     setTitle(s.title || 'Interview');
     setPurpose(s.purpose === 'study' ? 'study' : 'interview');
-    setGuestSessionContext({
-      title: s.title || null,
-      roomCode: s.roomCode ?? linkRoom,
-      sessionId: s.id,
-    });
+    setGuestSessionContext(
+      {
+        title: s.title || null,
+        roomCode: s.roomCode ?? linkRoom,
+        sessionId: s.id,
+      },
+      runtime,
+    );
     pendingLock.current = !!s.canvasLocked;
     // The latch now belongs to this room: a plain link to another room
     // later in this tab is not this invite.
-    bindGuestInviteRoom(s.roomCode ?? linkRoom);
+    bindGuestInviteRoom(s.roomCode ?? linkRoom, runtime);
     // Already latched by useGuestInviteToken, so it can leave the address bar.
     consumeGuestTokenFromUrl();
     setPhase(s.roomCode || linkRoom ? 'name' : 'closed');
@@ -205,6 +208,7 @@ export function useInterviewGuestGate(): InterviewGuestGate {
     probeQuery.dataUpdatedAt,
     probeQuery.isError,
     probeQuery.isFetching,
+    runtime,
   ]);
 
   useEffect(() => {

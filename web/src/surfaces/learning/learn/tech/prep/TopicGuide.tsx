@@ -21,6 +21,7 @@ import {
   type PrepQuestion,
 } from './prepQuestions';
 import { RecallCard } from './RecallCard';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { openTopicScratch } from './topicScratch';
 import { countRecall, type TopicReviewCards } from './topicReviewCards';
 import { topicGuideSummary } from './topicGuides';
@@ -38,6 +39,7 @@ const CHECKED_MONTH = new Intl.DateTimeFormat('en', {
 });
 
 function GuideExample({ skill, example }: { skill: TechSkillDef; example: TechGuideExample }) {
+  const runtime = useAppRuntime();
   const { copied, copy } = useTechCopy();
   const runnable = toRunnableScratchLang(example.lang) !== null;
   return (
@@ -50,7 +52,7 @@ function GuideExample({ skill, example }: { skill: TechSkillDef; example: TechGu
               tabIndex={0}
               type="button"
               aria-label={`Run ${example.title} in Scratch`}
-              onClick={() => openTopicScratch(skill, example)}
+              onClick={() => openTopicScratch(skill, example, runtime)}
             >
               <PlayIcon className="size-3.5" aria-hidden />
               Run

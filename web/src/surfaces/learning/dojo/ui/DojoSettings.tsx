@@ -2,6 +2,7 @@ import { DownloadIcon, RotateCcwIcon, UploadIcon, UserRoundIcon } from 'lucide-r
 import { memo, useCallback, useRef, useState } from 'react';
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { setDojoMuted, useDojoMuted } from '@/store/dojo/dojoAudio';
@@ -55,6 +56,7 @@ const SectionLabel = memo(function SectionLabel({ children }: { children: React.
 });
 
 export const DojoSettings = memo(function DojoSettings() {
+  const runtime = useAppRuntime();
   const { theme, setTheme, accentId, setAccent } = useDojoShell();
   const muted = useDojoMuted();
   const auth = useAuthOptional();
@@ -106,8 +108,8 @@ export const DojoSettings = memo(function DojoSettings() {
   const handleErase = useCallback(async () => {
     setResetState('erasing');
     // On success the page reloads, so only a failure comes back here.
-    if (!(await eraseDojoProgress(accountReset))) setResetState('failed');
-  }, [accountReset]);
+    if (!(await eraseDojoProgress(accountReset, runtime))) setResetState('failed');
+  }, [accountReset, runtime]);
 
   return (
     <div className="dojo-settings flex flex-col gap-4 px-1 py-1">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuth } from '@/platform/session/authContext';
 import { recordEngagement } from '@/lib/analytics/engagement';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -50,6 +51,7 @@ const restoreIndex = restorePlanRunnerIndex;
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function PlanProvider({ children }: { children: ReactNode }) {
+  const runtime = useAppRuntime();
   const { loading: authLoading, userId, isAnonymous, identityEpoch } = useAuth();
   const { can } = useEntitlements();
   const toast = useToast();
@@ -167,9 +169,9 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   // Chrome above this provider (the app sidebar) cannot read `usePlan`; it
   // listens for the run on a module store, cleared when the provider leaves.
   useEffect(() => {
-    publishPlanRunning(planVisible && isRunning);
-    return () => publishPlanRunning(false);
-  }, [planVisible, isRunning]);
+    publishPlanRunning(planVisible && isRunning, runtime);
+    return () => publishPlanRunning(false, runtime);
+  }, [planVisible, isRunning, runtime]);
 
   useGuestMigrationRefresh(
     useCallback(() => {
@@ -478,6 +480,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
             runnerIndex,
           }
         : null,
+      runtime,
     );
   }, [
     activePlanId,
@@ -487,16 +490,17 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     scopeCompleted,
     isRunning,
     runnerIndex,
+    runtime,
   ]);
   useEffect(() => {
-    registerPlanRunStepper(actions.goToItem);
+    registerPlanRunStepper(actions.goToItem, runtime);
     return () => {
-      registerPlanRunStepper(null);
+      registerPlanRunStepper(null, runtime);
       // Pages outside the studio (the Memory House) keep walking the last
       // plan's set and its ticks — ticks only change in here — but no run.
-      settlePlanScope();
+      settlePlanScope(runtime);
     };
-  }, [actions]);
+  }, [actions, runtime]);
 
   const value = useMemo<PlanBuilderApi>(
     () => ({

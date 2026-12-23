@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import {
@@ -269,6 +270,7 @@ export function ScratchWorkspace({
   /** Rendered above the workspace, inside its context (the page's masthead). */
   header?: ReactNode;
 }) {
+  const runtime = useAppRuntime();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
   const navId = `scratch-nav-${useId().replace(/:/g, '')}`;
@@ -422,7 +424,7 @@ export function ScratchWorkspace({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (variant === 'page' && isQuickScratchOpen()) return;
+      if (variant === 'page' && isQuickScratchOpen(runtime)) return;
       if (isTypingTarget(event.target)) return;
       const root = rootRef.current;
       if (!root || insideAnotherModal(root)) return;
@@ -457,7 +459,7 @@ export function ScratchWorkspace({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [variant, compact]);
+  }, [variant, compact, runtime]);
 
   const { needsSignIn, planUnresolved, savesToAccount } = usePersonalizationAccess();
   const syncHint = !accountSyncReady

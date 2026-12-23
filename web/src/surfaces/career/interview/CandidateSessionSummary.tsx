@@ -15,6 +15,7 @@ import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
 import { useBoardExport } from './console/useBoardExport';
 import { formatSessionDuration } from './console/logic/candidateSession';
 import { useCandidateSessionEnd } from './useCandidateSessionEnd';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   clearGuestSessionContext,
   useGuestSessionContext,
@@ -29,6 +30,7 @@ const ACTION_BTN =
  * of a silent lock. Dismissible; renders nothing for hosts or mid-session.
  */
 export function CandidateSessionSummary() {
+  const runtime = useAppRuntime();
   const state = useCandidateSessionEnd();
   const { title } = useGuestSessionContext();
   const { hasBoard, status, doExport } = useBoardExport({ roomOnly: true, hideHints: true });
@@ -41,7 +43,7 @@ export function CandidateSessionSummary() {
   const duration = formatSessionDuration(state.endedAt - state.joinedAt);
   const close = () => {
     setDismissedAt(state.endedAt);
-    clearGuestSessionContext();
+    clearGuestSessionContext(runtime);
   };
 
   return (

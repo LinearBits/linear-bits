@@ -20,6 +20,7 @@ import { isEditableTarget } from '@/lib/utils/keyboard';
 import { CanvasStaticContext } from '@/lib/canvas';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { stepPlanRunTo } from '@/store/study/planRunSignal';
 import {
   useCatalogItemAccess,
@@ -128,6 +129,7 @@ function ProblemAnimationDialogAllowed({
   onClose,
 }: ProblemAnimationDialogProps & { baseItemId: string }) {
   const parentStatic = useContext(CanvasStaticContext);
+  const runtime = useAppRuntime();
   const rawSelectedAlternative = useSelectedAlternativeVariant();
   const selectedAlternative =
     item.id === baseItemId && (!parentStatic || parentStatic.item.id === item.id)
@@ -147,7 +149,7 @@ function ProblemAnimationDialogAllowed({
   const pager = useMemo(() => {
     const canOpenReplay = (entry: Item) =>
       !isPracticeBlocked(entry.id) && listProblemAnimations(entry).length > 0;
-    const rawScope = pagerItemsForItem(catalog, item.id, activeTrackId, activeCategoryId);
+    const rawScope = pagerItemsForItem(catalog, item.id, activeTrackId, activeCategoryId, runtime);
     // A Practice set (or a running plan) is the whole walk: replays page through
     // its animated problems only, even when that leaves nothing to step to.
     const source = pagerScopeSourceForItem(item.id);
@@ -230,12 +232,12 @@ function ProblemAnimationDialogAllowed({
         (navigation.activeItemId === item.id || navigation.activeItemId === baseItemId) &&
         !memoryRoomOpen
       ) {
-        carryCurrentStage();
+        carryCurrentStage(runtime);
         // A running plan moves its own step so the runner bar follows the replay.
-        if (!stepPlanRunTo(target.id)) navigation.openProblem(target.id);
+        if (!stepPlanRunTo(target.id, runtime)) navigation.openProblem(target.id);
       }
     },
-    [baseItemId, item.id, navigation, onSelectItem],
+    [baseItemId, item.id, navigation, onSelectItem, runtime],
   );
 
   useLayoutEffect(() => {

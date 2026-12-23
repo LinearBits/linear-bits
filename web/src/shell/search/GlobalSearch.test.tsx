@@ -18,6 +18,8 @@ import {
   __resetPendingRecordingGuardForTests,
   setPendingRecordingRisk,
 } from '@/lib/navigation/pendingRecordingGuard';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { takeResumeRequest } from '@/store/navigation/resumeHandoff';
 import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
 import { CLIENT_SEARCH_DEBOUNCE_MS, GlobalSearchDialog } from './GlobalSearch';
@@ -795,15 +797,20 @@ describe('GlobalSearchDialog', () => {
     });
 
     it('opens the interview session that was searched', async () => {
+      const runtime = createTestRuntime();
       authState.signedIn = true;
       serverState.hits = [{ kind: 'interview', id: 'sess-9', title: 'Loops mock', score: 70 }];
-      render(<GlobalSearchDialog open onClose={mocks.onClose} workspaceExtras={false} />);
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <GlobalSearchDialog open onClose={mocks.onClose} workspaceExtras={false} />
+        </RuntimeProvider>,
+      );
 
       await typeQuery('loops');
       fireEvent.click((await screen.findByText('Loops mock')).closest('button')!);
 
       expect(workspaceNav.enterCanvas).toHaveBeenCalledOnce();
-      expect(takeResumeRequest()?.id).toBe('sess-9');
+      expect(takeResumeRequest(runtime)?.id).toBe('sess-9');
     });
 
     it('withholds the interview hit when interview_canvas is off', async () => {

@@ -14,6 +14,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import type { PremiumActionIntent } from '@/store/billing/premiumActionIntent';
 import { nextAllowanceOn, tokenCount, useUnlockOffer, type UnlockTarget } from './unlockOutcome';
@@ -57,6 +58,7 @@ export function PremiumFeatureUpsell({
   const { sessionExpired } = useSessionIntegrity();
   // `/api/billing/me` failed: `allowed` fell back to the auth profile, which is
   // right for an ordinary subscriber but blanks a comped / grandfathered plan.
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const entitlementsUnavailable = !!entitlements?.meError;
   const signedIn = !!auth?.profile && !auth.isAnonymous;
@@ -142,7 +144,7 @@ export function PremiumFeatureUpsell({
           tabIndex={0}
           type="button"
           className="rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink"
-          onClick={() => void refreshTokens()}
+          onClick={() => void refreshTokens(undefined, runtime)}
         >
           Try again
         </button>

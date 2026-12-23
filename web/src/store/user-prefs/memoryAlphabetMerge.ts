@@ -360,3 +360,44 @@ export function rebaseAlphabetFields(
   }
   return { merged, conflicts };
 }
+
+export type MemoryAlphabetSaveStatus =
+  'guest' | 'loading' | 'saved' | 'unsaved' | 'saving' | 'error';
+
+export interface MemoryAlphabetAccount {
+  userId: string | null;
+  loading?: boolean;
+  identityEpoch?: number;
+  localOwner?: string | null;
+}
+
+export const MEMORY_ALPHABET_GUEST_OWNER = 'guest';
+export const LOCAL_WRITE_DELAY_MS = 250;
+export const ALPHABET_LANGUAGE_KEY = STORAGE_KEYS.MEMORY_ALPHABET_LANGUAGE;
+
+export function loadAlphabetLanguage(): MemoryAlphabetLanguage {
+  const value = readStorageJson<unknown>(ALPHABET_LANGUAGE_KEY, DEFAULT_MEMORY_ALPHABET_LANGUAGE);
+  return normalizeMemoryAlphabetLanguage(value) ?? DEFAULT_MEMORY_ALPHABET_LANGUAGE;
+}
+
+export interface AlphabetState {
+  document: MemoryAlphabetDocument;
+  savedDocument: MemoryAlphabetDocument;
+  saveStatus: MemoryAlphabetSaveStatus;
+  error: string | null;
+  userId: string | null;
+  hydrated: boolean;
+  guestDraft: MemoryAlphabetDocument | null;
+  localOwner: string | null;
+}
+
+export const initialAlphabetState = (): AlphabetState => ({
+  document: EMPTY_MEMORY_ALPHABET,
+  savedDocument: EMPTY_MEMORY_ALPHABET,
+  saveStatus: 'guest',
+  error: null,
+  userId: null,
+  hydrated: true,
+  guestDraft: null,
+  localOwner: null,
+});

@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ensureScratchForProblem,
   ensureScratchForSnippet,
@@ -25,19 +27,42 @@ interface QuickScratchState {
   readonly scratchId?: string | undefined;
 }
 
-let state: QuickScratchState = {
-  open: false,
-};
+interface QuickScratchStoreRecord {
+  state: QuickScratchState;
+  readonly listeners: Set<() => void>;
+}
 
-const listeners = new Set<() => void>();
+const QUICK_SCRATCH_TOKEN = createRuntimeToken<QuickScratchStoreRecord>(
+  'store/learn/quickScratchStore',
+);
 
-function emit(): void {
-  for (const listener of listeners) {
+function emit(record: QuickScratchStoreRecord): void {
+  for (const listener of [...record.listeners]) {
     listener();
   }
 }
 
-export function openQuickScratch(request: QuickScratchRequest = {}): void {
+function recordOf(runtime: AppRuntime): QuickScratchStoreRecord {
+  return runtime.get(QUICK_SCRATCH_TOKEN, (rt) => {
+    const record: QuickScratchStoreRecord = {
+      state: { open: false },
+      listeners: new Set(),
+    };
+    rt.onAccountReset(() => {
+      if (!record.state.open) return;
+      record.state = {
+        open: false,
+        problemId: undefined,
+        problemTitle: undefined,
+        scratchId: undefined,
+      };
+      emit(record);
+    });
+    return record;
+  });
+}
+
+export function openQuickScratch(request: QuickScratchRequest = {}, runtime?: AppRuntime): void {
   let targetScratchId = request.scratchId;
   let problemTitle = request.problemTitle;
 
@@ -57,54 +82,68 @@ export function openQuickScratch(request: QuickScratchRequest = {}): void {
     setActiveScratchId(targetScratchId);
   }
 
-  state = {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  record.state = {
     open: true,
     problemId: request.problemId,
     problemTitle,
     scratchId: targetScratchId,
   };
-  emit();
+  emit(record);
 }
 
-export function closeQuickScratch(): void {
-  if (!state.open) return;
-  state = {
+export function closeQuickScratch(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  if (!record.state.open) return;
+  record.state = {
     open: false,
     problemId: undefined,
     problemTitle: undefined,
     scratchId: undefined,
   };
-  emit();
+  emit(record);
 }
 
-export function toggleQuickScratch(): void {
-  if (state.open) {
-    closeQuickScratch();
+export function toggleQuickScratch(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  if (recordOf(runtime).state.open) {
+    closeQuickScratch(runtime);
   } else {
-    openQuickScratch();
+    openQuickScratch({}, runtime);
   }
 }
 
-export function getQuickScratchState(): QuickScratchState {
-  return state;
+export function getQuickScratchState(runtime?: AppRuntime): QuickScratchState {
+  return runtime ? recordOf(runtime).state : { open: false };
 }
 
-export function isQuickScratchOpen(): boolean {
-  return state.open;
+export function isQuickScratchOpen(runtime?: AppRuntime): boolean {
+  return runtime ? recordOf(runtime).state.open : false;
 }
 
-export function subscribeQuickScratch(callback: () => void): () => void {
-  listeners.add(callback);
+export function subscribeQuickScratch(runtime: AppRuntime, callback: () => void): () => void {
+  const record = recordOf(runtime);
+  record.listeners.add(callback);
   return () => {
-    listeners.delete(callback);
+    record.listeners.delete(callback);
   };
 }
 
 export function useQuickScratchState(): QuickScratchState {
-  return useSyncExternalStore(subscribeQuickScratch, getQuickScratchState, getQuickScratchState);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (callback: () => void) => subscribeQuickScratch(runtime, callback),
+    [runtime],
+  );
+  const read = useCallback(() => getQuickScratchState(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
-export function resetQuickScratchForTests(): void {
-  state = { open: false };
-  emit();
+export function resetQuickScratchForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  record.state = { open: false };
+  emit(record);
 }

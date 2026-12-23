@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useScratchAccountSyncReady, useScratchScopeReady } from '../useScratchAccountSync';
 import { ScratchWorkspace } from '../workspace/ScratchWorkspace';
@@ -18,6 +19,7 @@ export function QuickScratchDrawerBody() {
 }
 
 function QuickScratchDrawerBodyInner() {
+  const runtime = useAppRuntime();
   const { openProblem, enterBrowse, enterMemoryRooms } = useWorkspaceNavigation();
   const accountSyncReady = useScratchAccountSyncReady();
   return (
@@ -25,15 +27,15 @@ function QuickScratchDrawerBodyInner() {
       variant="dialog"
       accountSyncReady={accountSyncReady}
       onOpenProblem={(itemId) => {
-        const replace = leaveQuickScratch();
+        const replace = leaveQuickScratch(runtime);
         openProblem(itemId, replace ? { replace } : undefined);
       }}
       onOpenRoom={(itemId) => {
-        const replace = leaveQuickScratch();
+        const replace = leaveQuickScratch(runtime);
         enterMemoryRooms(itemId, replace ? { replace } : undefined);
       }}
       onBrowse={() => {
-        const replace = leaveQuickScratch();
+        const replace = leaveQuickScratch(runtime);
         enterBrowse(null, null, replace ? { replace } : undefined);
       }}
     />

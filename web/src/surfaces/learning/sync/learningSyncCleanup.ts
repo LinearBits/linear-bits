@@ -19,6 +19,7 @@ import {
   stashAccountLearningState,
 } from '@/hooks/accountCleanupGate';
 import { localLearningOwner } from '@/store/persistence/localLearningOwner';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 const LOGOUT_FLUSH_TIMEOUT_MS = 10_000;
 
@@ -62,29 +63,41 @@ export async function flushAccountLocalState(): Promise<boolean> {
  * Learning data another account's Free session left here (or that two
  * accounts mixed) never shows to this viewer, a guest included.
  */
-export function setAsideOtherAccountLearningState(viewer: string | null): void {
+export function setAsideOtherAccountLearningState(
+  viewer: string | null,
+  runtime?: AppRuntime,
+): void {
   const owner = localLearningOwner();
   if (!owner || owner === viewer) return;
   stashAccountLearningState(owner);
-  resetAccountLocalState();
+  resetAccountLocalStateWithRuntime(runtime);
 }
 
 /** Reset account-owned state without trying to flush it under a changed identity. */
-export function resetAccountLocalState(accountId?: string | null, keepUnsent?: boolean): void {
+export function resetAccountLocalStateWithRuntime(
+  runtime: AppRuntime | undefined,
+  accountId?: string | null,
+  keepUnsent?: boolean,
+): void {
   for (const engine of allSyncs()) engine.reset();
   clearAccountOnlyBrowserState(accountId, keepUnsent);
   clearLearningEventQueue();
   clearTypeAlongRecords();
   clearRunStudioLocalState();
-  clearDojoProgress();
-  clearMockAssessmentForAccountCleanup();
+  clearDojoProgress(runtime);
+  clearMockAssessmentForAccountCleanup(runtime);
   planActivePointer.clear();
-  resetPrepDraft();
-  setStudioLaunchConfig(null);
-  clearDebriefSession();
-  setDebriefMode(false);
-  exitPractice();
+  resetPrepDraft(undefined, runtime);
+  setStudioLaunchConfig(null, runtime);
+  clearDebriefSession(runtime);
+  setDebriefMode(false, runtime);
+  exitPractice(runtime);
   setMultiScratchScope(null);
+}
+
+/** Backwards-compatible cleanup entry point (used directly by `registerAccountCleanup`). */
+export function resetAccountLocalState(accountId?: string | null, keepUnsent?: boolean): void {
+  resetAccountLocalStateWithRuntime(undefined, accountId, keepUnsent);
 }
 
 /**
@@ -95,10 +108,14 @@ export function resetAccountLocalState(accountId?: string | null, keepUnsent?: b
  * server lacks) instead of wiping it. A deferred cleanup cannot name the
  * account, so it clears as before.
  */
-export function resetSyncedLocalState(accountId?: string | null, keepUnsent?: boolean): void {
+export function resetSyncedLocalState(
+  accountId?: string | null,
+  keepUnsent?: boolean,
+  runtime?: AppRuntime,
+): void {
   if (accountId?.trim()) {
     for (const engine of allSyncs()) engine.flushPersist?.();
     stashAccountLearningState(accountId);
   }
-  resetAccountLocalState(accountId, keepUnsent);
+  resetAccountLocalStateWithRuntime(runtime, accountId, keepUnsent);
 }

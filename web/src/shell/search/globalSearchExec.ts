@@ -2,6 +2,7 @@ import { getBrowseItemsForCategory, trackForCategory } from '@/content/browse';
 import type { Catalog } from '@/content/catalog';
 import type { TrackId } from '@/content/taxonomy';
 import { withPendingRecordingConfirmation } from '@/lib/navigation/pendingRecordingGuard';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { armKeepPlansHash, writePlansHash } from '@/lib/navigation/plansRoute';
 import type { SearchHit } from '@/lib/search';
 import { requestResume } from '@/store/navigation/resumeHandoff';
@@ -17,6 +18,7 @@ export interface GlobalSearchExecActions {
   navigateToAppUrl: (url: string) => void;
   onClose: () => void;
   openProblem: (id: string) => boolean | void;
+  runtime: AppRuntime;
 }
 
 export function executeSearchHit(hit: SearchHit, actions: GlobalSearchExecActions): void {
@@ -31,6 +33,7 @@ export function executeSearchHit(hit: SearchHit, actions: GlobalSearchExecAction
     navigateToAppUrl,
     onClose,
     openProblem,
+    runtime,
   } = actions;
 
   if (hit.run) {
@@ -75,16 +78,19 @@ export function executeSearchHit(hit: SearchHit, actions: GlobalSearchExecAction
       break;
     case 'interview':
       navigated = withPendingRecordingConfirmation(() => {
-        requestResume({
-          id: hit.id,
-          title: hit.title,
-          brief: null,
-          status: 'active',
-          roomCode: null,
-          guestLinkEnabled: false,
-          canvasLocked: false,
-          updatedAt: '',
-        });
+        requestResume(
+          {
+            id: hit.id,
+            title: hit.title,
+            brief: null,
+            status: 'active',
+            roomCode: null,
+            guestLinkEnabled: false,
+            canvasLocked: false,
+            updatedAt: '',
+          },
+          runtime,
+        );
         enterCanvas();
         return true;
       });
