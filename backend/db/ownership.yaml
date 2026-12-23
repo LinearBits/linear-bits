@@ -303,9 +303,12 @@ owners:
     - public.job_runs
     - public.opening_balances
     - public.pos_ephemeral_kv
+    - public.product_components
     - public.revenue_schedule_lines
     - public.sales_deliveries
     - public.seed_metadata
+    - public.stock_assemblies
+    - public.stock_assembly_lines
     - public.stock_movement_batches
     - public.stock_value_days
     - public.stock_value_positions
