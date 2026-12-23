@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS online_orders (
     CONSTRAINT online_orders_number_key UNIQUE (tenant_id, company_id, order_number),
     CONSTRAINT online_orders_hash_check CHECK (length(secret_hash) = 64 AND length(request_hash) = 64),
     CONSTRAINT online_orders_status_check CHECK (status IN ('new', 'accepted', 'ready', 'completed', 'declined', 'cancelled')),
+    CONSTRAINT online_orders_lines_check CHECK (jsonb_typeof(lines) = 'array'),
     CONSTRAINT online_orders_type_check CHECK (order_type IN ('takeaway', 'delivery')),
     CONSTRAINT online_orders_paid_check CHECK ((status = 'completed') = (sale_id IS NOT NULL)),
     CONSTRAINT online_orders_finished_check CHECK ((status IN ('completed', 'declined', 'cancelled')) = (finished_at IS NOT NULL)),
