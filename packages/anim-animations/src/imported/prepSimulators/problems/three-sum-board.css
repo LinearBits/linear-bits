@@ -18,6 +18,7 @@
 }
 
 .three-sum-board__body {
+  container: three-sum / inline-size;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -746,6 +747,17 @@
   white-space: nowrap;
   transform-origin: 80% 55%;
   animation: array-lane-grow 560ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
+}
+
+/* A phone-width board: three boxes share ~300px, so the values step down a size. */
+@container three-sum (max-width: 420px) {
+  .three-sum-board .ts-meta > div {
+    gap: 4px;
+    padding-inline: 8px 6px;
+  }
+  .three-sum-board .ts-meta strong {
+    font-size: 1rem;
+  }
 }
 
 @keyframes ts-dash {

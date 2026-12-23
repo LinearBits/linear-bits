@@ -7,7 +7,7 @@ function PracticeBoard({ frame }: PluginViewProps<PracticeFrame>) {
   return createElement(
     'div',
     // The replay's fit box sizes the stage to `.board-area`; without it only the first row is measured.
-    { className: 'board-area', style: { gap: 12, padding: 16 } },
+    { className: 'board-area', style: { display: 'grid', gap: 12, padding: 16 } },
     ...frame.state.rows.map(([label, values]) =>
       createElement(
         'div',

@@ -25,8 +25,9 @@ export function useBoardFit<T extends HTMLElement>() {
     const board = ref.current;
     // Step thumbnails clip instead of scrolling and set their own zoom in CSS.
     if (!board || getComputedStyle(board).overflowY !== 'auto') return;
-    const w = board.clientWidth;
-    const h = board.clientHeight;
+    // The outer size: a scrollbar coming or going changes the inner one, not the panel.
+    const w = board.offsetWidth;
+    const h = board.offsetHeight;
     if (w === 0 || h === 0) return;
     if (last.current.w !== w || last.current.h !== h) {
       last.current = { w, h, fit: 1 };
@@ -35,8 +36,8 @@ export function useBoardFit<T extends HTMLElement>() {
     // Zooming out also widens the lines, so text rewraps: settle over a few passes.
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       const fit = Math.min(
-        nextBoardFit(last.current.fit, board.scrollHeight, h),
-        nextBoardFit(last.current.fit, board.scrollWidth, w),
+        nextBoardFit(last.current.fit, board.scrollHeight, board.clientHeight),
+        nextBoardFit(last.current.fit, board.scrollWidth, board.clientWidth),
       );
       if (fit === last.current.fit) return;
       last.current.fit = fit;
