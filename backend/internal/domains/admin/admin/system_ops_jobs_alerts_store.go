@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
+	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
+	"github.com/LinearBits/linear-bits/shared/aispend"
 )
 
 var errSystemAlertNotFound = errors.New("alert not found")
@@ -77,47 +79,29 @@ func (h *Handler) systemReportState(ctx context.Context) ([]systemReportRun, map
 	return runs, deliveries, drows.Err()
 }
 
-// systemOutboxState reads a leased outbox's backlog. Both outboxes share the
-// delivered_at / dead_lettered_at / attempts shape; only the mail outbox has
-// suppressed_at, which also ends a row.
-func (h *Handler) systemOutboxState(ctx context.Context, table string, hasSuppressed bool) (systemOutboxBacklog, error) {
-	out := systemOutboxBacklog{}
-	t, err := h.firstExistingTable(ctx, table)
-	if err != nil || t == "" {
-		return out, err
-	}
-	open := "delivered_at is null and dead_lettered_at is null"
-	if hasSuppressed {
-		open += " and suppressed_at is null"
-	}
-	var lastError *string
-	err = h.db.Pool().QueryRow(ctx, `select
-  count(*) filter (where `+open+` and attempts = 0),
-  count(*) filter (where `+open+` and attempts > 0),
-  count(*) filter (where dead_lettered_at >= now() - interval '7 days'),
-  count(*) filter (where delivered_at >= now() - interval '24 hours'),
-  min(created_at) filter (where `+open+`),
-  (select last_error from `+t+` where coalesce(last_error, '') <> '' order by updated_at desc limit 1)
-  from `+t).Scan(&out.Pending, &out.Retrying, &out.DeadLettered7d, &out.Delivered24h, &out.OldestPendingAt, &lastError)
-	if err != nil {
-		return out, err
-	}
-	out.Available = true
-	if lastError != nil {
-		out.LastError = clipSystemText(*lastError, systemErrorRunes)
-	}
-	return out, nil
+func (h *Handler) systemMailOutboxBacklog(ctx context.Context) (systemOutboxBacklog, error) {
+	b, err := notificationemail.QueryOutboxBacklog(ctx, h.db.Pool())
+	return systemOutboxBacklog{
+		Available: b.Available, Pending: b.Pending, Retrying: b.Retrying,
+		DeadLettered7d: b.DeadLettered7d, Delivered24h: b.Delivered24h,
+		OldestPendingAt: b.OldestPendingAt, LastError: clipSystemText(b.LastError, systemErrorRunes),
+	}, err
 }
 
-// alertAckColumnsExist reports whether migration 308 has added the
-// acknowledgement columns, so the list can read them without failing on a
-// database that is still one release behind.
+func (h *Handler) systemCalendlyOutboxBacklog(ctx context.Context) (systemOutboxBacklog, error) {
+	if h.h1.Calendly == nil {
+		return systemOutboxBacklog{}, nil
+	}
+	b, err := h.h1.Calendly.OutboxBacklog(ctx)
+	return systemOutboxBacklog{
+		Available: b.Available, Pending: b.Pending, Retrying: b.Retrying,
+		DeadLettered7d: b.DeadLettered7d, Delivered24h: b.Delivered24h,
+		OldestPendingAt: b.OldestPendingAt, LastError: clipSystemText(b.LastError, systemErrorRunes),
+	}, err
+}
+
 func (h *Handler) alertAckColumnsExist(ctx context.Context) (bool, error) {
-	var ok bool
-	err := h.db.Pool().QueryRow(ctx, `select exists (
-  select 1 from information_schema.columns
-  where table_schema = 'public' and table_name = 'ops_alert_events' and column_name = 'acknowledged_at')`).Scan(&ok)
-	return ok, err
+	return opsalert.AlertAckColumnsExist(ctx, h.db.Pool())
 }
 
 func (h *Handler) querySystemAlerts(
@@ -126,46 +110,25 @@ func (h *Handler) querySystemAlerts(
 	hasAck, unackedOnly bool,
 	start, end int,
 ) ([]systemAlertRow, int, error) {
-	where := "true"
-	args := []any{}
+	like := ""
 	if search != "" {
-		args = append(args, likeContains(search))
-		where = "(key ilike $1 or last_message ilike $1)"
+		like = likeContains(search)
 	}
-	// An acknowledgement older than the last firing is stale: the condition
-	// came back, so the key counts as unacknowledged again.
-	ackCols := "null::timestamptz, null::text"
-	if hasAck {
-		ackCols = "acknowledged_at, acknowledged_by::text"
-		if unackedOnly {
-			where += " and (acknowledged_at is null or acknowledged_at < last_fired_at)"
-		}
-	}
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, `select count(*) from public.ops_alert_events where `+where, args...).Scan(&total); err != nil {
-		return nil, 0, &systemOpsStepError{msg: "alerts count failed", err: err}
-	}
-	args = append(args, end-start, start)
-	n := len(args)
-	rows, err := h.db.Pool().Query(ctx, `select key, last_fired_at, last_message, fire_count, updated_at, `+ackCols+`
-  from public.ops_alert_events where `+where+`
-  order by last_fired_at desc, key limit $`+strconv.Itoa(n-1)+` offset $`+strconv.Itoa(n), args...)
+	rows, total, isCount, err := opsalert.ListAlertEvents(ctx, h.db.Pool(), like, hasAck, unackedOnly, start, end-start)
 	if err != nil {
-		return nil, 0, &systemOpsStepError{msg: "alerts list failed", err: err}
-	}
-	defer rows.Close()
-	out := []systemAlertRow{}
-	for rows.Next() {
-		var row systemAlertRow
-		if err := rows.Scan(&row.Key, &row.LastFiredAt, &row.LastMessage, &row.FireCount, &row.UpdatedAt,
-			&row.AcknowledgedAt, &row.AcknowledgedBy); err != nil {
-			return nil, 0, &systemOpsStepError{msg: "alerts list failed", err: err}
+		if isCount {
+			return nil, 0, &systemOpsStepError{msg: "alerts count failed", err: err}
 		}
-		row.LastMessage = clipSystemText(row.LastMessage, systemMessageRunes)
-		out = append(out, row)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, 0, &systemOpsStepError{msg: "alerts list failed", err: err}
+	}
+	out := make([]systemAlertRow, len(rows))
+	for i, r := range rows {
+		out[i] = systemAlertRow{
+			Key: r.Key, LastFiredAt: r.LastFiredAt,
+			LastMessage: clipSystemText(r.LastMessage, systemMessageRunes),
+			FireCount:   r.FireCount, UpdatedAt: r.UpdatedAt,
+			AcknowledgedAt: r.AcknowledgedAt, AcknowledgedBy: r.AcknowledgedBy,
+		}
 	}
 	return out, total, nil
 }
@@ -183,29 +146,23 @@ func (h *Handler) acknowledgeSystemAlert(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var before systemAlertRow
-	err = tx.QueryRow(ctx, `
-select key, last_fired_at, last_message, fire_count, updated_at, acknowledged_at, acknowledged_by::text
-  from public.ops_alert_events where key = $1 for update`, key).
-		Scan(&before.Key, &before.LastFiredAt, &before.LastMessage, &before.FireCount, &before.UpdatedAt,
-			&before.AcknowledgedAt, &before.AcknowledgedBy)
-	if database.IsNoRows(err) {
-		return systemAlertRow{}, errSystemAlertNotFound
-	}
+	before, found, err := opsalert.LockAlertEventForUpdate(ctx, tx, key)
 	if err != nil {
 		return systemAlertRow{}, &systemOpsStepError{msg: "alert acknowledge failed", err: err}
 	}
-	var row systemAlertRow
-	if err := tx.QueryRow(ctx, `
-update public.ops_alert_events
-   set acknowledged_at = now(), acknowledged_by = $2
- where key = $1
-returning key, last_fired_at, last_message, fire_count, updated_at, acknowledged_at, acknowledged_by::text`,
-		key, actorID).Scan(&row.Key, &row.LastFiredAt, &row.LastMessage, &row.FireCount, &row.UpdatedAt,
-		&row.AcknowledgedAt, &row.AcknowledgedBy); err != nil {
+	if !found {
+		return systemAlertRow{}, errSystemAlertNotFound
+	}
+	after, err := opsalert.AcknowledgeAlertEventTx(ctx, tx, key, actorID)
+	if err != nil {
 		return systemAlertRow{}, &systemOpsStepError{msg: "alert acknowledge failed", err: err}
 	}
-	row.LastMessage = clipSystemText(row.LastMessage, systemMessageRunes)
+	row := systemAlertRow{
+		Key: after.Key, LastFiredAt: after.LastFiredAt,
+		LastMessage: clipSystemText(after.LastMessage, systemMessageRunes),
+		FireCount:   after.FireCount, UpdatedAt: after.UpdatedAt,
+		AcknowledgedAt: after.AcknowledgedAt, AcknowledgedBy: after.AcknowledgedBy,
+	}
 	beforeJSON, _ := json.Marshal(map[string]any{
 		"acknowledgedAt": before.AcknowledgedAt, "acknowledgedBy": before.AcknowledgedBy, "lastFiredAt": before.LastFiredAt,
 	})
@@ -225,32 +182,16 @@ returning key, last_fired_at, last_message, fire_count, updated_at, acknowledged
 }
 
 func (h *Handler) querySystemAISpend(ctx context.Context, days int) ([]systemSpendRow, error) {
-	rows, err := h.db.Pool().Query(ctx, `select
-  to_char((occurred_at at time zone 'utc')::date, 'YYYY-MM-DD') as day,
-  coalesce(nullif(btrim(source), ''), 'unattributed') as source,
-  model, kind, count(*)::bigint,
-  coalesce(sum(prompt_tokens), 0)::bigint, coalesce(sum(completion_tokens), 0)::bigint,
-  coalesce(sum(cost_cents), 0)::float8
-  from public.ai_usage_ledger
-  where occurred_at >= (((now() at time zone 'utc')::date - ($1::int - 1))::timestamp at time zone 'utc')
-  group by 1, 2, 3, 4
-  order by 1 desc, 8 desc
-  limit $2`, days, systemAISpendRows)
+	rows, err := aispend.QueryDailySpend(ctx, h.db.Pool(), days, systemAISpendRows)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []systemSpendRow{}
-	for rows.Next() {
-		var row systemSpendRow
-		if err := rows.Scan(&row.Day, &row.Source, &row.Model, &row.Kind, &row.Calls,
-			&row.PromptTokens, &row.CompletionTokens, &row.CostCents); err != nil {
-			return nil, err
+	out := make([]systemSpendRow, len(rows))
+	for i, r := range rows {
+		out[i] = systemSpendRow{
+			Day: r.Day, Source: r.Source, Model: r.Model, Kind: r.Kind, Calls: r.Calls,
+			PromptTokens: r.PromptTokens, CompletionTokens: r.CompletionTokens, CostCents: r.CostCents,
 		}
-		out = append(out, row)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return out, nil
 }

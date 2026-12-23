@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -148,7 +149,7 @@ func (h *Handler) claimReferral(
 		"Claimed "+compDurationLabel(program.RefereeReward)+" with referral code "+code,
 		func(tx pgx.Tx) error {
 			var grantErr error
-			until, grantErr = claimReferralOnTx(ctx, tx, p.ID, code, program.RefereeReward)
+			until, grantErr = h.claimReferralOnTx(ctx, tx, p.ID, code, program.RefereeReward)
 			return grantErr
 		})
 	return until, committed, err
@@ -166,7 +167,7 @@ func (h *Handler) claimReferral(
 //     new members; a lapsed subscriber is a win-back, which is a different offer.
 //
 // reward is the program's referee reward (a comp duration).
-func claimReferralOnTx(ctx context.Context, tx pgx.Tx, claimantID, code, reward string) (time.Time, error) {
+func (h *Handler) claimReferralOnTx(ctx context.Context, tx pgx.Tx, claimantID, code, reward string) (time.Time, error) {
 	if _, ok := compDurations[reward]; !ok {
 		reward = referralDuration
 	}
@@ -184,38 +185,53 @@ func claimReferralOnTx(ctx context.Context, tx pgx.Tx, claimantID, code, reward 
 		return time.Time{}, errReferralSelf
 	}
 
-	var email, referrerEmail string
-	var verified, claimedBefore, paidBefore bool
-	if err := tx.QueryRow(ctx, `
-select
-  lower(coalesce(p.email, '')),
-  (select lower(coalesce(r.email, '')) from public.profiles r where r.id = $2::uuid),
-  p.email_verified_at is not null or exists (
-    select 1 from public.auth_identities i
-    where i.profile_id = p.id and i.email_verified
-      and lower(btrim(i.email)) = lower(btrim(p.email))
-  ),
-  -- referral_claim, not referrer_profile_id: erasing the referrer nulls the
-  -- latter, and the claimant could then claim again with a fresh code. The
-  -- note is the claim's own mark for a row written before migration 419.
-  exists (
-    select 1 from public.comp_invitations c
-    where c.source = 'referral'
-      and (c.referral_claim or c.note like 'Referral: %')
-      and c.redeemed_by_profile_id = p.id
-  ),
-  nullif(btrim(coalesce(p.stripe_customer_id, '')), '') is not null
-    or nullif(btrim(coalesce(p.stripe_subscription_id, '')), '') is not null
-    or exists (select 1 from billing.purchases b where b.profile_id = p.id)
-    or exists (
-      select 1 from billing.subscription_events e
-      where e.profile_id = p.id
-        and lower(e.status) in ('active', 'trialing', 'past_due', 'unpaid', 'canceled')
-    )
-from public.profiles p
-where p.id = $1::uuid and not p.is_anonymous`, claimantID, referrerID,
-	).Scan(&email, &referrerEmail, &verified, &claimedBefore, &paidBefore); err != nil {
+	claimantEmail, claimantVerified, err := h.h1.Profiles.GetProfileEmailLower(ctx, tx, claimantID)
+	if err != nil {
 		return time.Time{}, err
+	}
+	referrerEmail, _, err := h.h1.Profiles.GetProfileEmailLower(ctx, tx, referrerID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	email := claimantEmail
+	verified := claimantVerified
+	if !verified {
+		verified, err = h.h1.Auth.HasVerifiedAuthIdentityEmail(ctx, tx, claimantID, email)
+		if err != nil {
+			return time.Time{}, err
+		}
+	}
+	var claimedBefore bool
+	if err := tx.QueryRow(ctx, `
+select exists (
+  select 1 from public.comp_invitations c
+  where c.source = 'referral'
+    and (c.referral_claim or c.note like 'Referral: %')
+    and c.redeemed_by_profile_id = $1::uuid
+)`, claimantID).Scan(&claimedBefore); err != nil {
+		return time.Time{}, err
+	}
+	var paidBefore bool
+	summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{claimantID})
+	if err != nil {
+		return time.Time{}, err
+	}
+	cs, ok := summaries[claimantID]
+	if !ok || cs.IsAnonymous {
+		return time.Time{}, pgx.ErrNoRows
+	}
+	paidBefore = strings.TrimSpace(cs.StripeCustomerID) != "" || strings.TrimSpace(cs.StripeSubID) != ""
+	if !paidBefore {
+		paidBefore, err = h.h1.Entitlements.HasPurchaseForProfile(ctx, tx, claimantID)
+		if err != nil {
+			return time.Time{}, err
+		}
+	}
+	if !paidBefore {
+		paidBefore, err = h.h1.Billing.HasEverPaidSubscriptionEvent(ctx, tx, claimantID)
+		if err != nil {
+			return time.Time{}, err
+		}
 	}
 	// A second account on the referrer's own inbox (ada+2@…, a.da@gmail.com)
 	// passes verification but is still the referrer: each one paid them a week.
@@ -231,7 +247,7 @@ where p.id = $1::uuid and not p.is_anonymous`, claimantID, referrerID,
 		return time.Time{}, errReferralPaidHistory
 	}
 
-	window, err := applyCompOnTx(ctx, tx, claimantID, referralPlanID, reward)
+	window, err := h.applyCompOnTx(ctx, tx, claimantID, referralPlanID, reward)
 	if err != nil {
 		return time.Time{}, err
 	}

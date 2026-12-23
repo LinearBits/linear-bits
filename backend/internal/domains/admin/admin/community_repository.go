@@ -31,7 +31,7 @@ type communityComment struct {
 }
 
 const communityCommentColumns = `c.id::text, c.entity_type, c.entity_id, c.profile_id::text,
-  coalesce(p.email, ''), coalesce(p.display_name, ''), coalesce(c.reaction, ''), c.body,
+  ''::text, ''::text, coalesce(c.reaction, ''), c.body,
   c.created_at, c.edited_at, c.deleted_at, c.deleted_by_profile_id::text`
 
 type communityCommentFilter struct {
@@ -104,13 +104,42 @@ func communityDeletedBySelf(c communityComment) bool {
 	return c.DeletedByProfileID != nil && c.ProfileID != nil && *c.DeletedByProfileID == *c.ProfileID
 }
 
+func (h *Handler) hydrateCommunityAuthors(ctx context.Context, comments []communityComment) error {
+	idsMap := map[string]struct{}{}
+	for _, c := range comments {
+		if c.ProfileID != nil && *c.ProfileID != "" {
+			idsMap[*c.ProfileID] = struct{}{}
+		}
+	}
+	if len(idsMap) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(idsMap))
+	for id := range idsMap {
+		ids = append(ids, id)
+	}
+	summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), ids)
+	if err != nil {
+		return err
+	}
+	for i := range comments {
+		if comments[i].ProfileID != nil {
+			if s, ok := summaries[*comments[i].ProfileID]; ok {
+				comments[i].AuthorEmail = s.Email
+				comments[i].AuthorName = s.DisplayName
+			}
+		}
+	}
+	return nil
+}
+
 func (h *Handler) queryCommunityComments(ctx context.Context, table string, f communityCommentFilter, limit, offset int, count bool) ([]communityComment, int, error) {
 	args := []any{}
 	add := func(v any) string {
 		args = append(args, v)
 		return "$" + strconv.Itoa(len(args))
 	}
-	from := ` from ` + table + ` c left join public.profiles p on p.id = c.profile_id where ` +
+	from := ` from ` + table + ` c where ` +
 		communityCommentWhere(f, add)
 	total := 0
 	if count {
@@ -132,12 +161,17 @@ func (h *Handler) queryCommunityComments(ctx context.Context, table string, f co
 		}
 		out = append(out, c)
 	}
-	return out, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if err := h.hydrateCommunityAuthors(ctx, out); err != nil {
+		return nil, 0, err
+	}
+	return out, total, nil
 }
 
 func (h *Handler) queryCommunityThread(ctx context.Context, table, entityType, entityID string) ([]communityComment, error) {
 	rows, err := h.db.Pool().Query(ctx, `select `+communityCommentColumns+` from `+table+` c
-left join public.profiles p on p.id = c.profile_id
 where c.entity_type = $1 and c.entity_id = $2 and c.deleted_at is null
 order by c.created_at desc, c.id desc limit $3`, entityType, entityID, communityThreadSize)
 	if err != nil {
@@ -152,7 +186,13 @@ order by c.created_at desc, c.id desc limit $3`, entityType, entityID, community
 		}
 		out = append(out, c)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := h.hydrateCommunityAuthors(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (h *Handler) queryCommunityOverview(ctx context.Context, contentTable string) (communityCommentStats, communityReactionStats, []communityTopEntity, error) {
@@ -271,8 +311,16 @@ var (
 )
 
 func (h *Handler) queryCommunityCommentByID(ctx context.Context, table, id string) (communityComment, error) {
-	return scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+	c, err := scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
+		` from `+table+` c where c.id = $1::uuid`, id))
+	if err != nil {
+		return c, err
+	}
+	slice := []communityComment{c}
+	if err := h.hydrateCommunityAuthors(ctx, slice); err != nil {
+		return c, err
+	}
+	return slice[0], nil
 }
 
 func (h *Handler) mutateCommunityCommentTx(
@@ -290,7 +338,7 @@ func (h *Handler) mutateCommunityCommentTx(
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	before, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid for update of c`, id))
+		` from `+table+` c where c.id = $1::uuid for update of c`, id))
 	if database.IsNoRows(err) {
 		return zero, errCommunityCommentNotFound
 	}
@@ -305,18 +353,8 @@ func (h *Handler) mutateCommunityCommentTx(
 		return zero, errCommunityCommentAuthorErased
 	}
 	if restore && before.DeletedBySelf {
-		var moderated bool
-		// Only when the removal in force is the moderation one: an older
-		// delete-then-restore must not let a moderator undo the author's own
-		// later removal.
-		if err := tx.QueryRow(ctx, `
-select coalesce((
-  select action = $2 and created_at >= $4
-  from kernel.audit_logs
-  where resource = 'orbit_comments' and record_id = $1 and action in ($2, $3)
-  order by seq_id desc
-  limit 1
-), false)`, id, auditCommunityCommentDelete, auditCommunityCommentRestore, before.DeletedAt).Scan(&moderated); err != nil {
+		moderated, err := audit.WasCommentLastRemovedByModeration(ctx, tx, id, auditCommunityCommentDelete, auditCommunityCommentRestore, *before.DeletedAt)
+		if err != nil {
 			return zero, err
 		}
 		if !moderated {
@@ -338,9 +376,17 @@ select coalesce((
 		return zero, err
 	}
 	after, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+		` from `+table+` c where c.id = $1::uuid`, id))
 	if err != nil {
 		return zero, err
+	}
+	if before.ProfileID != nil {
+		if summaries, sErr := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{*before.ProfileID}); sErr == nil {
+			if s, ok := summaries[*before.ProfileID]; ok {
+				before.AuthorEmail, before.AuthorName = s.Email, s.DisplayName
+				after.AuthorEmail, after.AuthorName = s.Email, s.DisplayName
+			}
+		}
 	}
 	if !restore {
 		after.DeletedBySelf = false

@@ -8,15 +8,13 @@ import (
 	"sort"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 var (
-	errUserSessionsNotFound   = errors.New("not found")
-	errUserSessionsOutranked  = errors.New(outrankedMessage)
-	errUserSessionNotFound    = errors.New("session not found or already ended")
+	errUserSessionsNotFound  = errors.New("not found")
+	errUserSessionsOutranked = errors.New(outrankedMessage)
+	errUserSessionNotFound   = errors.New("session not found or already ended")
 )
 
 type userSessionsStepError struct {
@@ -27,48 +25,24 @@ type userSessionsStepError struct {
 func (e *userSessionsStepError) Error() string { return e.msg + ": " + e.err.Error() }
 func (e *userSessionsStepError) Unwrap() error { return e.err }
 
-type sessionQuerier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
-
-// liveSessionsFor lists the unexpired sessions that still authenticate as the
-// profile: those issued at or after its current session_epoch. Older rows are
-// already refused by auth (force logout, password change, suspension) and are
-// only waiting for the expiry sweep, so they are not "active".
-//
-// The table has no profile column. The byte prefilter narrows the scan to rows
-// whose gob payload contains the id string; the decode then confirms the id is
-// the session owner or the active impersonator.
-func liveSessionsFor(ctx context.Context, q sessionQuerier, profileID string, currentEpoch int, now time.Time, currentToken string) ([]sessionRecord, error) {
-	rows, err := q.Query(ctx, `
-select token, data, expiry from public.sessions
-where expiry > $2 and position(convert_to($1, 'UTF8') in data) > 0`, profileID, now)
+func (h *Handler) liveSessionsFor(ctx context.Context, profileID string, currentEpoch int, now time.Time, currentToken string) ([]sessionRecord, error) {
+	blobs, err := h.h1.Auth.ListSessionBlobsForProfile(ctx, profileID, now)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := []sessionRecord{}
-	for rows.Next() {
-		var token string
-		var data []byte
-		var expiry time.Time
-		if err := rows.Scan(&token, &data, &expiry); err != nil {
-			return nil, err
-		}
-		impersonated, matches := sessionMatchesProfile(data, profileID, currentEpoch)
+	for _, b := range blobs {
+		impersonated, matches := sessionMatchesProfile(b.Data, profileID, currentEpoch)
 		if !matches {
 			continue
 		}
-		out = append(out, sessionRecord{token: token, userSession: userSession{
-			ID:           sessionPublicID(token),
-			IssuedAt:     expiry.Add(-sessionLifetime).UTC(),
-			ExpiresAt:    expiry.UTC(),
+		out = append(out, sessionRecord{token: b.Token, userSession: userSession{
+			ID:           sessionPublicID(b.Token),
+			IssuedAt:     b.Expiry.Add(-sessionLifetime).UTC(),
+			ExpiresAt:    b.Expiry.UTC(),
 			Impersonated: impersonated,
-			Current:      currentToken != "" && token == currentToken,
+			Current:      currentToken != "" && b.Token == currentToken,
 		}})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ExpiresAt.After(out[j].ExpiresAt) })
 	return out, nil
@@ -80,28 +54,26 @@ func (h *Handler) listUserSessions(
 	uid any,
 	id, currentToken string,
 ) ([]userSession, error) {
-	var epoch int
-	var hasTable, targetIsAdmin bool
-	var targetRole *string
-	err := h.db.Pool().QueryRow(ctx, `
-select session_epoch, to_regclass('public.sessions') is not null, is_admin, admin_role
-from public.profiles where id = $1`, uid).Scan(&epoch, &hasTable, &targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
-		return nil, errUserSessionsNotFound
+	if h.h1.Profiles == nil || h.h1.Auth == nil {
+		return nil, errH1PortsUnavailable
 	}
+	epoch, targetIsAdmin, targetRole, found, err := h.h1.Profiles.GetProfileSessionAuth(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
+	if !found {
+		return nil, errUserSessionsNotFound
 	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
 		return nil, errUserSessionsOutranked
+	}
+	hasTable, err := h.h1.Auth.HasSessionsTable(ctx)
+	if err != nil {
+		return nil, err
 	}
 	out := []userSession{}
 	if hasTable {
-		records, err := liveSessionsFor(ctx, h.db.Pool(), id, epoch, time.Now(), currentToken)
+		records, err := h.liveSessionsFor(ctx, id, epoch, time.Now(), currentToken)
 		if err != nil {
 			return nil, err
 		}
@@ -119,28 +91,17 @@ func (h *Handler) revokeUserSession(
 	uid any,
 	id, sessionID, currentToken string,
 ) (bool, error) {
-	// Scan public.sessions BEFORE acquiring profiles FOR UPDATE so a full-table
-	// session scan never holds the target profile's row lock across I/O.
-	var preIsAdmin bool
-	var preRole *string
-	var preEpoch int
-	err := h.db.Pool().QueryRow(ctx, `
-select is_admin, admin_role, session_epoch from public.profiles where id = $1`, uid).
-		Scan(&preIsAdmin, &preRole, &preEpoch)
-	if database.IsNoRows(err) {
-		return false, errUserSessionsNotFound
-	}
+	preEpoch, preIsAdmin, preRole, found, err := h.h1.Profiles.GetProfileSessionAuth(ctx, uid)
 	if err != nil {
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
 	}
-	role := ""
-	if preRole != nil {
-		role = *preRole
+	if !found {
+		return false, errUserSessionsNotFound
 	}
-	if targetOutranksActor(actor, preIsAdmin, role) {
+	if targetOutranksActor(actor, preIsAdmin, preRole) {
 		return false, errUserSessionsOutranked
 	}
-	records, err := liveSessionsFor(ctx, h.db.Pool(), id, preEpoch, time.Now(), currentToken)
+	records, err := h.liveSessionsFor(ctx, id, preEpoch, time.Now(), currentToken)
 	if err != nil {
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
 	}
@@ -161,36 +122,22 @@ select is_admin, admin_role, session_epoch from public.profiles where id = $1`, 
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	var targetIsAdmin bool
-	var targetRole *string
-	var epoch int
-	err = tx.QueryRow(ctx, `
-select is_admin, admin_role, session_epoch from public.profiles where id = $1 for update`, uid).
-		Scan(&targetIsAdmin, &targetRole, &epoch)
-	if database.IsNoRows(err) {
+	epoch, targetIsAdmin, targetRole, found, err := h.h1.Profiles.LockProfileSessionAuth(ctx, tx, uid)
+	if err != nil {
+		return false, &userSessionsStepError{msg: "revoke failed", err: err}
+	}
+	if !found {
 		return false, errUserSessionsNotFound
 	}
-	if err != nil {
-		return false, &userSessionsStepError{msg: "revoke failed", err: err}
-	}
-	role = ""
-	if targetRole != nil {
-		role = *targetRole
-	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
 		return false, errUserSessionsOutranked
 	}
-	// Re-verify the matched token by primary key under lock before deleting.
-	var data []byte
-	var expiry time.Time
-	err = tx.QueryRow(ctx, `
-select data, expiry from public.sessions where token = $1 for update`, match.token).
-		Scan(&data, &expiry)
-	if database.IsNoRows(err) || !expiry.After(time.Now()) {
-		return false, errUserSessionNotFound
-	}
+	data, expiry, found, err := h.h1.Auth.LockSessionForUpdate(ctx, tx, match.token)
 	if err != nil {
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
+	}
+	if !found || !expiry.After(time.Now()) {
+		return false, errUserSessionNotFound
 	}
 	impersonated, stillMatches := sessionMatchesProfile(data, id, epoch)
 	if !stillMatches || (impersonated && !actor.IsPlatformOwner()) {
@@ -198,7 +145,7 @@ select data, expiry from public.sessions where token = $1 for update`, match.tok
 	}
 	match.ExpiresAt = expiry.UTC()
 	match.Impersonated = impersonated
-	if _, err := tx.Exec(ctx, `delete from public.sessions where token = $1`, match.token); err != nil {
+	if err := h.h1.Auth.DeleteSessionTx(ctx, tx, match.token); err != nil {
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
 	}
 	before, _ := json.Marshal(map[string]any{

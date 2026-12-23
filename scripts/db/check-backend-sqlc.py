@@ -28,22 +28,26 @@ def migration_order(name):
 names = sorted((path.name for path in migration_dir.glob("*.sql")), key=migration_order)
 
 config = (backend / "sqlc.yaml").read_text()
-block = re.search(r"^    schema:\n((?:      - \"[^\"]+\"\n)+)", config, re.MULTILINE)
-if not block:
+schema_pattern = re.compile(r"^    schema:\n((?:      - \"[^\"]+\"\n)+)", re.MULTILINE)
+blocks = list(schema_pattern.finditer(config))
+if not blocks:
     raise SystemExit("backend/sqlc.yaml schema must be a list of db/migrations patterns")
-covered = []
-for pattern in re.findall(r"\"([^\"]+)\"", block.group(1)):
-    covered += sorted(Path(p).name for p in glob.glob(str(backend / pattern)))
 expected = list(names)
-if covered != expected:
-    missing = sorted(set(expected) - set(covered))
-    extra = sorted(set(covered) - set(expected))
-    duplicated = sorted({name for name in covered if covered.count(name) > 1})
-    raise SystemExit(
-        "backend/sqlc.yaml schema patterns must list every migration exactly once, in order "
-        f"(missing={missing} extra={extra} duplicated={duplicated} "
-        f"in_order={sorted(covered, key=migration_order) == covered})"
-    )
+covered = None
+for block in blocks:
+    block_covered = []
+    for pattern in re.findall(r"\"([^\"]+)\"", block.group(1)):
+        block_covered += sorted(Path(p).name for p in glob.glob(str(backend / pattern)))
+    if block_covered != expected:
+        missing = sorted(set(expected) - set(block_covered))
+        extra = sorted(set(block_covered) - set(expected))
+        duplicated = sorted({name for name in block_covered if block_covered.count(name) > 1})
+        raise SystemExit(
+            "backend/sqlc.yaml schema patterns must list every migration exactly once, in order "
+            f"(missing={missing} extra={extra} duplicated={duplicated} "
+            f"in_order={sorted(block_covered, key=migration_order) == block_covered})"
+        )
+    covered = block_covered
 
 sqlc = shutil.which("sqlc")
 if sqlc:
@@ -95,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix="sqlc-", dir=backend / "bin") as tmp:
         (Path(tmp) / name).write_text(projected)
         schema_paths.append(name)
     schema = "".join(f'      - "{path}"\n' for path in schema_paths)
-    pinned = config[: block.start(1)] + schema + config[block.end(1) :]
+    pinned = schema_pattern.sub("    schema:\n" + schema, config)
     pinned = re.sub(
         r"^(\s+(?:queries|out): )\"([^\"]+)\"$",
         lambda m: f'{m.group(1)}"{relative(m.group(2))}"',

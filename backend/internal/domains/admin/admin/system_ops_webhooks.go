@@ -71,15 +71,38 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 	var err error
 	switch provider {
 	case "stripe":
-		table, err = h.firstExistingTable(ctx, "billing.stripe_webhook_events")
-		statusExpr, errorExpr = "coalesce(status, 'processed')", "coalesce(error, '')"
-		if err == nil && table != "" {
-			var hasDismiss bool
-			if hasDismiss, err = h.webhookDismissColumnsExist(ctx); hasDismiss {
-				dismissExpr = `w.dismissed_at, (select coalesce(nullif(p.email, ''), p.id::text)
-    from public.profiles p where p.id = w.dismissed_by) as dismissed_by`
-			}
+		if h.h1.Billing == nil {
+			httputil.LogAndWriteErr(w, errH1PortsUnavailable, http.StatusInternalServerError, "webhook lookup failed")
+			return
 		}
+		hasStripe, err := h.h1.Billing.HasStripeWebhookEventsTable(ctx)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+			return
+		}
+		if !hasStripe {
+			writeSystemUnavailable(w, map[string]any{"summary": map[string]int64{}})
+			return
+		}
+		hasDismiss, err := h.webhookDismissColumnsExist(ctx)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+			return
+		}
+		out, total, summary, err := h.querySystemStripeWebhooks(ctx, hasDismiss, status, search, start, end)
+		if err != nil {
+			var stepErr *systemWebhookStepError
+			if errors.As(err, &stepErr) {
+				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+				return
+			}
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
+			return
+		}
+		httputil.WriteJSON(w, http.StatusOK, systemWebhooksListResponse{
+			Rows: out, Total: total, Available: true, Provider: provider, Summary: summary,
+		})
+		return
 	default:
 		// Moved to the Jobs schema by migration 044; that schema is dropped once
 		// the Jobs cutover empties it, so either location (or neither) is normal.

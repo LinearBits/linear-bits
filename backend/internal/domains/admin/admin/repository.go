@@ -97,76 +97,16 @@ type pageInput struct {
 }
 
 func (h *Handler) listUsers(ctx context.Context, f listUsersFilter) ([]identitykit.Profile, int, error) {
-	whereSQL, args := buildListUsersWhere(f)
-	argN := len(args) + 1
-
-	var total int
-	countQ := fmt.Sprintf(`select count(*) from public.profiles where %s`, whereSQL)
-	if err := h.db.Pool().QueryRow(ctx, countQ, args...).Scan(&total); err != nil {
-		return nil, 0, err
+	if h.h1.Profiles == nil {
+		return nil, 0, errH1PortsUnavailable
 	}
-
+	whereSQL, args := buildListUsersWhere(f)
+	orderBy := listUsersOrderBy(f)
 	limit := f.Limit
 	if limit <= 0 {
 		limit = 50
 	}
-	listArgs := append(args, f.Offset, limit)
-	listQ := fmt.Sprintf(`
-select id::text, display_name, avatar_seed, personal_room_code, email,
-       is_admin, is_test, admin_role, is_anonymous, xp, level, plan_id, subscription_status,
-       current_period_end, account_status, suspended_at, suspension_reason,
-       coalesce(suspended_by_profile_id::text, ''), created_at, updated_at
-from public.profiles
-where %s
-order by %s
-offset $%d limit $%d`, whereSQL, listUsersOrderBy(f), argN, argN+1)
-
-	rows, err := h.db.Pool().Query(ctx, listQ, listArgs...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-
-	out := make([]identitykit.Profile, 0)
-	for rows.Next() {
-		var p identitykit.Profile
-		var personalRoom, email, adminRole *string
-		var level *int32
-		var periodEnd, suspendedAt *time.Time
-		var suspensionReason *string
-		if err := rows.Scan(
-			&p.ID, &p.DisplayName, &p.AvatarSeed, &personalRoom, &email,
-			&p.IsAdmin, &p.IsTest, &adminRole, &p.IsAnonymous, &p.XP, &level, &p.PlanID, &p.SubscriptionStatus,
-			&periodEnd, &p.AccountStatus, &suspendedAt, &suspensionReason,
-			&p.SuspendedByProfileID, &p.CreatedAt, &p.UpdatedAt,
-		); err != nil {
-			return nil, 0, err
-		}
-		if personalRoom != nil {
-			p.PersonalRoomCode = *personalRoom
-		}
-		if email != nil {
-			p.Email = *email
-		}
-		if adminRole != nil {
-			p.AdminRole = *adminRole
-		}
-		if level != nil {
-			p.Level = int(*level)
-		}
-		if periodEnd != nil {
-			p.CurrentPeriodEnd = periodEnd
-		}
-		if p.AccountStatus == "" {
-			p.AccountStatus = "active"
-		}
-		p.SuspendedAt = suspendedAt
-		if suspensionReason != nil {
-			p.SuspensionReason = *suspensionReason
-		}
-		out = append(out, p)
-	}
-	return out, total, rows.Err()
+	return h.h1.Profiles.ListAdminUsers(ctx, whereSQL, orderBy, args, f.Offset, limit)
 }
 
 // likeContains is a LIKE pattern matching s anywhere, with s taken literally.
@@ -178,11 +118,10 @@ func likeContains(s string) string {
 }
 
 func (h *Handler) adminAccessForProfile(ctx context.Context, id string) (string, map[string]string, error) {
-	var role *string
-	var raw []byte
-	err := h.db.Pool().QueryRow(ctx, `
-select admin_role, coalesce(admin_modules, '{}'::jsonb)
-from public.profiles where id = $1::uuid`, id).Scan(&role, &raw)
+	if h.h1.Profiles == nil {
+		return "", nil, errH1PortsUnavailable
+	}
+	role, raw, err := h.h1.Profiles.AdminAccessForProfile(ctx, id)
 	if err != nil {
 		return "", nil, err
 	}
@@ -190,10 +129,7 @@ from public.profiles where id = $1::uuid`, id).Scan(&role, &raw)
 	if err := json.Unmarshal(raw, &grants); err != nil || grants == nil {
 		return "", nil, fmt.Errorf("invalid admin module grants")
 	}
-	if role == nil {
-		return "", identitykit.NormalizeModuleGrants(grants), nil
-	}
-	return *role, identitykit.NormalizeModuleGrants(grants), nil
+	return role, identitykit.NormalizeModuleGrants(grants), nil
 }
 
 // userPatchError is a refusal patchUserWithAudit reports to the operator: the
@@ -426,22 +362,20 @@ func (h *Handler) patchUserWithAudit(
 		return nil, "", err
 	}
 
-	var currentIsAdmin, currentIsAnonymous, currentEmailVerified bool
-	var currentRole, currentDisplay, currentStatus, currentEmail string
-	var currentGrantsRaw []byte
-	if err := tx.QueryRow(ctx, `
-select is_admin, coalesce(admin_role, ''), coalesce(display_name, ''),
-       is_anonymous, account_status, coalesce(email, ''),
-       coalesce(admin_modules, '{}'::jsonb), email_verified_at is not null
-from public.profiles where id = $1 for update`, uid).Scan(
-		&currentIsAdmin, &currentRole, &currentDisplay, &currentIsAnonymous, &currentStatus,
-		&currentEmail, &currentGrantsRaw, &currentEmailVerified,
-	); err != nil {
-		if database.IsNoRows(err) {
-			return nil, "", errUserPatchNotFound
-		}
+	target, found, err := h.h1.Profiles.LockProfileForPatch(ctx, tx, uid)
+	if err != nil {
 		return nil, "", err
 	}
+	if !found {
+		return nil, "", errUserPatchNotFound
+	}
+	currentIsAdmin, currentRole, currentDisplay := target.IsAdmin, target.AdminRole, target.DisplayName
+	currentIsAnonymous, currentStatus, currentEmailVerified := target.IsAnonymous, target.Status, target.EmailVerified
+	currentEmail := ""
+	if target.Email != nil {
+		currentEmail = *target.Email
+	}
+	currentGrantsRaw := target.ModulesRaw
 	currentGrants := map[string]string{}
 	if len(currentGrantsRaw) > 0 {
 		var parsed map[string]string
@@ -481,16 +415,7 @@ from public.profiles where id = $1 for update`, uid).Scan(
 	// A role change still force-logs-out the target; a grants-only edit does
 	// not. Revoking a module is not a reason to end someone's session, and the
 	// auth cache invalidation below applies the change within the request.
-	if _, err := tx.Exec(ctx, `
-update public.profiles set
-  display_name = $2,
-  is_admin = $3,
-  admin_role = nullif($4, ''),
-  admin_modules = $5::jsonb,
-  session_epoch = session_epoch + case when $6 then 1 else 0 end,
-  session_token = case when $6 then null else session_token end,
-  updated_at = now()
-where id = $1`, uid, newDisplay, newIsAdmin, newRole, grantsJSON, roleChanged); err != nil {
+	if err := h.h1.Profiles.UpdateProfilePatchTx(ctx, tx, uid, newDisplay, newIsAdmin, newRole, grantsJSON, roleChanged); err != nil {
 		return nil, "", err
 	}
 

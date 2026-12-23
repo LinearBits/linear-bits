@@ -2,10 +2,9 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"sort"
-	"strconv"
-	"strings"
+
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 )
 
 // firstExistingTable returns the first of a fixed list of qualified table names
@@ -39,15 +38,6 @@ select coalesce((
 	return found, nil
 }
 
-// systemMailStatusSQL derives one state from the outbox's mutually exclusive
-// terminal timestamps (the table's delivery_state check guarantees at most one).
-const systemMailStatusSQL = `case
-  when delivered_at is not null then 'sent'
-  when dead_lettered_at is not null then 'failed'
-  when suppressed_at is not null then 'suppressed'
-  when attempts > 0 then 'retrying'
-  else 'pending' end`
-
 type systemMailStepError struct {
 	msg string
 	err error
@@ -58,104 +48,42 @@ func (e *systemMailStepError) Unwrap() error { return e.err }
 
 func (h *Handler) querySystemMail(
 	ctx context.Context,
-	table, status, kind, search string,
+	status, kind, search string,
 	start, end int,
 ) ([]systemMailRow, int, error) {
-	where := []string{"true"}
-	args := []any{}
-	add := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
-	if status != "" {
-		where = append(where, "status = "+add(status))
-	}
-	if kind != "" {
-		where = append(where, "event = "+add(kind))
-	}
+	like := ""
 	if search != "" {
-		p := add(likeContains(search))
-		where = append(where, "(to_address ilike "+p+" or subject ilike "+p+" or event ilike "+p+")")
+		like = likeContains(search)
 	}
-	base := `with o as (select id, event, workspace, cadence, to_address, subject, attempts, last_error,
-  created_at, scheduled_for, next_attempt_at, delivered_at, dead_lettered_at, suppressed_at,
-  ` + systemMailStatusSQL + ` as status from ` + table + `)
-select %s from o where ` + strings.Join(where, " and ")
-
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, fmt.Sprintf(base, "count(*)"), args...).Scan(&total); err != nil {
-		return nil, 0, &systemMailStepError{msg: "mail count failed", err: err}
-	}
-	listSQL := fmt.Sprintf(base, `id, event, workspace, cadence, to_address, subject, status, attempts,
-  last_error, created_at, scheduled_for, next_attempt_at, delivered_at, dead_lettered_at, suppressed_at`) +
-		// id is an identity assigned at insert, so it orders like created_at and
-		// lets an unfiltered page walk the primary key instead of sorting the table.
-		" order by id desc limit " + add(end-start) + " offset " + add(start)
-	rows, err := h.db.Pool().Query(ctx, listSQL, args...)
+	rows, total, isCount, err := notificationemail.ListOutbox(ctx, h.db.Pool(), status, kind, like, start, end-start)
 	if err != nil {
-		return nil, 0, &systemMailStepError{msg: "mail list failed", err: err}
-	}
-	defer rows.Close()
-	out := []systemMailRow{}
-	for rows.Next() {
-		var row systemMailRow
-		if err := rows.Scan(&row.ID, &row.Event, &row.Workspace, &row.Cadence, &row.To, &row.Subject,
-			&row.Status, &row.Attempts, &row.LastError, &row.CreatedAt, &row.ScheduledFor,
-			&row.NextAttemptAt, &row.DeliveredAt, &row.DeadLetteredAt, &row.SuppressedAt); err != nil {
-			return nil, 0, &systemMailStepError{msg: "mail list failed", err: err}
+		if isCount {
+			return nil, 0, &systemMailStepError{msg: "mail count failed", err: err}
 		}
-		row.Subject = clipSystemText(row.Subject, systemSubjectRunes)
-		row.LastError = clipSystemText(row.LastError, systemErrorRunes)
-		out = append(out, row)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, 0, &systemMailStepError{msg: "mail list failed", err: err}
+	}
+	out := make([]systemMailRow, len(rows))
+	for i, r := range rows {
+		sf := r.ScheduledFor
+		out[i] = systemMailRow{
+			ID: r.ID, Event: r.Event, Workspace: r.Workspace, Cadence: r.Cadence,
+			To: r.To, Subject: clipSystemText(r.Subject, systemSubjectRunes),
+			Status: r.Status, Attempts: r.Attempts, LastError: clipSystemText(r.LastError, systemErrorRunes),
+			CreatedAt: r.CreatedAt, ScheduledFor: &sf, NextAttemptAt: r.NextAttemptAt,
+			DeliveredAt: r.DeliveredAt, DeadLetteredAt: r.DeadLetteredAt, SuppressedAt: r.SuppressedAt,
+		}
 	}
 	return out, total, nil
 }
 
-// systemMailSummary is the 7-day picture across the three mail ledgers: outbox
-// states, sends per UTC day (every provider send, not just the outbox) and the
-// lifecycle latches by kind; the kind filter lists events queued in the last
-// 30 days. Each block is empty when its table is absent.
-func (h *Handler) systemMailSummary(ctx context.Context, outbox string) (map[string]any, error) {
+// systemMailSummary is the 7-day picture across the three mail ledgers.
+func (h *Handler) systemMailSummary(ctx context.Context, hasOutbox bool) (map[string]any, error) {
 	statuses := map[string]int64{}
 	kinds := []string{}
-	if outbox != "" {
-		rows, err := h.db.Pool().Query(ctx, `select `+systemMailStatusSQL+` as status, count(*)
-  from `+outbox+` where created_at >= now() - interval '7 days' group by 1`)
+	if hasOutbox {
+		var err error
+		statuses, kinds, err = notificationemail.OutboxSummary7d(ctx, h.db.Pool())
 		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var s string
-			var n int64
-			if err := rows.Scan(&s, &n); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			statuses[s] = n
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		krows, err := h.db.Pool().Query(ctx, `select event from `+outbox+`
-  where created_at >= now() - interval '30 days'
-  group by event order by max(created_at) desc limit 50`)
-		if err != nil {
-			return nil, err
-		}
-		for krows.Next() {
-			var k string
-			if err := krows.Scan(&k); err != nil {
-				krows.Close()
-				return nil, err
-			}
-			kinds = append(kinds, k)
-		}
-		krows.Close()
-		if err := krows.Err(); err != nil {
 			return nil, err
 		}
 		sort.Strings(kinds)

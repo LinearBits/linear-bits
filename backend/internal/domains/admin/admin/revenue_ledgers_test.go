@@ -3,6 +3,7 @@ package admin
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -48,10 +49,17 @@ func TestRefundLedgerFilterTakesTheSearchLiterally(t *testing.T) {
 	if !strings.HasPrefix(sql, "r.created_at >= $1 and (") {
 		t.Fatalf("where = %q", sql)
 	}
-	for _, col := range []string{"p.email", "r.actor_email", "r.stripe_refund_id", "r.stripe_charge_id"} {
+	for _, col := range []string{"r.actor_email", "r.stripe_refund_id", "r.stripe_charge_id"} {
 		if !strings.Contains(sql, col) {
 			t.Errorf("search does not cover %s: %q", col, sql)
 		}
+	}
+	profileSrc, err := os.ReadFile("../../identity/profile/admin_queries_ops.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(profileSrc), "func SearchProfileIDs") {
+		t.Error("expected profile.SearchProfileIDs to preserve email/display_name search")
 	}
 	if len(f.args) != 2 || f.args[0] != since || f.args[1] != `%john\_doe@%` {
 		t.Fatalf("args = %#v", f.args)
@@ -144,27 +152,26 @@ func TestPayingSeriesWalksBackFromTodaysCount(t *testing.T) {
 // spelled in UTC; a bare current_date or ::date follows the server's zone.
 func TestPayingSeriesSQLUsesUTCDays(t *testing.T) {
 	t.Parallel()
-	for name, sql := range map[string]string{"anchor": payingAnchorSQL, "delta": payingDeltaSQL} {
-		if strings.Contains(sql, "current_date") {
-			t.Errorf("%s uses current_date: %s", name, sql)
-		}
-		if strings.Contains(sql, "created_at::date") {
-			t.Errorf("%s buckets created_at in the session zone: %s", name, sql)
-		}
-		if !strings.Contains(sql, "(now() at time zone 'utc')::date") {
-			t.Errorf("%s does not take today in UTC: %s", name, sql)
-		}
+	srcBytes, err := os.ReadFile("../../commerce/billing/admin_ledgers.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(srcBytes)
+	if strings.Contains(src, "current_date") {
+		t.Errorf("billing/admin_ledgers.go uses current_date")
+	}
+	if strings.Contains(src, "created_at::date") {
+		t.Errorf("billing/admin_ledgers.go buckets created_at in the session zone")
 	}
 	for _, want := range []string{
+		"(now() at time zone 'utc')::date",
 		"(e.created_at at time zone 'utc')::date",
 		"::timestamp at time zone 'utc'",
 		"e.status <> 'cancel_intent'",
+		"interval '365 days'",
 	} {
-		if !strings.Contains(payingDeltaSQL, want) {
-			t.Errorf("delta SQL lacks %q", want)
+		if !strings.Contains(src, want) {
+			t.Errorf("billing/admin_ledgers.go lacks %q", want)
 		}
-	}
-	if !strings.Contains(eventTypesSQL, "interval '365 days'") {
-		t.Errorf("event types facet is not bounded to recent rows: %s", eventTypesSQL)
 	}
 }

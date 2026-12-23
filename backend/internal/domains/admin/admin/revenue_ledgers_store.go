@@ -2,69 +2,87 @@ package admin
 
 import (
 	"context"
-	"strconv"
+	"math"
+	"sort"
+	"strings"
 	"time"
 )
+
+func (h *Handler) hydrateProfileIDs(ctx context.Context, ids []string) (map[string]H1ProfileSummary, error) {
+	uniq := map[string]struct{}{}
+	for _, id := range ids {
+		if id != "" {
+			uniq[id] = struct{}{}
+		}
+	}
+	if len(uniq) == 0 {
+		return map[string]H1ProfileSummary{}, nil
+	}
+	dedup := make([]string, 0, len(uniq))
+	for id := range uniq {
+		dedup = append(dedup, id)
+	}
+	return h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), dedup)
+}
+
+func (h *Handler) expandLedgerProfileSearch(ctx context.Context, f *ledgerFilter, col, rawQuery string) error {
+	q := strings.TrimSpace(rawQuery)
+	if q == "" || len(f.where) == 0 {
+		return nil
+	}
+	if h.h1.Profiles == nil {
+		return errH1PortsUnavailable
+	}
+	ids, err := h.h1.Profiles.SearchProfileIDs(ctx, likeContains(q))
+	if err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	ph := f.arg(ids)
+	last := len(f.where) - 1
+	f.where[last] = "(" + f.where[last] + " or " + col + "::text = any(" + ph + "::text[]))"
+	return nil
+}
 
 func (h *Handler) queryRefundLedger(
 	ctx context.Context,
 	f ledgerFilter,
+	searchQuery string,
 	start, end int,
 ) ([]refundLedgerRow, []refundCurrencyTotal, int, error) {
-	from := `
-from billing.refunds r
-left join public.profiles p on p.id = r.profile_id
-where ` + f.sql()
-
-	// Totals per currency over the whole filtered set, not the page: "how much
-	// did we refund since Monday" is the question the filter is set for.
-	totalRows, err := h.db.Pool().Query(ctx, `
-select r.currency, count(*), coalesce(sum(r.amount_cents), 0)::bigint`+from+`
-group by r.currency order by r.currency`, f.args...)
+	if h.h1.Billing == nil || h.h1.Profiles == nil {
+		return nil, nil, 0, errH1PortsUnavailable
+	}
+	if err := h.expandLedgerProfileSearch(ctx, &f, "r.profile_id", searchQuery); err != nil {
+		return nil, nil, 0, err
+	}
+	rows, totalsRaw, total, err := h.h1.Billing.ListRefundLedger(ctx, f.sql(), f.args, ledgerTimestamp, start, end-start)
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	totals := make([]refundCurrencyTotal, 0, 2)
-	total := 0
-	for totalRows.Next() {
-		var t refundCurrencyTotal
-		if err := totalRows.Scan(&t.Currency, &t.Count, &t.AmountCents); err != nil {
-			totalRows.Close()
-			return nil, nil, 0, err
-		}
-		total += t.Count
-		totals = append(totals, t)
+	pids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		pids = append(pids, r.ProfileID)
 	}
-	totalRows.Close()
-	if err := totalRows.Err(); err != nil {
-		return nil, nil, 0, err
-	}
-
-	args := append(append([]any{}, f.args...), start, end-start)
-	n := len(f.args)
-	rows, err := h.db.Pool().Query(ctx, `
-select r.id::text, coalesce(r.profile_id::text, ''), coalesce(p.email, ''),
-       coalesce(p.display_name, ''), r.amount_cents, r.currency, r.reason, r.note,
-       r.status, r.actor_email, r.stripe_refund_id, r.stripe_charge_id,
-       to_char(r.created_at at time zone 'UTC', `+ledgerTimestamp+`)`+from+`
-order by r.created_at desc, r.id desc
-offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), args...)
+	profiles, err := h.hydrateProfileIDs(ctx, pids)
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	defer rows.Close()
-	out := make([]refundLedgerRow, 0, 32)
-	for rows.Next() {
-		var row refundLedgerRow
-		if err := rows.Scan(&row.ID, &row.ProfileID, &row.Email, &row.DisplayName,
-			&row.AmountCents, &row.Currency, &row.Reason, &row.Note, &row.Status,
-			&row.ActorEmail, &row.StripeRefundID, &row.StripeChargeID, &row.CreatedAt); err != nil {
-			return nil, nil, 0, err
+	out := make([]refundLedgerRow, len(rows))
+	for i, r := range rows {
+		s := profiles[r.ProfileID]
+		out[i] = refundLedgerRow{
+			ID: r.ID, ProfileID: r.ProfileID, Email: s.Email, DisplayName: s.DisplayName,
+			AmountCents: int64(r.AmountCents), Currency: r.Currency, Reason: r.Reason, Note: r.Note,
+			Status: r.Status, ActorEmail: r.ActorEmail, StripeRefundID: r.StripeRefundID,
+			StripeChargeID: r.StripeChargeID, CreatedAt: r.CreatedAt,
 		}
-		out = append(out, row)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, 0, err
+	totals := make([]refundCurrencyTotal, len(totalsRaw))
+	for i, t := range totalsRaw {
+		totals[i] = refundCurrencyTotal{Currency: t.Currency, Count: t.Count, AmountCents: t.AmountCents}
 	}
 	return out, totals, total, nil
 }
@@ -72,174 +90,165 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), args...)
 func (h *Handler) querySubscriptionEventFeed(
 	ctx context.Context,
 	f ledgerFilter,
+	searchQuery string,
 	start, end int,
 ) ([]subscriptionEventRow, int, error) {
-	from := `
-from billing.subscription_events e
-left join public.profiles p on p.id = e.profile_id
-where ` + f.sql()
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, `select count(*)`+from, f.args...).Scan(&total); err != nil {
+	if h.h1.Billing == nil || h.h1.Profiles == nil {
+		return nil, 0, errH1PortsUnavailable
+	}
+	if err := h.expandLedgerProfileSearch(ctx, &f, "e.profile_id", searchQuery); err != nil {
 		return nil, 0, err
 	}
-	args := append(append([]any{}, f.args...), start, end-start)
-	n := len(f.args)
-	rows, err := h.db.Pool().Query(ctx, `
-select e.id, coalesce(e.profile_id::text, ''), coalesce(p.email, ''), coalesce(p.display_name, ''),
-       e.status, e.previous_status, e.plan_id, e.previous_plan, e.stripe_subscription_id,
-       e.cancel_reason, e.cancel_note, e.save_offer,
-       to_char(e.created_at at time zone 'UTC', `+ledgerTimestamp+`)`+from+`
-order by e.created_at desc, e.id desc
-offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), args...)
+	rows, total, err := h.h1.Billing.ListSubscriptionEvents(ctx, f.sql(), f.args, ledgerTimestamp, start, end-start)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-	out := make([]subscriptionEventRow, 0, 32)
-	for rows.Next() {
-		var row subscriptionEventRow
-		if err := rows.Scan(&row.ID, &row.ProfileID, &row.Email, &row.DisplayName, &row.Status,
-			&row.PreviousStatus, &row.PlanID, &row.PreviousPlan, &row.StripeSubscriptionID,
-			&row.CancelReason, &row.CancelNote, &row.SaveOffer, &row.CreatedAt); err != nil {
-			return nil, 0, err
-		}
-		out = append(out, row)
+	pids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		pids = append(pids, r.ProfileID)
 	}
-	if err := rows.Err(); err != nil {
+	profiles, err := h.hydrateProfileIDs(ctx, pids)
+	if err != nil {
 		return nil, 0, err
+	}
+	out := make([]subscriptionEventRow, len(rows))
+	for i, r := range rows {
+		s := profiles[r.ProfileID]
+		out[i] = subscriptionEventRow{
+			ID: r.ID, ProfileID: r.ProfileID, Email: s.Email, DisplayName: s.DisplayName,
+			Status: r.Status, PreviousStatus: r.PreviousStatus, PlanID: r.PlanID,
+			PreviousPlan: r.PreviousPlan, StripeSubscriptionID: r.StripeSubscriptionID,
+			CancelReason: r.CancelReason, CancelNote: r.CancelNote, SaveOffer: r.SaveOffer,
+			CreatedAt: r.CreatedAt,
+		}
 	}
 	return out, total, nil
 }
 
-// eventTypesSQL lists the statuses logged in the last year. Bounded by the
-// (status, created_at) index's window rather than a DISTINCT over the whole
-// append-only table on every page of the feed.
-const eventTypesSQL = `
-select distinct status from billing.subscription_events
-where created_at >= now() - interval '365 days'
-order by status limit 50`
-
 func (h *Handler) recentEventTypes(ctx context.Context) ([]string, error) {
-	rows, err := h.db.Pool().Query(ctx, eventTypesSQL)
-	if err != nil {
-		return nil, err
+	if h.h1.Billing == nil {
+		return nil, errH1PortsUnavailable
 	}
-	defer rows.Close()
-	types := make([]string, 0, 12)
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			return nil, err
-		}
-		types = append(types, s)
-	}
-	return types, rows.Err()
+	return h.h1.Billing.RecentSubscriptionEventTypes(ctx)
 }
 
 func (h *Handler) queryPastDueQueue(ctx context.Context, start, end int) ([]pastDueRow, int, error) {
-	const where = `
-from public.profiles p
-where p.is_anonymous = false and p.subscription_status = 'past_due'`
-	const fromPastDueWithAnchor = `
-from public.profiles p
-cross join lateral (
-  select coalesce(
-    p.past_due_since,
-    (select max(e.created_at) from billing.subscription_events e
-     where e.profile_id = p.id and e.status = 'past_due'),
-    p.current_period_end
-  ) as past_due_anchor
-) d
-where p.is_anonymous = false and p.subscription_status = 'past_due'`
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, `select count(*)`+where).Scan(&total); err != nil {
-		return nil, 0, err
+	if h.h1.Profiles == nil || h.h1.Billing == nil {
+		return nil, 0, errH1PortsUnavailable
 	}
-	rows, err := h.db.Pool().Query(ctx, `
-select p.id::text, coalesce(p.email, ''), coalesce(p.display_name, ''), coalesce(p.plan_id, ''),
-       coalesce(p.billing_interval, ''),
-       to_char(p.current_period_end at time zone 'UTC', `+ledgerTimestamp+`),
-       to_char(d.past_due_anchor at time zone 'UTC', `+ledgerTimestamp+`),
-       greatest(0, floor(extract(epoch from (now() - d.past_due_anchor)) / 86400))::int,
-       greatest(0, ceil(extract(epoch from (coalesce(p.current_period_end, d.past_due_anchor + interval '14 days') - now())) / 86400))::int,
-       coalesce(p.stripe_customer_id, '') <> ''`+fromPastDueWithAnchor+`
-order by d.past_due_anchor asc nulls last, p.id
-offset $1 limit $2`, start, end-start)
+	profiles, err := h.h1.Profiles.ListPastDueProfiles(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-	out := make([]pastDueRow, 0, 16)
-	for rows.Next() {
-		var row pastDueRow
-		var overdue *int
-		var graceRemaining *int
-		if err := rows.Scan(&row.ProfileID, &row.Email, &row.DisplayName, &row.PlanID,
-			&row.BillingInterval, &row.CurrentPeriodEnd, &row.PastDueSince, &overdue,
-			&graceRemaining, &row.HasStripeCustomer); err != nil {
-			return nil, 0, err
-		}
-		if overdue != nil {
-			row.DaysOverdue = *overdue
-		}
-		if graceRemaining != nil {
-			row.GraceDaysRemaining = *graceRemaining
-		}
-		out = append(out, row)
+	total := len(profiles)
+	if total == 0 {
+		return []pastDueRow{}, 0, nil
 	}
-	if err := rows.Err(); err != nil {
+	ids := make([]string, len(profiles))
+	for i, p := range profiles {
+		ids[i] = p.ID
+	}
+	anchors, err := h.h1.Billing.LatestPastDueAnchorByProfiles(ctx, ids)
+	if err != nil {
 		return nil, 0, err
+	}
+	now := time.Now().UTC()
+	type anchored struct {
+		p      H1ProfileSummary
+		anchor *time.Time
+	}
+	items := make([]anchored, len(profiles))
+	for i, p := range profiles {
+		var a *time.Time
+		switch {
+		case p.PastDueSince != nil:
+			t := *p.PastDueSince
+			a = &t
+		case !anchors[p.ID].IsZero():
+			t := anchors[p.ID]
+			a = &t
+		case p.CurrentPeriodEnd != nil:
+			t := *p.CurrentPeriodEnd
+			a = &t
+		}
+		items[i] = anchored{p: p, anchor: a}
+	}
+	sort.Slice(items, func(i, j int) bool {
+		ai, aj := items[i].anchor, items[j].anchor
+		switch {
+		case ai == nil && aj != nil:
+			return false
+		case ai != nil && aj == nil:
+			return true
+		case ai != nil && aj != nil && !ai.Equal(*aj):
+			return ai.Before(*aj)
+		default:
+			return items[i].p.ID < items[j].p.ID
+		}
+	})
+	if start >= total {
+		return []pastDueRow{}, total, nil
+	}
+	if end > total {
+		end = total
+	}
+	page := items[start:end]
+	out := make([]pastDueRow, len(page))
+	for i, it := range page {
+		var periodEndStr, anchorStr *string
+		daysOverdue, graceRemaining := 0, 0
+		if it.p.CurrentPeriodEnd != nil {
+			s := it.p.CurrentPeriodEnd.UTC().Format(time.RFC3339)
+			periodEndStr = &s
+		}
+		if it.anchor != nil {
+			s := it.anchor.UTC().Format(time.RFC3339)
+			anchorStr = &s
+			ov := int(math.Floor(now.Sub(*it.anchor).Seconds() / 86400))
+			if ov > 0 {
+				daysOverdue = ov
+			}
+			graceEnd := it.anchor.AddDate(0, 0, 14)
+			if it.p.CurrentPeriodEnd != nil {
+				graceEnd = *it.p.CurrentPeriodEnd
+			}
+			gr := int(math.Ceil(graceEnd.Sub(now).Seconds() / 86400))
+			if gr > 0 {
+				graceRemaining = gr
+			}
+		}
+		out[i] = pastDueRow{
+			ProfileID: it.p.ID, Email: it.p.Email, DisplayName: it.p.DisplayName,
+			PlanID: it.p.PlanID, BillingInterval: it.p.BillingInterval,
+			CurrentPeriodEnd: periodEndStr, PastDueSince: anchorStr,
+			DaysOverdue: daysOverdue, GraceDaysRemaining: graceRemaining,
+			HasStripeCustomer: strings.TrimSpace(it.p.StripeCustomerID) != "",
+		}
 	}
 	return out, total, nil
 }
 
-// Day boundaries are UTC, explicitly. The pool sets no time zone, so a bare
-// current_date or created_at::date follows the server's zone (America/Chicago
-// on the local database) and would shift every bucket — and "today" — by the
-// zone offset, disagreeing with the UTC days payingSeries walks.
-const payingAnchorSQL = `
-select (now() at time zone 'utc')::date::text,
-       (select count(*) from public.profiles
-        where is_anonymous = false and not is_test and subscription_status = 'active')`
-
-// payingDeltaSQL nets each UTC day's transitions into and out of 'active' over
-// the window of $1 days ending today (UTC).
-const payingDeltaSQL = `
-select (e.created_at at time zone 'utc')::date::text,
-       sum((e.status = 'active')::int - (e.previous_status = 'active')::int)::int
-from billing.subscription_events e
-join public.profiles p on p.id = e.profile_id and p.is_anonymous = false and not p.is_test
-where e.status <> 'cancel_intent'
-  and e.created_at >= (((now() at time zone 'utc')::date - ($1::int - 1))::timestamp at time zone 'utc')
-group by 1`
-
 func (h *Handler) queryPayingSeriesData(ctx context.Context, days int) (time.Time, int, map[string]int, error) {
-	var todayText string
-	var current int
-	if err := h.db.Pool().QueryRow(ctx, payingAnchorSQL).Scan(&todayText, &current); err != nil {
-		return time.Time{}, 0, nil, err
+	if h.h1.Profiles == nil || h.h1.Billing == nil {
+		return time.Time{}, 0, nil, errH1PortsUnavailable
 	}
-	today, err := time.Parse("2006-01-02", todayText)
+	profiles, err := h.h1.Profiles.ListProfilesForMetrics(ctx)
 	if err != nil {
 		return time.Time{}, 0, nil, err
 	}
-	// cancel_intent rows are survey answers, not transitions (previous_status is
-	// blank and the subscription is still active), so they are excluded.
-	rows, err := h.db.Pool().Query(ctx, payingDeltaSQL, days)
-	if err != nil {
-		return time.Time{}, 0, nil, err
-	}
-	defer rows.Close()
-	deltas := map[string]int{}
-	for rows.Next() {
-		var day string
-		var delta int
-		if err := rows.Scan(&day, &delta); err != nil {
-			return time.Time{}, 0, nil, err
+	nonTestNonAnon := make([]string, 0, len(profiles))
+	current := 0
+	for _, p := range profiles {
+		if p.IsAnonymous || p.IsTest {
+			continue
 		}
-		deltas[day] = delta
+		nonTestNonAnon = append(nonTestNonAnon, p.ID)
+		if p.SubStatus == "active" {
+			current++
+		}
 	}
-	if err := rows.Err(); err != nil {
+	today, deltas, err := h.h1.Billing.PayingDailyDeltas(ctx, nonTestNonAnon, days)
+	if err != nil {
 		return time.Time{}, 0, nil, err
 	}
 	return today, current, deltas, nil

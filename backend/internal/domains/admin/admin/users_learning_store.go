@@ -8,6 +8,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -32,14 +33,15 @@ func (h *Handler) buildUserLearningView(
 	id string,
 	uid pgtype.UUID,
 ) (userLearningView, error) {
-	var xp int
-	var termsVersion *string
-	err := h.db.Pool().QueryRow(ctx, `select xp, terms_version from public.profiles where id = $1`, uid).Scan(&xp, &termsVersion)
-	if database.IsNoRows(err) {
-		return userLearningView{}, errUserLearningNotFound
+	if h.h1.Profiles == nil {
+		return userLearningView{}, errH1PortsUnavailable
 	}
+	xp, termsVersion, found, err := h.h1.Profiles.GetProfileXPAndTerms(ctx, uid)
 	if err != nil {
 		return userLearningView{}, err
+	}
+	if !found {
+		return userLearningView{}, errUserLearningNotFound
 	}
 
 	view := userLearningView{ProfileID: id}
@@ -321,36 +323,20 @@ select opted_out_at, created_at from public.learning_drip_preferences where prof
 			out["drip"] = map[string]any{"optedOut": outAt != nil, "optedOutAt": outAt, "createdAt": createdAt}
 		}
 	}
-	if ok, err := h.tableExists(ctx, "kernel.notification_preferences"); err != nil {
+	if ok, err := notificationemail.HasPreferencesTable(ctx, h.db.Pool()); err != nil {
 		return nil, err
 	} else if ok {
 		out["available"] = true
-		rows, err := h.db.Pool().Query(ctx, `
-select event, channel, cadence, enabled, timezone, quiet_hours_start::text, quiet_hours_end::text, updated_at
-from kernel.notification_preferences
-where profile_id = $1 and workspace = 'candidate'
-order by event, channel limit 200`, uid)
+		prefs, err := notificationemail.ListCandidatePreferences(ctx, h.db.Pool(), uid, 200)
 		if err != nil {
 			return nil, err
 		}
-		items := []map[string]any{}
-		for rows.Next() {
-			var event, channel, cadence, tz string
-			var enabled bool
-			var qStart, qEnd *string
-			var updatedAt time.Time
-			if err := rows.Scan(&event, &channel, &cadence, &enabled, &tz, &qStart, &qEnd, &updatedAt); err != nil {
-				rows.Close()
-				return nil, err
-			}
+		items := make([]map[string]any, 0, len(prefs))
+		for _, p := range prefs {
 			items = append(items, map[string]any{
-				"event": event, "channel": channel, "cadence": cadence, "enabled": enabled,
-				"timezone": tz, "quietHoursStart": qStart, "quietHoursEnd": qEnd, "updatedAt": updatedAt,
+				"event": p.Event, "channel": p.Channel, "cadence": p.Cadence, "enabled": p.Enabled,
+				"timezone": p.Timezone, "quietHoursStart": p.QuietHoursStart, "quietHoursEnd": p.QuietHoursEnd, "updatedAt": p.UpdatedAt,
 			})
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
 		}
 		out["notifications"] = items
 	}
@@ -387,23 +373,20 @@ where profile_id = $1 order by sent_at desc limit 10`, uid)
 // ---- terms ------------------------------------------------------------------
 
 func (h *Handler) learningTermsBlock(ctx context.Context, uid pgtype.UUID, profileVersion *string) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.terms_acceptances")
+	ok, err := h.h1.Profiles.HasTermsAcceptancesTable(ctx)
 	if err != nil || !ok {
 		return unavailableBlock(), err
 	}
-	var version, surface *string
-	var acceptedAt *time.Time
-	err = h.db.Pool().QueryRow(ctx, `
-select version, accepted_at, surface from public.terms_acceptances
-where profile_id = $1 order by accepted_at desc, id desc limit 1`, uid).Scan(&version, &acceptedAt, &surface)
-	if err != nil && !database.IsNoRows(err) {
+	latest, err := h.h1.Profiles.LatestTermsAcceptance(ctx, uid)
+	if err != nil {
 		return nil, err
 	}
+	version := latest.Version
 	if version == nil {
 		version = profileVersion
 	}
 	return map[string]any{
-		"available": true, "version": version, "acceptedAt": acceptedAt, "surface": surface,
+		"available": true, "version": version, "acceptedAt": latest.AcceptedAt, "surface": latest.Surface,
 		"profileVersion": profileVersion,
 	}, nil
 }
@@ -411,32 +394,20 @@ where profile_id = $1 order by accepted_at desc, id desc limit 1`, uid).Scan(&ve
 // ---- identities -------------------------------------------------------------
 
 func (h *Handler) learningIdentitiesBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.auth_identities")
+	ok, err := h.h1.Auth.HasAuthIdentitiesTable(ctx)
 	if err != nil || !ok {
 		return unavailableBlock(), err
 	}
-	rows, err := h.db.Pool().Query(ctx, `
-select provider, email_verified, phone_verified, created_at, updated_at
-from public.auth_identities where profile_id = $1 order by created_at`, uid)
+	rows, err := h.h1.Auth.ListAuthIdentitiesForProfile(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := []map[string]any{}
-	for rows.Next() {
-		var provider string
-		var emailVerified, phoneVerified bool
-		var createdAt, updatedAt time.Time
-		if err := rows.Scan(&provider, &emailVerified, &phoneVerified, &createdAt, &updatedAt); err != nil {
-			return nil, err
-		}
+	items := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
 		items = append(items, map[string]any{
-			"provider": provider, "verified": emailVerified || phoneVerified,
-			"createdAt": createdAt, "lastUsedAt": updatedAt,
+			"provider": r.Provider, "verified": r.EmailVerified || r.PhoneVerified,
+			"createdAt": r.CreatedAt, "lastUsedAt": r.UpdatedAt,
 		})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return map[string]any{"available": true, "items": items}, nil
 }

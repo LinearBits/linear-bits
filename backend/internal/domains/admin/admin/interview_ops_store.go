@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -39,16 +38,12 @@ func (h *Handler) applyInterviewSessionPatch(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Locked so the reopen decision below and the update see the same row.
-	var priorStatus, priorNotes string
-	err = tx.QueryRow(ctx,
-		`select status, coalesce(notes, '') from public.interview_sessions where id = $1::uuid for update`, id,
-	).Scan(&priorStatus, &priorNotes)
-	if database.IsNoRows(err) {
-		return nil, false, errInterviewSessionNotFound
-	}
+	priorStatus, priorNotes, found, err := h.h1.Interviews.LockSessionForUpdate(ctx, tx, id)
 	if err != nil {
 		return nil, false, &interviewOpsStepError{msg: "query failed", err: err}
+	}
+	if !found {
+		return nil, false, errInterviewSessionNotFound
 	}
 	if patch.ExpectedNotes != nil && *patch.ExpectedNotes != priorNotes {
 		return nil, false, errInterviewNotesConflict
@@ -61,28 +56,20 @@ func (h *Handler) applyInterviewSessionPatch(
 	}
 	args := []any{}
 	sets, changed := patch.sets(&args)
-	args = append(args, id)
-	q := fmt.Sprintf("update %s set %s where id = $%d::uuid",
-		def.Table, strings.Join(sets, ", "), len(args))
 
 	before, err := getOneRawWith(ctx, tx, def, id)
 	if err != nil {
 		return nil, false, &interviewOpsStepError{msg: "query failed", err: err}
 	}
-	tag, err := tx.Exec(ctx, q, args...)
+	updated, err := h.h1.Interviews.UpdateSessionTx(ctx, tx, id, sets, args)
 	if err != nil {
 		return nil, false, &interviewOpsStepError{msg: "update failed", err: err}
 	}
-	if tag.RowsAffected() == 0 {
+	if !updated {
 		return nil, false, errInterviewSessionNotFound
 	}
-	// Admission lives on the participant row, so approved guests from the
-	// ended run go back to the waiting room too (ResetInterviewGuestAdmissions).
 	if reopening {
-		if _, err := tx.Exec(ctx, `
-update public.interview_participants
-set admission_status = 'pending', last_seen_at = now()
-where session_id = $1::uuid and role <> 'host' and admission_status = 'approved'`, id); err != nil {
+		if err := h.h1.Interviews.ResetGuestAdmissionsTx(ctx, tx, id); err != nil {
 			return nil, false, &interviewOpsStepError{msg: "update failed", err: err}
 		}
 	}

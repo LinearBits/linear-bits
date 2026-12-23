@@ -2,7 +2,6 @@ package admin
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -94,28 +93,9 @@ func (h *Handler) handleListClientErrors(w http.ResponseWriter, r *http.Request)
 	window := clientErrorWindow(r)
 	ctx := r.Context()
 
-	triageTable, err := h.firstExistingTable(ctx, "public.client_error_triage")
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
-		return
-	}
-	// Without the triage table every group is open: the open inbox is the
-	// whole window and the other statuses are empty.
-	triageJoin := "left join (select null::text as fingerprint, 'open'::text as status, ''::text as note where false) t on t.fingerprint = g.fingerprint"
-	if triageTable != "" {
-		triageJoin = "left join public.client_error_triage t on t.fingerprint = g.fingerprint"
-	}
-	statusWhere := "where true"
-	if status != "all" {
-		statusWhere = "where coalesce(t.status, 'open') = '" + status + "'"
-	}
 	source := r.URL.Query().Get("source")
 	switch source {
-	case "", "all":
-	case "backend":
-		statusWhere += " and g.app = 'backend'"
-	case "browser":
-		statusWhere += " and g.app <> 'backend'"
+	case "", "all", "backend", "browser":
 	default:
 		httputil.WriteErr(w, http.StatusBadRequest, "source must be browser, backend, or all")
 		return
@@ -125,58 +105,13 @@ func (h *Handler) handleListClientErrors(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "search too long")
 		return
 	}
-	statusWhere += ` and ($1 = '' or concat_ws(' ',g.name,g.message,g.where_at,g.release_id) ilike $2 escape '\')`
-	groups, total, err := h.listClientErrorGroups(ctx, window, triageJoin, statusWhere, search, start, end)
-	if errors.Is(err, errClientErrorCountFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error count failed")
-		return
-	}
+	groups, total, err := h.listClientErrorGroups(ctx, window, status, source, search, start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
 	httputil.WriteJSON(w, http.StatusOK, clientErrorGroupsResponse{Rows: groups, Total: total})
-}
-
-func clientErrorGroupedCTE(window string) string {
-	return `
-with windowed as (
-  select fingerprint, profile_id, received_at, id, name, message, where_at, app, release_id
-  from public.client_error_reports
-  where received_at > now() - interval '` + window + `'
-),
-counts as (
-  select
-    fingerprint,
-    count(*)::int as n,
-    count(distinct profile_id)::int as affected,
-    min(received_at) as first_seen,
-    max(received_at) as last_seen
-  from windowed
-  group by fingerprint
-),
-latest as (
-  select distinct on (fingerprint)
-    fingerprint, name, message, where_at, app, release_id
-  from windowed
-  order by fingerprint, received_at desc, id desc
-),
-g as (
-  select c.fingerprint, c.n, c.affected, c.first_seen, c.last_seen,
-         l.name, l.message, l.where_at, l.app, l.release_id
-  from counts c
-  join latest l on l.fingerprint = c.fingerprint
-)`
-}
-
-func clientErrorListSQL(grouped, triageJoin, statusWhere string) string {
-	return grouped + `
-select g.fingerprint, g.n, g.affected, g.first_seen, g.last_seen, g.name, g.message, g.where_at, g.app, g.release_id,
-       coalesce(t.status, 'open'), coalesce(t.note, ''), count(*) over ()::int
-from g ` + triageJoin + ` ` + statusWhere + `
-order by g.last_seen desc, g.fingerprint
-limit $3 offset $4`
 }
 
 type clientErrorReport struct {

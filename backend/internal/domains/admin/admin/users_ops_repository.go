@@ -68,50 +68,37 @@ func (h *Handler) revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, p
 	return total, nil
 }
 
-// priorXPAdjustment finds the audit row an earlier request with the same ref
-// wrote for this account.
-func priorXPAdjustment(ctx context.Context, tx pgx.Tx, recordID, ref string) (delta, xp int, found bool, err error) {
-	if ref == "" {
-		return 0, 0, false, nil
+func (h *Handler) countUserExportRows(ctx context.Context, uid pgtype.UUID) (int64, error) {
+	// Export row count stays over the learning tables (reserved for Wave 4C-7h2).
+	var total int64
+	for _, q := range []string{
+		`select count(*) from public.problem_progress where profile_id = $1`,
+		`select count(*) from public.problem_attempts where profile_id = $1`,
+		`select count(*) from public.problem_submissions where profile_id = $1`,
+		`select count(*) from public.prep_plans where owner_profile_id = $1`,
+		`select count(*) from public.learning_notes where profile_id = $1`,
+		`select count(*) from public.bookmarks where profile_id = $1`,
+		`select count(*) from public.review_schedule where profile_id = $1`,
+		`select count(*) from public.course_enrollments where profile_id = $1`,
+		`select count(*) from public.study_events where profile_id = $1`,
+	} {
+		var n int64
+		if err := h.db.Pool().QueryRow(ctx, q, uid).Scan(&n); err != nil {
+			return 0, err
+		}
+		total += n
 	}
-	err = tx.QueryRow(ctx, `
-select (after_json->>'delta')::int, (after_json->>'xp')::int
-from kernel.audit_logs
-where resource = 'profiles' and record_id = $1 and action = 'xp_adjust'
-  and after_json->>'operation_ref' = $2
-order by created_at
-limit 1`, recordID, ref).Scan(&delta, &xp)
-	if database.IsNoRows(err) {
-		return 0, 0, false, nil
-	}
-	if err != nil {
-		return 0, 0, false, err
-	}
-	return delta, xp, true, nil
+	return total, nil
 }
 
-func countOtherActiveFullAdmins(ctx context.Context, q rowQuerier, excludeID any) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*) from public.profiles
-where account_status = 'active' and is_anonymous = false and id <> $1
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end`, excludeID).Scan(&n)
-	return n, err
-}
-
-func countOtherActivePlatformOwners(ctx context.Context, q rowQuerier, excludeID any) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*) from public.profiles
-where account_status = 'active' and is_anonymous = false and id <> $1
-  and coalesce(admin_role, '') = 'owner'`, excludeID).Scan(&n)
-	return n, err
+func (h *Handler) anonymizeRefusalCheck(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	t accountTarget,
+	countFullAdmins func() (int, error),
+	countOwners func() (int, error),
+) (*accountRefusal, error) {
+	return anonymizeRefusal(actor, t, countFullAdmins, countOwners)
 }
 
 func anonymizeRefusal(
@@ -147,47 +134,23 @@ func anonymizeRefusal(
 	return nil, nil
 }
 
-func userActivityQuery(id string, ownerView bool) (string, []any) {
-	const head = `
-select seq_id, actor_profile_id::text, actor_email, actor_role, action, coalesce(resource, entity_name, ''), coalesce(record_id, entity_id), summary, ip_address, request_id, created_at
-from kernel.audit_logs
-`
-	const tail = `
-order by seq_id desc
-limit 30`
-	if ownerView {
-		return head + `where actor_profile_id = $1::uuid or record_id = $2` + tail, []any{id, id}
-	}
-	return head + `where record_id = $1 and resource = 'profiles' and action <> all($2::text[])` + tail,
-		[]any{id, []string{auditBilling, auditRole}}
-}
-
 func (h *Handler) queryUserActivityRows(ctx context.Context, id string, ownerView bool) ([]auditRow, error) {
-	query, args := userActivityQuery(id, ownerView)
-	rows, err := h.db.Pool().Query(ctx, query, args...)
+	rows, err := audit.ListUserActivity(ctx, h.db.Pool(), id, ownerView, []string{auditBilling, auditRole})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := make([]auditRow, 0, 30)
-	for rows.Next() {
-		var a auditRow
-		if err := rows.Scan(&a.ID, &a.ActorID, &a.ActorEmail, &a.ActorRole, &a.Action,
-			&a.Resource, &a.RecordID, &a.Summary, &a.IP, &a.RequestID, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	out := make([]auditRow, len(rows))
+	for i, r := range rows {
+		out[i] = toAuditRow(r)
 	}
 	return out, nil
 }
 
 func (h *Handler) profileExists(ctx context.Context, uid pgtype.UUID) (bool, error) {
-	var exists bool
-	err := h.db.Pool().QueryRow(ctx, `select exists(select 1 from public.profiles where id = $1)`, uid).Scan(&exists)
-	return exists, err
+	if h.h1.Profiles == nil {
+		return false, errH1PortsUnavailable
+	}
+	return h.h1.Profiles.ProfileExists(ctx, uid)
 }
 
 // passwordResetIssuer is implemented by auth.Handler.
@@ -222,10 +185,10 @@ func passwordResetRefusal(actor *identitykit.Profile, t passwordResetTarget) *ac
 }
 
 var (
-	errUserOpsNotFound    = errors.New("not found")
-	errUserOpsOutranked   = errors.New(outrankedMessage)
-	errUserOpsXPKeyReuse  = errors.New("this Idempotency-Key was already used for a different XP adjustment")
-	errUserOpsXPOverflow  = errors.New("XP would exceed the maximum")
+	errUserOpsNotFound   = errors.New("not found")
+	errUserOpsOutranked  = errors.New(outrankedMessage)
+	errUserOpsXPKeyReuse = errors.New("this Idempotency-Key was already used for a different XP adjustment")
+	errUserOpsXPOverflow = errors.New("XP would exceed the maximum")
 )
 
 type userOpsStepError struct {
@@ -247,41 +210,23 @@ func (h *Handler) forceLogoutUser(
 		return 0, &userOpsStepError{msg: "force logout failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	// Signing someone out is the quickest way to disrupt them, so the same rank
-	// rule as suspension applies: an operator may act on their own tier and
-	// below. The row is locked so the tier cannot change under the check.
-	var targetIsAdmin bool
-	var targetRole *string
-	err = tx.QueryRow(ctx, `
-select is_admin, admin_role from public.profiles where id = $1 for update`, id).Scan(&targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
-		return 0, errUserOpsNotFound
-	}
+	_, targetIsAdmin, targetRole, found, err := h.h1.Profiles.LockProfileSessionAuth(ctx, tx, id)
 	if err != nil {
 		return 0, &userOpsStepError{msg: "force logout failed", err: err}
 	}
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
+	if !found {
+		return 0, errUserOpsNotFound
 	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
 		return 0, errUserOpsOutranked
 	}
-	var beforeEpoch, afterEpoch int
-	err = tx.QueryRow(ctx, `
-update public.profiles
-set session_epoch = session_epoch + 1, session_token = null, updated_at = now()
-where id = $1
-returning session_epoch - 1, session_epoch`, id).Scan(&beforeEpoch, &afterEpoch)
-	if database.IsNoRows(err) {
-		return 0, errUserOpsNotFound
-	}
+	beforeEpoch, afterEpoch, found, err := h.h1.Profiles.BumpSessionEpochTx(ctx, tx, id)
 	if err != nil {
 		return 0, &userOpsStepError{msg: "force logout failed", err: err}
 	}
-	// A connected app's bearer token is not a session and never read the
-	// epoch, so an MCP client authorised from a hijacked session kept acting
-	// for the account for the refresh token's 30 days after "Force logout".
+	if !found {
+		return 0, errUserOpsNotFound
+	}
 	appsRevoked, err := h.revokeConnectedAppGrantsOnTx(ctx, tx, id)
 	if err != nil {
 		return 0, &userOpsStepError{msg: "force logout failed", err: err}
@@ -317,30 +262,17 @@ func (h *Handler) adjustUserXP(
 		return 0, false, &userOpsStepError{msg: "update failed", err: err}
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	var oldXP, newXP int
-	var targetIsAdmin bool
-	var targetRole *string
-	err = tx.QueryRow(ctx, `
-select xp, is_admin, admin_role from public.profiles where id = $1 for update`, uid,
-	).Scan(&oldXP, &targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
-		return 0, false, errUserOpsNotFound
-	}
+	oldXP, targetIsAdmin, targetRole, found, err := h.h1.Profiles.LockProfileForXP(ctx, tx, uid)
 	if err != nil {
 		return 0, false, &userOpsStepError{msg: "update failed", err: err}
 	}
-	// The same tier rule as suspend and reactivate: an operator acts on their
-	// own tier and below, never above.
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
+	if !found {
+		return 0, false, errUserOpsNotFound
 	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
+	if targetOutranksActor(actor, targetIsAdmin, targetRole) {
 		return 0, false, errUserOpsOutranked
 	}
-	// The profile row is locked, so two requests carrying one key run in turn
-	// and the second finds the first one's audit row here.
-	priorDelta, priorXP, replay, err := priorXPAdjustment(ctx, tx, id, opRef)
+	priorDelta, priorXP, replay, err := audit.PriorXPAdjustment(ctx, tx, id, opRef)
 	if err != nil {
 		return 0, false, &userOpsStepError{msg: "update failed", err: err}
 	}
@@ -353,11 +285,8 @@ select xp, is_admin, admin_role from public.profiles where id = $1 for update`, 
 	if int64(oldXP)+int64(delta) > int64(maxProfileXP) {
 		return 0, false, errUserOpsXPOverflow
 	}
-	if err := tx.QueryRow(ctx, `
-update public.profiles
-set xp = greatest(xp + $2, 0), updated_at = now()
-where id = $1
-returning xp`, uid, delta).Scan(&newXP); err != nil {
+	newXP, err := h.h1.Profiles.AdjustProfileXPTx(ctx, tx, uid, delta)
+	if err != nil {
 		return 0, false, &userOpsStepError{msg: "update failed", err: err}
 	}
 	before, _ := json.Marshal(map[string]any{"xp": oldXP})

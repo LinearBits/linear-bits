@@ -49,7 +49,7 @@ func (h *Handler) resolveResource(w http.ResponseWriter, r *http.Request) (resou
 	if !ok {
 		return resourceDef{}, nil, false
 	}
-	return def, actor, true
+	return h.resolveResourceDef(def), actor, true
 }
 
 // resolveResourceMutation keeps the generic database write surface behind the
@@ -68,7 +68,7 @@ func (h *Handler) resolveResourceMutation(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusNotFound, "unknown resource")
 		return resourceDef{}, nil, false
 	}
-	return def, actor, true
+	return h.resolveResourceDef(def), actor, true
 }
 
 type resourceMeta struct {

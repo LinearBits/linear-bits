@@ -3,7 +3,8 @@ package admin
 import (
 	"context"
 	"errors"
-	"strconv"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -16,17 +17,21 @@ func (h *Handler) referralOverview(ctx context.Context, start time.Time, days in
 	// The funnel: activated means the referrer has been paid for the claim (the
 	// reward pass pays on the invitee's first study), and a revoked claim is
 	// neither activated nor converted.
-	if err := pool.QueryRow(ctx, `
+	if err := h.db.Pool().QueryRow(ctx, `
 select
   (select count(*) from public.referral_visits v where v.created_at >= $1),
   count(*),
-  count(*) filter (where c.referrer_rewarded_at is not null and c.revoked_at is null),
-  count(*) filter (where c.revoked_at is null and `+referralConvertedSQL+`)
+  count(*) filter (where c.referrer_rewarded_at is not null and c.revoked_at is null)
 from public.comp_invitations c
 where `+referralClaimsSQL+` and c.redeemed_at >= $1`, start,
-	).Scan(&out.Funnel.Visits, &out.Funnel.Claims, &out.Funnel.Activated, &out.Funnel.Converted); err != nil {
+	).Scan(&out.Funnel.Visits, &out.Funnel.Claims, &out.Funnel.Activated); err != nil {
 		return out, err
 	}
+	convertedSet, err := h.convertedReferralClaimsSince(ctx, start)
+	if err != nil {
+		return out, err
+	}
+	out.Funnel.Converted = len(convertedSet)
 
 	// Totals: codes is the stock of share codes ever minted; the rest are flows
 	// inside the window. Weeks are the granted durations in days over seven,
@@ -95,94 +100,274 @@ select 'rewards', to_char((c.referrer_rewarded_at at time zone 'UTC')::date, 'YY
 
 	top, err := pool.Query(ctx, `
 with claims as (
-  select c.referrer_profile_id as pid, c.redeemed_at, c.referrer_rewarded_at, c.revoked_at,
-         `+referralConvertedSQL+` as converted
+  select c.id::text, c.referrer_profile_id as pid, c.redeemed_by_profile_id, c.redeemed_at, c.referrer_rewarded_at, c.revoked_at
   from public.comp_invitations c
   where `+referralClaimsSQL+` and c.redeemed_at >= $1
-), per as (
-  select pid,
-         count(*) as invited,
-         count(*) filter (where referrer_rewarded_at is not null and revoked_at is null) as rewarded,
-         count(*) filter (where converted and revoked_at is null) as converted,
-         max(redeemed_at) as last_claim_at
-  from claims group by pid
-  order by invited desc, last_claim_at desc
-  limit $2
 )
-select per.pid::text, coalesce(p.email, ''), coalesce(p.display_name, ''), coalesce(rc.code, ''),
-       rc.disabled_at is not null,
-       (select count(*) from public.referral_visits v where v.code = rc.code and v.created_at >= $1),
-       per.invited, per.rewarded, per.converted, per.last_claim_at
-from per
-left join public.profiles p on p.id = per.pid
-left join public.referral_codes rc on rc.profile_id = per.pid
-order by per.invited desc, per.last_claim_at desc, per.pid`, start, referralTopReferrers)
+select cl.id, cl.pid::text, coalesce(cl.redeemed_by_profile_id::text, ''), cl.redeemed_at, cl.referrer_rewarded_at, cl.revoked_at
+from claims cl`, start)
 	if err != nil {
 		return out, err
 	}
-	defer top.Close()
+	type claimAgg struct {
+		invited   int
+		rewarded  int
+		converted int
+		lastClaim *time.Time
+	}
+	aggByReferrer := map[string]*claimAgg{}
 	for top.Next() {
-		var row referralTopReferrer
-		var disabled *bool
-		var last *time.Time
-		if err := top.Scan(&row.ProfileID, &row.Email, &row.DisplayName, &row.Code, &disabled,
-			&row.Visits, &row.Invited, &row.Rewarded, &row.Converted, &last); err != nil {
+		var cid, pid, claimantID string
+		var redeemedAt time.Time
+		var rewardedAt, revokedAt *time.Time
+		if err := top.Scan(&cid, &pid, &claimantID, &redeemedAt, &rewardedAt, &revokedAt); err != nil {
+			top.Close()
 			return out, err
 		}
-		row.CodeDisabled = disabled != nil && *disabled
-		row.LastClaimAt = rfc3339OrNil(last)
-		out.TopReferrers = append(out.TopReferrers, row)
+		a := aggByReferrer[pid]
+		if a == nil {
+			a = &claimAgg{}
+			aggByReferrer[pid] = a
+		}
+		a.invited++
+		if rewardedAt != nil && revokedAt == nil {
+			a.rewarded++
+		}
+		if revokedAt == nil && convertedSet[cid] {
+			a.converted++
+		}
+		if a.lastClaim == nil || redeemedAt.After(*a.lastClaim) {
+			t := redeemedAt
+			a.lastClaim = &t
+		}
 	}
-	return out, top.Err()
+	top.Close()
+	if err := top.Err(); err != nil {
+		return out, err
+	}
+	if len(aggByReferrer) > 0 {
+		refIDs := make([]string, 0, len(aggByReferrer))
+		for pid := range aggByReferrer {
+			refIDs = append(refIDs, pid)
+		}
+		summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, pool, refIDs)
+		if err != nil {
+			return out, err
+		}
+		codeRows, err := pool.Query(ctx, `
+select rc.profile_id::text, coalesce(rc.code, ''), rc.disabled_at is not null,
+       (select count(*)::int from public.referral_visits v where v.code = rc.code and v.created_at >= $1)
+from public.referral_codes rc
+where rc.profile_id::text = any($2::text[])`, start, refIDs)
+		if err != nil {
+			return out, err
+		}
+		type codeMeta struct {
+			code     string
+			disabled bool
+			visits   int
+		}
+		codes := map[string]codeMeta{}
+		for codeRows.Next() {
+			var pid, code string
+			var disabled bool
+			var visits int
+			if err := codeRows.Scan(&pid, &code, &disabled, &visits); err != nil {
+				codeRows.Close()
+				return out, err
+			}
+			codes[pid] = codeMeta{code: code, disabled: disabled, visits: visits}
+		}
+		codeRows.Close()
+		if err := codeRows.Err(); err != nil {
+			return out, err
+		}
+		for pid, a := range aggByReferrer {
+			s := summaries[pid]
+			cm := codes[pid]
+			out.TopReferrers = append(out.TopReferrers, referralTopReferrer{
+				ProfileID: pid, Email: s.Email, DisplayName: s.DisplayName,
+				Code: cm.code, CodeDisabled: cm.disabled, Visits: cm.visits,
+				Invited: a.invited, Rewarded: a.rewarded, Converted: a.converted,
+				LastClaimAt: rfc3339OrNil(a.lastClaim),
+			})
+		}
+		sortReferralTopReferrers(out.TopReferrers)
+		if len(out.TopReferrers) > referralTopReferrers {
+			out.TopReferrers = out.TopReferrers[:referralTopReferrers]
+		}
+	}
+	return out, nil
+}
+
+func (h *Handler) convertedReferralClaimsSince(ctx context.Context, start time.Time) (map[string]bool, error) {
+	rows, err := h.db.Pool().Query(ctx, `
+select c.id::text, c.redeemed_by_profile_id::text, c.redeemed_at
+from public.comp_invitations c
+where `+referralClaimsSQL+` and c.revoked_at is null and c.redeemed_at >= $1 and c.redeemed_by_profile_id is not null`, start)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type pair struct {
+		claimID, claimantID string
+		redeemedAt          time.Time
+	}
+	var pairs []pair
+	var claimantIDs []string
+	var claimTimes []time.Time
+	for rows.Next() {
+		var p pair
+		if err := rows.Scan(&p.claimID, &p.claimantID, &p.redeemedAt); err != nil {
+			return nil, err
+		}
+		pairs = append(pairs, p)
+		claimantIDs = append(claimantIDs, p.claimantID)
+		claimTimes = append(claimTimes, p.redeemedAt)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	if len(pairs) == 0 {
+		return out, nil
+	}
+	evConv, err := h.h1.Billing.ConvertedReferralClaimProfileIDs(ctx, claimantIDs, claimTimes)
+	if err != nil {
+		return nil, err
+	}
+	summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), claimantIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pairs {
+		s := summaries[p.claimantID]
+		if evConv[p.claimantID] || (s.SubStatus == "active" && strings.TrimSpace(s.StripeSubID) != "") {
+			out[p.claimID] = true
+		}
+	}
+	return out, nil
+}
+
+func sortReferralTopReferrers(rows []referralTopReferrer) {
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].Invited != rows[j].Invited {
+			return rows[i].Invited > rows[j].Invited
+		}
+		li, lj := "", ""
+		if rows[i].LastClaimAt != nil {
+			li = *rows[i].LastClaimAt
+		}
+		if rows[j].LastClaimAt != nil {
+			lj = *rows[j].LastClaimAt
+		}
+		if li != lj {
+			return li > lj
+		}
+		return rows[i].ProfileID < rows[j].ProfileID
+	})
 }
 
 func (h *Handler) listGrowthReferralClaims(
 	ctx context.Context,
-	whereSQL string,
-	args []any,
+	search, status string,
 	start, end int,
 ) ([]referralClaimRow, int, error) {
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, `select count(*)`+referralClaimListFrom+` where `+whereSQL,
-		args...).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	n := len(args)
-	listArgs := append(append([]any{}, args...), start, end-start)
 	rows, err := h.db.Pool().Query(ctx, `
-select x.id::text, x.code, x.redeemed_by_profile_id::text, x.claimant_email,
-       x.referrer_profile_id::text, x.referrer_email, x.redeemed_at, x.granted_until,
-       x.referrer_rewarded_at, x.revoked_at, x.status,
-       (select count(*) from public.comp_invitations b
-         where b.source = 'referral' and b.referrer_profile_id = x.referrer_profile_id
-           and b.redeemed_at between x.redeemed_at - interval '24 hours'
-                                 and x.redeemed_at + interval '24 hours')`+referralClaimListFrom+`
-where `+whereSQL+`
-order by x.redeemed_at desc, x.id desc
-offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
+select c.id::text, coalesce(rc.code, ''), coalesce(c.redeemed_by_profile_id::text, ''), coalesce(c.email, ''),
+       coalesce(c.referrer_profile_id::text, ''), c.redeemed_at, c.granted_until,
+       c.referrer_rewarded_at, c.revoked_at,
+       case
+         when c.revoked_at is not null then 'revoked'
+         when c.referrer_rewarded_at is not null then 'activated'
+         else 'pending'
+       end as status,
+       (select count(*)::int from public.comp_invitations b
+         where b.source = 'referral' and b.referrer_profile_id = c.referrer_profile_id
+           and b.redeemed_at between c.redeemed_at - interval '24 hours'
+                                 and c.redeemed_at + interval '24 hours')
+from public.comp_invitations c
+left join public.referral_codes rc on rc.profile_id = c.referrer_profile_id
+where `+referralClaimsSQL+`
+order by c.redeemed_at desc, c.id desc`)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
-	items := make([]referralClaimRow, 0, end-start)
+	type rawClaim struct {
+		row           referralClaimRow
+		fallbackEmail string
+		burst         int
+	}
+	var all []rawClaim
+	idSet := map[string]struct{}{}
 	for rows.Next() {
-		var row referralClaimRow
+		var rc rawClaim
 		var claimedAt time.Time
 		var grantedUntil, rewardedAt, revokedAt *time.Time
-		var burst int
-		if err := rows.Scan(&row.ID, &row.Code, &row.ClaimantProfileID, &row.ClaimantEmail,
-			&row.ReferrerProfileID, &row.ReferrerEmail, &claimedAt, &grantedUntil,
-			&rewardedAt, &revokedAt, &row.Status, &burst); err != nil {
+		if err := rows.Scan(&rc.row.ID, &rc.row.Code, &rc.row.ClaimantProfileID, &rc.fallbackEmail,
+			&rc.row.ReferrerProfileID, &claimedAt, &grantedUntil, &rewardedAt, &revokedAt, &rc.row.Status, &rc.burst); err != nil {
 			return nil, 0, errors.Join(errReferralScanFailed, err)
 		}
-		row.ClaimedAt = claimedAt.UTC().Format(time.RFC3339)
-		row.GrantedUntil, row.RewardedAt, row.RevokedAt =
+		rc.row.ClaimedAt = claimedAt.UTC().Format(time.RFC3339)
+		rc.row.GrantedUntil, rc.row.RewardedAt, rc.row.RevokedAt =
 			rfc3339OrNil(grantedUntil), rfc3339OrNil(rewardedAt), rfc3339OrNil(revokedAt)
-		row.Flags = referralClaimFlags(row.ClaimantEmail, row.ReferrerEmail, burst)
-		items = append(items, row)
+		if rc.row.ClaimantProfileID != nil && *rc.row.ClaimantProfileID != "" {
+			idSet[*rc.row.ClaimantProfileID] = struct{}{}
+		}
+		if rc.row.ReferrerProfileID != nil && *rc.row.ReferrerProfileID != "" {
+			idSet[*rc.row.ReferrerProfileID] = struct{}{}
+		}
+		all = append(all, rc)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
-	return items, total, nil
+	ids := make([]string, 0, len(idSet))
+	for id := range idSet {
+		ids = append(ids, id)
+	}
+	summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	qLower := strings.ToLower(strings.TrimSpace(search))
+	status = strings.TrimSpace(strings.ToLower(status))
+	filtered := make([]referralClaimRow, 0, len(all))
+	for _, rc := range all {
+		if status != "" && status != "all" && rc.row.Status != status {
+			continue
+		}
+		if rc.row.ClaimantProfileID != nil {
+			if s, ok := summaries[*rc.row.ClaimantProfileID]; ok && s.Email != "" {
+				rc.row.ClaimantEmail = s.Email
+			} else {
+				rc.row.ClaimantEmail = rc.fallbackEmail
+			}
+		} else {
+			rc.row.ClaimantEmail = rc.fallbackEmail
+		}
+		if rc.row.ReferrerProfileID != nil {
+			if s, ok := summaries[*rc.row.ReferrerProfileID]; ok {
+				rc.row.ReferrerEmail = s.Email
+			}
+		}
+		if qLower != "" {
+			if !strings.Contains(strings.ToLower(rc.row.ClaimantEmail), qLower) &&
+				!strings.Contains(strings.ToLower(rc.row.ReferrerEmail), qLower) &&
+				!strings.Contains(strings.ToLower(rc.row.Code), qLower) {
+				continue
+			}
+		}
+		rc.row.Flags = referralClaimFlags(rc.row.ClaimantEmail, rc.row.ReferrerEmail, rc.burst)
+		filtered = append(filtered, rc.row)
+	}
+	total := len(filtered)
+	if start >= total {
+		return []referralClaimRow{}, total, nil
+	}
+	if end > total {
+		end = total
+	}
+	return filtered[start:end], total, nil
 }

@@ -42,26 +42,6 @@ func (h *Handler) registerGrowthReferralRoutes(mux httproute.Router) {
 // referralConvertedSQL decides "converted" for the claim aliased c: the
 // claimant later held an active PAID plan. The source of truth is the
 // subscription ledger (billing.subscription_events, migration 159) —
-// a transition to status 'active' on a non-free plan after the claim. 'comp'
-// is not paid (the referral week is itself a comp) and neither is 'trialing'
-// (no money yet). The live profile row is the backstop for a subscription the
-// ledger never saw: subscription_status 'active' with a Stripe subscription
-// id, which an owner billing override (no Stripe id) cannot fake.
-const referralConvertedSQL = `(
-  exists (
-    select 1 from billing.subscription_events e
-    where e.profile_id = c.redeemed_by_profile_id
-      and e.status = 'active' and e.plan_id not in ('', 'free')
-      and e.created_at >= c.redeemed_at
-  )
-  or exists (
-    select 1 from public.profiles cp
-    where cp.id = c.redeemed_by_profile_id
-      and cp.subscription_status = 'active'
-      and nullif(btrim(coalesce(cp.stripe_subscription_id, '')), '') is not null
-  )
-)`
-
 // referralDurationDaysSQL is a comp duration in days, for "weeks granted".
 const referralDurationDaysSQL = `case duration
   when 'week' then 7 when 'two_week' then 14 when 'month' then 30 when 'year' then 365 else 0 end`
@@ -260,36 +240,18 @@ func buildReferralClaimFilter(q, status string) (string, []any, error) {
 	return f.sql(), f.args, nil
 }
 
-const referralClaimListFrom = `
-from (
-  select c.id, c.redeemed_by_profile_id, c.referrer_profile_id, c.redeemed_at, c.granted_until,
-         c.referrer_rewarded_at, c.revoked_at,
-         coalesce(nullif(cp.email, ''), c.email, '') as claimant_email,
-         coalesce(rp.email, '') as referrer_email,
-         coalesce(rc.code, '') as code,
-         case
-           when c.revoked_at is not null then 'revoked'
-           when c.referrer_rewarded_at is not null then 'activated'
-           else 'pending'
-         end as status
-  from public.comp_invitations c
-  left join public.profiles cp on cp.id = c.redeemed_by_profile_id
-  left join public.profiles rp on rp.id = c.referrer_profile_id
-  left join public.referral_codes rc on rc.profile_id = c.referrer_profile_id
-  where ` + referralClaimsSQL + `
-) x`
-
 func (h *Handler) handleGrowthReferralClaims(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	whereSQL, args, err := buildReferralClaimFilter(r.URL.Query().Get("q"), r.URL.Query().Get("status"))
-	if err != nil {
+	search := r.URL.Query().Get("q")
+	status := r.URL.Query().Get("status")
+	if _, _, err := buildReferralClaimFilter(search, status); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	start, end := parsePagination(r)
-	items, total, err := h.listGrowthReferralClaims(r.Context(), whereSQL, args, start, end)
+	items, total, err := h.listGrowthReferralClaims(r.Context(), search, status, start, end)
 	if errors.Is(err, errReferralScanFailed) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
 		return

@@ -71,9 +71,7 @@ func buildRefundLedgerFilter(since time.Time, q string) (ledgerFilter, error) {
 	}
 	if q != "" {
 		ph := f.arg(likeContains(q))
-		f.add("(coalesce(p.email, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(p.display_name, '') ilike " + ph + ` escape '\'` +
-			" or r.actor_email ilike " + ph + ` escape '\'` +
+		f.add("(r.actor_email ilike " + ph + ` escape '\'` +
 			" or r.stripe_refund_id ilike " + ph + ` escape '\'` +
 			" or r.stripe_charge_id ilike " + ph + ` escape '\')`)
 	}
@@ -101,9 +99,7 @@ func buildEventFeedFilter(eventType, q string) (ledgerFilter, error) {
 	}
 	if q != "" {
 		ph := f.arg(likeContains(q))
-		f.add("(coalesce(p.email, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(p.display_name, '') ilike " + ph + ` escape '\'` +
-			" or e.plan_id ilike " + ph + ` escape '\'` +
+		f.add("(e.plan_id ilike " + ph + ` escape '\'` +
 			" or e.stripe_subscription_id ilike " + ph + ` escape '\')`)
 	}
 	return f, nil
@@ -169,7 +165,7 @@ func (h *Handler) handleRefundLedger(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	start, end := parsePagination(r)
-	out, totals, total, err := h.queryRefundLedger(ctx, f, start, end)
+	out, totals, total, err := h.queryRefundLedger(ctx, f, r.URL.Query().Get("q"), start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "refund ledger failed")
 		return
@@ -209,7 +205,7 @@ func (h *Handler) handleSubscriptionEventFeed(w http.ResponseWriter, r *http.Req
 	}
 	ctx := r.Context()
 	start, end := parsePagination(r)
-	out, total, err := h.querySubscriptionEventFeed(ctx, f, start, end)
+	out, total, err := h.querySubscriptionEventFeed(ctx, f, r.URL.Query().Get("q"), start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "event feed failed")
 		return

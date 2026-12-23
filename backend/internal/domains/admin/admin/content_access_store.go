@@ -3,39 +3,25 @@ package admin
 import (
 	"context"
 	"fmt"
-	"strings"
 )
 
 func (h *Handler) loadContentAccess(ctx context.Context) (contentAccessSnapshot, error) {
 	pool := h.db.Pool()
 	out := contentAccessSnapshot{Courses: []contentAccessCourse{}, Problems: []contentAccessProblem{}}
 
-	paywalls := map[paywallKey]contentPaywallRow{}
-	rows, err := pool.Query(ctx, `
-select ref_type, ref_id, coalesce(required_entitlement, ''), coalesce(required_offer_id, ''), preview
-from billing.paywalls
-where ref_type in ('course', 'topic', 'item', 'problem')`)
+	pwRows, err := h.h1.Billing.ListContentPaywalls(ctx)
 	if err != nil {
 		return out, fmt.Errorf("content access paywalls: %w", err)
 	}
-	for rows.Next() {
-		var key paywallKey
-		var row contentPaywallRow
-		if err := rows.Scan(&key.refType, &key.refID, &row.entitlement, &row.offer, &row.preview); err != nil {
-			rows.Close()
-			return out, fmt.Errorf("content access paywalls: %w", err)
+	paywalls := make(map[paywallKey]contentPaywallRow, len(pwRows))
+	for _, r := range pwRows {
+		paywalls[paywallKey{r.RefType, r.RefID}] = contentPaywallRow{
+			entitlement: r.Entitlement, offer: r.Offer, preview: r.Preview,
 		}
-		row.entitlement = strings.TrimSpace(row.entitlement)
-		row.offer = strings.TrimSpace(row.offer)
-		paywalls[key] = row
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return out, fmt.Errorf("content access paywalls: %w", err)
 	}
 
 	courseIndex := map[string]int{}
-	rows, err = pool.Query(ctx, `
+	rows, err := pool.Query(ctx, `
 select c.id, coalesce(nullif(btrim(c.title), ''), c.id), coalesce(c.family, ''),
   coalesce(c."group", ''), c.sort_order
 from public.courses c
@@ -64,9 +50,6 @@ order by c.sort_order, c.title, c.id`)
 		return out, fmt.Errorf("content access courses: %w", err)
 	}
 
-	// Placements in catalog order, so problems come out in the order a learner
-	// meets them. Dead placements (archived item, course, or assigned topic)
-	// are not reachable and do not count.
 	problemIndex := map[string]int{}
 	rows, err = pool.Query(ctx, `
 select p.id, coalesce(nullif(btrim(p.title), ''), p.id), coalesce(p.difficulty, ''),

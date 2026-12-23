@@ -42,7 +42,7 @@ func (h *Handler) handleGetReferralSettings(w http.ResponseWriter, r *http.Reque
 	if _, ok := h.ownerProfile(w, r); !ok {
 		return
 	}
-	program, err := loadReferralProgram(r.Context(), h.db.Pool())
+	program, err := loadReferralProgramWith(r.Context(), h.db.Pool(), h.h1.Profiles)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
 		return
@@ -86,7 +86,7 @@ func (h *Handler) handlePutReferralSettings(w http.ResponseWriter, r *http.Reque
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
 	}
-	program, err := loadReferralProgram(ctx, h.db.Pool())
+	program, err := loadReferralProgramWith(ctx, h.db.Pool(), h.h1.Profiles)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
 		return

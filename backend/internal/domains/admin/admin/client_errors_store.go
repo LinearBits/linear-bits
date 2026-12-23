@@ -2,52 +2,71 @@ package admin
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-)
+	"strings"
 
-var errClientErrorCountFailed = errors.New("client error count failed")
+	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
+)
 
 func (h *Handler) listClientErrorGroups(
 	ctx context.Context,
-	window, triageJoin, statusWhere, search string,
+	window, statusFilter, source, search string,
 	start, end int,
 ) ([]clientErrorGroup, int, error) {
-	grouped := clientErrorGroupedCTE(window)
-	listSQL := clientErrorListSQL(grouped, triageJoin, statusWhere)
-
-	rows, err := h.db.Pool().Query(ctx, listSQL, search, likeContains(search), end-start, start)
+	raw, err := h.h1.ClientErrors.ListGroupedReports(ctx, window)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-
-	var total int
-	groups := make([]clientErrorGroup, 0, end-start)
-	for rows.Next() {
-		var g clientErrorGroup
-		var rowTotal int
-		if err := rows.Scan(
-			&g.Fingerprint, &g.Count, &g.AffectedUsers, &g.FirstSeen, &g.LastSeen,
-			&g.Name, &g.Message, &g.Where, &g.App, &g.Release, &g.Status, &g.Note, &rowTotal,
-		); err != nil {
-			return nil, 0, err
-		}
-		total = rowTotal
-		groups = append(groups, g)
-	}
-	if err := rows.Err(); err != nil {
+	hasTriage, err := opsalert.HasTriageTable(ctx, h.db.Pool())
+	if err != nil {
 		return nil, 0, err
 	}
-	// Only fall back to a count query when a non-zero offset lands past the
-	// last page so the caller still receives an accurate total.
-	if len(groups) == 0 && start > 0 {
-		if err := h.db.Pool().QueryRow(ctx, grouped+`
-select count(*)::int from g `+triageJoin+` `+statusWhere, search, likeContains(search)).Scan(&total); err != nil {
-			return nil, 0, errors.Join(errClientErrorCountFailed, err)
+	triageMap := map[string]opsalert.TriageRow{}
+	if hasTriage && len(raw) > 0 {
+		fps := make([]string, len(raw))
+		for i, g := range raw {
+			fps[i] = g.Fingerprint
+		}
+		triageMap, err = opsalert.ListTriageByFingerprints(ctx, h.db.Pool(), fps)
+		if err != nil {
+			return nil, 0, err
 		}
 	}
-	return groups, total, nil
+	searchLower := strings.ToLower(search)
+	filtered := make([]clientErrorGroup, 0, len(raw))
+	for _, g := range raw {
+		tStatus, tNote := "open", ""
+		if t, ok := triageMap[g.Fingerprint]; ok {
+			tStatus, tNote = t.Status, t.Note
+		}
+		if statusFilter != "all" && tStatus != statusFilter {
+			continue
+		}
+		if source == "backend" && g.App != "backend" {
+			continue
+		}
+		if source == "browser" && g.App == "backend" {
+			continue
+		}
+		if searchLower != "" {
+			haystack := strings.ToLower(strings.Join([]string{g.Name, g.Message, g.Where, g.Release}, " "))
+			if !strings.Contains(haystack, searchLower) {
+				continue
+			}
+		}
+		filtered = append(filtered, clientErrorGroup{
+			Fingerprint: g.Fingerprint, Count: g.Count, AffectedUsers: g.AffectedUsers,
+			FirstSeen: g.FirstSeen, LastSeen: g.LastSeen, Name: g.Name, Message: g.Message,
+			Where: g.Where, App: g.App, Release: g.Release, Status: tStatus, Note: tNote,
+		})
+	}
+	total := len(filtered)
+	if start >= total {
+		return []clientErrorGroup{}, total, nil
+	}
+	if end > total {
+		end = total
+	}
+	return filtered[start:end], total, nil
 }
 
 func (h *Handler) listClientErrorReports(
@@ -55,35 +74,17 @@ func (h *Handler) listClientErrorReports(
 	fingerprint, window string,
 	start, end int,
 ) ([]clientErrorReport, error) {
-	rows, err := h.db.Pool().Query(ctx, `
-select id::text, profile_id::text, name, message, stack, where_at, url,
-       release_id, app, tags, extra, user_agent, occurred_at, received_at
-from public.client_error_reports
-where fingerprint = $1 and received_at > now() - interval '`+window+`'
-order by received_at desc, id desc
-limit $2 offset $3`, fingerprint, end-start, start)
+	rows, err := h.h1.ClientErrors.ListReportsByFingerprint(ctx, fingerprint, window, start, end-start)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	reports := make([]clientErrorReport, 0, end-start)
-	for rows.Next() {
-		var rep clientErrorReport
-		var tags, extra []byte
-		if err := rows.Scan(
-			&rep.ID, &rep.ProfileID, &rep.Name, &rep.Message, &rep.Stack, &rep.Where,
-			&rep.URL, &rep.Release, &rep.App, &tags, &extra, &rep.UserAgent,
-			&rep.OccurredAt, &rep.ReceivedAt,
-		); err != nil {
-			return nil, err
+	out := make([]clientErrorReport, len(rows))
+	for i, r := range rows {
+		out[i] = clientErrorReport{
+			ID: r.ID, ProfileID: r.ProfileID, Name: r.Name, Message: r.Message, Stack: r.Stack,
+			Where: r.Where, URL: r.URL, Release: r.Release, App: r.App, Tags: r.Tags,
+			Extra: r.Extra, UserAgent: r.UserAgent, OccurredAt: r.OccurredAt, ReceivedAt: r.ReceivedAt,
 		}
-		rep.Tags = json.RawMessage(tags)
-		rep.Extra = json.RawMessage(extra)
-		reports = append(reports, rep)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return reports, nil
+	return out, nil
 }

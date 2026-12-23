@@ -50,8 +50,8 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	if refusal, err := anonymizeRefusal(
 		actor,
 		accountTarget{IsAdmin: pre.isAdmin, IsAnonymous: pre.isAnonymous, AdminRole: pre.adminRole},
-		func() (int, error) { return countOtherActiveFullAdmins(r.Context(), h.db.Pool(), uid) },
-		func() (int, error) { return countOtherActivePlatformOwners(r.Context(), h.db.Pool(), uid) },
+		func() (int, error) { return h.h1.Profiles.CountOtherActiveFullAdmins(r.Context(), nil, uid) },
+		func() (int, error) { return h.h1.Profiles.CountOtherActivePlatformOwners(r.Context(), nil, uid) },
 	); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
 		return

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/aispend"
 )
 
 func envCents(name string) (int64, bool) {
@@ -37,10 +38,7 @@ const (
 	defaultStripeFeeBps    = 290
 	defaultStripeFeeFixed  = 30
 	defaultResendCentsPerK = 0
-	costUsageQuery         = `select
-  coalesce((select sum(cost_cents) from public.ai_usage_ledger
-             where occurred_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'), 0)::float8 as openai_mtd_cents,
-  coalesce((select sum(count) from public.mail_send_days
+	costMailSendsQuery = `select coalesce((select sum(count) from public.mail_send_days
              where day >= date_trunc('month', now() at time zone 'utc')::date), 0)::int as sends_mtd`
 )
 
@@ -172,8 +170,13 @@ func (h *Handler) costMetrics(ctx context.Context, ops *opsSnapshot) costMetrics
 	var sends int
 	usageAvailable := false
 	if h != nil {
-		if err := h.db.Pool().QueryRow(ctx, costUsageQuery).Scan(&openAI, &sends); err != nil {
-			slog.Warn("admin: cost usage query failed", "error", err)
+		var errAI, errMail error
+		openAI, errAI = aispend.MonthToDateCostCents(ctx, h.db.Pool())
+		errMail = h.db.Pool().QueryRow(ctx, costMailSendsQuery).Scan(&sends)
+		if errAI != nil {
+			slog.Warn("admin: cost usage ai query failed", "error", errAI)
+		} else if errMail != nil {
+			slog.Warn("admin: cost usage mail query failed", "error", errMail)
 		} else {
 			usageAvailable = true
 		}

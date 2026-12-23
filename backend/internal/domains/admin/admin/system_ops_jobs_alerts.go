@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
+	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -110,12 +112,12 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 		reports = systemPlatformReportsState{Available: true, Runs: runs, Deliveries: deliveries}
 	}
 
-	mailBacklog, err := h.systemOutboxState(ctx, "kernel.notification_email_outbox", true)
+	mailBacklog, err := h.systemMailOutboxBacklog(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail backlog lookup failed")
 		return
 	}
-	calendlyBacklog, err := h.systemOutboxState(ctx, "crm_ops.calendly_booking_outbox", false)
+	calendlyBacklog, err := h.systemCalendlyOutboxBacklog(ctx)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "calendly backlog lookup failed")
 		return
@@ -154,12 +156,12 @@ func (h *Handler) handleSystemAlerts(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(r.URL.Query().Get("q"))
 	unackedOnly := r.URL.Query().Get("unacknowledged") == "1"
 	start, end := parsePagination(r)
-	t, err := h.firstExistingTable(ctx, "public.ops_alert_events")
+	hasAlerts, err := opsalert.HasAlertEventsTable(ctx, h.db.Pool())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alerts lookup failed")
 		return
 	}
-	if t == "" {
+	if !hasAlerts {
 		writeSystemUnavailable(w, nil)
 		return
 	}
@@ -337,12 +339,12 @@ func (h *Handler) handleSystemAISpend(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	days := parseSystemSpendDays(r.URL.Query().Get("days"))
-	t, err := h.firstExistingTable(ctx, "public.ai_usage_ledger")
+	hasLedger, err := aispend.HasUsageLedger(ctx, h.db.Pool())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "ai spend lookup failed")
 		return
 	}
-	if t == "" {
+	if !hasLedger {
 		writeSystemUnavailable(w, map[string]any{"days": days, "summary": summarizeSystemSpend(nil)})
 		return
 	}

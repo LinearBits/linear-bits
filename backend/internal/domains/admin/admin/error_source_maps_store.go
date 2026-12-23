@@ -30,15 +30,14 @@ func (h *Handler) storeErrorSourceMap(
 		return errorSourceMapUnavailable
 	}
 	defer tx.Rollback(ctx)
-	result, err := tx.Exec(ctx, `insert into public.error_source_maps(release_id,asset,source_map) values($1,$2,$3::jsonb) on conflict(release_id,asset) do nothing`, release, asset, string(raw))
+	outcome, err := h.h1.ClientErrors.InsertSourceMapTx(ctx, tx, release, asset, raw)
 	if err != nil {
 		return errorSourceMapFailed
 	}
-	if result.RowsAffected() == 0 {
-		var identical bool
-		if err := tx.QueryRow(ctx, `select source_map = $3::jsonb from public.error_source_maps where release_id=$1 and asset=$2`, release, asset, string(raw)).Scan(&identical); err == nil && identical {
-			return errorSourceMapAlreadyStored
-		}
+	switch outcome {
+	case H1SourceMapIdentical:
+		return errorSourceMapAlreadyStored
+	case H1SourceMapConflict:
 		return errorSourceMapConflict
 	}
 	if err := insertAuditWithMeta(ctx, tx, actor, meta, auditEntry{Action: auditUpdate, Resource: "error_source_maps", RecordID: release + "/" + asset, Summary: "Stored private error source map"}); err != nil {
@@ -51,7 +50,5 @@ func (h *Handler) storeErrorSourceMap(
 }
 
 func (h *Handler) loadErrorSourceMap(ctx context.Context, release, asset string) ([]byte, error) {
-	var raw []byte
-	err := h.db.Pool().QueryRow(ctx, `select source_map from public.error_source_maps where release_id=$1 and asset=$2`, release, asset).Scan(&raw)
-	return raw, err
+	return h.h1.ClientErrors.LoadSourceMap(ctx, release, asset)
 }

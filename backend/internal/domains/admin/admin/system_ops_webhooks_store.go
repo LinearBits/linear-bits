@@ -4,13 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
@@ -27,14 +24,60 @@ type systemWebhookStepError struct {
 func (e *systemWebhookStepError) Error() string { return e.msg + ": " + e.err.Error() }
 func (e *systemWebhookStepError) Unwrap() error { return e.err }
 
-// webhookDismissColumnsExist reports whether migration 347 has added the
-// dismissal columns, so the list keeps working one release behind.
 func (h *Handler) webhookDismissColumnsExist(ctx context.Context) (bool, error) {
-	var ok bool
-	err := h.db.Pool().QueryRow(ctx, `select exists (
-  select 1 from information_schema.columns
-  where table_schema = 'billing' and table_name = 'stripe_webhook_events' and column_name = 'dismissed_at')`).Scan(&ok)
-	return ok, err
+	return h.h1.Billing.StripeWebhookDismissColumnsExist(ctx)
+}
+
+func (h *Handler) querySystemStripeWebhooks(
+	ctx context.Context,
+	hasDismiss bool,
+	status, search string,
+	start, end int,
+) ([]systemWebhookRow, int, map[string]int64, error) {
+	like := ""
+	if search != "" {
+		like = likeContains(search)
+	}
+	rows, total, summary, err := h.h1.Billing.ListStripeWebhookEvents(ctx, hasDismiss, status, like, start, end-start)
+	if err != nil {
+		return nil, 0, nil, &systemWebhookStepError{msg: "webhook list failed", err: err}
+	}
+	idSet := map[string]struct{}{}
+	for _, r := range rows {
+		if r.DismissedBy != nil && *r.DismissedBy != "" {
+			idSet[*r.DismissedBy] = struct{}{}
+		}
+	}
+	var profiles map[string]H1ProfileSummary
+	if len(idSet) > 0 {
+		ids := make([]string, 0, len(idSet))
+		for id := range idSet {
+			ids = append(ids, id)
+		}
+		profiles, err = h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), ids)
+		if err != nil {
+			return nil, 0, nil, &systemWebhookStepError{msg: "webhook list failed", err: err}
+		}
+	}
+	out := make([]systemWebhookRow, len(rows))
+	for i, r := range rows {
+		dismissedBy := r.DismissedBy
+		if dismissedBy != nil && *dismissedBy != "" {
+			if s, ok := profiles[*dismissedBy]; ok {
+				label := s.ID
+				if strings.TrimSpace(s.Email) != "" {
+					label = s.Email
+				}
+				dismissedBy = &label
+			}
+		}
+		out[i] = systemWebhookRow{
+			Provider: "stripe", EventID: r.EventID, EventType: r.EventType,
+			Status: r.Status, Error: clipSystemText(r.Error, systemErrorRunes),
+			ProcessedAt: r.ProcessedAt, DismissedAt: r.DismissedAt, DismissedBy: dismissedBy,
+		}
+	}
+	return out, total, summary, nil
 }
 
 func (h *Handler) querySystemWebhooks(
@@ -42,11 +85,12 @@ func (h *Handler) querySystemWebhooks(
 	provider, table, statusExpr, errorExpr, dismissExpr, status, search string,
 	start, end int,
 ) ([]systemWebhookRow, int, map[string]int64, error) {
+	// Used only for non-stripe providers (e.g. Jobs webhook receipts).
 	where := []string{"true"}
 	args := []any{}
 	add := func(v any) string {
 		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
+		return "$" + itoa(len(args))
 	}
 	if status != "" {
 		where = append(where, "status = "+add(status))
@@ -60,10 +104,10 @@ func (h *Handler) querySystemWebhooks(
 select %s from e where ` + strings.Join(where, " and ")
 
 	var total int
-	if err := h.db.Pool().QueryRow(ctx, fmt.Sprintf(base, "count(*)"), args...).Scan(&total); err != nil {
+	if err := h.db.Pool().QueryRow(ctx, "select count(*) from ("+strings.Replace(base, "%s", "1", 1)+") sub", args...).Scan(&total); err != nil {
 		return nil, 0, nil, &systemWebhookStepError{msg: "webhook count failed", err: err}
 	}
-	listSQL := fmt.Sprintf(base, "event_id, event_type, status, error, processed_at, dismissed_at, dismissed_by") +
+	listSQL := strings.Replace(base, "%s", "event_id, event_type, status, error, processed_at, dismissed_at, dismissed_by", 1) +
 		" order by processed_at desc nulls last, event_id desc limit " + add(end-start) + " offset " + add(start)
 	rows, err := h.db.Pool().Query(ctx, listSQL, args...)
 	if err != nil {
@@ -100,10 +144,22 @@ select %s from e where ` + strings.Join(where, " and ")
 		}
 		summary[s] = n
 	}
-	if err := srows.Err(); err != nil {
-		return nil, 0, nil, &systemWebhookStepError{msg: "webhook summary failed", err: err}
+	return out, total, summary, srows.Err()
+}
+
+func itoa(v int) string {
+	const digits = "0123456789"
+	if v == 0 {
+		return "0"
 	}
-	return out, total, summary, nil
+	var buf [20]byte
+	i := len(buf)
+	for v > 0 {
+		i--
+		buf[i] = digits[v%10]
+		v /= 10
+	}
+	return string(buf[i:])
 }
 
 func (h *Handler) dismissSystemWebhook(
@@ -119,33 +175,37 @@ func (h *Handler) dismissSystemWebhook(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var status string
-	var processedAt, dismissedAt *time.Time
-	err = tx.QueryRow(ctx, `
-select coalesce(status, 'processed'), processed_at, dismissed_at
-  from billing.stripe_webhook_events where event_id = $1 for update`, eventID).Scan(&status, &processedAt, &dismissedAt)
-	if database.IsNoRows(err) {
-		return systemWebhookRow{}, errSystemWebhookNotFound
-	}
+	status, processedAt, dismissedAt, found, err := h.h1.Billing.LockStripeWebhookForUpdate(ctx, tx, eventID)
 	if err != nil {
 		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
+	}
+	if !found {
+		return systemWebhookRow{}, errSystemWebhookNotFound
 	}
 	if !webhookDismissable(status, processedAt, time.Now()) {
 		return systemWebhookRow{}, errSystemWebhookNotDismissed
 	}
-	row := systemWebhookRow{Provider: "stripe"}
-	if err := tx.QueryRow(ctx, `
-update billing.stripe_webhook_events w
-   set dismissed_at = coalesce(w.dismissed_at, now()),
-       dismissed_by = case when w.dismissed_at is null then $2 else w.dismissed_by end
- where w.event_id = $1
-returning w.event_id, w.event_type, coalesce(w.status, 'processed'), coalesce(w.error, ''), w.processed_at,
-  w.dismissed_at, (select coalesce(nullif(p.email, ''), p.id::text) from public.profiles p where p.id = w.dismissed_by)`,
-		eventID, actorID).Scan(&row.EventID, &row.EventType, &row.Status, &row.Error, &row.ProcessedAt,
-		&row.DismissedAt, &row.DismissedBy); err != nil {
+	u, err := h.h1.Billing.DismissStripeWebhookTx(ctx, tx, eventID, actorID)
+	if err != nil {
 		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
 	}
-	row.Error = clipSystemText(row.Error, systemErrorRunes)
+	dismissedBy := u.DismissedBy
+	if dismissedBy != nil && *dismissedBy != "" {
+		if summaries, sErr := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{*dismissedBy}); sErr == nil {
+			if s, ok := summaries[*dismissedBy]; ok {
+				label := s.ID
+				if strings.TrimSpace(s.Email) != "" {
+					label = s.Email
+				}
+				dismissedBy = &label
+			}
+		}
+	}
+	row := systemWebhookRow{
+		Provider: "stripe", EventID: u.EventID, EventType: u.EventType,
+		Status: u.Status, Error: clipSystemText(u.Error, systemErrorRunes),
+		ProcessedAt: u.ProcessedAt, DismissedAt: u.DismissedAt, DismissedBy: dismissedBy,
+	}
 	if dismissedAt == nil {
 		afterJSON, _ := json.Marshal(map[string]any{"dismissedAt": row.DismissedAt, "status": row.Status})
 		if err := insertAudit(ctx, tx, actor, r, auditEntry{

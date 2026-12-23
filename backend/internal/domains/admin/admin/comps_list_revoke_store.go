@@ -80,8 +80,7 @@ select c.id::text, c.email, c.plan_id, c.duration, c.note, c.status,
        to_char(c.redeemed_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
        to_char(c.granted_until, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
        to_char(c.revoked_at, 'YYYY-MM-DD"T"HH24:MI:SSOF'),
-       coalesce(p.email, ''), coalesce(c.source, 'admin'), c.referrer_profile_id::text`+ledger+`
-left join public.profiles p on p.id = c.granted_by_profile_id
+       coalesce(c.granted_by_profile_id::text, ''), coalesce(c.source, 'admin'), c.referrer_profile_id::text`+ledger+`
 where `+whereSQL+`
 order by c.created_at desc, c.id desc
 offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
@@ -90,6 +89,7 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
 	}
 	defer rows.Close()
 	out := make([]compRow, 0, 32)
+	granterIDs := map[string]struct{}{}
 	for rows.Next() {
 		var c compRow
 		var redeemed, granted, revoked *string
@@ -99,10 +99,28 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
 			return nil, 0, 0, errors.Join(errCompScanFailed, err)
 		}
 		c.RedeemedAt, c.GrantedTill, c.RevokedAt = redeemed, granted, revoked
+		if c.GrantedBy != "" {
+			granterIDs[c.GrantedBy] = struct{}{}
+		}
 		out = append(out, c)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, 0, err
+	}
+	if len(granterIDs) > 0 {
+		ids := make([]string, 0, len(granterIDs))
+		for id := range granterIDs {
+			ids = append(ids, id)
+		}
+		if summaries, err := h.h1.Profiles.ProfileSummariesByIDs(ctx, h.db.Pool(), ids); err == nil {
+			for i := range out {
+				if s, ok := summaries[out[i].GrantedBy]; ok {
+					out[i].GrantedBy = s.Email
+				} else {
+					out[i].GrantedBy = ""
+				}
+			}
+		}
 	}
 	return out, total, live, nil
 }
@@ -180,10 +198,8 @@ where id = $1::uuid and redeemed_by_profile_id = $2::uuid and revoked_at is null
 			}
 			var status string
 			var periodEnd *time.Time
-			if err := tx.QueryRow(ctx, `
-select lower(coalesce(email, '')), coalesce(subscription_status, ''), current_period_end
-from public.profiles where id = $1::uuid`,
-				*redeemedBy).Scan(&res.RecipientEmail, &status, &periodEnd); err != nil {
+			res.RecipientEmail, _, status, periodEnd, err = h.h1.Profiles.GetProfileBillingState(ctx, tx, *redeemedBy)
+			if err != nil {
 				return err
 			}
 			// Only this gift. Ending every gift on the account, and the
@@ -239,16 +255,11 @@ where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is nul
 				}
 			}
 			if newEnd.After(now) {
-				if _, err := tx.Exec(ctx, `
-update public.profiles set current_period_end = $2, updated_at = now()
-where id = $1::uuid and subscription_status = 'comp'`, *redeemedBy, newEnd); err != nil {
+				if err := h.h1.Profiles.UpdateCompPeriodEndTx(ctx, tx, *redeemedBy, newEnd); err != nil {
 					return err
 				}
 				res.AccessUntil = &newEnd
-			} else if _, err := tx.Exec(ctx, `
-update public.profiles
-set plan_id = 'free', subscription_status = 'none', current_period_end = null, updated_at = now()
-where id = $1::uuid and subscription_status = 'comp'`, *redeemedBy); err != nil {
+			} else if err := h.h1.Profiles.EndCompBillingTx(ctx, tx, *redeemedBy); err != nil {
 				return err
 			}
 			summary := "Revoked a free access gift for " + res.RecipientEmail + "; free access ended"

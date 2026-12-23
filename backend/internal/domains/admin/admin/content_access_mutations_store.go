@@ -21,16 +21,14 @@ func (h *Handler) applyContentAccessUpdateTx(
 ) (int, error) {
 	changed := 0
 	err := h.commitBillingCatalogMutation(ctx, actor, r, func(tx pgx.Tx) (auditEntry, error) {
-		n, entry, err := applyContentAccessChanges(ctx, tx, changes, reason)
+		n, entry, err := h.applyContentAccessChanges(ctx, tx, changes, reason)
 		changed = n
 		return entry, err
 	})
 	return changed, err
 }
 
-// applyContentAccessChanges validates the ids against the live catalog, then
-// writes only plan paywalls, inside the caller's transaction.
-func applyContentAccessChanges(
+func (h *Handler) applyContentAccessChanges(
 	ctx context.Context, tx pgx.Tx, changes []contentAccessChange, reason string,
 ) (int, auditEntry, error) {
 	var courseIDs, problemIDs []string
@@ -63,32 +61,15 @@ func applyContentAccessChanges(
 		return 0, auditEntry{}, badContentAccess("%s", strings.Join(parts, "; "))
 	}
 
-	// Lock the rows that exist so a concurrent edit in Paywalls cannot turn
-	// a plan row into an offer row between this read and the write below.
-	existing := map[paywallKey]contentPaywallRow{}
-	rows, err := tx.Query(ctx, `
-select ref_type, ref_id, coalesce(required_entitlement, ''), coalesce(required_offer_id, ''), preview
-from billing.paywalls
-where (ref_type = 'course' and ref_id = any($1))
-   or (ref_type = 'problem' and ref_id = any($2))
-for update`, nonNilStrings(courseIDs), nonNilStrings(problemIDs))
+	pwRows, err := h.h1.Billing.LockContentPaywallsTx(ctx, tx, courseIDs, problemIDs)
 	if err != nil {
 		return 0, auditEntry{}, err
 	}
-	for rows.Next() {
-		var key paywallKey
-		var row contentPaywallRow
-		if err := rows.Scan(&key.refType, &key.refID, &row.entitlement, &row.offer, &row.preview); err != nil {
-			rows.Close()
-			return 0, auditEntry{}, err
+	existing := make(map[paywallKey]contentPaywallRow, len(pwRows))
+	for _, r := range pwRows {
+		existing[paywallKey{r.RefType, r.RefID}] = contentPaywallRow{
+			entitlement: r.Entitlement, offer: r.Offer, preview: r.Preview,
 		}
-		row.entitlement = strings.TrimSpace(row.entitlement)
-		row.offer = strings.TrimSpace(row.offer)
-		existing[key] = row
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, auditEntry{}, err
 	}
 
 	var conflicts []string
@@ -115,24 +96,14 @@ for update`, nonNilStrings(courseIDs), nonNilStrings(problemIDs))
 			continue
 		}
 		if c.isPro {
-			tag, err := tx.Exec(ctx, `
-insert into billing.paywalls (ref_type, ref_id, required_entitlement, preview)
-values ($1, $2, $3, true)
-on conflict (ref_type, ref_id) do nothing`, c.refType, c.id, contentAccessEntitlement)
+			inserted, conflictRow, err := h.h1.Billing.InsertPlanPaywallNoConflictTx(ctx, tx, c.refType, c.id, contentAccessEntitlement)
 			if err != nil {
 				return 0, auditEntry{}, err
 			}
-			if tag.RowsAffected() == 0 {
-				// Inserted by someone else since the locked read. A plan row
-				// already says what was asked; anything else is a conflict.
-				var row contentPaywallRow
-				if err := tx.QueryRow(ctx, `
-select coalesce(required_entitlement, ''), coalesce(required_offer_id, ''), preview
-from billing.paywalls where ref_type = $1 and ref_id = $2 for update`, c.refType, c.id).Scan(
-					&row.entitlement, &row.offer, &row.preview); err != nil {
-					return 0, auditEntry{}, err
+			if !inserted {
+				row := contentPaywallRow{
+					entitlement: conflictRow.Entitlement, offer: conflictRow.Offer, preview: conflictRow.Preview,
 				}
-				row.entitlement, row.offer = strings.TrimSpace(row.entitlement), strings.TrimSpace(row.offer)
 				if !row.isPlan() {
 					return 0, auditEntry{}, &contentAccessInputError{
 						status: http.StatusConflict,
@@ -145,15 +116,11 @@ from billing.paywalls where ref_type = $1 and ref_id = $2 for update`, c.refType
 			}
 			madePro++
 		} else {
-			tag, err := tx.Exec(ctx, `
-delete from billing.paywalls
-where ref_type = $1 and ref_id = $2
-  and required_entitlement = $3
-  and coalesce(btrim(required_offer_id), '') = ''`, c.refType, c.id, contentAccessEntitlement)
+			deleted, err := h.h1.Billing.DeletePlanPaywallIfExactTx(ctx, tx, c.refType, c.id, contentAccessEntitlement)
 			if err != nil {
 				return 0, auditEntry{}, err
 			}
-			if tag.RowsAffected() == 0 {
+			if !deleted {
 				before.set(c.refType, c.id, "free")
 				continue
 			}
@@ -183,8 +150,6 @@ where ref_type = $1 and ref_id = $2
 	}, nil
 }
 
-// unknownIDs returns the ids the query (selecting one id column for
-// `id = any($1)`) does not find, sorted.
 func unknownIDs(ctx context.Context, tx pgx.Tx, query string, ids []string) ([]string, error) {
 	if len(ids) == 0 {
 		return nil, nil

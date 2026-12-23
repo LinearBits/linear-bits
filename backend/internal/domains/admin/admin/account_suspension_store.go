@@ -11,33 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
-
-// rowQuerier is satisfied by both the pool and a transaction, so the same
-// check can run before the transaction and again inside it.
-type rowQuerier interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
-// countActiveFullAdmins counts the accounts that can still administer the
-// console. Callers hold the admin-safety lock when the answer must be exact.
-func countActiveFullAdmins(ctx context.Context, q rowQuerier) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*)
-from public.profiles
-where account_status = 'active'
-  and is_anonymous = false
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end`).Scan(&n)
-	return n, err
-}
 
 var (
 	errAccountNotFound     = errors.New("account not found")
@@ -57,24 +31,17 @@ func (h *Handler) checkAccountChangeEarly(
 	if err != nil {
 		return nil, errAccountNotFound
 	}
-	pool := h.db.Pool()
-	var target accountTarget
-	var adminRole *string
-	err = pool.QueryRow(ctx, `
-select account_status, is_admin, is_anonymous, admin_role
-from public.profiles
-where id = $1`, uid).Scan(&target.Status, &target.IsAdmin, &target.IsAnonymous, &adminRole)
-	if database.IsNoRows(err) {
-		return nil, errAccountNotFound
-	}
+	t, found, err := h.h1.Profiles.GetAccountStatusTarget(ctx, uid)
 	if err != nil {
 		return nil, errors.Join(errAccountLookupFailed, err)
 	}
-	if adminRole != nil {
-		target.AdminRole = *adminRole
+	if !found {
+		return nil, errAccountNotFound
 	}
-	refusal, err := accountChangeRefusal(actor, target, nextStatus,
-		func() (int, error) { return countActiveFullAdmins(ctx, pool) })
+	refusal, err := accountChangeRefusal(actor,
+		accountTarget{Status: t.Status, IsAdmin: t.IsAdmin, IsAnonymous: t.IsAnonymous, AdminRole: t.AdminRole},
+		nextStatus,
+		func() (int, error) { return h.h1.Profiles.CountActiveFullAdmins(ctx, h.db.Pool()) })
 	if err != nil {
 		return nil, errors.Join(errAccountSafetyFailed, err)
 	}
@@ -101,30 +68,18 @@ func (h *Handler) applyAccountStatusChange(
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('admin-safety', 0))`); err != nil {
 		return nil, nil, err
 	}
-	var currentStatus, displayName string
-	var email *string
-	var isAdmin, isAnonymous bool
-	var adminRole *string
-	err = tx.QueryRow(ctx, `
-select account_status, coalesce(display_name, ''), email, is_admin, is_anonymous, admin_role
-from public.profiles
-where id = $1
-for update`, uid).Scan(&currentStatus, &displayName, &email, &isAdmin, &isAnonymous, &adminRole)
-	if database.IsNoRows(err) {
-		return nil, nil, errAccountNotFound
-	}
+	target, found, err := h.h1.Profiles.LockAccountStatusTarget(ctx, tx, uid)
 	if err != nil {
 		return nil, nil, errors.Join(errAccountLookupFailed, err)
 	}
-	resolvedRole := ""
-	if adminRole != nil {
-		resolvedRole = *adminRole
+	if !found {
+		return nil, nil, errAccountNotFound
 	}
 	refusal, err := accountChangeRefusal(
 		actor,
-		accountTarget{Status: currentStatus, IsAnonymous: isAnonymous, IsAdmin: isAdmin, AdminRole: resolvedRole},
+		accountTarget{Status: target.Status, IsAnonymous: target.IsAnonymous, IsAdmin: target.IsAdmin, AdminRole: target.AdminRole},
 		nextStatus,
-		func() (int, error) { return countActiveFullAdmins(ctx, tx) },
+		func() (int, error) { return h.h1.Profiles.CountActiveFullAdmins(ctx, tx) },
 	)
 	if err != nil {
 		return nil, nil, errors.Join(errAccountSafetyFailed, err)
@@ -133,33 +88,19 @@ for update`, uid).Scan(&currentStatus, &displayName, &email, &isAdmin, &isAnonym
 		return nil, refusal, nil
 	}
 
-	before, _ := json.Marshal(map[string]any{"account_status": currentStatus})
+	before, _ := json.Marshal(map[string]any{"account_status": target.Status})
 	var suspendedAt *time.Time
 	if nextStatus == "suspended" {
-		var at time.Time
-		err = tx.QueryRow(ctx, `
-update public.profiles
-set account_status = 'suspended', suspended_at = now(), suspension_reason = $2,
-    suspended_by_profile_id = $3, session_epoch = session_epoch + 1,
-    session_token = null, updated_at = now()
-where id = $1
-returning suspended_at`, uid, reason, actor.ID).Scan(&at)
+		at, sErr := h.h1.Profiles.MarkAccountSuspendedTx(ctx, tx, uid, reason, actor.ID)
+		err = sErr
 		suspendedAt = &at
 	} else {
-		_, err = tx.Exec(ctx, `
-update public.profiles
-set account_status = 'active', suspended_at = null, suspension_reason = null,
-    suspended_by_profile_id = null, session_epoch = session_epoch + 1,
-    session_token = null, updated_at = now()
-where id = $1`, uid)
+		err = h.h1.Profiles.MarkAccountActiveTx(ctx, tx, uid)
 	}
 	if err != nil {
 		return nil, nil, err
 	}
-	if _, err := tx.Exec(ctx, `
-update public.password_reset_tokens
-set used_at = coalesce(used_at, now())
-where profile_id = $1 and used_at is null`, uid); err != nil {
+	if err := h.h1.Auth.BurnPasswordResetTokensTx(ctx, tx, uid); err != nil {
 		return nil, nil, errors.Join(errAccountSecFailed, err)
 	}
 	var appsRevoked int64
@@ -179,15 +120,13 @@ where profile_id = $1 and used_at is null`, uid); err != nil {
 		afterMap["connected_app_tokens_revoked"] = appsRevoked
 	}
 	after, _ := json.Marshal(afterMap)
-	identity := displayName
-	if email != nil && strings.TrimSpace(*email) != "" {
-		identity = *email
+	identity := target.DisplayName
+	if target.Email != nil && strings.TrimSpace(*target.Email) != "" {
+		identity = *target.Email
 	}
-	action := "account_reactivate"
-	verb := "Reactivated"
+	action, verb := "account_reactivate", "Reactivated"
 	if nextStatus == "suspended" {
-		action = "account_suspend"
-		verb = "Suspended"
+		action, verb = "account_suspend", "Suspended"
 	}
 	if err := insertAuditWithMeta(ctx, tx, actor, meta, auditEntry{
 		Action: action, Resource: "profiles", RecordID: targetID,

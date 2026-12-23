@@ -8,20 +8,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5"
 )
-
-// compAddressVerifiedSQL is true when profile p's owner has proved its email
-// address: an activation link, or a sign-in provider that verified the same
-// address. Anyone can register an address they do not own, so a gift to an
-// unproven one would land on whoever typed it in first.
-const compAddressVerifiedSQL = `(p.email_verified_at is not null or exists (
-  select 1 from public.auth_identities i
-  where i.profile_id = p.id and i.email_verified
-    and lower(btrim(i.email)) = lower(btrim(p.email))))`
 
 var (
 	errCompLookupFailed       = errors.New("comp lookup failed")
@@ -44,37 +36,37 @@ type compLookupTarget struct {
 }
 
 func (h *Handler) lookupCompRecipient(ctx context.Context, email string) (compLookupTarget, error) {
-	var target compLookupTarget
-	err := h.db.Pool().QueryRow(ctx,
-		`select p.id::text, coalesce(p.display_name, ''), `+compAddressVerifiedSQL+`
-		 from public.profiles p
-		 where lower(coalesce(p.email, '')) = $1 and p.is_anonymous = false limit 1`, email,
-	).Scan(&target.ID, &target.Name, &target.Verified)
-	if database.IsNoRows(err) {
-		return compLookupTarget{}, nil
-	}
-	if err != nil {
+	id, name, emailVerified, found, err := h.h1.Profiles.FindNonAnonProfileByEmail(ctx, email)
+	if err != nil || !found {
 		return compLookupTarget{}, err
 	}
-	target.Found = true
-	return target, nil
+	verified := emailVerified
+	if !verified {
+		verified, err = h.h1.Auth.HasVerifiedAuthIdentityEmail(ctx, h.db.Pool(), id, email)
+		if err != nil {
+			return compLookupTarget{}, err
+		}
+	}
+	return compLookupTarget{ID: id, Name: name, Verified: verified, Found: true}, nil
 }
 
-func applyCompOnTx(
+func (h *Handler) applyCompOnTx(
 	ctx context.Context, tx pgx.Tx, profileID, planID, duration string,
+) (compWindow, error) {
+	return applyCompWithPorts(ctx, h.h1.Profiles, tx, profileID, planID, duration)
+}
+
+func applyCompWithPorts(
+	ctx context.Context, profiles H1ProfilePort, tx pgx.Tx, profileID, planID, duration string,
 ) (compWindow, error) {
 	if planID != "pro" {
 		return compWindow{}, errCompInvalidPlan
 	}
-	if err := refuseWhileStripeIsBilling(ctx, tx, profileID); err != nil {
+	if err := refuseWhileStripeIsBillingWith(ctx, profiles, tx, profileID); err != nil {
 		return compWindow{}, err
 	}
-	var currentPlan, status string
-	var existing *time.Time
-	if err := tx.QueryRow(ctx,
-		`select coalesce(plan_id, ''), coalesce(subscription_status, ''), current_period_end
-		 from public.profiles where id = $1::uuid`, profileID,
-	).Scan(&currentPlan, &status, &existing); err != nil {
+	_, currentPlan, status, existing, err := profiles.GetProfileBillingState(ctx, tx, profileID)
+	if err != nil {
 		return compWindow{}, err
 	}
 	now := time.Now().UTC()
@@ -87,16 +79,9 @@ func applyCompOnTx(
 		return compWindow{}, fmt.Errorf("invalid duration")
 	}
 	if compAccessIsOpenEnded(currentPlan, status, existing, now) {
-		// Rewriting open-ended Pro (set in user billing) as a dated comp cut it
-		// down to this gift's window. The ledger row is all the gift adds, as
-		// a revoke already assumes for such an account.
 		return compWindow{From: from, Until: until}, nil
 	}
-	_, err := tx.Exec(ctx, `
-update public.profiles
-set plan_id = $2, subscription_status = 'comp', current_period_end = $3, updated_at = now()
-where id = $1::uuid`, profileID, planID, until)
-	if err != nil {
+	if err := profiles.ApplyCompBillingTx(ctx, tx, profileID, planID, until); err != nil {
 		return compWindow{}, err
 	}
 	return compWindow{From: from, Until: until}, nil
@@ -111,10 +96,8 @@ func (h *Handler) grantCompToExistingUserTx(
 	committed, err = h.commitUserBillingMutationOnly(ctx, actor, r, targetID,
 		fmt.Sprintf("Granted %s of %s to %s", compDurationLabel(duration), planID, targetID),
 		func(tx pgx.Tx) error {
-			var currentEmail string
-			if err := tx.QueryRow(ctx,
-				`select lower(coalesce(email, '')) from public.profiles where id = $1::uuid`,
-				targetID).Scan(&currentEmail); err != nil {
+			currentEmail, _, err := h.h1.Profiles.GetProfileEmailLower(ctx, tx, targetID)
+			if err != nil {
 				return err
 			}
 			if currentEmail != email {
@@ -130,7 +113,7 @@ func (h *Handler) grantCompToExistingUserTx(
 			if prior != nil {
 				return errCompReplayed
 			}
-			window, grantErr := applyCompOnTx(ctx, tx, targetID, planID, duration)
+			window, grantErr := h.applyCompOnTx(ctx, tx, targetID, planID, duration)
 			if grantErr != nil {
 				return grantErr
 			}
@@ -247,16 +230,12 @@ from public.comp_invitations where id = $1::uuid for update`, id,
 		return compResendResult{}, errors.Join(errCompLookupFailed, err)
 	}
 	if opRef != "" {
-		var expiresAt string
-		err := tx.QueryRow(ctx, `
-select coalesce(after_json->>'expires_at', '') from kernel.audit_logs
-where resource = 'comp_invitations' and record_id = $1 and after_json->>'operation_ref' = $2
-limit 1`, id, opRef).Scan(&expiresAt)
-		if err == nil {
-			return compResendResult{Email: email, Status: status, ExpiresAt: expiresAt, Replayed: true}, nil
-		}
-		if !database.IsNoRows(err) {
+		expiresAt, found, err := audit.CompInviteExpiresAtByOpRef(ctx, tx, id, opRef)
+		if err != nil {
 			return compResendResult{}, errors.Join(errCompLookupFailed, err)
+		}
+		if found {
+			return compResendResult{Email: email, Status: status, ExpiresAt: expiresAt, Replayed: true}, nil
 		}
 	}
 	if status != "pending" {

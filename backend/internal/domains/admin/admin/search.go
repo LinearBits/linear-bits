@@ -69,7 +69,8 @@ func (h *Handler) handleGlobalSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	queries := make([]resourceQuery, 0, len(adminResourceList))
 	for _, d := range adminResourceList {
-		if !d.hasKey() || len(d.Searchable) == 0 || d.NoGlobalSearch {
+		d = h.resolveResourceDef(d)
+		if d.Table == "" || !d.hasKey() || len(d.Searchable) == 0 || d.NoGlobalSearch {
 			continue
 		}
 		perm := d.Perm

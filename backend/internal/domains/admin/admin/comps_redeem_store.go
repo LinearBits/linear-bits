@@ -48,13 +48,16 @@ func (h *Handler) redeemCompTx(
 	committed, err := h.commitUserBillingMutationOnly(ctx, p, r, p.ID,
 		"Redeemed a free access invitation",
 		func(tx pgx.Tx) error {
-			var currentEmail string
-			var verified bool
-			if err := tx.QueryRow(ctx,
-				`select lower(coalesce(p.email, '')), `+compAddressVerifiedSQL+`
-				 from public.profiles p where p.id = $1::uuid`,
-				p.ID).Scan(&currentEmail, &verified); err != nil {
+			currentEmail, emailVerified, err := h.h1.Profiles.GetProfileEmailLower(ctx, tx, p.ID)
+			if err != nil {
 				return err
+			}
+			verified := emailVerified
+			if !verified {
+				verified, err = h.h1.Auth.HasVerifiedAuthIdentityEmail(ctx, tx, p.ID, currentEmail)
+				if err != nil {
+					return err
+				}
 			}
 			if !verified {
 				return errCompUnverifiedEmail
@@ -73,7 +76,7 @@ returning id::text, email, plan_id, duration, note`,
 			if claimErr != nil {
 				return claimErr
 			}
-			window, grantErr := applyCompOnTx(ctx, tx, p.ID, res.PlanID, res.Duration)
+			window, grantErr := h.applyCompOnTx(ctx, tx, p.ID, res.PlanID, res.Duration)
 			if grantErr != nil {
 				return grantErr
 			}

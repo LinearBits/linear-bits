@@ -6,7 +6,7 @@ func buildResources() []resourceDef {
 		{
 			Name: "profiles", Label: "Profiles", Group: "Users", Icon: "Users",
 			Description: "User accounts, roles, XP, and billing state.",
-			Table:       "public.profiles", PK: "id", PKType: ftUUID,
+			PK:          "id", PKType: ftUUID,
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable:   []string{"email", "display_name", "personal_room_code"},
 			Perm:         permAdmin,

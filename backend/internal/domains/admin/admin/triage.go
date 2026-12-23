@@ -15,6 +15,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -91,12 +92,12 @@ func (h *Handler) handleTriageClientError(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	table, err := h.firstExistingTable(ctx, "public.client_error_triage")
+	hasTriage, err := opsalert.HasTriageTable(ctx, h.db.Pool())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage lookup failed")
 		return
 	}
-	if table == "" {
+	if !hasTriage {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "client error triage needs migration 308")
 		return
 	}

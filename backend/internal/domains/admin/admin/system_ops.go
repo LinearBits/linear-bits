@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -121,22 +122,22 @@ func (h *Handler) handleSystemMail(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(q.Get("q"))
 	start, end := parsePagination(r)
 
-	table, err := h.firstExistingTable(ctx, "kernel.notification_email_outbox")
+	hasOutbox, err := notificationemail.HasOutboxTable(ctx, h.db.Pool())
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail lookup failed")
 		return
 	}
-	summary, err := h.systemMailSummary(ctx, table)
+	summary, err := h.systemMailSummary(ctx, hasOutbox)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail summary failed")
 		return
 	}
-	if table == "" {
+	if !hasOutbox {
 		writeSystemUnavailable(w, map[string]any{"summary": summary})
 		return
 	}
 
-	out, total, err := h.querySystemMail(ctx, table, status, kind, search, start, end)
+	out, total, err := h.querySystemMail(ctx, status, kind, search, start, end)
 	if err != nil {
 		var stepErr *systemMailStepError
 		if errors.As(err, &stepErr) {
