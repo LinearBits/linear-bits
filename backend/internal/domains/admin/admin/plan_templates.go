@@ -38,6 +38,10 @@ func (h *Handler) planTemplateActor(
 	if !ok {
 		return nil, false
 	}
+	if !h.hasDatabasePool() {
+		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+		return nil, false
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	return actor, true
 }

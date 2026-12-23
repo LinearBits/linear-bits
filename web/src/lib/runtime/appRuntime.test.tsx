@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createRuntimeToken } from './appRuntimeTypes';
 import { createAppRuntime, createTestRuntime } from './createAppRuntime';
@@ -84,5 +85,20 @@ describe('AppRuntime', () => {
     installAppRuntime(createTestRuntime());
     rerender(<Probe />);
     expect(screen.getByText('standalone')).toBeTruthy();
+  });
+
+  it('runs reads and writes with no connection instead of leaving them loading', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const { queryClient } = createTestRuntime();
+      const read = queryClient.fetchQuery({ queryKey: ['device'], queryFn: async () => 'kept' });
+      await expect(read).resolves.toBe('kept');
+      const write = queryClient
+        .getMutationCache()
+        .build(queryClient, { mutationFn: async () => Promise.reject(new Error('no server')) });
+      await expect(write.execute(undefined)).rejects.toThrow('no server');
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

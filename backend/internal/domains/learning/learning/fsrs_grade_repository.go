@@ -66,6 +66,18 @@ func (r *Repository) ApplyReviewGrade(
 		command.RatedAt = command.Now
 	}
 
+	// Before the transaction: this read takes its own pool connection.
+	if r.catalog == nil {
+		return ReviewCardDTO{}, nil, errors.New("learning catalog port not configured")
+	}
+	eligible, err := r.catalog.ReviewGradeEligibleProblem(ctx, command.ProblemID)
+	if err != nil {
+		return ReviewCardDTO{}, nil, err
+	}
+	if !eligible {
+		return ReviewCardDTO{}, nil, ErrReviewGradeItem
+	}
+
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return ReviewCardDTO{}, nil, err
@@ -82,17 +94,6 @@ select pg_advisory_xact_lock(
 	); err != nil {
 		return ReviewCardDTO{}, nil, err
 	}
-	if r.catalog == nil {
-		return ReviewCardDTO{}, nil, errors.New("learning catalog port not configured")
-	}
-	eligible, err := r.catalog.ReviewGradeEligibleProblem(ctx, command.ProblemID)
-	if err != nil {
-		return ReviewCardDTO{}, nil, err
-	}
-	if !eligible {
-		return ReviewCardDTO{}, nil, ErrReviewGradeItem
-	}
-
 	previous, err := lockedReviewCard(ctx, tx, uid, command.ProblemID)
 	if err != nil {
 		return ReviewCardDTO{}, nil, err

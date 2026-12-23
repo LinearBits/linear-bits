@@ -124,6 +124,10 @@ func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
+	if !h.hasDatabasePool() {
+		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+		return
+	}
 
 	uid, err := database.ParseUUID(strings.TrimSpace(r.PathValue("id")))
 	if err != nil {

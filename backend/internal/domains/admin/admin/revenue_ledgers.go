@@ -142,7 +142,7 @@ type refundCurrencyTotal struct {
 }
 
 func (h *Handler) hasDatabasePool() bool {
-	return true
+	return h.db.Pool() != nil
 }
 
 func (h *Handler) handleRefundLedger(w http.ResponseWriter, r *http.Request) {
