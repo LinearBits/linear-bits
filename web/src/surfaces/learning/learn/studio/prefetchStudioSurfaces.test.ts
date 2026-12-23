@@ -8,7 +8,6 @@ const prefetchStudioBodyById = vi.fn();
 const registerStudioSurfaceWarmer = vi.fn();
 const canvasWarm = vi.hoisted(() => ({
   ensureCanvasFlowCssLoaded: vi.fn(),
-  ensurePanelNodeRegistered: vi.fn(),
 }));
 
 vi.mock('@/platform/api/contentBodyCache', () => ({
@@ -29,9 +28,6 @@ vi.mock('@/store/learn/prefetchStudioBodies', async (importOriginal) => ({
 vi.mock('@/styles/ensureWorkspaceCss', () => ({
   ensureCanvasFlowCssLoaded: canvasWarm.ensureCanvasFlowCssLoaded,
 }));
-vi.mock('@/surfaces/learning/panels/registerPanelNode', () => ({
-  ensurePanelNodeRegistered: canvasWarm.ensurePanelNodeRegistered,
-}));
 vi.mock('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas', () => ({
   StudioProblemCanvas: () => null,
 }));
@@ -47,7 +43,6 @@ describe('prefetchStudioSurfaces', () => {
     prefetchStudioBodyById.mockReset();
     registerStudioSurfaceWarmer.mockReset();
     canvasWarm.ensureCanvasFlowCssLoaded.mockReset();
-    canvasWarm.ensurePanelNodeRegistered.mockReset();
     vi.resetModules();
   });
 
@@ -92,7 +87,6 @@ describe('prefetchStudioSurfaces', () => {
     expect(first).toBeDefined();
     await expect(first).resolves.toBeDefined();
     expect(canvasWarm.ensureCanvasFlowCssLoaded).toHaveBeenCalled();
-    expect(canvasWarm.ensurePanelNodeRegistered).toHaveBeenCalled();
     expect(mod.prefetchStudioProblemCanvas()).toBe(first);
     expect(mod.studioProblemCanvasImport()).toBe(first);
   });
@@ -272,6 +266,5 @@ describe('prefetchStudioSurfaces', () => {
     warmer?.('problem');
     await mod.prefetchStudioProblemCanvas();
     expect(canvasWarm.ensureCanvasFlowCssLoaded).toHaveBeenCalled();
-    expect(canvasWarm.ensurePanelNodeRegistered).toHaveBeenCalled();
   });
 });
