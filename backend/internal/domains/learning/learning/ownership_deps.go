@@ -157,6 +157,20 @@ type FeedbackMetricsPort interface {
 	ProductFeedbackCountsByProfiles(ctx context.Context, profileIDs []string, since, asOf time.Time) (map[string]int, error)
 }
 
+// BillingMLSignal holds billing ML features computed by domains/commerce/billing.
+type BillingMLSignal struct {
+	IsYearly          int
+	CancelAtPeriodEnd int
+	SubscriptionState string
+}
+
+// BillingPort abstracts reads of billing.* tables owned by domains/commerce/billing.
+type BillingPort interface {
+	PaywalledRefs(ctx context.Context, itemIDs, topicIDs, courseIDs, problemIDs []string) (map[string]bool, error)
+	MLAccountBillingSignals(ctx context.Context, profileIDs []string, asOf time.Time) (map[string]BillingMLSignal, error)
+	MLPayingCohortCandidateIDs(ctx context.Context, asOf time.Time, limit int) ([]string, error)
+}
+
 // ClientErrorMetricsPort reads daily error counts owned by domains/admin/clienterror.
 type ClientErrorMetricsPort interface {
 	DailyCounts(ctx context.Context, from, to time.Time) (map[string]float64, error)
@@ -190,4 +204,9 @@ func WithFeedbackMetricsPort(port FeedbackMetricsPort) RepositoryOption {
 // WithClientErrorMetricsPort wires client error metrics into Repository.
 func WithClientErrorMetricsPort(port ClientErrorMetricsPort) RepositoryOption {
 	return func(r *Repository) { r.clientErrorMetrics = port }
+}
+
+// WithBillingPort wires billing ownership ports into Repository.
+func WithBillingPort(port BillingPort) RepositoryOption {
+	return func(r *Repository) { r.billing = port }
 }

@@ -2,14 +2,13 @@ package erpbridge
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 // LearnProgress is a member's enrolment in one Linear Learn course
@@ -29,32 +28,16 @@ type learnCursor struct {
 	courseID  string
 }
 
-const learnProgressColumns = `profile_id::text, course_id, enrolled_at, completed_at, updated_at`
-
-func scanLearnProgress(row pgx.CollectableRow) (LearnProgress, error) {
-	var p LearnProgress
-	err := row.Scan(&p.ProfileID, &p.CourseID, &p.EnrolledAt, &p.CompletedAt, &p.UpdatedAt)
-	return p, err
-}
-
 // LearnProgressOf is the member's enrolment in the course, nil when they have
 // none.
 func (r *Repository) LearnProgressOf(ctx context.Context, profileID, courseID string) (*LearnProgress, error) {
 	if _, perr := uuid.Parse(profileID); perr != nil || strings.TrimSpace(courseID) == "" {
 		return nil, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-		SELECT `+learnProgressColumns+`
-		  FROM public.course_enrollments
-		 WHERE profile_id = $1::uuid AND course_id = $2`, profileID, courseID)
-	if err != nil {
-		return nil, err
+	if r.ports.Enrollments == nil {
+		return nil, errors.New("erpbridge: enrollment ownership port not configured")
 	}
-	found, err := pgx.CollectRows(rows, scanLearnProgress)
-	if err != nil || len(found) == 0 {
-		return nil, err
-	}
-	return &found[0], nil
+	return r.ports.Enrollments.ProgressOf(ctx, profileID, courseID)
 }
 
 // LearnProgressChangedAfter pages the enrolments of the given members that
@@ -63,21 +46,10 @@ func (r *Repository) LearnProgressChangedAfter(ctx context.Context, profileIDs [
 	if len(profileIDs) == 0 {
 		return nil, nil
 	}
-	afterProfile := after.profileID
-	if afterProfile == "" {
-		afterProfile = uuid.Nil.String()
+	if r.ports.Enrollments == nil {
+		return nil, errors.New("erpbridge: enrollment ownership port not configured")
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-		SELECT `+learnProgressColumns+`
-		  FROM public.course_enrollments
-		 WHERE profile_id = ANY($1::uuid[])
-		   AND (updated_at, profile_id, course_id) > ($2, $3::uuid, $4)
-		 ORDER BY updated_at, profile_id, course_id
-		 LIMIT $5`, profileIDs, after.updatedAt, afterProfile, after.courseID, limit)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, scanLearnProgress)
+	return r.ports.Enrollments.ProgressChangedAfter(ctx, profileIDs, after.updatedAt, after.profileID, after.courseID, limit)
 }
 
 // LearnProgressFor reads the enrolments, where they exist, of the given
@@ -95,15 +67,10 @@ func (r *Repository) LearnProgressFor(ctx context.Context, pairs []erp.LearnAssi
 	if len(profiles) == 0 {
 		return nil, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-		SELECT e.profile_id::text, e.course_id, e.enrolled_at, e.completed_at, e.updated_at
-		  FROM public.course_enrollments e
-		  JOIN unnest($1::uuid[], $2::text[]) AS want(profile_id, course_id)
-		    ON want.profile_id = e.profile_id AND want.course_id = e.course_id`, profiles, courses)
-	if err != nil {
-		return nil, err
+	if r.ports.Enrollments == nil {
+		return nil, errors.New("erpbridge: enrollment ownership port not configured")
 	}
-	return pgx.CollectRows(rows, scanLearnProgress)
+	return r.ports.Enrollments.ProgressFor(ctx, profiles, courses)
 }
 
 // SyncWatermark is how far the named catch-up has read; ok is false before
@@ -136,32 +103,10 @@ func (r *Repository) LearnCatalogCourses(ctx context.Context, courseIDs []string
 	if len(courseIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-		SELECT c.id, c.title, COALESCE(c.summary, ''),
-		       (SELECT count(*) FROM public.topics t WHERE t.course_id = c.id AND t.archived_at IS NULL),
-		       COALESCE(items.n, 0), COALESCE(items.minutes, 0)
-		  FROM public.courses c
-		  LEFT JOIN LATERAL (
-		    SELECT count(*) AS n, sum(COALESCE(NULLIF(i.estimated_minutes, 0), 20)) AS minutes
-		      FROM public.items i
-		      JOIN public.topics t ON t.id = i.topic_id AND t.archived_at IS NULL
-		     WHERE t.course_id = c.id AND i.archived_at IS NULL
-		  ) items ON true
-		 WHERE c.id = ANY($1::text[]) AND c.archived_at IS NULL`, courseIDs)
-	if err != nil {
-		return nil, err
+	if r.ports.Catalog == nil {
+		return nil, errors.New("erpbridge: catalog ownership port not configured")
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (erp.LearnCatalogCourse, error) {
-		var c erp.LearnCatalogCourse
-		var topics, items, minutes int64
-		if err := row.Scan(&c.ID, &c.Title, &c.Summary, &topics, &items, &minutes); err != nil {
-			return c, err
-		}
-		c.TopicCount, c.ItemCount = int(topics), int(items)
-		hours := float64(minutes) / 60
-		c.EstimatedHours = max(1, float64(int(hours*2+0.5))/2)
-		return c, nil
-	})
+	return r.ports.Catalog.LearnCatalogCourses(ctx, courseIDs)
 }
 
 // LearnCredentialRow is one LinearBits Learn verifiable credential ready to
@@ -178,48 +123,69 @@ type LearnCredentialRow struct {
 	RevokedAt    *time.Time
 }
 
+func (r *Repository) hydrateCredentialTitles(ctx context.Context, rows []CredentialRow) ([]LearnCredentialRow, error) {
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	var missing []string
+	seen := make(map[string]struct{})
+	for _, c := range rows {
+		if c.EvidenceTitle == "" && c.SubjectID != "" {
+			if _, dup := seen[c.SubjectID]; !dup {
+				seen[c.SubjectID] = struct{}{}
+				missing = append(missing, c.SubjectID)
+			}
+		}
+	}
+	var titles map[string]string
+	if len(missing) > 0 && r.ports.Catalog != nil {
+		var err error
+		titles, err = r.ports.Catalog.CourseTitlesByIDs(ctx, missing)
+		if err != nil {
+			return nil, err
+		}
+	}
+	out := make([]LearnCredentialRow, len(rows))
+	for i, c := range rows {
+		title := c.EvidenceTitle
+		if title == "" {
+			title = titles[c.SubjectID]
+		}
+		if title == "" {
+			title = c.SubjectID
+		}
+		out[i] = LearnCredentialRow{
+			CredentialID: c.CredentialID,
+			ProfileID:    c.ProfileID,
+			SubjectKind:  c.SubjectKind,
+			SubjectID:    c.SubjectID,
+			Title:        title,
+			PublicSlug:   c.PublicSlug,
+			Status:       c.Status,
+			IssuedAt:     c.IssuedAt,
+			RevokedAt:    c.RevokedAt,
+		}
+	}
+	return out, nil
+}
+
 // LearnCredentialByID reads one Learn credential with its evidence metadata.
 func (r *Repository) LearnCredentialByID(ctx context.Context, credentialID string) (*LearnCredentialRow, error) {
 	if _, err := uuid.Parse(strings.TrimSpace(credentialID)); err != nil {
 		return nil, nil
 	}
-	var row LearnCredentialRow
-	err := r.db.Pool().QueryRow(ctx, `
-		SELECT c.id::text,
-		       c.profile_id::text,
-		       c.subject_kind,
-		       e.subject_id,
-		       COALESCE(
-		         NULLIF(e.evidence->>'title', ''),
-		         NULLIF(e.evidence->>'name', ''),
-		         NULLIF(co.title, ''),
-		         e.subject_id
-		       ),
-		       c.public_slug,
-		       CASE WHEN c.status = 'revoked' OR c.revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END,
-		       c.issued_at,
-		       c.revoked_at
-		  FROM public.credentials c
-		  JOIN public.credential_evidence e ON e.id = c.evidence_id
-		  LEFT JOIN public.courses co ON co.id = e.subject_id
-		 WHERE c.id = $1::uuid`, credentialID).Scan(
-		&row.CredentialID,
-		&row.ProfileID,
-		&row.SubjectKind,
-		&row.SubjectID,
-		&row.Title,
-		&row.PublicSlug,
-		&row.Status,
-		&row.IssuedAt,
-		&row.RevokedAt,
-	)
-	if database.IsNoRows(err) {
-		return nil, nil
+	if r.ports.Credentials == nil {
+		return nil, errors.New("erpbridge: credential ownership port not configured")
 	}
-	if err != nil {
+	row, err := r.ports.Credentials.CredentialByID(ctx, credentialID)
+	if err != nil || row == nil {
 		return nil, err
 	}
-	return &row, nil
+	hydrated, err := r.hydrateCredentialTitles(ctx, []CredentialRow{*row})
+	if err != nil || len(hydrated) == 0 {
+		return nil, err
+	}
+	return &hydrated[0], nil
 }
 
 // LearnCredentialsForProfiles lists Learn credentials held by the given profiles.
@@ -240,42 +206,12 @@ func (r *Repository) LearnCredentialsForProfilesPage(
 	if len(profileIDs) == 0 {
 		return nil, nil
 	}
-	query := `
-		SELECT c.id::text,
-		       c.profile_id::text,
-		       c.subject_kind,
-		       e.subject_id,
-		       COALESCE(
-		         NULLIF(e.evidence->>'title', ''),
-		         NULLIF(e.evidence->>'name', ''),
-		         NULLIF(co.title, ''),
-		         e.subject_id
-		       ),
-		       c.public_slug,
-		       CASE WHEN c.status = 'revoked' OR c.revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END,
-		       c.issued_at,
-		       c.revoked_at
-		  FROM public.credentials c
-		  JOIN public.credential_evidence e ON e.id = c.evidence_id
-		  LEFT JOIN public.courses co ON co.id = e.subject_id
-		 WHERE c.profile_id = ANY($1::uuid[])`
-	args := []any{profileIDs}
-	if afterID != "" {
-		query += ` AND (c.issued_at, c.id) > ($2::timestamptz, $3::uuid)`
-		args = append(args, afterIssuedAt, afterID)
+	if r.ports.Credentials == nil {
+		return nil, errors.New("erpbridge: credential ownership port not configured")
 	}
-	query += ` ORDER BY c.issued_at ASC, c.id ASC`
-	if limit > 0 {
-		args = append(args, limit)
-		query += fmt.Sprintf(` LIMIT $%d`, len(args))
-	}
-	rows, err := r.db.Pool().Query(ctx, query, args...)
+	rows, err := r.ports.Credentials.CredentialsForProfilesPage(ctx, profileIDs, afterIssuedAt, afterID, limit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (LearnCredentialRow, error) {
-		var c LearnCredentialRow
-		err := row.Scan(&c.CredentialID, &c.ProfileID, &c.SubjectKind, &c.SubjectID, &c.Title, &c.PublicSlug, &c.Status, &c.IssuedAt, &c.RevokedAt)
-		return c, err
-	})
+	return r.hydrateCredentialTitles(ctx, rows)
 }

@@ -349,7 +349,7 @@ func (r *Repository) CreateItemWithProblem(ctx context.Context, in ItemInput) (*
 	); err != nil {
 		return nil, err
 	}
-	if err := applyNewProblemAccess(ctx, tx, in.ID, in.Access, difficulty); err != nil {
+	if err := applyNewProblemAccess(ctx, tx, r.paywalls, in.ID, in.Access, difficulty); err != nil {
 		return nil, err
 	}
 	row, err := r.q.WithTx(tx).UpsertItem(ctx, itemUpsertParams(in))

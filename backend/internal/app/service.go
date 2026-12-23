@@ -257,7 +257,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		return nil, err
 	}
 	if erpHandler == nil {
-		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc, erpbridge.WithFeatureGate(flagService))
+		erpHandler = newUnmountedERPHandler(db, identity.authSvc, flagService)
 	}
 	careerBundle, err := openCollabAndCareer(
 		backgroundCtx,
@@ -364,7 +364,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		canvas:        newCanvasRepository(db),
 		calendly:      newCalendlyRepository(db),
 		openTimes:     careerBundle.calendlyHandler,
-		feedback:        feedback.NewRepository(db),
+		feedback:        feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: identity.profileRepo, db: db})),
 		credentials:     learnBundle.credRepo,
 		profileSettings: identity.profileRepo,
 		entitlements:    identity.entEngine,

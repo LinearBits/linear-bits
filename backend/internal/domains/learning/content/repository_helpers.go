@@ -25,6 +25,13 @@ type CourseProgressMigrator interface {
 // references an item before hard deletion.
 type LearnerProgressChecker func(ctx context.Context, tx pgx.Tx, itemID string) (bool, error)
 
+// ProblemPaywallWriter maintains plan-level problem paywalls owned by
+// domains/commerce/billing inside the problem's write transaction.
+type ProblemPaywallWriter interface {
+	DeleteProblemPlanPaywallTx(ctx context.Context, tx pgx.Tx, problemID string) error
+	EnsureProblemPlanPaywallTx(ctx context.Context, tx pgx.Tx, problemID string) error
+}
+
 // RepositoryOption configures optional domain ports on a content Repository.
 type RepositoryOption func(*Repository)
 
@@ -38,6 +45,11 @@ func WithLearnerProgressChecker(fn LearnerProgressChecker) RepositoryOption {
 	return func(r *Repository) { r.hasLearnerRows = fn }
 }
 
+// WithPaywallWriter wires billing-owned problem paywall mutations.
+func WithPaywallWriter(w ProblemPaywallWriter) RepositoryOption {
+	return func(r *Repository) { r.paywalls = w }
+}
+
 // Repository implements Store against Postgres via sqlc.
 type Repository struct {
 	db               *database.DB
@@ -45,6 +57,7 @@ type Repository struct {
 	cache            *contentCache
 	progressMigrator CourseProgressMigrator
 	hasLearnerRows   LearnerProgressChecker
+	paywalls         ProblemPaywallWriter
 }
 
 func (r *Repository) contentCache() *contentCache {

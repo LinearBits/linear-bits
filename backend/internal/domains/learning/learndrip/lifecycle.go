@@ -2,6 +2,7 @@ package learndrip
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -126,26 +127,12 @@ func (w *Worker) sendQuotaExhausted(ctx context.Context) error {
 	if err := w.requirePorts(); err != nil {
 		return err
 	}
+	if w.entitlement == nil {
+		return errors.New("learndrip entitlement port not configured")
+	}
 	now := w.now()
 	held := w.failures.held(stepQuota, now)
-	rows, err := w.pool.Query(ctx, `
-select b.profile_id::text
-from billing.meter_balances b
-where b.meter_key = 'sandbox_runs'
-  and b.balance <= 0
-  and exists (
-    select 1 from billing.meter_ledger l
-    where l.profile_id = b.profile_id and l.meter_key = 'sandbox_runs'
-      and l.reason = 'sandbox_run' and l.delta < 0
-      and l.created_at >= date_trunc('day', $1::timestamptz at time zone 'utc') at time zone 'utc'
-  )
-  and b.profile_id <> all(coalesce($3::uuid[], '{}'::uuid[]))
-order by b.updated_at
-limit $2`, now, w.limit()*4, held)
-	if err != nil {
-		return err
-	}
-	candIDs, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	candIDs, err := w.entitlement.ListQuotaExhaustedProfiles(ctx, now, held, w.limit()*4)
 	if err != nil {
 		return err
 	}
@@ -198,38 +185,15 @@ func cancelOfferCopy(rec dripRecipient) (title, message, path, action string) {
 		"See the plans"
 }
 
-const cancelOfferQuerySQL = `
-with latest_paid_event as (
-  select distinct on (e.profile_id)
-    e.profile_id,
-    e.status,
-    case when e.plan_id in ('pro', 'starter') then e.plan_id else e.previous_plan end as plan_id,
-    e.created_at
-  from billing.subscription_events e
-  where e.profile_id is not null
-    and (e.plan_id in ('pro', 'starter') or e.previous_plan in ('pro', 'starter'))
-    and e.status <> 'cancel_intent'
-  order by e.profile_id, e.created_at desc, e.id desc
-)
-select last.profile_id::text
-from latest_paid_event last
-where last.plan_id = 'pro'
-  and last.status in ('canceled', 'none')
-  and last.created_at <= $3
-  and last.profile_id <> all(coalesce($2::uuid[], '{}'::uuid[]))
-order by last.created_at
-limit $1`
-
 func (w *Worker) sendCancelOffer(ctx context.Context) error {
 	if err := w.requirePorts(); err != nil {
 		return err
 	}
-	now := w.now()
-	rows, err := w.pool.Query(ctx, cancelOfferQuerySQL, w.limit()*4, w.failures.held(stepCancelOffer, now), now.Add(-cancelOfferAfter))
-	if err != nil {
-		return err
+	if w.billing == nil {
+		return errors.New("learndrip billing port not configured")
 	}
-	candIDs, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	now := w.now()
+	candIDs, err := w.billing.ListCanceledProProfiles(ctx, now.Add(-cancelOfferAfter), w.failures.held(stepCancelOffer, now), w.limit()*4)
 	if err != nil {
 		return err
 	}

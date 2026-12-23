@@ -127,7 +127,10 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			slog.Warn("notification mail runs without the RLS bypass pool; other tenants' rows stay queued", "error", bypassErr)
 			notifyPool = deps.db.Pool()
 		}
-		notificationEmailWorker = notificationemail.NewWorker(notifyPool, deps.mailSvc, reminders.Preferences{})
+		notificationEmailWorker = notificationemail.NewWorker(
+			notifyPool, deps.mailSvc, reminders.Preferences{},
+			notificationemail.WithRecipientPort(notificationRecipientAdapter{}),
+		)
 		onboardingDripWorker = learndrip.NewWorker(
 			deps.db.Pool(),
 			dripMailAdapter{svc: deps.mailSvc},
@@ -135,6 +138,10 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 				learndripProfileAdapter{repo: deps.profileRepo},
 				learndripAuthAdapter{db: deps.db},
 				learndripLearningAdapter{db: deps.db},
+			),
+			learndrip.WithBillingPorts(
+				learndripBillingAdapter{db: deps.db},
+				learndripEntitlementAdapter{db: deps.db},
 			),
 		)
 		if onboardingDripWorker != nil {
@@ -181,6 +188,8 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 
 	opsOpts := []opsalert.WorkerOption{
 		opsalert.WithErrorCollectorHealth(backendErrors.Dropped),
+		opsalert.WithWebhookBacklog(opsAlertWebhookBacklogAdapter{db: deps.db}),
+		opsalert.WithErrorReportSource(opsAlertErrorReportSource(deps.db)),
 	}
 	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
 		opsOpts = append(opsOpts, opsalert.WithAnomalySource(mlAnomalySource{scanner: scanner}))

@@ -144,22 +144,16 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	if err != nil {
 		return "", err
 	}
+	if r.profileAuth == nil {
+		return "", errProfileAuthPortUnavailable
+	}
 	// Lock the profile row and confirm it is still active before altering
 	// identities or credentials (concurrent suspension/closure rolls back).
-	var accountStatus string
-	var isAnonymous bool
-	if err := tx.QueryRow(ctx, `
-		select account_status, is_anonymous
-		from public.profiles
-		where id = $1
-		for update
-	`, uid).Scan(&accountStatus, &isAnonymous); err != nil {
-		if database.IsNoRows(err) {
-			return "", nil
-		}
+	locked, found, err := r.profileAuth.LockProfileForResetTx(ctx, tx, uid)
+	if err != nil {
 		return "", fmt.Errorf("lock profile on reset: %w", err)
 	}
-	if accountStatus == "suspended" || isAnonymous {
+	if !found || locked.AccountStatus == "suspended" || locked.IsAnonymous {
 		return "", nil
 	}
 	// Completing a reset proves ownership of the address the link was mailed to.
@@ -167,30 +161,20 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	// attached by someone who had not proved that either: drop every linked
 	// provider that does not vouch for this same address, or the previous holder
 	// signs straight back in through it.
-	if _, err := tx.Exec(ctx, `
-		delete from public.auth_identities ai
-		using public.profiles p
-		where ai.profile_id = $1
-		  and p.id = $1
-		  and p.email is not null
-		  and p.email_verified_at is null
-		  and not (ai.email_verified and lower(ai.email) = lower(p.email))
-	`, uid); err != nil {
-		return "", fmt.Errorf("drop unproven identities on reset: %w", err)
+	if locked.Email != "" && !locked.EmailVerified {
+		if _, err := tx.Exec(ctx, `
+			delete from public.auth_identities ai
+			where ai.profile_id = $1
+			  and not (ai.email_verified and lower(ai.email) = lower($2))
+		`, uid, locked.Email); err != nil {
+			return "", fmt.Errorf("drop unproven identities on reset: %w", err)
+		}
 	}
-	result, err := tx.Exec(ctx, `
-		update public.profiles
-		set password_hash = $2, session_epoch = session_epoch + 1,
-			email_verified_at = case
-				when email is not null then coalesce(email_verified_at, now())
-				else email_verified_at end,
-			updated_at = now()
-		where id = $1 and account_status <> 'suspended' and not is_anonymous
-	`, uid, passwordHash)
+	affected, err := r.profileAuth.UpdateResetPasswordTx(ctx, tx, uid, passwordHash)
 	if err != nil {
 		return "", fmt.Errorf("update reset password: %w", err)
 	}
-	if result.RowsAffected() != 1 {
+	if affected != 1 {
 		return "", fmt.Errorf("password reset profile not found")
 	}
 	if _, err := tx.Exec(ctx, `

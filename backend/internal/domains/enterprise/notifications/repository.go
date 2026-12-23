@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -363,24 +364,18 @@ func (r *Repository) ListPreferences(ctx context.Context, profileID string) ([]P
 	}
 	out := make([]Preference, 0)
 	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `
-			SELECT id::text, workspace, event, channel, cadence, enabled, timezone, updated_at
-			  FROM kernel.notification_preferences
-			 WHERE profile_id = $1
-			   AND organization_id IS NULL
-			 ORDER BY workspace, event, channel`, uid)
+		rows, err := notificationemail.ListProfilePreferences(ctx, tx, uid)
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var p Preference
-			if err := rows.Scan(&p.ID, &p.Workspace, &p.Event, &p.Channel, &p.Cadence, &p.Enabled, &p.Timezone, &p.UpdatedAt); err != nil {
-				return err
-			}
-			out = append(out, p)
+		for _, p := range rows {
+			out = append(out, Preference{
+				ID: p.ID, Workspace: p.Workspace, Event: p.Event,
+				Channel: p.Channel, Cadence: p.Cadence, Enabled: p.Enabled,
+				Timezone: p.Timezone, UpdatedAt: p.UpdatedAt,
+			})
 		}
-		return rows.Err()
+		return nil
 	})
 	return out, err
 }
@@ -406,39 +401,27 @@ func (r *Repository) UpsertPreferences(ctx context.Context, profileID string, pr
 		if len(prefs) == 0 {
 			return nil
 		}
-		batch := &pgx.Batch{}
-		const upsertSQL = `
-			INSERT INTO kernel.notification_preferences (
-				tenant_id, profile_id, organization_id, workspace, event, channel, cadence, enabled, timezone
-			)
-			VALUES ($1::uuid, $2, NULL, $3, $4, $5, $6, $7, $8)
-			ON CONFLICT (profile_id, COALESCE(organization_id, '00000000-0000-0000-0000-000000000000'::uuid), workspace, event, channel)
-			DO UPDATE SET
-				cadence    = EXCLUDED.cadence,
-				enabled    = EXCLUDED.enabled,
-				timezone   = EXCLUDED.timezone,
-				updated_at = now()
-			RETURNING id::text, workspace, event, channel, cadence, enabled, timezone, updated_at`
-		for _, pref := range prefs {
+		toSave := make([]notificationemail.StoredPreference, len(prefs))
+		for i, pref := range prefs {
 			pref = normalizePreference(pref)
-			batch.Queue(upsertSQL,
-				database.SystemTenantID, uid, pref.Workspace, pref.Event,
-				pref.Channel, pref.Cadence, pref.Enabled, pref.Timezone,
-			)
-		}
-		results := tx.SendBatch(ctx, batch)
-		defer func() { _ = results.Close() }()
-		for range prefs {
-			var stored Preference
-			if err := results.QueryRow().Scan(
-				&stored.ID, &stored.Workspace, &stored.Event, &stored.Channel,
-				&stored.Cadence, &stored.Enabled, &stored.Timezone, &stored.UpdatedAt,
-			); err != nil {
-				return err
+			toSave[i] = notificationemail.StoredPreference{
+				Workspace: pref.Workspace, Event: pref.Event,
+				Channel: pref.Channel, Cadence: pref.Cadence,
+				Enabled: pref.Enabled, Timezone: pref.Timezone,
 			}
-			out = append(out, stored)
 		}
-		return results.Close()
+		saved, err := notificationemail.UpsertProfilePreferences(ctx, tx, uid, toSave)
+		if err != nil {
+			return err
+		}
+		for _, stored := range saved {
+			out = append(out, Preference{
+				ID: stored.ID, Workspace: stored.Workspace, Event: stored.Event,
+				Channel: stored.Channel, Cadence: stored.Cadence, Enabled: stored.Enabled,
+				Timezone: stored.Timezone, UpdatedAt: stored.UpdatedAt,
+			})
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err

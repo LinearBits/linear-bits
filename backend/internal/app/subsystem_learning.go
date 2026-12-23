@@ -73,9 +73,17 @@ func openLearningAndContent(
 		db,
 		content.WithCourseProgressMigrator(courseProgressMigratorAdapter{}),
 		content.WithLearnerProgressChecker(learning.ItemHasLearnerRowsTx),
+		content.WithPaywallWriter(contentPaywallWriterAdapter{}),
 	)
 	prepRepo := prep.NewRepository(db, prep.WithTemplateItemResolver(prepTemplateItemAdapter{content: contentRepo}))
-	freeAccessSvc := freeaccess.NewService(db.Pool(), freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs))
+	freeAccessSvc := freeaccess.NewService(
+		db.Pool(),
+		freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs),
+		freeaccess.WithSettingsLoader(func(ctx context.Context) ([]byte, bool, error) {
+			return auth.LoadSiteConfigValue(ctx, db.Pool(), "freeAccess")
+		}),
+		freeaccess.WithCourseTitleLoader(contentRepo.CourseTitlesByIDs),
+	)
 	learnOpts := append([]learning.RepositoryOption{
 		learning.WithFreeSet(freeAccessSvc),
 		learning.WithPrepPlanReader(prepRepo),

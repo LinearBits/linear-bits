@@ -288,12 +288,22 @@ func TestLifecycleQueriesAvoidLateralAndRedundantSubqueries(t *testing.T) {
 		}
 	}
 
-	co := strings.ToLower(cancelOfferQuerySQL)
+	coBytes, err := os.ReadFile("../../commerce/billing/ownership_learning_port.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	coAll := strings.ToLower(string(coBytes))
+	coStart := strings.Index(coAll, "func listcanceledproprofiles")
+	coEnd := strings.Index(coAll, "func mlaccountbillingsignals")
+	if coStart < 0 || coEnd <= coStart {
+		t.Fatal("ListCanceledProProfiles not found in commerce/billing/ownership_learning_port.go")
+	}
+	co := coAll[coStart:coEnd]
 	if strings.Contains(co, "join lateral") || strings.Contains(co, "e2") {
-		t.Fatalf("cancelOfferQuerySQL still contains lateral or redundant e2 subquery:\n%s", cancelOfferQuerySQL)
+		t.Fatalf("ListCanceledProProfiles still contains lateral or redundant e2 subquery:\n%s", co)
 	}
 	if !strings.Contains(co, "select distinct on (e.profile_id)") {
-		t.Errorf("cancelOfferQuerySQL missing DISTINCT ON (e.profile_id):\n%s", cancelOfferQuerySQL)
+		t.Errorf("ListCanceledProProfiles missing DISTINCT ON (e.profile_id):\n%s", co)
 	}
 }
 

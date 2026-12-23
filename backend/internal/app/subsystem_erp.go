@@ -157,6 +157,7 @@ func openERPSubsystem(
 	}
 	handler := erpbridge.NewHandler(rt, db, authSvc,
 		erpbridge.WithFeatureGate(flags),
+		erpbridge.WithOwnershipPorts(newERPBridgeOwnershipPorts(db)),
 		erpbridge.WithRevenuePoster(erpbridge.RevenuePosterConfig{
 			Enabled:     cfg.ERPPlatformRevenueEnabled,
 			TenantCode:  cfg.ERPPlatformRevenueTenantCode,

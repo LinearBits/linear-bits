@@ -10,7 +10,9 @@ import (
 )
 
 func newWiredSearchRepository(db *database.DB, prepRepo *prep.Repository, gamesRepo *games.Repository) *search.Repository {
-	var opts []search.RepositoryOption
+	opts := []search.RepositoryOption{
+		search.WithOwnerSearchers(newSearchOwnerSearchers(db)),
+	}
 	if prepRepo != nil {
 		opts = append(opts, search.WithPlanSearcher(func(ctx context.Context, ownerID, query, likePattern string, limit int, titlesOnly bool) ([]search.Hit, error) {
 			rows, err := prepRepo.SearchPrepPlans(ctx, ownerID, query, likePattern, limit, titlesOnly)

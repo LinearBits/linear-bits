@@ -21,7 +21,7 @@ func (r *Repository) ImportContent(ctx context.Context, actor *identitykit.Profi
 			if row.Type != kind {
 				continue
 			}
-			if err := insertContentImportRow(ctx, tx, actor, request, row); err != nil {
+			if err := insertContentImportRow(ctx, tx, r.paywalls, actor, request, row); err != nil {
 				return &contentImportFailure{row.index, err}
 			}
 		}
@@ -36,7 +36,7 @@ func (r *Repository) ImportContent(ctx context.Context, actor *identitykit.Profi
 // insertContentImportRow writes one row. A row without sortOrder goes after
 // its existing siblings; rows are inserted in file order, so a file without
 // sortOrder keeps its own order instead of tying every row at 0.
-func insertContentImportRow(ctx context.Context, tx pgx.Tx, actor *identitykit.Profile, request *http.Request, row contentImportRow) error {
+func insertContentImportRow(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywallWriter, actor *identitykit.Profile, request *http.Request, row contentImportRow) error {
 	var err error
 	summary := any(nil)
 	if row.Summary != "" {
@@ -70,7 +70,7 @@ func insertContentImportRow(ctx context.Context, tx pgx.Tx, actor *identitykit.P
 				row.ID, row.CourseID, row.TopicID, row.Title, summary, row.Difficulty, row.SortOrder)
 		}
 		if err == nil {
-			err = applyNewProblemAccess(ctx, tx, row.ID, row.Access, row.Difficulty)
+			err = applyNewProblemAccess(ctx, tx, paywalls, row.ID, row.Access, row.Difficulty)
 		}
 	}
 	if err != nil {

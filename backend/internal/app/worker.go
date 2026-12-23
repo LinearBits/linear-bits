@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
@@ -80,6 +81,7 @@ func (s *Service) StartBackgroundWorkers(ctx context.Context) {
 	if s == nil {
 		return
 	}
+	ctx = notificationemail.ContextWithRecipientPort(ctx, notificationRecipientAdapter{})
 	for _, start := range []func(context.Context){
 		s.StartTelemetryLogs,
 		s.StartContentEmbeddingWorker,

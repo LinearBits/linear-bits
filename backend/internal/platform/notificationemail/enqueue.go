@@ -60,22 +60,16 @@ func Enqueue(ctx context.Context, db DBTX, params Params, prefs PreferenceSource
 		return false, fmt.Errorf("employer notifications belong on the Jobs service")
 	}
 
-	var toAddress string
-	err = db.QueryRow(ctx, `
-		select lower(btrim(p.email))
-		from public.profiles p
-		where p.id=$1::uuid
-		  and not p.is_anonymous
-		  and p.account_status = 'active'
-		  and nullif(btrim(p.email), '') is not null
-		  and $2 <> 'employer'`,
-		params.ProfileID, string(params.Workspace),
-	).Scan(&toAddress)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+	recipients := recipientPortFrom(ctx, nil)
+	if recipients == nil {
+		return false, fmt.Errorf("notificationemail recipient port not configured")
 	}
+	toAddress, ok, err := recipients.ResolveEmail(ctx, db, params.ProfileID)
 	if err != nil {
 		return false, fmt.Errorf("resolve notification email recipient: %w", err)
+	}
+	if !ok {
+		return false, nil
 	}
 	parsed, err := mail.ParseAddress(toAddress)
 	if err != nil || !strings.EqualFold(parsed.Address, toAddress) {
@@ -207,6 +201,47 @@ func EnqueueResolvedBatch(ctx context.Context, db DBTX, entries []ResolvedEntry)
 	if len(profileIDs) == 0 {
 		return 0, nil
 	}
+	recipients := recipientPortFrom(ctx, nil)
+	if recipients == nil {
+		return 0, fmt.Errorf("notificationemail recipient port not configured")
+	}
+	eligible, err := recipients.FilterEligibleIDs(ctx, db, profileIDs)
+	if err != nil {
+		return 0, fmt.Errorf("filter notification email recipients: %w", err)
+	}
+	if len(eligible) == 0 {
+		return 0, nil
+	}
+	w := 0
+	for i, id := range profileIDs {
+		if !eligible[id] {
+			continue
+		}
+		profileIDs[w] = profileIDs[i]
+		workspaces[w] = workspaces[i]
+		events[w] = events[i]
+		dedupeKeys[w] = dedupeKeys[i]
+		toAddresses[w] = toAddresses[i]
+		subjects[w] = subjects[i]
+		bodies[w] = bodies[i]
+		unsubURLs[w] = unsubURLs[i]
+		cadences[w] = cadences[i]
+		scheduledFors[w] = scheduledFors[i]
+		w++
+	}
+	if w == 0 {
+		return 0, nil
+	}
+	profileIDs = profileIDs[:w]
+	workspaces = workspaces[:w]
+	events = events[:w]
+	dedupeKeys = dedupeKeys[:w]
+	toAddresses = toAddresses[:w]
+	subjects = subjects[:w]
+	bodies = bodies[:w]
+	unsubURLs = unsubURLs[:w]
+	cadences = cadences[:w]
+	scheduledFors = scheduledFors[:w]
 	tag, err := db.Exec(ctx, `
 		insert into kernel.notification_email_outbox(
 		  profile_id, organization_id, workspace, event, dedupe_key,
@@ -227,10 +262,6 @@ func EnqueueResolvedBatch(ctx context.Context, db DBTX, entries []ResolvedEntry)
 		  to_address, subject, body_text, list_unsubscribe_url,
 		  cadence, scheduled_for
 		)
-		join public.profiles p on p.id = u.profile_id::uuid
-		  and p.account_status = 'active'
-		  and not p.is_anonymous
-		  and nullif(btrim(p.email), '') is not null
 		on conflict do nothing`,
 		profileIDs, workspaces, events, dedupeKeys,
 		toAddresses, subjects, bodies, unsubURLs,

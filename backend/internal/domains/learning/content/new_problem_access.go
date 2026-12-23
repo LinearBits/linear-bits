@@ -43,24 +43,18 @@ func resolveNewProblemAccess(raw, difficulty string) (string, error) {
 // Pro adds the plan paywall and leaves any row already on the ref (an offer,
 // an operator's tuning) as it is; Free removes only a plan paywall, so it can
 // never drop something that is sold separately.
-func applyNewProblemAccess(ctx context.Context, tx pgx.Tx, problemID, access, difficulty string) error {
+func applyNewProblemAccess(ctx context.Context, tx pgx.Tx, writer ProblemPaywallWriter, problemID, access, difficulty string) error {
 	resolved, err := resolveNewProblemAccess(access, difficulty)
 	if err != nil {
 		return err
 	}
-	if resolved == newProblemAccessFree {
-		_, err = tx.Exec(ctx, `
-delete from billing.paywalls
-where ref_type = 'problem' and ref_id = $1
-  and required_entitlement = 'premium_content'
-  and coalesce(btrim(required_offer_id), '') = ''`, problemID)
-		return err
+	if writer == nil {
+		return errors.New("content paywall writer port not configured")
 	}
-	_, err = tx.Exec(ctx, `
-insert into billing.paywalls (ref_type, ref_id, required_entitlement, preview)
-values ('problem', $1, 'premium_content', true)
-on conflict (ref_type, ref_id) do nothing`, problemID)
-	return err
+	if resolved == newProblemAccessFree {
+		return writer.DeleteProblemPlanPaywallTx(ctx, tx, problemID)
+	}
+	return writer.EnsureProblemPlanPaywallTx(ctx, tx, problemID)
 }
 
 // syncProblemDifficultyAccess preserves existing paywalls across difficulty

@@ -89,6 +89,8 @@ type Worker struct {
 	profiles        ProfilePort
 	auth            AuthPort
 	learning        LearningPort
+	billing         BillingPort
+	entitlement     EntitlementPort
 }
 
 func (w *Worker) limit() int {

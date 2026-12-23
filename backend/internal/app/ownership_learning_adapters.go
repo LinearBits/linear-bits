@@ -503,6 +503,7 @@ func learningOwnershipOptions(db *database.DB, contentRepo *content.Repository, 
 		learning.WithDripPreferencePort(learningDripPrefAdapter{db: db}),
 		learning.WithFeedbackMetricsPort(feedback.NewRepository(db)),
 		learning.WithClientErrorMetricsPort(clienterror.NewRepository(db)),
+		learning.WithBillingPort(learningBillingAdapter{db: db}),
 	}
 }
 

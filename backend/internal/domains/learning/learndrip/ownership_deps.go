@@ -42,6 +42,16 @@ type LearningPort interface {
 	ListQuietActivityProfiles(ctx context.Context, cutoff time.Time) ([]QuietActivity, error)
 }
 
+// BillingPort reads subscription events owned by domains/commerce/billing.
+type BillingPort interface {
+	ListCanceledProProfiles(ctx context.Context, before time.Time, heldIDs []string, limit int) ([]string, error)
+}
+
+// EntitlementPort reads meter balances and ledger owned by domains/commerce/entitlement.
+type EntitlementPort interface {
+	ListQuotaExhaustedProfiles(ctx context.Context, now time.Time, heldIDs []string, limit int) ([]string, error)
+}
+
 // WorkerOption configures cross-domain ownership ports on Worker.
 type WorkerOption func(*Worker)
 
@@ -51,6 +61,14 @@ func WithOwnershipPorts(profiles ProfilePort, auth AuthPort, learning LearningPo
 		w.profiles = profiles
 		w.auth = auth
 		w.learning = learning
+	}
+}
+
+// WithBillingPorts wires billing and entitlement ports into Worker.
+func WithBillingPorts(billing BillingPort, entitlement EntitlementPort) WorkerOption {
+	return func(w *Worker) {
+		w.billing = billing
+		w.entitlement = entitlement
 	}
 }
 

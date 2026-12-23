@@ -48,6 +48,7 @@ type Repository struct {
 	dripPrefs          DripPreferencePort
 	feedbackMetrics    FeedbackMetricsPort
 	clientErrorMetrics ClientErrorMetricsPort
+	billing            BillingPort
 	// batch is set on the copy a readTogether read runs on.
 	batch       database.DBTX
 	recallDojos recallDojoCatalogState

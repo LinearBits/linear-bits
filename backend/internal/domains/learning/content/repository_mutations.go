@@ -126,7 +126,7 @@ func (r *Repository) UpsertProblem(ctx context.Context, in ProblemInput) (*Conte
 	// Only POST /api/content/problems reaches this, and ensureContentIDFree
 	// refused an existing id, so the row is new: it follows explicit Access or
 	// defaults from Difficulty (Easy -> Free, non-Easy -> Pro).
-	if err := applyNewProblemAccess(ctx, tx, in.ID, in.Access, optionalDifficultyValue(in.Difficulty)); err != nil {
+	if err := applyNewProblemAccess(ctx, tx, r.paywalls, in.ID, in.Access, optionalDifficultyValue(in.Difficulty)); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {

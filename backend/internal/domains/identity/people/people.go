@@ -177,9 +177,19 @@ func WithStore(store Store) HandlerOption {
 	}
 }
 
+// WithProfileDirectory wires the public.profiles directory port owned by
+// domains/identity/profile.
+func WithProfileDirectory(port ProfileDirectoryPort) HandlerOption {
+	return func(h *Handler) {
+		if ps, ok := h.store.(*pgStore); ok {
+			ps.profiles = port
+		}
+	}
+}
+
 // NewHandler builds the People handler. Missing sources report their product as off.
 func NewHandler(db *database.DB, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
-	h := &Handler{store: newPgStore(db), auth: auth}
+	h := &Handler{store: newPgStore(db, nil), auth: auth}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(h)

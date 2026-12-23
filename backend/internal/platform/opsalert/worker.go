@@ -66,6 +66,8 @@ type WorkerOptions struct {
 	Now                  func() time.Time
 	ErrorCollectorHealth func() uint64
 	AnomalySource        AnomalySource
+	WebhookBacklog       WebhookBacklog
+	ErrorReportSource    ErrorReportSource
 }
 
 // WorkerOption configures optional Worker dependencies on NewWorkerFromEnv.
@@ -79,6 +81,16 @@ func WithErrorCollectorHealth(dropped func() uint64) WorkerOption {
 // WithAnomalySource enables the daily metric anomaly check.
 func WithAnomalySource(source AnomalySource) WorkerOption {
 	return func(o *WorkerOptions) { o.AnomalySource = source }
+}
+
+// WithWebhookBacklog wires the Stripe webhook backlog reader owned by billing.
+func WithWebhookBacklog(source WebhookBacklog) WorkerOption {
+	return func(o *WorkerOptions) { o.WebhookBacklog = source }
+}
+
+// WithErrorReportSource wires the recent error reports reader owned by admin/clienterror.
+func WithErrorReportSource(source ErrorReportSource) WorkerOption {
+	return func(o *WorkerOptions) { o.ErrorReportSource = source }
 }
 
 const (
@@ -105,10 +117,14 @@ func NewWorker(opts WorkerOptions) *Worker {
 		fired:            map[string]bool{},
 		ledgerRead:       map[string]bool{},
 	}
+	if opts.WebhookBacklog != nil {
+		w.backlog = opts.WebhookBacklog
+	}
 	if opts.Pool != nil {
-		w.backlog = pgWebhookBacklog{pool: opts.Pool}
-		w.errorReports = pgErrorReportCounts{pool: opts.Pool}
+		w.errorReports = triagedErrorReportCounts{pool: opts.Pool, source: opts.ErrorReportSource}
 		w.anomalyLock = pgAdvisoryLock{pool: opts.Pool}
+	} else if opts.ErrorReportSource != nil {
+		w.errorReports = triagedErrorReportCounts{source: opts.ErrorReportSource}
 	}
 	for _, raw := range opts.ProbeURLs {
 		if u := strings.TrimSpace(raw); u != "" {
@@ -321,20 +337,6 @@ func (w *Worker) probe(ctx context.Context, url string) (bool, string) {
 	return false, fmt.Sprintf("HTTP %d", res.StatusCode)
 }
 
-// stuckWebhooksQuery lists webhook rows that are neither processed nor being
-// processed inside the lease, newest first, with how many there are in all: a
-// claim older than the window is a worker that died, and a failed row is a
-// retry Stripe may already have given up on. Both leave a customer's
-// entitlement state wrong until a person looks. A row an operator dismissed in
-// Admin → System → Webhooks (migration 347) has been looked at; it stays listed
-// there but no longer pages. Failing again clears the dismissal.
-const stuckWebhooksQuery = `select event_id, event_type, status, count(*) over ()
- from billing.stripe_webhook_events
- where status in ('processing', 'failed') and processed_at < now() - $1::interval
-   and dismissed_at is null
- order by processed_at desc
- limit $2`
-
 // webhookEventRepage is how often one stuck Stripe webhook may page. A
 // permanently failed event used to page again every debounce window (30
 // minutes) until someone resent it from Stripe. Admin → System → Webhooks and
@@ -356,34 +358,12 @@ type StuckWebhook struct {
 	Status string
 }
 
-// webhookBacklog reads the stuck Stripe webhooks: the newest up to limit, and
-// the total.
-type webhookBacklog interface {
+// WebhookBacklog reads stuck Stripe webhooks owned by domains/commerce/billing.
+type WebhookBacklog interface {
 	StuckWebhooks(ctx context.Context, olderThan time.Duration, limit int) (int, []StuckWebhook, error)
 }
 
-type pgWebhookBacklog struct{ pool *pgxpool.Pool }
-
-func (b pgWebhookBacklog) StuckWebhooks(ctx context.Context, olderThan time.Duration, limit int) (int, []StuckWebhook, error) {
-	window := fmt.Sprintf("%d seconds", int(olderThan.Seconds()))
-	rows, err := b.pool.Query(ctx, stuckWebhooksQuery, window, limit)
-	if err != nil {
-		return 0, nil, err
-	}
-	defer rows.Close()
-	var (
-		total  int
-		events []StuckWebhook
-	)
-	for rows.Next() {
-		var e StuckWebhook
-		if err := rows.Scan(&e.ID, &e.Type, &e.Status, &total); err != nil {
-			return 0, nil, err
-		}
-		events = append(events, e)
-	}
-	return total, events, rows.Err()
-}
+type webhookBacklog = WebhookBacklog
 
 // webhookEventKey is the per-event debounce key. Event ids are Stripe's, not
 // secrets.

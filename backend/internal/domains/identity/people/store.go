@@ -10,6 +10,24 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
+// ProfileDirectoryRow is one non-anonymous profile returned by identity/profile.
+type ProfileDirectoryRow struct {
+	ProfileID     string
+	DisplayName   string
+	Email         string
+	EmailVerified bool
+	AccountStatus string
+	CreatedAt     time.Time
+}
+
+// ProfileDirectoryPort abstracts reads of public.profiles owned by
+// domains/identity/profile.
+type ProfileDirectoryPort interface {
+	ListProfiles(ctx context.Context, q string, afterAt *time.Time, afterID *string, limit int) ([]ProfileDirectoryRow, bool, error)
+	ProfileByID(ctx context.Context, profileID string) (ProfileDirectoryRow, bool, error)
+	PersonalTenantID(ctx context.Context, profileID string) string
+}
+
 // Store reads profile directory rows and records staff directory audit events.
 type Store interface {
 	ListProfiles(ctx context.Context, q string, cursor *directoryCursor, limit int) ([]directoryProfile, bool, error)
@@ -19,86 +37,78 @@ type Store interface {
 }
 
 type pgStore struct {
-	db *database.DB
+	db       *database.DB
+	profiles ProfileDirectoryPort
 }
 
-func newPgStore(db *database.DB) Store {
-	return &pgStore{db: db}
+func newPgStore(db *database.DB, profiles ProfileDirectoryPort) Store {
+	return &pgStore{db: db, profiles: profiles}
 }
 
 func (s *pgStore) ListProfiles(ctx context.Context, q string, cursor *directoryCursor, limit int) ([]directoryProfile, bool, error) {
+	if s.profiles == nil {
+		return nil, false, nil
+	}
 	var afterAt *time.Time
 	var afterID *string
 	if cursor != nil {
 		afterAt, afterID = &cursor.createdAt, &cursor.id
 	}
-	rows, err := s.db.Pool().Query(ctx, `
-		select id::text, coalesce(display_name, ''), coalesce(email, ''),
-		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
-		 where not is_anonymous
-		   and ($1 = ''
-		        or id::text = $1
-		        or email ilike '%' || $1 || '%'
-		        or display_name ilike '%' || $1 || '%')
-		   and ($2::timestamptz is null or (created_at, id) < ($2::timestamptz, $3::uuid))
-		 order by created_at desc, id desc
-		 limit $4`, q, afterAt, afterID, limit+1)
+	rows, more, err := s.profiles.ListProfiles(ctx, q, afterAt, afterID, limit)
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
-	out := make([]directoryProfile, 0, limit)
-	for rows.Next() {
-		var p directoryProfile
-		if err := rows.Scan(&p.ProfileID, &p.DisplayName, &p.Email, &p.EmailVerified, &p.AccountStatus, &p.CreatedAt); err != nil {
-			return nil, false, err
+	out := make([]directoryProfile, len(rows))
+	for i, row := range rows {
+		p := directoryProfile{
+			DirectoryRow: DirectoryRow{
+				ProfileID:     row.ProfileID,
+				DisplayName:   row.DisplayName,
+				Email:         row.Email,
+				EmailVerified: row.EmailVerified,
+				AccountStatus: row.AccountStatus,
+				CreatedAt:     row.CreatedAt,
+				Employers:     []EmployerMembership{},
+			},
 		}
 		if p.EmailVerified {
 			p.verifiedEmail = p.Email
 		}
-		p.Employers = []EmployerMembership{}
-		out = append(out, p)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, false, err
-	}
-	more := len(out) > limit
-	if more {
-		out = out[:limit]
+		out[i] = p
 	}
 	return out, more, nil
 }
 
 func (s *pgStore) ProfileByID(ctx context.Context, profileID string) (directoryProfile, bool, error) {
-	var p directoryProfile
-	err := s.db.Pool().QueryRow(ctx, `
-		select id::text, coalesce(display_name, ''), coalesce(email, ''),
-		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
-		 where id = $1::uuid and not is_anonymous`, profileID,
-	).Scan(&p.ProfileID, &p.DisplayName, &p.Email, &p.EmailVerified, &p.AccountStatus, &p.CreatedAt)
-	if database.IsNoRows(err) {
-		return p, false, nil
+	if s.profiles == nil {
+		return directoryProfile{}, false, nil
 	}
-	if err != nil {
-		return p, false, err
+	row, found, err := s.profiles.ProfileByID(ctx, profileID)
+	if err != nil || !found {
+		return directoryProfile{}, false, err
+	}
+	p := directoryProfile{
+		DirectoryRow: DirectoryRow{
+			ProfileID:     row.ProfileID,
+			DisplayName:   row.DisplayName,
+			Email:         row.Email,
+			EmailVerified: row.EmailVerified,
+			AccountStatus: row.AccountStatus,
+			CreatedAt:     row.CreatedAt,
+			Employers:     []EmployerMembership{},
+		},
 	}
 	if p.EmailVerified {
 		p.verifiedEmail = p.Email
 	}
-	p.Employers = []EmployerMembership{}
 	return p, true, nil
 }
 
 func (s *pgStore) PersonalTenantID(ctx context.Context, profileID string) string {
-	var personalTenantID *string
-	if err := s.db.Pool().QueryRow(ctx,
-		`select personal_tenant_id::text from public.profiles where id = $1::uuid`, profileID,
-	).Scan(&personalTenantID); err == nil && personalTenantID != nil {
-		return *personalTenantID
+	if s.profiles == nil {
+		return ""
 	}
-	return ""
+	return s.profiles.PersonalTenantID(ctx, profileID)
 }
 
 func (s *pgStore) RecordAudit(ctx context.Context, actor *identitykit.Profile, r *http.Request, action, entityID, summary string) {

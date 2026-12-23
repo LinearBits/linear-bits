@@ -110,7 +110,6 @@ with prior as (
 )
 select`+selectColumns+`, (select status from prior)
 from updated f
-left join public.profiles p on p.id = f.reporter_profile_id
 left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`, strings.Join(sets, ", ")), args...), []any{&previousStatus}})
 	if err != nil {
 		if database.IsNoRows(err) {

@@ -63,9 +63,13 @@ func openIdentityAndBilling(
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
 	authSvc, err := auth.NewHandler(
-		auth.NewAccounts(db, profileRepo, auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx)),
+		auth.NewAccounts(db, profileRepo,
+			auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
+			auth.WithProfileAuthPort(profileAuthAdapter{}),
+		),
 		databaseURL,
 		mailSvc,
+		auth.WithHandlerProfileAuthPort(profileAuthAdapter{}),
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			if companyPlans == nil {
 				return false, nil
@@ -133,7 +137,7 @@ func openIdentityAndBilling(
 	var catalogWG sync.WaitGroup
 	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
-	feedbackRepo := feedback.NewRepository(db)
+	feedbackRepo := feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: profileRepo, db: db}))
 	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc),
 		feedback.WithFeatureGate(flags),
 		feedback.WithEventBus(events),

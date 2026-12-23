@@ -14,26 +14,35 @@ import (
 
 // Repository is the Postgres access layer for product feedback. Queries are
 // hand-written (not sqlc) to keep the admin filter matrix in one readable place.
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db       *database.DB
+	profiles ProfilePort
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 // selectColumns is the single projection used by every read so scanRow stays
-// valid for all of them.
+// valid for all of them. Profile fields are hydrated via ProfilePort so this
+// package never reads public.profiles directly.
 //
-// The last column is the screenshot presence flag and nothing more. s.data is
-// deliberately absent from every projection in this file: a 50-row inbox page
-// that dragged 50 detoasted images along would be unusable, and no list or
-// detail response has ever needed the bytes. They travel over their own
-// endpoint, one capture at a time.
+// The screenshot column is the presence flag and nothing more. s.data is
+// deliberately absent from every projection in this file.
 const selectColumns = `
-  f.id::text, coalesce(f.reference, ''), f.reporter_profile_id::text, coalesce(p.email, ''), coalesce(p.display_name, ''),
+  f.id::text, coalesce(f.reference, ''), f.reporter_profile_id::text, ''::text, ''::text,
   f.kind, f.severity, f.rating, coalesce(f.subject, ''), coalesce(f.description, ''), f.contact_email, f.allow_contact,
   f.status, coalesce(f.priority, 'normal'), f.app, f.route, f.path, f.page_title, f.app_version,
   f.context, f.user_agent, f.client_ip, f.assignee_profile_id::text,
   f.admin_note, coalesce(f.resolution, ''), f.resolved_at, f.created_at, f.updated_at,
   f.reply_count, coalesce(f.last_reply_role, ''),
-  coalesce(p.plan_id, ''), coalesce(p.subscription_status, ''),
+  ''::text, ''::text,
   (s.feedback_id is not null), f.is_internal,
   f.target_type, f.target_id, f.target_label, f.tags, f.duplicate_of::text,
   coalesce((select d.reference from crm_ops.tickets d where d.id = f.duplicate_of), ''),
@@ -44,13 +53,13 @@ const selectColumns = `
 // selectColumnsList omits the per-row correlated duplicate-count subquery; List
 // fills DuplicateCount for the whole page in a single grouped query.
 const selectColumnsList = `
-  f.id::text, coalesce(f.reference, ''), f.reporter_profile_id::text, coalesce(p.email, ''), coalesce(p.display_name, ''),
+  f.id::text, coalesce(f.reference, ''), f.reporter_profile_id::text, ''::text, ''::text,
   f.kind, f.severity, f.rating, coalesce(f.subject, ''), coalesce(f.description, ''), f.contact_email, f.allow_contact,
   f.status, coalesce(f.priority, 'normal'), f.app, f.route, f.path, f.page_title, f.app_version,
   f.context, f.user_agent, f.client_ip, f.assignee_profile_id::text,
   f.admin_note, coalesce(f.resolution, ''), f.resolved_at, f.created_at, f.updated_at,
   f.reply_count, coalesce(f.last_reply_role, ''),
-  coalesce(p.plan_id, ''), coalesce(p.subscription_status, ''),
+  ''::text, ''::text,
   (s.feedback_id is not null), f.is_internal,
   f.target_type, f.target_id, f.target_label, f.tags, f.duplicate_of::text,
   coalesce((select d.reference from crm_ops.tickets d where d.id = f.duplicate_of), ''),
@@ -112,12 +121,9 @@ func listOrder(sort string) string {
 	return listOrders["newest"]
 }
 
-// fromClause joins both satellite tables. Neither can fan out: p.id and
-// s.feedback_id are the primary keys of their tables, so the row count — and the
-// count(*) in List that shares this clause — is unchanged by either join.
+// fromClause joins only the screenshot satellite table (same owner).
 const fromClause = `
 from crm_ops.tickets f
-left join public.profiles p on p.id = f.reporter_profile_id
 left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`
 
 func scanRow(row pgx.Row) (Item, error) {
@@ -227,7 +233,6 @@ with inserted as (
 )
 select`+selectColumns+`
 from inserted f
-left join public.profiles p on p.id = f.reporter_profile_id
 left join shot s on s.feedback_id = f.id`,
 			reference, profileID, in.Kind, in.Severity, in.Rating, in.Subject, in.Message,
 			in.ContactEmail, in.AllowContact, in.App, in.Route, in.Path, in.PageTitle,
@@ -238,6 +243,7 @@ left join shot s on s.feedback_id = f.id`,
 		)
 		item, err := scanRow(row)
 		if err == nil {
+			_ = r.hydrateReporter(ctx, &item)
 			return item, nil
 		}
 		if !database.IsUniqueViolation(err) {
@@ -298,7 +304,14 @@ limit $2`, profileID, limit)
 		return nil, err
 	}
 	defer rows.Close()
-	return collect(rows, limit)
+	items, err := collect(rows, limit)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.hydrateReporters(ctx, items); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 func collect(rows pgx.Rows, capacity int) ([]Item, error) {
@@ -318,7 +331,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // buildWhere translates a ListFilter into a parameterized predicate. Every
 // user-controlled value travels as a bind parameter; only fixed column names
 // are interpolated.
-func buildWhere(f ListFilter) (string, []any) {
+func buildWhere(f ListFilter, matchedProfileIDs ...[]string) (string, []any) {
 	where := []string{"f.ticket_origin = 'product_feedback'"}
 	args := []any{}
 	add := func(clause string, value any) {
@@ -387,21 +400,19 @@ func buildWhere(f ListFilter) (string, []any) {
 		where = append(where, "f.last_reply_role in ('', 'reporter')")
 	}
 	if f.Search != "" {
-		// One bind parameter reused across six columns. The two email columns
-		// are why a triager can look a reporter up by address: contact_email is
-		// what an anonymous reporter typed, p.email what a signed-in one owns.
-		// Both live behind the join, so every caller of this predicate must
-		// select through fromClause.
-		// Escaped so a literal % or _ in the query matches itself: unescaped,
-		// searching "100%" or "two_sum" matched rows that contain neither.
-		// Backslash is Postgres' default LIKE escape character.
+		// One bind parameter reused across ticket text columns; matching profile
+		// IDs (when SearchProfileIDs ran) are added as an OR branch.
 		args = append(args, likeEscaper.Replace(f.Search))
 		n := len(args)
-		where = append(where, fmt.Sprintf(
-			"(coalesce(f.subject, '') ilike '%%' || $%[1]d || '%%' or coalesce(f.description, '') ilike '%%' || $%[1]d || '%%'"+
+		clause := fmt.Sprintf(
+			"coalesce(f.subject, '') ilike '%%' || $%[1]d || '%%' or coalesce(f.description, '') ilike '%%' || $%[1]d || '%%'"+
 				" or coalesce(f.reference, '') ilike '%%' || $%[1]d || '%%' or f.path ilike '%%' || $%[1]d || '%%'"+
-				" or f.contact_email ilike '%%' || $%[1]d || '%%'"+
-				" or coalesce(p.email, '') ilike '%%' || $%[1]d || '%%')", n))
+				" or f.contact_email ilike '%%' || $%[1]d || '%%'", n)
+		if len(matchedProfileIDs) > 0 && len(matchedProfileIDs[0]) > 0 {
+			args = append(args, matchedProfileIDs[0])
+			clause += fmt.Sprintf(" or f.reporter_profile_id = any($%d::uuid[])", len(args))
+		}
+		where = append(where, "("+clause+")")
 	}
 	return strings.Join(where, " and "), args
 }
@@ -409,16 +420,19 @@ func buildWhere(f ListFilter) (string, []any) {
 // List returns one admin inbox page plus the total matching the same filter.
 func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Item, int, error) {
 	f := filter
-	whereSQL, args := buildWhere(f)
-
-	// Skip profiles/screenshots joins on count(*) unless search touches p.email.
-	countFrom := ` from crm_ops.tickets f`
-	if f.Search != "" {
-		countFrom = fromClause
+	var matchedProfiles []string
+	if f.Search != "" && r.profiles != nil {
+		var err error
+		matchedProfiles, err = r.profiles.SearchProfileIDs(ctx, likeEscaper.Replace(f.Search))
+		if err != nil {
+			return nil, 0, err
+		}
 	}
+	whereSQL, args := buildWhere(f, matchedProfiles)
+
 	var total int
 	if err := r.db.Pool().QueryRow(ctx,
-		`select count(*)`+countFrom+` where `+whereSQL, args...,
+		`select count(*) from crm_ops.tickets f where `+whereSQL, args...,
 	).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -442,6 +456,9 @@ offset $%d limit $%d`, whereSQL, listOrder(f.Sort), len(args)+1, len(args)+2), p
 		return nil, 0, err
 	}
 	if err := r.attachDuplicateCounts(ctx, items); err != nil {
+		return nil, 0, err
+	}
+	if err := r.hydrateReporters(ctx, items); err != nil {
 		return nil, 0, err
 	}
 	return items, total, nil
@@ -496,6 +513,7 @@ func (r *Repository) Get(ctx context.Context, id string) (*Item, error) {
 		}
 		return nil, err
 	}
+	_ = r.hydrateReporter(ctx, &item)
 	return &item, nil
 }
 

@@ -59,27 +59,11 @@ func (r *Repository) filterUnpaywalledCandidates(ctx context.Context, candidates
 			courseIDs = append(courseIDs, c.CourseID)
 		}
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select ref_type, ref_id
-from billing.paywalls
-where (ref_type = 'item' and ref_id = any($1::text[]))
-   or (ref_type = 'topic' and ref_id = any($2::text[]))
-   or (ref_type = 'course' and ref_id = any($3::text[]))
-   or (ref_type = 'problem' and ref_id = any($4::text[]))`,
-		allItemIDs, topicIDs, courseIDs, problemIDs)
+	if r.billing == nil {
+		return nil, errors.New("learning billing port not configured")
+	}
+	blocked, err := r.billing.PaywalledRefs(ctx, allItemIDs, topicIDs, courseIDs, problemIDs)
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	blocked := map[string]bool{}
-	for rows.Next() {
-		var rt, ri string
-		if err := rows.Scan(&rt, &ri); err != nil {
-			return nil, err
-		}
-		blocked[rt+"\x00"+ri] = true
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	out := make([]string, 0, min(len(candidates), limit))

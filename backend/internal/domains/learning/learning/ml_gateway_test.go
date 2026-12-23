@@ -696,11 +696,21 @@ func TestMLAccountFeaturesSQLEmitsEveryFeature(t *testing.T) {
 	coreSQL := []string{
 		"days_since_last_active", "active_days_7", "active_days_30",
 		"attempts_7", "attempts_30", "correct_rate_30", "distinct_problems_30",
-		"submissions_30", "is_yearly", "cancel_at_period_end",
+		"submissions_30",
 	}
 	for _, name := range coreSQL {
 		if !strings.Contains(mlAccountFeaturesCoreSQL, "as "+name) {
 			t.Fatalf("features query does not compute %s", name)
+		}
+	}
+	billingBytes, err := os.ReadFile("../../commerce/billing/ownership_learning_port.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	billingSQL := string(billingBytes)
+	for _, name := range []string{"is_yearly", "cancel_at_period_end"} {
+		if !strings.Contains(billingSQL, "as "+name) {
+			t.Fatalf("billing signals query does not compute %s", name)
 		}
 	}
 	if got := mlCohortForState("active", 5, 5); got != mlCohortPaying {
@@ -715,13 +725,14 @@ func TestMLAccountFeaturesSQLEmitsEveryFeature(t *testing.T) {
 	if got := mlCohortForState("none", 40, 90); got != "" {
 		t.Fatalf("stale free cohort = %q, want empty", got)
 	}
-	if _, err := (&Repository{profiles: mlTestProfilePort{}, feedbackMetrics: mlTestFeedbackPort{}}).MLAccountFeatures(context.Background(), "everyone", time.Now(), 10); err == nil {
+	if _, err := (&Repository{profiles: mlTestProfilePort{}, feedbackMetrics: mlTestFeedbackPort{}, billing: mlTestBillingPort{}}).MLAccountFeatures(context.Background(), "everyone", time.Now(), 10); err == nil {
 		t.Fatal("unknown cohort accepted")
 	}
 }
 
 type mlTestProfilePort struct{ ProfilePort }
 type mlTestFeedbackPort struct{ FeedbackMetricsPort }
+type mlTestBillingPort struct{ BillingPort }
 
 func normalizeSQL(sql string) string {
 	sql = regexp.MustCompile(`--[^\n]*`).ReplaceAllString(sql, "")

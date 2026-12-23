@@ -185,16 +185,12 @@ returning profile_id::text, email`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
-	result, err := tx.ExecContext(r.Context(), `
-update public.profiles
-set email_verified_at = coalesce(email_verified_at, now()), updated_at = now()
-where id = $1::uuid and lower(coalesce(email, '')) = lower($2)`,
-		profileID, email)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+	port := s.requireProfileAuth()
+	if port == nil {
+		httputil.LogAndWriteErr(w, errProfileAuthPortUnavailable, http.StatusInternalServerError, "activation failed")
 		return
 	}
-	updated, err := result.RowsAffected()
+	updated, err := port.MarkEmailVerifiedSQLTx(r.Context(), tx, profileID, email)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
 		return

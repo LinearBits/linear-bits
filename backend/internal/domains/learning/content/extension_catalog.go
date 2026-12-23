@@ -288,7 +288,7 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 	}
 
 	for _, pack := range catalog.Packs {
-		if err := writeExtensionPack(ctx, tx, pack, r.progressMigrator); err != nil {
+		if err := writeExtensionPack(ctx, tx, pack, r.progressMigrator, r.paywalls); err != nil {
 			return fmt.Errorf("pack %s: %w", pack.ID, err)
 		}
 	}
@@ -314,7 +314,7 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 	return nil
 }
 
-func writeExtensionPack(ctx context.Context, tx pgx.Tx, pack extensionPack, migrator CourseProgressMigrator) error {
+func writeExtensionPack(ctx context.Context, tx pgx.Tx, pack extensionPack, migrator CourseProgressMigrator, paywalls ProblemPaywallWriter) error {
 	track := "ext-" + pack.ID
 	icon := "BookOpen"
 	legacy := languagePackCourseID(pack.ID) != ""
@@ -345,7 +345,7 @@ func writeExtensionPack(ctx context.Context, tx pgx.Tx, pack extensionPack, migr
 	}
 	family := extensionCourseFamily(pack)
 	for index, course := range pack.Courses {
-		if err := writeExtensionCourse(ctx, tx, pack.ID, track, icon, family, index, course, legacy, adopted); err != nil {
+		if err := writeExtensionCourse(ctx, tx, paywalls, pack.ID, track, icon, family, index, course, legacy, adopted); err != nil {
 			return err
 		}
 	}

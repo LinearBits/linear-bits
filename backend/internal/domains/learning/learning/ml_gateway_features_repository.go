@@ -28,15 +28,7 @@ select
     coalesce(att.attempts_30, 0)::int as attempts_30,
     coalesce(att.correct_rate_30, 0)::float8 as correct_rate_30,
     coalesce(att.distinct_problems_30, 0)::int as distinct_problems_30,
-    coalesce(sub.submissions_30, 0)::int as submissions_30,
-    (coalesce(ck.billing_interval, '') = 'year')::int as is_yearly,
-    (
-        coalesce(st.plan_id in ('pro', 'starter') and st.status in ('active', 'trialing', 'comp', 'past_due', 'unpaid'), false)
-        and ci.last_cancel_intent_at is not null
-        and (act.last_activation_at is null
-             or ci.last_cancel_intent_at > act.last_activation_at)
-    )::int as cancel_at_period_end,
-    case when st.plan_id in ('pro', 'starter') then st.status else 'none' end as subscription_state
+    coalesce(sub.submissions_30, 0)::int as submissions_30
 from pop
 left join lateral (
     select greatest(
@@ -76,42 +68,7 @@ left join lateral (
     where s.profile_id = pop.profile_id
       and s.created_at >= pop.as_of - interval '720 hours'
       and s.created_at < pop.as_of
-) sub on true
-left join lateral (
-    select c."interval" as billing_interval
-    from billing.checkout_starts c
-    where c.profile_id = pop.profile_id
-      and c.plan_id in ('pro', 'starter')
-      and c.created_at < pop.as_of
-    order by c.created_at desc, c.id desc
-    limit 1
-) ck on true
-left join lateral (
-    select e.status, e.plan_id
-    from billing.subscription_events e
-    where e.profile_id = pop.profile_id
-      and e.created_at < pop.as_of
-      and e.status <> 'cancel_intent'
-      and (e.plan_id in ('pro', 'starter') or e.previous_plan in ('pro', 'starter'))
-    order by e.created_at desc, e.id desc
-    limit 1
-) st on true
-left join lateral (
-    select max(e.created_at) as last_activation_at
-    from billing.subscription_events e
-    where e.profile_id = pop.profile_id
-      and e.created_at < pop.as_of
-      and e.status in ('active', 'trialing', 'comp')
-      and e.plan_id in ('pro', 'starter')
-) act on true
-left join lateral (
-    select max(e.created_at) as last_cancel_intent_at
-    from billing.subscription_events e
-    where e.profile_id = pop.profile_id
-      and e.created_at < pop.as_of
-      and e.status = 'cancel_intent'
-      and e.save_offer = ''
-) ci on true`
+) sub on true`
 
 type rawMLAccountRow struct {
 	mlAccountFeatures
@@ -122,7 +79,7 @@ func (r *Repository) loadMLAccountRows(ctx context.Context, profileIDs []string,
 	if len(profileIDs) == 0 {
 		return nil, map[string]string{}, nil
 	}
-	if r.profiles == nil || r.feedbackMetrics == nil {
+	if r.profiles == nil || r.feedbackMetrics == nil || r.billing == nil {
 		return nil, nil, errors.New("learning ML ownership ports not configured")
 	}
 	profs, err := r.profiles.MLProfileRowsByIDs(ctx, profileIDs)
@@ -144,6 +101,10 @@ func (r *Repository) loadMLAccountRows(ctx context.Context, profileIDs []string,
 	if err != nil {
 		return nil, nil, err
 	}
+	billingSignals, err := r.billing.MLAccountBillingSignals(ctx, eligibleIDs, asOf)
+	if err != nil {
+		return nil, nil, err
+	}
 	rows, err := r.db.Pool().Query(ctx, mlAccountFeaturesCoreSQL, asOf.UTC(), eligibleIDs)
 	if err != nil {
 		return nil, nil, err
@@ -159,11 +120,16 @@ func (r *Repository) loadMLAccountRows(ctx context.Context, profileIDs []string,
 			&row.ActiveDays7, &row.ActiveDays30,
 			&row.Attempts7, &row.Attempts30, &row.CorrectRate30,
 			&row.DistinctProblems30, &row.Submissions30,
-			&row.IsYearly, &row.CancelAtPeriodEnd,
-			&row.subscriptionState,
 		); err != nil {
 			return nil, nil, err
 		}
+		sig, ok := billingSignals[row.ProfileID]
+		if !ok {
+			sig.SubscriptionState = "none"
+		}
+		row.IsYearly = sig.IsYearly
+		row.CancelAtPeriodEnd = sig.CancelAtPeriodEnd
+		row.subscriptionState = sig.SubscriptionState
 		p := profs[row.ProfileID]
 		row.DisplayName = p.DisplayName
 		row.Email = p.Email
@@ -213,7 +179,7 @@ func (r *Repository) MLNamedAccountFeatures(
 func (r *Repository) MLAccountFeatures(
 	ctx context.Context, cohort mlAccountCohort, asOf time.Time, limit int,
 ) ([]mlAccountFeatures, error) {
-	if r.profiles == nil || r.feedbackMetrics == nil {
+	if r.profiles == nil || r.feedbackMetrics == nil || r.billing == nil {
 		return nil, errors.New("learning ML ownership ports not configured")
 	}
 	asOf = asOf.UTC()
@@ -221,33 +187,8 @@ func (r *Repository) MLAccountFeatures(
 	var candIDs []string
 	switch cohort {
 	case mlCohortPaying:
-		rows, err := r.db.Pool().Query(ctx, `
-select profile_id::text from (
-  select distinct on (e.profile_id)
-    e.profile_id, e.created_at as last_event_at, e.status, e.plan_id
-  from billing.subscription_events e
-  where e.profile_id is not null
-    and e.created_at < $1::timestamptz
-    and e.status <> 'cancel_intent'
-    and (e.plan_id in ('pro', 'starter') or e.previous_plan in ('pro', 'starter'))
-  order by e.profile_id, e.created_at desc, e.id desc
-) h
-where h.plan_id in ('pro', 'starter') and h.status in ('active', 'trialing', 'past_due', 'unpaid')
-order by h.last_event_at desc, h.profile_id
-limit 5000`, asOf)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			candIDs = append(candIDs, id)
-		}
-		err = rows.Err()
-		rows.Close()
+		var err error
+		candIDs, err = r.billing.MLPayingCohortCandidateIDs(ctx, asOf, 5000)
 		if err != nil {
 			return nil, err
 		}

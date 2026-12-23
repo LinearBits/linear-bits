@@ -5,25 +5,81 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// ErrorReportSample is the minimal report row returned by clienterror.
+type ErrorReportSample struct {
+	Fingerprint string
+	App         string
+}
+
+// ErrorReportSource supplies recent client error reports owned by admin/clienterror.
+type ErrorReportSource func(ctx context.Context, since time.Time) ([]ErrorReportSample, error)
 
 type errorReportCounts interface {
 	RecentErrors(context.Context) (browser, backend int, err error)
 }
 
-type pgErrorReportCounts struct{ pool *pgxpool.Pool }
+type triagedErrorReportCounts struct {
+	pool   *pgxpool.Pool
+	source ErrorReportSource
+}
 
-func (p pgErrorReportCounts) RecentErrors(ctx context.Context) (browser, backend int, err error) {
-	err = p.pool.QueryRow(ctx, `select
- count(*) filter (where r.app <> 'backend')::int,
- count(*) filter (where r.app = 'backend')::int
- from public.client_error_reports r
- left join public.client_error_triage t on t.fingerprint = r.fingerprint
- where r.received_at > now() - interval '5 minutes'
- and coalesce(t.status, 'open') = 'open'`).Scan(&browser, &backend)
-	return
+func (p triagedErrorReportCounts) RecentErrors(ctx context.Context) (browser, backend int, err error) {
+	if p.source == nil {
+		return 0, 0, nil
+	}
+	samples, err := p.source(ctx, time.Now().UTC().Add(-5*time.Minute))
+	if err != nil {
+		return 0, 0, err
+	}
+	if len(samples) == 0 {
+		return 0, 0, nil
+	}
+	seen := make(map[string]struct{}, len(samples))
+	fps := make([]string, 0, len(samples))
+	for _, s := range samples {
+		if _, dup := seen[s.Fingerprint]; !dup {
+			seen[s.Fingerprint] = struct{}{}
+			fps = append(fps, s.Fingerprint)
+		}
+	}
+	statuses := make(map[string]string, len(fps))
+	if p.pool != nil {
+		rows, err := p.pool.Query(ctx, `
+select fingerprint, status
+from public.client_error_triage
+where fingerprint = any($1::text[])`, fps)
+		if err != nil {
+			return 0, 0, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var fp, st string
+			if err := rows.Scan(&fp, &st); err != nil {
+				return 0, 0, err
+			}
+			statuses[fp] = st
+		}
+		if err := rows.Err(); err != nil {
+			return 0, 0, err
+		}
+	}
+	for _, s := range samples {
+		st := statuses[s.Fingerprint]
+		if st != "" && st != "open" {
+			continue
+		}
+		if s.App == "backend" {
+			backend++
+		} else {
+			browser++
+		}
+	}
+	return browser, backend, nil
 }
 
 func (w *Worker) checkErrorReports(ctx context.Context) {

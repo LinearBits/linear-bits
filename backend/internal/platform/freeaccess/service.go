@@ -118,9 +118,12 @@ type Service struct {
 	gen     uint64
 	// loads shares one refresh among the callers that miss together.
 	loads singleflight.Group
-	// readSettings and readList stand in for the database reads in tests.
-	readSettings func(context.Context) Settings
-	readList     func(context.Context) ([]string, error)
+	// readSettings, readList, and readCourseTitles supply database reads via
+	// owner ports (or test stubs) so platform/freeaccess avoids domain tables.
+	readSettings     func(context.Context) Settings
+	readRawSettings  func(context.Context) ([]byte, bool, error)
+	readList         func(context.Context) ([]string, error)
+	readCourseTitles func(context.Context, []string) (map[string]string, error)
 }
 
 // Option configures optional host callbacks passed to NewService.
@@ -131,6 +134,22 @@ type Option func(*Service)
 func WithFreeSetLoader(fn func(context.Context) ([]string, error)) Option {
 	return func(s *Service) {
 		s.readList = fn
+	}
+}
+
+// WithSettingsLoader supplies the raw freeAccess JSON loader owned by
+// domains/identity/auth (public.site_config).
+func WithSettingsLoader(fn func(context.Context) ([]byte, bool, error)) Option {
+	return func(s *Service) {
+		s.readRawSettings = fn
+	}
+}
+
+// WithCourseTitleLoader supplies the course title loader owned by
+// domains/learning/content (public.courses).
+func WithCourseTitleLoader(fn func(context.Context, []string) (map[string]string, error)) Option {
+	return func(s *Service) {
+		s.readCourseTitles = fn
 	}
 }
 
@@ -333,46 +352,32 @@ func (s *Service) CourseTitles(ctx context.Context) map[string]string {
 
 func (s *Service) loadCourseTitles(ctx context.Context, ids []string) map[string]string {
 	out := map[string]string{}
-	if s.pool == nil || len(ids) == 0 {
+	if s.readCourseTitles == nil || len(ids) == 0 {
 		return out
 	}
-	rows, err := s.pool.Query(ctx,
-		`select id, title from public.courses where id = any($1::text[]) and archived_at is null`, ids)
+	loaded, err := s.readCourseTitles(ctx, ids)
 	if err != nil {
 		slog.Warn("freeaccess: course title lookup failed", "error", err)
 		return out
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id, title string
-		if err := rows.Scan(&id, &title); err != nil {
-			slog.Warn("freeaccess: course title scan failed", "error", err)
-			return map[string]string{}
-		}
-		out[id] = title
+	if loaded == nil {
+		return out
 	}
-	if err := rows.Err(); err != nil {
-		slog.Warn("freeaccess: course title rows failed", "error", err)
-		return map[string]string{}
-	}
-	return out
+	return loaded
 }
 
 func (s *Service) loadSettings(ctx context.Context) Settings {
-	if s.pool == nil {
+	if s.readRawSettings == nil {
 		return DefaultSettings()
 	}
-	var raw []byte
-	err := s.pool.QueryRow(ctx,
-		`select value from public.site_config where key = 'freeAccess'`).Scan(&raw)
-	if database.IsNoRows(err) {
-		// Migration 164 has not run, or an operator deleted the row.
-		return DefaultSettings()
-	}
+	raw, found, err := s.readRawSettings(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
 			slog.Warn("freeaccess: load settings failed — falling back to defaults", "error", err)
 		}
+		return DefaultSettings()
+	}
+	if !found {
 		return DefaultSettings()
 	}
 	out := DefaultSettings()
