@@ -157,13 +157,11 @@ type Querier interface {
 	// fresh statement because a concurrent commit can be invisible to this snapshot.
 	UpsertEnrollment(ctx context.Context, arg UpsertEnrollmentParams) (UpsertEnrollmentRow, error)
 	// Earliest read_at wins so a late device cannot erase the first-read moment.
-	// A new read is stamped with the item's content version at the time it was
-	// recorded; a stored row keeps its stamp (a re-push of an old read is not a
-	// read of the current version), so course credentials sign the version read.
+	// A new read is stamped with the item's content version supplied by the caller
+	// (resolved from domains/learning/content); a stored row keeps its stamp.
 	// inserted is true only for a row this statement created (xmax = 0 on an
 	// insert, the updating transaction's id on a conflict update), so PUT
-	// /api/reads can announce LessonCompleted for new reads only. course_id names
-	// the reading's course for subscribers that sync per course (ERP training).
+	// /api/reads can announce LessonCompleted for new reads only.
 	UpsertLessonRead(ctx context.Context, arg UpsertLessonReadParams) (UpsertLessonReadRow, error)
 	UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemoryRoomAnnotationParams) (MemoryRoomAnnotation, error)
 	// Last write wins on the client's pick time, so a stale device replaying an old

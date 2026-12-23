@@ -62,6 +62,7 @@ type Registry struct {
 	// loader reads a fresh active snapshot; allLoader includes inactive rows for
 	// admin reads. Tests leave them nil for in-memory catalogs or override loader
 	// to exercise the refresh-failure path.
+	catalogSource        CatalogSource
 	loader               func(context.Context) (*catalogSnapshot, error)
 	allLoader            func(context.Context) (*catalogSnapshot, error)
 	tokenPricesAllLoader func(context.Context) ([]TokenPrice, error)
@@ -85,19 +86,28 @@ func (r *Registry) readSnapshot(ctx context.Context) (*catalogSnapshot, error) {
 	return r.loader(ctx)
 }
 
-func NewRegistry(db *database.DB) *Registry {
-	return &Registry{
-		ttl: 2 * time.Minute,
-		loader: func(ctx context.Context) (*catalogSnapshot, error) {
-			return loadCatalogFromDB(ctx, db, false)
-		},
-		allLoader: func(ctx context.Context) (*catalogSnapshot, error) {
-			return loadCatalogFromDB(ctx, db, true)
-		},
-		tokenPricesAllLoader: func(ctx context.Context) ([]TokenPrice, error) {
-			return loadTokenPricesAllFromDB(ctx, db)
-		},
+func (r *Registry) attachCatalogSource(src CatalogSource) {
+	if r == nil {
+		return
 	}
+	r.catalogSource = src
+}
+
+func NewRegistry(_ *database.DB) *Registry {
+	r := &Registry{ttl: 2 * time.Minute}
+	r.loader = func(ctx context.Context) (*catalogSnapshot, error) {
+		return loadCatalogFromSource(ctx, r.catalogSource, false)
+	}
+	r.allLoader = func(ctx context.Context) (*catalogSnapshot, error) {
+		return loadCatalogFromSource(ctx, r.catalogSource, true)
+	}
+	r.tokenPricesAllLoader = func(ctx context.Context) ([]TokenPrice, error) {
+		if r.catalogSource == nil {
+			return nil, ErrCatalogSourceUnavailable
+		}
+		return r.catalogSource.LoadTokenPricesAll(ctx)
+	}
+	return r
 }
 
 // Snapshot is the current catalog. After Invalidate (every admin catalog

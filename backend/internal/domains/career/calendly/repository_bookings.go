@@ -180,7 +180,13 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 			return nil, err
 		}
 	}
+	tenantID, companyID, err := r.tenantScope(ctx, tx, ownerUUID)
+	if err != nil {
+		return nil, err
+	}
 	row, err := qtx.CreateCalendlyBooking(ctx, sqlcgen.CreateCalendlyBookingParams{
+		TenantID:        tenantID,
+		CompanyID:       companyID,
 		EventTypeID:     etID,
 		OwnerID:         ownerUUID,
 		BookerID:        optUUID(in.BookerID),

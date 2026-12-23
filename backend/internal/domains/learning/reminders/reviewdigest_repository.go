@@ -19,10 +19,19 @@ var (
 // ReminderRepository is the Postgres access layer for the learning reminder
 // opt-in. The statements are hand-written rather than generated so they stay
 // readable next to the column checks in 138_learning_review_reminders.sql.
-type ReminderRepository struct{ db *database.DB }
+type ReminderRepository struct {
+	db       *database.DB
+	profiles ProfilePort
+}
 
-func NewReminderRepository(db *database.DB) *ReminderRepository {
-	return &ReminderRepository{db: db}
+func NewReminderRepository(db *database.DB, opts ...ReminderRepositoryOption) *ReminderRepository {
+	r := &ReminderRepository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
 }
 
 // Get returns the stored opt-in, or the closed default when no row exists.
@@ -76,9 +85,15 @@ func (r *ReminderRepository) Save(
 		return in, err
 	}
 	defer tx.Rollback(ctx)
-	var lockedID string
-	if err = tx.QueryRow(ctx, `select id::text from public.profiles where id=$1::uuid for update`, profileID).Scan(&lockedID); err != nil {
+	if r.profiles == nil {
+		return in, errors.New("reminder profile port not configured")
+	}
+	found, err := r.profiles.LockProfileIDTx(ctx, tx, profileID)
+	if err != nil {
 		return in, err
+	}
+	if !found {
+		return in, pgx.ErrNoRows
 	}
 	var previousOptedIn bool
 	previousErr := tx.QueryRow(ctx, `select opted_in from public.learning_reminder_preferences where profile_id=$1::uuid for update`, profileID).Scan(&previousOptedIn)

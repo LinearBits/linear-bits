@@ -326,7 +326,7 @@ func TestAdminCreateContentGrantWithReplaceQueriesPriorContentGrantsForRevocatio
 		t.Fatal(err)
 	}
 	q := &captureAdminGrantQuerier{ids: []string{"prior-content-grant-1"}}
-	replaced, err := queryPriorAdminGrantsForReplace(context.Background(), q, pid, AdminCreateGrantParams{
+	replaced, err := queryPriorAdminGrantsForReplace(context.Background(), q, nil, nil, pid, AdminCreateGrantParams{
 		ProfileID:      "11111111-1111-4111-8111-111111111111",
 		ContentRefType: "problem",
 		ContentRefID:   "two-sum",

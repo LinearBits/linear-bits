@@ -109,7 +109,14 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	var metrics BillingValueMetrics
-	if store, ok := h.repo.(ValueSummaryStore); ok {
+	if h.valueSummary != nil {
+		queried, err := h.valueSummary.QueryBillingValueMetrics(ctx, p.ID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "workspace metrics unavailable")
+			return
+		}
+		metrics = queried
+	} else if store, ok := h.repo.(ValueSummaryStore); ok {
 		queried, err := store.QueryBillingValueMetrics(ctx, p.ID)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "workspace metrics unavailable")

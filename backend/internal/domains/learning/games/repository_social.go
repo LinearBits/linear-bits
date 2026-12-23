@@ -305,17 +305,13 @@ where challenge_date = $1 and profile_id = $2`, d, uid).Scan(&standing); err != 
 // ResetDojoProgress deletes the profile's Dojo aggregate rows, the
 // `dojo:<gameId>` rows the Dojo progress sync keeps in problem_progress.
 func (r *Repository) ResetDojoProgress(ctx context.Context, profileID string) (int64, error) {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
+	if _, err := database.ParseUUID(profileID); err != nil {
 		return 0, err
 	}
-	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.problem_progress
-where profile_id = $1 and problem_id like 'dojo:%'`, uid)
-	if err != nil {
-		return 0, err
+	if r.dojoProgress == nil {
+		return 0, errors.New("dojo progress store not configured")
 	}
-	return tag.RowsAffected(), nil
+	return r.dojoProgress.ResetDojoProgressRows(ctx, profileID)
 }
 
 func (r *Repository) ListGames(ctx context.Context) ([]map[string]any, error) {

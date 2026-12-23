@@ -222,12 +222,10 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	if padClient.Available() {
 		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
 	}
-	lateJobs := &lateBillingJobs{}
-	lateProfile := &lateProfileHooks{}
-	lateAuth := &lateAuthHooks{}
-	lateHub := &lateRoomHub{revokeURL: openCfg.collabRelayRevokeURL}
-	lateContent := &lateContentHooks{}
-	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateProfile, lateAuth)
+	lateJobs, lateValueSummary := &lateBillingJobs{}, &lateBillingValueSummary{}
+	lateProfile, lateAuth := &lateProfileHooks{}, &lateAuthHooks{}
+	lateHub, lateContent := &lateRoomHub{revokeURL: openCfg.collabRelayRevokeURL}, &lateContentHooks{}
+	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateValueSummary, lateProfile, lateAuth)
 	if err != nil {
 		return nil, err
 	}
@@ -252,6 +250,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	if err != nil {
 		return nil, err
 	}
+	lateValueSummary.source = learningValueSummaryAdapter{repo: learnBundle.learningRepo}
 
 	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
 	if err != nil {
@@ -267,7 +266,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		identity.authSvc,
 		identity.profileRepo,
 		learnBundle.learningRepo,
-		credential.NewRepository(db),
+		learnBundle.credRepo,
 		identity.entEngine,
 		mailSvc,
 		identity.aiGuard,
@@ -326,6 +325,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		flagService:     flagService,
 		entEngine:       identity.entEngine,
 		freeAccessSvc:   learnBundle.freeAccessSvc,
+		contentRepo:     learnBundle.contentRepo,
 		contentHandler:  learnBundle.contentHandler,
 		lateContent:     lateContent,
 		learningHandler: learnBundle.learningHandler,
@@ -342,7 +342,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
 	searchRepo := newWiredSearchRepository(db, learnBundle.prepRepo, learnBundle.gamesRepo)
-	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
+	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, learnBundle.credRepo,
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
@@ -361,11 +361,11 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		content:       mcpContent,
 		contentGate:   learnBundle.contentHandler,
 		prep:          prep.NewRepository(db),
-		canvas:        canvas.NewRepository(db),
-		calendly:      calendly.NewRepository(db),
+		canvas:        newCanvasRepository(db),
+		calendly:      newCalendlyRepository(db),
 		openTimes:     careerBundle.calendlyHandler,
 		feedback:        feedback.NewRepository(db),
-		credentials:     credential.NewRepository(db),
+		credentials:     learnBundle.credRepo,
 		profileSettings: identity.profileRepo,
 		entitlements:    identity.entEngine,
 		erp:             erpHandler,

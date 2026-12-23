@@ -72,14 +72,18 @@ func openCollabAndCareer(
 	mediaStore storage.Storage,
 	erpHiring jobcontract.ERPHiring,
 ) (*collabCareerBundle, error) {
-	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
-		collab.DeleteDocumentByNameTx,
-		func(ctx context.Context, cutoff time.Time) ([]string, error) {
-			return collab.ActiveDocumentNamesSince(ctx, db, cutoff)
-		},
-	))
+	interviewRepo := interview.NewRepository(
+		db,
+		interview.WithYjsHooks(
+			collab.DeleteDocumentByNameTx,
+			func(ctx context.Context, cutoff time.Time) ([]string, error) {
+				return collab.ActiveDocumentNamesSince(ctx, db, cutoff)
+			},
+		),
+		interview.WithBookedSessionLookup(calendly.ListConfirmedBookingSessionIDs),
+	)
 	var interviewHandler *interview.Handler
-	calendlyRepo := calendly.NewRepository(db,
+	calendlyRepo := newCalendlyRepository(db,
 		calendly.WithInterviewEndedHook(func(ctx context.Context, sessionID, roomCode string) {
 			if interviewHandler == nil {
 				return
@@ -102,7 +106,7 @@ func openCollabAndCareer(
 	collabOpts := []collab.HandlerOption{
 		collab.WithFeatureGate(flags),
 		collab.WithProtectedDocNames(interviewRepo.ListActiveBookedDocNames),
-		collab.WithRoomStore(collab.NewRoomStore(db)),
+		collab.WithRoomStore(collab.NewRoomStore(db, collab.WithRoomClaimGuards(roomClaimGuards()))),
 		collab.WithRoomAccess(lateHub),
 		collab.WithRoomCloser(lateHub),
 		collab.WithRelayRevokeURL(lateHub.relayRevokeURL),
@@ -187,7 +191,7 @@ func openCollabAndCareer(
 		interviewHandler:  interviewHandler,
 		collabHandler:     collabHandler,
 		canvasHandler: canvas.NewHandler(
-			canvas.NewRepository(db),
+			newCanvasRepository(db),
 			authSvc,
 			canvas.WithDocumentEvictor(collabHandler.EvictDocument),
 			canvas.WithMaxCanvases(func(ctx context.Context) int {

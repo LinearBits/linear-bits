@@ -41,32 +41,7 @@ const (
 	// idiom as the billing reconciler's: hashtextextended over a fixed name, so it
 	// cannot collide with a per-row hash.
 	sendLockSQL = `hashtextextended('learndrip:send-due', 0)`
-
-	// verifiedRecipientSQL admits only an address the account has proved it holds:
-	// activated by link, or the verified address of a linked Google sign-in.
-	// Password sign-up takes whatever address it is handed, so without this a
-	// mailbox that never asked for the account receives the nudge and the pricing
-	// mail. A Google identity for a different address proves nothing about this one.
-	verifiedRecipientSQL = `
-  and (
-    p.email_verified_at is not null
-    or exists (
-      select 1
-      from public.auth_identities i
-      where i.profile_id = p.id
-        and i.email_verified
-        and lower(btrim(i.email)) = lower(btrim(p.email))
-    )
-  )`
 )
-
-// notOptedOutSQL leaves out everyone who followed the unsubscribe link in an
-// earlier mail. It applies to every drip query, the weekly-to-year offer included.
-const notOptedOutSQL = `
-  and not exists (
-    select 1 from public.learning_drip_preferences dp
-    where dp.profile_id = p.id and dp.opted_out_at is not null
-  )`
 
 // UnsubscribePath is the no-session route that opts a recipient out. The API
 // serves it (internal/platform/notificationemail), so the link is built on the API's own
@@ -111,6 +86,9 @@ type Worker struct {
 	// worker sends nothing.
 	unsubscribeBase string
 	warnedNoBase    atomic.Bool
+	profiles        ProfilePort
+	auth            AuthPort
+	learning        LearningPort
 }
 
 func (w *Worker) limit() int {
@@ -130,28 +108,32 @@ func envFlag(name string, fallback bool) bool {
 
 // NewWorker returns nil when mail or the pool is missing, or when the
 // LEARN_ONBOARDING_DRIP_ENABLED flag is off.
-func NewWorker(pool *pgxpool.Pool, mail Mailer) *Worker {
+func NewWorker(pool *pgxpool.Pool, mail Mailer, opts ...WorkerOption) *Worker {
 	if pool == nil || mail == nil || !mail.Available() {
 		return nil
 	}
 	if !envFlag("LEARN_ONBOARDING_DRIP_ENABLED", true) {
 		return nil
 	}
-	return &Worker{
-		pool:          pool,
-		mail:          mail,
-		now:           func() time.Time { return time.Now().UTC() },
-		recallAfter:   envDurationHours("LEARN_DRIP_RECALL_HOURS", defaultRecallAfter),
-		timelineAfter: envDurationHours("LEARN_DRIP_TIMELINE_HOURS", defaultTimelineAfter),
-		day7After:     envDurationHours("LEARN_DRIP_DAY7_HOURS", defaultDay7After),
-		day14After:    envDurationHours("LEARN_DRIP_DAY14_HOURS", defaultDay14After),
-		winbackAfter:  envDurationHours("LEARN_DRIP_WINBACK_HOURS", defaultWinbackAfter),
-		quotaMail:     envFlag("LEARN_DRIP_QUOTA_MAIL_ENABLED", true),
-		enabled:       true,
-		// Same variable the reminder digest and the OAuth callbacks resolve the
-		// API origin from.
+	w := &Worker{
+		pool:            pool,
+		mail:            mail,
+		now:             func() time.Time { return time.Now().UTC() },
+		recallAfter:     envDurationHours("LEARN_DRIP_RECALL_HOURS", defaultRecallAfter),
+		timelineAfter:   envDurationHours("LEARN_DRIP_TIMELINE_HOURS", defaultTimelineAfter),
+		day7After:       envDurationHours("LEARN_DRIP_DAY7_HOURS", defaultDay7After),
+		day14After:      envDurationHours("LEARN_DRIP_DAY14_HOURS", defaultDay14After),
+		winbackAfter:    envDurationHours("LEARN_DRIP_WINBACK_HOURS", defaultWinbackAfter),
+		quotaMail:       envFlag("LEARN_DRIP_QUOTA_MAIL_ENABLED", true),
+		enabled:         true,
 		unsubscribeBase: config.LoadOrigins().APIPublicURL,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
+	}
+	return w
 }
 
 func (w *Worker) day7AfterOrDefault() time.Duration {
@@ -377,40 +359,53 @@ func (w *Worker) sendStep(ctx context.Context, step string) error {
 	if !known {
 		return fmt.Errorf("learndrip: unknown step %q", step)
 	}
-	cap := ""
-	if cols.capped {
-		cap = notMailedTodaySQL
+	if err := w.requirePorts(); err != nil {
+		return err
 	}
 	now := w.now()
+	held := w.failures.held(step, now)
 	rows, err := w.pool.Query(ctx, fmt.Sprintf(`
-select d.profile_id::text, p.email, coalesce(p.display_name, ''),
-  exists (
-    select 1 from public.learning_activity_days ad
-    where ad.profile_id = p.id and ad.kind = 'run'
-  )
+select d.profile_id::text
 from public.learning_onboarding_drip d
-join public.profiles p on p.id = d.profile_id
 where d.%s is null
   and d.%s is not null
   and d.%s <= $1
   and d.%s > $3
   and d.profile_id <> all(coalesce($2::uuid[], '{}'::uuid[]))
-  and not p.is_anonymous and p.account_status = 'active'
-  and nullif(btrim(p.email), '') is not null
-  %s
-  %s
-  %s
-  %s
   %s
 order by d.%s
-limit %d`, cols.sent, cols.due, cols.due, cols.due, cols.supersededSQL, verifiedRecipientSQL, notOptedOutSQL, notPaidSQL, cap, cols.due, w.limit()),
-		now, w.failures.held(step, now), now.Add(-dripStepGrace))
+limit %d`, cols.sent, cols.due, cols.due, cols.due, cols.supersededSQL, cols.due, w.limit()*4),
+		now, held, now.Add(-dripStepGrace))
 	if err != nil {
 		return err
 	}
-	recipients, err := pgx.CollectRows(rows, pgx.RowToStructByPos[dripRecipient])
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return err
+	}
+	eligible, err := w.filterEligibleProfiles(ctx, now, ids, nil, true, cols.capped)
+	if err != nil {
+		return err
+	}
+	if len(eligible) > w.limit() {
+		eligible = eligible[:w.limit()]
+	}
+	eligibleIDs := make([]string, len(eligible))
+	for i, p := range eligible {
+		eligibleIDs[i] = p.ID
+	}
+	ranCode, err := w.learning.RanCodeProfileIDs(ctx, eligibleIDs)
+	if err != nil {
+		return err
+	}
+	recipients := make([]dripRecipient, len(eligible))
+	for i, p := range eligible {
+		recipients[i] = dripRecipient{
+			ProfileID:   p.ID,
+			Email:       p.Email,
+			DisplayName: p.DisplayName,
+			RanCode:     ranCode[p.ID],
+		}
 	}
 	return w.deliver(ctx, step, now, recipients, func(rec dripRecipient) (string, string, string, string) {
 		return dripCopy(step, rec.DisplayName, rec.RanCode)

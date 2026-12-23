@@ -83,36 +83,53 @@ func yearOfferCopy(rec dripRecipient) (title, message, path, action string) {
 
 func (w *Worker) sendYearOffers(ctx context.Context) error {
 	const step = "year"
+	if err := w.requirePorts(); err != nil {
+		return err
+	}
 	now := w.now()
-	rows, err := w.pool.Query(ctx, `
-select p.id::text, p.email, coalesce(p.display_name, ''), true
-from public.profiles p
-left join public.learning_year_offer o on o.profile_id = p.id
-where o.profile_id is null
-  -- Raw equality lets the planner use profiles_billing_cycle_idx (partial on
-  -- subscription_status = 'active'); Stripe sync writes the status lowercase.
-  and p.subscription_status = 'active'
-  -- A plan already set to end (at period end or on a Stripe cancel_at date) is not renewing.
-  and not p.subscription_cancel_at_period_end
-  and p.subscription_cancel_at is null
-  and p.billing_interval = 'week'
-  and coalesce(lower(btrim(p.plan_id)), '') = 'pro'
-  and coalesce(lower(btrim(p.subscription_status)), '') = 'active'
-  and not p.is_anonymous and p.account_status = 'active'
-  and nullif(btrim(p.email), '') is not null
-  `+verifiedRecipientSQL+notOptedOutSQL+`
-  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
-  and p.current_period_end is not null
-  and p.current_period_end - interval '2 days' <= $1
-  and p.current_period_end > $1
-order by p.current_period_end
-limit $2`, now, w.limit(), w.failures.held(step, now))
+	candidates, err := w.profiles.ListYearOfferProfileCandidates(ctx, now, w.failures.held(step, now), w.limit()*4)
 	if err != nil {
 		return err
 	}
-	recipients, err := pgx.CollectRows(rows, pgx.RowToStructByPos[dripRecipient])
+	if len(candidates) == 0 {
+		return nil
+	}
+	candIDs := make([]string, len(candidates))
+	preloaded := make(map[string]ProfileCandidate, len(candidates))
+	for i, c := range candidates {
+		candIDs[i] = c.ID
+		preloaded[c.ID] = c
+	}
+	rows, err := w.pool.Query(ctx,
+		`select profile_id::text from public.learning_year_offer where profile_id = any($1::uuid[])`,
+		candIDs)
 	if err != nil {
 		return err
+	}
+	alreadySent, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	sentSet := make(map[string]bool, len(alreadySent))
+	for _, id := range alreadySent {
+		sentSet[id] = true
+	}
+	unsent := make([]string, 0, len(candIDs))
+	for _, id := range candIDs {
+		if !sentSet[id] {
+			unsent = append(unsent, id)
+		}
+	}
+	eligible, err := w.filterEligibleProfiles(ctx, now, unsent, preloaded, false, false)
+	if err != nil {
+		return err
+	}
+	if len(eligible) > w.limit() {
+		eligible = eligible[:w.limit()]
+	}
+	recipients := make([]dripRecipient, len(eligible))
+	for i, p := range eligible {
+		recipients[i] = dripRecipient{ProfileID: p.ID, Email: p.Email, DisplayName: p.DisplayName, RanCode: true}
 	}
 	return w.deliver(ctx, step, now, recipients, yearOfferCopy, `
 insert into public.learning_year_offer (profile_id, sent_at)

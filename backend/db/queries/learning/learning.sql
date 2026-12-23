@@ -616,21 +616,17 @@ limit sqlc.arg(lim);
 
 -- name: UpsertLessonRead :one
 -- Earliest read_at wins so a late device cannot erase the first-read moment.
--- A new read is stamped with the item's content version at the time it was
--- recorded; a stored row keeps its stamp (a re-push of an old read is not a
--- read of the current version), so course credentials sign the version read.
+-- A new read is stamped with the item's content version supplied by the caller
+-- (resolved from domains/learning/content); a stored row keeps its stamp.
 insert into public.lesson_reads (profile_id, item_id, read_at, content_version)
 values (sqlc.arg(profile_id)::uuid, sqlc.arg(item_id), sqlc.arg(read_at),
-        (select left(coalesce(nullif(btrim(i.content_version), ''), '1'), 80)
-         from public.items i where i.id = sqlc.arg(item_id)))
+        sqlc.narg(content_version)::text)
 on conflict (profile_id, item_id) do update set
   read_at = least(public.lesson_reads.read_at, excluded.read_at)
 -- inserted is true only for a row this statement created (xmax = 0 on an
 -- insert, the updating transaction's id on a conflict update), so PUT
--- /api/reads can announce LessonCompleted for new reads only. course_id names
--- the reading's course for subscribers that sync per course (ERP training).
-returning item_id, read_at, (xmax = 0)::boolean as inserted,
-  coalesce((select i.course_id from public.items i where i.id = lesson_reads.item_id), '')::text as course_id;
+-- /api/reads can announce LessonCompleted for new reads only.
+returning item_id, read_at, (xmax = 0)::boolean as inserted;
 
 -- name: DeleteLessonRead :execrows
 with tombstone as (

@@ -2,10 +2,12 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // insertedLessonRead is a read a push stored for the first time, with the
@@ -15,19 +17,34 @@ type insertedLessonRead struct {
 	CourseID string
 }
 
-// readInsertReporter upserts reads like Store.UpsertReads and also reports
-// which of them the push inserted. PUT /api/reads announces LessonCompleted and
-// records the learner's activity day for those only: the client mirrors its
-// whole read set, so announcing every row re-published the learner's history
-// on every sync (gap analysis B4). A store without it announces nothing.
 type readInsertReporter interface {
 	UpsertReadsReportingInserted(ctx context.Context, ownerID string, items []LessonReadDTO) ([]LessonReadDTO, []insertedLessonRead, error)
+}
+
+func (r *Repository) loadReadItemMeta(ctx context.Context, items []LessonReadDTO) (map[string]ItemVersionCourseInfo, error) {
+	ids := make([]string, 0, len(items))
+	for _, it := range items {
+		if it.ItemID != "" {
+			ids = append(ids, it.ItemID)
+		}
+	}
+	if len(ids) == 0 {
+		return map[string]ItemVersionCourseInfo{}, nil
+	}
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
+	return r.catalog.ItemVersionsAndCourses(ctx, ids)
 }
 
 func (r *Repository) UpsertReadsReportingInserted(
 	ctx context.Context, ownerID string, items []LessonReadDTO,
 ) ([]LessonReadDTO, []insertedLessonRead, error) {
 	uid, err := database.ParseUUID(ownerID)
+	if err != nil {
+		return nil, nil, err
+	}
+	meta, err := r.loadReadItemMeta(ctx, items)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -40,7 +57,16 @@ func (r *Repository) UpsertReadsReportingInserted(
 		if readAt.IsZero() {
 			readAt = time.Now().UTC()
 		}
-		args = append(args, sqlcgen.UpsertLessonReadParams{ProfileID: uid, ItemID: it.ItemID, ReadAt: pgTime(readAt)})
+		var ver pgtype.Text
+		if info, ok := meta[it.ItemID]; ok {
+			ver = pgtype.Text{String: info.ContentVersion, Valid: true}
+		}
+		args = append(args, sqlcgen.UpsertLessonReadParams{
+			ProfileID:      uid,
+			ItemID:         it.ItemID,
+			ReadAt:         pgTime(readAt),
+			ContentVersion: ver,
+		})
 	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -59,7 +85,7 @@ func (r *Repository) UpsertReadsReportingInserted(
 	for i, row := range rows {
 		merged[i] = lessonReadFromUpsert(row)
 		if row.Inserted {
-			inserted = append(inserted, insertedLessonRead{ItemID: row.ItemID, CourseID: row.CourseID})
+			inserted = append(inserted, insertedLessonRead{ItemID: row.ItemID, CourseID: meta[row.ItemID].CourseID})
 		}
 	}
 	return merged, inserted, nil

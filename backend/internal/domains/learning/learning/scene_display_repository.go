@@ -210,19 +210,11 @@ func insertMemorySceneDisplayAudit(
 	if audit.Reason != "" {
 		summary += ": " + audit.Reason
 	}
-	_, err = tx.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values
-  (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   $4, 'memory_scene_display', $5, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)`,
-		audit.ActorProfileID, sceneNullIfEmpty(audit.ActorEmail), sceneNullIfEmpty(audit.ActorRole),
-		action, recordID, summary,
-		string(beforeJSON), string(afterJSON),
-		sceneNullIfEmpty(audit.IP), sceneNullIfEmpty(audit.UserAgent), sceneNullIfEmpty(audit.RequestID),
+	return insertLearningAuditTx(ctx, tx,
+		audit.ActorProfileID, audit.ActorEmail, audit.ActorRole,
+		audit.IP, audit.UserAgent, audit.RequestID,
+		action, "memory_scene_display", recordID, summary, beforeJSON, afterJSON,
 	)
-	return err
 }
 
 var _ memorySceneStore = (*Repository)(nil)

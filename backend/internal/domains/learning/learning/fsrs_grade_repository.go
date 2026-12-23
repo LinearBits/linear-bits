@@ -3,26 +3,13 @@ package learning
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-// Accepts either a catalog item id or a content problem id — review cards and
-// client grades historically keyed either identifier.
-const reviewGradeEligibleProblemSQL = `
-select exists (
-  select 1
-  from public.items i
-  join public.courses c on c.id = i.course_id and c.archived_at is null
-  join public.problems p on p.id = i.problem_id and p.archived_at is null
-  left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-  where (i.id = $1 or i.problem_id = $1) and i.kind = 'problem'
-    and i.archived_at is null and i.published_at is not null
-    and (i.topic_id is null or (t.id is not null and t.archived_at is null))
-)`
 
 const insertReviewGradeAttemptSQL = `
 insert into public.problem_attempts
@@ -95,8 +82,11 @@ select pg_advisory_xact_lock(
 	); err != nil {
 		return ReviewCardDTO{}, nil, err
 	}
-	var eligible bool
-	if err := tx.QueryRow(ctx, reviewGradeEligibleProblemSQL, command.ProblemID).Scan(&eligible); err != nil {
+	if r.catalog == nil {
+		return ReviewCardDTO{}, nil, errors.New("learning catalog port not configured")
+	}
+	eligible, err := r.catalog.ReviewGradeEligibleProblem(ctx, command.ProblemID)
+	if err != nil {
 		return ReviewCardDTO{}, nil, err
 	}
 	if !eligible {

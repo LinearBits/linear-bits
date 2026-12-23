@@ -82,20 +82,13 @@ where sha256 = $1`, img.SHA256))
 	if saved.OriginalName != nil {
 		name = *saved.OriginalName
 	}
-	if _, err := tx.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values
-  (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   'upload', 'memory_scene_images', $4, $4, $5, null, $6::jsonb, $7, $8, $9)`,
-		sceneNullIfEmpty(audit.ActorProfileID), sceneNullIfEmpty(audit.ActorEmail),
-		sceneNullIfEmpty(audit.ActorRole), saved.SHA256,
+	if err := insertLearningAuditTx(ctx, tx,
+		audit.ActorProfileID, audit.ActorEmail, audit.ActorRole,
+		audit.IP, audit.UserAgent, audit.RequestID,
+		"upload", "memory_scene_images", saved.SHA256,
 		fmt.Sprintf("Uploaded scene image %s (%dx%d, %d KB)",
 			name, saved.Width, saved.Height, (saved.ByteSize+1023)/1024),
-		string(after),
-		sceneNullIfEmpty(audit.IP), sceneNullIfEmpty(audit.UserAgent),
-		sceneNullIfEmpty(audit.RequestID),
+		nil, after,
 	); err != nil {
 		return memorySceneImage{}, false, err
 	}

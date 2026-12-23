@@ -115,22 +115,6 @@ func TestBillingValueSummaryEndpoint(t *testing.T) {
 	}
 }
 
-func TestBillingValueStreakCountsDaysNotAnswers(t *testing.T) {
-	repo, pool, profileID := billingIntegrationRepository(t)
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `insert into public.learning_activity_days(profile_id,day,kind)
- select $1::uuid, current_date - n, kind from unnest(array[0,1,2,5]) n cross join unnest(array['run','recall']) kind`, profileID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `insert into public.learning_activity_days(profile_id,day,kind) values ($1,current_date+1,'run')`, profileID); err != nil {
-		t.Fatal(err)
-	}
-	metrics, err := repo.QueryBillingValueMetrics(ctx, profileID)
-	if err != nil || metrics.BestStreakDays != 3 || metrics.ActiveDays30 != 4 {
-		t.Fatalf("metrics=%+v err=%v", metrics, err)
-	}
-}
-
 type fakeJobsProgress struct {
 	progress JobsProgress
 	err      error

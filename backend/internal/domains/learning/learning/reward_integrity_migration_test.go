@@ -59,8 +59,8 @@ func TestNoGrantReadsAMirrorSyncClockAsEvidenceOfTodaysWork(t *testing.T) {
 			},
 			want: []string{
 				"p.run_passed and p.run_passed_at >= $3",
-				"p.problem_id in (",
-				"select i.problem_id from public.items i",
+				"p.problem_id = any($2::text[])",
+				"r.catalog.ProblemActiveAliasIDs",
 			},
 		},
 	} {
@@ -103,7 +103,8 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 	for _, required := range []string{
 		"trusted_attempts as (",
 		"published_lesson_reads as (",
-		"join catalog_readings cr on cr.id = lr.item_id",
+		"lr.item_id = any($5::text[])",
+		"r.catalog.PublishedReadingIDsAll",
 		"limit 2000",
 	} {
 		if !strings.Contains(src, required) {
@@ -120,18 +121,18 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 			t.Errorf("problem-attempt reward read lacks a server-evidence gate: %q", block)
 		}
 	}
-	readQueries := nearbySQLBlocks(src, "from public.lesson_reads lr", 520)
-	if len(readQueries) == 0 {
-		t.Fatal("reward evidence has no lesson-read query")
+	catBytes, err := os.ReadFile("../content/ownership_catalog_ports.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, block := range readQueries {
-		viaCatalogCTE := strings.Contains(block, "join catalog_readings cr")
-		directlyGated := strings.Contains(block, "join public.items i") &&
-			strings.Contains(block, "i.kind = 'reading'") &&
-			strings.Contains(block, "i.archived_at is null") &&
-			strings.Contains(block, "i.published_at is not null")
-		if !viaCatalogCTE && !directlyGated {
-			t.Errorf("lesson-read reward query lacks public-catalog gates: %q", block)
+	catIdx := strings.Index(string(catBytes), "func (r *Repository) PublishedReadingIDsAll")
+	if catIdx < 0 {
+		t.Fatal("PublishedReadingIDsAll not found in content/ownership_catalog_ports.go")
+	}
+	catBlock := string(catBytes)[catIdx:]
+	for _, gate := range []string{"i.kind = 'reading'", "i.archived_at is null", "i.published_at is not null"} {
+		if !strings.Contains(catBlock, gate) {
+			t.Errorf("PublishedReadingIDsAll lacks public-catalog gate %q", gate)
 		}
 	}
 }

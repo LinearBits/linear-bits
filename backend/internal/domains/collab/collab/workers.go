@@ -22,8 +22,11 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		return
 	}
 	sweeper := NewYjsSweeper(rooms.db)
-	if sweeper != nil && h.protectedDocs != nil {
-		sweeper = sweeper.WithProtectedDocs(h.protectedDocs)
+	if sweeper != nil {
+		sweeper = sweeper.WithRoomClaimGuards(rooms.guards)
+		if h.protectedDocs != nil {
+			sweeper = sweeper.WithProtectedDocs(h.protectedDocs)
+		}
 	}
 	run("yjs-retention", sweeper.Run)
 }

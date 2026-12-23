@@ -2,6 +2,7 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -125,99 +126,152 @@ func courseItemsComplete(items []CourseEvidenceItem) bool {
 	return true
 }
 
-// courseEvidenceQuery lists the required items of one course ($2) or of every
-// course ($2 null) with the learner's ($1) evidence for each. $3 maps a
-// problem's plugin id to its Recall Dojo assessment key.
-const courseEvidenceQuery = `
-	select i.course_id, i.id, i.kind,
-	       coalesce(i.content_version, '1'),
-	       case when i.kind = 'quiz' then 100 else coalesce(i.pass_pct, 100) end,
-	       lr.item_id is not null,
-	       coalesce(lr.content_version, ''),
-	       coalesce(ar.best_pct, 0),
-	       coalesce(ar.passed_content_version, ''),
-	       coalesce(run.passed, false),
-	       coalesce(run.assisted, false),
-	       coalesce(run.version, ''),
-	       ($3::jsonb ->> coalesce(nullif(p.plugin_id, ''), p.id, '')) is not null,
-	       recall.checkpoint_id is not null,
-	       coalesce(recall.passed_content_version, '')
-	from public.items i
-	join public.courses c on c.id = i.course_id and c.archived_at is null
-	left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-	left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
-	left join public.lesson_reads lr on lr.profile_id = $1 and lr.item_id = i.id
-	left join public.assessment_results ar on ar.profile_id = $1 and ar.checkpoint_id = i.id
-	-- A verified run latches under the catalog item id the runner challenged;
-	-- client-pushed rows use the canonical problem id. The run is assisted only
-	-- when every current-version pass on either row is.
-	left join lateral (
-	  select true as passed,
-	         bool_and(pp.run_passed_assisted) as assisted,
-	         min(pp.run_passed_version) as version
-	  from public.problem_progress pp
-	  where pp.profile_id = $1
-	    and pp.problem_id in (i.id, coalesce(nullif(i.problem_id, ''), i.id))
-	    and pp.run_passed
-	    and coalesce(pp.run_passed_version, '') = coalesce(i.content_version, '1')
-	  having count(*) > 0
-	) run on i.kind = 'problem'
-	left join public.assessment_results recall
-	  on i.kind = 'problem'
-	 and recall.profile_id = $1
-	 and recall.checkpoint_id = ($3::jsonb ->> coalesce(nullif(p.plugin_id, ''), p.id, ''))
-	 and recall.best_pct = 100 and recall.passed_at is not null
-	where ($2::text is null or i.course_id = $2::text)
-	  and i.archived_at is null
-	  and i.published_at is not null
-	  and t.id is not null and t.archived_at is null
-	  and (i.kind <> 'problem' or (p.id is not null and p.archived_at is null))
-	  and coalesce(
-	        i.required_for_completion,
-	        coalesce(i.curriculum_role, case
-	          when i.kind = 'reading' then 'core'
-	          when i.kind = 'quiz' then 'assessment'
-	          when i.kind = 'problem' and coalesce(i.topic_id, '') like 'prep-%-all' then 'reference'
-	          else 'core'
-	        end) in ('core', 'assessment')
-	      )
-	  and coalesce(i.curriculum_role, case
-	        when i.kind = 'reading' then 'core'
-	        when i.kind = 'quiz' then 'assessment'
-	        when i.kind = 'problem' and coalesce(i.topic_id, '') like 'prep-%-all' then 'reference'
-	        else 'core'
-	      end) <> 'reference'
-	order by i.course_id, t.sort_order, t.id, i.sort_order, i.id`
-
 // courseEvidenceItems evaluates the required items of courseID (every course
 // when courseID is nil), grouped by course in catalog order.
 func (r *Repository) courseEvidenceItems(
 	ctx context.Context, profileID pgtype.UUID, courseID *string,
 ) (map[string][]CourseEvidenceItem, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	r.recallDojos.load()
-	rows, err := r.reader().Query(ctx, courseEvidenceQuery, profileID, courseID, r.recallDojos.assessmentKeys)
+	target := ""
+	if courseID != nil {
+		target = *courseID
+	}
+	catalogItems, err := r.catalog.CourseEvidenceCatalogItems(ctx, target)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string][]CourseEvidenceItem{}
-	for rows.Next() {
-		var (
-			row              courseEvidenceRow
-			passPct, bestPct int32
-		)
-		if err := rows.Scan(
-			&row.CourseID, &row.ItemID, &row.Kind, &row.ContentVersion, &passPct,
-			&row.IsRead, &row.ReadVersion, &bestPct, &row.CheckpointVersion,
-			&row.RunPassed, &row.RunAssisted, &row.RunVersion,
-			&row.HasRecallKey, &row.RecallPassed, &row.RecallVersion,
-		); err != nil {
+	if len(catalogItems) == 0 {
+		return out, nil
+	}
+	reads := make(map[string]string)
+	if rrows, err := r.reader().Query(ctx,
+		`select item_id, coalesce(content_version, '') from public.lesson_reads where profile_id = $1`, profileID); err == nil {
+		for rrows.Next() {
+			var id, ver string
+			if err := rrows.Scan(&id, &ver); err != nil {
+				rrows.Close()
+				return nil, err
+			}
+			reads[id] = ver
+		}
+		err = rrows.Err()
+		rrows.Close()
+		if err != nil {
 			return nil, err
 		}
-		row.PassPct, row.BestPct = int(passPct), int(bestPct)
+	} else {
+		return nil, err
+	}
+	type assessRec struct {
+		bestPct int
+		ver     string
+		passed  bool
+	}
+	assessments := make(map[string]assessRec)
+	if arows, err := r.reader().Query(ctx,
+		`select checkpoint_id, coalesce(best_pct, 0), coalesce(passed_content_version, ''), (best_pct = 100 and passed_at is not null) from public.assessment_results where profile_id = $1`, profileID); err == nil {
+		for arows.Next() {
+			var id string
+			var rec assessRec
+			var pct int32
+			if err := arows.Scan(&id, &pct, &rec.ver, &rec.passed); err != nil {
+				arows.Close()
+				return nil, err
+			}
+			rec.bestPct = int(pct)
+			assessments[id] = rec
+		}
+		err = arows.Err()
+		arows.Close()
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		return nil, err
+	}
+	type progRec struct {
+		assisted bool
+		ver      string
+	}
+	runs := make(map[string][]progRec)
+	if prows, err := r.reader().Query(ctx,
+		`select problem_id, run_passed_assisted, coalesce(run_passed_version, '') from public.problem_progress where profile_id = $1 and run_passed`, profileID); err == nil {
+		for prows.Next() {
+			var id string
+			var rec progRec
+			if err := prows.Scan(&id, &rec.assisted, &rec.ver); err != nil {
+				prows.Close()
+				return nil, err
+			}
+			runs[id] = append(runs[id], rec)
+		}
+		err = prows.Err()
+		prows.Close()
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		return nil, err
+	}
+	keysMap := r.recallDojos.assessmentKeys
+	for _, it := range catalogItems {
+		row := courseEvidenceRow{
+			CourseID:       it.CourseID,
+			ItemID:         it.ItemID,
+			Kind:           it.Kind,
+			ContentVersion: it.ContentVersion,
+			PassPct:        it.PassPct,
+		}
+		if ver, ok := reads[it.ItemID]; ok {
+			row.IsRead = true
+			row.ReadVersion = ver
+		}
+		if ar, ok := assessments[it.ItemID]; ok {
+			row.BestPct = ar.bestPct
+			row.CheckpointVersion = ar.ver
+		}
+		if it.Kind == "problem" {
+			var matched []progRec
+			for _, rec := range runs[it.ItemID] {
+				if rec.ver == it.ContentVersion {
+					matched = append(matched, rec)
+				}
+			}
+			if it.ProblemKey != it.ItemID {
+				for _, rec := range runs[it.ProblemKey] {
+					if rec.ver == it.ContentVersion {
+						matched = append(matched, rec)
+					}
+				}
+			}
+			if len(matched) > 0 {
+				row.RunPassed = true
+				row.RunAssisted = true
+				row.RunVersion = matched[0].ver
+				for _, rec := range matched {
+					if !rec.assisted {
+						row.RunAssisted = false
+					}
+					if rec.ver < row.RunVersion {
+						row.RunVersion = rec.ver
+					}
+				}
+			}
+			if recallKey, ok := keysMap[it.PluginKey]; ok {
+				row.HasRecallKey = true
+				if ar, found := assessments[recallKey]; found && ar.passed {
+					row.RecallPassed = true
+					row.RecallVersion = ar.ver
+				}
+			}
+		}
 		out[row.CourseID] = append(out[row.CourseID], evaluateCourseEvidenceRow(row))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // CourseEvidence returns the learner's per-item verdict for one course.

@@ -216,7 +216,11 @@ func (r *Repository) importGuestSnapshot(
 			return len(out), err
 		}},
 		{"reads", func() (int, error) {
-			out, err := upsertReadRows(ctx, tx, uid, snapshot.Reads)
+			readMeta, err := r.loadReadItemMeta(ctx, snapshot.Reads)
+			if err != nil {
+				return 0, err
+			}
+			out, err := upsertReadRows(ctx, tx, uid, snapshot.Reads, readMeta)
 			return len(out), err
 		}},
 		{"assessments", func() (int, error) {

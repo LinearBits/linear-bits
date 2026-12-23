@@ -14,22 +14,23 @@ import (
 const createCanvas = `-- name: CreateCanvas :one
 insert into crm_ops.collab_boards (tenant_id, owner_profile_id, board_kind, title, doc, room_code, room_code_minted)
 select
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
   $1::uuid,
+  $2::uuid,
   'canvas',
-  $2::text,
-  $3::jsonb,
-  $4::text,
-  $4::text is not null
+  $3::text,
+  $4::jsonb,
+  $5::text,
+  $5::text is not null
 where (
   select count(*) from crm_ops.collab_boards
-  where owner_profile_id = $1::uuid
+  where owner_profile_id = $2::uuid
     and board_kind = 'canvas'
-) < $5::bigint
+) < $6::bigint
 returning id::text, updated_at
 `
 
 type CreateCanvasParams struct {
+	TenantID       pgtype.UUID `json:"tenant_id"`
 	OwnerProfileID pgtype.UUID `json:"owner_profile_id"`
 	Title          string      `json:"title"`
 	Doc            []byte      `json:"doc"`
@@ -47,6 +48,7 @@ type CreateCanvasRow struct {
 // No row comes back once the owner already holds max_canvases canvases.
 func (q *Queries) CreateCanvas(ctx context.Context, arg CreateCanvasParams) (CreateCanvasRow, error) {
 	row := q.db.QueryRow(ctx, createCanvas,
+		arg.TenantID,
 		arg.OwnerProfileID,
 		arg.Title,
 		arg.Doc,

@@ -70,11 +70,8 @@ func phoneDigits(phone string) string {
 // ProfileHasVerifiedPhone reports whether profileID proved ownership of
 // phoneE164 via OTP sign-in.
 func (r *Repository) ProfileHasVerifiedPhone(ctx context.Context, profileID, phoneE164 string) (bool, error) {
-	var verified bool
-	err := r.db.Pool().QueryRow(ctx, `
-select exists (
-  select 1 from public.auth_identities
-  where profile_id = $1::uuid and provider = 'phone' and phone_verified and phone_e164 = $2
-)`, profileID, phoneE164).Scan(&verified)
-	return verified, err
+	if r == nil || r.phoneVerifier == nil {
+		return false, errPhoneVerifierUnavailable
+	}
+	return r.phoneVerifier(ctx, r.db.Pool(), profileID, phoneE164)
 }

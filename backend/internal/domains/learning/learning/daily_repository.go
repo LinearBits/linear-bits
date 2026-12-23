@@ -18,100 +18,6 @@ import (
 // it dead-ends every free learner at the Store.
 const freeDailyProblemsPerTopic = 1
 
-const freeDailyPoolSQL = `
-with ranked as (
-  select i.id, i.topic_id, i.course_id, i.problem_id,
-         row_number() over (
-           partition by i.topic_id order by i.sort_order, i.id
-         ) as pos
-  from public.items i
-  join public.courses c
-    on c.id = i.course_id
-   and c.archived_at is null
-  join public.topics t
-    on t.id = i.topic_id
-   and t.course_id = i.course_id
-   and t.archived_at is null
-  join public.problems problem
-    on problem.id = i.problem_id
-   and problem.archived_at is null
-  where i.kind = 'problem'
-    and i.topic_id is not null
-    and i.problem_id is not null
-    and i.published_at is not null
-    and i.archived_at is null
-)
-select r.id
-from ranked r
-where r.pos <= $1
-  and not exists (
-    select 1 from billing.paywalls p
-    where (p.ref_type = 'item' and exists (
-             select 1
-             from public.items placement
-             join public.courses placement_course
-               on placement_course.id = placement.course_id
-              and placement_course.archived_at is null
-             left join public.topics placement_topic
-               on placement_topic.id = placement.topic_id
-              and placement_topic.course_id = placement.course_id
-              and placement_topic.archived_at is null
-             where placement.id = p.ref_id
-               and placement.problem_id = r.problem_id
-               and placement.published_at is not null
-               and placement.archived_at is null
-               and (placement.topic_id is null or placement_topic.id is not null)
-           ))
-       or (p.ref_type = 'topic' and p.ref_id = r.topic_id)
-       or (p.ref_type = 'course' and p.ref_id = r.course_id)
-       or (p.ref_type = 'problem' and p.ref_id = r.problem_id)
-  )
-order by r.id
-limit $2`
-
-const curatedDailyPoolSQL = `
-select distinct i.id
-from public.items i
-join unnest($1::text[]) as curated(id) on curated.id = i.id
-join public.courses c
-  on c.id = i.course_id
- and c.archived_at is null
-left join public.topics t
-  on t.id = i.topic_id
- and t.course_id = i.course_id
-join public.problems problem
-  on problem.id = i.problem_id
- and problem.archived_at is null
-where i.kind = 'problem'
-  and i.problem_id is not null
-  and i.published_at is not null
-  and i.archived_at is null
-  and (i.topic_id is null or (t.id is not null and t.archived_at is null))
-  and not exists (
-    select 1 from billing.paywalls p
-    where (p.ref_type = 'item' and exists (
-             select 1
-             from public.items placement
-             join public.courses placement_course
-               on placement_course.id = placement.course_id
-              and placement_course.archived_at is null
-             left join public.topics placement_topic
-               on placement_topic.id = placement.topic_id
-              and placement_topic.course_id = placement.course_id
-              and placement_topic.archived_at is null
-             where placement.id = p.ref_id
-               and placement.problem_id = i.problem_id
-               and placement.published_at is not null
-               and placement.archived_at is null
-               and (placement.topic_id is null or placement_topic.id is not null)
-           ))
-       or (p.ref_type = 'topic' and p.ref_id = i.topic_id)
-       or (p.ref_type = 'course' and p.ref_id = i.course_id)
-       or (p.ref_type = 'problem' and p.ref_id = i.problem_id)
-  )
-order by i.id
-limit $2`
-
 // FreeDailyPool returns the ids eligible to be a daily challenge: problem-kind
 // catalog items a learner without a subscription may actually practice, minus
 // anything with an explicit paywall on the problem, any of its published item
@@ -123,7 +29,88 @@ limit $2`
 // active free-set policy is authoritative; only an explicitly local/development
 // runtime may fall back to the positional per-topic allotment. Drawing from the
 // wrong one dead-ends every free learner on a daily they cannot open.
+func (r *Repository) filterUnpaywalledCandidates(ctx context.Context, candidates []DailyPoolCandidate, limit int) ([]string, error) {
+	if len(candidates) == 0 {
+		return []string{}, nil
+	}
+	problemIDs := make([]string, 0, len(candidates))
+	seenProb := make(map[string]struct{}, len(candidates))
+	for _, c := range candidates {
+		if _, dup := seenProb[c.ProblemID]; !dup {
+			seenProb[c.ProblemID] = struct{}{}
+			problemIDs = append(problemIDs, c.ProblemID)
+		}
+	}
+	placements, err := r.catalog.LiveProblemPlacements(ctx, problemIDs)
+	if err != nil {
+		return nil, err
+	}
+	allItemIDs := make([]string, 0, len(candidates))
+	topicIDs := make([]string, 0, len(candidates))
+	courseIDs := make([]string, 0, len(candidates))
+	for _, pid := range problemIDs {
+		allItemIDs = append(allItemIDs, placements[pid]...)
+	}
+	for _, c := range candidates {
+		if c.TopicID != "" {
+			topicIDs = append(topicIDs, c.TopicID)
+		}
+		if c.CourseID != "" {
+			courseIDs = append(courseIDs, c.CourseID)
+		}
+	}
+	rows, err := r.db.Pool().Query(ctx, `
+select ref_type, ref_id
+from billing.paywalls
+where (ref_type = 'item' and ref_id = any($1::text[]))
+   or (ref_type = 'topic' and ref_id = any($2::text[]))
+   or (ref_type = 'course' and ref_id = any($3::text[]))
+   or (ref_type = 'problem' and ref_id = any($4::text[]))`,
+		allItemIDs, topicIDs, courseIDs, problemIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	blocked := map[string]bool{}
+	for rows.Next() {
+		var rt, ri string
+		if err := rows.Scan(&rt, &ri); err != nil {
+			return nil, err
+		}
+		blocked[rt+"\x00"+ri] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, min(len(candidates), limit))
+	for _, c := range candidates {
+		if blocked["problem\x00"+c.ProblemID] ||
+			(c.TopicID != "" && blocked["topic\x00"+c.TopicID]) ||
+			(c.CourseID != "" && blocked["course\x00"+c.CourseID]) {
+			continue
+		}
+		skip := false
+		for _, pid := range placements[c.ProblemID] {
+			if blocked["item\x00"+pid] {
+				skip = true
+				break
+			}
+		}
+		if skip {
+			continue
+		}
+		out = append(out, c.ItemID)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
 func (r *Repository) FreeDailyPool(ctx context.Context, limit int) ([]string, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	if limit <= 0 || limit > maxDailyPoolSize {
 		limit = maxDailyPoolSize
 	}
@@ -134,22 +121,11 @@ func (r *Repository) FreeDailyPool(ctx context.Context, limit int) ([]string, er
 		}
 		return r.curatedDailyPool(ctx, curated, limit)
 	}
-	rows, err := r.db.Pool().Query(
-		ctx, freeDailyPoolSQL, int32(r.dailyPoolPerTopic(ctx)), int32(limit),
-	)
+	candidates, err := r.catalog.DailyCandidatePool(ctx, false, nil, r.dailyPoolPerTopic(ctx), limit*4)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := make([]string, 0, limit)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
+	return r.filterUnpaywalledCandidates(ctx, candidates, limit)
 }
 
 // dailyPoolAllowlist mirrors the catalog gate's runtime fallback. An active
@@ -202,24 +178,12 @@ func (r *Repository) dailyPoolAllowlist(ctx context.Context) ([]string, bool) {
 // keeps its offline pick), so it degrades to "no server pick" rather than to a
 // dead end. The warning is what an operator needs to see.
 func (r *Repository) curatedDailyPool(ctx context.Context, curated []string, limit int) ([]string, error) {
-	rows, err := r.db.Pool().Query(ctx, curatedDailyPoolSQL, curated, int32(limit))
+	candidates, err := r.catalog.DailyCandidatePool(ctx, true, curated, 0, limit*4)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	cap := len(curated)
-	if limit < cap {
-		cap = limit
-	}
-	out := make([]string, 0, cap)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	if err := rows.Err(); err != nil {
+	out, err := r.filterUnpaywalledCandidates(ctx, candidates, limit)
+	if err != nil {
 		return nil, err
 	}
 	if len(out) == 0 {
@@ -349,24 +313,23 @@ func (r *Repository) DailySolveEvidence(
 	if itemID == "" {
 		return false, nil
 	}
+	if r.catalog == nil {
+		return false, errors.New("learning catalog port not configured")
+	}
+	ids, err := r.catalog.ProblemActiveAliasIDs(ctx, itemID)
+	if err != nil {
+		return false, err
+	}
 	day := utcDay(date)
 	var solved bool
 	err = r.db.Pool().QueryRow(ctx, `
 select exists (
   select 1 from public.problem_progress p
   where p.profile_id = $1
-    and p.problem_id in (
-      select $2::text
-      union all
-      select i.problem_id from public.items i
-        where i.id = $2 and i.problem_id is not null and i.problem_id <> ''
-      union all
-      select i.id from public.items i
-        where i.problem_id = $2 and i.archived_at is null
-    )
+    and p.problem_id = any($2::text[])
     and p.run_passed and p.run_passed_at >= $3
 )`,
-		uid, itemID, day,
+		uid, ids, day,
 	).Scan(&solved)
 	if err != nil {
 		return false, err

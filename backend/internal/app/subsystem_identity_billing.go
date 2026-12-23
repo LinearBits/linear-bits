@@ -54,6 +54,7 @@ func openIdentityAndBilling(
 	flags featureflags.Gate,
 	padClient *padml.Client,
 	lateJobs *lateBillingJobs,
+	lateValueSummary *lateBillingValueSummary,
 	lateProfile *lateProfileHooks,
 	lateAuth *lateAuthHooks,
 ) (*identityBillingBundle, error) {
@@ -95,7 +96,7 @@ func openIdentityAndBilling(
 	}
 
 	billingRepo := newBillingRepository(db)
-	entEngine := entitlement.NewEngine(db)
+	entEngine := newEntitlementEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
 	opsNotifier := opsalert.NewFromEnv(opsalert.NewPostgresStore(db.Pool()), mailSvc, mailSvc.ContactTo())
 
@@ -107,6 +108,7 @@ func openIdentityAndBilling(
 		billing.WithAlertSink(opsAlertAdapter{notifier: opsNotifier}),
 		billing.WithTermsRecorder(termsRecorderAdapter{repo: profileRepo}),
 		billing.WithPromoCodes(newBillingPromoCodeStore(db)),
+		billing.WithValueSummaryStore(lateValueSummary),
 	}
 	if lateJobs != nil {
 		billingOpts = append(billingOpts,

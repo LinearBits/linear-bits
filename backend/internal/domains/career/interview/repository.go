@@ -18,14 +18,23 @@ import (
 var ErrSessionNotFound = errors.New("session not found")
 
 type Repository struct {
-	db             *database.DB
-	q              *sqlcgen.Queries
-	deleteYjsDocTx func(ctx context.Context, tx pgx.Tx, name string) error
-	activeYjsDocs  func(ctx context.Context, cutoff time.Time) ([]string, error)
+	db               *database.DB
+	q                *sqlcgen.Queries
+	deleteYjsDocTx   func(ctx context.Context, tx pgx.Tx, name string) error
+	activeYjsDocs    func(ctx context.Context, cutoff time.Time) ([]string, error)
+	bookedSessionIDs func(ctx context.Context, q database.DBTX, minEnd time.Time) ([]string, error)
 }
 
 // RepositoryOption configures cross-domain hooks on an interview Repository.
 type RepositoryOption func(*Repository)
+
+// WithBookedSessionLookup wires calendly-owned confirmed appointment lookups
+// so interview spares upcoming booked sessions without reading crm_ops.appointments.
+func WithBookedSessionLookup(fn func(ctx context.Context, q database.DBTX, minEnd time.Time) ([]string, error)) RepositoryOption {
+	return func(r *Repository) {
+		r.bookedSessionIDs = fn
+	}
+}
 
 // WithYjsHooks wires collab-owned Yjs document delete and activity lookups so
 // interview keeps ownership boundaries clean while deleting atomically and
@@ -517,17 +526,22 @@ func (r *Repository) DeleteInterviewSession(ctx context.Context, id, ownerID str
 // upcoming appointments (`appointment_end >= now()`) so collab's retention
 // sweeper spares them without querying crm_ops.appointments directly.
 func (r *Repository) ListActiveBookedDocNames(ctx context.Context) ([]string, error) {
+	sessionIDs, err := r.loadBookedSessionIDs(ctx, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if len(sessionIDs) == 0 {
+		return []string{}, nil
+	}
 	rows, err := r.db.Pool().Query(ctx, `
-select session.id::text, session.room_code
-from crm_ops.appointments appt
-join public.interview_sessions session on session.id = appt.interview_session_id
-where appt.status = 'confirmed'
-  and appt.appointment_end >= now()`)
+select id::text, room_code
+from public.interview_sessions
+where id = any($1::uuid[])`, sessionIDs)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	names := make([]string, 0)
+	names := make([]string, 0, len(sessionIDs)*2)
 	for rows.Next() {
 		var sessionID string
 		var roomCode pgtype.Text

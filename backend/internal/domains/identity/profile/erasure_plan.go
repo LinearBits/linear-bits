@@ -33,7 +33,9 @@ import (
 // PrivacyPlan is the identity domain's plan.
 func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
-		Owner: "identity/profile",
+		Owner:             "identity/profile",
+		RoomDocClaimGuard: PersonalRoomClaimGuardSQL,
+		RoomDocOwnedSQL:   PersonalOwnedRoomDocSQL,
 		ErasureRules: slices.Concat(
 			erasureIdentityRules,
 			erasureVoiceRules,

@@ -38,10 +38,16 @@ func boundedRepositoryLimit(limit, maximum int) int32 {
 }
 
 type Repository struct {
-	db        *database.DB
-	q         *sqlcgen.Queries
-	freeSet   FreeSet
-	prepPlans PrepPlanReader
+	db                 *database.DB
+	q                  *sqlcgen.Queries
+	freeSet            FreeSet
+	prepPlans          PrepPlanReader
+	catalog            CatalogPort
+	profiles           ProfilePort
+	authIdentities     AuthIdentityPort
+	dripPrefs          DripPreferencePort
+	feedbackMetrics    FeedbackMetricsPort
+	clientErrorMetrics ClientErrorMetricsPort
 	// batch is set on the copy a readTogether read runs on.
 	batch       database.DBTX
 	recallDojos recallDojoCatalogState

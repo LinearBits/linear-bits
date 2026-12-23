@@ -142,7 +142,7 @@ func (r *Repository) CancelBookingWithEffects(ctx context.Context, id, ownerID s
 		return nil, false, err
 	}
 	bk := bkFromGet(row)
-	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	ended, err := r.endBookingInterviewTx(ctx, tx, bk.ID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -172,7 +172,7 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 		return nil, false, err
 	}
 	bk := bkFromGetByToken(row)
-	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	ended, err := r.endBookingInterviewTx(ctx, tx, bk.ID)
 	if err != nil {
 		return nil, false, err
 	}

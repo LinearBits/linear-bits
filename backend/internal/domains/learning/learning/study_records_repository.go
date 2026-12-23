@@ -113,13 +113,17 @@ func (r *Repository) UpsertReads(ctx context.Context, ownerID string, items []Le
 	if err != nil {
 		return nil, err
 	}
+	readMeta, err := r.loadReadItemMeta(ctx, items)
+	if err != nil {
+		return nil, err
+	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	out, err := upsertReadRows(ctx, tx, uid, items)
+	out, err := upsertReadRows(ctx, tx, uid, items, readMeta)
 	if err != nil {
 		return nil, err
 	}
@@ -274,28 +278,10 @@ func (r *Repository) assessmentEvidenceIDs(ctx context.Context, itemIDs []string
 	if len(itemIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select req.id, alias.id
-from unnest($1::text[]) as req(id)
-join lateral (
-  select nullif(i.problem_id, '') as id from public.items i where i.id = req.id
-  union
-  select i.id from public.items i where i.problem_id = req.id and i.archived_at is null
-) alias on alias.id is not null and alias.id <> req.id
-order by req.id, alias.id`, itemIDs)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	out := map[string][]string{}
-	for rows.Next() {
-		var itemID, alias string
-		if err := rows.Scan(&itemID, &alias); err != nil {
-			return nil, err
-		}
-		out[itemID] = append(out[itemID], alias)
-	}
-	return out, rows.Err()
+	return r.catalog.ProblemAliasIDsByItems(ctx, itemIDs)
 }
 
 // WithCheckpointGradeLock serializes server-side checkpoint grading for one

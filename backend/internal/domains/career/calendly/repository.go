@@ -27,10 +27,13 @@ type InterviewEndedHook func(ctx context.Context, sessionID, roomCode string)
 
 // Repository is the Postgres-backed data layer for the calendly domain.
 type Repository struct {
-	db                 *database.DB
-	q                  *sqlcgen.Queries
-	boardProvisioner   BoardProvisioner
-	interviewEndedHook InterviewEndedHook
+	db                  *database.DB
+	q                   *sqlcgen.Queries
+	boardProvisioner    BoardProvisioner
+	interviewEndedHook  InterviewEndedHook
+	profiles            ProfilePort
+	phoneVerifier       PhoneVerifier
+	bookingSessionEnder BookingSessionEnder
 }
 
 // RepositoryOption configures optional dependencies on a calendly repository.
@@ -201,13 +204,13 @@ func (r *Repository) CreateEventType(ctx context.Context, ownerID string, in Eve
 	var et *EventType
 	err := pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
 		var err error
-		et, err = createEventType(ctx, tx, ownerID, in)
+		et, err = r.createEventType(ctx, tx, ownerID, in)
 		return err
 	})
 	return et, err
 }
 
-func createEventType(ctx context.Context, tx sqlcgen.DBTX, ownerID string, in EventTypeInput) (*EventType, error) {
+func (r *Repository) createEventType(ctx context.Context, tx sqlcgen.DBTX, ownerID string, in EventTypeInput) (*EventType, error) {
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return nil, err
@@ -216,7 +219,12 @@ func createEventType(ctx context.Context, tx sqlcgen.DBTX, ownerID string, in Ev
 	if err != nil {
 		return nil, err
 	}
+	tenantID, err := r.tenantID(ctx, tx, uid)
+	if err != nil {
+		return nil, err
+	}
 	row, err := sqlcgen.New(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
+		TenantID:        tenantID,
 		OwnerID:         uid,
 		PublicToken:     token,
 		Title:           in.Title,
@@ -416,6 +424,10 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 		return err
 	}
 	if len(rules) > 0 {
+		tenantID, err := r.tenantID(ctx, tx, uid)
+		if err != nil {
+			return err
+		}
 		days := make([]int32, len(rules))
 		starts := make([]int32, len(rules))
 		ends := make([]int32, len(rules))
@@ -425,10 +437,11 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 			ends[i] = int32(ru.EndMinute)
 		}
 		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{
-			OwnerID: uid,
-			Days:    days,
-			Starts:  starts,
-			Ends:    ends,
+			TenantID: tenantID,
+			OwnerID:  uid,
+			Days:     days,
+			Starts:   starts,
+			Ends:     ends,
 		}); err != nil {
 			return err
 		}
@@ -450,8 +463,12 @@ func (r *Repository) UpsertOverride(ctx context.Context, ownerID string, o Overr
 	}
 	var row sqlcgen.UpsertCalendlyOverrideRow
 	if err := pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
-		var err error
+		tenantID, err := r.tenantID(ctx, tx, uid)
+		if err != nil {
+			return err
+		}
 		row, err = r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
+			TenantID:    tenantID,
 			OwnerID:     uid,
 			OnDate:      dv,
 			Available:   o.Available,

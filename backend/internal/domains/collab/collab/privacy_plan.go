@@ -1,11 +1,30 @@
 package collab
 
-import "github.com/LinearBits/linear-bits/internal/platform/privacy"
+import (
+	"strings"
 
-// PrivacyPlan is what account erasure and the portability export do with the
-// member data in the tables this package owns. internal/app registers it in
-// the account-data plan (internal/platform/privacy).
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
+)
+
+// ComposeYjsDeleteSQL assembles the atomic public.yjs_documents erasure
+// statement from domain-owned subquery clauses.
+func ComposeYjsDeleteSQL(subqueries ...string) string {
+	return `delete from public.yjs_documents y
+		 where y.name in (
+		   ` + strings.Join(subqueries, "\n\t\t   union\n\t\t   ") + `)`
+}
+
+// PrivacyPlan returns collab's account-data plan using only collab-owned tables.
+// Callers composing cross-domain Yjs document erasure pass the assembled SQL to
+// PrivacyPlanWithYjsSQL.
 func PrivacyPlan() privacy.Plan {
+	return PrivacyPlanWithYjsSQL(ComposeYjsDeleteSQL(BoardOwnedRoomDocsSQL()))
+}
+
+// PrivacyPlanWithYjsSQL builds collab's account-data plan with the caller's
+// composed yjs_documents erasure statement (combining collab, interview, and
+// profile room-doc ownership clauses).
+func PrivacyPlanWithYjsSQL(yjsDeleteSQL string) privacy.Plan {
 	return privacy.Plan{
 		Owner: "collab/collab",
 		ErasureRules: []privacy.ErasureRule{
@@ -22,56 +41,7 @@ func PrivacyPlan() privacy.Plan {
 			// people still use, so that board is not theirs to take (migration 361).
 			{
 				Table: "public.yjs_documents", Column: "name", Action: privacy.ErasureDelete,
-				SQL: `delete from public.yjs_documents y
-		 where y.name in (
-		   select cb.room_code from crm_ops.collab_boards cb
-		    where cb.owner_profile_id = $1 and cb.room_code is not null
-		      and (cb.board_kind = 'room' or cb.room_code_minted)
-		      and not exists (
-		        select 1 from crm_ops.collab_boards other
-		        where other.room_code = cb.room_code and other.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.interview_sessions s
-		        where s.room_code = cb.room_code and s.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.profiles p
-		        where p.personal_room_code = cb.room_code and p.id <> $1
-		      )
-		   union
-		   select 'interview:' || id::text from public.interview_sessions
-		    where owner_profile_id = $1
-		   union
-		   select s.room_code from public.interview_sessions s
-		    where s.owner_profile_id = $1 and s.room_code is not null
-		      and not exists (
-		        select 1 from crm_ops.collab_boards other
-		        where other.room_code = s.room_code and other.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.interview_sessions other
-		        where other.room_code = s.room_code and other.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.profiles p
-		        where p.personal_room_code = s.room_code and p.id <> $1
-		      )
-		   union
-		   select p.personal_room_code from public.profiles p
-		    where p.id = $1 and p.personal_room_code is not null
-		      and not exists (
-		        select 1 from crm_ops.collab_boards other
-		        where other.room_code = p.personal_room_code and other.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.interview_sessions other
-		        where other.room_code = p.personal_room_code and other.owner_profile_id is distinct from $1
-		      )
-		      and not exists (
-		        select 1 from public.profiles other
-		        where other.personal_room_code = p.personal_room_code and other.id <> $1
-		      ))`,
+				SQL:    yjsDeleteSQL,
 				Reason: "The body of every board they own, which the board and session rows below do not carry.",
 			},
 			{Table: "crm_ops.collab_room_bans", Column: "profile_id", Action: privacy.ErasureDelete},

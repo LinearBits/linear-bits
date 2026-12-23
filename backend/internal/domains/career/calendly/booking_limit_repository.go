@@ -15,7 +15,7 @@ func (r *Repository) CreateEventTypeWithinLimit(ctx context.Context, ownerID str
 	var et *EventType
 	err := r.withBookingLinkSlot(ctx, ownerID, "", limit, func(tx sqlcgen.DBTX) error {
 		var err error
-		et, err = createEventType(ctx, tx, ownerID, in)
+		et, err = r.createEventType(ctx, tx, ownerID, in)
 		return err
 	})
 	return et, err

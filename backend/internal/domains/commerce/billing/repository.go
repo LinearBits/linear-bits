@@ -19,6 +19,7 @@ type Repository struct {
 	q                      *sqlcgen.Queries
 	dbtx                   database.DBTX
 	profiles               ProfileStore
+	subscriptionItems      SubscriptionItemsStore
 	subscriptionEventSlots chan struct{}
 }
 

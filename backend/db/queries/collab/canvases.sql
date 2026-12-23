@@ -4,7 +4,7 @@
 -- No row comes back once the owner already holds max_canvases canvases.
 insert into crm_ops.collab_boards (tenant_id, owner_profile_id, board_kind, title, doc, room_code, room_code_minted)
 select
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.arg(owner_profile_id)::uuid), kernel.system_tenant_id()),
+  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_profile_id)::uuid,
   'canvas',
   sqlc.arg(title)::text,

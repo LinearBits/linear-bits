@@ -74,6 +74,7 @@ type Handler struct {
 	// promos backs admin-minted trial codes (promo.go); nil answers every code as unknown.
 	promos       PromoCodes
 	jobsProgress JobsProgressSource // the Jobs half of the value summary; nil without Jobs
+	valueSummary ValueSummaryStore  // learning half of the value summary; wired by internal/app
 	// company runs the Enterprise plan; nil until NewCompanyPlans adds it.
 	company *CompanyPlans
 }

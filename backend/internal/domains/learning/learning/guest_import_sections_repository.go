@@ -327,6 +327,7 @@ func upsertReadRows(
 	conn sqlcgen.BatchSender,
 	uid pgtype.UUID,
 	items []LessonReadDTO,
+	meta map[string]ItemVersionCourseInfo,
 ) ([]LessonReadDTO, error) {
 	order := make([]int, 0, len(items))
 	for i, it := range items {
@@ -345,10 +346,15 @@ func upsertReadRows(
 		if readAt.IsZero() {
 			readAt = now
 		}
+		var ver pgtype.Text
+		if info, ok := meta[it.ItemID]; ok {
+			ver = pgtype.Text{String: info.ContentVersion, Valid: true}
+		}
 		args = append(args, sqlcgen.UpsertLessonReadParams{
-			ProfileID: uid,
-			ItemID:    it.ItemID,
-			ReadAt:    pgTime(readAt),
+			ProfileID:      uid,
+			ItemID:         it.ItemID,
+			ReadAt:         pgTime(readAt),
+			ContentVersion: ver,
 		})
 	}
 	rows, err := sqlcgen.UpsertLessonReadBatch(ctx, conn, args)

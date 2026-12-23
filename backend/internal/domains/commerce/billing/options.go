@@ -82,3 +82,10 @@ func WithJobsProgress(source JobsProgressSource) HandlerOption {
 		h.jobsProgress = source
 	}
 }
+
+// WithValueSummaryStore wires the learning half of the value summary.
+func WithValueSummaryStore(store ValueSummaryStore) HandlerOption {
+	return func(h *Handler) {
+		h.valueSummary = store
+	}
+}

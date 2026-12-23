@@ -136,9 +136,9 @@ func TestIdleConfigFallsBackRatherThanDisabling(t *testing.T) {
 }
 
 func TestIdleClosePredicateSparesUpcomingBookings(t *testing.T) {
-	got := idleCloseWhere("s", "$1")
-	if !strings.Contains(got, "crm_ops.appointments") || !strings.Contains(got, "appointment_end") {
-		t.Fatal("idle close must spare a confirmed booking that has not finished")
+	got := idleCloseWhere("s", "$1", "$2")
+	if !strings.Contains(got, "not (s.id = any($2::uuid[]))") {
+		t.Fatal("idle close must spare confirmed booked session IDs supplied by calendly")
 	}
 	if !strings.Contains(got, "interview_participants") || !strings.Contains(got, "last_seen_at") {
 		t.Fatal("idle close must spare a session a participant is still in")

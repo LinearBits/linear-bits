@@ -217,30 +217,14 @@ func billingFromRow(
 // counts — a past_due or unpaid add-on is still being retried against the card —
 // so only the terminal statuses are left out.
 func (r *Repository) ListBillableAddonSubscriptionIDs(ctx context.Context, profileID string) ([]string, error) {
+	if r.subscriptionItems == nil {
+		return nil, fmt.Errorf("billing: subscription items store is not configured")
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.dbtx.Query(ctx, `
-select distinct stripe_subscription_id
-from billing.subscription_items
-where profile_id = $1::uuid
-  and coalesce(stripe_subscription_id, '') <> ''
-  and status not in ('canceled', 'incomplete_expired')
-order by stripe_subscription_id`, uid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make([]string, 0, 2)
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
+	return r.subscriptionItems.ListBillableAddonSubscriptionIDs(ctx, r.dbtx, uid)
 }
 
 // WithSubscriptionReconcileLock keeps Stripe reconciliation exclusive while its

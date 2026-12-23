@@ -2,6 +2,7 @@ package learndrip
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -231,12 +232,16 @@ func TestUnknownDripStepIsRefused(t *testing.T) {
 
 func TestNotMailedTodayIncludesWinbackOffer(t *testing.T) {
 	t.Parallel()
+	src, err := os.ReadFile("ownership_deps.go")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, table := range []string{
 		"public.learning_lifecycle_mail",
 		"public.learning_winback_offer",
 	} {
-		if !strings.Contains(notMailedTodaySQL, table) {
-			t.Errorf("notMailedTodaySQL is missing %s:\n%s", table, notMailedTodaySQL)
+		if !strings.Contains(string(src), table) {
+			t.Errorf("mailedTodaySet is missing %s", table)
 		}
 	}
 }
@@ -263,13 +268,23 @@ func TestEveryCalendarStepTakesTheDailyCap(t *testing.T) {
 // DISTINCT ON CTEs without lateral profile scans or redundant subqueries.
 func TestLifecycleQueriesAvoidLateralAndRedundantSubqueries(t *testing.T) {
 	t.Parallel()
-	wb := strings.ToLower(winbackQuerySQL)
+	wbBytes, err := os.ReadFile("../learning/ownership_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wbAll := strings.ToLower(string(wbBytes))
+	start := strings.Index(wbAll, "func listquietactivityprofiles")
+	end := strings.Index(wbAll, "func rancodeprofileids")
+	if start < 0 || end <= start {
+		t.Fatal("ListQuietActivityProfiles not found in learning/ownership_ports.go")
+	}
+	wb := wbAll[start:end]
 	if strings.Contains(wb, "join lateral") || strings.Contains(wb, "d2") {
-		t.Fatalf("winbackQuerySQL still contains lateral or redundant d2 subquery:\n%s", winbackQuerySQL)
+		t.Fatalf("ListQuietActivityProfiles contains lateral or redundant d2 subquery:\n%s", wb)
 	}
 	for _, want := range []string{"group by d.profile_id", "having max(d.day) <="} {
 		if !strings.Contains(wb, want) {
-			t.Errorf("winbackQuerySQL missing %q:\n%s", want, winbackQuerySQL)
+			t.Errorf("ListQuietActivityProfiles missing %q", want)
 		}
 	}
 

@@ -123,7 +123,7 @@ insert into crm_ops.calendly_event_types (
   buffer_before_min, buffer_after_min, min_notice_min, max_advance_days,
   timezone, location, color, kind, job_id, application_id, job_title, job_company
 ) values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.arg(owner_id)::uuid), kernel.system_tenant_id()),
+  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(public_token), sqlc.arg(title),
   sqlc.arg(description), sqlc.arg(duration_minutes), sqlc.arg(buffer_before_min),
   sqlc.arg(buffer_after_min), sqlc.arg(min_notice_min), sqlc.arg(max_advance_days),
@@ -251,14 +251,14 @@ where owner_profile_id = sqlc.arg(owner_id)::uuid;
 -- name: InsertCalendlyRule :exec
 insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
 values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.arg(owner_id)::uuid), kernel.system_tenant_id()),
+  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(day_of_week), sqlc.arg(start_minute), sqlc.arg(end_minute)
 );
 
 -- name: InsertCalendlyRules :exec
 insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
 select
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.arg(owner_id)::uuid), kernel.system_tenant_id()),
+  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid,
   day_of_week,
   start_minute,
@@ -280,7 +280,7 @@ limit 500;
 -- name: UpsertCalendlyOverride :one
 insert into crm_ops.calendly_availability_overrides (tenant_id, owner_profile_id, on_date, available, start_minute, end_minute)
 values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.arg(owner_id)::uuid), kernel.system_tenant_id()),
+  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(on_date), sqlc.arg(available), sqlc.narg(start_minute), sqlc.narg(end_minute)
 )
 on conflict (owner_profile_id, on_date) do update
@@ -406,11 +406,8 @@ insert into crm_ops.appointments (
   invitee_name, invitee_email, invitee_phone, invitee_notes, invitee_timezone,
   manage_token, job_id, application_id
 ) values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = sqlc.narg(owner_id)::uuid), kernel.system_tenant_id()),
-  -- The owner's personal company is the one row the companies table holds for the
-  -- personal tenant (its id is the tenant id); company_tenant_scope_fkey refuses
-  -- the system company under a personal tenant.
-  coalesce((select p.personal_tenant_id::text from public.profiles p where p.id = sqlc.narg(owner_id)::uuid and p.personal_tenant_id <> kernel.system_tenant_id()), kernel.system_company_id()),
+  sqlc.arg(tenant_id)::uuid,
+  sqlc.arg(company_id)::text,
   'calendly', 'confirmed',
   sqlc.arg(event_type_id)::uuid, sqlc.narg(owner_id)::uuid, sqlc.narg(booker_id)::uuid,
   sqlc.arg(starts_at), sqlc.arg(ends_at),

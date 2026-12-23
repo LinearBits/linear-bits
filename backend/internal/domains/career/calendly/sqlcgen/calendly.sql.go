@@ -213,17 +213,14 @@ insert into crm_ops.appointments (
   invitee_name, invitee_email, invitee_phone, invitee_notes, invitee_timezone,
   manage_token, job_id, application_id
 ) values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
-  -- The owner's personal company is the one row the companies table holds for the
-  -- personal tenant (its id is the tenant id); company_tenant_scope_fkey refuses
-  -- the system company under a personal tenant.
-  coalesce((select p.personal_tenant_id::text from public.profiles p where p.id = $1::uuid and p.personal_tenant_id <> kernel.system_tenant_id()), kernel.system_company_id()),
+  $1::uuid,
+  $2::text,
   'calendly', 'confirmed',
-  $2::uuid, $1::uuid, $3::uuid,
-  $4, $5,
-  $6, $7, $8,
-  $9, $10, $11::text,
-  $12::uuid, $13::uuid
+  $3::uuid, $4::uuid, $5::uuid,
+  $6, $7,
+  $8, $9, $10,
+  $11, $12, $13::text,
+  $14::uuid, $15::uuid
 )
 returning
   id::text,
@@ -247,8 +244,10 @@ returning
 `
 
 type CreateCalendlyBookingParams struct {
-	OwnerID         pgtype.UUID        `json:"owner_id"`
+	TenantID        pgtype.UUID        `json:"tenant_id"`
+	CompanyID       string             `json:"company_id"`
 	EventTypeID     pgtype.UUID        `json:"event_type_id"`
+	OwnerID         pgtype.UUID        `json:"owner_id"`
 	BookerID        pgtype.UUID        `json:"booker_id"`
 	StartsAt        pgtype.Timestamptz `json:"starts_at"`
 	EndsAt          pgtype.Timestamptz `json:"ends_at"`
@@ -285,8 +284,10 @@ type CreateCalendlyBookingRow struct {
 
 func (q *Queries) CreateCalendlyBooking(ctx context.Context, arg CreateCalendlyBookingParams) (CreateCalendlyBookingRow, error) {
 	row := q.db.QueryRow(ctx, createCalendlyBooking,
-		arg.OwnerID,
+		arg.TenantID,
+		arg.CompanyID,
 		arg.EventTypeID,
+		arg.OwnerID,
 		arg.BookerID,
 		arg.StartsAt,
 		arg.EndsAt,
@@ -329,13 +330,13 @@ insert into crm_ops.calendly_event_types (
   buffer_before_min, buffer_after_min, min_notice_min, max_advance_days,
   timezone, location, color, kind, job_id, application_id, job_title, job_company
 ) values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
-  $1::uuid, $2, $3,
-  $4, $5, $6,
-  $7, $8, $9,
-  $10, $11, $12, $13,
-  $14::uuid, $15::uuid,
-  $16, $17
+  $1::uuid,
+  $2::uuid, $3, $4,
+  $5, $6, $7,
+  $8, $9, $10,
+  $11, $12, $13, $14,
+  $15::uuid, $16::uuid,
+  $17, $18
 )
 returning
   id::text,
@@ -363,6 +364,7 @@ returning
 `
 
 type CreateCalendlyEventTypeParams struct {
+	TenantID        pgtype.UUID `json:"tenant_id"`
 	OwnerID         pgtype.UUID `json:"owner_id"`
 	PublicToken     string      `json:"public_token"`
 	Title           string      `json:"title"`
@@ -409,6 +411,7 @@ type CreateCalendlyEventTypeRow struct {
 
 func (q *Queries) CreateCalendlyEventType(ctx context.Context, arg CreateCalendlyEventTypeParams) (CreateCalendlyEventTypeRow, error) {
 	row := q.db.QueryRow(ctx, createCalendlyEventType,
+		arg.TenantID,
 		arg.OwnerID,
 		arg.PublicToken,
 		arg.Title,
@@ -923,12 +926,13 @@ func (q *Queries) GetCalendlyEventTypeByToken(ctx context.Context, publicToken s
 const insertCalendlyRule = `-- name: InsertCalendlyRule :exec
 insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
 values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
-  $1::uuid, $2, $3, $4
+  $1::uuid,
+  $2::uuid, $3, $4, $5
 )
 `
 
 type InsertCalendlyRuleParams struct {
+	TenantID    pgtype.UUID `json:"tenant_id"`
 	OwnerID     pgtype.UUID `json:"owner_id"`
 	DayOfWeek   int32       `json:"day_of_week"`
 	StartMinute int32       `json:"start_minute"`
@@ -937,6 +941,7 @@ type InsertCalendlyRuleParams struct {
 
 func (q *Queries) InsertCalendlyRule(ctx context.Context, arg InsertCalendlyRuleParams) error {
 	_, err := q.db.Exec(ctx, insertCalendlyRule,
+		arg.TenantID,
 		arg.OwnerID,
 		arg.DayOfWeek,
 		arg.StartMinute,
@@ -948,28 +953,30 @@ func (q *Queries) InsertCalendlyRule(ctx context.Context, arg InsertCalendlyRule
 const insertCalendlyRules = `-- name: InsertCalendlyRules :exec
 insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
 select
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
   $1::uuid,
+  $2::uuid,
   day_of_week,
   start_minute,
   end_minute
 from (
   select
-    unnest($2::int[]) as day_of_week,
-    unnest($3::int[]) as start_minute,
-    unnest($4::int[]) as end_minute
+    unnest($3::int[]) as day_of_week,
+    unnest($4::int[]) as start_minute,
+    unnest($5::int[]) as end_minute
 ) t
 `
 
 type InsertCalendlyRulesParams struct {
-	OwnerID pgtype.UUID `json:"owner_id"`
-	Days    []int32     `json:"days"`
-	Starts  []int32     `json:"starts"`
-	Ends    []int32     `json:"ends"`
+	TenantID pgtype.UUID `json:"tenant_id"`
+	OwnerID  pgtype.UUID `json:"owner_id"`
+	Days     []int32     `json:"days"`
+	Starts   []int32     `json:"starts"`
+	Ends     []int32     `json:"ends"`
 }
 
 func (q *Queries) InsertCalendlyRules(ctx context.Context, arg InsertCalendlyRulesParams) error {
 	_, err := q.db.Exec(ctx, insertCalendlyRules,
+		arg.TenantID,
 		arg.OwnerID,
 		arg.Days,
 		arg.Starts,
@@ -1923,8 +1930,8 @@ func (q *Queries) UpdateCalendlyEventType(ctx context.Context, arg UpdateCalendl
 const upsertCalendlyOverride = `-- name: UpsertCalendlyOverride :one
 insert into crm_ops.calendly_availability_overrides (tenant_id, owner_profile_id, on_date, available, start_minute, end_minute)
 values (
-  coalesce((select p.personal_tenant_id from public.profiles p where p.id = $1::uuid), kernel.system_tenant_id()),
-  $1::uuid, $2, $3, $4, $5
+  $1::uuid,
+  $2::uuid, $3, $4, $5, $6
 )
 on conflict (owner_profile_id, on_date) do update
   set available = excluded.available,
@@ -1934,6 +1941,7 @@ returning id::text, on_date, available, start_minute, end_minute
 `
 
 type UpsertCalendlyOverrideParams struct {
+	TenantID    pgtype.UUID `json:"tenant_id"`
 	OwnerID     pgtype.UUID `json:"owner_id"`
 	OnDate      pgtype.Date `json:"on_date"`
 	Available   bool        `json:"available"`
@@ -1951,6 +1959,7 @@ type UpsertCalendlyOverrideRow struct {
 
 func (q *Queries) UpsertCalendlyOverride(ctx context.Context, arg UpsertCalendlyOverrideParams) (UpsertCalendlyOverrideRow, error) {
 	row := q.db.QueryRow(ctx, upsertCalendlyOverride,
+		arg.TenantID,
 		arg.OwnerID,
 		arg.OnDate,
 		arg.Available,

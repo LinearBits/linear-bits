@@ -19,5 +19,5 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		}
 		return
 	}
-	run("interview-idle-close", NewSweeper(repo.db).Run)
+	run("interview-idle-close", (&Sweeper{store: repo, cfg: IdleConfigFromEnv()}).Run)
 }

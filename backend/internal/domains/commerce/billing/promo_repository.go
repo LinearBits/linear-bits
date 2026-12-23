@@ -11,8 +11,9 @@ import (
 
 // PromoCodeStore is the Postgres PromoCodes.
 type PromoCodeStore struct {
-	pool     *pgxpool.Pool
-	profiles ProfileStore
+	pool      *pgxpool.Pool
+	profiles  ProfileStore
+	purchases PurchaseHistoryFunc
 }
 
 // NewPromoCodeStore returns nil for a nil pool so SetPromoCodes leaves codes off.
@@ -94,9 +95,10 @@ func (s *PromoCodeStore) CustomerPaidBefore(ctx context.Context, profileID strin
 	if err != nil || prior {
 		return prior, err
 	}
-	var paid bool
-	err = s.pool.QueryRow(ctx, `select exists (select 1 from billing.purchases where profile_id = $1::uuid)`, uid).Scan(&paid)
-	return paid, err
+	if s.purchases == nil {
+		return false, fmt.Errorf("billing: purchase history store is not configured")
+	}
+	return s.purchases(ctx, s.pool, uid)
 }
 
 func (s *PromoCodeStore) ReservePromoRedemption(

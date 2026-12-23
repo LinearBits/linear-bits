@@ -2,10 +2,10 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5"
 )
 
 func itemEmbedText(title, summary string, objectives, skills []string) string {
@@ -27,96 +27,63 @@ func itemEmbedText(title, summary string, objectives, skills []string) string {
 }
 
 func (r *Repository) ListItemsNeedingEmbedding(ctx context.Context, limit int, activeModel string) ([]ItemEmbedSource, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	if limit <= 0 || limit > contentEmbeddingCatalogCap {
 		limit = contentEmbeddingBatch
 	}
 	activeModel = strings.TrimSpace(activeModel)
-	// Each round that finds only empty-text rows stamps at least one of them, so
-	// the pending set shrinks every iteration and the loop ends.
 	for {
-		out, emptyIDs, emptyVersions, err := r.listItemsNeedingEmbeddingOnce(ctx, limit, activeModel)
-		if err != nil || len(emptyIDs) == 0 {
-			return out, err
-		}
-		tag, err := r.db.Pool().Exec(ctx, markItemsEmbeddingSkippedQuery, emptyIDs, emptyVersions)
+		rows, err := r.catalog.ListEmbeddingSourceRows(ctx, limit, activeModel)
 		if err != nil {
 			return nil, err
 		}
-		if len(out) > 0 || tag.RowsAffected() == 0 {
+		var (
+			out           []ItemEmbedSource
+			emptyIDs      []string
+			emptyVersions []string
+		)
+		for _, row := range rows {
+			text := itemEmbedText(row.Title, row.Summary, row.Objectives, row.Skills)
+			if text == "" {
+				emptyIDs = append(emptyIDs, row.ID)
+				emptyVersions = append(emptyVersions, row.Version)
+				continue
+			}
+			out = append(out, ItemEmbedSource{ID: row.ID, Text: text, Version: row.Version})
+		}
+		if len(emptyIDs) == 0 {
+			return out, nil
+		}
+		affected, err := r.catalog.MarkEmbeddingSkipped(ctx, emptyIDs, emptyVersions)
+		if err != nil {
+			return nil, err
+		}
+		if len(out) > 0 || affected == 0 {
 			return out, nil
 		}
 	}
 }
 
-func (r *Repository) listItemsNeedingEmbeddingOnce(
-	ctx context.Context, limit int, activeModel string,
-) (out []ItemEmbedSource, emptyIDs, emptyVersions []string, err error) {
-	rows, err := r.db.Pool().Query(ctx, listItemsNeedingEmbeddingQuery, limit, activeModel)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id, title, summary, version string
-		var objectives, skills []string
-		if err := rows.Scan(&id, &title, &summary, &objectives, &skills, &version); err != nil {
-			return nil, nil, nil, err
-		}
-		text := itemEmbedText(title, summary, objectives, skills)
-		if text == "" {
-			emptyIDs = append(emptyIDs, id)
-			emptyVersions = append(emptyVersions, version)
-			continue
-		}
-		out = append(out, ItemEmbedSource{ID: id, Text: text, Version: version})
-	}
-	return out, emptyIDs, emptyVersions, rows.Err()
-}
-
 func (r *Repository) ListItemsWithEmbeddings(ctx context.Context, limit int) ([]ItemEmbedded, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	if limit <= 0 || limit > contentEmbeddingCatalogCap {
 		limit = contentEmbeddingCatalogCap
 	}
-	rows, err := r.db.Pool().Query(ctx, listItemsWithEmbeddingsQuery, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []ItemEmbedded
-	for rows.Next() {
-		var it ItemEmbedded
-		if err := rows.Scan(&it.ID, &it.Title, &it.TopicID, &it.SkillIDs, &it.Embedding, &it.Model); err != nil {
-			return nil, err
-		}
-		if len(it.Embedding) == 0 {
-			continue
-		}
-		out = append(out, it)
-	}
-	return out, rows.Err()
+	return r.catalog.ListEmbeddedItemRows(ctx, limit, retiredPadMLEmbeddingPattern)
 }
 
-func (r *Repository) PublishedEmbeddingIDs(
-	ctx context.Context,
-	itemIDs []string,
-) (map[string]struct{}, error) {
-	visible := make(map[string]struct{}, len(itemIDs))
+func (r *Repository) PublishedEmbeddingIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error) {
 	if len(itemIDs) == 0 {
-		return visible, nil
+		return map[string]struct{}{}, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, listPublishedEmbeddingIDsQuery, itemIDs)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		visible[id] = struct{}{}
-	}
-	return visible, rows.Err()
+	return r.catalog.PublishedEmbeddingItemIDs(ctx, itemIDs)
 }
 
 func validateItemEmbeddingWrite(itemID string, embedding []float64, model string) error {
@@ -132,24 +99,24 @@ func validateItemEmbeddingWrite(itemID string, embedding []float64, model string
 	return nil
 }
 
-const setItemEmbeddingSQL = `
-update public.items
-set embedding = $2, embedding_model = $3, embedding_dimensions = $4, embedding_skipped_at = null
-where id = $1 and ($5::text = '' or xmin::text = $5)`
-
 func (r *Repository) SaveItemEmbedding(ctx context.Context, itemID string, embedding []float64, model string) error {
 	return r.setItemEmbedding(ctx, itemEmbeddingWrite{ItemID: itemID, Embedding: embedding}, model)
 }
 
 func (r *Repository) setItemEmbedding(ctx context.Context, write itemEmbeddingWrite, model string) error {
+	if r.catalog == nil {
+		return errors.New("learning catalog port not configured")
+	}
 	if err := validateItemEmbeddingWrite(write.ItemID, write.Embedding, model); err != nil {
 		return err
 	}
-	tag, err := r.db.Pool().Exec(ctx, setItemEmbeddingSQL, strings.TrimSpace(write.ItemID), write.Embedding, strings.TrimSpace(model), len(write.Embedding), write.Version)
+	matched, err := r.catalog.SaveItemEmbedding(ctx, CatalogEmbeddingWrite{
+		ItemID: write.ItemID, Version: write.Version, Embedding: write.Embedding,
+	}, model)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() != 1 {
+	if !matched {
 		return errContentEmbeddingItemMissing
 	}
 	return nil
@@ -161,50 +128,46 @@ type itemEmbeddingWrite struct {
 	Embedding []float64
 }
 
-// itemEmbeddingBatchWriter is an optional ContentEmbeddingStore extension: a
-// pass writes up to a page of vectors, and one round trip each was most of the
-// worker's database time. Errors are per write, in order.
 type itemEmbeddingBatchWriter interface {
 	SaveItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error
 }
 
-// SaveItemEmbeddings pipelines SaveItemEmbedding's update for every write.
 func (r *Repository) SaveItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error {
 	errs := make([]error, len(writes))
+	if r.catalog == nil {
+		for i := range errs {
+			errs[i] = errors.New("learning catalog port not configured")
+		}
+		return errs
+	}
 	model = strings.TrimSpace(model)
-	batch := &pgx.Batch{}
 	queued := make([]int, 0, len(writes))
-	for i, write := range writes {
-		if err := validateItemEmbeddingWrite(write.ItemID, write.Embedding, model); err != nil {
+	payload := make([]CatalogEmbeddingWrite, 0, len(writes))
+	for i, w := range writes {
+		if err := validateItemEmbeddingWrite(w.ItemID, w.Embedding, model); err != nil {
 			errs[i] = err
 			continue
 		}
-		batch.Queue(setItemEmbeddingSQL, strings.TrimSpace(write.ItemID), write.Embedding, model, len(write.Embedding), write.Version)
 		queued = append(queued, i)
+		payload = append(payload, CatalogEmbeddingWrite{ItemID: w.ItemID, Version: w.Version, Embedding: w.Embedding})
 	}
 	if len(queued) == 0 {
 		return errs
 	}
-	results := r.db.Pool().SendBatch(ctx, batch)
-	failed := false
-	for _, i := range queued {
-		tag, err := results.Exec()
-		switch {
-		case err != nil:
-			failed = true
-		case tag.RowsAffected() != 1:
-			errs[i] = errContentEmbeddingItemMissing
-		}
-	}
-	if err := results.Close(); err != nil {
+	matched, failed, err := r.catalog.SaveItemEmbeddingsBatch(ctx, payload, model)
+	if err != nil {
 		failed = true
 	}
-	if failed {
-		// A pipelined batch runs as one implicit transaction, so one bad row
-		// rolls back the rest. Redo row by row so it fails alone, as before.
-		for _, i := range queued {
-			errs[i] = r.setItemEmbedding(ctx, writes[i], model)
+	if !failed {
+		for pos, i := range queued {
+			if !matched[pos] {
+				errs[i] = errContentEmbeddingItemMissing
+			}
 		}
+		return errs
+	}
+	for _, i := range queued {
+		errs[i] = r.setItemEmbedding(ctx, writes[i], model)
 	}
 	return errs
 }

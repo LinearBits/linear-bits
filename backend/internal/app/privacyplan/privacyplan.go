@@ -41,6 +41,22 @@ import (
 //   - calendly before identity: booking notices are found through the
 //     appointments whose booker identity then unlinks.
 func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy.Registry, error) {
+	boardGuards := []string{interview.SessionRoomClaimGuardSQL("cb.room_code")}
+	sessionGuards := []string{collab.BoardRoomClaimGuardSQL("s.room_code")}
+	yjsParts := make([]string, 0, 3)
+	if identity.RoomDocClaimGuard != nil {
+		boardGuards = append(boardGuards, identity.RoomDocClaimGuard("cb.room_code"))
+		sessionGuards = append(sessionGuards, identity.RoomDocClaimGuard("s.room_code"))
+	}
+	yjsParts = append(yjsParts, collab.BoardOwnedRoomDocsSQL(boardGuards...))
+	yjsParts = append(yjsParts, interview.SessionOwnedRoomDocsSQL(sessionGuards...))
+	if identity.RoomDocOwnedSQL != nil {
+		yjsParts = append(yjsParts, identity.RoomDocOwnedSQL(
+			collab.BoardRoomClaimGuardSQL("p.personal_room_code"),
+			interview.SessionRoomClaimGuardSQL("p.personal_room_code"),
+		))
+	}
+	yjsDeleteSQL := collab.ComposeYjsDeleteSQL(yjsParts...)
 	plans := []privacy.Plan{
 		auth.PrivacyPlan(),
 		mcp.PrivacyPlan(),
@@ -54,7 +70,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		learndrip.PrivacyPlan(),
 		credential.PrivacyPlan(),
 		games.PrivacyPlan(),
-		collab.PrivacyPlan(),
+		collab.PrivacyPlanWithYjsSQL(yjsDeleteSQL),
 		interview.PrivacyPlan(),
 		calendly.PrivacyPlan(),
 		entitlement.PrivacyPlan(),

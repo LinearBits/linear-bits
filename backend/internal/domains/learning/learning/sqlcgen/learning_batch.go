@@ -253,14 +253,14 @@ func UpsertLessonReadBatch(ctx context.Context, conn BatchSender, args []UpsertL
 	return mapBatchChunks(args, func(chunk []UpsertLessonReadParams) ([]UpsertLessonReadRow, error) {
 		batch := &pgx.Batch{}
 		for _, arg := range chunk {
-			batch.Queue(upsertLessonRead, arg.ProfileID, arg.ItemID, arg.ReadAt)
+			batch.Queue(upsertLessonRead, arg.ProfileID, arg.ItemID, arg.ReadAt, arg.ContentVersion)
 		}
 		br := conn.SendBatch(ctx, batch)
 		defer br.Close()
 		out := make([]UpsertLessonReadRow, 0, len(chunk))
 		for range chunk {
 			var i UpsertLessonReadRow
-			if err := br.QueryRow().Scan(&i.ItemID, &i.ReadAt, &i.Inserted, &i.CourseID); err != nil {
+			if err := br.QueryRow().Scan(&i.ItemID, &i.ReadAt, &i.Inserted); err != nil {
 				return nil, err
 			}
 			out = append(out, i)

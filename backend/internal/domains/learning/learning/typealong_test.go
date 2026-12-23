@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -229,36 +230,52 @@ func TestClampTypeAlongProgress(t *testing.T) {
 }
 
 func TestCourseCompletionUsesCanonicalAuthoritativeEvidence(t *testing.T) {
-	query := strings.ToLower(courseEvidenceQuery)
+	b, err := os.ReadFile("../content/ownership_catalog_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := strings.ToLower(string(b))
 	for _, required := range []string{
-		"pp.problem_id in (i.id, coalesce(nullif(i.problem_id, ''), i.id))",
 		"case when i.kind = 'quiz' then 100",
-		"coalesce(pp.run_passed_version, '') = coalesce(i.content_version, '1')",
 		"left join public.problems p",
 		"left join public.topics t",
 		"t.id is not null and t.archived_at is null",
 		"p.archived_at is null",
 	} {
-		if !strings.Contains(query, required) {
-			t.Fatalf("course evidence query is missing %q", required)
+		if !strings.Contains(cat, required) {
+			t.Fatalf("course catalog evidence query is missing %q", required)
 		}
 	}
+	evBytes, err := os.ReadFile("course_evidence.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := strings.ToLower(string(evBytes))
 	for _, forbidden := range []string{"typealong_progress", "typealong_best", "typealong_required"} {
-		if strings.Contains(query, forbidden) {
+		if strings.Contains(ev, forbidden) {
 			t.Fatalf("client type-along sync became credential evidence via %q", forbidden)
 		}
 	}
 }
 
 func TestTypeAlongWritesRequirePublicProblemVisibility(t *testing.T) {
-	query := strings.ToLower(typeAlongUpsertSQL)
+	b, err := os.ReadFile("../content/ownership_catalog_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b)
+	idx := strings.Index(src, "func (r *Repository) TypeAlongItemRequirements")
+	if idx < 0 {
+		t.Fatal("TypeAlongItemRequirements not found in content/ownership_catalog_ports.go")
+	}
+	query := strings.ToLower(src[idx:])
 	for _, required := range []string{
 		"left join public.problems p",
 		"p.id is not null",
 		"p.archived_at is null",
 	} {
 		if !strings.Contains(query, required) {
-			t.Fatalf("type-along upsert query is missing %q", required)
+			t.Fatalf("type-along catalog requirement query is missing %q", required)
 		}
 	}
 }

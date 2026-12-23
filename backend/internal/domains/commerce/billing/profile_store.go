@@ -69,6 +69,25 @@ func WithPromoProfileStore(store ProfileStore) PromoCodeStoreOption {
 	return func(s *PromoCodeStore) { s.profiles = store }
 }
 
+// PurchaseHistoryFunc reports whether uid has any billing.purchases row.
+type PurchaseHistoryFunc func(ctx context.Context, q database.DBTX, uid pgtype.UUID) (bool, error)
+
+// SubscriptionItemsStore lists active recurring add-on Stripe subscriptions
+// owned by commerce/entitlement.
+type SubscriptionItemsStore interface {
+	ListBillableAddonSubscriptionIDs(ctx context.Context, q database.DBTX, uid pgtype.UUID) ([]string, error)
+}
+
+// WithSubscriptionItemsStore wires commerce/entitlement's subscription item lookup.
+func WithSubscriptionItemsStore(store SubscriptionItemsStore) RepositoryOption {
+	return func(r *Repository) { r.subscriptionItems = store }
+}
+
+// WithPromoPurchaseHistory wires commerce/entitlement's purchase history lookup.
+func WithPromoPurchaseHistory(fn PurchaseHistoryFunc) PromoCodeStoreOption {
+	return func(s *PromoCodeStore) { s.purchases = fn }
+}
+
 // EraseUnclaimedCompanyInvitationsByEmail deletes open company invitations
 // matching verifiedEmail inside the account-erasure transaction before
 // public.profiles clears the account's email address.

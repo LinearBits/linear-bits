@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
@@ -42,6 +41,7 @@ type learningContentBundle struct {
 	learningHandler      *learning.Handler
 	padClient            *padml.Client
 	techskillsHandler    *techskills.Handler
+	credRepo             *credential.Repository
 	credentialHandler    *credential.Handler
 	certHandler          *certifications.Handler
 	orbitHandler         *orbit.Handler
@@ -76,10 +76,15 @@ func openLearningAndContent(
 	)
 	prepRepo := prep.NewRepository(db, prep.WithTemplateItemResolver(prepTemplateItemAdapter{content: contentRepo}))
 	freeAccessSvc := freeaccess.NewService(db.Pool(), freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs))
-	learningRepo := learning.NewRepository(db, learning.WithFreeSet(freeAccessSvc), learning.WithPrepPlanReader(prepRepo))
+	learnOpts := append([]learning.RepositoryOption{
+		learning.WithFreeSet(freeAccessSvc),
+		learning.WithPrepPlanReader(prepRepo),
+	}, learningOwnershipOptions(db, contentRepo, profileRepo)...)
+	learningRepo := learning.NewRepository(db, learnOpts...)
 	gamesRepo := games.NewRepository(db,
 		games.WithProfileLookup(gamesProfileAdapter{profiles: profileRepo}),
 		games.WithAchievementStore(learningRepo),
+		games.WithDojoProgressStore(learningRepo),
 	)
 	if packCatalog := cfg.ExtensionCatalogPath; packCatalog != "" {
 		if err := contentRepo.ApplyExtensionCatalog(ctx, packCatalog); err != nil {
@@ -164,8 +169,9 @@ func openLearningAndContent(
 		prep.WithSessionGenerator(NewSessionGenerator(generatorCatalogAdapter{content: contentRepo, learning: learningRepo}, learningRepo)),
 	)
 
+	credRepo := credential.NewRepository(db, credentialOwnershipOptions(db, contentRepo, learningRepo, profileRepo)...)
 	credentialHandler := credential.NewHandler(
-		credentialStore{Repository: credential.NewRepository(db), courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}},
+		credentialStore{Repository: credRepo, courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}},
 		authSvc,
 		credential.WithFeatureGate(flagService),
 		credential.WithEventBus(events),
@@ -176,11 +182,10 @@ func openLearningAndContent(
 	)
 	certHandler.ConfigureClaim(authSvc, certEvidenceAdapter{repo: learningRepo}, certMinterAdapter{handler: credentialHandler})
 
-	orbitRepo := orbit.NewRepository(
-		db,
-		orbit.WithBundledArticleChecker(youtubestudio.IsStudioBundledArticle),
+	orbitOpts := append(orbitOwnershipOptions(db, contentRepo, profileRepo),
 		orbit.WithPlanTemplateChecker(prepRepo.PlanTemplateVisible),
 	)
+	orbitRepo := orbit.NewRepository(db, orbitOpts...)
 	orbitHandler := orbit.NewHandler(
 		orbitRepo,
 		authSvc,
@@ -209,6 +214,7 @@ func openLearningAndContent(
 			techskills.WithFeatureGate(flagService),
 			techskills.WithIncidentAccess(incidentAnswerAccess(entEngine)),
 		),
+		credRepo:          credRepo,
 		credentialHandler: credentialHandler,
 		certHandler:       certHandler,
 		orbitHandler:      orbitHandler,

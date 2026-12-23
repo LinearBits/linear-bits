@@ -34,6 +34,11 @@ type AchievementStore interface {
 	UnlockAchievements(ctx context.Context, profileID string, achIDs []string) error
 }
 
+// DojoProgressStore resets Dojo aggregate rows owned by domains/learning/learning.
+type DojoProgressStore interface {
+	ResetDojoProgressRows(ctx context.Context, profileID string) (int64, error)
+}
+
 // RepositoryOption configures optional domain ports on a games Repository.
 type RepositoryOption func(*Repository)
 
@@ -51,11 +56,19 @@ func WithAchievementStore(store AchievementStore) RepositoryOption {
 	}
 }
 
+// WithDojoProgressStore wires Dojo progress reset operations owned by domains/learning/learning.
+func WithDojoProgressStore(store DojoProgressStore) RepositoryOption {
+	return func(r *Repository) {
+		r.dojoProgress = store
+	}
+}
+
 type Repository struct {
 	db           *database.DB
 	q            *sqlcgen.Queries
 	profiles     ProfileLookup
 	achievements AchievementStore
+	dojoProgress DojoProgressStore
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {

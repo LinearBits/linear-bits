@@ -13,9 +13,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db         *database.DB
+	interviews InterviewEvidencePort
+	catalog    CatalogAliasPort
+	progress   ProgressEvidencePort
+	profiles   ProfilePort
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 // IssueIdentity contains the exact database row identity covered by a credential
 // signature. On re-issue the repository supplies the persisted ID, current slug,
@@ -273,11 +287,10 @@ func (r *Repository) GetPublic(ctx context.Context, slug string) (*PublicCredent
 	const q = `
 		select c.id::text, c.status, c.subject_kind, ce.subject_id, ce.content_version, c.issued_at,
 		       c.revoked_at, c.signing_key_id, ce.evidence_hash, c.jws,
-		       ce.evidence, p.id::text, p.display_name, p.username,
+		       ce.evidence, c.profile_id::text,
 		       ca.merkle_root, ca.tx_hash, ca.status, ca.chain_id, cal.leaf_index, cal.proof
 		from public.credentials c
 		join public.credential_evidence ce on ce.id = c.evidence_id
-		join public.profiles p on p.id = c.profile_id
 		left join public.credential_anchor_leaves cal
 		  on cal.credential_id = c.id and cal.evidence_hash = ce.evidence_hash
 		left join public.credential_anchors ca on ca.id = cal.anchor_id
@@ -290,8 +303,6 @@ func (r *Repository) GetPublic(ctx context.Context, slug string) (*PublicCredent
 		evidenceHash []byte
 		evidenceRaw  []byte
 		holderID     string
-		displayName  string
-		username     pgtype.Text
 		merkleRoot   []byte
 		txHash       []byte
 		anchorStatus pgtype.Text
@@ -302,7 +313,7 @@ func (r *Repository) GetPublic(ctx context.Context, slug string) (*PublicCredent
 	err := r.db.Pool().QueryRow(ctx, q, slug).Scan(
 		&credentialID, &pc.Status, &pc.SubjectKind, &pc.SubjectID, &pc.ContentVersion, &issuedAt,
 		&revokedAt, &pc.SigningKeyID, &evidenceHash, &pc.JWS,
-		&evidenceRaw, &holderID, &displayName, &username,
+		&evidenceRaw, &holderID,
 		&merkleRoot, &txHash, &anchorStatus, &chainID, &leafIndex, &proofRaw,
 	)
 	if database.IsNoRows(err) {
@@ -325,10 +336,17 @@ func (r *Repository) GetPublic(ctx context.Context, slug string) (*PublicCredent
 			return nil, false, fmt.Errorf("decode persisted credential evidence: %w", err)
 		}
 	}
-	pc.Holder = PublicHolder{DisplayName: displayName}
-	if username.Valid {
-		pc.Holder.Username = username.String
+	if r.profiles == nil {
+		return nil, false, errors.New("credential profile port not configured")
 	}
+	holder, err := r.profiles.PublicHolderByID(ctx, holderID)
+	if err != nil {
+		return nil, false, err
+	}
+	if holder == nil {
+		return nil, false, nil
+	}
+	pc.Holder = PublicHolder{DisplayName: holder.DisplayName, Username: holder.Username}
 	if len(merkleRoot) == 32 && anchorStatus.Valid {
 		proofHex := []string{}
 		proof := [][]byte{}

@@ -61,6 +61,7 @@ type engagementAdminDeps struct {
 	flagService     *featureflags.Service
 	entEngine       *entitlement.Engine
 	freeAccessSvc   *freeaccess.Service
+	contentRepo     *content.Repository
 	contentHandler  *content.Handler
 	lateContent     *lateContentHooks
 	learningHandler *learning.Handler
@@ -127,23 +128,41 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			notifyPool = deps.db.Pool()
 		}
 		notificationEmailWorker = notificationemail.NewWorker(notifyPool, deps.mailSvc, reminders.Preferences{})
-		onboardingDripWorker = learndrip.NewWorker(deps.db.Pool(), dripMailAdapter{svc: deps.mailSvc})
+		onboardingDripWorker = learndrip.NewWorker(
+			deps.db.Pool(),
+			dripMailAdapter{svc: deps.mailSvc},
+			learndrip.WithOwnershipPorts(
+				learndripProfileAdapter{repo: deps.profileRepo},
+				learndripAuthAdapter{db: deps.db},
+				learndripLearningAdapter{db: deps.db},
+			),
+		)
 		if onboardingDripWorker != nil {
 			if deps.lateAuth != nil {
 				deps.lateAuth.onboardingDrip = onboardingDripWorker.Start
 			}
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
+		remProfiles := remindersProfileAdapter{repo: deps.profileRepo}
+		remAuth := remindersAuthAdapter{db: deps.db}
+		remLearning := remindersLearningAdapter{db: deps.db}
 		reviewDigestWorker = reminders.NewReviewDigestWorker(
 			deps.db.Pool(),
 			deps.mailSvc.AppBaseURL(),
 			reminders.WithWorkerFeatureGate(deps.flagService),
 			reminders.WithFreePracticeItemLoader(deps.prepRepo.CanonicalFreePracticeItemIDsIfPublished),
+			reminders.WithDigestPorts(remProfiles, remAuth, deps.contentRepo, remLearning),
 		)
-		progressSummaryWorker = reminders.NewProgressSummaryWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
+		progressSummaryWorker = reminders.NewProgressSummaryWorker(
+			deps.db.Pool(),
+			deps.mailSvc.AppBaseURL(),
+			reminders.WithProgressSummaryPorts(remProfiles, remAuth, remLearning),
+		)
 		reviewDigestWorker.ConfigureStudyTime(deps.padClient, deps.learningRepo)
 		reminderHandler = reminders.NewReminderHandler(
-			reminders.NewReminderRepository(deps.db), deps.authSvc, reminders.WithFeatureGate(deps.flagService),
+			reminders.NewReminderRepository(deps.db, reminders.WithReminderProfilePort(remProfiles)),
+			deps.authSvc,
+			reminders.WithFeatureGate(deps.flagService),
 		)
 	}
 	engagementEmailHandler := reminders.NewEngagementEmailHandler(

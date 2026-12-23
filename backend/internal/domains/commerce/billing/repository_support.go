@@ -2,11 +2,12 @@ package billing
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // Refund ledger and support audit persistence (migration 158).
@@ -152,23 +153,30 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 }
 
 func (r *Repository) RecordSupportAudit(ctx context.Context, e SupportAuditEntry) error {
-	var actorID any
-	if e.ActorProfileID != "" {
-		uid, err := database.ParseUUID(e.ActorProfileID)
-		if err != nil {
-			return err
+	var actor *identitykit.Profile
+	if e.ActorProfileID != "" || e.ActorEmail != "" || e.ActorRole != "" {
+		if e.ActorProfileID != "" {
+			if _, err := database.ParseUUID(e.ActorProfileID); err != nil {
+				return err
+			}
 		}
-		actorID = uid
+		actor = &identitykit.Profile{
+			ID:        e.ActorProfileID,
+			Email:     e.ActorEmail,
+			AdminRole: e.ActorRole,
+		}
 	}
-	_, err := r.db.Pool().Exec(ctx, `
-insert into kernel.audit_logs
-  (id, tenant_id, company_id, source_domain, actor_profile_id, actor_email, actor_role, action, resource, record_id,
-   summary, after_json, ip_address, user_agent, request_id)
-values (gen_random_uuid()::text, kernel.system_tenant_id(), kernel.system_company_id(), 'pad_admin', $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)`,
-		actorID, nullText(e.ActorEmail), nullText(e.ActorRole), e.Action, e.Resource,
-		nullText(e.RecordID), nullText(e.Summary), rawJSONOrNil(e.After),
-		nullText(e.IP), nullText(e.UserAgent), nullText(e.RequestID))
-	return err
+	return audit.InsertEntryWithMeta(ctx, r.db.Pool(), actor, audit.RequestMeta{
+		IPAddress: nullText(e.IP),
+		UserAgent: e.UserAgent,
+		RequestID: e.RequestID,
+	}, audit.Entry{
+		Action:   e.Action,
+		Resource: e.Resource,
+		RecordID: e.RecordID,
+		Summary:  e.Summary,
+		After:    e.After,
+	})
 }
 
 func (r *Repository) ProfileEmail(ctx context.Context, profileID string) (string, error) {
@@ -213,13 +221,6 @@ func nullText(s string) any {
 		return nil
 	}
 	return s
-}
-
-func rawJSONOrNil(raw json.RawMessage) any {
-	if len(raw) == 0 {
-		return nil
-	}
-	return string(raw)
 }
 
 func (r *Repository) RecordSubscriptionEvent(ctx context.Context, ev SubscriptionEvent) error {

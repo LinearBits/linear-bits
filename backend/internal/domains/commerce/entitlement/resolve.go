@@ -345,6 +345,10 @@ func (e *Engine) hasActiveAddonOrPurchase(ctx context.Context, profileID, offerI
 	if err != nil {
 		return false
 	}
+	recurringIDs, err := e.Registry.RecurringOfferIDs(ctx)
+	if err != nil {
+		return false
+	}
 	var ok bool
 	err = e.db.Pool().QueryRow(ctx, `
 select exists (
@@ -355,11 +359,8 @@ select exists (
   select 1 from billing.purchases
   where profile_id = $1 and offer_id = $2
     and status = 'completed'
-    and not exists (
-      select 1 from billing.offers o
-      where o.id = billing.purchases.offer_id and o.kind = $3
-    )
-)`, pid, offerID, OfferAddonRecurring, entitlementkit.AddonAccessStatuses()).Scan(&ok)
+    and not (offer_id = any($3::text[]))
+)`, pid, offerID, recurringIDs, entitlementkit.AddonAccessStatuses()).Scan(&ok)
 	return err == nil && ok
 }
 

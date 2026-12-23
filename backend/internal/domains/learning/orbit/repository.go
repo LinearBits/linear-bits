@@ -3,7 +3,6 @@ package orbit
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -58,19 +57,9 @@ type Repository struct {
 	db                  *database.DB
 	isBundledArticle    func(slug string) bool
 	planTemplateVisible func(ctx context.Context, id string) (bool, error)
-}
-
-// RepositoryOption configures optional collaborators on an orbit Repository.
-type RepositoryOption func(*Repository)
-
-// WithPlanTemplateChecker wires prep's plan-template visibility check from app composition.
-func WithPlanTemplateChecker(fn func(ctx context.Context, id string) (bool, error)) RepositoryOption {
-	return func(r *Repository) { r.planTemplateVisible = fn }
-}
-
-// WithBundledArticleChecker wires the studio bundled-article check from app composition.
-func WithBundledArticleChecker(fn func(slug string) bool) RepositoryOption {
-	return func(r *Repository) { r.isBundledArticle = fn }
+	catalogVisible      func(ctx context.Context, kind, id string) (bool, error)
+	articleStatus       func(ctx context.Context, slug string) (string, bool, error)
+	profiles            ProfilePort
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
@@ -85,24 +74,18 @@ func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
 
 var _ Store = (*Repository)(nil)
 
-// The author's name and seed are cut in SQL as well as in the handler. They have
-// no limit in the database, so without this a row from before the write paths
-// were bounded would be read into memory in full on every public request, only
-// to be cut down afterwards.
-var commentColumns = fmt.Sprintf(`
+const commentColumns = `
   c.id::text, c.entity_type, c.entity_id, coalesce(c.profile_id::text, ''),
-  left(coalesce(p.display_name, ''), %d), left(coalesce(p.avatar_seed, ''), %d),
-  coalesce(c.reaction, ''), c.body, c.created_at, c.edited_at`,
-	identitykit.MaxDisplayNameRunes, identitykit.MaxAvatarSeedRunes)
+  coalesce(c.reaction, ''), c.body, c.created_at, c.edited_at`
 
 func scanComment(row pgx.Row) (Comment, error) {
 	var (
-		out                  Comment
-		authorID, name, seed string
-		editedAt             *time.Time
+		out      Comment
+		authorID string
+		editedAt *time.Time
 	)
 	err := row.Scan(
-		&out.ID, &out.EntityType, &out.EntityID, &authorID, &name, &seed,
+		&out.ID, &out.EntityType, &out.EntityID, &authorID,
 		&out.Reaction, &out.Body, &out.CreatedAt, &editedAt,
 	)
 	if err != nil {
@@ -115,7 +98,7 @@ func scanComment(row pgx.Row) (Comment, error) {
 	}
 	if authorID != "" {
 		out.authorID = authorID
-		out.Author = &Author{ProfileID: authorID, DisplayName: name, AvatarSeed: seed}
+		out.Author = &Author{ProfileID: authorID}
 	}
 	return out, nil
 }
@@ -126,59 +109,35 @@ func scanComment(row pgx.Row) (Comment, error) {
 // otherwise grow a thread, and a vote row per author, that no page reaches.
 // Scenes vote in content_reactions, so no orbit write lands on one.
 func (r *Repository) EntityVisible(ctx context.Context, entityType, entityID string) (bool, error) {
-	var query string
 	switch entityType {
-	case EntityItem, EntityMemoryRoom:
-		// The catalog's own visibility rule (content.publicItemKindsByIDs).
-		query = `
-select exists (
-  select 1
-  from public.items i
-  join public.courses c on c.id = i.course_id and c.archived_at is null
-  left join public.topics t
-    on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-  left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id) and p.archived_at is null
-  where i.id = $1
-    and i.archived_at is null
-    and i.published_at is not null
-    and (i.topic_id is null or t.id is not null)
-    and (i.kind <> 'problem' or p.id is not null))`
-	case EntityCourse:
-		query = `select exists (select 1 from public.courses where id = $1 and archived_at is null)`
-	case EntityTopic:
-		query = `
-select exists (
-  select 1
-  from public.topics t
-  join public.courses c on c.id = t.course_id and c.archived_at is null
-  where t.id = $1 and t.archived_at is null)`
+	case EntityItem, EntityMemoryRoom, EntityCourse, EntityTopic:
+		if r.catalogVisible == nil {
+			return false, errors.New("orbit catalog visibility port not configured")
+		}
+		return r.catalogVisible(ctx, entityType, entityID)
 	case EntityPlanTemplate:
 		if r.planTemplateVisible == nil {
 			return false, nil
 		}
 		return r.planTemplateVisible(ctx, entityID)
 	case EntityArticle:
-		// A bundled article reads as published until a studio row says
-		// otherwise; any other slug needs a published studio row.
-		var status string
-		err := r.db.Pool().QueryRow(ctx,
-			`select status from crm_ops.documents where doc_kind = 'studio_article' and slug = $1 and deleted_at is null`, entityID).Scan(&status)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if r.articleStatus == nil {
+			return false, errors.New("orbit article status port not configured")
+		}
+		status, found, err := r.articleStatus(ctx, entityID)
+		if err != nil {
+			return false, err
+		}
+		if !found {
 			if r.isBundledArticle != nil {
 				return r.isBundledArticle(entityID), nil
 			}
 			return false, nil
 		}
-		if err != nil {
-			return false, err
-		}
 		return status == "published", nil
 	default:
 		return false, nil
 	}
-	var visible bool
-	err := r.db.Pool().QueryRow(ctx, query, entityID).Scan(&visible)
-	return visible, err
 }
 
 func (r *Repository) UpsertReaction(ctx context.Context, entityType, entityID, profileID, reaction string) error {
@@ -253,6 +212,9 @@ func (r *Repository) Electrons(ctx context.Context, entityType, entityID string,
 	if perShell <= 0 {
 		perShell = electronsPerShell
 	}
+	if r.profiles == nil {
+		return nil, nil, errors.New("orbit profile port not configured")
+	}
 	rows, err := r.db.Pool().Query(ctx, `
 with ranked as (
   select x.profile_id, x.reaction, x.updated_at,
@@ -261,11 +223,9 @@ with ranked as (
   from public.orbit_reactions x
   where x.entity_type = $1 and x.entity_id = $2
 )
-select k.profile_id::text, left(coalesce(p.display_name, ''), $5), left(coalesce(p.avatar_seed, ''), $6),
-       k.reaction, k.updated_at, k.shell_total,
+select k.profile_id::text, k.reaction, k.updated_at, k.shell_total,
        coalesce(c.id::text, ''), coalesce(left(c.body, $4), '')
 from ranked k
-join public.profiles p on p.id = k.profile_id
 left join lateral (
   select c.id, c.body
   from public.orbit_comments c
@@ -276,29 +236,43 @@ left join lateral (
 ) c on true
 where k.rn <= $3
 order by k.reaction, k.updated_at desc, k.profile_id`,
-		entityType, entityID, int32(perShell), int32(excerptChars),
-		int32(identitykit.MaxDisplayNameRunes), int32(identitykit.MaxAvatarSeedRunes))
+		entityType, entityID, int32(perShell), int32(excerptChars))
 	if err != nil {
 		return nil, nil, err
 	}
 	defer rows.Close()
-	electrons := make([]Electron, 0, perShell)
+	raw := make([]Electron, 0, perShell)
+	ids := make([]string, 0, perShell)
 	totals := map[string]int{}
-	seen := map[string]int{}
 	for rows.Next() {
 		var e Electron
 		var total int
-		if err := rows.Scan(&e.ProfileID, &e.DisplayName, &e.AvatarSeed, &e.Reaction,
-			&e.ReactedAt, &total, &e.CommentID, &e.Excerpt); err != nil {
+		if err := rows.Scan(&e.ProfileID, &e.Reaction, &e.ReactedAt, &total, &e.CommentID, &e.Excerpt); err != nil {
 			return nil, nil, err
 		}
 		e.ReactedAt = e.ReactedAt.UTC()
 		totals[e.Reaction] = total
-		seen[e.Reaction]++
-		electrons = append(electrons, e)
+		ids = append(ids, e.ProfileID)
+		raw = append(raw, e)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
+	}
+	summaries, err := r.profiles.SummariesByIDs(ctx, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	electrons := make([]Electron, 0, len(raw))
+	seen := map[string]int{}
+	for _, e := range raw {
+		s, ok := summaries[e.ProfileID]
+		if !ok {
+			continue
+		}
+		e.DisplayName = clipRunes(s.DisplayName, identitykit.MaxDisplayNameRunes)
+		e.AvatarSeed = clipRunes(s.AvatarSeed, identitykit.MaxAvatarSeedRunes)
+		seen[e.Reaction]++
+		electrons = append(electrons, e)
 	}
 	overflow := map[string]int{}
 	for reaction, total := range totals {
@@ -317,9 +291,6 @@ func (r *Repository) ListComments(ctx context.Context, entityType, entityID stri
 	if !before.IsZero() {
 		cursor = &before
 	}
-	// Half of the composite cursor: without it the predicate degrades to the
-	// created_at-only comparison and a page boundary inside a group of equal
-	// timestamps would drop the rest of that group.
 	var cursorID *string
 	if cursor != nil && beforeID != "" {
 		cursorID = &beforeID
@@ -327,7 +298,6 @@ func (r *Repository) ListComments(ctx context.Context, entityType, entityID stri
 	rows, err := r.db.Pool().Query(ctx, `
 select`+commentColumns+`
 from public.orbit_comments c
-left join public.profiles p on p.id = c.profile_id
 where c.entity_type = $1 and c.entity_id = $2 and c.deleted_at is null
   and (
     $3::timestamptz is null
@@ -348,7 +318,13 @@ limit $4`, entityType, entityID, cursor, int32(limit), cursorID)
 		}
 		out = append(out, comment)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateComments(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (r *Repository) ListCommentsByAuthor(ctx context.Context, profileID string, before time.Time, beforeID string, limit int) ([]Comment, error) {
@@ -370,7 +346,6 @@ func (r *Repository) ListCommentsByAuthor(ctx context.Context, profileID string,
 	rows, err := r.db.Pool().Query(ctx, `
 select`+commentColumns+`
 from public.orbit_comments c
-left join public.profiles p on p.id = c.profile_id
 where c.profile_id = $1 and c.deleted_at is null
   and (
     $3::timestamptz is null
@@ -391,7 +366,13 @@ limit $2`, uid, int32(limit), cursor, cursorID)
 		}
 		out = append(out, comment)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateComments(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (r *Repository) CountComments(ctx context.Context, entityType, entityID string) (int, error) {
@@ -410,8 +391,7 @@ with c as (
   returning *
 )
 select` + commentColumns + `
-from c
-left join public.profiles p on p.id = c.profile_id`
+from c`
 
 // InsertComment writes a comment with no budget check (fixtures and backfills).
 func (r *Repository) InsertComment(ctx context.Context, entityType, entityID, profileID, reaction, body string) (Comment, error) {
@@ -419,7 +399,11 @@ func (r *Repository) InsertComment(ctx context.Context, entityType, entityID, pr
 	if err != nil {
 		return Comment{}, err
 	}
-	return scanComment(r.db.Pool().QueryRow(ctx, insertCommentSQL, entityType, entityID, uid, reaction, body))
+	c, err := scanComment(r.db.Pool().QueryRow(ctx, insertCommentSQL, entityType, entityID, uid, reaction, body))
+	if err != nil {
+		return Comment{}, err
+	}
+	return r.hydrateComment(ctx, c)
 }
 
 func (r *Repository) InsertCommentWithinBudget(ctx context.Context, entityType, entityID, profileID, reaction, body string, vote bool, since time.Time, budget int) (Comment, error) {
@@ -432,9 +416,6 @@ func (r *Repository) InsertCommentWithinBudget(ctx context.Context, entityType, 
 		return Comment{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// One author's posts take turns, so each count sees the rows committed by
-	// the posts ahead of it. The count must be its own statement: a statement's
-	// snapshot predates the lock it waits on.
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('orbit-comment-budget:' || $1::uuid::text, 0))`, uid); err != nil {
 		return Comment{}, err
 	}
@@ -459,7 +440,7 @@ where profile_id = $1 and created_at > $2`, uid, since).Scan(&recent); err != ni
 	if err := tx.Commit(ctx); err != nil {
 		return Comment{}, err
 	}
-	return comment, nil
+	return r.hydrateComment(ctx, comment)
 }
 
 func (r *Repository) GetComment(ctx context.Context, id string) (Comment, error) {
@@ -470,12 +451,14 @@ func (r *Repository) GetComment(ctx context.Context, id string) (Comment, error)
 	comment, err := scanComment(r.db.Pool().QueryRow(ctx, `
 select`+commentColumns+`
 from public.orbit_comments c
-left join public.profiles p on p.id = c.profile_id
 where c.id = $1 and c.deleted_at is null`, cid))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Comment{}, ErrNotFound
 	}
-	return comment, err
+	if err != nil {
+		return Comment{}, err
+	}
+	return r.hydrateComment(ctx, comment)
 }
 
 func (r *Repository) UpdateComment(ctx context.Context, id, profileID, body string) (Comment, error) {
@@ -495,12 +478,14 @@ with c as (
   returning *
 )
 select`+commentColumns+`
-from c
-left join public.profiles p on p.id = c.profile_id`, cid, uid, body))
+from c`, cid, uid, body))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Comment{}, ErrNotFound
 	}
-	return comment, err
+	if err != nil {
+		return Comment{}, err
+	}
+	return r.hydrateComment(ctx, comment)
 }
 
 func (r *Repository) SoftDeleteComment(ctx context.Context, id, actorProfileID string, ownerOnly bool) (bool, error) {

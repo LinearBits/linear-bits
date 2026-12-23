@@ -2,6 +2,7 @@ package learning
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -65,7 +66,10 @@ func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, free
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err := tx.Exec(ctx, `select id from public.profiles where id=$1 for update`, pid); err != nil {
+	if r.profiles == nil {
+		return errors.New("learning profile port not configured")
+	}
+	if _, err := r.profiles.LockProfileIDTx(ctx, tx, profileID); err != nil {
 		return err
 	}
 	day := utcDay(freezeDate)

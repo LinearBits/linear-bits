@@ -1717,44 +1717,40 @@ func (q *Queries) UpsertEnrollment(ctx context.Context, arg UpsertEnrollmentPara
 const upsertLessonRead = `-- name: UpsertLessonRead :one
 insert into public.lesson_reads (profile_id, item_id, read_at, content_version)
 values ($1::uuid, $2, $3,
-        (select left(coalesce(nullif(btrim(i.content_version), ''), '1'), 80)
-         from public.items i where i.id = $2))
+        $4::text)
 on conflict (profile_id, item_id) do update set
   read_at = least(public.lesson_reads.read_at, excluded.read_at)
-returning item_id, read_at, (xmax = 0)::boolean as inserted,
-  coalesce((select i.course_id from public.items i where i.id = lesson_reads.item_id), '')::text as course_id
+returning item_id, read_at, (xmax = 0)::boolean as inserted
 `
 
 type UpsertLessonReadParams struct {
-	ProfileID pgtype.UUID        `json:"profile_id"`
-	ItemID    string             `json:"item_id"`
-	ReadAt    pgtype.Timestamptz `json:"read_at"`
+	ProfileID      pgtype.UUID        `json:"profile_id"`
+	ItemID         string             `json:"item_id"`
+	ReadAt         pgtype.Timestamptz `json:"read_at"`
+	ContentVersion pgtype.Text        `json:"content_version"`
 }
 
 type UpsertLessonReadRow struct {
 	ItemID   string             `json:"item_id"`
 	ReadAt   pgtype.Timestamptz `json:"read_at"`
 	Inserted bool               `json:"inserted"`
-	CourseID string             `json:"course_id"`
 }
 
 // Earliest read_at wins so a late device cannot erase the first-read moment.
-// A new read is stamped with the item's content version at the time it was
-// recorded; a stored row keeps its stamp (a re-push of an old read is not a
-// read of the current version), so course credentials sign the version read.
+// A new read is stamped with the item's content version supplied by the caller
+// (resolved from domains/learning/content); a stored row keeps its stamp.
 // inserted is true only for a row this statement created (xmax = 0 on an
 // insert, the updating transaction's id on a conflict update), so PUT
-// /api/reads can announce LessonCompleted for new reads only. course_id names
-// the reading's course for subscribers that sync per course (ERP training).
+// /api/reads can announce LessonCompleted for new reads only.
 func (q *Queries) UpsertLessonRead(ctx context.Context, arg UpsertLessonReadParams) (UpsertLessonReadRow, error) {
-	row := q.db.QueryRow(ctx, upsertLessonRead, arg.ProfileID, arg.ItemID, arg.ReadAt)
-	var i UpsertLessonReadRow
-	err := row.Scan(
-		&i.ItemID,
-		&i.ReadAt,
-		&i.Inserted,
-		&i.CourseID,
+	row := q.db.QueryRow(ctx, upsertLessonRead,
+		arg.ProfileID,
+		arg.ItemID,
+		arg.ReadAt,
+		arg.ContentVersion,
 	)
+	var i UpsertLessonReadRow
+	err := row.Scan(&i.ItemID, &i.ReadAt, &i.Inserted)
 	return i, err
 }
 

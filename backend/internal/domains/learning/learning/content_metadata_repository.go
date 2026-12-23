@@ -19,22 +19,20 @@ func (r *Repository) MemoryRoomOperatorMetadata(
 ) (operatorContentMetadata, error) {
 	meta := operatorContentMetadata{Kind: "memory-room", ItemID: itemID, RoomID: &roomID}
 
-	var indexedAt, indexUpdatedAt time.Time
-	var sourceDigest string
-	err := r.db.Pool().QueryRow(ctx, `
-select created_at, updated_at, source_digest
-from public.memory_room_specs where item_id = $1`, itemID).Scan(
-		&indexedAt, &indexUpdatedAt, &sourceDigest,
-	)
-	switch {
-	case err == nil:
-		meta.RoomIndexedAt = contentMetadataTime(indexedAt)
-		meta.RoomIndexUpdatedAt = contentMetadataTime(indexUpdatedAt)
-		meta.SourceDigest = &sourceDigest
+	if r.catalog == nil {
+		return meta, errors.New("learning catalog port not configured")
+	}
+	specMeta, err := r.catalog.MemoryRoomSpecMetadata(ctx, itemID)
+	if err != nil {
+		return meta, err
+	}
+	if specMeta != nil {
+		meta.RoomIndexedAt = contentMetadataTime(specMeta.CreatedAt)
+		meta.RoomIndexUpdatedAt = contentMetadataTime(specMeta.UpdatedAt)
+		digest := specMeta.SourceDigest
+		meta.SourceDigest = &digest
 		source := "derived room inventory"
 		meta.Source = &source
-	case !errors.Is(err, pgx.ErrNoRows):
-		return meta, err
 	}
 
 	var createdAt, updatedAt, statusChangedAt time.Time

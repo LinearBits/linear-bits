@@ -466,27 +466,40 @@ order by id limit 10`, patterns)
 }
 
 func TestProblemJoinsFallbackWhenItemProblemIDIsNull(t *testing.T) {
-	for _, path := range []string{
-		"typealong.go",
-		"rewards_repository.go",
-		"content_embeddings.go",
-		"../orbit/repository.go",
-	} {
-		raw, err := os.ReadFile(path)
+	checks := []struct {
+		path   string
+		marker string
+		end    string
+	}{
+		{"../content/ownership_catalog_ports.go", "func (r *Repository) TypeAlongItemRequirements", "func (r *Repository) CourseEvidenceCatalogItems"},
+		{"../content/ownership_catalog_ports.go", "func (r *Repository) RewardTopicProblemsList", "func (r *Repository) AccessibleReviewProblemIDs"},
+		{"../content/ownership_embedding_ports.go", "const listItemsNeedingEmbeddingPortSQL", "func (r *Repository) SaveItemEmbedding"},
+		{"../content/ownership_ports.go", "func (r *Repository) CatalogEntityVisible", "func (r *Repository) ItemVersionsAndCourses"},
+	}
+	for _, c := range checks {
+		raw, err := os.ReadFile(c.path)
 		if err != nil {
-			t.Fatalf("read %s: %v", path, err)
+			t.Fatalf("read %s: %v", c.path, err)
 		}
-		src := string(raw)
+		all := string(raw)
+		start := strings.Index(all, c.marker)
+		if start < 0 {
+			t.Fatalf("%s missing marker %q", c.path, c.marker)
+		}
+		src := all[start:]
+		if end := strings.Index(src, c.end); end > 0 {
+			src = src[:end]
+		}
 		for _, banned := range []string{
 			"join public.problems p on p.id = i.problem_id",
 			"on problem.id = i.problem_id",
 		} {
 			if strings.Contains(src, banned) {
-				t.Errorf("%s still contains non-coalesced join %q", path, banned)
+				t.Errorf("%s (%s) still contains non-coalesced join %q", c.path, c.marker, banned)
 			}
 		}
 		if !strings.Contains(src, "coalesce(nullif(i.problem_id, ''), i.id)") {
-			t.Errorf("%s missing coalesce(nullif(i.problem_id, ''), i.id) join fallback", path)
+			t.Errorf("%s (%s) missing coalesce(nullif(i.problem_id, ''), i.id) join fallback", c.path, c.marker)
 		}
 	}
 }

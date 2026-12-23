@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"os"
 	"strings"
 	"testing"
 )
@@ -102,14 +103,24 @@ func TestValidateItemEmbeddingWriteRejectsNoOpInputs(t *testing.T) {
 }
 
 func TestEmbeddingQueriesExcludeUnpublishedItems(t *testing.T) {
-	for name, query := range map[string]string{
-		"pending": listItemsNeedingEmbeddingQuery,
-		"catalog": listItemsWithEmbeddingsQuery,
-		"visible": listPublishedEmbeddingIDsQuery,
+	srcBytes, err := os.ReadFile("../content/ownership_embedding_ports.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(srcBytes)
+	for name, marker := range map[string]string{
+		"pending": "listItemsNeedingEmbeddingPortSQL",
+		"catalog": "ListEmbeddedItemRows",
+		"visible": "PublishedEmbeddingItemIDs",
 	} {
 		t.Run(name, func(t *testing.T) {
+			idx := strings.Index(src, marker)
+			if idx < 0 {
+				t.Fatalf("missing %s in content/ownership_embedding_ports.go", marker)
+			}
+			query := src[idx:]
 			if !contains(query, "published_at is not null") {
-				t.Fatalf("embedding query exposes unpublished items: %s", query)
+				t.Fatalf("embedding query exposes unpublished items")
 			}
 			for _, gate := range []string{
 				"c.archived_at is null",
@@ -117,7 +128,7 @@ func TestEmbeddingQueriesExcludeUnpublishedItems(t *testing.T) {
 				"p.archived_at is null",
 			} {
 				if !contains(query, gate) {
-					t.Fatalf("embedding query omits parent visibility gate %q: %s", gate, query)
+					t.Fatalf("embedding query omits parent visibility gate %q", gate)
 				}
 			}
 		})

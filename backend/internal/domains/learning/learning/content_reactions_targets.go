@@ -153,12 +153,14 @@ select
 }
 
 func (r *Repository) KnownProblemPlugin(ctx context.Context, id string) (bool, error) {
-	var known bool
-	err := r.db.Pool().QueryRow(ctx, `
-select exists (select 1 from public.problems where id = $1 or plugin_id = $1)
-    or exists (select 1 from public.problem_animations where animation_id = $1)
-    or exists (select 1 from public.items where id = $1 and kind = 'problem')`, id).Scan(&known)
-	return known, err
+	if r.catalog == nil {
+		return false, errors.New("learning catalog port not configured")
+	}
+	known, err := r.catalog.KnownProblemPlugins(ctx, []string{id})
+	if err != nil {
+		return false, err
+	}
+	return known[id], nil
 }
 
 // problemPluginBatchLookup answers KnownProblemPlugin for many ids in one
@@ -169,29 +171,13 @@ type problemPluginBatchLookup interface {
 }
 
 func (r *Repository) KnownProblemPlugins(ctx context.Context, ids []string) (map[string]bool, error) {
-	out := make(map[string]bool, len(ids))
 	if len(ids) == 0 {
-		return out, nil
+		return map[string]bool{}, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select q.id,
-  exists (select 1 from public.problems where id = q.id or plugin_id = q.id)
-  or exists (select 1 from public.problem_animations where animation_id = q.id)
-  or exists (select 1 from public.items where id = q.id and kind = 'problem')
-from unnest($1::text[]) as q(id)`, ids)
-	if err != nil {
-		return nil, err
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var known bool
-		if err := rows.Scan(&id, &known); err != nil {
-			return nil, err
-		}
-		out[id] = known
-	}
-	return out, rows.Err()
+	return r.catalog.KnownProblemPlugins(ctx, ids)
 }
 
 var (
