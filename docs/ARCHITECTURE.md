@@ -310,13 +310,15 @@ and Glama (`glama.json`). Machine-readable discovery endpoints live at
 
 | Permission | Tools |
 | --- | --- |
+| `profile:read` | `get_my_profile` (name, email, verification status, account ID, roles, plan, entitlements, and safe preferences; also unlocks contact email/phone/address on `get_resume` when paired with `jobs:read`). |
 | `learn:read` | `search`, `fetch` (ChatGPT Connectors / Deep Research compatible), `search_learning`, `get_learning_progress`, `get_course_evidence`, `list_credentials`, `get_course_overview`, `get_lesson`, `get_problem`, `get_problem_solutions`, `get_skill_mastery`, `list_study_plans`, `get_study_plan` |
 | `learn:write` | Includes `learn:read`. Adds `save_problem_bookmark`, `create_study_plan`. |
 | `workspace:read` | `search_workspace`, `list_canvases`, `get_canvas`, `list_bookings`, `get_availability` (open times and link for one booking link; never books), `list_tickets` (omitting private notes and room codes from search). |
 | `workspace:write` | Includes `workspace:read`. Adds `create_canvas`, `append_canvas_note`. |
-| `erp:read` | `list_erp_workspaces`, `search_erp` (strictly read-only; requires a verified email and uses the ERP bridge's company and entity permissions). |
-| `jobs:read` | `search_jobs` (deprecated; returns empty after board retirement), `get_job`, `list_matches`, `list_applications`, `get_application`, `get_pipeline_summary`, `get_preferences`, `get_credits`, `get_setup_status`, `list_unread_mail`, `list_resumes`, `get_resume`, `list_cover_letters`, `list_answers` |
-| `jobs:write` | Includes `jobs:read`. Adds `save_job`, `decide_match`, `set_autopilot` (deprecated; `running=false` only), `update_application_note`. Approving a match queues AI Apply and spends one credit. |
+| `erp:read` | `list_erp_workspaces`, `search_erp`, `list_erp_entities`, `describe_erp_entity`, `list_erp_records`, `get_erp_record` (requires a verified email; strictly enforces ERP company roles, entity visibility, secret-field stripping, and system/auth entity blocklist). |
+| `erp:write` | Includes `erp:read`. Adds `create_erp_record`, `update_erp_record` (routes through ERP `entityaccess` with RBAC, field stripping, lifecycle guards, hooks, validation, and audit logs; no hard deletes). |
+| `jobs:read` | `search_jobs` (deprecated; returns empty after board retirement), `get_job`, `list_matches`, `list_applications`, `get_application`, `get_pipeline_summary`, `get_preferences`, `get_credits`, `get_setup_status`, `list_unread_mail`, `list_resumes`, `get_resume`, `list_cover_letters`, `list_answers`, `list_contacts`, `get_contact`, `list_application_timeline`, `list_application_reminders` (plus `get_private_follow_ups` and `get_private_reminders` only when authenticated as the configured private workspace administrator). |
+| `jobs:write` | Includes `jobs:read`. Adds `save_job`, `decide_match`, `set_autopilot` (deprecated; `running=false` only), `update_application_note`, `create_application` (external/manual job tracking with duplicate detection), `update_application`, `log_follow_up` (records outside outreach, marks done, or snoozes; never sends emails), `create_contact`, `update_contact`, `log_contact_touch`, `create_application_timeline_event`, `create_application_reminder` (plus `save_private_follow_ups` only for the configured private workspace administrator). Approving a match queues AI Apply and spends one credit. |
 
 The server supports `server/discover` (2026-07-28), the `initialize` handshake (2025-11-25,
 including `websiteUrl` and `icons`), cursor pagination, `logging/setLevel`, structured

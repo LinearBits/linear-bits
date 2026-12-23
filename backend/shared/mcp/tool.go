@@ -182,6 +182,17 @@ func Object(description string, props Fields, required ...string) Field {
 	}
 }
 
+// AnyObject builds an object Field that accepts arbitrary key/value properties.
+// Domain handlers must validate the object's contents strictly.
+func AnyObject(description string) Field {
+	allow := true
+	return Field{
+		Type:                 "object",
+		Description:          description,
+		AdditionalProperties: &allow,
+	}
+}
+
 const maxSchemaDepth = 6
 
 // Validate checks arguments against the tool input schema.
@@ -292,7 +303,30 @@ func validateField(key string, field Field, value any, depth int) error {
 	return nil
 }
 
-type progressContextKey struct{}
+type (
+	progressContextKey struct{}
+	scopesContextKey   struct{}
+)
+
+// WithScopes attaches the caller's granted MCP scopes to ctx so handlers can
+// enforce optional cross-scope behaviors (e.g. unredacting contact PII only
+// when profile:read is also granted).
+func WithScopes(ctx context.Context, scopes []string) context.Context {
+	if len(scopes) == 0 {
+		return ctx
+	}
+	copied := slices.Clone(scopes)
+	return context.WithValue(ctx, scopesContextKey{}, copied)
+}
+
+// HasScope reports whether the current MCP request holds scope.
+func HasScope(ctx context.Context, scope string) bool {
+	if scope == "" {
+		return false
+	}
+	scopes, _ := ctx.Value(scopesContextKey{}).([]string)
+	return slices.Contains(scopes, scope)
+}
 
 // ProgressNotifier emits progress or log notifications during a tool call.
 type ProgressNotifier interface {

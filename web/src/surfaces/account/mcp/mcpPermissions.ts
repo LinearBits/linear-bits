@@ -2,6 +2,14 @@ import type { McpScopeInfo } from '@/platform/api/mcpApi';
 
 export const DEFAULT_MCP_SCOPE_CATALOG: readonly McpScopeInfo[] = [
   {
+    scope: 'profile:read',
+    label: 'Read Profile',
+    detail:
+      'Read your LinearBits account profile (name, email, verification status, account ID, roles, plan, entitlements, and safe preferences). Also unlocks contact details on get_resume when paired with jobs:read.',
+    category: 'Account',
+    isWrite: false,
+  },
+  {
     scope: 'learn:read',
     label: 'Read Learn',
     detail:
@@ -37,15 +45,24 @@ export const DEFAULT_MCP_SCOPE_CATALOG: readonly McpScopeInfo[] = [
     scope: 'erp:read',
     label: 'Read ERP',
     detail:
-      'List verified ERP workspaces and search records visible to your company roles. Requires a verified email.',
+      'List verified ERP workspaces, browse enabled entities and schemas, search records, and inspect records visible to your company roles. Requires a verified email.',
     category: 'ERP',
     isWrite: false,
+  },
+  {
+    scope: 'erp:write',
+    label: 'Write ERP',
+    detail:
+      'Create and update ERP records (including finance, sales, inventory, HR, CRM, tickets, and documents) visible to your company roles. No hard deletes.',
+    category: 'ERP',
+    isWrite: true,
+    impliesRead: 'erp:read',
   },
   {
     scope: 'jobs:read',
     label: 'Read Jobs',
     detail:
-      'Search jobs and read matches, applications, follow-ups, résumés, cover letters, preferences, credits, and unread mail summaries.',
+      'Search jobs and read matches, applications, follow-ups, contacts, timelines, reminders, résumés, cover letters, preferences, credits, and unread mail summaries.',
     category: 'Jobs',
     isWrite: false,
   },
@@ -53,7 +70,7 @@ export const DEFAULT_MCP_SCOPE_CATALOG: readonly McpScopeInfo[] = [
     scope: 'jobs:write',
     label: 'Act in Jobs',
     detail:
-      'Save jobs, approve or decline matches (starts AI Apply and spends one credit), pause matching (deprecated), and update application notes.',
+      'Add external applications, update application stages/details/notes/follow-ups, log outside follow-up outreach, manage contacts and reminders, save jobs, approve or decline matches (starts AI Apply and spends one credit), and pause legacy matching.',
     category: 'Jobs',
     isWrite: true,
     impliesRead: 'jobs:read',
@@ -118,11 +135,13 @@ export function permissionSummary(scopes: readonly string[]): string {
 export function permissionChoices(
   scope: string,
   supported: readonly string[] = [
+    'profile:read',
     'learn:read',
     'learn:write',
     'workspace:read',
     'workspace:write',
     'erp:read',
+    'erp:write',
     'jobs:read',
     'jobs:write',
   ],

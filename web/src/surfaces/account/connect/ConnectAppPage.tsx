@@ -192,7 +192,8 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const submitting = useRef(false);
   const [selected, setSelected] = useState(() => {
-    const initial = request.scope.trim() || 'learn:read workspace:read jobs:read erp:read';
+    const initial =
+      request.scope.trim() || 'profile:read learn:read workspace:read jobs:read erp:read';
     const scopes = new Set(initial.split(/\s+/).filter(Boolean));
     for (const passthrough of [
       'openid',
@@ -206,6 +207,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       scopes.delete(passthrough);
     }
     if (scopes.size === 0) {
+      scopes.add('profile:read');
       scopes.add('learn:read');
       scopes.add('workspace:read');
       scopes.add('jobs:read');
@@ -214,6 +216,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
     if (scopes.delete('jobs:write')) scopes.add('jobs:read');
     if (scopes.delete('learn:write')) scopes.add('learn:read');
     if (scopes.delete('workspace:write')) scopes.add('workspace:read');
+    if (scopes.delete('erp:write')) scopes.add('erp:read');
     return scopes;
   });
 

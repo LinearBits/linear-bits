@@ -111,7 +111,7 @@ func TestCalendlyBookingFlow(t *testing.T) {
 	if slotsRes.status != http.StatusOK {
 		t.Fatalf("slots: %d", slotsRes.status)
 	}
-	slot0 := firstSlotStart(t, slotsRes)
+	slot0 := firstSlotOnOrAfter(t, slotsRes, from+"T00:00:00Z")
 
 	// An assistant with read access sees the same times and the link to share.
 	assistant := workspaceReadAssistant(t, ts.URL, owner)
@@ -331,6 +331,20 @@ func workspaceReadAssistant(t *testing.T, base string, owner *http.Client) func(
 		}
 		return string(reply.Result.StructuredContent)
 	}
+}
+
+func firstSlotOnOrAfter(t *testing.T, res jsonResult, minStartUTC string) string {
+	t.Helper()
+	slots, _ := res.body["slots"].([]any)
+	for _, raw := range slots {
+		m, _ := raw.(map[string]any)
+		s, _ := m["startUtc"].(string)
+		if s != "" && s >= minStartUTC {
+			return s
+		}
+	}
+	t.Fatalf("expected slot on or after %s, got %v", minStartUTC, res.body)
+	return ""
 }
 
 func firstSlotStart(t *testing.T, res jsonResult) string {
