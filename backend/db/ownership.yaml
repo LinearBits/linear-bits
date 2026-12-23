@@ -313,6 +313,9 @@ owners:
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.import_rows
+    - public.intercompany_documents
+    - public.intercompany_partners
+    - public.intercompany_payments
     - public.invoice_emails
     - public.job_runs
     - public.opening_balances
