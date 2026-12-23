@@ -305,6 +305,8 @@ owners:
     - public.product_components
     - public.revenue_schedule_lines
     - public.seed_metadata
+    - public.stock_assemblies
+    - public.stock_assembly_lines
     - public.stock_movement_batches
     - public.stock_value_days
     - public.stock_value_positions
