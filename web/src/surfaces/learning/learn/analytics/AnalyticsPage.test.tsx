@@ -168,7 +168,12 @@ vi.mock('@/store/persistence/learnProfile', () => ({
 
 vi.mock('../dashboard/cloud/DashboardTagCloudWidget', () => ({
   DashboardTagCloudWidget: ({ onFilterCatalog }: { onFilterCatalog?: (tag: string) => void }) => (
-    <button type="button" data-testid="mock-tag-cloud" onClick={() => onFilterCatalog?.('dp')}>
+    <button
+      tabIndex={0}
+      type="button"
+      data-testid="mock-tag-cloud"
+      onClick={() => onFilterCatalog?.('dp')}
+    >
       tag
     </button>
   ),

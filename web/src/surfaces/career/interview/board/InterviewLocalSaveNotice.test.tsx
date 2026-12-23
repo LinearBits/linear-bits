@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const mocks = vi.hoisted(() => ({
   auth: { loading: false, isAnonymous: true } as { loading: boolean; isAnonymous: boolean } | null,
@@ -99,16 +101,20 @@ describe('InterviewLocalSaveNotice', () => {
   });
 
   it('is hidden while presenting or previewing the audience view', () => {
-    const { rerender } = render(
-      <InterviewLocalSaveNotice candidateView={false} stageMode={false} />,
+    const runtime = createTestRuntime();
+    const ui = (
+      <RuntimeProvider runtime={runtime}>
+        <InterviewLocalSaveNotice candidateView={false} stageMode={false} />
+      </RuntimeProvider>
     );
+    const { rerender } = render(ui);
     expect(screen.getByTestId('local-save-notice')).toBeTruthy();
-    setScreenSafe(true);
-    rerender(<InterviewLocalSaveNotice candidateView={false} stageMode={false} />);
+    setScreenSafe(true, runtime);
+    rerender(ui);
     expect(screen.queryByTestId('local-save-notice')).toBeNull();
-    setScreenSafe(false);
-    setAudiencePreview(true);
-    rerender(<InterviewLocalSaveNotice candidateView={false} stageMode={false} />);
+    setScreenSafe(false, runtime);
+    setAudiencePreview(true, runtime);
+    rerender(ui);
     expect(screen.queryByTestId('local-save-notice')).toBeNull();
   });
 });

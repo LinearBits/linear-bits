@@ -7,7 +7,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -24,7 +23,7 @@ func (e *Engine) GrantPeriod(ctx context.Context, profileID, meterKey string, ta
 // meter that are refPrefix itself or extend it with ":<suffix>", whether or not
 // those claims topped the balance up.
 func (e *Engine) PeriodGrantRefs(ctx context.Context, profileID, meterKey, refPrefix string) ([]string, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, nil
 	}
 	pid, err := ParseUUID(profileID)
@@ -174,7 +173,7 @@ func (e *Engine) adjustWithAuditReplay(
 	audit func(context.Context, pgx.Tx, int) error,
 	replayByRef bool,
 ) (balance int, ok bool, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, false, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -226,7 +225,7 @@ func (e *Engine) adjustWithAuditReplay(
 func (e *Engine) GrantPeriodRollover(
 	ctx context.Context, profileID, meterKey string, allowance, ceiling int, periodRef string,
 ) (granted int, err error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return 0, fmt.Errorf("engine unavailable")
 	}
 	if allowance <= 0 {
@@ -293,7 +292,7 @@ where profile_id = $1 and meter_key = $2`, pid, meterKey, int(cur)+delta, period
 // balance. claimed=false means the caller must run GrantPeriodRollover; its
 // ledger uniqueness still decides the race, so a stale "unclaimed" is harmless.
 func rolloverClaimedBalance(
-	ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey, periodRef string,
+	ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKey, periodRef string,
 ) (balance int, claimed bool, err error) {
 	var cur int32
 	err = q.QueryRow(ctx, `
@@ -362,7 +361,7 @@ func protectedCredit(ctx context.Context, tx pgx.Tx, pid pgtype.UUID, meterKey s
 // A new period's claim also brings allowance carried over from a larger plan
 // down to target, never touching purchased or granted credits.
 func (e *Engine) grantUpTo(ctx context.Context, profileID, meterKey string, target int, reason, periodRef string) (bool, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return false, fmt.Errorf("engine unavailable")
 	}
 	pid, err := ParseUUID(profileID)
@@ -429,7 +428,7 @@ func (e *Engine) GetCreditBalance(ctx context.Context, profileID string, initial
 }
 
 func (e *Engine) ListLedger(ctx context.Context, profileID, meterKey string, limit int) ([]LedgerEntry, error) {
-	if e == nil || e.db == nil {
+	if e == nil || !e.hasLedger {
 		return nil, fmt.Errorf("engine unavailable")
 	}
 	if limit <= 0 {
@@ -444,7 +443,7 @@ func (e *Engine) ListLedger(ctx context.Context, profileID, meterKey string, lim
 
 // LedgerRead is ListLedger as one read of a batch.
 func (e *Engine) LedgerRead(ctx context.Context, profileID, meterKey string, limit int, ledger *[]LedgerEntry) database.Read {
-	return func(q postgres.DBTX) error {
+	return func(q database.DBTX) error {
 		pid, err := ParseUUID(profileID)
 		if err != nil {
 			return err
@@ -454,7 +453,7 @@ func (e *Engine) LedgerRead(ctx context.Context, profileID, meterKey string, lim
 	}
 }
 
-func meterLedger(ctx context.Context, q postgres.DBTX, pid pgtype.UUID, meterKey string, limit int) ([]LedgerEntry, error) {
+func meterLedger(ctx context.Context, q database.DBTX, pid pgtype.UUID, meterKey string, limit int) ([]LedgerEntry, error) {
 	rows, err := q.Query(ctx, `
 select id, delta, reason, ref_id, period_ref, created_at
 from billing.meter_ledger

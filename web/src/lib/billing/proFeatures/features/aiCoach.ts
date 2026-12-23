@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
@@ -7,7 +7,7 @@ const REQUESTS = ['AI Coach request', 'AI Coach requests'] as const;
 export const aiCoach = defineProFeature({
   id: 'ai-coach',
   group: 'code',
-  icon: Sparkles,
+  icon: SparklesIcon,
   title: 'AI Coach',
   tagline: 'Get a hint, an explanation or a review that fits the problem you are on.',
   entitlement: { kind: 'allowance', meter: 'ai_requests' },

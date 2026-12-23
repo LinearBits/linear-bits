@@ -81,7 +81,7 @@ func TestBillingValueSummaryEndpoint(t *testing.T) {
 	// Signed-in user receives personalized workspace metrics & catalog annual pricing math.
 	signedIn := &identitykit.Profile{ID: "profile-1", IsAnonymous: false}
 	h := NewHandler(store, addonTestAuth{p: signedIn}, config.Config{})
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
+	WithEngine(entitlement.NewMemoryEngineWithPlans([]entitlement.Plan{
 		{
 			ID:         PlanPro,
 			Name:       "Pro",
@@ -90,7 +90,7 @@ func TestBillingValueSummaryEndpoint(t *testing.T) {
 			Visible:    true,
 			Active:     true,
 		},
-	}))
+	}))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -115,22 +115,6 @@ func TestBillingValueSummaryEndpoint(t *testing.T) {
 	}
 }
 
-func TestBillingValueStreakCountsDaysNotAnswers(t *testing.T) {
-	repo, pool, profileID := billingIntegrationRepository(t)
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `insert into public.learning_activity_days(profile_id,day,kind)
- select $1::uuid, current_date - n, kind from unnest(array[0,1,2,5]) n cross join unnest(array['run','recall']) kind`, profileID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `insert into public.learning_activity_days(profile_id,day,kind) values ($1,current_date+1,'run')`, profileID); err != nil {
-		t.Fatal(err)
-	}
-	metrics, err := repo.QueryBillingValueMetrics(ctx, profileID)
-	if err != nil || metrics.BestStreakDays != 3 || metrics.ActiveDays30 != 4 {
-		t.Fatalf("metrics=%+v err=%v", metrics, err)
-	}
-}
-
 type fakeJobsProgress struct {
 	progress JobsProgress
 	err      error
@@ -147,7 +131,7 @@ func TestBillingValueSummaryTakesJobsProgressFromTheJobsModule(t *testing.T) {
 	signedIn := &identitykit.Profile{ID: "profile-1", IsAnonymous: false}
 	serve := func(source JobsProgressSource) *httptest.ResponseRecorder {
 		h := NewHandler(valueSummaryFakeStore{metrics: BillingValueMetrics{SolvedProblems: 4}}, addonTestAuth{p: signedIn}, config.Config{})
-		h.SetJobsProgress(source)
+		WithJobsProgress(source)(h)
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()

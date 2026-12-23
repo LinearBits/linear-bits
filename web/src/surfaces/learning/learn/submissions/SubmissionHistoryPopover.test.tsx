@@ -30,7 +30,7 @@ vi.mock('@/platform/api/mlApi', () => ({ fetchMlTool: ml.fetchMlTool }));
 
 vi.mock('./submissionsClient', () => ({
   submissionsApi: api,
-  subscribeSubmissionHistory(itemId: string, listener: () => void) {
+  subscribeSubmissionHistory(_runtime: unknown, itemId: string, listener: () => void) {
     const listeners = submissionListeners.get(itemId) ?? new Set<() => void>();
     submissionListeners.set(itemId, listeners);
     listeners.add(listener);
@@ -261,7 +261,7 @@ describe('SubmissionHistoryPopover', () => {
       for (const listener of submissionListeners.get('two-sum') ?? []) listener();
     });
     expect(api.list).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/Synced to your account/)).toBeTruthy();
+    expect(await screen.findByText(/Synced to your account/)).toBeTruthy();
     expect(screen.getAllByText('Wrong answer')).toHaveLength(1);
   });
 

@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { RADIUS_CTRL, RADIUS_SHELL } from '@linearbits/design/ui/typography';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -24,6 +24,7 @@ export function ProblemSourceUnavailableDialog() {
   return createPortal(
     <div className="fixed inset-0 z-[90] grid place-items-center bg-bg/70 p-4 backdrop-blur-[2px]">
       <button
+        tabIndex={0}
         type="button"
         className="absolute inset-0 cursor-default"
         aria-label="Close problem notice"
@@ -42,12 +43,13 @@ export function ProblemSourceUnavailableDialog() {
             Problem not ready yet
           </h2>
           <button
+            tabIndex={0}
             type="button"
             className={`grid size-7 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink ${RADIUS_CTRL}`}
             aria-label="Close"
             onClick={dismissProblemSourceNotice}
           >
-            <X className="size-3.5" aria-hidden />
+            <XIcon className="size-3.5" aria-hidden />
           </button>
         </header>
         <Admonition
@@ -64,6 +66,7 @@ export function ProblemSourceUnavailableDialog() {
         />
         <footer className="flex justify-end border-t border-edge bg-surface-75 px-4 py-2.5">
           <button
+            tabIndex={0}
             type="button"
             data-problem-source-dismiss
             className={`bg-accent px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] transition hover:opacity-90 ${RADIUS_CTRL}`}

@@ -1,16 +1,43 @@
-let pendingTitle: string | null = null;
-let activeTitle: string | null = null;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((listener) => listener());
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
-export function requestStudyBoard(title: string): void {
-  pendingTitle = title.trim().slice(0, 200) || 'Untitled study board';
-  activeTitle = pendingTitle;
-  emit();
+interface StudyBoardHandoffStore {
+  pendingTitle: string | null;
+  activeTitle: string | null;
+  listeners: Set<() => void>;
+}
+
+const STUDY_BOARD_HANDOFF_TOKEN = createRuntimeToken<StudyBoardHandoffStore>(
+  'career/study-board-handoff',
+);
+
+function storeOf(runtime: AppRuntime): StudyBoardHandoffStore {
+  return runtime.get(STUDY_BOARD_HANDOFF_TOKEN, (rt) => {
+    const store: StudyBoardHandoffStore = {
+      pendingTitle: null,
+      activeTitle: null,
+      listeners: new Set(),
+    };
+    rt.onAccountReset(() => {
+      store.pendingTitle = null;
+      store.activeTitle = null;
+      store.listeners.forEach((listener) => listener());
+    });
+    return store;
+  });
+}
+
+export function requestStudyBoard(title: string, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = storeOf(runtime);
+  store.pendingTitle = title.trim().slice(0, 200) || 'Untitled study board';
+  store.activeTitle = store.pendingTitle;
+  store.listeners.forEach((listener) => listener());
 }
 
 /** The launch bridge can already be mounted when My interviews asks again. */
-export function subscribeStudyBoardRequest(listener: () => void): () => void {
+export function subscribeStudyBoardRequest(listener: () => void, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => {};
+  const { listeners } = storeOf(runtime);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -22,25 +49,30 @@ export function subscribeStudyBoardRequest(listener: () => void): () => void {
  * to label the chrome before the first sync, and a stale one leaked into the
  * next board opened by search.
  */
-export function settleStudyBoardTitle(): void {
-  activeTitle = null;
+export function settleStudyBoardTitle(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  storeOf(runtime).activeTitle = null;
 }
 
-export function takeStudyBoardRequest(): string | null {
-  const title = pendingTitle;
-  pendingTitle = null;
+export function takeStudyBoardRequest(runtime?: AppRuntime): string | null {
+  if (!runtime) return null;
+  const store = storeOf(runtime);
+  const title = store.pendingTitle;
+  store.pendingTitle = null;
   return title;
 }
 
-export function peekStudyBoardRequest(): string | null {
-  return activeTitle;
+export function peekStudyBoardRequest(runtime?: AppRuntime): string | null {
+  return runtime ? storeOf(runtime).activeTitle : null;
 }
 
-export function peekPendingStudyBoardRequest(): string | null {
-  return pendingTitle;
+export function peekPendingStudyBoardRequest(runtime?: AppRuntime): string | null {
+  return runtime ? storeOf(runtime).pendingTitle : null;
 }
 
-export function clearStudyBoardRequest(): void {
-  pendingTitle = null;
-  activeTitle = null;
+export function clearStudyBoardRequest(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = storeOf(runtime);
+  store.pendingTitle = null;
+  store.activeTitle = null;
 }

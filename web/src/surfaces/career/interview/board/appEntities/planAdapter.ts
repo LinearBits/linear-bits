@@ -3,7 +3,7 @@
  * Plans are private: a guest sees the sign-in lock, and anyone who is not the
  * owner gets nothing back, so their card says the plan is private.
  */
-import { ListChecks } from 'lucide-react';
+import { ListChecksIcon } from 'lucide-react';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { parsePlansHash, plansHashBody } from '@/lib/navigation/plansRoute';
 import type { AppEntityAdapter } from './appEntityTypes';
@@ -14,7 +14,7 @@ const loadApi = () => import('@/platform/api/prepPlansApi');
 export const planAdapter: AppEntityAdapter = {
   type: 'plan',
   label: 'Plan',
-  icon: ListChecks,
+  icon: ListChecksIcon,
   color: 'sky',
   missingLine: 'This plan is private to its owner, or was deleted.',
   load: async (id) => {

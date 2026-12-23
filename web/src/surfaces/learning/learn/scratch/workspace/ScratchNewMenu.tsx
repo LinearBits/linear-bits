@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BookOpen,
-  ChevronDown,
-  Code2,
-  FileText,
-  Pencil,
-  Plus,
-  Search,
-  Sparkles,
+  BookOpenIcon,
+  ChevronDownIcon,
+  Code2Icon,
+  FileTextIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import {
   confirmGuestScratchScope,
@@ -280,6 +280,7 @@ export function ScratchNewMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className={`scratch-ws__new ${compact ? 'scratch-ws__new--compact' : ''}`}
@@ -289,11 +290,11 @@ export function ScratchNewMenu({
         aria-label="New scratch"
         title="New scratch from a blank pad or a template"
       >
-        <Plus aria-hidden="true" />
+        <PlusIcon aria-hidden="true" />
         {compact ? null : (
           <>
             <span>New</span>
-            <ChevronDown aria-hidden="true" className="scratch-ws__new-caret" />
+            <ChevronDownIcon aria-hidden="true" className="scratch-ws__new-caret" />
           </>
         )}
       </button>
@@ -319,6 +320,7 @@ export function ScratchNewMenu({
           }}
         >
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               setOpen(false);
@@ -330,7 +332,7 @@ export function ScratchNewMenu({
             className="mb-2 flex w-full items-center justify-between rounded-lg border border-accent/30 bg-accent/10 p-2 text-left text-xs font-semibold text-accent transition-colors hover:bg-accent/20"
           >
             <span className="flex items-center gap-2">
-              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+              <SparklesIcon aria-hidden="true" className="h-3.5 w-3.5" />
               <span>
                 <span className="block">Import Code to Scratch</span>
                 <span className="block text-3xs font-normal text-ink3">
@@ -345,6 +347,7 @@ export function ScratchNewMenu({
 
           <div className="mb-2 flex items-center gap-1 border-b border-edge/50 pb-1.5">
             <button
+              tabIndex={0}
               type="button"
               className={tabClass(templateTab === 'blank')}
               aria-pressed={templateTab === 'blank'}
@@ -353,6 +356,7 @@ export function ScratchNewMenu({
               Blank
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={tabClass(templateTab === 'templates')}
               aria-pressed={templateTab === 'templates'}
@@ -361,12 +365,13 @@ export function ScratchNewMenu({
               Reference
             </button>
             <button
+              tabIndex={0}
               type="button"
               className={tabClass(templateTab === 'canonical')}
               aria-pressed={templateTab === 'canonical'}
               onClick={() => setTemplateTab('canonical')}
             >
-              <BookOpen aria-hidden="true" className="h-3 w-3" />
+              <BookOpenIcon aria-hidden="true" className="h-3 w-3" />
               <span>25 Interview Stubs</span>
             </button>
           </div>
@@ -375,20 +380,26 @@ export function ScratchNewMenu({
             <div className="space-y-1">
               {BLANK_CODE_CHOICES.map((choice) => (
                 <button
+                  tabIndex={0}
                   key={choice.lang}
                   type="button"
                   className={itemClass}
                   onClick={() => createBlankCode(choice)}
                 >
-                  <Code2 className={`h-3.5 w-3.5 ${choice.tone}`} aria-hidden="true" />
+                  <Code2Icon className={`h-3.5 w-3.5 ${choice.tone}`} aria-hidden="true" />
                   <span>
                     <span className="block font-medium">{choice.title}</span>
                     <span className="block text-3xs text-ink3">{choice.hint}</span>
                   </span>
                 </button>
               ))}
-              <button type="button" className={itemClass} onClick={() => createBlank('whiteboard')}>
-                <Pencil className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+              <button
+                tabIndex={0}
+                type="button"
+                className={itemClass}
+                onClick={() => createBlank('whiteboard')}
+              >
+                <PencilIcon className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                 <span>
                   <span className="block font-medium">Whiteboard</span>
                   <span className="block text-3xs text-ink3">
@@ -396,9 +407,14 @@ export function ScratchNewMenu({
                   </span>
                 </span>
               </button>
-              <button type="button" className={itemClass} onClick={() => createBlank('markdown')}>
+              <button
+                tabIndex={0}
+                type="button"
+                className={itemClass}
+                onClick={() => createBlank('markdown')}
+              >
                 <ProLockGlyph locked={noteLocked}>
-                  <FileText className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+                  <FileTextIcon className="h-3.5 w-3.5 text-good" aria-hidden="true" />
                 </ProLockGlyph>
                 <span>
                   <span className="block font-medium">
@@ -420,6 +436,7 @@ export function ScratchNewMenu({
                 const locked = tmpl.type === 'markdown' && noteLocked;
                 return (
                   <button
+                    tabIndex={0}
                     key={tmpl.id}
                     type="button"
                     className="flex w-full flex-col items-start rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 focus-visible:bg-accent/15 focus-visible:outline-none"
@@ -449,7 +466,7 @@ export function ScratchNewMenu({
           {templateTab === 'canonical' ? (
             <div className="space-y-2">
               <div className="relative">
-                <Search
+                <SearchIcon
                   aria-hidden="true"
                   className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink3"
                 />
@@ -483,6 +500,7 @@ export function ScratchNewMenu({
                       </span>
                       <span className="flex items-center gap-1">
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`+ TS ${stub.title}`}
                           className="rounded bg-accent/20 px-1.5 py-0.5 font-medium text-accent transition-colors hover:bg-accent hover:text-accent-contrast"
@@ -491,6 +509,7 @@ export function ScratchNewMenu({
                           + TS
                         </button>
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`+ Py ${stub.title}`}
                           className="rounded border border-edge bg-panel px-1.5 py-0.5 font-medium text-ink2 transition-colors hover:bg-edge"

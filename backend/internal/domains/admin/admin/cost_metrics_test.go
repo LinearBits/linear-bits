@@ -75,13 +75,11 @@ func TestReadCostEnvDefaultsAndValidation(t *testing.T) {
 }
 
 func TestCostUsageQueryReadsBothLedgersInOneStatement(t *testing.T) {
-	if strings.Contains(stripSQLComments(costUsageQuery), ";") {
-		t.Fatal("cost usage must be one statement")
+	if strings.Contains(stripSQLComments(costMailSendsQuery), ";") {
+		t.Fatal("cost mail usage must be one statement")
 	}
-	for _, table := range []string{"public.ai_usage_ledger", "public.mail_send_days"} {
-		if !strings.Contains(costUsageQuery, table) {
-			t.Fatalf("query lacks %s", table)
-		}
+	if !strings.Contains(costMailSendsQuery, "public.mail_send_days") {
+		t.Fatal("query lacks public.mail_send_days")
 	}
 }
 

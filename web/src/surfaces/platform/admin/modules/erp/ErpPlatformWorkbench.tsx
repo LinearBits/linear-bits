@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { Activity, ExternalLink, Flag, RefreshCw, ServerCog } from 'lucide-react';
+import {
+  ActivityIcon,
+  ExternalLinkIcon,
+  FlagIcon,
+  RefreshCwIcon,
+  ServerCogIcon,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { btnCls, LoadingLine, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
@@ -47,7 +53,7 @@ export function ErpPlatformWorkbench() {
   return (
     <div className="@container/erp-platform flex h-full min-h-0 min-w-0 flex-col bg-bg text-ink">
       <ModuleHeader
-        icon={ServerCog}
+        icon={ServerCogIcon}
         title="ERP Platform Ops"
         accent="var(--accent)"
         meta={
@@ -79,10 +85,11 @@ export function ErpPlatformWorkbench() {
                 guard(() => navigateToAppUrl(erpHref));
               }}
             >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden @xl/erp-platform:inline">ERP Workspace</span>
             </a>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Refresh"
               title={
@@ -94,7 +101,7 @@ export function ErpPlatformWorkbench() {
               className={btnCls}
               disabled={runtime.state !== 'running' || dirty}
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden @xl/erp-platform:inline">Refresh</span>
             </button>
           </div>
@@ -114,11 +121,11 @@ export function ErpPlatformWorkbench() {
             actions={
               <>
                 <GuardedLink to="/admin/flags" className={btnCls}>
-                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  <FlagIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   Feature flags
                 </GuardedLink>
                 <GuardedLink to="/admin/system" className={btnCls}>
-                  <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ActivityIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   System health
                 </GuardedLink>
               </>

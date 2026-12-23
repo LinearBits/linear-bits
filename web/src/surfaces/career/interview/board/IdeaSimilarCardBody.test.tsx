@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { SIMILAR_NODE } from './IdeaSimilarCardBody';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -110,8 +112,12 @@ function setup(
   return { note, board, env, props };
 }
 
-/** Let the index promise settle. */
-const settle = () => act(async () => {});
+/** Let the index promise and query observer notification settle. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 afterEach(() => {
   index.ensure.mockClear();
@@ -236,13 +242,18 @@ describe('SIMILAR_NODE module', () => {
   });
 
   it('adds every listed problem not yet on the board in one go', async () => {
+    const runtime = createTestRuntime();
     const here = makeNote({ id: 'p-2', kind: 'problem', referenceId: 'four-sum' });
     const addLinkedMany = vi.fn((_from: string, presets: unknown[]) => presets.map(() => 'id'));
     const { props, env } = setup({
       board: { notes: [makeNote(), here] },
-      env: { addLinkedMany },
+      env: { addLinkedMany, runtime },
     });
-    render(<SIMILAR_NODE.Body {...props} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <SIMILAR_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await settle();
     SIMILAR_NODE.actions!(props)
       .find((action) => action.id === 'add-all')!
@@ -259,11 +270,16 @@ describe('SIMILAR_NODE module', () => {
   });
 
   it('offers nothing to add once every listed problem is on the board', async () => {
+    const runtime = createTestRuntime();
     const all = ['three-sum', 'four-sum', 'two-sum-ii', 'lru-cache'].map((referenceId) =>
       makeNote({ id: `p-${referenceId}`, kind: 'problem', referenceId }),
     );
-    const { props } = setup({ board: { notes: [makeNote(), ...all] } });
-    render(<SIMILAR_NODE.Body {...props} />);
+    const { props } = setup({ board: { notes: [makeNote(), ...all] }, env: { runtime } });
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <SIMILAR_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
     await settle();
     expect(SIMILAR_NODE.actions!(props).find((action) => action.id === 'add-all')?.disabled).toBe(
       true,

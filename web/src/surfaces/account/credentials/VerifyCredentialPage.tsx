@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
-  Award,
-  BadgeCheck,
-  Check,
-  ExternalLink,
-  Link2,
-  Linkedin,
-  Loader2,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldX,
+  AwardIcon,
+  BadgeCheckIcon,
+  CheckIcon,
+  ExternalLinkIcon,
+  Link2Icon,
+  LinkedinIcon,
+  Loader2Icon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  ShieldXIcon,
 } from 'lucide-react';
 import { absoluteVerifyUrl } from '@linearbits/shared/api/appLinks';
 import { apiServerHttpBase } from '@linearbits/shared/api/config';
@@ -17,6 +18,7 @@ import {
   fetchPublicCredential,
   type PublicCredential,
 } from '@linearbits/shared/api/credentialsApi';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { writeClipboardText } from '@/platform/clipboard';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
@@ -57,37 +59,36 @@ function useVerifySlug(): string | null | undefined {
  */
 export function VerifyCredentialPage() {
   const slug = useVerifySlug();
+  const runtime = useAppRuntime();
   const { goHome, enterCertifications, navigateToAppUrl } = useWorkspaceNavigation();
-  const [state, setState] = useState<LoadState>(() => unresolvedState(slug));
   const [copiedFor, setCopiedFor] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const copyRequestId = useRef(0);
-  const viewState = state.routeSlug === slug ? state : unresolvedState(slug);
-
-  useEffect(() => {
-    if (slug === null) {
-      setState({ phase: 'landing', routeSlug: slug });
-      return;
-    }
-    if (slug === undefined) {
-      setState({ phase: 'missing', routeSlug: slug });
-      return;
-    }
-    let live = true;
-    setState({ phase: 'loading', routeSlug: slug });
-    void fetchPublicCredential(slug).then((res) => {
-      if (!live) return;
-      // Only a definitive 404 means "no such credential". A transport failure
-      // or 5xx must never render as "not found" — this page is a third party's
-      // only evidence, and an outage claiming a credential is fake breaks trust.
-      if (res.ok) setState({ phase: 'ready', routeSlug: slug, credential: res.data });
-      else if (res.status === 404) setState({ phase: 'missing', routeSlug: slug });
-      else setState({ phase: 'error', routeSlug: slug });
-    });
-    return () => {
-      live = false;
-    };
-  }, [slug, attempt]);
+  const credentialQuery = useQuery(
+    {
+      queryKey: ['public-credential', typeof slug === 'string' ? slug : null],
+      enabled: typeof slug === 'string',
+      staleTime: 0,
+      queryFn: async (): Promise<LoadState> => {
+        if (typeof slug !== 'string') return unresolvedState(slug);
+        const res = await fetchPublicCredential(slug);
+        // Only a definitive 404 means "no such credential". A transport failure
+        // or 5xx must never render as "not found" — this page is a third party's
+        // only evidence, and an outage claiming a credential is fake breaks trust.
+        if (res.ok) return { phase: 'ready', routeSlug: slug, credential: res.data };
+        if (res.status === 404) return { phase: 'missing', routeSlug: slug };
+        return { phase: 'error', routeSlug: slug };
+      },
+    },
+    runtime.queryClient,
+  );
+  const viewState: LoadState =
+    typeof slug !== 'string'
+      ? unresolvedState(slug)
+      : credentialQuery.isFetching ||
+          !credentialQuery.data ||
+          credentialQuery.data.routeSlug !== slug
+        ? { phase: 'loading', routeSlug: slug }
+        : credentialQuery.data;
 
   const verifyUrl = typeof slug === 'string' ? absoluteVerifyUrl(slug) : '';
 
@@ -150,6 +151,7 @@ export function VerifyCredentialPage() {
           className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-0.5 md:px-6"
         >
           <button
+            tabIndex={0}
             type="button"
             aria-label="LinearBits home"
             onClick={() => goHome()}
@@ -159,11 +161,12 @@ export function VerifyCredentialPage() {
             <BrandWordmark />
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => enterCertifications()}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Award className="size-4 shrink-0" aria-hidden="true" /> Certifications
+            <AwardIcon className="size-4 shrink-0" aria-hidden="true" /> Certifications
           </button>
         </nav>
       </header>
@@ -199,14 +202,14 @@ export function VerifyCredentialPage() {
 
         {viewState.phase === 'loading' ? (
           <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface-100 px-4 py-6 text-sm text-foreground-light">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
             Loading…
           </div>
         ) : null}
 
         {viewState.phase === 'landing' ? (
           <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
+            <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
             <div className="min-w-0 text-sm leading-relaxed text-foreground-light">
               Each credential has a unique public verification URL. Ask the holder to share that
               link, or open Certifications to see how credentials are earned.
@@ -216,7 +219,7 @@ export function VerifyCredentialPage() {
 
         {viewState.phase === 'missing' ? (
           <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
-            <ShieldX className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter" aria-hidden />
+            <ShieldXIcon className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter" aria-hidden />
             <div className="min-w-0 text-sm text-foreground-light">
               No public credential matches this slug.
               {slug ? (
@@ -230,12 +233,16 @@ export function VerifyCredentialPage() {
 
         {viewState.phase === 'error' ? (
           <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter" aria-hidden />
+            <ShieldAlertIcon
+              className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter"
+              aria-hidden
+            />
             <div className="flex min-w-0 flex-col items-start gap-3 text-sm text-foreground-light">
               Could not reach the verification service — check your connection and try again.
               <button
+                tabIndex={0}
                 type="button"
-                onClick={() => setAttempt((a) => a + 1)}
+                onClick={() => void credentialQuery.refetch()}
                 className="cert-card__cta"
               >
                 Retry
@@ -257,9 +264,9 @@ export function VerifyCredentialPage() {
                 }`}
               >
                 {revoked ? (
-                  <ShieldAlert className="h-5 w-5" aria-hidden />
+                  <ShieldAlertIcon className="h-5 w-5" aria-hidden />
                 ) : (
-                  <BadgeCheck className="h-5 w-5" aria-hidden />
+                  <BadgeCheckIcon className="h-5 w-5" aria-hidden />
                 )}
               </span>
               <div className="min-w-0">
@@ -323,18 +330,23 @@ export function VerifyCredentialPage() {
                 rel="noreferrer"
               >
                 Published JWKS
-                <ExternalLink className="h-3 w-3" aria-hidden />
+                <ExternalLinkIcon className="h-3 w-3" aria-hidden />
               </a>
             </div>
 
             {!revoked && verifyUrl ? (
               <div className="-mx-4 -mb-4 flex flex-col gap-4 rounded-b-lg border-t border-border-default bg-surface-75 px-4 py-3.5 sm:-mx-5 sm:-mb-5 sm:px-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => void copyLink()} className="cert-card__cta">
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={() => void copyLink()}
+                    className="cert-card__cta"
+                  >
                     {copied ? (
-                      <Check className="h-4 w-4" aria-hidden />
+                      <CheckIcon className="h-4 w-4" aria-hidden />
                     ) : (
-                      <Link2 className="h-4 w-4" aria-hidden />
+                      <Link2Icon className="h-4 w-4" aria-hidden />
                     )}
                     {copied ? 'Link copied' : 'Copy verify link'}
                   </button>
@@ -344,7 +356,7 @@ export function VerifyCredentialPage() {
                     rel="noopener noreferrer"
                     className="cert-card__cta cert-card__cta--ghost"
                   >
-                    <Linkedin className="h-4 w-4" aria-hidden />
+                    <LinkedinIcon className="h-4 w-4" aria-hidden />
                     Share to LinkedIn
                   </a>
                 </div>
@@ -355,6 +367,7 @@ export function VerifyCredentialPage() {
 
         {slug && viewState.phase === 'missing' ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => navigateToAppUrl(pagePath('verify'))}
             className="min-h-11 self-start rounded-lg px-2 text-sm text-ink2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-accent"

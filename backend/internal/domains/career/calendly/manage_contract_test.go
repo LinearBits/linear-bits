@@ -65,8 +65,7 @@ func TestManageViewReportsWhetherReschedulingIsAvailable(t *testing.T) {
 				booking:   Booking{ID: "booking-1", EventTypeID: "event-1", Status: tt.bookingStatus, StartsAt: tt.endsAt.Add(-30 * time.Minute), EndsAt: tt.endsAt},
 				eventType: &EventType{ID: "event-1", OwnerProfileID: tt.ownerID, Status: tt.eventStatus, LinkEnabled: tt.linkEnabled},
 			}
-			h := NewHandler(store, nil, nil, nil)
-			h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: tt.interviewEnabled})
+			h := NewHandler(store, nil, nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: tt.interviewEnabled}))
 			mux := http.NewServeMux()
 			h.Register(mux)
 			rec := httptest.NewRecorder()
@@ -96,8 +95,7 @@ func TestManageViewFailsWhenEventTypeLookupErrors(t *testing.T) {
 		booking:      Booking{ID: "booking-1", EventTypeID: "event-1", Status: "confirmed", StartsAt: now, EndsAt: now.Add(time.Hour)},
 		eventTypeErr: errors.New("db down"),
 	}
-	h := NewHandler(store, nil, nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: true})
+	h := NewHandler(store, nil, nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -163,8 +161,7 @@ func TestManageViewAndAdminRescheduleHonorOwnerSuspension(t *testing.T) {
 			LinkEnabled: true, Location: "https://meet.example.com/secret-room",
 		},
 	}
-	h := NewHandler(store, nil, suspendedProfileLookup{suspendedAt: &suspendedAt}, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: true})
+	h := NewHandler(store, nil, suspendedProfileLookup{suspendedAt: &suspendedAt}, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

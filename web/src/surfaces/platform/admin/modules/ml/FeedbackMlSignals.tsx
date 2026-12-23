@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { GitMerge, X } from 'lucide-react';
+import { GitMergeIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { isFeedbackOpen, type AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
 import { Chip } from '@admin/modules/feedback/feedbackChip';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import {
   fetchFeedbackDuplicates,
   fetchFeedbackTriage,
-  type FeedbackDuplicateSuggestion,
   type FeedbackMlSubject,
   type FeedbackSignals,
 } from './mlLabApi';
@@ -40,7 +41,7 @@ export type SuggestedPriority = (typeof SUGGESTED_PRIORITIES)[number];
 
 /** Coalesces the reloads a triage pass fires back to back into one request. */
 const TRIAGE_DEBOUNCE_MS = 120;
-const EMPTY: ReadonlyMap<string, FeedbackSignals> = new Map();
+const EMPTY: ReadonlyMap<string, FeedbackSignals> = new Map<string, FeedbackSignals>([]);
 
 function label(value: string): string {
   return value.replace(/_/g, ' ');
@@ -55,27 +56,29 @@ function label(value: string): string {
 export function useFeedbackTriage(
   reports: readonly FeedbackMlSubject[],
 ): ReadonlyMap<string, FeedbackSignals> {
+  const runtime = useAppRuntime();
   const key = reports.map((report) => `${report.id}@${report.updatedAt ?? ''}`).join('|');
   const latest = useRef(reports);
   latest.current = reports;
-  const [signals, setSignals] = useState<ReadonlyMap<string, FeedbackSignals>>(EMPTY);
+  const [debouncedKey, setDebouncedKey] = useState('');
   useEffect(() => {
     if (!key) {
-      setSignals(EMPTY);
+      setDebouncedKey('');
       return;
     }
-    let live = true;
-    const timer = setTimeout(() => {
-      void fetchFeedbackTriage(latest.current).then((next) => {
-        if (live) setSignals(next);
-      });
-    }, TRIAGE_DEBOUNCE_MS);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => setDebouncedKey(key), TRIAGE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [key]);
-  return signals;
+  const triageQuery = useAccountQuery(
+    debouncedKey
+      ? accountQuery(
+          ['admin', 'ml', 'feedback-triage', debouncedKey],
+          () => fetchFeedbackTriage(latest.current, runtime),
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  return key && debouncedKey ? (triageQuery.data ?? EMPTY) : EMPTY;
 }
 
 function describe(signals: FeedbackSignals): string {
@@ -188,37 +191,46 @@ export function FeedbackPossibleDuplicate({
   onMerge?: ((into: string, notifyReporter: boolean) => Promise<string>) | undefined;
   onOpen?: ((id: string) => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   const eligible =
     !record.duplicateOf &&
     isFeedbackOpen(record.status) &&
     Boolean(`${record.subject ?? ''}${record.message ?? ''}`.trim());
-  const [match, setMatch] = useState<FeedbackDuplicateSuggestion | null>(null);
+  const recordKey = `${record.id}@${record.updatedAt ?? ''}`;
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const error = errorState?.key === recordKey ? errorState.message : '';
 
-  useEffect(() => {
-    setMatch(null);
-    setError('');
-    if (!eligible) return;
-    let live = true;
-    void fetchFeedbackDuplicates({ id: record.id, updatedAt: record.updatedAt }).then((rows) => {
-      if (live) setMatch(rows?.[0] ?? null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [eligible, record.id, record.updatedAt]);
+  const duplicateQuery = useAccountQuery(
+    eligible
+      ? accountQuery(
+          ['admin', 'ml', 'feedback-duplicates', record.id, record.updatedAt],
+          async () => {
+            const rows = await fetchFeedbackDuplicates(
+              {
+                id: record.id,
+                updatedAt: record.updatedAt,
+              },
+              runtime,
+            );
+            return rows?.[0] ?? null;
+          },
+          { staleTime: 0 },
+        )
+      : null,
+  );
+  const match = eligible ? (duplicateQuery.data ?? null) : null;
 
   if (!eligible || !match || dismissed.has(`${record.id}:${match.id}`)) return null;
   const similarity = pctLabel(match.similarity);
   const merge = async () => {
     if (!onMerge || busy) return;
     setBusy(true);
-    setError('');
+    setErrorState(null);
     const message = await onMerge(match.reference, false);
     setBusy(false);
-    if (message) setError(message);
+    if (message) setErrorState({ key: recordKey, message });
   };
 
   return (
@@ -228,11 +240,12 @@ export function FeedbackPossibleDuplicate({
       className="space-y-1 rounded-lg border border-dashed border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_30%,transparent)] px-2.5 py-1.5 text-xs"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <GitMerge className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
+        <GitMergeIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
         <span className="text-ink2">
           Possible duplicate of{' '}
           {onOpen ? (
             <button
+              tabIndex={0}
               type="button"
               className="rounded font-mono font-semibold text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
               aria-label={`Open ${match.reference}`}
@@ -252,6 +265,7 @@ export function FeedbackPossibleDuplicate({
               turns canMerge off for the duration. */}
           {onMerge && (canMerge || busy) ? (
             <button
+              tabIndex={busy || !canMerge ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={busy || !canMerge}
@@ -262,13 +276,14 @@ export function FeedbackPossibleDuplicate({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className="rounded-full p-1 text-ink3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
             aria-label="Dismiss the duplicate suggestion"
             title="Not a duplicate"
             onClick={() => setDismissed((prev) => new Set(prev).add(`${record.id}:${match.id}`))}
           >
-            <X className="h-3 w-3" aria-hidden="true" />
+            <XIcon className="h-3 w-3" aria-hidden="true" />
           </button>
         </span>
       </div>

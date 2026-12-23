@@ -10,6 +10,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { useBoardNodesInitialized, useBoard } from '@/surfaces/collaboration/board';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   layoutConsolePanels,
   channelFor,
@@ -76,6 +77,7 @@ export function useInterviewConsoleBoard({
   viewportSize,
   fitViewDuration,
 }: UseInterviewConsoleBoardOptions) {
+  const runtime = useAppRuntime();
   const { fitView, setViewport } = useBoard();
 
   // Interview "console" dashboard chrome: a single transport bar (top)
@@ -140,7 +142,7 @@ export function useInterviewConsoleBoard({
       // panel can scroll its last row clear of it instead of ending
       // permanently occluded. Absent bar (feature off, not in debrief) → 0.
       const debriefBar =
-        getStudioState().debriefMode && !collabActiveRef.current
+        getStudioState(runtime).debriefMode && !collabActiveRef.current
           ? document.querySelector('[data-testid="debrief-summary-bar"] > *')
           : null;
       const barTop = debriefBar?.getBoundingClientRect().top;
@@ -176,7 +178,7 @@ export function useInterviewConsoleBoard({
         // Prep focus lane — read from the store at call time so rAF-deferred
         // re-tiles always see the freshest lane.
         const layoutOpts = {
-          ...(prepModeRef.current ? { prepFocus: getStudioState().prepFocus } : {}),
+          ...(prepModeRef.current ? { prepFocus: getStudioState(runtime).prepFocus } : {}),
           ...(boardPurpose === 'study' ? { floatNotes: true } : {}),
         };
         let next = layoutConsolePanels(working, rect, activePreset, layoutOpts);
@@ -200,6 +202,7 @@ export function useInterviewConsoleBoard({
       wrapperRef,
       collabActiveRef,
       boardPurpose,
+      runtime,
     ],
   );
 
@@ -249,7 +252,7 @@ export function useInterviewConsoleBoard({
           ),
         );
       });
-    } else if (!collabActiveRef.current && !getStudioState().debriefMode) {
+    } else if (!collabActiveRef.current && !getStudioState(runtime).debriefMode) {
       // Undo everything practice wrote: re-plug every stage-muted channel
       // (practice muted notes/session/evaluation) plus the prep cards, and
       // drop any debrief maximize — the prep grid must come back as a grid.
@@ -268,7 +271,7 @@ export function useInterviewConsoleBoard({
       );
     }
     requestAnimationFrame(() => applyConsoleLayoutRef.current());
-  }, [isInterviewCanvas, canModifyCanvas, practiceActive, setNodes, collabActiveRef]);
+  }, [isInterviewCanvas, canModifyCanvas, practiceActive, setNodes, collabActiveRef, runtime]);
 
   // Restart from a practice debrief (debrief drops, practice stays): the
   // debrief effect maximized the Review panel — restore the clean practice
@@ -420,7 +423,7 @@ export function useInterviewConsoleBoard({
           { width: cur.width, height: cur.height },
           resolvedPreset,
           {
-            ...(prepModeRef.current ? { prepFocus: getStudioState().prepFocus } : {}),
+            ...(prepModeRef.current ? { prepFocus: getStudioState(runtime).prepFocus } : {}),
             ...(boardPurpose === 'study' ? { floatNotes: true } : {}),
           },
         ).map((n) =>
@@ -437,7 +440,7 @@ export function useInterviewConsoleBoard({
           // Form muscle memory: once the setup board settles AND React has
           // committed the re-tiled nodes, land the cursor in the first field —
           // but only when the active focus lane actually shows the Brief card.
-          const focus = getStudioState().prepFocus;
+          const focus = getStudioState(runtime).prepFocus;
           if (prepModeRef.current && (focus === 'all' || focus === 'setup')) {
             followUp.timer = window.setTimeout(() => focusPrepSectionWithRetry('prep-brief'), 80);
           }
@@ -456,6 +459,7 @@ export function useInterviewConsoleBoard({
     setNodes,
     setViewport,
     boardPurpose,
+    runtime,
   ]);
 
   // Node-swap transition: the moment a room starts (or a rejoin connects), the
@@ -509,8 +513,8 @@ export function useInterviewConsoleBoard({
   // Prep entry: adopt drafts written by other surfaces (Hub "practice for this
   // job" writes localStorage directly before navigating here).
   useEffect(() => {
-    if (prepMode) reloadPrepDraftFromStorage();
-  }, [prepMode]);
+    if (prepMode) reloadPrepDraftFromStorage(runtime);
+  }, [prepMode, runtime]);
 
   // Geometry self-heal: the console is a docked grid with a pinned viewport,
   // so a panel that overlaps a sibling or sits outside the band (stale saved

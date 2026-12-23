@@ -75,7 +75,7 @@ func (s *memoryCardTestStore) UpsertProblemMemoryCards(
 
 func memoryCardsMux(store Store, p *identitykit.Profile) *http.ServeMux {
 	handler := NewHandler(store, coachingTestAuth{profile: p})
-	handler.SetProblemGate(openProblemGate{})
+	handler.problemGate = openProblemGate{}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux
@@ -389,7 +389,7 @@ func TestProblemMemoryCardsRejectLockedProblems(t *testing.T) {
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-authenticated", IsAnonymous: false,
 	}})
-	handler.SetProblemGate(lockedProblemsGate{"premium-problem": true})
+	handler.problemGate = lockedProblemsGate{"premium-problem": true}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -423,7 +423,7 @@ func TestProblemMemoryCardsFillRequestedPageAfterAccessFiltering(t *testing.T) {
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-authenticated", IsAnonymous: false,
 	}})
-	handler.SetProblemGate(lockedProblemsGate{"premium-problem": true})
+	handler.problemGate = lockedProblemsGate{"premium-problem": true}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

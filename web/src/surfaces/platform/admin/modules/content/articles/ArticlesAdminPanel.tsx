@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
-  Archive,
-  ArchiveRestore,
-  BookOpen,
-  ExternalLink,
-  FilePlus2,
-  PenSquare,
-  Search,
-  Sparkles,
-  Trash2,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  BookOpenIcon,
+  ExternalLinkIcon,
+  FilePlus2Icon,
+  PenSquareIcon,
+  SearchIcon,
+  SparklesIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { ArticleComposer } from '@/surfaces/learning/article-studio/ArticleComposer';
 import {
@@ -47,7 +48,6 @@ export function ArticlesAdminPanel() {
   const [version, setVersion] = useState(0);
   // The studio database is the catalog: until it loads, this browser's copy can
   // miss articles and hold stale archive flags, so nothing is listed or changed.
-  const [catalog, setCatalog] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<{ slug: string; title: string } | null>(null);
 
@@ -57,33 +57,32 @@ export function ArticlesAdminPanel() {
     return () => window.removeEventListener(CUSTOM_ARTICLES_EVENT, onCustomChange);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    // A save the server takes while this list is on its way is missing from it but not deleted.
-    const requestedAt = Date.now();
-    window
-      .fetch(apiUrl('/api/admin/youtube/articles'), {
-        credentials: 'include',
-        signal: controller.signal,
-      })
-      .then(async (response) => {
+  const articlesQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'youtube', 'articles', 'panel', loadAttempt],
+      async (signal) => {
+        // A save the server takes while this list is on its way is missing from it but not deleted.
+        const requestedAt = Date.now();
+        const response = await window.fetch(apiUrl('/api/admin/youtube/articles'), {
+          credentials: 'include',
+          signal,
+        });
         if (!response.ok) throw new Error('Could not load the article database.');
-        return response.json() as Promise<{ articles?: ServerHydratedArticleInput[] }>;
-      })
-      .then((data) => {
-        if (controller.signal.aborted) return;
+        const data = (await response.json()) as { articles?: ServerHydratedArticleInput[] };
         if (Array.isArray(data.articles)) {
           applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
         }
-        setCatalog('ready');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setCatalog('error');
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [loadAttempt]);
+        return true;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const catalog: 'loading' | 'ready' | 'error' =
+    articlesQuery.isFetching || (articlesQuery.isPending && !articlesQuery.isError)
+      ? 'loading'
+      : articlesQuery.isError
+        ? 'error'
+        : 'ready';
 
   const customSlugs = useMemo(() => {
     void version;
@@ -125,10 +124,10 @@ export function ArticlesAdminPanel() {
       <div role="alert" className="space-y-2 text-xs text-ink2">
         <p>Could not load the article database. Retry before editing.</p>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           onClick={() => {
-            setCatalog('loading');
             setLoadAttempt((n) => n + 1);
           }}
         >
@@ -182,18 +181,19 @@ export function ArticlesAdminPanel() {
         </div>
 
         <button
+          tabIndex={0}
           type="button"
           className={primaryBtnCls}
           onClick={() => setComposerState({ open: true, slug: null })}
         >
-          <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <FilePlus2Icon className="h-3.5 w-3.5" aria-hidden="true" />
           New Article in Block Editor
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative flex-1 min-w-[14rem]">
-          <Search
+          <SearchIcon
             className="h-3.5 w-3.5 text-ink3 absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
@@ -223,13 +223,14 @@ export function ArticlesAdminPanel() {
 
         {archivedSlugs.size > 0 || showArchived ? (
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             aria-pressed={showArchived}
             onClick={() => setShowArchived((value) => !value)}
             data-testid="admin-articles-filter-archived"
           >
-            <Archive className="h-3 w-3" aria-hidden="true" />
+            <ArchiveIcon className="h-3 w-3" aria-hidden="true" />
             Archived ({archivedSlugs.size})
           </button>
         ) : null}
@@ -252,7 +253,7 @@ export function ArticlesAdminPanel() {
               <tr>
                 <td colSpan={6} className="p-2">
                   <EmptyState
-                    icon={<Search aria-hidden="true" />}
+                    icon={<SearchIcon aria-hidden="true" />}
                     title={
                       showArchived
                         ? 'No archived articles match these filters'
@@ -316,12 +317,12 @@ export function ArticlesAdminPanel() {
                   <td className="px-3 py-2.5">
                     {isCustom ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[color:color-mix(in_srgb,var(--good)_12%,transparent)] px-2 py-0.5 text-[11px] font-medium text-good">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <SparklesIcon className="h-3 w-3" aria-hidden="true" />
                         Custom Draft
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-panel2 px-2 py-0.5 text-[11px] text-ink3">
-                        <BookOpen className="h-3 w-3" aria-hidden="true" />
+                        <BookOpenIcon className="h-3 w-3" aria-hidden="true" />
                         Catalog
                       </span>
                     )}
@@ -329,11 +330,12 @@ export function ArticlesAdminPanel() {
                   <td className="px-3 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <button
+                        tabIndex={0}
                         type="button"
                         className={btnCls}
                         onClick={() => setComposerState({ open: true, slug: article.slug })}
                       >
-                        <PenSquare className="h-3 w-3" aria-hidden="true" />
+                        <PenSquareIcon className="h-3 w-3" aria-hidden="true" />
                         Edit in Block Editor
                       </button>
                       <a
@@ -341,10 +343,11 @@ export function ArticlesAdminPanel() {
                         className={btnCls}
                         title="Open in Articles Studio"
                       >
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
                         Reader
                       </a>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label={`${isArchived ? 'Restore' : 'Archive'} ${article.title}`}
                         title={isArchived ? 'Restore from the archive' : 'Archive for reference'}
@@ -364,13 +367,14 @@ export function ArticlesAdminPanel() {
                         }}
                       >
                         {isArchived ? (
-                          <ArchiveRestore className="h-3 w-3" aria-hidden="true" />
+                          <ArchiveRestoreIcon className="h-3 w-3" aria-hidden="true" />
                         ) : (
-                          <Archive className="h-3 w-3" aria-hidden="true" />
+                          <ArchiveIcon className="h-3 w-3" aria-hidden="true" />
                         )}
                       </button>
                       {isCustom ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           aria-label={`Delete custom draft ${article.slug}`}
                           className={btnCls}
@@ -378,7 +382,7 @@ export function ArticlesAdminPanel() {
                             setPendingDelete({ slug: article.slug, title: article.title })
                           }
                         >
-                          <Trash2 className="h-3 w-3 text-bad" aria-hidden="true" />
+                          <Trash2Icon className="h-3 w-3 text-bad" aria-hidden="true" />
                         </button>
                       ) : null}
                     </div>

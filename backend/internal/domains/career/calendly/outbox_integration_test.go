@@ -87,10 +87,9 @@ returning id::text`, eventTypeID, ownerID, manageToken).Scan(&bookingID); err !=
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
-	repo.SetBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
+	repo := NewRepository(database.NewDB(pool), WithBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
 		return interview.ProvisionBookingBoard(ctx, tx, bookingID, ownerID, title, limit)
-	})
+	}))
 	claimed, err := repo.ClaimBookingEffects(ctx, "worker-one", 10, time.Minute)
 	if err != nil {
 		t.Fatal(err)
@@ -257,10 +256,9 @@ values ($1::uuid, $2, 'Cancel integration', 'interview')
 returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
-	repo.SetBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
+	repo := NewRepository(database.NewDB(pool), WithBoardProvisioner(func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error) {
 		return interview.ProvisionBookingBoard(ctx, tx, bookingID, ownerID, title, limit)
-	})
+	}))
 	boardLimit := 1
 	et := EventType{ID: eventTypeID, OwnerProfileID: ownerID, Title: "Booked interview", Kind: "interview"}
 	reserve := func(start time.Time) (*Booking, error) {

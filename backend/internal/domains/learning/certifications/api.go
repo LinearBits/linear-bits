@@ -62,14 +62,30 @@ type ClaimAllowances interface {
 	entitlementkit.UpgradePlanner
 }
 
-func NewHandler() *Handler { return &Handler{} }
+// HandlerOption configures optional dependencies on a certifications Handler.
+type HandlerOption func(*Handler)
 
-// SetEntitlementEngine wires the certificate_claims usage limit (migration
+// WithEntitlementEngine wires the certificate_claims usage limit (migration
 // 301). Pro is unlimited; a Free amount above 0 lets an account without
 // Personalization claim that many certificates per period.
-func (h *Handler) SetEntitlementEngine(e ClaimAllowances) { h.engine = e }
+func WithEntitlementEngine(e ClaimAllowances) HandlerOption {
+	return func(h *Handler) { h.engine = e }
+}
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// WithFeatureGate wires the release flag gate for certification routes.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
+
+func NewHandler(opts ...HandlerOption) *Handler {
+	h := &Handler{}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
+}
 
 func (h *Handler) requireEnabled(w http.ResponseWriter, r *http.Request) bool {
 	if featureflags.Enabled(r.Context(), h.flags, featureflags.Certifications) {

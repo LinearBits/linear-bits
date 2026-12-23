@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/go-sourcemap/sourcemap"
@@ -22,10 +23,6 @@ var browserStackLocation = regexp.MustCompile(`https?://[^\s)]+\.js:(\d+):(\d+)`
 func (h *Handler) handleUploadErrorSourceMap(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanManageSiteConfig)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, 503, "database unavailable")
 		return
 	}
 	release, asset := r.PathValue("release"), r.PathValue("asset")
@@ -50,35 +47,20 @@ func (h *Handler) handleUploadErrorSourceMap(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, 400, "invalid source map")
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
+	switch h.storeErrorSourceMap(r.Context(), actor, audit.RequestMetaFromRequest(r), release, asset, raw) {
+	case errorSourceMapUnavailable:
 		httputil.WriteErr(w, 500, "source map storage unavailable")
-		return
-	}
-	defer tx.Rollback(r.Context())
-	result, err := tx.Exec(r.Context(), `insert into public.error_source_maps(release_id,asset,source_map) values($1,$2,$3::jsonb) on conflict(release_id,asset) do nothing`, release, asset, string(raw))
-	if err != nil {
+	case errorSourceMapFailed:
 		httputil.WriteErr(w, 500, "source map storage failed")
-		return
-	}
-	if result.RowsAffected() == 0 {
-		var identical bool
-		if err := tx.QueryRow(r.Context(), `select source_map = $3::jsonb from public.error_source_maps where release_id=$1 and asset=$2`, release, asset, string(raw)).Scan(&identical); err == nil && identical {
-			httputil.WriteJSON(w, 200, map[string]bool{"ok": true, "alreadyStored": true})
-			return
-		}
+	case errorSourceMapAlreadyStored:
+		httputil.WriteJSON(w, 200, map[string]bool{"ok": true, "alreadyStored": true})
+	case errorSourceMapConflict:
 		httputil.WriteErr(w, 409, "this release already has a map for this asset")
-		return
-	}
-	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{Action: auditUpdate, Resource: "error_source_maps", RecordID: release + "/" + asset, Summary: "Stored private error source map"}); err != nil {
+	case errorSourceMapAuditFailed:
 		httputil.WriteErr(w, 500, "source map audit failed")
-		return
+	default:
+		httputil.WriteJSON(w, 201, map[string]bool{"ok": true})
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httputil.WriteErr(w, 500, "source map storage failed")
-		return
-	}
-	httputil.WriteJSON(w, 201, map[string]bool{"ok": true})
 }
 
 func (h *Handler) symbolicateErrorStack(r *http.Request, release, stack string) string {
@@ -101,12 +83,6 @@ const maxSymbolicatorLoads = 64
 
 func (h *Handler) newErrorStackSymbolicator(r *http.Request) *errorStackSymbolicator {
 	return &errorStackSymbolicator{ctx: r.Context(), load: h.loadErrorSourceMap, maps: map[[2]string]*sourcemap.Consumer{}}
-}
-
-func (h *Handler) loadErrorSourceMap(ctx context.Context, release, asset string) ([]byte, error) {
-	var raw []byte
-	err := h.db.Pool().QueryRow(ctx, `select source_map from public.error_source_maps where release_id=$1 and asset=$2`, release, asset).Scan(&raw)
-	return raw, err
 }
 
 func (s *errorStackSymbolicator) consumer(release, asset string) *sourcemap.Consumer {

@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 
+import type { ReactNode } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
@@ -33,17 +37,26 @@ const AUDIENCE_A = mockAssessmentAudienceForAuth(auth('learner-a', 1))!;
 const AUDIENCE_A_NEXT = mockAssessmentAudienceForAuth(auth('learner-a', 2))!;
 const AUDIENCE_B = mockAssessmentAudienceForAuth(auth('learner-b', 1))!;
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 function begin(audience = AUDIENCE_A): boolean {
-  return beginMockAssessment(audience, {
-    id: 'plan-1:w1',
-    title: 'Week 1 assessment',
-    candidates: [
-      { itemId: 'two-sum', title: 'Two Sum', runnerCaseCount: 3 },
-      { itemId: 'valid-parens', title: 'Valid Parentheses', runnerCaseCount: 3 },
-    ],
-    count: 2,
-    now: T0,
-  });
+  return beginMockAssessment(
+    audience,
+    {
+      id: 'plan-1:w1',
+      title: 'Week 1 assessment',
+      candidates: [
+        { itemId: 'two-sum', title: 'Two Sum', runnerCaseCount: 3 },
+        { itemId: 'valid-parens', title: 'Valid Parentheses', runnerCaseCount: 3 },
+      ],
+      count: 2,
+      now: T0,
+    },
+    runtime,
+  );
 }
 
 function stored(): Record<string, unknown> {
@@ -54,14 +67,15 @@ function stored(): Record<string, unknown> {
 }
 
 beforeEach(() => {
+  runtime = createAppRuntime();
   vi.useFakeTimers();
   vi.setSystemTime(T0);
-  resetMockAssessmentForTests();
+  resetMockAssessmentForTests(runtime);
 });
 
 afterEach(() => {
   cleanup();
-  resetMockAssessmentForTests();
+  resetMockAssessmentForTests(runtime);
   vi.useRealTimers();
 });
 
@@ -69,7 +83,7 @@ describe('mock assessment audience isolation', () => {
   it('tracks session presence for the current audience through submission and cleanup', () => {
     const { result, rerender } = renderHook(
       ({ audience }) => useMockAssessmentHasSession(audience),
-      { initialProps: { audience: AUDIENCE_A } },
+      { initialProps: { audience: AUDIENCE_A }, wrapper },
     );
     expect(result.current).toBe(false);
 
@@ -84,11 +98,11 @@ describe('mock assessment audience isolation', () => {
     expect(result.current).toBe(true);
 
     act(() => {
-      finishMockAssessment({ audience: AUDIENCE_A_NEXT, now: T0 + 1_000 });
+      finishMockAssessment({ audience: AUDIENCE_A_NEXT, now: T0 + 1_000, runtime });
     });
     expect(result.current).toBe(true);
     act(() => {
-      clearMockAssessment(AUDIENCE_A_NEXT);
+      clearMockAssessment(AUDIENCE_A_NEXT, runtime);
     });
     expect(result.current).toBe(false);
   });
@@ -101,13 +115,13 @@ describe('mock assessment audience isolation', () => {
     const proStored = localStorage.getItem('linear-pad:mock-assessment');
 
     expect(begin(guest!)).toBe(true);
-    expect(mockAssessmentSnapshot(guest).session).not.toBeNull();
+    expect(mockAssessmentSnapshot(guest, runtime).session).not.toBeNull();
     expect(localStorage.getItem('linear-pad:mock-assessment')).toBe(proStored);
 
     expect(begin(free!)).toBe(true);
-    expect(mockAssessmentSnapshot(free).session).not.toBeNull();
+    expect(mockAssessmentSnapshot(free, runtime).session).not.toBeNull();
     expect(localStorage.getItem('linear-pad:mock-assessment')).toBe(proStored);
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).not.toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).not.toBeNull();
   });
 
   it('persists a durable owner across same-user epochs and hides it from another account', () => {
@@ -118,30 +132,30 @@ describe('mock assessment audience isolation', () => {
       owner: { userId: 'learner-a' },
       sessionKey: expect.any(String),
     });
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).not.toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_A_NEXT).session).not.toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_B).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).not.toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A_NEXT, runtime).session).not.toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session).toBeNull();
   });
 
   it('lets a different account replace an inaccessible stale-owner session', () => {
     expect(begin()).toBe(true);
-    expect(mockAssessmentSnapshot(AUDIENCE_B).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session).toBeNull();
 
     expect(begin(AUDIENCE_B)).toBe(true);
 
     expect(stored()).toMatchObject({ owner: { userId: 'learner-b' } });
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_B).session?.id).toBe('plan-1:w1');
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session?.id).toBe('plan-1:w1');
   });
 
   it('re-reads a removal before mutation so stale state cannot recreate the key', () => {
     begin();
     localStorage.removeItem(STORAGE_KEYS.MOCK_ASSESSMENT);
 
-    nextMockProblem(AUDIENCE_A, T0 + 1_000);
+    nextMockProblem(AUDIENCE_A, T0 + 1_000, runtime);
 
     expect(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)).toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
   });
 
   it('does not let an old audience mutate or clear a replacement owned by another account', () => {
@@ -153,31 +167,37 @@ describe('mock assessment audience isolation', () => {
     };
     localStorage.setItem(STORAGE_KEYS.MOCK_ASSESSMENT, JSON.stringify(replacement));
 
-    nextMockProblem(AUDIENCE_A, T0 + 1_000);
-    clearMockAssessment(AUDIENCE_A);
+    nextMockProblem(AUDIENCE_A, T0 + 1_000, runtime);
+    clearMockAssessment(AUDIENCE_A, runtime);
 
     expect(stored()).toEqual(replacement);
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_B).session?.index).toBe(0);
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session?.index).toBe(0);
   });
 
   it('does not resurrect a cleared assessment when trusted verification resolves late', () => {
     const attemptedAt = T0 + 1_000;
     begin();
-    recordMockAssessmentOutcome(AUDIENCE_A, 'two-sum', 'attempted', attemptedAt);
-    const token = beginMockAssessmentVerification(AUDIENCE_A, 'two-sum', attemptedAt)!;
+    recordMockAssessmentOutcome(AUDIENCE_A, 'two-sum', 'attempted', attemptedAt, runtime);
+    const token = beginMockAssessmentVerification(
+      AUDIENCE_A,
+      'two-sum',
+      attemptedAt,
+      undefined,
+      runtime,
+    )!;
     expect(token).toEqual(expect.any(String));
     localStorage.removeItem(STORAGE_KEYS.MOCK_ASSESSMENT);
 
-    resolveMockAssessmentVerification(AUDIENCE_A, 'two-sum', token, true);
+    resolveMockAssessmentVerification(AUDIENCE_A, 'two-sum', token, true, undefined, runtime);
 
     expect(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)).toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
   });
 
   it('reconciles removal and replacement storage events without writing them back', () => {
     begin();
-    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A));
+    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A), { wrapper });
     expect(result.current.session).not.toBeNull();
 
     act(() => {
@@ -216,18 +236,18 @@ describe('mock assessment audience isolation', () => {
     const recordParses = () =>
       parse.mock.calls.filter(([text]) => String(text).includes('"sessionKey"')).length;
 
-    for (let i = 0; i < 5; i += 1) mockAssessmentSnapshot(AUDIENCE_A);
+    for (let i = 0; i < 5; i += 1) mockAssessmentSnapshot(AUDIENCE_A, runtime);
     expect(recordParses()).toBe(0);
 
     localStorage.setItem(STORAGE_KEYS.MOCK_ASSESSMENT, JSON.stringify(external));
-    mockAssessmentSnapshot(AUDIENCE_A);
+    mockAssessmentSnapshot(AUDIENCE_A, runtime);
     expect(recordParses()).toBe(1);
     parse.mockRestore();
   });
 
   it('reconciles localStorage.clear events', () => {
     begin();
-    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A));
+    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A), { wrapper });
 
     act(() => {
       localStorage.clear();
@@ -238,7 +258,7 @@ describe('mock assessment audience isolation', () => {
   });
 
   it('lets an observed external removal win over an earlier failed local write', () => {
-    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A));
+    const { result } = renderHook(() => useMockAssessment(AUDIENCE_A), { wrapper });
     const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
@@ -257,7 +277,7 @@ describe('mock assessment audience isolation', () => {
 
     setItem.mockRestore();
     expect(result.current.session).toBeNull();
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)).toBeNull();
   });
 
@@ -276,14 +296,14 @@ describe('mock assessment audience isolation', () => {
       });
 
     try {
-      clearMockAssessmentForAccountCleanup();
+      clearMockAssessmentForAccountCleanup(runtime);
       expect(begin(AUDIENCE_B)).toBe(true);
 
       expect(stored()).toMatchObject({
         owner: { userId: 'learner-b' },
         session: { id: 'plan-1:w1' },
       });
-      expect(mockAssessmentSnapshot(AUDIENCE_B).session?.id).toBe('plan-1:w1');
+      expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session?.id).toBe('plan-1:w1');
     } finally {
       removeItem.mockRestore();
     }
@@ -297,7 +317,7 @@ describe('mock assessment audience isolation', () => {
       throw new Error('blocked');
     });
 
-    clearMockAssessmentForAccountCleanup();
+    clearMockAssessmentForAccountCleanup(runtime);
     localStorage.setItem(STORAGE_KEYS.MOCK_ASSESSMENT, stale);
     window.dispatchEvent(
       new StorageEvent('storage', {
@@ -306,10 +326,10 @@ describe('mock assessment audience isolation', () => {
         newValue: stale,
       }),
     );
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
 
     removeItem.mockImplementation(nativeRemoveItem);
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session).toBeNull();
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)).toBeNull();
     removeItem.mockRestore();
   });
@@ -321,7 +341,7 @@ describe('mock assessment audience isolation', () => {
     const removeItem = vi.spyOn(window.localStorage, 'removeItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    resetMockAssessmentForTests();
+    resetMockAssessmentForTests(runtime);
     removeItem.mockRestore();
     const getItem = vi
       .spyOn(window.localStorage, 'getItem')
@@ -337,7 +357,7 @@ describe('mock assessment audience isolation', () => {
     getItem.mockRestore();
     setItem.mockRestore();
 
-    expect(mockAssessmentSnapshot(AUDIENCE_B).session?.id).toBe('plan-1:w1');
+    expect(mockAssessmentSnapshot(AUDIENCE_B, runtime).session?.id).toBe('plan-1:w1');
     expect(stored()).toMatchObject({ owner: { userId: 'learner-b' } });
   });
 
@@ -346,7 +366,7 @@ describe('mock assessment audience isolation', () => {
     const stale = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)!);
     const submittedAt = T0 + 5_000;
     const staleAttemptedAt = submittedAt + 1_000;
-    finishMockAssessment({ audience: AUDIENCE_A, now: submittedAt });
+    finishMockAssessment({ audience: AUDIENCE_A, now: submittedAt, runtime });
 
     stale.revision = 'stale-post-submit-attempt';
     stale.session.evidenceByItem = {
@@ -365,7 +385,7 @@ describe('mock assessment audience isolation', () => {
     vi.setSystemTime(staleAttemptedAt);
     localStorage.setItem(STORAGE_KEYS.MOCK_ASSESSMENT, JSON.stringify(stale));
 
-    const merged = mockAssessmentSnapshot(AUDIENCE_A).session!;
+    const merged = mockAssessmentSnapshot(AUDIENCE_A, runtime).session!;
     expect(merged.submittedAt).toBe(submittedAt);
     expect(merged.evidenceByItem['two-sum']).toBeUndefined();
     expect(merged.pendingVerificationByItem['two-sum']).toBeUndefined();
@@ -377,15 +397,16 @@ describe('mock assessment audience isolation', () => {
     const validAttemptedAt = T0 + 4_000;
     const submittedAt = T0 + 5_000;
     const staleAttemptedAt = submittedAt + 1_000;
-    recordMockAssessmentOutcome(AUDIENCE_A, 'two-sum', 'attempted', validAttemptedAt);
+    recordMockAssessmentOutcome(AUDIENCE_A, 'two-sum', 'attempted', validAttemptedAt, runtime);
     const validToken = beginMockAssessmentVerification(
       AUDIENCE_A,
       'two-sum',
       validAttemptedAt,
       validAttemptedAt,
+      runtime,
     )!;
     const stale = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOCK_ASSESSMENT)!);
-    finishMockAssessment({ audience: AUDIENCE_A, now: submittedAt });
+    finishMockAssessment({ audience: AUDIENCE_A, now: submittedAt, runtime });
 
     stale.revision = 'stale-later-post-submit-attempt';
     stale.session.evidenceByItem = {
@@ -404,14 +425,21 @@ describe('mock assessment audience isolation', () => {
     vi.setSystemTime(staleAttemptedAt);
     localStorage.setItem(STORAGE_KEYS.MOCK_ASSESSMENT, JSON.stringify(stale));
 
-    const merged = mockAssessmentSnapshot(AUDIENCE_A).session!;
+    const merged = mockAssessmentSnapshot(AUDIENCE_A, runtime).session!;
     expect(merged.evidenceByItem['two-sum']).toEqual({ lastAttemptAt: validAttemptedAt });
     expect(merged.pendingVerificationByItem['two-sum']).toEqual([
       expect.objectContaining({ token: validToken, attemptedAt: validAttemptedAt }),
     ]);
 
-    resolveMockAssessmentVerification(AUDIENCE_A, 'two-sum', validToken, true, staleAttemptedAt);
-    expect(mockAssessmentSnapshot(AUDIENCE_A).session?.evidenceByItem['two-sum']).toEqual({
+    resolveMockAssessmentVerification(
+      AUDIENCE_A,
+      'two-sum',
+      validToken,
+      true,
+      staleAttemptedAt,
+      runtime,
+    );
+    expect(mockAssessmentSnapshot(AUDIENCE_A, runtime).session?.evidenceByItem['two-sum']).toEqual({
       lastAttemptAt: validAttemptedAt,
       runPassedAt: validAttemptedAt,
     });

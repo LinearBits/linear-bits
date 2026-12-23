@@ -105,7 +105,7 @@ func TestLearnKillSwitchCoversEveryLearnerRoute(t *testing.T) {
 // been quietly turned into a pass-through.
 func TestLearnFlagOffRefusesLearnerRoutes(t *testing.T) {
 	h := NewHandler(&memoryNamespaceWriteStore{}, gradeTestAuth{profile: entitledLearner("learner-1")})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: false})
+	h.flags = featureflags.StaticGate{featureflags.Learn: false}
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -127,7 +127,7 @@ func TestLearnFlagOffRefusesLearnerRoutes(t *testing.T) {
 
 func TestLearnFlagOnReopensLearnerRoutes(t *testing.T) {
 	h := NewHandler(&memoryNamespaceWriteStore{}, gradeTestAuth{profile: entitledLearner("learner-1")})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: true})
+	h.flags = featureflags.StaticGate{featureflags.Learn: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 

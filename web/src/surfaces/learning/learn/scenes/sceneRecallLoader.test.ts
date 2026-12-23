@@ -1,3 +1,4 @@
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loadTopic = vi.fn();
@@ -13,6 +14,7 @@ vi.mock('./sceneBookVolumeLoaders', () => ({
 }));
 
 import { clearSceneRecallCache, loadSceneBookEntry } from './sceneRecallLoader';
+const runtime = createTestRuntime();
 
 function entry(title: string) {
   return {
@@ -36,7 +38,7 @@ function entry(title: string) {
 
 describe('sceneRecallLoader cache convergence', () => {
   beforeEach(() => {
-    clearSceneRecallCache();
+    clearSceneRecallCache(runtime);
     loadTopic.mockReset();
   });
 
@@ -49,14 +51,14 @@ describe('sceneRecallLoader cache convergence', () => {
       .mockResolvedValueOnce([entry('Before edit')])
       .mockResolvedValueOnce([entry('After edit')]);
 
-    await expect(loadSceneBookEntry('problem')).resolves.toMatchObject({
+    await expect(loadSceneBookEntry('problem', runtime)).resolves.toMatchObject({
       problem: { title: 'Before edit' },
     });
-    await expect(loadSceneBookEntry('problem')).resolves.toMatchObject({
+    await expect(loadSceneBookEntry('problem', runtime)).resolves.toMatchObject({
       problem: { title: 'Before edit' },
     });
     now += 10 * 60 * 1_000 + 1;
-    await expect(loadSceneBookEntry('problem')).resolves.toMatchObject({
+    await expect(loadSceneBookEntry('problem', runtime)).resolves.toMatchObject({
       problem: { title: 'After edit' },
     });
 

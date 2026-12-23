@@ -9,12 +9,12 @@ import {
   type PointerEvent,
 } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookOpenCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PlusIcon,
 } from 'lucide-react';
 import {
   PersonalMemoryCard as SharedPersonalMemoryCard,
@@ -119,7 +119,7 @@ function ProblemMemoryCard({
           <h2>{problem.title}</h2>
           <p>{problem.recognitionCue}</p>
           <div className="dp-hub-card__signature">
-            <BookOpenCheck size={16} aria-hidden="true" />
+            <BookOpenCheckIcon size={16} aria-hidden="true" />
             <div>
               <strong>Invariant</strong>
               <span>{problem.invariant}</span>
@@ -162,8 +162,8 @@ function ProblemMemoryCard({
           <div className="dp-hub-card__complexity">
             Time {problem.timeComplexity} · Space {problem.spaceComplexity}
           </div>
-          <button type="button" onClick={() => onRecallProblem(problem.id)}>
-            Recall card <ArrowRight size={15} />
+          <button tabIndex={0} type="button" onClick={() => onRecallProblem(problem.id)}>
+            Recall card <ArrowRightIcon size={15} />
           </button>
         </div>
       </footer>
@@ -320,6 +320,7 @@ export function MemoryHubCanvas({
           const active = activeCard.kind === 'problem' && activeCard.problem.family === family.id;
           return (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={active || undefined}
@@ -369,18 +370,23 @@ export function MemoryHubCanvas({
         )}
 
         <div className="dp-memory-deck__controls">
-          <button type="button" aria-label="Previous memory card" onClick={() => move(-1)}>
-            <ChevronLeft size={19} />
+          <button
+            tabIndex={0}
+            type="button"
+            aria-label="Previous memory card"
+            onClick={() => move(-1)}
+          >
+            <ChevronLeftIcon size={19} />
           </button>
           <div className="dp-memory-deck__progress" aria-hidden="true">
             <span style={{ width: `${((activeIndex + 1) / deck.length) * 100}%` }} />
           </div>
-          <button type="button" aria-label="Next memory card" onClick={() => move(1)}>
-            <ChevronRight size={19} />
+          <button tabIndex={0} type="button" aria-label="Next memory card" onClick={() => move(1)}>
+            <ChevronRightIcon size={19} />
           </button>
         </div>
         <p className="dp-memory-deck__gesture">
-          <ArrowLeft size={14} /> Swipe, tap, or use arrow keys <ArrowRight size={14} />
+          <ArrowLeftIcon size={14} /> Swipe, tap, or use arrow keys <ArrowRightIcon size={14} />
         </p>
       </section>
 
@@ -402,7 +408,7 @@ export function MemoryHubCanvas({
 
       <form className="dp-memory-composer" onSubmit={addNote}>
         <div className="dp-memory-composer__heading">
-          <Plus size={21} aria-hidden="true" />
+          <PlusIcon size={21} aria-hidden="true" />
           <div>
             <p>Make the canvas yours</p>
             <h2>Add a personal array card</h2>
@@ -434,8 +440,8 @@ export function MemoryHubCanvas({
         </div>
         <footer>
           <span aria-live="polite">{saveMessage}</span>
-          <button type="submit">
-            <Plus size={16} /> Add to deck
+          <button tabIndex={0} type="submit">
+            <PlusIcon size={16} /> Add to deck
           </button>
         </footer>
       </form>

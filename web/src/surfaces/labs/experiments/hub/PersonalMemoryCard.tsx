@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PenLine, Trash2 } from 'lucide-react';
+import { PenLineIcon, Trash2Icon } from 'lucide-react';
 
 /**
  * The learner-authored note card shared by every memory hub deck
@@ -41,12 +41,12 @@ export function PersonalMemoryCard({
   const actions = (
     <>
       {onEdit ? (
-        <button type="button" onClick={() => onEdit(noteId)}>
-          <PenLine size={15} /> Edit card
+        <button tabIndex={0} type="button" onClick={() => onEdit(noteId)}>
+          <PenLineIcon size={15} /> Edit card
         </button>
       ) : null}
-      <button type="button" onClick={() => onRemove(noteId)}>
-        <Trash2 size={15} /> Remove card
+      <button tabIndex={0} type="button" onClick={() => onRemove(noteId)}>
+        <Trash2Icon size={15} /> Remove card
       </button>
     </>
   );
@@ -60,7 +60,7 @@ export function PersonalMemoryCard({
           </span>
           <p>Personal memory</p>
         </div>
-        <PenLine size={21} aria-hidden="true" />
+        <PenLineIcon size={21} aria-hidden="true" />
       </header>
       <div className="dp-hub-card__note-visual" aria-hidden="true">
         <i />

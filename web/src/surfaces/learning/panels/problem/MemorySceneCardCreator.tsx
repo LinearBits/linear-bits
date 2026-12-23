@@ -1,5 +1,6 @@
-import { useId, useSyncExternalStore } from 'react';
-import { Save } from 'lucide-react';
+import { useCallback, useId, useSyncExternalStore } from 'react';
+import { SaveIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -32,7 +33,14 @@ const SAVE_ICON_SIZE = { width: '0.92rem', height: '0.92rem' } as const;
 const COMPACT_SAVE_ICON_SIZE = { width: '0.78rem', height: '0.78rem' } as const;
 
 function useSyncStatus() {
-  return useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: (value: ReturnType<typeof getSyncStatus>) => void) =>
+      subscribeSyncStatus(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => getSyncStatus(runtime), [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 function templateShape(
@@ -266,6 +274,7 @@ export function MemorySceneCardCreator({
           <div className="memory-scene-creator__backgrounds" aria-label="Canvas background">
             {(['grid', 'dots', 'night'] as const).map((background) => (
               <button
+                tabIndex={0}
                 key={background}
                 type="button"
                 aria-pressed={scene.background === background}
@@ -276,6 +285,7 @@ export function MemorySceneCardCreator({
             ))}
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="memory-scene-creator__clear"
             disabled={scene.shapes.length === 0 && !hasScene}
@@ -354,11 +364,12 @@ export function MemorySceneCardCreator({
         </span>
         <SaveToAccountHint source="memory-scene" what="memory scenes" />
         <button
+          tabIndex={0}
           type="button"
           disabled={!canSave || !dirty || scene.shapes.length === 0}
           onClick={save}
         >
-          <Save aria-hidden style={compact ? COMPACT_SAVE_ICON_SIZE : SAVE_ICON_SIZE} />
+          <SaveIcon aria-hidden style={compact ? COMPACT_SAVE_ICON_SIZE : SAVE_ICON_SIZE} />
           {compact ? (hasScene ? 'Save' : 'Create') : 'Save scene card'}
         </button>
       </footer>

@@ -75,17 +75,21 @@ func NewHandler(auth identitykit.Authenticator, interviews InterviewDocs, opts .
 	return h
 }
 
-// SetFeatureGate wires the release gate. A collab token for an interview
+// WithFeatureGate wires the release gate. A collab token for an interview
 // document is the realtime write capability on that board — the one thing the
 // `interview` kill switch most needs to be able to stop ISSUING. Stopping an
 // already-issued one is a different question, answered by the drain table on
 // Register.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
+}
 
-// SetRoomAccess wires the realtime hub so a spectator, or a non-host on a
+// WithRoomAccess wires the realtime hub so a spectator, or a non-host on a
 // board the host has locked, gets a read-only relay connection (see
 // roomAccess). Optional: without it every authorized caller may write.
-func (h *Handler) SetRoomAccess(rooms RoomAccessLookup) { h.rooms = rooms }
+func WithRoomAccess(rooms RoomAccessLookup) HandlerOption {
+	return func(h *Handler) { h.rooms = rooms }
+}
 
 // interviewCollabEnabled reports whether interview documents may be served.
 // Freeform room codes are not covered: those belong to rooms/games, not to the
@@ -193,23 +197,23 @@ func (h *Handler) handleRelayAuthz(w http.ResponseWriter, r *http.Request) {
 	access, err := h.authorizeConnected(r.Context(), doc, strings.TrimSpace(body.Sub), strings.TrimSpace(body.Gth))
 	switch {
 	case err == nil:
-		verdict := map[string]any{"allowed": true}
+		verdict := relayAuthzResponse{Allowed: true}
 		if access.ReadOnly() {
-			verdict["readOnly"] = true
+			verdict.ReadOnly = true
 		} else if deny := access.Deny(); len(deny) > 0 {
-			verdict["deny"] = deny
+			verdict.Deny = deny
 		}
 		httputil.WriteJSON(w, http.StatusOK, verdict)
 	case errors.Is(err, ErrCanvasLocked):
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"allowed": false, "reason": "canvas locked"})
+		httputil.WriteJSON(w, http.StatusOK, relayAuthzResponse{Allowed: false, Reason: "canvas locked"})
 	case errors.Is(err, ErrAdmissionRequired):
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"allowed": false, "reason": "admission required"})
+		httputil.WriteJSON(w, http.StatusOK, relayAuthzResponse{Allowed: false, Reason: "admission required"})
 	case errors.Is(err, ErrKicked):
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"allowed": false, "reason": "removed from the interview"})
+		httputil.WriteJSON(w, http.StatusOK, relayAuthzResponse{Allowed: false, Reason: "removed from the interview"})
 	case errors.Is(err, ErrRemoved):
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"allowed": false, "reason": "removed from the room"})
+		httputil.WriteJSON(w, http.StatusOK, relayAuthzResponse{Allowed: false, Reason: "removed from the room"})
 	case errors.Is(err, ErrDocumentNotFound), errors.Is(err, ErrDocumentUnresolvable):
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"allowed": false, "reason": "not authorized"})
+		httputil.WriteJSON(w, http.StatusOK, relayAuthzResponse{Allowed: false, Reason: "not authorized"})
 	default:
 		// Infrastructure errors stay 503 (unknown). The relay retries once then
 		// fails closed — returning allowed:false here would kick every live peer
@@ -319,13 +323,13 @@ func (h *Handler) handleMintToken(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Local-only opt-in: clients may connect without a token.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"token":     "",
-			"expiresAt": time.Now().UTC().Add(tokenTTL).Format(time.RFC3339Nano),
-			"optional":  true,
+		httputil.WriteJSON(w, http.StatusOK, mintTokenResponse{
+			Token:     "",
+			ExpiresAt: time.Now().UTC().Add(tokenTTL).Format(time.RFC3339Nano),
+			Optional:  true,
 			// Without a secret the relay runs insecure and cannot enforce this;
 			// it tells a local client which mode it would get.
-			"readOnly": access.ReadOnly(),
+			ReadOnly: access.ReadOnly(),
 		})
 		return
 	}
@@ -338,11 +342,25 @@ func (h *Handler) handleMintToken(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mint failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"token":     token,
-		"expiresAt": exp.Format(time.RFC3339Nano),
-		"readOnly":  access.ReadOnly(),
+	httputil.WriteJSON(w, http.StatusOK, mintTokenResponse{
+		Token:     token,
+		ExpiresAt: exp.Format(time.RFC3339Nano),
+		ReadOnly:  access.ReadOnly(),
 	})
+}
+
+type relayAuthzResponse struct {
+	Allowed  bool     `json:"allowed"`
+	ReadOnly bool     `json:"readOnly,omitempty"`
+	Deny     []string `json:"deny,omitempty"`
+	Reason   string   `json:"reason,omitempty"`
+}
+
+type mintTokenResponse struct {
+	Token     string `json:"token"`
+	ExpiresAt string `json:"expiresAt"`
+	Optional  bool   `json:"optional,omitempty"`
+	ReadOnly  bool   `json:"readOnly"`
 }
 
 // maxCollabBody caps the two tiny JSON bodies here well under the 2 MB

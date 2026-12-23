@@ -2,7 +2,7 @@
  * Queue health for the Insights tab: the counts, the demand signals, and the
  * surfaces creating the most work — every tile a filter the operator can apply.
  */
-import { Archive, CalendarDays, Inbox, Star } from 'lucide-react';
+import { ArchiveIcon, CalendarDaysIcon, InboxIcon, StarIcon } from 'lucide-react';
 import {
   feedbackKindLabel,
   feedbackPriorityLabel,
@@ -97,7 +97,7 @@ export function PulsePanel({
           label="Open"
           value={stats.open.toLocaleString()}
           sub={`of ${stats.total.toLocaleString()} reports`}
-          icon={Inbox}
+          icon={InboxIcon}
           tone="warn"
           ring={{ value: stats.open, max: stats.total, label: 'Open share' }}
           info={{
@@ -106,6 +106,7 @@ export function PulsePanel({
           }}
         >
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={openOnly}
             className={cn(
@@ -123,7 +124,7 @@ export function PulsePanel({
           label="7 days"
           value={stats.last7Days.toLocaleString()}
           sub={previousWeek === null ? 'Filed this week' : `${previousWeek} the week before`}
-          icon={CalendarDays}
+          icon={CalendarDaysIcon}
           tone="info"
           trend={daily}
           info={{
@@ -139,7 +140,7 @@ export function PulsePanel({
               ? `${customer} customer · ${internal} team tasks`
               : 'Every report on file'
           }
-          icon={Archive}
+          icon={ArchiveIcon}
           tone="neutral"
         />
         {csat ? (
@@ -156,7 +157,7 @@ export function PulsePanel({
                 ? `${Math.round((csat.positive / csat.count) * 100)}% positive · ${csat.count} rated`
                 : 'No ratings yet'
             }
-            icon={Star}
+            icon={StarIcon}
             tone="good"
             {...(csat.count > 0
               ? { ring: { value: csat.positive, max: csat.count, label: 'Positive ratings' } }
@@ -235,6 +236,7 @@ export function PulsePanel({
               return (
                 <li key={key}>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-pressed={targetFilterKey === key}
                     className={cn(
@@ -279,6 +281,7 @@ export function PulsePanel({
           <p className={consoleChrome.metaLabel}>By surface</p>
           {topApps.map(([app, count]) => (
             <button
+              tabIndex={0}
               key={app}
               type="button"
               aria-pressed={appFilter === app}

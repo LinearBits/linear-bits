@@ -56,10 +56,6 @@ type LifecycleMail struct {
 	Reason string
 }
 
-// SetLifecycleMailer wires transactional billing mail. Called once during app
-// wiring; a nil mailer disables lifecycle mail entirely.
-func (h *Handler) SetLifecycleMailer(m LifecycleMailer) { h.mailer = m }
-
 func (h *Handler) mailEnabled() bool {
 	return h.mailer != nil && h.mailer.Available()
 }

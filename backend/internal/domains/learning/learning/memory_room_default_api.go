@@ -21,7 +21,7 @@ type memoryRoomDefaultRequest struct {
 }
 
 type memoryRoomDefaultStore interface {
-	SetDefaultMemoryRoom(context.Context, string, string, int64, memoryRoomAuditContext) ([]memoryRoomOverrideRow, error)
+	SaveDefaultMemoryRoom(context.Context, string, string, int64, memoryRoomAuditContext) ([]memoryRoomOverrideRow, error)
 }
 
 func (h *Handler) handleSetDefaultMemoryRoom(w http.ResponseWriter, r *http.Request) {
@@ -62,7 +62,7 @@ func (h *Handler) handleSetDefaultMemoryRoom(w http.ResponseWriter, r *http.Requ
 	}
 	audit := memoryRoomAuditContextFor(actor, r)
 	audit.Reason = body.Reason
-	rows, err := store.SetDefaultMemoryRoom(r.Context(), itemID, roomID, body.ExpectedVersion, audit)
+	rows, err := store.SaveDefaultMemoryRoom(r.Context(), itemID, roomID, body.ExpectedVersion, audit)
 	if errors.Is(err, errMemoryRoomOverrideConflict) || errors.Is(err, errMemoryRoomDefaultUnpublished) {
 		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return
@@ -77,5 +77,5 @@ func (h *Handler) handleSetDefaultMemoryRoom(w http.ResponseWriter, r *http.Requ
 		out = append(out, publicMemoryRoomOverrideFromRow(row))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"overrides": out})
+	httputil.WriteJSON(w, http.StatusOK, publicMemoryRoomOverridesResponse{Overrides: out})
 }

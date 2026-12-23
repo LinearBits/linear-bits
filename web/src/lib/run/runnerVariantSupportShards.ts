@@ -1,3 +1,4 @@
+import { once } from '@/lib/utils/pureMemo';
 import {
   RUNNER_VARIANT_SUPPORT_PLAN_DIGEST,
   RUNNER_VARIANT_SUPPORT_SCHEMA_VERSION,
@@ -17,13 +18,16 @@ export const RUNNER_VARIANT_SUPPORT_MANIFEST_VALID =
   !/^0{64}$/.test(RUNNER_VARIANT_SUPPORT_PLAN_DIGEST) &&
   RUNNER_VARIANT_SUPPORT_SHARD_LOADERS.length === RUNNER_VARIANT_SUPPORT_SHARD_COUNT;
 
-const loadedShards = new Map<number, RunnerVariantSupportShard>();
-const pendingShards = new Map<number, Promise<RunnerVariantSupportShard | null>>();
+const shardLoaderState = once(() => ({
+  loaded: new Map<number, RunnerVariantSupportShard>(),
+  pending: new Map<number, Promise<RunnerVariantSupportShard | null>>(),
+}));
 
 /** Resolves to the shard, or null when its chunk failed to load (a later call retries). */
 export function loadRunnerVariantSupportShard(
   index: number,
 ): Promise<RunnerVariantSupportShard | null> {
+  const { loaded: loadedShards, pending: pendingShards } = shardLoaderState();
   const loaded = loadedShards.get(index);
   if (loaded) return Promise.resolve(loaded);
   const pending = pendingShards.get(index);
@@ -46,5 +50,5 @@ export function loadRunnerVariantSupportShard(
 
 /** The shard if it has already resolved; null until then. */
 export function loadedRunnerVariantSupportShard(index: number): RunnerVariantSupportShard | null {
-  return loadedShards.get(index) ?? null;
+  return shardLoaderState().loaded.get(index) ?? null;
 }

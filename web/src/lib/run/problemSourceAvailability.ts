@@ -1,11 +1,25 @@
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { PACK_PROBLEM_SUMMARY } from '@/lib/_generated/catalogBoot';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 
 export type ProblemSourceAvailability = 'unknown' | 'available' | 'unavailable';
 
-const availability = new Map<string, boolean>();
-const pending = new Map<string, Promise<boolean>>();
+interface ProblemSourceAvailabilityState {
+  availability: Map<string, boolean>;
+  pending: Map<string, Promise<boolean>>;
+}
+
+const PROBLEM_SOURCE_AVAILABILITY_TOKEN = createRuntimeToken<ProblemSourceAvailabilityState>(
+  'lib/run/problemSourceAvailability',
+);
+
+function availabilityState(runtime: AppRuntime): ProblemSourceAvailabilityState {
+  return runtime.get(PROBLEM_SOURCE_AVAILABILITY_TOKEN, () => ({
+    availability: new Map(),
+    pending: new Map(),
+  }));
+}
 
 /**
  * Runner-support lookup key for a catalog problem.
@@ -19,20 +33,34 @@ export function problemSourceLookupId(item: { id: string; pluginId?: string }): 
   return canonicalItemId(item.pluginId?.trim() || item.id.trim());
 }
 
-export function getProblemSourceAvailability(problemId: string): ProblemSourceAvailability {
+export function getProblemSourceAvailability(
+  problemId: string,
+  runtime?: AppRuntime,
+): ProblemSourceAvailability {
   const id = problemId.trim();
   if (hasOwn(PACK_PROBLEM_SUMMARY, id)) return 'available';
-  if (!id || !availability.has(id)) return 'unknown';
+  if (!id || !runtime) return 'unknown';
+  const { availability } = availabilityState(runtime);
+  if (!availability.has(id)) return 'unknown';
   return availability.get(id) ? 'available' : 'unavailable';
 }
 
-export function resolveProblemSourceAvailability(problemId: string): Promise<boolean> {
+export function resolveProblemSourceAvailability(
+  problemId: string,
+  runtime?: AppRuntime,
+): Promise<boolean> {
   const id = problemId.trim();
   if (!id) return Promise.resolve(false);
   if (hasOwn(PACK_PROBLEM_SUMMARY, id)) return Promise.resolve(true);
-  const cached = availability.get(id);
+  if (!runtime) {
+    return import('./verifiedLanguages')
+      .then(({ hasRunnerVerifiedProblemSource }) => hasRunnerVerifiedProblemSource(id))
+      .catch(() => false);
+  }
+  const state = availabilityState(runtime);
+  const cached = state.availability.get(id);
   if (cached !== undefined) return Promise.resolve(cached);
-  const active = pending.get(id);
+  const active = state.pending.get(id);
   if (active) return active;
 
   const request = import('./verifiedLanguages')
@@ -40,23 +68,25 @@ export function resolveProblemSourceAvailability(problemId: string): Promise<boo
       const available = await hasRunnerVerifiedProblemSource(id);
       const confirmed =
         typeof runnerVariantSupportLoaded !== 'function' || runnerVariantSupportLoaded(id);
-      if (confirmed) availability.set(id, available);
-      pending.delete(id);
+      if (confirmed) state.availability.set(id, available);
+      state.pending.delete(id);
       return available;
     })
     .catch(() => {
-      pending.delete(id);
+      state.pending.delete(id);
       return false;
     });
-  pending.set(id, request);
+  state.pending.set(id, request);
   return request;
 }
 
-export function prefetchProblemSourceAvailability(problemId: string): void {
-  void resolveProblemSourceAvailability(problemId);
+export function prefetchProblemSourceAvailability(problemId: string, runtime?: AppRuntime): void {
+  void resolveProblemSourceAvailability(problemId, runtime);
 }
 
-export function resetProblemSourceAvailabilityForTests(): void {
-  availability.clear();
-  pending.clear();
+export function resetProblemSourceAvailabilityForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = availabilityState(runtime);
+  state.availability.clear();
+  state.pending.clear();
 }

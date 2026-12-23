@@ -1,4 +1,4 @@
-import { EyeOff, ShieldCheck } from 'lucide-react';
+import { EyeOffIcon, ShieldCheckIcon } from 'lucide-react';
 import type { IdeaVisibility } from './ideaBoardDocument';
 import './idea-board-share.css';
 
@@ -16,7 +16,7 @@ export function IdeaLayerBadge({
   className?: string;
 }) {
   if (!layer) return null;
-  const Icon = layer === 'host' ? ShieldCheck : EyeOff;
+  const Icon = layer === 'host' ? ShieldCheckIcon : EyeOffIcon;
   return (
     <span className={`idea-layer-badge ${className}`} data-layer={layer} title={COPY[layer].title}>
       <Icon size={9} strokeWidth={2.6} aria-hidden />

@@ -175,8 +175,7 @@ func TestLapsedLearnerCanTurnRemindersOffAndBackOn(t *testing.T) {
 
 func TestReminderReleaseFlagBlocksEnablingButNeverOptOut(t *testing.T) {
 	store := &fakeReminderStore{}
-	h := NewReminderHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "free"}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Memorization: false})
+	h := NewReminderHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "free"}}, WithFeatureGate(featureflags.StaticGate{featureflags.Memorization: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

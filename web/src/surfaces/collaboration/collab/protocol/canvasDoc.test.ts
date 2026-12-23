@@ -242,19 +242,20 @@ describe('mergeRemoteNodes', () => {
   });
 
   it('keeps the local identity when re-merging the same remote object', () => {
+    const cache = new WeakMap<PanelFlowNode, PanelFlowNode>();
     const remote = [node('n1', 5, 5)];
     const local = [node('n1', 0, 0, { data: { kind: 'n1', title: 'n1', runState: 'running' } })];
-    const first = mergeRemoteNodes(local, remote);
+    const first = mergeRemoteNodes(local, remote, cache);
 
     // An observe for some other entry: Y.Map hands back the same object for n1.
-    expect(mergeRemoteNodes(first, remote)[0]).toBe(first[0]);
+    expect(mergeRemoteNodes(first, remote, cache)[0]).toBe(first[0]);
 
     // A local change (selection) still re-merges, to an equal node.
     const selected = { ...first[0]!, selected: true };
-    const afterSelect = mergeRemoteNodes([selected], remote)[0]!;
+    const afterSelect = mergeRemoteNodes([selected], remote, cache)[0]!;
     expect(afterSelect).toEqual(selected);
     // …and a fresh remote object (a real remote edit) always re-merges.
-    const edited = mergeRemoteNodes(first, [node('n1', 9, 9)])[0]!;
+    const edited = mergeRemoteNodes(first, [node('n1', 9, 9)], cache)[0]!;
     expect(edited.position).toEqual({ x: 9, y: 9 });
     expect(edited.data.runState).toBe('running');
   });

@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Maximize2, Minimize2, X } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
 import { Admonition, type AdmonitionType } from '@linearbits/design/ui/Admonition';
 import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -145,6 +145,7 @@ export function Sheet({
         </div>
         <div className="sticky top-0 flex shrink-0 items-center gap-0.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={toggleWide}
             aria-pressed={wide}
@@ -157,12 +158,13 @@ export function Sheet({
             )}
           >
             {wide ? (
-              <Minimize2 className="size-3.5" aria-hidden="true" />
+              <Minimize2Icon className="size-3.5" aria-hidden="true" />
             ) : (
-              <Maximize2 className="size-3.5" aria-hidden="true" />
+              <Maximize2Icon className="size-3.5" aria-hidden="true" />
             )}
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={onClose}
             aria-label="Close panel"
@@ -172,7 +174,7 @@ export function Sheet({
               focusRing,
             )}
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <XIcon className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import { Snowflake } from 'lucide-react';
+import { SnowflakeIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
@@ -7,7 +7,7 @@ const FREEZES = ['streak freeze', 'streak freezes'] as const;
 export const streakFreezes = defineProFeature({
   id: 'streak-freezes',
   group: 'progress',
-  icon: Snowflake,
+  icon: SnowflakeIcon,
   title: 'Streak freezes',
   tagline: 'Keep your streak when you miss a day.',
   entitlement: { kind: 'allowance', meter: 'streak_freezes' },

@@ -21,9 +21,6 @@ func errMemoryRoomStudyStoreUnavailable() error {
 // it would push the stale copy straight back. The per-profile ceilings the
 // writer enforces are what bound this read, so the limits here never truncate.
 func (r *Repository) ListMemoryRoomStudy(ctx context.Context, ownerID string) (MemoryRoomStudyDTO, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return MemoryRoomStudyDTO{}, errMemoryRoomStudyStoreUnavailable()
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return MemoryRoomStudyDTO{}, err
@@ -147,9 +144,6 @@ func decodeMemoryRoomRecallGrades(raw string) []*string {
 func (r *Repository) UpsertMemoryRoomStudy(
 	ctx context.Context, ownerID string, study MemoryRoomStudyDTO,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errMemoryRoomStudyStoreUnavailable()
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return err

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Clock, Pause, Play, RotateCcw } from 'lucide-react';
+import { ClockIcon, PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { formatTimerCountdown, useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollab } from '../canvasCollabContext';
 import { SAVED_CANVASES_WIDGET } from '../SavedCanvasesWidget';
@@ -33,7 +33,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
         <div className="collab-hub__section-head">
           <div className="flex items-center gap-3">
             <span className="grid size-9 place-items-center rounded-lg bg-accentbg text-accent">
-              <Clock size={16} aria-hidden />
+              <ClockIcon size={16} aria-hidden />
             </span>
             <div>
               <h4 className="collab-hub__section-title">Session timer</h4>
@@ -49,6 +49,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
           <div className="collab-hub__row border-t border-border-muted pt-3">
             {[5, 15, 30, 45].map((mins) => (
               <button
+                tabIndex={0}
                 key={mins}
                 type="button"
                 className="collab-hub__btn-ghost tabular-nums"
@@ -60,20 +61,26 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
             {timer?.durationMs ? (
               <>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="collab-hub__btn-primary ml-auto"
                   onClick={() => (timer.running ? collab.pauseTimer() : collab.resumeTimer())}
                 >
-                  {timer.running ? <Pause size={12} aria-hidden /> : <Play size={12} aria-hidden />}
+                  {timer.running ? (
+                    <PauseIcon size={12} aria-hidden />
+                  ) : (
+                    <PlayIcon size={12} aria-hidden />
+                  )}
                   {timer.running ? 'Pause' : 'Resume'}
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="collab-hub__btn-ghost"
                   onClick={() => collab.resetTimer()}
                   aria-label="Reset timer"
                 >
-                  <RotateCcw size={12} aria-hidden />
+                  <RotateCcwIcon size={12} aria-hidden />
                 </button>
               </>
             ) : null}

@@ -9,7 +9,7 @@ import (
 
 func drawHandler(store Store) *Handler {
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{key: &CheckpointGradeKey{
+	h.checkpointKeys = gradeTestKeys{key: &CheckpointGradeKey{
 		ID:              "quest-1",
 		PassPct:         100,
 		ContentVersion:  "version-1",
@@ -18,7 +18,7 @@ func drawHandler(store Store) *Handler {
 		CorrectChoiceByQuestion: map[string]string{
 			"q1": "a", "q2": "a", "q3": "a", "q4": "a", "q5": "a", "q6": "a",
 		},
-	}})
+	}}
 	h.gradeCooldown = 0
 	return h
 }

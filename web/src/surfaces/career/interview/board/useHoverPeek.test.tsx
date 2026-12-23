@@ -7,7 +7,7 @@ function Harness({ disabled = false }: { disabled?: boolean }) {
   const peek = useHoverPeek({ title: 'Preview', disabled, render: () => <p>Live output</p> });
   return (
     <>
-      <button type="button" {...peek.anchorProps}>
+      <button type="button" tabIndex={0} {...peek.anchorProps}>
         Export
       </button>
       {peek.node}

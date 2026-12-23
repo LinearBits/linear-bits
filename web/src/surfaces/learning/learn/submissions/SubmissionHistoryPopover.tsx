@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
-import { Check, ClipboardList, Copy, Loader2, Minus, TriangleAlert, X } from 'lucide-react';
+import {
+  CheckIcon,
+  ClipboardListIcon,
+  CopyIcon,
+  Loader2Icon,
+  MinusIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 import { EmptyStatePresentational } from '@linearbits/design';
 import { cn } from '@/lib/utils/cn';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
@@ -33,10 +41,10 @@ function displayedVerdict(verdict: string, shapeOnlyCases: boolean): string {
 // A verdict this build does not know (or a server row with none) gets a neutral
 // mark — a red X would claim a failure the row never reported.
 function verdictIcon(verdict: string) {
-  if (verdict === 'accepted') return <Check aria-hidden />;
-  if (verdict === 'internal-error') return <TriangleAlert aria-hidden />;
-  if (!hasOwn(RUN_VERDICT_LABELS, verdict)) return <Minus aria-hidden />;
-  return <X aria-hidden />;
+  if (verdict === 'accepted') return <CheckIcon aria-hidden />;
+  if (verdict === 'internal-error') return <TriangleAlertIcon aria-hidden />;
+  if (!hasOwn(RUN_VERDICT_LABELS, verdict)) return <MinusIcon aria-hidden />;
+  return <XIcon aria-hidden />;
 }
 
 function verdictTone(verdict: string): 'passed' | 'failed' | null {
@@ -220,7 +228,7 @@ function SubmissionHistoryPanel({
     <div className="tal-run__hist">
       <div className="tal-run__hist-head">
         <span>{loading ? 'Loading submissions…' : `${countLabel(rows.length, 'submission')}`}</span>
-        {loading ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+        {loading ? <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden /> : null}
       </div>
       {rows.length > 0 && !loading ? (
         <div
@@ -229,6 +237,7 @@ function SubmissionHistoryPanel({
           aria-label="Filter submissions by status"
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn('tal-run__hist-filter-btn', filter === 'all' && 'is-active')}
             onClick={() => setFilter('all')}
@@ -237,6 +246,7 @@ function SubmissionHistoryPanel({
             All
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={cn('tal-run__hist-filter-btn', filter === 'passed' && 'is-active')}
             onClick={() => setFilter('passed')}
@@ -245,6 +255,7 @@ function SubmissionHistoryPanel({
             Passed
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={cn('tal-run__hist-filter-btn', filter === 'failed' && 'is-active')}
             onClick={() => setFilter('failed')}
@@ -257,7 +268,7 @@ function SubmissionHistoryPanel({
       {rows.length === 0 ? (
         <EmptyStatePresentational
           compact
-          icon={ClipboardList}
+          icon={ClipboardListIcon}
           title="No submissions yet"
           description="Run the full suite and the attempt is recorded here with its code."
           className="tal-run__hist-empty my-2"
@@ -281,6 +292,7 @@ function SubmissionHistoryPanel({
                 {...(accepted ? { 'data-visible-key': row.key } : {})}
               >
                 <button
+                  tabIndex={0}
                   type="button"
                   className="tal-run__sub-row"
                   aria-expanded={expanded}
@@ -340,6 +352,7 @@ function SubmissionHistoryPanel({
                         ) : null}
                         <div className="tal-run__sub-actions">
                           <button
+                            tabIndex={0}
                             type="button"
                             className="tal-run__sub-copy"
                             onClick={() => void handleCopy(row.key, source)}
@@ -351,17 +364,18 @@ function SubmissionHistoryPanel({
                           >
                             {copiedKey === row.key ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-400" aria-hidden />
+                                <CheckIcon className="h-3 w-3 text-emerald-400" aria-hidden />
                                 <span>Copied!</span>
                               </>
                             ) : (
                               <>
-                                <Copy className="h-3 w-3" aria-hidden />
+                                <CopyIcon className="h-3 w-3" aria-hidden />
                                 <span>Copy code</span>
                               </>
                             )}
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             className="tal-run__sub-restore"
                             onClick={() =>
@@ -415,6 +429,7 @@ function SubmissionHistoryPanel({
                 <>
                   Pro saves new submissions across sessions and devices.{' '}
                   <button
+                    tabIndex={0}
                     type="button"
                     className="tal-run__hist-signin"
                     onClick={() =>
@@ -467,7 +482,7 @@ export function SubmissionHistoryPopover({
   ]);
   return (
     <ToolbarPopover
-      icon={<ClipboardList aria-hidden />}
+      icon={<ClipboardListIcon aria-hidden />}
       label="Submissions"
       title="Submissions · past full-suite runs for this problem"
       // The badge counts what this device knows without a request; the panel

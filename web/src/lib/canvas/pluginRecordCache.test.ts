@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { definePlugin } from '@/core/types';
 import { computeInputFrameCounts } from './inputFrameCounts';
 import { MAX_EFFECT_FRAMES } from './frameLimit';
@@ -12,6 +13,10 @@ import {
 import { recordWorkspaceFrames } from '@/hooks/useWorkspaceRuntime';
 
 describe('recordPluginFrames', () => {
+  let runtime = createTestRuntime();
+  beforeEach(() => {
+    runtime = createTestRuntime();
+  });
   it('records each sample once when counts and the player share a plugin', () => {
     const record = vi.fn((n: number) =>
       Array.from({ length: n }, (_, i) => ({
@@ -36,15 +41,15 @@ describe('recordPluginFrames', () => {
     });
 
     // The player records (and caches) the sample it shows; counts reuse it.
-    expect(recordWorkspaceFrames(plugin, 3).frames).toHaveLength(3);
+    expect(recordWorkspaceFrames(plugin, 3, runtime).frames).toHaveLength(3);
     expect(record).toHaveBeenCalledTimes(1);
 
-    const counts = computeInputFrameCounts(plugin);
+    const counts = computeInputFrameCounts(plugin, undefined, runtime);
     expect(counts.get('a')).toBe(1);
     expect(counts.get('b')).toBe(3);
     expect(record).toHaveBeenCalledTimes(2);
 
-    expect(recordPluginFrames(plugin, 3)).toHaveLength(3);
+    expect(recordPluginFrames(plugin, 3, runtime)).toHaveLength(3);
     expect(record).toHaveBeenCalledTimes(2);
   });
 
@@ -69,12 +74,12 @@ describe('recordPluginFrames', () => {
     });
     const clone = vi.spyOn(globalThis, 'structuredClone');
     try {
-      expect(countPluginFrames(plugin, 2)).toBe(2);
+      expect(countPluginFrames(plugin, 2, runtime)).toBe(2);
       expect(clone).not.toHaveBeenCalled();
       // Not cached: the player's first load still records (and clones) it.
-      expect(recordPluginFrames(plugin, 2)).toHaveLength(2);
+      expect(recordPluginFrames(plugin, 2, runtime)).toHaveLength(2);
       expect(record).toHaveBeenCalledTimes(2);
-      expect(countPluginFrames(plugin, 2)).toBe(2);
+      expect(countPluginFrames(plugin, 2, runtime)).toBe(2);
       expect(record).toHaveBeenCalledTimes(2);
     } finally {
       clone.mockRestore();
@@ -98,17 +103,17 @@ describe('recordPluginFrames', () => {
       return { plugin, record };
     };
     const first = makePlugin('lru-0');
-    recordPluginFrames(first.plugin, 1);
-    for (let i = 1; i <= 4; i += 1) recordPluginFrames(makePlugin(`lru-${i}`).plugin, 1);
+    recordPluginFrames(first.plugin, 1, runtime);
+    for (let i = 1; i <= 4; i += 1) recordPluginFrames(makePlugin(`lru-${i}`).plugin, 1, runtime);
 
-    recordPluginFrames(first.plugin, 1);
+    recordPluginFrames(first.plugin, 1, runtime);
     expect(first.record).toHaveBeenCalledTimes(2);
 
     // A recently used plugin stays cached.
     const recent = makePlugin('lru-recent');
-    recordPluginFrames(recent.plugin, 1);
+    recordPluginFrames(recent.plugin, 1, runtime);
     recordPluginFrames(makePlugin('lru-other').plugin, 1);
-    recordPluginFrames(recent.plugin, 1);
+    recordPluginFrames(recent.plugin, 1, runtime);
     expect(recent.record).toHaveBeenCalledTimes(1);
   });
 
@@ -129,13 +134,13 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    expect(recordWorkspaceFrames(plugin, 1)).toEqual({
+    expect(recordWorkspaceFrames(plugin, 1, runtime)).toEqual({
       frames: [],
       runtimeError: 'The preview did not return any frames.',
     });
 
     frames = [{ move: { type: 'STEP', note: '0', caption: 'step 0' }, state: { i: 0 } }];
-    expect(recordWorkspaceFrames(plugin, 1)).toEqual({
+    expect(recordWorkspaceFrames(plugin, 1, runtime)).toEqual({
       frames,
       runtimeError: null,
     });
@@ -162,8 +167,8 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    expect(recordPluginFrames(plugin, 1)).toHaveLength(MAX_EFFECT_FRAMES);
-    expect(recordWorkspaceFrames(plugin, 1).frames).toHaveLength(MAX_EFFECT_FRAMES);
+    expect(recordPluginFrames(plugin, 1, runtime)).toHaveLength(MAX_EFFECT_FRAMES);
+    expect(recordWorkspaceFrames(plugin, 1, runtime).frames).toHaveLength(MAX_EFFECT_FRAMES);
     expect(record).toHaveBeenCalledTimes(1);
   });
 
@@ -181,7 +186,7 @@ describe('recordPluginFrames', () => {
     });
     const clone = vi.spyOn(globalThis, 'structuredClone');
     try {
-      expect(recordWorkspaceFrames(plugin, 1)).toEqual({
+      expect(recordWorkspaceFrames(plugin, 1, runtime)).toEqual({
         frames: [],
         runtimeError: 'The preview exceeds the 64 MiB memory limit. Reduce the input size.',
       });
@@ -214,7 +219,7 @@ describe('recordPluginFrames', () => {
     });
     const clone = vi.spyOn(globalThis, 'structuredClone');
     try {
-      expect(recordWorkspaceFrames(plugin, 1)).toEqual({
+      expect(recordWorkspaceFrames(plugin, 1, runtime)).toEqual({
         frames: [],
         runtimeError: 'The preview exceeds the 64 MiB memory limit. Reduce the input size.',
       });
@@ -239,8 +244,8 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    recordPluginFrames(plugin, 1);
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).toHaveBeenCalledTimes(2);
   });
 
@@ -275,11 +280,11 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    const first = recordPluginFrames(plugin, 1);
+    const first = recordPluginFrames(plugin, 1, runtime);
     expect(first).toHaveLength(1);
-    expect(recordPluginFrames(plugin, 3)).toHaveLength(3);
+    expect(recordPluginFrames(plugin, 3, runtime)).toHaveLength(3);
     expect(first).toHaveLength(1);
-    expect(recordPluginFrames(plugin, 1)).toHaveLength(1);
+    expect(recordPluginFrames(plugin, 1, runtime)).toHaveLength(1);
   });
 
   it('keeps an earlier sample when the recorder reuses its frame object', () => {
@@ -309,9 +314,9 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    const first = recordPluginFrames(plugin, 1);
+    const first = recordPluginFrames(plugin, 1, runtime);
     expect(first[0]?.state).toEqual({ i: 1 });
-    expect(recordPluginFrames(plugin, 3)[0]?.state).toEqual({ i: 3 });
+    expect(recordPluginFrames(plugin, 3, runtime)[0]?.state).toEqual({ i: 3 });
     expect(first[0]?.state).toEqual({ i: 1 });
     expect(first[0]?.move.note).toBe('1');
   });
@@ -341,9 +346,9 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    const first = recordPluginFrames(plugin, 1);
+    const first = recordPluginFrames(plugin, 1, runtime);
     expect(first[0]?.state).toEqual({ values: [1] });
-    expect(recordPluginFrames(plugin, 3)[0]?.state).toEqual({ values: [3] });
+    expect(recordPluginFrames(plugin, 3, runtime)[0]?.state).toEqual({ values: [3] });
     expect(first[0]?.state).toEqual({ values: [1] });
   });
   it('peeks a recording for a one-off read without cloning or caching it', () => {
@@ -361,13 +366,13 @@ describe('recordPluginFrames', () => {
     });
     const clone = vi.spyOn(globalThis, 'structuredClone');
     try {
-      expect(peekPluginFrames(plugin, 2)).toHaveLength(2);
+      expect(peekPluginFrames(plugin, 2, runtime)).toHaveLength(2);
       expect(clone).not.toHaveBeenCalled();
       expect(record).toHaveBeenCalledTimes(1);
       // Not cached by the peek; once the player caches it, peeks reuse that.
-      const cached = recordPluginFrames(plugin, 2);
+      const cached = recordPluginFrames(plugin, 2, runtime);
       expect(record).toHaveBeenCalledTimes(2);
-      expect(peekPluginFrames(plugin, 2)).toBe(cached);
+      expect(peekPluginFrames(plugin, 2, runtime)).toBe(cached);
       expect(record).toHaveBeenCalledTimes(2);
     } finally {
       clone.mockRestore();
@@ -385,13 +390,13 @@ describe('recordPluginFrames', () => {
       record,
       View: () => null,
     });
-    for (const input of inputs) recordPluginFrames(plugin, input.value);
+    for (const input of inputs) recordPluginFrames(plugin, input.value, runtime);
     expect(record).toHaveBeenCalledTimes(9);
 
     // s0 was evicted by the ninth sample; s8 is still cached.
-    recordPluginFrames(plugin, 8);
+    recordPluginFrames(plugin, 8, runtime);
     expect(record).toHaveBeenCalledTimes(9);
-    recordPluginFrames(plugin, 0);
+    recordPluginFrames(plugin, 0, runtime);
     expect(record).toHaveBeenCalledTimes(10);
   });
 
@@ -407,8 +412,8 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    expect(recordPluginFrames(plugin, 1)[0]?.state.text).toHaveLength(text.length);
-    expect(recordPluginFrames(plugin, 1)[0]?.state.text).toHaveLength(text.length);
+    expect(recordPluginFrames(plugin, 1, runtime)[0]?.state.text).toHaveLength(text.length);
+    expect(recordPluginFrames(plugin, 1, runtime)[0]?.state.text).toHaveLength(text.length);
     expect(record).toHaveBeenCalledTimes(2);
   });
 
@@ -429,10 +434,10 @@ describe('recordPluginFrames', () => {
       View: () => null,
     });
 
-    for (const input of inputs) recordPluginFrames(plugin, input.value);
-    recordPluginFrames(plugin, 4);
+    for (const input of inputs) recordPluginFrames(plugin, input.value, runtime);
+    recordPluginFrames(plugin, 4, runtime);
     expect(record).toHaveBeenCalledTimes(5);
-    recordPluginFrames(plugin, 0);
+    recordPluginFrames(plugin, 0, runtime);
     expect(record).toHaveBeenCalledTimes(6);
   });
 });

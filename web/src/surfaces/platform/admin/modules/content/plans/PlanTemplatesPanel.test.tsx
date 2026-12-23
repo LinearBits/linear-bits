@@ -17,7 +17,6 @@ import {
   type AdminPlanTemplate,
 } from './planTemplatesApi';
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 import { PlanTemplatesPanel } from './PlanTemplatesPanel';
 
 const permission = vi.hoisted(() => ({ canEdit: true }));
@@ -125,8 +124,6 @@ function renderPanel() {
 }
 
 beforeEach(() => {
-  // The side panels reuse a settled catalog across mounts; start each test cold.
-  invalidateAdminCatalogPull();
   permission.canEdit = true;
   vi.mocked(fetchAdminPlanTemplates).mockResolvedValue([template]);
   vi.mocked(fetchAdminPlanTemplate).mockResolvedValue(template);

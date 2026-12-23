@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { type TrackId } from '@/content/browse';
-import { catalog, getCatalogGeneration, subscribeCatalog } from '@/content/catalogStore';
+import { getCatalogGeneration, getLiveCatalog, subscribeCatalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
 import { normalizeCanvasMode, type CanvasMode } from '@/core/types';
 import {
@@ -80,6 +81,7 @@ export function useAppNavigation(
   shared: ShareState | null,
   profile: Profile | null = null,
 ): NavigationState {
+  const runtime = useAppRuntime();
   const premiumUpgrade = useOptionalPremiumUpgrade();
   const premiumUpgradeRef = useRef(premiumUpgrade);
   premiumUpgradeRef.current = premiumUpgrade;
@@ -106,7 +108,7 @@ export function useAppNavigation(
       }
       const api = premiumUpgradeRef.current;
       if (!api) return false;
-      const item = catalog.getItem(itemId);
+      const item = getLiveCatalog(runtime).getItem(itemId);
       const itemTitle = item?.title?.trim() || itemId;
       api.open({
         source,
@@ -127,14 +129,14 @@ export function useAppNavigation(
       });
       return true;
     },
-    [],
+    [runtime],
   );
 
   const shareApplies = typeof location === 'undefined' || shareRouteApplies(location.pathname);
   const interviewPage =
     typeof location !== 'undefined' && parsePageFromPathname(location.pathname) === 'interview';
   const canvasFocus = (shareApplies && isCanvasFocus(shared)) || interviewPage;
-  const sharedItemId = shareApplies ? resolveShareItemId(shared) : undefined;
+  const sharedItemId = shareApplies ? resolveShareItemId(shared, runtime) : undefined;
 
   const staff =
     hasStaffEntitlements(profile) ||
@@ -157,7 +159,9 @@ export function useAppNavigation(
   const viewerRef = useRef(viewer);
   viewerRef.current = viewer;
 
-  const sharedItemVerdict = sharedItemId ? catalogItemAccessVerdict(sharedItemId, viewer) : null;
+  const sharedItemVerdict = sharedItemId
+    ? catalogItemAccessVerdict(sharedItemId, viewer, runtime)
+    : null;
   const openableSharedItemId =
     sharedItemId && sharedItemVerdict && !isHardPlanWall(sharedItemVerdict) ? sharedItemId : null;
   const sharedItemWalled = sharedItemVerdict != null && !sharedItemVerdict.read;
@@ -178,7 +182,9 @@ export function useAppNavigation(
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
-  const [activeItemId, setActiveItemId] = useState(openableSharedItemId ?? catalog.firstItemId);
+  const [activeItemId, setActiveItemId] = useState(
+    openableSharedItemId ?? getLiveCatalog(runtime).firstItemId,
+  );
   const activeItemIdRef = useRef(activeItemId);
   activeItemIdRef.current = activeItemId;
 
@@ -187,15 +193,18 @@ export function useAppNavigation(
     itemTitle: string;
   } | null>(null);
   const dismissProblemSourceNotice = useCallback(() => setProblemSourceNotice(null), []);
-  const showProblemSourceNotice = useCallback((itemId: string, itemTitle: string) => {
-    setCarriedStage(null);
-    setProblemSourceNotice({ itemId, itemTitle });
-  }, []);
+  const showProblemSourceNotice = useCallback(
+    (itemId: string, itemTitle: string) => {
+      setCarriedStage(null, runtime);
+      setProblemSourceNotice({ itemId, itemTitle });
+    },
+    [runtime],
+  );
 
   const [initialBrowse] = useState(() =>
     typeof location === 'undefined'
       ? { trackId: null, categoryId: null, topicId: null }
-      : initialBrowseFromHash(location.hash, openableSharedItemId, location.pathname),
+      : initialBrowseFromHash(location.hash, openableSharedItemId, location.pathname, runtime),
   );
   const [activeTopicId, setActiveTopicId] = useState<string | null>(initialBrowse.topicId);
   const initialBrowseSelection =
@@ -237,7 +246,13 @@ export function useAppNavigation(
   const initialFocused = useRef(problemFocused).current;
   const initialItem = useRef(activeItemId).current;
   const [hubPage, setHubPage] = useState<HubPage>(() =>
-    initialHubPage(initialRoute, initialFocused, initialItem, shareApplies ? shared : null),
+    initialHubPage(
+      initialRoute,
+      initialFocused,
+      initialItem,
+      shareApplies ? shared : null,
+      runtime,
+    ),
   );
   const hubPageRef = useRef(hubPage);
   hubPageRef.current = hubPage;
@@ -265,29 +280,37 @@ export function useAppNavigation(
 
   useEffect(() => {
     if (!openableSharedItemId || !initialFocused || sharedItemWalled) return;
-    markLearnOpenStart(openableSharedItemId, catalog.getItem(openableSharedItemId)?.kind);
-    prefetchStudioItemById(openableSharedItemId);
-  }, [openableSharedItemId, initialFocused, sharedItemWalled]);
+    markLearnOpenStart(
+      openableSharedItemId,
+      getLiveCatalog(runtime).getItem(openableSharedItemId)?.kind,
+    );
+    prefetchStudioItemById(openableSharedItemId, runtime);
+  }, [openableSharedItemId, initialFocused, sharedItemWalled, runtime]);
 
-  const catalogGeneration = useSyncExternalStore(
-    subscribeCatalog,
-    getCatalogGeneration,
-    getCatalogGeneration,
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeCatalog(listener, runtime),
+    [runtime],
   );
+  const getSnapshot = useCallback(() => getCatalogGeneration(runtime), [runtime]);
+  const catalogGeneration = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   useEffect(() => {
     void catalogGeneration;
     if (!problemFocused) return;
-    if (isUnknownCatalogItem(activeItemId)) {
+    if (isUnknownCatalogItem(activeItemId, runtime)) {
       setProblemFocused(false);
       setHubPage('gallery');
       setRoute('workspace');
       writeShareToUrl({ ...portableShareState(), page: 'gallery' }, { replace: true });
       return;
     }
-    const verdict = catalogItemAccessVerdict(activeItemId, {
-      plan: viewerPlan,
-      isAnonymous: viewerIsAnonymous,
-    });
+    const verdict = catalogItemAccessVerdict(
+      activeItemId,
+      {
+        plan: viewerPlan,
+        isAnonymous: viewerIsAnonymous,
+      },
+      runtime,
+    );
     if (!isHardPlanWall(verdict) || billingHoldRef.current) return;
     setProblemFocused(false);
     setHubPage('gallery');
@@ -306,6 +329,7 @@ export function useAppNavigation(
     viewerIsAnonymous,
     requestPlanUpgrade,
     billingHold,
+    runtime,
   ]);
 
   const leaveStudioContext = useCallback(() => {

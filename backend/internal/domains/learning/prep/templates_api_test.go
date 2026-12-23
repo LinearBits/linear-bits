@@ -51,8 +51,7 @@ func TestListPlanTemplatesNeedsNoAuthAndSorts(t *testing.T) {
 		{ID: "b-tied", SortOrder: 0, ItemIDs: []string{}},
 		{ID: "a-tied", SortOrder: 0, ItemIDs: []string{}},
 	}}
-	handler := NewHandler(store, prepDenyAuth{})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(store, prepDenyAuth{}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -73,8 +72,7 @@ func TestListPlanTemplatesNeedsNoAuthAndSorts(t *testing.T) {
 type barePrepStore struct{ Store }
 
 func TestListPlanTemplatesDegradesWithoutTemplateStore(t *testing.T) {
-	handler := NewHandler(&barePrepStore{}, prepDenyAuth{})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(&barePrepStore{}, prepDenyAuth{}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 
@@ -89,8 +87,7 @@ func TestListPlanTemplatesDegradesWithoutTemplateStore(t *testing.T) {
 }
 
 func TestTemplatesRoutePrecedesGetByID(t *testing.T) {
-	handler := NewHandler(&templateTestStore{}, prepDenyAuth{})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(&templateTestStore{}, prepDenyAuth{}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

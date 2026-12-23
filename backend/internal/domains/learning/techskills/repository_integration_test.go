@@ -40,7 +40,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		t.Skip("tech skills test requires an untouched catalog")
 	}
 
-	catalog, err := loadEmbedded()
+	catalog, err := parseEmbeddedCatalog(techSkillsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}

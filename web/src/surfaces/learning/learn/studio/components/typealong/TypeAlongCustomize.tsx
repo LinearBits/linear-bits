@@ -8,7 +8,7 @@
  * click or Escape, mirroring the Sections/Concepts/Help popovers.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Lock, RotateCcw, Settings2 } from 'lucide-react';
+import { LockIcon, RotateCcwIcon, Settings2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useDismissOnOutside } from '../../hooks/useDismissOnOutside';
@@ -306,11 +306,12 @@ function RowView({
       <div className="tal-cz__row">
         <span className="tal-cz__text">
           <span className="tal-cz__label">
-            {row.label} {locked ? <Lock className="inline h-3 w-3" aria-hidden /> : null}
+            {row.label} {locked ? <LockIcon className="inline h-3 w-3" aria-hidden /> : null}
           </span>
           {row.hint && <span className="tal-cz__hint">{row.hint}</span>}
         </span>
         <button
+          tabIndex={0}
           type="button"
           role="switch"
           aria-checked={on}
@@ -335,6 +336,7 @@ function RowView({
         </span>
         <span className="tal-cz__step" role="group" aria-label={row.label}>
           <button
+            tabIndex={0}
             type="button"
             className="tal-cz__step-btn"
             aria-label={`Decrease ${row.label}`}
@@ -348,6 +350,7 @@ function RowView({
             {row.unit}
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="tal-cz__step-btn"
             aria-label={`Increase ${row.label}`}
@@ -373,6 +376,7 @@ function RowView({
           const on = value === o.value;
           return (
             <button
+              tabIndex={0}
               key={String(o.value)}
               type="button"
               aria-pressed={on}
@@ -415,6 +419,7 @@ export function TypeAlongCustomize({
     <div className="tal-cz tal-cz--below" ref={rootRef}>
       <Tooltip label="Customize — toggles for every feature">
         <button
+          tabIndex={0}
           type="button"
           className={cn('tal-ctl', compact && 'tal-ctl--icon', open && 'tal-ctl--on')}
           aria-expanded={open}
@@ -423,7 +428,7 @@ export function TypeAlongCustomize({
           onClick={() => setOpen((o) => !o)}
           onPointerDownCapture={(e) => e.stopPropagation()}
         >
-          <Settings2 className="h-3.5 w-3.5" />
+          <Settings2Icon className="h-3.5 w-3.5" />
           {!compact && <span>Customize</span>}
           {activeCount > 0 && <span className="tal-cz__badge">{activeCount}</span>}
         </button>
@@ -435,12 +440,13 @@ export function TypeAlongCustomize({
             <span className="tal-cz__pop-title">Customize</span>
             <Tooltip label="Reset every option to its default">
               <button
+                tabIndex={0}
                 type="button"
                 className="tal-cz__reset"
                 aria-label="Reset every option to its default"
                 onClick={resetOptions}
               >
-                <RotateCcw className="h-3 w-3" aria-hidden /> Reset
+                <RotateCcwIcon className="h-3 w-3" aria-hidden /> Reset
               </button>
             </Tooltip>
           </div>

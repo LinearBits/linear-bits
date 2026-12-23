@@ -43,7 +43,7 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
     children,
     ...rest
   }: Record<string, unknown> & { children?: ReactNode }) => (
-    <button type="button" {...rest}>
+    <button type="button" tabIndex={0} {...rest}>
       {children}
     </button>
   ),

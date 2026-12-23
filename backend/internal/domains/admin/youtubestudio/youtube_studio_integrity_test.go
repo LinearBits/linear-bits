@@ -278,8 +278,7 @@ func TestStudioAIDailyCeilingIsPerAccount(t *testing.T) {
 
 	platform := &stubStudioSpendGuard{}
 	meter := &stubStudioMeter{}
-	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-daily-admin-a", AdminRole: "owner"}})
-	h.SetStudioAISpend(platform, meter)
+	h := NewHandler(nil, nil, bookAuth{profile: &identitykit.Profile{ID: "studio-daily-admin-a", AdminRole: "owner"}}, WithInMemoryStore(), WithStudioAISpend(platform, meter))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	const body = `{"action":"script_polish","title":"Two Sum","transcript":"[00:00] Hook","model":"gpt-4o"}`

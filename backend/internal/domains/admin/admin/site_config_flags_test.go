@@ -74,8 +74,7 @@ func TestClientReadsFlagKeepsServerEnforcedFlagsPrivate(t *testing.T) {
 
 func TestPublicSiteConfigServesClientFlagsWhileAdminKeepsAll(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
-	h := &Handler{}
-	h.SetFeatureFlagService(featureflags.NewService(nil))
+	h := NewHandler(nil, nil, nil, nil, nil, WithFeatureFlagService(featureflags.NewService(nil)))
 	raw, err := json.Marshal(map[string]any{"homeHeroPageSlug": "help"})
 	if err != nil {
 		t.Fatal(err)

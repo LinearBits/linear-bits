@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, Clock3 } from 'lucide-react';
+import { CheckCircle2Icon, CircleIcon, Clock3Icon } from 'lucide-react';
 import {
   DataStructureCabinGalleryButtonSlot,
   ProblemMemoryRoomButtonSlot,
@@ -117,7 +117,7 @@ export function LessonBookMasthead({
               ) : null}
               {minutes ? (
                 <span className="lesson-book-masthead__runtime">
-                  <Clock3 aria-hidden="true" />
+                  <Clock3Icon aria-hidden="true" />
                   <span>{minutes} min</span>
                 </span>
               ) : null}
@@ -143,6 +143,7 @@ export function LessonBookMasthead({
               />
               <BookAppearancePopover className="lesson-book-masthead__appearance" />
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onToggleComplete}
                 aria-pressed={done || typeAlongPending}
@@ -152,7 +153,7 @@ export function LessonBookMasthead({
                   done && 'lesson-topbar__complete--done',
                 )}
               >
-                {done ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />}
+                {done ? <CheckCircle2Icon aria-hidden="true" /> : <CircleIcon aria-hidden="true" />}
                 <span>{typeAlongPending ? LESSON_TYPE_ALONG_PENDING_LABEL : 'Read'}</span>
               </button>
             </div>

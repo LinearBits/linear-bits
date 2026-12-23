@@ -354,14 +354,14 @@ func TestSetCanvasArchivedKeepsTheCanvas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := repo.SetCanvasArchived(ctx, id, yjsOtherMemberID, true); ok || err != nil {
+	if _, ok, err := repo.UpdateCanvasArchived(ctx, id, yjsOtherMemberID, true); ok || err != nil {
 		t.Fatalf("non-owner archive: ok=%v err=%v", ok, err)
 	}
-	at, ok, err := repo.SetCanvasArchived(ctx, id, yjsCanvasOwnerID, true)
+	at, ok, err := repo.UpdateCanvasArchived(ctx, id, yjsCanvasOwnerID, true)
 	if err != nil || !ok || at == nil {
 		t.Fatalf("archive: at=%v ok=%v err=%v", at, ok, err)
 	}
-	again, _, err := repo.SetCanvasArchived(ctx, id, yjsCanvasOwnerID, true)
+	again, _, err := repo.UpdateCanvasArchived(ctx, id, yjsCanvasOwnerID, true)
 	if err != nil || again == nil || !again.Equal(*at) {
 		t.Fatalf("re-archive moved the stamp: %v -> %v (%v)", at, again, err)
 	}
@@ -381,7 +381,7 @@ func TestSetCanvasArchivedKeepsTheCanvas(t *testing.T) {
 	if listed["updatedAt"] != updated.UTC().Format(time.RFC3339Nano) {
 		t.Fatalf("archive bumped updatedAt: %v, want %v", listed["updatedAt"], updated)
 	}
-	at, ok, err = repo.SetCanvasArchived(ctx, id, yjsCanvasOwnerID, false)
+	at, ok, err = repo.UpdateCanvasArchived(ctx, id, yjsCanvasOwnerID, false)
 	if err != nil || !ok || at != nil {
 		t.Fatalf("restore: at=%v ok=%v err=%v", at, ok, err)
 	}

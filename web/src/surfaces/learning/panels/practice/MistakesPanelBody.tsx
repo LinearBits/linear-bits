@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangleIcon, CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useProgressMistakes, resolveMistake, clearMistakesForProblem } from '@/store/persistence';
 import { useCanvasStatic, Btn, EmptyState, nodeText } from '@/surfaces/collaboration/canvas';
@@ -14,7 +14,7 @@ export function MistakesPanelBody() {
     return (
       <div className="practice-panel practice-panel--mistakes mistake-log-panel mistake-log-panel--empty mistake-log-panel--embedded flex min-h-0 flex-1 flex-col">
         <EmptyState
-          icon={<AlertTriangle className="h-5 w-5" />}
+          icon={<AlertTriangleIcon className="h-5 w-5" />}
           title="No mistakes logged"
           hint="Wrong Checkpoint answers land here for review."
         />
@@ -52,7 +52,7 @@ export function MistakesPanelBody() {
                 onClick={() => resolveMistake(m.id)}
                 title="Mark resolved on this device"
               >
-                <Check className="mr-1 h-3 w-3" aria-hidden />
+                <CheckIcon className="mr-1 h-3 w-3" aria-hidden />
                 Resolved
               </Btn>
             </div>

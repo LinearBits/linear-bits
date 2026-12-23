@@ -38,6 +38,7 @@ export function StudioHeader({
     <nav ref={worldsRef} className="rooms-studio__worlds" aria-label="Choose a world">
       {PALACES.map((item) => (
         <button
+          tabIndex={0}
           key={item.id}
           type="button"
           aria-current={item.id === palaceId ? 'page' : undefined}

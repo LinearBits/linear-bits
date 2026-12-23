@@ -3,7 +3,6 @@ package prep
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -78,14 +77,13 @@ func (s *prepBoundaryStore) DeletePrepPlan(context.Context, string, string) (boo
 	return true, nil
 }
 
-func (s *prepBoundaryStore) SetPrepPlanArchived(context.Context, string, string, bool) (*time.Time, bool, error) {
+func (s *prepBoundaryStore) UpdatePrepPlanArchived(context.Context, string, string, bool) (*time.Time, bool, error) {
 	s.calls++
 	return nil, true, nil
 }
 
 func prepBoundaryMux(store Store, auth identitykit.Authenticator) *http.ServeMux {
-	h := NewHandler(store, auth)
-	h.SetItemAccessGate(prepOpenItemGate{})
+	h := NewHandler(store, auth, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -258,16 +256,5 @@ func TestPrepTitleTruncationPreservesUTF8(t *testing.T) {
 	title := sanitizePrepPlanTitle(strings.Repeat("🙂", maxPrepPlanTitle+1))
 	if !utf8.ValidString(title) || len([]rune(title)) != maxPrepPlanTitle {
 		t.Fatalf("runes=%d valid=%v", len([]rune(title)), utf8.ValidString(title))
-	}
-}
-
-func TestNilRepositoryReturnsAvailabilityError(t *testing.T) {
-	repo := NewRepository(nil)
-	owner := "00000000-0000-0000-0000-000000000001"
-	if _, err := repo.ListPrepPlans(context.Background(), owner); !errors.Is(err, errPrepRepositoryUnavailable) {
-		t.Fatalf("list summaries err=%v", err)
-	}
-	if _, err := repo.ListFullPrepPlans(context.Background(), owner); !errors.Is(err, errPrepRepositoryUnavailable) {
-		t.Fatalf("list full err=%v", err)
 	}
 }

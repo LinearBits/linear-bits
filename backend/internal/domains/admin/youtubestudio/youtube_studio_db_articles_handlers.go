@@ -1,7 +1,6 @@
 package youtubestudio
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // GET /api/admin/youtube/articles
@@ -25,85 +23,9 @@ func (h *Handler) handleYouTubeStudioListArticles(w http.ResponseWriter, r *http
 		writeStudioReadError(w, "articles", err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"articles": articlesWithVersionSummaries(articles),
+	httputil.WriteJSON(w, http.StatusOK, studioArticlesListResponse{
+		Articles: articlesWithVersionSummaries(articles),
 	})
-}
-
-// findArticleRecordIn returns the article, nil when it does not exist, or a
-// studioReadError when it could not be read (see findScriptRecordIn).
-func (h *Handler) findArticleRecordIn(ctx context.Context, q studioQuerier, slug string) (*StudioArticleRecord, error) {
-	if h.dbAvailable() {
-		rec, err := loadArticleBySlug(ctx, q, slug)
-		if err == nil {
-			return rec, nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, studioReadError{err}
-		}
-		h.youtubeDBSeedMu.Lock()
-		alreadySeeded := h.articlesDBSeededRoot == youtubeStudioRootDir()
-		h.youtubeDBSeedMu.Unlock()
-		if !alreadySeeded {
-			// The list carries version summaries only; a record about to be
-			// saved needs its version bodies, so read it again once seeded.
-			if _, err := h.getArticlesList(ctx); err != nil {
-				return nil, studioReadError{err}
-			}
-			rec, err := loadArticleBySlug(ctx, q, slug)
-			if err == nil {
-				return rec, nil
-			}
-			if !errors.Is(err, pgx.ErrNoRows) {
-				return nil, studioReadError{err}
-			}
-		}
-		return nil, nil
-	}
-	ensureMemStoreSeeded()
-	globalYouTubeMemStore.mu.RLock()
-	defer globalYouTubeMemStore.mu.RUnlock()
-	if a, ok := globalYouTubeMemStore.articles[slug]; ok {
-		return cloneArticleRecord(a), nil
-	}
-	return nil, nil
-}
-
-// mutateStudioArticle is one save of one article as a unit, like
-// mutateStudioScript. A deleted slug comes back only when the caller says the
-// save is an explicit re-creation (recreate); the write then lifts its
-// tombstone in the same transaction. Any other save of a deleted slug is a
-// stale tab and is refused.
-func (h *Handler) mutateStudioArticle(ctx context.Context, slug string, recreate bool, change func(existing *StudioArticleRecord) (*StudioArticleRecord, error)) (*StudioArticleRecord, error) {
-	var saved *StudioArticleRecord
-	err := h.withStudioLock(ctx, "article:"+slug, func(q studioQuerier) error {
-		existing, err := h.findArticleRecordIn(ctx, q, slug)
-		if err != nil {
-			return err
-		}
-		next, err := change(existing)
-		if err != nil {
-			return err
-		}
-		if existing == nil && !recreate {
-			deleted, err := articleTombstonedIn(ctx, q, slug)
-			if err != nil {
-				return err
-			}
-			if deleted {
-				return studioConflictError{"this article was deleted; create it again instead of saving over it"}
-			}
-		}
-		if err := h.saveArticleRecordIn(ctx, q, next); err != nil {
-			return err
-		}
-		if err := clearArticleTombstone(ctx, q, slug); err != nil {
-			return err
-		}
-		saved = next
-		return nil
-	})
-	return saved, err
 }
 
 // PUT /api/admin/youtube/articles/{slug}
@@ -336,21 +258,6 @@ func (h *Handler) handleYouTubeStudioUpsertArticle(w http.ResponseWriter, r *htt
 	httputil.WriteJSON(w, http.StatusOK, articleWithVersionSummaries(saved))
 }
 
-// articleHasVersion reports whether number names a saved version. An article
-// with no versions yet takes any pointer: its first save creates v1 and moves
-// the pointer there.
-func articleHasVersion(rec *StudioArticleRecord, number int) bool {
-	if len(rec.Versions) == 0 {
-		return true
-	}
-	for _, v := range rec.Versions {
-		if v.VersionNumber == number {
-			return true
-		}
-	}
-	return false
-}
-
 // PATCH /api/admin/youtube/articles/{slug}/status
 func (h *Handler) handleYouTubeStudioPatchArticleStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -502,18 +409,10 @@ func (h *Handler) handleYouTubeStudioDeleteArticle(w http.ResponseWriter, r *htt
 				}
 			}
 		}
-		if q != nil {
-			tag, err := q.Exec(r.Context(), `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = $1`, slug)
-			if err != nil {
-				return err
-			}
-			removed = tag.RowsAffected() > 0
-		} else {
-			ensureMemStoreSeeded()
-			globalYouTubeMemStore.mu.Lock()
-			_, removed = globalYouTubeMemStore.articles[slug]
-			delete(globalYouTubeMemStore.articles, slug)
-			globalYouTubeMemStore.mu.Unlock()
+		var deleteErr error
+		removed, deleteErr = deleteArticleRecordIn(r.Context(), q, slug)
+		if deleteErr != nil {
+			return deleteErr
 		}
 		if !isStudioBundledArticle(slug) {
 			return tombstoneArticle(r.Context(), q, slug, time.Now().UTC())
@@ -563,67 +462,6 @@ func (h *Handler) handleYouTubeStudioDeleteArticle(w http.ResponseWriter, r *htt
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-// publicStudioArticle is what an anonymous reader may see of a published
-// article: the live text and its listing fields. Review and staging notes,
-// bookmarks and every saved draft version stay in the admin studio.
-type publicStudioArticle struct {
-	Slug                string          `json:"slug"`
-	Title               string          `json:"title"`
-	Subtitle            string          `json:"subtitle"`
-	Status              string          `json:"status"`
-	Category            string          `json:"category"`
-	Difficulty          string          `json:"difficulty"`
-	Pattern             string          `json:"pattern"`
-	ReadMinutes         int             `json:"readMinutes"`
-	Featured            bool            `json:"featured"`
-	Summary             string          `json:"summary"`
-	Invariant           string          `json:"invariant"`
-	ActiveVersionNumber int             `json:"activeVersionNumber"`
-	TagsJSON            json.RawMessage `json:"tags"`
-	ArticleJSON         json.RawMessage `json:"article"`
-	PublishedAt         *time.Time      `json:"publishedAt,omitempty"`
-	UpdatedAt           time.Time       `json:"updatedAt"`
-}
-
-func publicStudioArticleOf(a *StudioArticleRecord) publicStudioArticle {
-	return publicStudioArticle{
-		Slug:                a.Slug,
-		Title:               a.Title,
-		Subtitle:            a.Subtitle,
-		Status:              a.Status,
-		Category:            a.Category,
-		Difficulty:          a.Difficulty,
-		Pattern:             a.Pattern,
-		ReadMinutes:         a.ReadMinutes,
-		Featured:            a.Featured,
-		Summary:             a.Summary,
-		Invariant:           a.Invariant,
-		ActiveVersionNumber: a.ActiveVersionNumber,
-		TagsJSON:            a.TagsJSON,
-		ArticleJSON:         withoutStudioOnlyKeys(a.ArticleJSON),
-		PublishedAt:         a.PublishedAt,
-		UpdatedAt:           a.UpdatedAt,
-	}
-}
-
-// withoutStudioOnlyKeys drops the staging and archive mirrors the studio keeps
-// in the article body (syncArticleJSONStaged), so a staging note never reaches
-// a reader.
-func withoutStudioOnlyKeys(raw json.RawMessage) json.RawMessage {
-	var m map[string]any
-	if len(raw) == 0 || json.Unmarshal(raw, &m) != nil {
-		return raw
-	}
-	for _, key := range []string{"isStaged", "stagedNote", "isArchived", "archivedAt"} {
-		delete(m, key)
-	}
-	b, err := json.Marshal(m)
-	if err != nil {
-		return raw
-	}
-	return b
-}
-
 // GET /api/articles/published
 // Admin preview endpoint returning published studio articles and the status map so
 // `/learn/articles/:slug` only renders published articles while hiding `review`
@@ -642,8 +480,8 @@ func (h *Handler) handlePublicStudioArticles(w http.ResponseWriter, r *http.Requ
 		writeStudioReadError(w, "articles", err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"articles":     published,
-		"statusBySlug": statusBySlug,
+	httputil.WriteJSON(w, http.StatusOK, publicStudioArticlesResponse{
+		Articles:     published,
+		StatusBySlug: statusBySlug,
 	})
 }

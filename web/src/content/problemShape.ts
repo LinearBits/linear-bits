@@ -65,30 +65,23 @@ function normalizedId(id: string | undefined): string | undefined {
   return trimmed || undefined;
 }
 
-const shapeCache = new WeakMap<Item, ShapeKey>();
-const glyphCache = new WeakMap<Item, string>();
-
 /** Map a problem to one drawable shape — most-specific structure tag first, then pattern, then course. */
 export function shapeFor(item: Item): ShapeKey {
-  const cached = shapeCache.get(item);
-  if (cached) return cached;
-
   const tags = new Set<string>();
   for (const raw of item.tags) {
     const t = raw.trim().toLowerCase();
     if (t) tags.add(t);
   }
   const has = (t: string) => tags.has(t);
-  let shape: ShapeKey;
-  if (has('linked-list')) shape = 'linkedList';
-  else if (has('heap') || has('priority-queue')) shape = 'heap';
-  else if (has('trie')) shape = 'tree';
-  else if (has('grid')) shape = 'grid';
-  else if (has('tree')) shape = 'tree';
-  else if (has('dp')) shape = 'dp';
-  else if (has('binary-search')) shape = 'binarySearch';
-  else if (has('backtracking')) shape = 'backtracking';
-  else if (
+  if (has('linked-list')) return 'linkedList';
+  if (has('heap') || has('priority-queue')) return 'heap';
+  if (has('trie')) return 'tree';
+  if (has('grid')) return 'grid';
+  if (has('tree')) return 'tree';
+  if (has('dp')) return 'dp';
+  if (has('binary-search')) return 'binarySearch';
+  if (has('backtracking')) return 'backtracking';
+  if (
     has('graph') ||
     has('bfs') ||
     has('dfs') ||
@@ -99,8 +92,8 @@ export function shapeFor(item: Item): ShapeKey {
     has('shortest-path') ||
     has('2-coloring')
   )
-    shape = 'graph';
-  else if (
+    return 'graph';
+  if (
     has('two-pointers') ||
     has('sliding-window') ||
     has('sorting') ||
@@ -108,30 +101,21 @@ export function shapeFor(item: Item): ShapeKey {
     has('array') ||
     has('string')
   )
-    shape = 'array';
-  else {
-    const course = item.courseId.trim().toLowerCase();
-    shape = (hasOwn(COURSE_SHAPE, course) ? COURSE_SHAPE[course] : undefined) ?? 'generic';
-  }
-  shapeCache.set(item, shape);
-  return shape;
+    return 'array';
+  const course = item.courseId.trim().toLowerCase();
+  return (hasOwn(COURSE_SHAPE, course) ? COURSE_SHAPE[course] : undefined) ?? 'generic';
 }
 
 /** Bespoke glyph by id (item then plugin), falling back to the per-shape glyph.
  *  Priority: item.svg (DB) → PROBLEM_GLYPHS → shape fallback. */
 export function glyphFor(item: Item): string {
-  const cached = glyphCache.get(item);
-  if (cached) return cached;
-
   const itemId = normalizedId(item.id);
   const pluginId = normalizedId(item.pluginId);
   const fromDb = item.svg?.trim();
-  const glyph = fromDb
+  return fromDb
     ? fromDb
     : ((itemId && hasOwn(PROBLEM_GLYPHS, itemId) ? PROBLEM_GLYPHS[itemId] : undefined) ??
-      (pluginId && hasOwn(PROBLEM_GLYPHS, pluginId) ? PROBLEM_GLYPHS[pluginId] : undefined) ??
-      SHAPE_GLYPHS[shapeFor(item)] ??
-      SHAPE_GLYPHS.generic);
-  glyphCache.set(item, glyph);
-  return glyph;
+        (pluginId && hasOwn(PROBLEM_GLYPHS, pluginId) ? PROBLEM_GLYPHS[pluginId] : undefined) ??
+        SHAPE_GLYPHS[shapeFor(item)] ??
+        SHAPE_GLYPHS.generic);
 }

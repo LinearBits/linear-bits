@@ -62,6 +62,7 @@ const MoveLogLine = memo(function MoveLogLine({
     >
       {onToggleBreakpoint && (
         <button
+          tabIndex={0}
           type="button"
           aria-label={isBp ? 'Clear breakpoint' : 'Set breakpoint'}
           onClick={(e) => {
@@ -76,6 +77,7 @@ const MoveLogLine = memo(function MoveLogLine({
         />
       )}
       <button
+        tabIndex={0}
         ref={cur ? curRef : undefined}
         className={cn(
           'log-line nodrag',

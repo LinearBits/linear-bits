@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { useToast } from '@/shell/ToastProvider';
 import { DialogChunkFallback } from '@linearbits/design/components';
-import { Film } from 'lucide-react';
+import { FilmIcon } from 'lucide-react';
 import type { Item } from '@/content';
 import {
   closeOverlay,
@@ -151,6 +151,7 @@ export function ProblemAnimationOpenButton({
   return (
     <>
       <button
+        tabIndex={0}
         type="button"
         className={['two-sum-steps__anim-btn nowheel nodrag', locked && PRO_LOCK_HOST, className]
           .filter(Boolean)
@@ -192,7 +193,7 @@ export function ProblemAnimationOpenButton({
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <Film className="two-sum-steps__anim-glyph" aria-hidden />
+        <FilmIcon className="two-sum-steps__anim-glyph" aria-hidden />
         {locked ? (
           <ProLockBadge
             kind={offer.ask === 'token' && !planStillUnread && !planUnread ? 'token' : 'lock'}

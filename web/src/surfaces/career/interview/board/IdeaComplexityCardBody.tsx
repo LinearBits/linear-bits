@@ -3,7 +3,7 @@
  * Each solution says whether it fits ~10⁸ operations at the card's N.
  */
 import { memo } from 'react';
-import { Activity, ChartLine } from 'lucide-react';
+import { ActivityIcon, ChartLineIcon } from 'lucide-react';
 import { AlgoFar, AlgoInput, AlgoSelect, commitMeta, readJsonObjectSafe } from './ideaAlgorithmKit';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
@@ -367,7 +367,9 @@ const IdeaComplexityCardBody = memo(function IdeaComplexityCardBody(props: IdeaN
   const b = readSolution(note, 'solB');
 
   if (far) {
-    return <AlgoFar icon={ChartLine} title={`${a.time} vs ${b.time}`} detail={`N = ${inputN}`} />;
+    return (
+      <AlgoFar icon={ChartLineIcon} title={`${a.time} vs ${b.time}`} detail={`N = ${inputN}`} />
+    );
   }
 
   const advice = n === null ? null : adviceFor(n);
@@ -387,7 +389,7 @@ const IdeaComplexityCardBody = memo(function IdeaComplexityCardBody(props: IdeaN
 
       <section className="idea-algo__panel" aria-label="Input size advisor">
         <div className="idea-algo__row">
-          <Activity size={12} aria-hidden className="idea-algo__ink" />
+          <ActivityIcon size={12} aria-hidden className="idea-algo__ink" />
           <span className="idea-algo__label">Input size</span>
           <span className="idea-algo__mono idea-algo__muted">N =</span>
           {board.canEdit ? (
@@ -486,7 +488,7 @@ function IdeaComplexitySettings(props: IdeaNodeBodyProps) {
 export const COMPLEXITY_CALC_NODE: IdeaNodeKindModule = {
   kind: 'complexity-calc',
   label: 'Big-O analyzer',
-  icon: ChartLine,
+  icon: ChartLineIcon,
   size: { width: 380, height: 290 },
   minSize: { width: 320, height: 240 },
   Body: IdeaComplexityCardBody,
@@ -501,7 +503,7 @@ export const COMPLEXITY_CALC_NODE: IdeaNodeKindModule = {
     COMPLEXITY_PRESETS.map((preset) => ({
       id: `complexity-preset-${preset.id}`,
       label: `Load preset: ${preset.name}`,
-      icon: ChartLine,
+      icon: ChartLineIcon,
       group: 'edit' as const,
       disabled: !props.board.canEdit,
       run: () => applyPreset(props, preset.id),

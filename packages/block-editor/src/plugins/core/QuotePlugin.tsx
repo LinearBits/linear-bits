@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { Quote } from 'lucide-react';
+import { QuoteIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 import { EditableContent } from '../../EditableContent';
@@ -31,7 +31,7 @@ export const QuotePlugin: BlockPlugin = {
   type: BLOCK_TYPES.QUOTE,
   label: 'Quote',
   desc: 'Capture a quote.',
-  icon: Quote,
+  icon: QuoteIcon,
   category: 'Basic',
   Renderer: QuoteRenderer,
 };

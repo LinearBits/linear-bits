@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { HoverCardPanel, useHoverCardController } from '@/lib/chrome/hoverCard';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 import { TermFinderContext } from './InsightText';
 import { TermInsightCard } from './TermInsightCard';
@@ -81,14 +82,15 @@ export function ResumeInsightLayer({
   cardWidth = 384,
   children,
 }: ResumeInsightLayerProps) {
+  const runtime = useAppRuntime();
   const { active, hoverOpen, hoverClose, holdOpen, focusOpen, pinToggle, close } =
     useHoverCardController();
   const [interested, setInterested] = useState(false);
   const { version } = useSkillVocabulary(eager || interested);
   const finder = useMemo(
-    () => createTermFinder(resume, { titles }),
+    () => createTermFinder(resume, { titles, runtime }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new vocabulary changes what the finder recognizes
-    [resume.glossary, resume.skills, titles, version],
+    [resume.glossary, resume.skills, runtime, titles, version],
   );
 
   const cardId = useId();

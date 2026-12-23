@@ -91,9 +91,11 @@ func (p *LegacyJobsPrivacy) Close() {
 	}
 }
 
-// SetLegacyJobsPrivacy wires the optional archive before serving profile requests.
-func (r *Repository) SetLegacyJobsPrivacy(privacy *LegacyJobsPrivacy) {
-	r.legacyJobsPrivacy = privacy
+// WithLegacyJobsPrivacy wires the optional legacy Jobs privacy archive at construction.
+func WithLegacyJobsPrivacy(privacy *LegacyJobsPrivacy) RepositoryOption {
+	return func(r *Repository) {
+		r.legacyJobsPrivacy = privacy
+	}
 }
 
 // JobsLinkEmail permits an email lookup only after Learn has verified ownership.

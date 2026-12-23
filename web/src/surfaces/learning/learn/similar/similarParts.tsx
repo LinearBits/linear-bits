@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  Braces,
-  CircleCheck,
-  CircleDashed,
-  GitFork,
-  Route,
-  Shapes,
-  Wrench,
+  BracesIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  GitForkIcon,
+  RouteIcon,
+  ShapesIcon,
+  WrenchIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { SimilarRelation } from '@/content/similarProblems';
@@ -17,11 +17,11 @@ import type { LearningItemState } from '@/domain/learn/completion';
  * Similar face uses, so a relation reads the same everywhere.
  */
 export const RELATION_ICON: Readonly<Record<SimilarRelation, LucideIcon>> = {
-  pattern: Shapes,
-  technique: Wrench,
-  family: GitFork,
-  echo: Braces,
-  curriculum: Route,
+  pattern: ShapesIcon,
+  technique: WrenchIcon,
+  family: GitForkIcon,
+  echo: BracesIcon,
+  curriculum: RouteIcon,
 };
 
 export type SimilarProgress = 'solved' | 'attempted' | 'todo';
@@ -39,9 +39,9 @@ export const PROGRESS_LABEL: Readonly<Record<SimilarProgress, string>> = {
 };
 
 export function ProgressGlyph({ progress }: Readonly<{ progress: SimilarProgress }>) {
-  if (progress === 'solved') return <CircleCheck aria-hidden="true" data-progress="solved" />;
+  if (progress === 'solved') return <CircleCheckIcon aria-hidden="true" data-progress="solved" />;
   if (progress === 'attempted') {
-    return <CircleDashed aria-hidden="true" data-progress="attempted" />;
+    return <CircleDashedIcon aria-hidden="true" data-progress="attempted" />;
   }
   return null;
 }

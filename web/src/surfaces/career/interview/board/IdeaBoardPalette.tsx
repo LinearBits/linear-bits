@@ -14,9 +14,17 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react';
-import { AppWindow, Clock, Search, Star, X, type LucideIcon } from 'lucide-react';
+import {
+  AppWindowIcon,
+  ClockIcon,
+  SearchIcon,
+  StarIcon,
+  XIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import type { IdeaNotePreset } from './ideaBoardDocument';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { preloadNodeKinds } from './ideaNodeLoader';
 import { IdeaAppEntityResults } from './IdeaAppEntityResults';
 import { IdeaCatalogPreviewCard, swatchFor } from './IdeaCatalogPreview';
@@ -117,7 +125,7 @@ function appEntityCatalogItem(preset: IdeaNotePreset): IdeaCatalogItem {
     id: `app:${preset.referenceId ?? ''}`,
     label: preset.title ?? 'From the app',
     description: '',
-    icon: AppWindow,
+    icon: AppWindowIcon,
     category: 'learning',
     keywords: [],
     action: { type: 'note', preset },
@@ -185,10 +193,15 @@ function PalettePanel({
     const shortcuts: PaletteSection[] = [];
     const favoriteItems = itemsFor(favorites).filter(allowed);
     if (favoriteItems.length)
-      shortcuts.push({ id: 'favorites', label: 'Favourites', icon: Star, items: favoriteItems });
+      shortcuts.push({
+        id: 'favorites',
+        label: 'Favourites',
+        icon: StarIcon,
+        items: favoriteItems,
+      });
     const recentItems = itemsFor(recent).filter(allowed);
     if (recentItems.length)
-      shortcuts.push({ id: 'recent', label: 'Recently used', icon: Clock, items: recentItems });
+      shortcuts.push({ id: 'recent', label: 'Recently used', icon: ClockIcon, items: recentItems });
     return shortcuts;
   }, [catalog, favorites, recent, trimmed]);
 
@@ -293,10 +306,11 @@ function PalettePanel({
   };
 
   // Start loading a card's code on intent, so the new card appears whole.
+  const runtime = useAppRuntime();
   const warmItem = (item: IdeaCatalogItem) => {
     const { action } = item;
-    if (action.type === 'note') void preloadNodeKinds([action.preset.kind ?? 'idea']);
-    else if (action.type === 'library') void preloadNodeKinds([action.tab]);
+    if (action.type === 'note') void preloadNodeKinds([action.preset.kind ?? 'idea'], runtime);
+    else if (action.type === 'library') void preloadNodeKinds([action.tab], runtime);
   };
 
   const renderTile = (section: PaletteSection, item: IdeaCatalogItem) => {
@@ -354,7 +368,7 @@ function PalettePanel({
           tabIndex={-1}
           onClick={() => toggleFavorite(item)}
         >
-          <Star size={10} aria-hidden />
+          <StarIcon size={10} aria-hidden />
         </button>
       </div>
     );
@@ -369,7 +383,7 @@ function PalettePanel({
       onWheel={(event) => event.stopPropagation()}
     >
       <div className="idea-palette__search">
-        <Search size={13} className="idea-palette__search-icon" aria-hidden />
+        <SearchIcon size={13} className="idea-palette__search-icon" aria-hidden />
         <input
           ref={searchRef}
           type="search"
@@ -384,6 +398,7 @@ function PalettePanel({
         />
         {query ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-palette__icon-btn idea-palette__clear"
             aria-label="Clear search"
@@ -392,7 +407,7 @@ function PalettePanel({
               searchRef.current?.focus();
             }}
           >
-            <X size={12} aria-hidden />
+            <XIcon size={12} aria-hidden />
           </button>
         ) : (
           <kbd className="idea-palette__kbd" aria-hidden>
@@ -401,12 +416,13 @@ function PalettePanel({
         )}
         <Tooltip label="Close (Esc)" side="bottom">
           <button
+            tabIndex={0}
             type="button"
             className="idea-palette__icon-btn"
             aria-label="Close components"
             onClick={onClose}
           >
-            <X size={14} aria-hidden />
+            <XIcon size={14} aria-hidden />
           </button>
         </Tooltip>
       </div>
@@ -436,6 +452,7 @@ function PalettePanel({
               <>
                 <p>No components match “{trimmed}”.</p>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="idea-palette__empty-action"
                   onClick={() => {
@@ -454,6 +471,7 @@ function PalettePanel({
                 <div className="idea-palette__suggest" aria-label="Try">
                   {SUGGESTIONS.map((suggestion) => (
                     <button
+                      tabIndex={0}
                       key={suggestion}
                       type="button"
                       className="idea-palette__chip"
@@ -473,7 +491,7 @@ function PalettePanel({
         {trimmed && canEdit ? (
           <section className="idea-palette__group idea-palette__app" data-section="from-app">
             <p className="idea-palette__group-head" aria-hidden>
-              <AppWindow size={12} className="idea-palette__group-icon" aria-hidden />
+              <AppWindowIcon size={12} className="idea-palette__group-icon" aria-hidden />
               <span className="idea-palette__group-label">From the app</span>
             </p>
             <IdeaAppEntityResults

@@ -4,7 +4,7 @@
  * children on a parent.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GitMerge } from 'lucide-react';
+import { GitMergeIcon } from 'lucide-react';
 import { listFeedbackDuplicates } from '@linearbits/shared/feedback/adminFeedbackApi';
 import { feedbackStatusLabel, type AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
 import { countLabel } from '@/lib/utils/plural';
@@ -91,8 +91,13 @@ export function MergeForm({
             Email reporter
           </label>
         )}
-        <button type="submit" className={btnCls} disabled={disabled || busy || !target}>
-          <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />
+        <button
+          tabIndex={disabled || busy || !target ? -1 : 0}
+          type="submit"
+          className={btnCls}
+          disabled={disabled || busy || !target}
+        >
+          <GitMergeIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {busy ? 'Merging…' : 'Merge'}
         </button>
       </div>
@@ -152,6 +157,7 @@ export function DuplicatesList({
           {rows.map((row) => (
             <li key={row.id}>
               <button
+                tabIndex={0}
                 type="button"
                 className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2 py-1 text-left text-xs transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
                 aria-label={`Open duplicate ${row.reference}`}

@@ -9,6 +9,8 @@ import {
   type SetStateAction,
 } from 'react';
 import { isCandidateRole } from '@/surfaces/collaboration/collab/protocol/subdocPermissions';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   channelFor,
   recordCandidateInteraction,
@@ -61,8 +63,8 @@ export interface UseInterviewConsoleEffectsOptions {
  * Fill the Brief card from a pasted/dropped job post, surface any warning, and
  * deep-link to the card that received the result. Shared by paste and drop.
  */
-function autofillPrepFromJobText(text: string): void {
-  const result = applyJobTextToDraft(text);
+function autofillPrepFromJobText(text: string, runtime: AppRuntime): void {
+  const result = applyJobTextToDraft(text, runtime);
   if (!result.ok && result.reason) {
     window.dispatchEvent(
       new CustomEvent('studio-prep-autofill-warning', { detail: { reason: result.reason } }),
@@ -99,6 +101,7 @@ export function useInterviewConsoleEffects({
   prepModeRef,
   collab,
 }: UseInterviewConsoleEffectsOptions) {
+  const runtime = useAppRuntime();
   // Auto-capture console events into the session timeline (only logs while
   // recording — see sessionTimeline).
   const maximizedKind =
@@ -109,11 +112,16 @@ export function useInterviewConsoleEffects({
     if (!consoleMode) return;
     if (maximizedKind !== prevMaxRef.current) {
       if (maximizedKind)
-        recordEvent('panel', `Focused ${channelFor(maximizedKind)?.label ?? maximizedKind}`);
-      else if (prevMaxRef.current) recordEvent('panel', 'Restored the grid');
+        recordEvent(
+          'panel',
+          `Focused ${channelFor(maximizedKind)?.label ?? maximizedKind}`,
+          undefined,
+          runtime,
+        );
+      else if (prevMaxRef.current) recordEvent('panel', 'Restored the grid', undefined, runtime);
       prevMaxRef.current = maximizedKind;
     }
-  }, [maximizedKind, consoleMode]);
+  }, [maximizedKind, consoleMode, runtime]);
 
   const candidateRosterSig = collab.players
     .filter((player) => isCandidateRole(player.role))
@@ -139,22 +147,37 @@ export function useInterviewConsoleEffects({
     }
     for (const [id, name] of current) {
       if (!previousCandidatesRef.current.has(id)) {
-        recordCandidateInteraction(`${name} joined the interview`, {
-          dedupeKey: `candidate-join:${id}`,
-          dedupeMs: 0,
-        });
+        recordCandidateInteraction(
+          `${name} joined the interview`,
+          {
+            dedupeKey: `candidate-join:${id}`,
+            dedupeMs: 0,
+          },
+          runtime,
+        );
       }
     }
     for (const [id, name] of previousCandidatesRef.current) {
       if (!current.has(id)) {
-        recordCandidateInteraction(`${name} left the interview`, {
-          dedupeKey: `candidate-left:${id}`,
-          dedupeMs: 0,
-        });
+        recordCandidateInteraction(
+          `${name} left the interview`,
+          {
+            dedupeKey: `candidate-left:${id}`,
+            dedupeMs: 0,
+          },
+          runtime,
+        );
       }
     }
     previousCandidatesRef.current = current;
-  }, [candidateRosterSig, consoleMode, collab.isCollaborating, collab.isHost, collab.players]);
+  }, [
+    candidateRosterSig,
+    consoleMode,
+    collab.isCollaborating,
+    collab.isHost,
+    collab.players,
+    runtime,
+  ]);
 
   const seenCandidateActivityRef = useRef(new Set<string>());
   useEffect(() => {
@@ -166,13 +189,17 @@ export function useInterviewConsoleEffects({
     for (const activity of collab.hostCandidateActivity) {
       visibleIds.add(activity.id);
       if (seenCandidateActivityRef.current.has(activity.id)) continue;
-      recordCandidateInteraction(candidateActivityLabel(activity), {
-        ...(activity.nodeId ? { panelId: activity.nodeId } : {}),
-        dedupeKey: `${activity.peerId}:${activity.kind}:${activity.nodeId ?? ''}`,
-      });
+      recordCandidateInteraction(
+        candidateActivityLabel(activity),
+        {
+          ...(activity.nodeId ? { panelId: activity.nodeId } : {}),
+          dedupeKey: `${activity.peerId}:${activity.kind}:${activity.nodeId ?? ''}`,
+        },
+        runtime,
+      );
     }
     seenCandidateActivityRef.current = visibleIds;
-  }, [consoleMode, collab.isCollaborating, collab.isHost, collab.hostCandidateActivity]);
+  }, [consoleMode, collab.isCollaborating, collab.isHost, collab.hostCandidateActivity, runtime]);
 
   // Re-dock whenever a channel's maximize / collapse / unplug flag flips.
   // Scoped to channel nodes so unrelated panels don't trigger spurious re-docks.
@@ -243,9 +270,9 @@ export function useInterviewConsoleEffects({
       if (!kind) return;
       // Deep links (readiness gaps, JD autofill) must land on a visible card —
       // hop to the lane that contains it when a focused lane hides it.
-      if (prepModeRef.current && getStudioState().prepFocus !== 'all') {
+      if (prepModeRef.current && getStudioState(runtime).prepFocus !== 'all') {
         const lane = prepFocusLaneFor(kind);
-        if (lane && lane !== getStudioState().prepFocus) setPrepFocus(lane);
+        if (lane && lane !== getStudioState(runtime).prepFocus) setPrepFocus(lane, runtime);
       }
       // A merged section (loop, questions, room access) lives inside its host
       // card: reveal that card, then focus the section inside it.
@@ -268,7 +295,7 @@ export function useInterviewConsoleEffects({
     };
     window.addEventListener('studio-focus-prep', onFocusPrep);
     return () => window.removeEventListener('studio-focus-prep', onFocusPrep);
-  }, [consoleMode, setNodes, prepModeRef, applyConsoleLayoutRef]);
+  }, [consoleMode, setNodes, prepModeRef, applyConsoleLayoutRef, runtime]);
 
   // Reset / Tidy from the layout menu: forget every drag-reorder so the grid
   // returns to its clean template order, then re-tile (optionally to a preset).
@@ -310,11 +337,11 @@ export function useInterviewConsoleEffects({
       const text = event.clipboardData?.getData('text/plain') ?? '';
       if (!looksLikeJobText(text)) return;
       event.preventDefault();
-      autofillPrepFromJobText(text);
+      autofillPrepFromJobText(text, runtime);
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [prepMode, candidateView]);
+  }, [prepMode, candidateView, runtime]);
 
   // Re-dock the console grid when the canvas band or window size changes.
   // Reads the freshest layout fn through a ref so the observer never re-registers
@@ -375,7 +402,7 @@ export function useInterviewConsoleEffects({
       event.preventDefault();
       event.stopPropagation();
       const finish = (text: string) => {
-        if (looksLikeJobText(text)) autofillPrepFromJobText(text);
+        if (looksLikeJobText(text)) autofillPrepFromJobText(text, runtime);
       };
       if (inlineUsable) finish(inlineText);
       else if (textFile) {
@@ -388,7 +415,7 @@ export function useInterviewConsoleEffects({
           });
       }
     },
-    [prepModeRef],
+    [prepModeRef, runtime],
   );
 
   return {

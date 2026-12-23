@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlusIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useCanvasFrame, useCanvasStatic } from '@/surfaces/collaboration/canvas/CanvasContext';
@@ -59,6 +59,7 @@ export function FrameCommentsBlock({ className }: { className?: string }) {
         className="self-start"
       >
         <button
+          tabIndex={0}
           type="button"
           onClick={() => setOpen((o) => !o)}
           className={cn(
@@ -73,7 +74,7 @@ export function FrameCommentsBlock({ className }: { className?: string }) {
           }
           aria-expanded={open}
         >
-          <MessageSquarePlus className="h-3 w-3" />
+          <MessageSquarePlusIcon className="h-3 w-3" />
           Comment on this frame
           <span className="rounded border border-edge/60 px-1 font-medium uppercase tracking-wide text-ink3">
             {shared ? 'Shared' : 'Local'}
@@ -128,6 +129,7 @@ export function FrameCommentsBlock({ className }: { className?: string }) {
               aria-label="Frame comment"
             />
             <button
+              tabIndex={0}
               type="button"
               onClick={submit}
               disabled={!canComment || !draft.trim()}

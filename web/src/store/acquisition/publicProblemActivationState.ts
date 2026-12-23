@@ -5,6 +5,7 @@ import {
   FREE_PRACTICE_RECALL_CONTRACT,
   type FreePracticeRecallId,
 } from '@/lib/freePracticeContract';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 export const VERSION = 1 as const;
@@ -25,7 +26,23 @@ export interface PublicProblemActivation {
   firstRunCompletedAt?: string;
 }
 
-let memoryPending: PublicProblemActivation | null = null;
+interface PublicProblemActivationState {
+  memoryPending: PublicProblemActivation | null;
+}
+
+const PUBLIC_PROBLEM_ACTIVATION_TOKEN = createRuntimeToken<PublicProblemActivationState>(
+  'store/acquisition/publicProblemActivationState',
+);
+
+function stateOf(runtime: AppRuntime): PublicProblemActivationState {
+  return runtime.get(PUBLIC_PROBLEM_ACTIVATION_TOKEN, (rt) => {
+    const state: PublicProblemActivationState = { memoryPending: null };
+    rt.onAccountReset(() => {
+      state.memoryPending = null;
+    });
+    return state;
+  });
+}
 
 export function isPublicItemId(value: string): value is FreePracticeRecallId {
   return Object.prototype.hasOwnProperty.call(FREE_PRACTICE_RECALL_CONTRACT, value);
@@ -99,19 +116,20 @@ export function readSessionJson(key: string): unknown {
   }
 }
 
-export function writePending(value: PublicProblemActivation): void {
-  memoryPending = value;
+export function writePending(value: PublicProblemActivation, runtime?: AppRuntime): void {
+  if (runtime) stateOf(runtime).memoryPending = value;
   try {
     sessionStorage.setItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION, JSON.stringify(value));
   } catch {
-    // The in-memory copy still preserves an in-page account handoff.
+    // A provided runtime copy still preserves an in-page account handoff.
   }
 }
 
-export function readPublicProblemActivation(): PublicProblemActivation | null {
+export function readPublicProblemActivation(runtime?: AppRuntime): PublicProblemActivation | null {
   const stored = parsePending(readSessionJson(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION));
+  const memoryPending = runtime ? stateOf(runtime).memoryPending : null;
   const pending = stored ?? parsePending(memoryPending);
-  if (pending) memoryPending = pending;
+  if (pending && runtime) stateOf(runtime).memoryPending = pending;
   return pending;
 }
 
@@ -119,8 +137,9 @@ export function readPublicProblemActivation(): PublicProblemActivation | null {
 export function completePublicProblemSignIn(
   created: boolean,
   method: AnalyticsParams['method'] | null,
+  runtime?: AppRuntime,
 ): void {
-  const pending = readPublicProblemActivation();
+  const pending = readPublicProblemActivation(runtime);
   if (!pending) return;
   let next = pending;
   if (!pending.signInCompletedAt) {
@@ -134,7 +153,7 @@ export function completePublicProblemSignIn(
   if (created && !pending.accountCreatedAt) {
     next = { ...next, accountCreatedAt: new Date().toISOString() };
   }
-  if (next !== pending) writePending(next);
+  if (next !== pending) writePending(next, runtime);
   const currentItem =
     typeof location === 'undefined'
       ? null
@@ -148,8 +167,11 @@ export function completePublicProblemSignIn(
 }
 
 /** Latch only the first trusted judged completion for the retained public problem. */
-export function completePublicProblemFirstRun(itemId: string): PublicProblemActivation | null {
-  const pending = readPublicProblemActivation();
+export function completePublicProblemFirstRun(
+  itemId: string,
+  runtime?: AppRuntime,
+): PublicProblemActivation | null {
+  const pending = readPublicProblemActivation(runtime);
   if (
     !pending ||
     pending.itemId !== itemId ||
@@ -159,13 +181,13 @@ export function completePublicProblemFirstRun(itemId: string): PublicProblemActi
     return null;
   }
   const completed = { ...pending, firstRunCompletedAt: new Date().toISOString() };
-  writePending(completed);
+  writePending(completed, runtime);
   return completed;
 }
 
 /** Drop the one-account handoff, including the learner's raw recall answer. */
-export function clearPublicProblemActivation(): void {
-  memoryPending = null;
+export function clearPublicProblemActivation(runtime?: AppRuntime): void {
+  if (runtime) stateOf(runtime).memoryPending = null;
   try {
     sessionStorage.removeItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION);
     for (const itemId of Object.keys(FREE_PRACTICE_RECALL_CONTRACT)) {
@@ -177,6 +199,6 @@ export function clearPublicProblemActivation(): void {
 }
 
 /** @internal */
-export function resetPublicProblemActivationForTests(): void {
-  clearPublicProblemActivation();
+export function resetPublicProblemActivationForTests(runtime?: AppRuntime): void {
+  clearPublicProblemActivation(runtime);
 }

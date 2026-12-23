@@ -1,4 +1,4 @@
-import { Copy, StickyNote, Trash2 } from 'lucide-react';
+import { CopyIcon, StickyNoteIcon, Trash2Icon } from 'lucide-react';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { SKETCH_WIDTH, type SketchBox } from '../ideaSketchStrokes';
 import {
@@ -137,6 +137,7 @@ export function IdeaCardSelectionHud({
       {selectedElement ? (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__hud-btn"
             aria-label="Node notes"
@@ -145,10 +146,11 @@ export function IdeaCardSelectionHud({
             data-testid="hud-node-note-btn"
             onClick={onToggleNote}
           >
-            <StickyNote size={11} style={{ display: 'inline', marginRight: 3 }} />
+            <StickyNoteIcon size={11} style={{ display: 'inline', marginRight: 3 }} />
             Note
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__hud-btn"
             aria-label="Step node replicas"
@@ -159,6 +161,7 @@ export function IdeaCardSelectionHud({
             ×{selectedElement.replicas ?? 1}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__hud-btn"
             aria-label="Lock or unlock node"
@@ -174,6 +177,7 @@ export function IdeaCardSelectionHud({
       {selectedCount >= 2 ? (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__hud-btn"
             data-testid="hud-align-left-btn"
@@ -183,6 +187,7 @@ export function IdeaCardSelectionHud({
             Align L
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__hud-btn"
             data-testid="hud-align-top-btn"
@@ -193,6 +198,7 @@ export function IdeaCardSelectionHud({
           </button>
           {selectedCount >= 3 ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-sketch__hud-btn"
               data-testid="hud-distribute-h-btn"
@@ -205,23 +211,25 @@ export function IdeaCardSelectionHud({
         </>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__hud-btn"
         aria-label="Duplicate selection"
         title="Duplicate selection (⌘D)"
         onClick={onDuplicate}
       >
-        <Copy size={11} style={{ display: 'inline', marginRight: 3 }} />
+        <CopyIcon size={11} style={{ display: 'inline', marginRight: 3 }} />
         Duplicate
       </button>
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__hud-btn idea-sketch__hud-btn--danger"
         aria-label="Delete selection"
         title="Delete selection (⌫)"
         onClick={onDelete}
       >
-        <Trash2 size={11} style={{ display: 'inline', marginRight: 3 }} />
+        <Trash2Icon size={11} style={{ display: 'inline', marginRight: 3 }} />
         Delete
       </button>
     </div>

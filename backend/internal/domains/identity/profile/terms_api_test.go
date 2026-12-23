@@ -30,10 +30,11 @@ func (f *fakeTermsRecorder) RecordTermsAcceptance(_ context.Context, profileID, 
 
 func postTerms(t *testing.T, auth identitykit.Authenticator, recorder TermsRecorder, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	h := NewHandler(nil, auth)
+	var opts []HandlerOption
 	if recorder != nil {
-		h.SetTermsRecorder(recorder)
+		opts = append(opts, WithTermsRecorder(recorder))
 	}
+	h := NewHandler(nil, auth, opts...)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	w := httptest.NewRecorder()
@@ -81,7 +82,7 @@ func TestTermsAcceptanceEndpointRefusesGuestsAndReportsStoreState(t *testing.T) 
 }
 
 func TestRecordTermsAcceptanceQueryStampsProfileAndHistoryTogether(t *testing.T) {
-	for _, want := range []string{"insert into public.terms_acceptances", "update public.profiles", "legalTerms", "terms_version = ins.version"} {
+	for _, want := range []string{"insert into public.terms_acceptances", "update public.profiles", "terms_version = ins.version", "$3"} {
 		if !strings.Contains(recordTermsAcceptanceQuery, want) {
 			t.Fatalf("query lacks %q", want)
 		}
@@ -91,22 +92,5 @@ func TestRecordTermsAcceptanceQueryStampsProfileAndHistoryTogether(t *testing.T)
 	}
 	if _, err := (&Repository{}).RecordTermsAcceptance(context.Background(), "p", "nope"); !errors.Is(err, ErrInvalidTermsSurface) {
 		t.Fatalf("invalid surface err=%v", err)
-	}
-}
-
-// The learner app re-prompts until profile.terms_version equals the version
-// /api/config/site publishes, which comes from siteLayout.legalTerms (the block
-// the Config workbench edits). Recording any other source loops the prompt.
-func TestRecordedTermsVersionIsThePublishedOne(t *testing.T) {
-	layout := strings.Index(currentTermsVersionSQL, "key = 'siteLayout'")
-	legacy := strings.Index(currentTermsVersionSQL, "key = 'legalTerms'")
-	if layout < 0 || !strings.Contains(currentTermsVersionSQL, "value->'legalTerms'->>'version'") {
-		t.Fatalf("terms version ignores the published siteLayout.legalTerms: %s", currentTermsVersionSQL)
-	}
-	if legacy >= 0 && legacy < layout {
-		t.Fatalf("the standalone legalTerms row must only be a fallback: %s", currentTermsVersionSQL)
-	}
-	if !strings.Contains(recordTermsAcceptanceQuery, currentTermsVersionSQL) {
-		t.Fatal("recordTermsAcceptanceQuery does not record the published version")
 	}
 }

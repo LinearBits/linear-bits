@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Columns3 } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, Columns3Icon } from 'lucide-react';
 import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { EmptyState, Skeleton, type SpotIllustrationName } from '@linearbits/design/ui/feedback';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -75,11 +75,11 @@ function SortGlyph({
   readonly active: boolean;
   readonly descending: boolean;
 }) {
-  if (!active) return <ArrowUpDown aria-hidden="true" className="size-3 opacity-40" />;
+  if (!active) return <ArrowUpDownIcon aria-hidden="true" className="size-3 opacity-40" />;
   return descending ? (
-    <ArrowDown aria-hidden="true" className="size-3" />
+    <ArrowDownIcon aria-hidden="true" className="size-3" />
   ) : (
-    <ArrowUp aria-hidden="true" className="size-3" />
+    <ArrowUpIcon aria-hidden="true" className="size-3" />
   );
 }
 
@@ -326,6 +326,7 @@ export function DataTable<Row>({
                 >
                   {column.sortable && onSort ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className={cn(
                         'inline-flex items-center gap-1 rounded tracking-wide uppercase hover:text-ink',
@@ -351,6 +352,7 @@ export function DataTable<Row>({
                 className="relative w-8 border-b border-edge pe-1.5 text-end"
               >
                 <button
+                  tabIndex={0}
                   ref={pickerBtnRef}
                   type="button"
                   onClick={() => setPickerOpen((prev) => !prev)}
@@ -364,7 +366,7 @@ export function DataTable<Row>({
                     hiddenCols.length > 0 && 'text-accent',
                   )}
                 >
-                  <Columns3 className="size-3.5" aria-hidden="true" />
+                  <Columns3Icon className="size-3.5" aria-hidden="true" />
                 </button>
                 {pickerOpen ? (
                   <div
@@ -377,6 +379,7 @@ export function DataTable<Row>({
                       <span>Columns</span>
                       {hiddenCols.length > 0 ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={() => {
                             setHiddenCols([]);

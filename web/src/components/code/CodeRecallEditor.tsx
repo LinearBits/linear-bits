@@ -1,16 +1,8 @@
-import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Prec } from '@codemirror/state';
 import { createRecallCompartments, type RecallCompartments } from './recallCompartments';
 import { EditorView, keymap } from '@codemirror/view';
-import {
-  alignRecallLines,
-  focusRefLine,
-  nextRefLineText,
-  normLine,
-  draftLineFor,
-  refLineFor,
-  type RecallAlignment,
-} from '@/lib/code';
+import { draftLineFor, refLineFor, type RecallAlignment } from '@/lib/code';
 import {
   buildEditorTheme,
   buildRecallFontTheme,
@@ -26,125 +18,35 @@ import {
   isProgrammaticDraftSync,
   languageExtension,
   loadLanguageExtension,
-  syncLazyVim,
   lineNumberExtensions,
   recallLineBaseExtensions,
   recallLineHighlight,
   recallStatusGutter,
   referencePaneExtensions,
   referencePaneReadOnly,
-  setRecallActiveLine,
-  setRecallCursor,
-  setRecallHint,
-  setRecallLineData,
   syncDraftToEditorView,
   vimExtensions,
   wrapExtensions,
-  type RecallActiveState,
-  type RecallLineMark,
   type TwinScrollSync,
 } from '@/lib/editor';
-import type { RecallLineHeight } from '@/lib/editor/recallEditorTheme';
 import { CODE_SPLIT_MAX, CODE_SPLIT_MIN } from '@/lib/editor/resizeSplit';
 import { nodeText } from '@linearbits/design/ui/typography';
 import { useResizeSplit, type UseResizeSplitOptions } from '@/lib/hooks/useResizeSplit';
 import { cn } from '@/lib/utils/cn';
 import { recallPaneChrome } from './CodeMirrorEditor';
-import { RecallRunBar, type RecallRunLock, type RecallRunProgress } from './RecallRunBar';
+import { RecallRunBar, type RecallRunProgress } from './RecallRunBar';
+import type { CodeRecallEditorProps } from './codeRecallEditorProps';
+export type { CodeRecallEditorProps } from './codeRecallEditorProps';
+import {
+  applyRecallAlignment,
+  followRecallReference,
+  showRecallHint,
+  syncRecallCurrentLine,
+  useCodeRecallPaneEffects,
+  type RecallSyncRefs,
+} from './recallEditorSync';
 
 const ALIGN_DEBOUNCE_MS = 100;
-const HINT_MS = 6000;
-
-export interface CodeRecallEditorProps {
-  /**
-   * Forwarded to the run bar: one call per settled run, so a shell host holding
-   * the wallet can repaint the balance and answer a refusal with the right
-   * dialog rather than letting it print as program output.
-   */
-  onRunSettled?: (result: import('@/lib/run').RunResult) => void;
-  /**
-   * Asked before a sandbox run. False stops the click — the host's wallet
-   * check — so an empty balance never reaches the runner.
-   */
-  beforeRun?: () => boolean;
-  /** Disables the recall Run control while the wallet has not answered. */
-  runHoldReason?: string;
-  /** The host's Pro lock for Run, set only once the plan holds it. */
-  runLock?: RecallRunLock;
-  /** Problem id sent with runs so the server enforces its problem lock. */
-  runProblemId?: string;
-  /** Signed-in account a run is bought for. */
-  runExpectedProfileId?: string;
-  reference: string;
-  draft: string;
-  lang?: string;
-  dark?: boolean;
-  themeKey?: string;
-  vim?: boolean;
-  wrap?: boolean;
-  /** Disable auto-closing brackets/quotes while strict recall resets on mismatch. */
-  strictRecall?: boolean;
-  /** Hide the reference pane (blind mode). */
-  hideLeft?: boolean;
-  /** Temporarily show reference while in blind mode (peek). */
-  peekLeft?: boolean;
-  splitPct?: number;
-  onSplitPctChange?: (pct: number) => void;
-  /**
-   * Fires with the typed value on every edit. May return a corrected value (e.g. strict
-   * recall's reset-to-empty) — the editor resyncs to it immediately rather than waiting for
-   * the `draft` prop to change, since an external state update to the same value (two resets
-   * in a row) can be a React same-value no-op that never re-renders this component.
-   */
-  onDraftChange: (value: string) => string | void;
-  /** Show per-line status dots in both gutters. */
-  lineStatusGutter?: boolean;
-  /** Wash mismatched / extra draft lines and tint completed reference lines. */
-  highlightChanges?: boolean;
-  /** When false, indentation / whitespace differences count as mismatches. */
-  ignoreWhitespace?: boolean;
-  /** Keep the reference pane scrolled to the line being typed. */
-  followTyping?: boolean;
-  /** Link manual scrolling between the panes line-by-line. */
-  syncScroll?: boolean;
-  /** Project the attempt caret onto the aligned reference line as a live shadow pointer. */
-  linkedCursor?: boolean;
-  /** Denser pane chrome (labels + editor padding). */
-  compact?: boolean;
-  fontSize?: number;
-  lineHeight?: RecallLineHeight;
-  showLineNumbers?: boolean;
-  /** Run + progress strip in the attempt header (on by default). */
-  showRunBar?: boolean;
-  /**
-   * Replaces the run bar — and with it the only way to execute anything from
-   * this editor — when practice is withheld. Typing stays free, so the panes
-   * are untouched. The host decides; this component owns no access rules.
-   */
-  practiceLockedNotice?: ReactNode;
-  /**
-   * Shown under the panes WITHOUT withholding the run bar — for a refusal the
-   * host has to explain (an empty wallet) while Run itself stays where it was,
-   * because the very next click may be allowed again.
-   */
-  runNotice?: ReactNode;
-  /** Editor controls rendered inside the run bar (blind/peek/vim/menus). */
-  runBarControls?: ReactNode;
-  /** Overall line-match score shown in the run bar. */
-  scorePct?: number;
-  /** Receives the editable draft editor view for toolbar format/align actions. */
-  draftViewRef?: MutableRefObject<EditorView | null>;
-  /** Formats both reference + draft panes with matching spacing. */
-  formatBothRef?: MutableRefObject<(() => void) | null>;
-  /** Collapse / expand top-level sections in both panes. */
-  foldBothRef?: MutableRefObject<{
-    collapse: () => void;
-    expand: () => void;
-  } | null>;
-  /** Focus the draft pane once on mount (so entering Recall is type-ready). */
-  autoFocusDraft?: boolean;
-  className?: string;
-}
 
 /**
  * The Code Recall practice editor: two independent CodeMirror panes — read-only reference on
@@ -224,7 +126,10 @@ export function CodeRecallEditor({
   strictRecallRef.current = strictRecall;
 
   const compartmentsRef = useRef<RecallCompartments | null>(null);
-  const getCompartments = () => (compartmentsRef.current ??= createRecallCompartments());
+  const getCompartments = useCallback(
+    () => (compartmentsRef.current ??= createRecallCompartments()),
+    [],
+  );
 
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
@@ -254,110 +159,29 @@ export function CodeRecallEditor({
   const autoFocusDraftRef = useRef(autoFocusDraft);
   autoFocusDraftRef.current = autoFocusDraft;
 
-  const followReference = () => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    const alignment = alignmentRef.current;
-    const sync = scrollSyncRef.current;
-    if (!refView || !editView || !alignment || !sync || !showLeftRef.current) return;
-    const caretLine = editView.state.doc.lineAt(editView.state.selection.main.head);
-    // Scroll to the same focus line the current-line band uses, so scroll and highlight agree.
-    const target = Math.min(
-      focusRefLine(alignment, caretLine.number, caretLine.text),
-      refView.state.doc.lines,
-    );
-    // Scroll directly (not via dispatch) so the sync can record the exact scrollTop it set and
-    // recognize the resulting scroll event as its own echo, however late it arrives.
-    sync.centerOnLine(refView, target);
+  const syncRefs: RecallSyncRefs = {
+    refViewRef,
+    editViewRef,
+    alignmentRef,
+    scrollSyncRef,
+    hintTimerRef,
+    lastFocusKeyRef,
+    showLeftRef,
+    ignoreWhitespaceRef,
+    highlightChangesRef,
+    linkedCursorRef,
+    followTypingRef,
+    setProgress,
   };
-  const followReferenceRef = useRef(followReference);
-  followReferenceRef.current = followReference;
 
-  // Merge-diff current-line sync. Anchors the reference focus to the line the caret is *reproducing*
-  // (focusRefLine — stable across a fresh Enter), colors that reference line as the current band
-  // (plus the optional linked-cursor bar), and colors the draft's caret line by how it compares:
-  // 'writing' (in progress/blank), 'ontrack' (matches so far), 'diverge' (differs). Keyed on both
-  // panes' resulting state so caret moves, typing, and realignment redispatch while a stale repeat
-  // is skipped. Runs on every selection/edit, decoupled from the debounced full alignment.
-  const syncCurrentLine = () => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const alignment = alignmentRef.current;
-    const head = editView.state.selection.main.head;
-    const draftLine = editView.state.doc.lineAt(head);
-    const focus = alignment
-      ? focusRefLine(alignment, draftLine.number, draftLine.text)
-      : draftLine.number;
-    const refLineN = Math.min(Math.max(focus, 1), refView.state.doc.lines);
-    const refText = normLine(refView.state.doc.line(refLineN).text, ignoreWhitespaceRef.current);
-    const dNorm = normLine(draftLine.text, ignoreWhitespaceRef.current);
-    const compared: RecallActiveState =
-      dNorm === refText
-        ? 'ontrack'
-        : dNorm === '' || refText.startsWith(dNorm)
-          ? 'writing'
-          : 'diverge';
-    // Correctness coloring (ontrack/diverge) is suppressed in blind mode and when mismatch
-    // highlights are off — both mean "no correctness feedback"; the current line still shows as the
-    // neutral 'writing' band so "color the line I'm on" stays on. (The old target wash was gated the
-    // same way, via the highlightChanges compartment.)
-    const revealCorrectness = highlightChangesRef.current && showLeftRef.current;
-    const state = revealCorrectness ? compared : ('writing' as RecallActiveState);
-    const diverged = state === 'diverge';
+  const followReferenceRef = useRef(() => followRecallReference(syncRefs));
+  followReferenceRef.current = () => followRecallReference(syncRefs);
 
-    const showBar = linkedCursorRef.current && showLeftRef.current;
-    const projectedCol = Math.min(head - draftLine.from, refView.state.doc.line(refLineN).length);
-    // `projectedCol` only affects output when the bar is shown, so it only belongs in the key then —
-    // otherwise a horizontal caret move with the bar hidden would force redundant no-op dispatches.
-    const key = `${showLeftRef.current ? refLineN : 0}:${showBar ? projectedCol : 0}:${
-      showBar ? 1 : 0
-    }:${diverged ? 1 : 0}|${draftLine.number}:${state}`;
-    if (key === lastFocusKeyRef.current) return;
-    lastFocusKeyRef.current = key;
+  const syncCurrentLineRef = useRef(() => syncRecallCurrentLine(syncRefs));
+  syncCurrentLineRef.current = () => syncRecallCurrentLine(syncRefs);
 
-    refView.dispatch({
-      effects: setRecallCursor.of(
-        showLeftRef.current ? { line: refLineN, col: projectedCol, showBar, diverged } : null,
-      ),
-    });
-    editView.dispatch({ effects: setRecallActiveLine.of({ line: draftLine.number, state }) });
-  };
-  const syncCurrentLineRef = useRef(syncCurrentLine);
-  syncCurrentLineRef.current = syncCurrentLine;
-
-  const applyAlignment = () => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const alignment = alignRecallLines(
-      refView.state.doc.toString(),
-      editView.state.doc.toString(),
-      ignoreWhitespaceRef.current,
-    );
-    alignmentRef.current = alignment;
-
-    const refMarks = new Map<number, RecallLineMark>();
-    for (const line of alignment.matchedRef) refMarks.set(line, 'done');
-    // The reference "current line" is now the caret-anchored focus band (see syncCurrentLine), not
-    // the alignment's nextRefLine target — so pass target: null and let the band own that role.
-    refView.dispatch({
-      effects: setRecallLineData.of({ lines: refMarks, target: null }),
-    });
-    editView.dispatch({
-      effects: setRecallLineData.of({ lines: new Map(alignment.draftStatus), target: null }),
-    });
-
-    setProgress((prev) =>
-      prev && prev.matched === alignment.contentMatched && prev.total === alignment.contentTotal
-        ? prev
-        : { matched: alignment.contentMatched, total: alignment.contentTotal },
-    );
-    if (followTypingRef.current && editView.hasFocus) followReferenceRef.current();
-    syncCurrentLineRef.current();
-  };
-  const applyAlignmentRef = useRef(applyAlignment);
-  applyAlignmentRef.current = applyAlignment;
+  const applyAlignmentRef = useRef(() => applyRecallAlignment(syncRefs));
+  applyAlignmentRef.current = () => applyRecallAlignment(syncRefs);
 
   const scheduleAlign = () => {
     if (alignTimerRef.current !== null) window.clearTimeout(alignTimerRef.current);
@@ -367,31 +191,16 @@ export function CodeRecallEditor({
     }, ALIGN_DEBOUNCE_MS);
   };
 
-  const flushAlign = () => {
+  const flushAlign = useCallback(() => {
     if (alignTimerRef.current !== null) {
       window.clearTimeout(alignTimerRef.current);
       alignTimerRef.current = null;
     }
     applyAlignmentRef.current();
-  };
+  }, []);
 
-  const showHint = () => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    const alignment = alignmentRef.current;
-    if (!refView || !editView || !alignment) return;
-    const text = nextRefLineText(alignment, refView.state.doc.toString());
-    if (text === null) return;
-    const line = editView.state.doc.lineAt(editView.state.selection.main.head).number;
-    editView.dispatch({ effects: setRecallHint.of({ line, text }) });
-    if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
-    hintTimerRef.current = window.setTimeout(() => {
-      hintTimerRef.current = null;
-      editViewRef.current?.dispatch({ effects: setRecallHint.of(null) });
-    }, HINT_MS);
-  };
-  const showHintRef = useRef(showHint);
-  showHintRef.current = showHint;
+  const showHintRef = useRef(() => showRecallHint(syncRefs));
+  showHintRef.current = () => showRecallHint(syncRefs);
 
   const resizeSplitOptions: UseResizeSplitOptions = {
     direction: 'horizontal',
@@ -602,118 +411,33 @@ export function CodeRecallEditor({
       refView.destroy();
       editView.destroy();
     };
-  }, [lang, draftViewRef, formatBothRef, foldBothRef]);
+  }, [lang, draftViewRef, formatBothRef, foldBothRef, flushAlign, getCompartments]);
 
-  useEffect(() => {
-    const view = refViewRef.current;
-    if (!view) return;
-    if (reference !== view.state.doc.toString()) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: reference } });
-      flushAlign();
-    }
-  }, [reference]);
-
-  useEffect(() => {
-    const view = editViewRef.current;
-    if (!view) return;
-    // Skip only when the prop is exactly what this editor last emitted; any genuinely
-    // external change (clear, item/variant switch, cross-tab storage, strict reset) syncs.
-    if (draft === lastLocalValueRef.current) return;
-    if (syncDraftToEditorView(view, draft)) {
-      lastLocalValueRef.current = draft;
-      flushAlign();
-    }
-  }, [draft]);
-
-  useEffect(() => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const isDark = dark ?? document.documentElement.classList.contains('dark');
-    const comps = getCompartments();
-    const theme = buildEditorTheme(isDark);
-    refView.dispatch({ effects: comps.themeA.reconfigure(theme) });
-    editView.dispatch({ effects: comps.themeB.reconfigure(theme) });
-  }, [dark, themeKey]);
-
-  useEffect(
-    () =>
-      syncLazyVim(
-        editViewRef.current,
-        getCompartments().vim,
-        vim ?? false,
-        () => editViewRef.current !== null,
-      ),
-    [vim],
-  );
-
-  useEffect(() => {
-    const view = editViewRef.current;
-    if (!view) return;
-    view.dispatch({ effects: getCompartments().wrap.reconfigure(wrapExtensions(wrap ?? false)) });
-  }, [wrap]);
-
-  useEffect(() => {
-    const view = editViewRef.current;
-    if (!view) return;
-    view.dispatch({
-      effects: getCompartments().closeBrackets.reconfigure(closeBracketsExtensions(!strictRecall)),
-    });
-  }, [strictRecall]);
-
-  useEffect(() => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const comps = getCompartments();
-    const fontTheme = buildRecallFontTheme(fontSize, lineHeight);
-    refView.dispatch({ effects: comps.fontA.reconfigure(fontTheme) });
-    editView.dispatch({ effects: comps.fontB.reconfigure(fontTheme) });
-  }, [fontSize, lineHeight]);
-
-  useEffect(() => {
-    const refView = refViewRef.current;
-    if (!refView) return;
-    // The pref governs the reference gutter only; the attempt pane stays numberless.
-    refView.dispatch({
-      effects: getCompartments().lineNumA.reconfigure(lineNumberExtensions(showLineNumbers)),
-    });
-  }, [showLineNumbers]);
-
-  useEffect(() => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const comps = getCompartments();
-    const ext = highlightChanges ? recallLineHighlight() : [];
-    refView.dispatch({ effects: comps.highlightA.reconfigure(ext) });
-    editView.dispatch({ effects: comps.highlightB.reconfigure(ext) });
-  }, [highlightChanges]);
-
-  useEffect(() => {
-    const refView = refViewRef.current;
-    const editView = editViewRef.current;
-    if (!refView || !editView) return;
-    const comps = getCompartments();
-    const ext = lineStatusGutter ? recallStatusGutter() : [];
-    refView.dispatch({ effects: comps.gutterA.reconfigure(ext) });
-    editView.dispatch({ effects: comps.gutterB.reconfigure(ext) });
-  }, [lineStatusGutter]);
-
-  useEffect(() => {
-    flushAlign();
-  }, [ignoreWhitespace]);
-
-  useEffect(() => {
-    refViewRef.current?.requestMeasure();
-    editViewRef.current?.requestMeasure();
-    if (showLeft) scrollSyncRef.current?.syncFromRight();
-    syncCurrentLineRef.current();
-  }, [splitPct, showLeft]);
-
-  useEffect(() => {
-    syncCurrentLineRef.current();
-  }, [linkedCursor]);
+  useCodeRecallPaneEffects({
+    refViewRef,
+    editViewRef,
+    scrollSyncRef,
+    lastLocalValueRef,
+    getCompartments,
+    flushAlign,
+    syncCurrentLineRef,
+    reference,
+    draft,
+    dark,
+    themeKey,
+    vim,
+    wrap,
+    strictRecall,
+    fontSize,
+    lineHeight,
+    showLineNumbers,
+    highlightChanges,
+    lineStatusGutter,
+    ignoreWhitespace,
+    splitPct,
+    showLeft,
+    linkedCursor,
+  });
 
   return (
     <div

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Award, Brain, Sparkles, Target, Zap } from 'lucide-react';
+import { AwardIcon, BrainIcon, SparklesIcon, TargetIcon, ZapIcon } from 'lucide-react';
 import type { AssessmentData, ProgressData } from '@/store/persistence';
 import { computeReadinessPillars, NOT_ENOUGH_DATA } from './analyticsData';
 import './dashboard-analytics.css';
@@ -18,13 +18,13 @@ export function ReadinessScorecardWidget({ progress, assessments }: ReadinessSco
   const getPillarIcon = (name: string) => {
     switch (name) {
       case 'Concept Accuracy':
-        return <Target size={13} className="text-good" aria-hidden="true" />;
+        return <TargetIcon size={13} className="text-good" aria-hidden="true" />;
       case 'Mastery Coverage':
-        return <Brain size={13} className="text-accent" aria-hidden="true" />;
+        return <BrainIcon size={13} className="text-accent" aria-hidden="true" />;
       case 'Pacing & Speed':
-        return <Zap size={13} className="text-warn" aria-hidden="true" />;
+        return <ZapIcon size={13} className="text-warn" aria-hidden="true" />;
       default:
-        return <Sparkles size={13} className="text-ink2" aria-hidden="true" />;
+        return <SparklesIcon size={13} className="text-ink2" aria-hidden="true" />;
     }
   };
 
@@ -38,7 +38,7 @@ export function ReadinessScorecardWidget({ progress, assessments }: ReadinessSco
     <div className="da-card" role="region" aria-label="Interview Readiness 4-Pillar Scorecard">
       <div className="da-head">
         <span className="da-title">
-          <Award size={16} className="text-accent" aria-hidden="true" />
+          <AwardIcon size={16} className="text-accent" aria-hidden="true" />
           4-Pillar Readiness Scorecard
         </span>
         <span className="da-badge">{tier}</span>

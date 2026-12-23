@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { BadgeCheck, Loader2, RefreshCw, Undo2 } from 'lucide-react';
+import { BadgeCheckIcon, Loader2Icon, RefreshCwIcon, Undo2Icon } from 'lucide-react';
 import {
   fetchAdminBillingGrants,
   revokeAdminBillingGrant,
@@ -218,7 +218,7 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
       owner,
       title: row.profile_label || row.profile_id,
       subtitle: subject(row),
-      icon: BadgeCheck,
+      icon: BadgeCheckIcon,
       badges: (
         <>
           <span className={cn(consoleChrome.badge, STATE_TONE[row.state])}>{row.state}</span>
@@ -231,8 +231,13 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
           <CopyTextButton label="Copy grant ID" text={row.id} />
           <CopyTextButton label="Copy profile ID" text={row.profile_id} />
           {row.revocable ? (
-            <button type="button" className={dangerCls} onClick={() => startRevoke(row)}>
-              <Undo2 className="h-3.5 w-3.5" /> Revoke
+            <button
+              tabIndex={0}
+              type="button"
+              className={dangerCls}
+              onClick={() => startRevoke(row)}
+            >
+              <Undo2Icon className="h-3.5 w-3.5" /> Revoke
             </button>
           ) : null}
         </>
@@ -283,6 +288,7 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
         <div className="flex rounded-lg border border-edge bg-panel2 p-0.5">
           {(['active', 'history'] as const).map((tab) => (
             <button
+              tabIndex={0}
               key={tab}
               type="button"
               className={cn(
@@ -332,18 +338,19 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
             placeholder="Profile, email, entitlement, or grant ID"
             aria-label="Search grants"
           />
-          <button type="submit" className={btnCls}>
+          <button tabIndex={0} type="submit" className={btnCls}>
             Search
           </button>
         </form>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           onClick={() => void load()}
           aria-label="Refresh grants"
           disabled={loading}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
         </button>
       </div>
 
@@ -419,11 +426,12 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
                 </div>
                 {row.revocable ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(dangerCls, 'ml-auto')}
                     onClick={() => startRevoke(row)}
                   >
-                    <Undo2 className="h-3.5 w-3.5" /> Revoke
+                    <Undo2Icon className="h-3.5 w-3.5" /> Revoke
                   </button>
                 ) : null}
               </div>
@@ -439,6 +447,7 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
                     aria-label="Revocation reason"
                   />
                   <button
+                    tabIndex={0}
                     type="button"
                     className={dangerCls}
                     disabled={!revokeReason.trim() || revoking}
@@ -446,7 +455,12 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
                   >
                     Review revocation
                   </button>
-                  <button type="button" className={btnCls} onClick={() => setRevokeTarget(null)}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className={btnCls}
+                    onClick={() => setRevokeTarget(null)}
+                  >
                     Cancel
                   </button>
                 </div>
@@ -457,12 +471,13 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
       ) : null}
       {rows.length > 0 && rows.length < total ? (
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           disabled={loading}
           onClick={() => void load(rows.length)}
         >
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {loading ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
           {error ? 'Retry loading grants' : 'Show more grants'}
         </button>
       ) : null}

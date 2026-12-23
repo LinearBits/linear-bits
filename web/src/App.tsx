@@ -1,13 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BannerStack, BannerStackProvider } from '@linearbits/design/ui/BannerStack';
 import { SkipToContent } from '@linearbits/design/ui/SkipToContent';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
@@ -20,7 +11,9 @@ import {
   useAccountBoundaryKey,
   useOnLandingAlias,
 } from '@/shell/appFrameNavigation';
-import './shell/registerShellSurfaceSlots';
+import { registerShellSurfaceHosts } from './shell/registerShellSurfaceSlots';
+import { registerMemoryLanguageHosts } from './shell/routing/registerMemoryLanguageHosts';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { AuthProvider } from '@/shell/auth/AuthProvider';
 import { EmbeddedCheckoutProvider } from '@/surfaces/commerce/billing/checkout/EmbeddedCheckoutProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -54,53 +47,33 @@ import {
   useSidebarViewer,
 } from '@/shell/sidebarViewer';
 import { productModeForPathname } from '@/lib/navigation/productMode';
-import { setHeaderNavHidden, setUnifiedRailVisible } from './lib/chrome/unifiedRail';
-import {
-  ErpSidebarHost,
-  PlatformPaletteSync,
-  ROUTES,
-  RouteFallback,
-  Shell,
-  routeFeatureAvailability,
-  routeNeedsCatalog,
-  type RouteEntry,
-} from './shell/routing/routes';
+import { lazy, Suspense } from 'react';
+import { useAppDrawerBehavior } from './shell/useAppDrawerBehavior';
+import { ROUTES, Shell, routeFeatureAvailability, type RouteEntry } from './shell/routing/routes';
 import { prefetchAppHeader } from './shell/prefetchFrameChunks';
-import { LazyBoundary } from './shell/LazyBoundary';
-import { lazyOf, preloadableLazy } from './shell/preloadableLazy';
+import { lazyOf } from './shell/preloadableLazy';
 import { useWarmLinks } from './shell/routing/useWarmLinks';
-import { useMountOnceLoaded } from './shell/useMountOnceLoaded';
-import { prefetchLearnBoot } from './shell/routing/prefetchLearnChunks';
-import { prefetchCatalogProvider, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { RouteFocusManager } from './shell/routing/RouteFocusManager';
 import { AppSidebarLearnSections } from '@/shell/sidebarDrawer';
 import { useRoutePainted, useSidebarDrawerPreload } from '@/shell/useAfterRoutePaint';
 import { GlobalSearchHost } from './shell/search/GlobalSearchHost';
 import { AppConfirmDialogHost } from './shell/chrome/AppConfirmDialogHost';
 import { openGlobalSearch } from './shell/search/searchEvents';
-import { useShortcutsHelpOpen } from './shell/workspace/shortcutsHelpStore';
-// Leaf modules only — the overlay itself is the lazy import below, so the
-// walkthrough's chunk never lands in the landing bundle.
 import {
-  hasPageTour,
-  hasSeenLearnTour,
-  hasSeenPageTour,
-  isTourRoute,
-  pageToursMuted,
-  tourSurfaceOf,
-  useLearnTourReplayRequests,
-  usePageTourRequests,
-} from '@/surfaces/learning/learn/tour';
-// Leaf: storage only. The dock itself is the lazy import below.
-import { welcomeDockWanted } from '@/surfaces/account/onboarding/dock/welcomeDockState';
-import { subscribeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeRoom';
-import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+  DojoDialogGate,
+  LearnTourGate,
+  ProblemSourceUnavailableDialogGate,
+  RouteCatalogBoundary,
+  SettingsDialogHost,
+  ShortcutsHelpGate,
+  WelcomeDockGate,
+} from './shell/appOverlayGates';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
-import { useDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
-import { useDojoDialogUrlSync } from '@/store/dojo/useDojoDialogUrlSync';
 import { markLearnRouteShellReady } from './lib/performance/learnLoadTiming';
 import { canOpenYouTubeStudio } from './lib/adminAccess';
 import { HAS_EXTENSION_PACKS } from './lib/extensions/presence';
+import { routeNeedsCatalog } from './shell/routing/routes';
+export { RouteCatalogBoundary } from './shell/appOverlayGates';
 
 const AppHeader = lazyOf(prefetchAppHeader, (m) => m.AppHeader);
 const ExtensionHooksHost = lazy(() =>
@@ -117,18 +90,9 @@ const BillingProblemBanner = lazy(() =>
     default: m.BillingProblemBanner,
   })),
 );
+import { ErpSidebarHost, PlatformPaletteSync } from './shell/routing/routes';
 const AppearanceSyncHooks = lazy(() =>
   import('./shell/AppearanceSyncHooks').then((m) => ({ default: m.AppearanceSyncHooks })),
-);
-const CatalogSyncHost = lazyOf(prefetchCatalogProvider, (m) => m.CatalogProvider);
-const SettingsDialog = preloadableLazy(() =>
-  import('@/surfaces/account/settings/SettingsDialog').then((m) => m.SettingsDialog),
-);
-const ShortcutsHelpHost = preloadableLazy(() =>
-  import('@/shell/workspace/ShortcutsOverlay').then((m) => m.ShortcutsHelpHost),
-);
-const DojoDialogHost = preloadableLazy(() =>
-  import('@/surfaces/learning/dojo/ui/DojoDialogHost').then((m) => m.DojoDialogHost),
 );
 import { FeedbackFeatureHost } from './shell/FeedbackFeatureHost';
 const AiKeyNudgePopover = lazy(() =>
@@ -144,22 +108,8 @@ const InterviewSetupHost = lazy(() =>
     default: m.InterviewSetupHost,
   })),
 );
-const LearnTours = lazy(() =>
-  import('@/surfaces/learning/learn/tour/LearnTours').then((m) => ({ default: m.LearnTours })),
-);
-const WelcomeDockHost = lazy(() =>
-  import('@/surfaces/account/onboarding/dock/WelcomeDockHost').then((m) => ({
-    default: m.WelcomeDockHost,
-  })),
-);
 const RecordingTools = lazy(() =>
   import('@linearbits/recording-tools').then((m) => ({ default: m.RecordingTools })),
-);
-// Lazy like AppSidebar: WorkspaceFallbackNavigation only mounts if needed.
-const ProblemSourceUnavailableDialog = lazy(() =>
-  import('./surfaces/learning/learn/studio/ProblemSourceUnavailableDialog').then((m) => ({
-    default: m.ProblemSourceUnavailableDialog,
-  })),
 );
 const QuickScratchDrawer = lazy(() =>
   import('@/surfaces/learning/learn/scratch/drawer/QuickScratchDrawer').then((m) => ({
@@ -181,140 +131,6 @@ const ProductAnalyticsBridge = lazy(() =>
     default: m.ProductAnalyticsBridge,
   })),
 );
-
-function ProblemSourceUnavailableDialogGate() {
-  const { problemSourceNotice } = useWorkspaceNavigation();
-  if (!problemSourceNotice) return null;
-  return (
-    <ErrorBoundary label="problem-source-dialog" fallback={null}>
-      <Suspense fallback={null}>
-        <ProblemSourceUnavailableDialog />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/*
- * The on-demand overlays below each sit in their own boundary: a lazy chunk that
- * fails to load (offline, flaky network) otherwise reached the `app` boundary
- * and replaced the whole page. The boundary still runs the stale-deploy reload.
- * No resetKey on purpose — React.lazy caches the rejection, so a reset would
- * only re-throw it and file a second crash report.
- */
-
-/** Mount SettingsDialog only after first open so canvas UI stays out of the landing chunk. */
-function SettingsDialogHost() {
-  const { settingsOpen } = useWorkspaceChrome();
-  const mounted = useMountOnceLoaded(settingsOpen, SettingsDialog.preload);
-  if (!mounted) return null;
-  return (
-    <ErrorBoundary label="settings-dialog" fallback={null}>
-      <Suspense fallback={null}>
-        <SettingsDialog />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/** Same mounted-once gate for the shortcuts overlay: its chunk stays unfetched until first open. */
-function ShortcutsHelpGate() {
-  const mounted = useMountOnceLoaded(useShortcutsHelpOpen(), ShortcutsHelpHost.preload);
-  if (!mounted) return null;
-  return (
-    <ErrorBoundary label="shortcuts-help" fallback={null}>
-      <Suspense fallback={null}>
-        <ShortcutsHelpHost />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/**
- * Same gate for the dojo overlay — its chunk carries the xyflow stylesheet and
- * game registry, which used to download on every landing-page visit.
- */
-function DojoDialogGate() {
-  useDojoDialogUrlSync();
-  const mounted = useMountOnceLoaded(useDojoDialogOpen(), DojoDialogHost.preload);
-  if (!mounted) return null;
-  return (
-    <ErrorBoundary label="dojo-dialog" fallback={null}>
-      <Suspense fallback={null}>
-        <DojoDialogHost />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/**
- * Same mounted-once gate as the overlays above. The tours' chunk is fetched only
- * once the learner is on a screen that has something to show: the walkthrough's
- * routes before it has been seen, a screen whose page tour this browser has not
- * had, or any request from Help. A browser that has seen everything it visits
- * fetches nothing.
- *
- * Deliberately never unmounts: the walkthrough crosses from My Learning to the
- * Memory House mid-run, and a gate that dropped on the route change would take
- * the overlay with it.
- */
-function LearnTourGate({ ready }: { ready: boolean }) {
-  const { route, hubPage, problemFocused } = useWorkspaceNavigation();
-  const surface = tourSurfaceOf({ route, hubPage, problemFocused });
-  const replayRequests = useLearnTourReplayRequests();
-  const pageTourRequests = usePageTourRequests();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    if (mounted || !ready) return;
-    const walkthrough = isTourRoute(route) && (replayRequests > 0 || !hasSeenLearnTour());
-    const pageTour =
-      hasPageTour(surface) &&
-      (pageTourRequests > 0 || (!pageToursMuted() && !hasSeenPageTour(surface)));
-    if (walkthrough || pageTour) setMounted(true);
-  }, [mounted, ready, route, surface, replayRequests, pageTourRequests]);
-  if (!mounted) return null;
-  return (
-    <ErrorBoundary label="learn-tour" fallback={null}>
-      <Suspense fallback={null}>
-        <LearnTours />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/**
- * Same mounted-once gate for the welcome dock on the free room (Two Sum). Its
- * chunk is fetched only once that problem page is open and the dock is wanted —
- * a "Try free room" request is pending, or a run was left mid-way.
- */
-function WelcomeDockGate() {
-  const { route, hubPage, problemFocused, activeItemId } = useWorkspaceNavigation();
-  const onProblem = tourSurfaceOf({ route, hubPage, problemFocused }) === 'problem';
-  const [mounted, setMounted] = useState(false);
-  const [dockTick, setDockTick] = useState(0);
-  useEffect(() => {
-    if (mounted) return;
-    const bump = () => setDockTick((n) => n + 1);
-    const stopUrl = subscribeAppUrl(bump);
-    const stopRequests = subscribeWelcomeDockRequest(bump);
-    window.addEventListener('popstate', bump);
-    return () => {
-      stopUrl();
-      stopRequests();
-      window.removeEventListener('popstate', bump);
-    };
-  }, [mounted]);
-  useEffect(() => {
-    if (!mounted && onProblem && welcomeDockWanted(activeItemId)) setMounted(true);
-  }, [mounted, onProblem, activeItemId, dockTick]);
-  if (!mounted) return null;
-  return (
-    <ErrorBoundary label="welcome-dock" fallback={null}>
-      <Suspense fallback={null}>
-        <WelcomeDockHost />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
 
 export function AppFrame() {
   const { route, hubPage, canvasVariant, activeItemId, problemFocused } = useWorkspaceNavigation();
@@ -382,8 +198,6 @@ export function AppFrame() {
   const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome;
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
-  const menuOpenRef = useRef(menuOpen);
-  menuOpenRef.current = menuOpen;
   const sidebarViewer = useSidebarViewer();
   const fallbackBehavior = useAppSidebarBehavior();
   const fallbackSidebarProps = useMemo(() => ({ fallbackBehavior }), [fallbackBehavior]);
@@ -424,69 +238,31 @@ export function AppFrame() {
   const hideHeaderNavPills = showUnifiedErpRail;
   const unifiedRailVisible = showUnifiedErpRail && !drawerOnlyRail;
   const headerNavHidden = showHeader && hideHeaderNavPills && (!mobile || showUnifiedErpRail);
-  useEffect(() => {
-    if (menuOpen && (!drawerOnlyRail || !showUnifiedErpRail)) setMenuOpen?.(false);
-  }, [drawerOnlyRail, menuOpen, setMenuOpen, showUnifiedErpRail]);
-  // Close any open slide-over drawer when navigating to another path or problem.
-  const drawerNavKey = `${pathname}:${problemFocused ? '1' : '0'}`;
-  const lastDrawerNavKeyRef = useRef(drawerNavKey);
-  useEffect(() => {
-    if (lastDrawerNavKeyRef.current === drawerNavKey) return;
-    lastDrawerNavKeyRef.current = drawerNavKey;
-    if (sidebarHidden && menuOpen) setMenuOpen?.(false);
-  }, [drawerNavKey, menuOpen, setMenuOpen, sidebarHidden]);
-  // Let `[` summon/dismiss the slide-over sidebar on desktop Tier 1 hidden pages too.
-  useEffect(() => {
-    if (!sidebarHidden || mobile) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.key !== '['
-      ) {
-        return;
-      }
-      const target = event.target;
-      if (target instanceof HTMLElement) {
-        if (
-          target.isContentEditable ||
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.closest('[role="dialog"],[role="alertdialog"],.cm-editor,.monaco-editor')
-        ) {
-          return;
-        }
-      }
-      event.preventDefault();
-      setMenuOpen(!menuOpenRef.current);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobile, setMenuOpen, sidebarHidden]);
-  // Layout effects: Jobs and the account menu read these on their first paint.
-  useLayoutEffect(() => setUnifiedRailVisible(unifiedRailVisible), [unifiedRailVisible]);
-  useLayoutEffect(() => setHeaderNavHidden(headerNavHidden), [headerNavHidden]);
-  useLayoutEffect(
-    () => () => {
-      setUnifiedRailVisible(false);
-      setHeaderNavHidden(false);
-    },
-    [],
-  );
+  useAppDrawerBehavior({
+    pathname,
+    problemFocused,
+    mobile,
+    sidebarHidden,
+    drawerOnlyRail,
+    showUnifiedErpRail,
+    unifiedRailVisible,
+    headerNavHidden,
+    menuOpen,
+    setMenuOpen,
+  });
   // The global tab strip was retired in favor of the persistent left rail and
   // each page's own static compact header.
   useEffect(() => {
     markLearnRouteShellReady(route);
   }, [route]);
 
+  const runtime = useAppRuntime();
   useEffect(() => {
     if (!entry?.sync || !routeNeedsCatalog(route)) return;
-    void import('./surfaces/learning/learn/studio/prefetchStudioSurfaces');
-  }, [entry?.sync, route]);
+    void import('./surfaces/learning/learn/studio/prefetchStudioSurfaces').then((m) =>
+      m.installStudioSurfaceWarmer(runtime),
+    );
+  }, [entry?.sync, route, runtime]);
 
   return (
     <div
@@ -726,40 +502,6 @@ export function AppFrame() {
   );
 }
 
-export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
-  const { route } = useWorkspaceNavigation();
-  const { config, settled, configTrusted } = useSiteConfig();
-  const routeEntry = ROUTES[route];
-  const routeAvailable =
-    routeFeatureAvailability(routeEntry, config, settled, configTrusted) === 'available';
-  const catalogRoute = routeNeedsCatalog(route);
-  // Parallelize catalog + studio chunks — do not wait for Catalog Suspense first.
-  // Keyed on the route: in the render body this ran on every boundary render
-  // (each site-config publish), and the learn/plans/workspace targets read a
-  // signed-in hint from localStorage on each call.
-  useEffect(() => {
-    if (!routeAvailable) return;
-    if (route === 'interview') prefetchInterviewRoute();
-    else if (
-      route === 'learn' ||
-      route === 'plans' ||
-      route === 'learn-memory' ||
-      route === 'scratch' ||
-      route === 'workspace'
-    )
-      void prefetchLearnBoot(route);
-  }, [route, routeAvailable]);
-  // A disabled route must not hydrate data or warm chunks before RouteGuard
-  // replaces it with the unavailable state.
-  if (!routeAvailable) return children;
-  if (!catalogRoute) return children;
-  return (
-    <LazyBoundary fallback={<RouteFallback />}>
-      <CatalogSyncHost>{children}</CatalogSyncHost>
-    </LazyBoundary>
-  );
-}
-
 /**
  * Study defaults (layouts, language, deck and book settings) persist in this
  * browser for everyone; Pro's settings sync carries them to the account.
@@ -770,6 +512,9 @@ function PersonalizationPrefsScope({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const runtime = useAppRuntime();
+  registerShellSurfaceHosts(runtime);
+  registerMemoryLanguageHosts(runtime);
   return (
     <AuthProvider>
       <SiteConfigProvider>

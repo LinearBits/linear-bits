@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronDown, DoorOpen } from 'lucide-react';
+import { ChevronDownIcon, DoorOpenIcon } from 'lucide-react';
 import type { BlockComponentProps } from '@/hooks/blockEditor';
 import { ARTICLE_BLOCK } from './articleDocFormat';
 import { field, fieldBase, label, prop } from './articleBlockFields';
@@ -64,7 +64,7 @@ export function SceneBlock(
         </div>
         <div className="min-w-0 flex-1 space-y-1.5">
           <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            <DoorOpen size={13} aria-hidden="true" /> Memory room · stop {stop}
+            <DoorOpenIcon size={13} aria-hidden="true" /> Memory room · stop {stop}
           </span>
           <input
             className={`${field} text-[15px] font-semibold`}
@@ -114,6 +114,7 @@ export function SceneBlock(
           </div>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="flex-none rounded-md p-1.5 text-ink3 hover:bg-warnbg hover:text-ink"
           aria-expanded={open}
@@ -121,7 +122,7 @@ export function SceneBlock(
           aria-label={open ? `Collapse room ${stop}` : `Edit room ${stop}`}
           onClick={() => setOpen((value) => !value)}
         >
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             className={
               open

@@ -2,7 +2,6 @@ package feedback
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -84,9 +83,6 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	if db == nil {
-		return nil
-	}
 	repo := NewRepository(db)
 	return &Sweeper{store: repo, scrubber: repo, cfg: RetentionConfigFromEnv()}
 }
@@ -192,9 +188,6 @@ func (r *Repository) DeleteScreenshotsOlderThan(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("feedback storage unavailable")
-	}
 	tag, err := r.db.Pool().Exec(ctx, `
 delete from crm_ops.product_feedback_screenshots
 where ctid = any (array(
@@ -216,9 +209,6 @@ func (r *Repository) ScrubRequestMetadataOlderThan(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	if r == nil || r.db == nil {
-		return 0, errors.New("feedback storage unavailable")
-	}
 	tag, err := r.db.Pool().Exec(ctx, `
 update crm_ops.tickets set client_ip = '', user_agent = ''
 where ctid = any (array(

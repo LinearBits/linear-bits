@@ -1,4 +1,11 @@
-import { AlertTriangle, Loader2, RotateCcw, Save, ShieldAlert, UserCog } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  Loader2Icon,
+  RotateCcwIcon,
+  SaveIcon,
+  ShieldAlertIcon,
+  UserCogIcon,
+} from 'lucide-react';
 import {
   ADMIN_MODULE_CATALOG,
   isPlatformOwner,
@@ -72,7 +79,7 @@ export function AccessPermissionsWorkspace({
       </div>
       {!selected || !draft ? (
         <div className={cn(consoleChrome.empty, 'm-3 min-h-64 flex-1')}>
-          <UserCog className="h-5 w-5 text-ink3" aria-hidden="true" />
+          <UserCogIcon className="h-5 w-5 text-ink3" aria-hidden="true" />
           <p className="font-semibold text-ink2">Select a teammate</p>
           <p>Their role and module permissions will appear here.</p>
         </div>
@@ -105,7 +112,7 @@ export function AccessPermissionsWorkspace({
                 role="status"
                 className="flex items-start gap-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-[11px] text-warn"
               >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   This address is outside the allowed domains. Existing access continues until
                   changed, but a new grant will be refused.
@@ -166,7 +173,7 @@ export function AccessPermissionsWorkspace({
                   <p className="text-[10px] text-ink3">Manage always includes view access.</p>
                 </div>
                 {scoped ? (
-                  <button type="button" className={btnCls} onClick={model.clearGrants}>
+                  <button tabIndex={0} type="button" className={btnCls} onClick={model.clearGrants}>
                     Clear all
                   </button>
                 ) : null}
@@ -235,7 +242,7 @@ export function AccessPermissionsWorkspace({
                                 <td className="hidden px-2.5 py-1.5 2xl:table-cell">
                                   {module.restricted ? (
                                     <span className="inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] px-1.5 text-[9px] font-semibold uppercase tracking-wide text-warn">
-                                      <ShieldAlert className="h-2.5 w-2.5" aria-hidden="true" />{' '}
+                                      <ShieldAlertIcon className="h-2.5 w-2.5" aria-hidden="true" />{' '}
                                       Sensitive
                                     </span>
                                   ) : (
@@ -294,20 +301,21 @@ export function AccessPermissionsWorkspace({
             </span>
             <span className="flex flex-wrap gap-1.5">
               {model.dirty ? (
-                <button type="button" className={btnCls} onClick={model.reset}>
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Discard
+                <button tabIndex={0} type="button" className={btnCls} onClick={model.reset}>
+                  <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Discard
                 </button>
               ) : null}
               <button
+                tabIndex={!model.dirty || model.saving ? -1 : 0}
                 type="button"
                 className={primaryBtnCls}
                 disabled={!model.dirty || model.saving}
                 onClick={onSave}
               >
                 {model.saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 )}{' '}
                 Save access
               </button>

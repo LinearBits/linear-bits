@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2Icon, PlusIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls, slugify } from '@admin/shell/forms/adminFormUi';
 import type { ContentAdminModel } from './useContentAdminModel';
 
@@ -91,15 +91,25 @@ export function ContentInlineCreateBar({ model }: { model: ContentAdminModel }) 
           </Field>
         ) : null}
         <div className="flex flex-wrap items-center gap-2 self-end">
-          <button type="submit" className={primaryBtnCls} disabled={saving}>
+          <button
+            tabIndex={saving ? -1 : 0}
+            type="submit"
+            className={primaryBtnCls}
+            disabled={saving}
+          >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Plus className="h-3.5 w-3.5" />
+              <PlusIcon className="h-3.5 w-3.5" />
             )}
             Create
           </button>
-          <button type="button" className={btnCls} onClick={() => setCreateDraft(null)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className={btnCls}
+            onClick={() => setCreateDraft(null)}
+          >
             Cancel
           </button>
         </div>

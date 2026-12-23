@@ -13,15 +13,15 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowUpToLine,
-  Check,
-  ListStart,
-  Repeat,
-  RotateCcw,
-  Sparkle,
-  StepForward,
-  TextCursorInput,
-  X,
+  ArrowUpToLineIcon,
+  CheckIcon,
+  ListStartIcon,
+  RepeatIcon,
+  RotateCcwIcon,
+  SparkleIcon,
+  StepForwardIcon,
+  TextCursorInputIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
@@ -132,6 +132,7 @@ export function TypeAlongPracticeChip({
   return (
     <Tooltip label={tip}>
       <button
+        tabIndex={0}
         type="button"
         className={cn('tal-practice-chip', open && 'tal-practice-chip--on', className)}
         aria-expanded={open}
@@ -142,7 +143,7 @@ export function TypeAlongPracticeChip({
         }
         onClick={() => setPracticeOpen(sessionId, !open)}
       >
-        {record ? <CoverageRing pct={pct} /> : <ListStart className="h-3 w-3" aria-hidden />}
+        {record ? <CoverageRing pct={pct} /> : <ListStartIcon className="h-3 w-3" aria-hidden />}
         <span className="tal-practice-chip__label">{record ? `${runs}×` : 'Start at'}</span>
       </button>
     </Tooltip>
@@ -164,6 +165,7 @@ function StartButton({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn('tal-practice__start', primary && 'tal-practice__start--primary')}
       onClick={onClick}
@@ -263,6 +265,7 @@ export function TypeAlongPracticePanel({
           </dl>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             className="tal-practice__note"
             onClick={() => keepRecord.requireAccount()}
@@ -276,12 +279,13 @@ export function TypeAlongPracticePanel({
           </span>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           className="tal-practice__close"
           aria-label="Close practice"
           onClick={() => setPracticeOpen(sessionId, false)}
         >
-          <X className="h-3 w-3" aria-hidden />
+          <XIcon className="h-3 w-3" aria-hidden />
         </button>
       </header>
 
@@ -323,14 +327,14 @@ export function TypeAlongPracticePanel({
 
       <div className="tal-practice__starts" role="group" aria-label="Start from">
         <StartButton
-          icon={ArrowUpToLine}
+          icon={ArrowUpToLineIcon}
           label="From the top"
           primary={!showResume && newLine == null}
           onClick={() => start(null)}
         />
         {showResume ? (
           <StartButton
-            icon={StepForward}
+            icon={StepForwardIcon}
             label={`Resume at line ${resume + 1}`}
             primary
             onClick={() => startLine(resume)}
@@ -338,7 +342,7 @@ export function TypeAlongPracticePanel({
         ) : null}
         {newLine != null && newLine > 0 ? (
           <StartButton
-            icon={Sparkle}
+            icon={SparkleIcon}
             label={`First new line · ${newLine + 1}`}
             primary={!showResume}
             onClick={() => startLine(newLine)}
@@ -346,7 +350,7 @@ export function TypeAlongPracticePanel({
         ) : null}
         {section && tracked && section.endLine > section.startLine ? (
           <StartButton
-            icon={Repeat}
+            icon={RepeatIcon}
             label={`Drill this section · ${linesLabel({
               from: section.startLine,
               to: Math.min(section.endLine, last),
@@ -356,7 +360,7 @@ export function TypeAlongPracticePanel({
         ) : null}
         {tracked ? (
           <StartButton
-            icon={TextCursorInput}
+            icon={TextCursorInputIcon}
             label="Pick lines…"
             hint={shortcutHint('G')}
             onClick={() => {
@@ -368,6 +372,7 @@ export function TypeAlongPracticePanel({
         ) : null}
         {practice && (practice.runs > 0 || practice.drills > 0 || (coverage?.covered ?? 0) > 0) ? (
           <button
+            tabIndex={0}
             type="button"
             className="tal-practice__reset"
             onClick={reset.onClick}
@@ -399,7 +404,7 @@ export function TypeAlongRunScope({
     const span = lo === hi ? `line ${lo + 1} to the end` : `lines ${lo + 1}–${hi + 1}`;
     return (
       <div className="tal-scope tal-scope--pick" role="status" aria-live="polite">
-        <TextCursorInput className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <TextCursorInputIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="tal-scope__text">
           Start from <strong>{span}</strong>
           <span className="tal-scope__hint">
@@ -409,6 +414,7 @@ export function TypeAlongRunScope({
           </span>
         </span>
         <button
+          tabIndex={0}
           type="button"
           className="tal-scope__btn tal-scope__btn--primary"
           onClick={() => {
@@ -419,6 +425,7 @@ export function TypeAlongRunScope({
           Start
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="tal-scope__btn"
           onClick={() => {
@@ -443,11 +450,11 @@ export function TypeAlongRunScope({
   return (
     <div className={cn('tal-scope', finished && 'tal-scope--done')} role="status">
       {finished ? (
-        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <CheckIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       ) : toEnd ? (
-        <StepForward className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <StepForwardIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       ) : (
-        <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <RepeatIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       )}
       <span className="tal-scope__text">
         {finished ? (
@@ -472,22 +479,29 @@ export function TypeAlongRunScope({
         ) : null}
       </span>
       {finished ? (
-        <button type="button" className="tal-scope__btn tal-scope__btn--primary" onClick={again}>
-          <RotateCcw className="h-3 w-3" aria-hidden /> Again
+        <button
+          tabIndex={0}
+          type="button"
+          className="tal-scope__btn tal-scope__btn--primary"
+          onClick={again}
+        >
+          <RotateCcwIcon className="h-3 w-3" aria-hidden /> Again
         </button>
       ) : !toEnd ? (
         <Tooltip label="Type these lines again">
           <button
+            tabIndex={0}
             type="button"
             className="tal-scope__btn"
             aria-label="Restart drill"
             onClick={again}
           >
-            <RotateCcw className="h-3 w-3" aria-hidden />
+            <RotateCcwIcon className="h-3 w-3" aria-hidden />
           </button>
         </Tooltip>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="tal-scope__btn"
         onClick={() => {

@@ -30,6 +30,7 @@ export function CustomInputBuilder({
         <div className="input-builder-preset-row flex flex-wrap gap-1">
           {EXAMPLES.map((ex) => (
             <button
+              tabIndex={0}
               key={ex.label}
               type="button"
               onClick={() => {

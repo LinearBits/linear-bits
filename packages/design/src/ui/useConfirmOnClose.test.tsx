@@ -22,7 +22,7 @@ function GuardedForm({ onClosed }: { readonly onClosed: () => void }) {
   return (
     <div>
       <input aria-label="Name" value={text} onChange={(e) => setText(e.target.value)} />
-      <button type="button" onClick={confirmOnClose}>
+      <button tabIndex={0} type="button" onClick={confirmOnClose}>
         Cancel
       </button>
       <DiscardChangesDialog {...modalProps} />

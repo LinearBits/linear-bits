@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react';
-import { Gamepad2, Star } from 'lucide-react';
+import { Gamepad2Icon, StarIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getDojoGameDefinition } from '@/content/dojo/dojoRegistry';
 import {
   dojoCompletedCount,
@@ -85,36 +86,41 @@ const STAGES: Record<ArcadeStage, () => React.JSX.Element> = {
  * and catalog wall, so the card never promises access it cannot give.
  */
 export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: FeaturedGame }) {
+  const runtime = useAppRuntime();
   const definition = getDojoGameDefinition(game.gameId);
-  const progress = getDojoProgressStore(game.gameId).use();
+  const progress = getDojoProgressStore(game.gameId, runtime).use();
   const onPointerMove = useArcadeGlow();
   if (!definition) return null;
 
   const total = definition.levelIds.length;
   const completed = dojoCompletedCount(definition.levelIds, progress);
   const stars = dojoScopedStarTotal(definition.levelIds, progress);
-  const Icon = definition.icon ?? Gamepad2;
+  const Icon = definition.icon ?? Gamepad2Icon;
   const Stage = STAGES[game.stage];
   const started = completed > 0;
   const tone = { '--g1': definition.c1, '--g2': definition.c2 } as CSSProperties;
 
   return (
     <button
+      tabIndex={0}
       type="button"
       className="arcade-card arcade-game"
       style={tone}
       onPointerMove={onPointerMove}
       aria-label={`Play ${definition.title} — ${definition.concept}, ${completed} of ${total} levels cleared`}
       onClick={() =>
-        openDojo({
-          gameId: definition.id,
-          identity: {
-            title: definition.title,
-            concept: definition.concept,
-            c1: definition.c1,
-            c2: definition.c2,
+        openDojo(
+          {
+            gameId: definition.id,
+            identity: {
+              title: definition.title,
+              concept: definition.concept,
+              c1: definition.c1,
+              c2: definition.c2,
+            },
           },
-        })
+          runtime,
+        )
       }
     >
       <span className="arcade-game__stage" aria-hidden="true">
@@ -140,7 +146,7 @@ export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: Fea
             ))}
           </span>
           <span className="arcade-game__meta" title="Up to 3 stars per level">
-            <Star aria-hidden="true" /> {stars}/{total * 3}
+            <StarIcon aria-hidden="true" /> {stars}/{total * 3}
           </span>
           <span className="arcade-game__cta" aria-hidden="true">
             {started ? 'Continue' : 'Play'}

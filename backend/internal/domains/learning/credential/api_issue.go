@@ -214,6 +214,26 @@ func (h *Handler) issue(ctx context.Context, req issueRequest) (*Credential, int
 	return cred, 0, ""
 }
 
+type credentialsListResponse struct {
+	Credentials []Credential `json:"credentials"`
+}
+
+type credentialStatusResponse struct {
+	Status string `json:"status"`
+}
+
+type tokenMetadataAttribute struct {
+	TraitType string `json:"trait_type"`
+	Value     string `json:"value"`
+}
+
+type tokenMetadataResponse struct {
+	Name        string                   `json:"name"`
+	Description string                   `json:"description"`
+	ExternalURL string                   `json:"external_url"`
+	Attributes  []tokenMetadataAttribute `json:"attributes"`
+}
+
 func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.signedIn(w, r)
 	if !ok {
@@ -224,7 +244,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"credentials": list})
+	httputil.WriteJSON(w, http.StatusOK, credentialsListResponse{Credentials: list})
 }
 
 func (h *Handler) handleRevoke(w http.ResponseWriter, r *http.Request) {
@@ -269,7 +289,7 @@ func (h *Handler) handleRevoke(w http.ResponseWriter, r *http.Request) {
 			Revoked:      true,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"status": StatusRevoked})
+	httputil.WriteJSON(w, http.StatusOK, credentialStatusResponse{Status: StatusRevoked})
 }
 
 func (h *Handler) handleRotateSlug(w http.ResponseWriter, r *http.Request) {
@@ -368,24 +388,24 @@ func (h *Handler) handleTokenMetadata(w http.ResponseWriter, r *http.Request) {
 	if base := strings.TrimRight(config.String("CREDENTIAL_VERIFY_BASE_URL"), "/"); base != "" {
 		externalURL = base + "/verify/" + slug
 	}
-	attributes := []map[string]any{
-		{"trait_type": "Subject", "value": subject},
-		{"trait_type": "Item", "value": pc.SubjectID},
-		{"trait_type": "Content Version", "value": pc.ContentVersion},
-		{"trait_type": "Status", "value": pc.Status},
+	attributes := []tokenMetadataAttribute{
+		{TraitType: "Subject", Value: subject},
+		{TraitType: "Item", Value: pc.SubjectID},
+		{TraitType: "Content Version", Value: pc.ContentVersion},
+		{TraitType: "Status", Value: pc.Status},
 	}
 	if pc.Status == StatusIssued {
-		attributes = append(attributes, map[string]any{"trait_type": "Evidence Hash", "value": pc.EvidenceHashHex})
+		attributes = append(attributes, tokenMetadataAttribute{TraitType: "Evidence Hash", Value: pc.EvidenceHashHex})
 		if pc.Anchor != nil {
-			attributes = append(attributes, map[string]any{"trait_type": "Anchor Status", "value": pc.Anchor.Status})
+			attributes = append(attributes, tokenMetadataAttribute{TraitType: "Anchor Status", Value: pc.Anchor.Status})
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"name":         "LinearBits — " + subject + ": " + pc.SubjectID,
-		"description":  "Non-transferable proof-of-mastery credential issued by LinearBits. It attests reproducible evidence; verification is independent of any minted token.",
-		"external_url": externalURL,
-		"attributes":   attributes,
+	httputil.WriteJSON(w, http.StatusOK, tokenMetadataResponse{
+		Name:        "LinearBits — " + subject + ": " + pc.SubjectID,
+		Description: "Non-transferable proof-of-mastery credential issued by LinearBits. It attests reproducible evidence; verification is independent of any minted token.",
+		ExternalURL: externalURL,
+		Attributes:  attributes,
 	})
 }
 

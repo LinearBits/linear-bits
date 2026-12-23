@@ -12,10 +12,21 @@ import (
 )
 
 // CompanyStore is the Postgres side of the Enterprise plan.
-type CompanyStore struct{ pool *pgxpool.Pool }
+type CompanyStore struct {
+	pool     *pgxpool.Pool
+	profiles ProfileStore
+}
 
 // NewCompanyStore reads and writes company plans through db.
-func NewCompanyStore(db *database.DB) *CompanyStore { return &CompanyStore{pool: db.Pool()} }
+func NewCompanyStore(db *database.DB, opts ...CompanyStoreOption) *CompanyStore {
+	s := &CompanyStore{pool: db.Pool()}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s
+}
 
 type companyDB interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
@@ -352,11 +363,14 @@ type CompanySummary struct {
 
 // Companies lists every company, newest first.
 func (s *CompanyStore) Companies(ctx context.Context, limit int) ([]CompanySummary, error) {
+	if s.profiles == nil {
+		return nil, ErrProfileStoreUnavailable
+	}
 	rows, err := s.pool.Query(ctx, `
 select `+companyColumns+`,
-  coalesce((select p.email from billing.company_members m join public.profiles p on p.id = m.profile_id
-             where m.company_id = a.id and m.role = 'owner'),
-           (select i.email from billing.company_invitations i
+  coalesce((select m.profile_id::text from billing.company_members m
+             where m.company_id = a.id and m.role = 'owner' limit 1), ''),
+  coalesce((select i.email from billing.company_invitations i
              where i.company_id = a.id and i.role = 'owner' and i.accepted_at is null and i.revoked_at is null
              order by i.created_at desc limit 1), ''),
   (select count(*) from billing.company_members m where m.company_id = a.id),
@@ -366,11 +380,38 @@ from billing.company_accounts a order by a.created_at desc limit $1`, limit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (CompanySummary, error) {
+	defer rows.Close()
+	var out []CompanySummary
+	var ownerIDs []string
+	var inviteEmails []string
+	for rows.Next() {
 		var c CompanySummary
-		err := row.Scan(append(companyFields(&c.CompanyAccount), &c.OwnerEmail, &c.Members, &c.SeatsUsed, &c.HasOwner)...)
-		return c, err
-	})
+		var ownerID, inviteEmail string
+		if err := rows.Scan(append(companyFields(&c.CompanyAccount), &ownerID, &inviteEmail, &c.Members, &c.SeatsUsed, &c.HasOwner)...); err != nil {
+			return nil, err
+		}
+		if ownerID != "" {
+			ownerIDs = append(ownerIDs, ownerID)
+		}
+		c.OwnerEmail = ownerID
+		inviteEmails = append(inviteEmails, inviteEmail)
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	contacts, err := s.profiles.ProfileContactsByIDs(ctx, s.pool, ownerIDs)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if ownerID := out[i].OwnerEmail; ownerID != "" {
+			out[i].OwnerEmail = contacts[ownerID].Email
+		} else {
+			out[i].OwnerEmail = inviteEmails[i]
+		}
+	}
+	return out, nil
 }
 
 // CreateInvoiced stores a company that pays by invoice, with access until

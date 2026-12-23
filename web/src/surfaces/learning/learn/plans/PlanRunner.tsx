@@ -3,15 +3,15 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  BookMarked,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Circle,
-  Lock,
-  X,
+  BookMarkedIcon,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  CircleIcon,
+  LockIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Meter, Tooltip } from '@linearbits/design/components';
@@ -36,6 +36,7 @@ import { overlayOpen } from '@/hooks/useLibraryKeyboard';
 import { usePlan } from './PlanContext';
 import { FREE_PRACTICE_TEMPLATE_ID } from './data/freePracticeProjection';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestPlanProblemAccess, usePlanProblemAccessRequest } from './planProblemAccessRequest';
 import { PlanRunComplete } from './PlanRunComplete';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
@@ -44,6 +45,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { isUnknownCatalogItem } from '@/store/navigation/shareState';
 
 export function PlanRunner() {
+  const runtime = useAppRuntime();
   const {
     activePlan,
     itemIds,
@@ -195,7 +197,7 @@ export function PlanRunner() {
       const key = `${currentId}:${lockVerdict?.reason ?? 'plan'}`;
       if (requestedLockKey.current === key) return;
       requestedLockKey.current = key;
-      requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan');
+      requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan', runtime);
       return;
     }
     requestedLockKey.current = null;
@@ -214,6 +216,7 @@ export function PlanRunner() {
     openProblem,
     problemFocused,
     route,
+    runtime,
     stopRun,
     isProPlanRunLocked,
   ]);
@@ -378,7 +381,7 @@ export function PlanRunner() {
         <div className="z-10 flex min-w-0 items-center gap-1.5 sm:gap-2">
           <div className="plan-runner-bar__badge flex min-w-0 items-center gap-1.5 text-accent">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent text-[var(--accent-contrast)] shadow-theme-sm">
-              <BookMarked className="h-3 w-3" />
+              <BookMarkedIcon className="h-3 w-3" />
             </span>
             <span
               className={cn('hidden truncate max-w-[110px] font-semibold lg:block', chromeText.sm)}
@@ -392,24 +395,26 @@ export function PlanRunner() {
         <div className="z-10 flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 sm:px-2">
           <Tooltip label="First problem (Home)">
             <button
+              tabIndex={0}
               type="button"
               onClick={handleFirst}
               disabled={runnerIndex === 0}
               className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
               aria-label="First problem (Home)"
             >
-              <ChevronsLeft className="h-2.5 w-2.5" />
+              <ChevronsLeftIcon className="h-2.5 w-2.5" />
             </button>
           </Tooltip>
           <Tooltip label="Previous problem (p)">
             <button
+              tabIndex={0}
               type="button"
               onClick={handlePrev}
               disabled={runnerIndex === 0}
               className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
               aria-label="Previous problem (p)"
             >
-              <ChevronLeft className="h-2.5 w-2.5" />
+              <ChevronLeftIcon className="h-2.5 w-2.5" />
             </button>
           </Tooltip>
           <div
@@ -429,24 +434,26 @@ export function PlanRunner() {
           </div>
           <Tooltip label="Next problem (n)">
             <button
+              tabIndex={0}
               type="button"
               onClick={handleNext}
               disabled={runnerIndex === total - 1}
               className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
               aria-label="Next problem (n)"
             >
-              <ChevronRight className="h-2.5 w-2.5" />
+              <ChevronRightIcon className="h-2.5 w-2.5" />
             </button>
           </Tooltip>
           <Tooltip label="Last problem (End)">
             <button
+              tabIndex={0}
               type="button"
               onClick={handleLast}
               disabled={runnerIndex === total - 1}
               className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
               aria-label="Last problem (End)"
             >
-              <ChevronsRight className="h-2.5 w-2.5" />
+              <ChevronsRightIcon className="h-2.5 w-2.5" />
             </button>
           </Tooltip>
         </div>
@@ -468,6 +475,7 @@ export function PlanRunner() {
                   : 'Problem unavailable right now'}
               {currentCatalogUnresolved && catalogError ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => void refreshCatalog()}
                   className="text-accent underline"
@@ -479,6 +487,7 @@ export function PlanRunner() {
           ) : locked ? (
             <Tooltip label={lockedTooltip}>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   'flex items-center gap-1 rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-semibold text-ink3',
@@ -489,16 +498,17 @@ export function PlanRunner() {
                 onClick={() => {
                   if (!currentId) return;
                   requestedLockKey.current = null;
-                  requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan');
+                  requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan', runtime);
                 }}
               >
-                <Lock className="h-3 w-3" aria-hidden />
+                <LockIcon className="h-3 w-3" aria-hidden />
                 <span className="hidden sm:inline">Locked</span>
                 <span className="sr-only">{lockedSpoken}</span>
               </button>
             </Tooltip>
           ) : (
             <button
+              tabIndex={0}
               type="button"
               onClick={handleToggle}
               className={cn(
@@ -512,7 +522,11 @@ export function PlanRunner() {
               aria-label={isCompleted ? 'Mark as not done (d)' : 'Mark as done (d)'}
               aria-pressed={isCompleted}
             >
-              {isCompleted ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+              {isCompleted ? (
+                <CheckCircle2Icon className="h-3 w-3" />
+              ) : (
+                <CircleIcon className="h-3 w-3" />
+              )}
               <span className="hidden sm:inline">{isCompleted ? 'Done' : 'Mark done'}</span>
             </button>
           )}
@@ -534,12 +548,13 @@ export function PlanRunner() {
 
           <Tooltip label="Exit run mode" side="left">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => stopRun()}
               className="plan-runner-bar__exit grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md"
               aria-label="Exit plan run mode"
             >
-              <X className="h-2.5 w-2.5" />
+              <XIcon className="h-2.5 w-2.5" />
             </button>
           </Tooltip>
         </div>

@@ -142,6 +142,7 @@ export function CompanyLoopRoundCard({
 
         {!round.locked ? (
           <button
+            tabIndex={0}
             type="button"
             className={`company-round-check ${completed ? 'is-checked' : ''}`}
             aria-pressed={completed}
@@ -206,6 +207,7 @@ export function CompanyLoopRoundCard({
             <div className="company-round-bridges">
               {round.courseSlugs.map((slug) => (
                 <button
+                  tabIndex={0}
                   key={slug}
                   type="button"
                   className="company-round-bridge-chip company-round-bridge-chip--course"
@@ -220,6 +222,7 @@ export function CompanyLoopRoundCard({
                 const liveSkill = skillById.get(skillId);
                 const chip = (
                   <button
+                    tabIndex={0}
                     type="button"
                     className="company-round-bridge-chip"
                     onClick={() => onNavigateUrl(href)}
@@ -249,6 +252,7 @@ export function CompanyLoopRoundCard({
               })}
               {drillAllHref ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="company-round-bridge-chip company-round-bridge-chip--course"
                   onClick={() => onNavigateUrl(drillAllHref)}

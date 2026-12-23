@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Trophy } from 'lucide-react';
+import { TrophyIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useProblemStat, useSrsData } from '@/store/persistence';
 import { cardFor, useLearningStateResolver, useMasteryPort } from '@/store/study';
@@ -85,7 +85,7 @@ function MasteryContent() {
   return (
     <div className="practice-panel practice-panel--mastery nodrag flex flex-col gap-2">
       <div className="mastery-status-row flex items-center gap-2">
-        <Trophy
+        <TrophyIcon
           className="h-5 w-5"
           style={{ color: learningState.mastered ? 'var(--good)' : 'var(--text-3)' }}
         />

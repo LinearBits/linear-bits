@@ -10,17 +10,17 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Hand,
-  Lock,
-  Magnet,
-  MousePointer2,
-  Undo2,
-  Redo2,
-  LayoutDashboard,
-  LayoutGrid,
-  PanelRight,
-  Plus,
-  Sparkles,
+  HandIcon,
+  LockIcon,
+  MagnetIcon,
+  MousePointer2Icon,
+  Undo2Icon,
+  Redo2Icon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  PanelRightIcon,
+  PlusIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -79,6 +79,7 @@ const ToolbarButton = memo(
           aria-label={label}
           aria-haspopup={controls ? 'dialog' : undefined}
           aria-controls={expanded ? controls : undefined}
+          tabIndex={disabled ? -1 : 0}
           {...(pressed !== undefined ? { 'aria-pressed': pressed } : {})}
           {...(expanded !== undefined ? { 'aria-expanded': expanded } : {})}
           disabled={disabled}
@@ -256,7 +257,7 @@ export const CanvasToolbar = memo(function CanvasToolbar({
           <ToolbarButton
             ref={addTriggerRef}
             label="Add panel"
-            icon={<Plus className="h-4 w-4" />}
+            icon={<PlusIcon className="h-4 w-4" />}
             expanded={addOpen}
             controls={addPanelId}
             onClick={() => setAddOpen((o) => !o)}
@@ -289,7 +290,7 @@ export const CanvasToolbar = memo(function CanvasToolbar({
                   effects={(canvasAdd.addableEffects ?? []).map((effect) => ({
                     id: effect.id,
                     title: effect.title,
-                    icon: <Sparkles className="size-3.5" />,
+                    icon: <SparklesIcon className="size-3.5" />,
                     run: () => canvasAdd.onAddEffect?.(effect.id),
                   }))}
                 />
@@ -305,13 +306,13 @@ export const CanvasToolbar = memo(function CanvasToolbar({
           <ToolbarGroup label="Move">
             <ToolbarButton
               label="Select — drag panels to move them (V)"
-              icon={<MousePointer2 className="h-4 w-4" />}
+              icon={<MousePointer2Icon className="h-4 w-4" />}
               pressed={!handTool}
               onClick={() => setHandTool(false)}
             />
             <ToolbarButton
               label="Hand — drag anywhere to pan (H)"
-              icon={<Hand className="h-4 w-4" />}
+              icon={<HandIcon className="h-4 w-4" />}
               pressed={handTool}
               onClick={() => setHandTool(true)}
             />
@@ -325,13 +326,13 @@ export const CanvasToolbar = memo(function CanvasToolbar({
           <>
             <ToolbarButton
               label="Tidy layout"
-              icon={<LayoutGrid className="h-4 w-4" />}
+              icon={<LayoutGridIcon className="h-4 w-4" />}
               onClick={onTidy}
             />
             {mode === 'visualize' && (
               <ToolbarButton
                 label="Fill canvas — tile all panels to fill the view"
-                icon={<LayoutDashboard className="h-4 w-4" />}
+                icon={<LayoutDashboardIcon className="h-4 w-4" />}
                 onClick={() => canvasHud.onFillCanvas()}
               />
             )}
@@ -339,13 +340,13 @@ export const CanvasToolbar = memo(function CanvasToolbar({
         ) : null}
         <ToolbarButton
           label={snap ? 'Disable snap to grid' : 'Snap to grid'}
-          icon={<Magnet className="h-4 w-4" />}
+          icon={<MagnetIcon className="h-4 w-4" />}
           pressed={snap}
           onClick={handleToggleSnap}
         />
         <ToolbarButton
           label={lock ? 'Unlock canvas' : 'Lock canvas'}
-          icon={<Lock className="h-4 w-4" />}
+          icon={<LockIcon className="h-4 w-4" />}
           pressed={lock}
           onClick={onToggleLock}
         />
@@ -363,13 +364,13 @@ export const CanvasToolbar = memo(function CanvasToolbar({
       <ToolbarGroup label="History">
         <ToolbarButton
           label="Undo"
-          icon={<Undo2 className="h-4 w-4" />}
+          icon={<Undo2Icon className="h-4 w-4" />}
           disabled={!tools.canUndo}
           onClick={tools.onUndo}
         />
         <ToolbarButton
           label="Redo"
-          icon={<Redo2 className="h-4 w-4" />}
+          icon={<Redo2Icon className="h-4 w-4" />}
           disabled={!tools.canRedo}
           onClick={tools.onRedo}
         />
@@ -379,7 +380,7 @@ export const CanvasToolbar = memo(function CanvasToolbar({
 
       <ToolbarButton
         label={rightOpen ? 'Close sidebar' : 'Open sidebar'}
-        icon={<PanelRight className="h-4 w-4" />}
+        icon={<PanelRightIcon className="h-4 w-4" />}
         pressed={rightOpen}
         onClick={handleToggleRightOpen}
       />

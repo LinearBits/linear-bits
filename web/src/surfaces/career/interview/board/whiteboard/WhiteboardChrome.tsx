@@ -1,35 +1,23 @@
 import { memo } from 'react';
 import {
-  ArrowRight,
-  Check,
-  Circle,
-  ClipboardList,
-  Copy,
-  Diamond,
-  Eraser,
-  FileCode2,
-  Grid3x3,
-  Highlighter,
-  ImageDown,
-  ImagePlus,
-  Image as ImageIcon,
-  MessageSquare,
-  Minimize2,
-  Minus,
-  MousePointer2,
-  PenLine,
-  Pencil,
-  Square,
-  StickyNote,
-  Timer,
-  Trash2,
-  Type,
-  Undo2,
-  Unlink,
+  ArrowRightIcon,
+  CheckIcon,
+  CircleIcon,
+  DiamondIcon,
+  EraserIcon,
+  HighlighterIcon,
+  MessageSquareIcon,
+  Minimize2Icon,
+  MinusIcon,
+  MousePointer2Icon,
+  PencilIcon,
+  SquareIcon,
+  Trash2Icon,
+  TypeIcon,
+  Undo2Icon,
 } from 'lucide-react';
-import { copyText } from '@/platform/clipboard';
 import { IDEA_STROKE_LIMIT } from '../ideaBoardDocument';
-import type { IdeaNodeAction, IdeaNodeBodyProps } from '../ideaNodeTypes';
+import type { IdeaNodeBodyProps } from '../ideaNodeTypes';
 import { SettingsRow, SettingsSegmented, SettingsSwitch } from '../IdeaSettingsControls';
 import {
   HIGHLIGHT_OPACITY,
@@ -38,34 +26,17 @@ import {
   type SketchMode,
   type SketchStroke,
 } from '../ideaSketchStrokes';
-import { decodeSystemElements } from '../ideaSystemPrimitives';
-import { getSystemDesignTemplate } from '../ideaSystemTemplates';
-import {
-  exportSystemArchitectureMarkdown,
-  exportSystemArchitectureMermaid,
-} from '../SystemDesignStudioTools';
 import {
   SIZE_LABELS,
   SKETCH_HIGHLIGHT_COLORS,
   SKETCH_PEN_COLORS,
   cardPenColor,
   cardPenSize,
-  clearArmed,
-  clearMyStrokes,
-  myLastStrokeIndex,
-  requestClear,
-  undoMyStroke,
   type PenPrefs,
   type SizeIndex,
   type SketchTool,
 } from './whiteboardPrefs';
-import {
-  cardViewHeight,
-  copyAsImageCard,
-  downloadSketch,
-  sketchTitle,
-  underlayOf,
-} from './whiteboardExport';
+export { sketchActions } from './whiteboardActions';
 
 /** Renders a single vector ink or highlighter path on the whiteboard SVG stage. */
 export const StrokeShape = memo(function StrokeShape({
@@ -104,7 +75,7 @@ export const StrokeShape = memo(function StrokeShape({
   );
 });
 
-export const EMPTY_SET: ReadonlySet<number> = new Set();
+export const EMPTY_SET: ReadonlySet<number> = new Set<number>([]);
 
 /** Committed strokes; memoised so live drawing does not re-render every path. */
 export const StrokeLayer = memo(function StrokeLayer({
@@ -153,18 +124,19 @@ export interface PenBarProps {
   onToggleCompactBar?: () => void;
 }
 
-export const SKETCH_TOOLS: readonly { tool: SketchTool; label: string; icon: typeof Pencil }[] = [
-  { tool: 'select', label: 'Select (V)', icon: MousePointer2 },
-  { tool: 'pen', label: 'Pen (P)', icon: Pencil },
-  { tool: 'highlight', label: 'Highlighter (H)', icon: Highlighter },
-  { tool: 'rectangle', label: 'Rectangle (R)', icon: Square },
-  { tool: 'diamond', label: 'Diamond (D)', icon: Diamond },
-  { tool: 'ellipse', label: 'Circle (O)', icon: Circle },
-  { tool: 'arrow', label: 'Arrow (A)', icon: ArrowRight },
-  { tool: 'line', label: 'Line (L)', icon: Minus },
-  { tool: 'text', label: 'Text (T)', icon: Type },
-  { tool: 'eraser', label: 'Eraser (E)', icon: Eraser },
-];
+export const SKETCH_TOOLS: readonly { tool: SketchTool; label: string; icon: typeof PencilIcon }[] =
+  [
+    { tool: 'select', label: 'Select (V)', icon: MousePointer2Icon },
+    { tool: 'pen', label: 'Pen (P)', icon: PencilIcon },
+    { tool: 'highlight', label: 'Highlighter (H)', icon: HighlighterIcon },
+    { tool: 'rectangle', label: 'Rectangle (R)', icon: SquareIcon },
+    { tool: 'diamond', label: 'Diamond (D)', icon: DiamondIcon },
+    { tool: 'ellipse', label: 'Circle (O)', icon: CircleIcon },
+    { tool: 'arrow', label: 'Arrow (A)', icon: ArrowRightIcon },
+    { tool: 'line', label: 'Line (L)', icon: MinusIcon },
+    { tool: 'text', label: 'Text (T)', icon: TypeIcon },
+    { tool: 'eraser', label: 'Eraser (E)', icon: EraserIcon },
+  ];
 
 /** Floating pen/shape/size toolbar rendered above a whiteboard card in draw mode. */
 export function PenBar({
@@ -201,6 +173,7 @@ export function PenBar({
     >
       {tools.map(({ tool, label, icon: Icon }) => (
         <button
+          tabIndex={0}
           key={tool}
           type="button"
           className="idea-sketch__btn"
@@ -217,6 +190,7 @@ export function PenBar({
           <span className="idea-sketch__sep" aria-hidden />
           {palette.map((option) => (
             <button
+              tabIndex={0}
               key={option.color}
               type="button"
               className="idea-sketch__swatch"
@@ -237,6 +211,7 @@ export function PenBar({
           <span className="idea-sketch__sep" aria-hidden />
           {SIZE_LABELS.map((label, index) => (
             <button
+              tabIndex={0}
               key={label}
               type="button"
               className="idea-sketch__btn idea-sketch__size"
@@ -256,6 +231,7 @@ export function PenBar({
       <span className="idea-sketch__sep" aria-hidden />
       {onToggleNotesOverview ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__btn idea-sketch__btn--notes"
           aria-label="All node notes"
@@ -264,13 +240,14 @@ export function PenBar({
           data-testid="sketch-notes-overview-btn"
           onClick={onToggleNotesOverview}
         >
-          <MessageSquare size={12} aria-hidden />
+          <MessageSquareIcon size={12} aria-hidden />
           {annotatedNodeCount > 0 ? (
             <span className="idea-sketch__bar-badge">{annotatedNodeCount}</span>
           ) : null}
         </button>
       ) : null}
       <button
+        tabIndex={!canUndo ? -1 : 0}
         type="button"
         className="idea-sketch__btn"
         aria-label="Undo my last stroke (Backspace)"
@@ -278,9 +255,10 @@ export function PenBar({
         disabled={!canUndo}
         onClick={onUndo}
       >
-        <Undo2 size={12} aria-hidden />
+        <Undo2Icon size={12} aria-hidden />
       </button>
       <button
+        tabIndex={!strokeCount ? -1 : 0}
         type="button"
         className="idea-sketch__btn"
         data-confirm={confirmingClear || undefined}
@@ -289,10 +267,11 @@ export function PenBar({
         disabled={!strokeCount}
         onClick={onClear}
       >
-        {confirmingClear ? 'Clear?' : <Trash2 size={12} aria-hidden />}
+        {confirmingClear ? 'Clear?' : <Trash2Icon size={12} aria-hidden />}
       </button>
       {onToggleCompactBar ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-sketch__btn"
           aria-label="Toggle compact tools"
@@ -301,17 +280,18 @@ export function PenBar({
           data-testid="sketch-compact-bar-toggle"
           onClick={onToggleCompactBar}
         >
-          <Minimize2 size={11} aria-hidden />
+          <Minimize2Icon size={11} aria-hidden />
         </button>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         className="idea-sketch__btn idea-sketch__done"
         aria-label="Done drawing (Esc)"
         title="Done (Esc)"
         onClick={onDone}
       >
-        <Check size={12} aria-hidden />
+        <CheckIcon size={12} aria-hidden />
         Done
       </button>
     </div>
@@ -336,233 +316,6 @@ export function SketchBadge({ note }: IdeaNodeBodyProps) {
           : `${count} ${count === 1 ? 'stroke' : 'strokes'}`}
     </span>
   );
-}
-
-/** Builds node toolbar & context-menu actions for whiteboard/architecture cards. */
-export function sketchActions({
-  note,
-  board,
-  env,
-  editing,
-  setEditing,
-}: IdeaNodeBodyProps): IdeaNodeAction[] {
-  const title = sketchTitle(note);
-  const count = note.strokes.length;
-  const sysElementsCount = decodeSystemElements(note.meta.sysElements, cardViewHeight(note)).length;
-  const empty = !count && !sysElementsCount;
-  const grid = note.meta.grid !== false;
-  const under = underlayOf(note.meta.under, note.meta.underAspect, board.notes);
-  const armed = clearArmed(note.id);
-  const actions: IdeaNodeAction[] = [
-    {
-      id: 'draw',
-      label: editing ? 'Done drawing' : 'Draw',
-      icon: editing ? Check : PenLine,
-      group: 'edit',
-      primary: true,
-      active: editing,
-      shortcut: editing ? 'Esc' : 'Enter',
-      disabled: !board.canEdit,
-      run: () => setEditing(!editing),
-    },
-    {
-      id: 'undo-stroke',
-      label: 'Undo my last stroke',
-      icon: Undo2,
-      group: 'edit',
-      primary: true,
-      shortcut: editing ? '⌫' : undefined,
-      disabled: !board.canEdit || myLastStrokeIndex(note.id, note.strokes) < 0,
-      run: () => {
-        if (!undoMyStroke(note, board)) env.notify('No strokes of yours left to undo');
-      },
-    },
-    ...(board.canEdit
-      ? [
-          {
-            id: 'clear-mine',
-            label: 'Clear my strokes',
-            icon: Eraser,
-            group: 'edit' as const,
-            disabled: myLastStrokeIndex(note.id, note.strokes) < 0,
-            run: () => {
-              const removed = clearMyStrokes(note, board);
-              env.notify(
-                removed
-                  ? `Cleared your ${removed} ${removed === 1 ? 'stroke' : 'strokes'} — undo brings them back`
-                  : 'No strokes of yours left to clear',
-              );
-            },
-          },
-        ]
-      : []),
-    {
-      id: 'copy-image-card',
-      label: 'Copy as image card',
-      icon: ImagePlus,
-      group: 'create',
-      primary: true,
-      disabled: !board.canEdit || (empty && !under),
-      run: () => void copyAsImageCard(note, env),
-    },
-    {
-      id: 'grid',
-      label: grid ? 'Hide dot grid' : 'Show dot grid',
-      icon: Grid3x3,
-      group: 'edit',
-      active: grid,
-      disabled: !board.canEdit,
-      run: () => {
-        board.checkpoint();
-        board.setNoteMeta(note.id, { grid: !grid });
-      },
-    },
-    {
-      id: 'clear',
-      label: armed
-        ? `Confirm: clear ${count} ${count === 1 ? 'stroke' : 'strokes'}`
-        : 'Clear sketch',
-      icon: Trash2,
-      group: 'edit',
-      danger: true,
-      disabled: !board.canEdit || empty,
-      run: () => {
-        if (requestClear(note, board) === 'armed') {
-          env.notify(
-            `Choose “Clear sketch” again to erase ${count} ${count === 1 ? 'stroke' : 'strokes'}`,
-          );
-        } else {
-          env.notify('Sketch cleared — undo brings it back');
-        }
-      },
-    },
-    {
-      id: 'download-png',
-      label: 'Download PNG',
-      icon: ImageDown,
-      group: 'share',
-      disabled: empty && !under,
-      run: () => void downloadSketch(note, env, 'png'),
-    },
-    {
-      id: 'download-svg',
-      label: 'Download SVG',
-      icon: FileCode2,
-      group: 'share',
-      disabled: empty && !under,
-      run: () => void downloadSketch(note, env, 'svg'),
-    },
-    {
-      id: 'copy-mermaid',
-      label: 'Copy Mermaid Flowchart',
-      icon: FileCode2,
-      group: 'share',
-      disabled: !sysElementsCount,
-      run: () => {
-        const elems = decodeSystemElements(note.meta.sysElements, cardViewHeight(note));
-        const mermaid = exportSystemArchitectureMermaid(elems, title, note.strokes);
-        void copyText(mermaid).then((ok) =>
-          env.notify(
-            ok
-              ? 'Copied Mermaid architecture flowchart to clipboard'
-              : 'Could not copy the flowchart — the clipboard is blocked here',
-          ),
-        );
-      },
-    },
-    {
-      id: 'copy-rfc-markdown',
-      label: 'Copy Staff+ RFC Markdown',
-      icon: Copy,
-      group: 'share',
-      disabled: !sysElementsCount,
-      run: () => {
-        const elems = decodeSystemElements(note.meta.sysElements, cardViewHeight(note));
-        // A template's dossier is the answer key: a guest in a room exports their canvas only.
-        const rfc = exportSystemArchitectureMarkdown(
-          elems,
-          board.isGuest ? undefined : getSystemDesignTemplate(title.toLowerCase()),
-          undefined,
-          note.strokes,
-        );
-        void copyText(rfc).then((ok) =>
-          env.notify(
-            ok
-              ? 'Copied Staff+ Architecture RFC Markdown to clipboard'
-              : 'Could not copy the RFC — the clipboard is blocked here',
-          ),
-        );
-      },
-    },
-    {
-      id: 'timebox',
-      label: 'Timebox sketching 5 min',
-      icon: Timer,
-      group: 'session',
-      run: () =>
-        env.sendToToolkit(
-          { intents: [{ type: 'timebox', name: `Sketch: ${title}`, minutes: 5, start: true }] },
-          `Timer running: 5 min on “${title}”`,
-        ),
-    },
-    {
-      id: 'agenda',
-      label: 'Walk through it (agenda)',
-      icon: ClipboardList,
-      group: 'session',
-      run: () =>
-        env.sendToToolkit(
-          {
-            intents: [{ type: 'note', list: 'agenda', text: `Walk through the sketch: ${title}` }],
-          },
-          'Added to the session agenda',
-        ),
-    },
-    {
-      id: 'retro',
-      label: 'Share to retro',
-      icon: StickyNote,
-      group: 'session',
-      run: () =>
-        env.sendToToolkit(
-          {
-            intents: [
-              {
-                type: 'retro-card',
-                text: `Sketch: ${title}${count ? ` (${count} ${count === 1 ? 'stroke' : 'strokes'})` : ''}`,
-              },
-            ],
-          },
-          'Added to the retro board',
-        ),
-    },
-  ];
-  if (under) {
-    actions.push(
-      {
-        id: 'show-image',
-        label: 'Go to the annotated image',
-        icon: ImageIcon,
-        group: 'app',
-        run: () => {
-          env.select(under.id);
-          env.reveal(under.id);
-        },
-      },
-      {
-        id: 'detach-image',
-        label: 'Detach from the image',
-        icon: Unlink,
-        group: 'edit',
-        disabled: !board.canEdit,
-        run: () => {
-          board.checkpoint();
-          board.setNoteMeta(note.id, { under: null, underAspect: null });
-        },
-      },
-    );
-  }
-  return actions;
 }
 
 const PEN_SIZE_OPTIONS = [
@@ -594,6 +347,7 @@ export function SketchSettings({ note, board }: IdeaNodeBodyProps) {
       <SettingsRow label="Pen colour" hint="Starts the pen here; Mine keeps each person's own">
         <div className="idea-settings__swatches" role="group" aria-label="Default pen colour">
           <button
+            tabIndex={disabled ? -1 : 0}
             type="button"
             className="idea-settings__swatch idea-settings__swatch--auto"
             aria-pressed={penColor === null}
@@ -606,6 +360,7 @@ export function SketchSettings({ note, board }: IdeaNodeBodyProps) {
           </button>
           {SKETCH_PEN_COLORS.map((option) => (
             <button
+              tabIndex={disabled ? -1 : 0}
               key={option.color}
               type="button"
               className="idea-settings__swatch"

@@ -1,5 +1,6 @@
 import { type LanguageSupport } from '@codemirror/language';
 import { getInstalledLanguageAdapter } from '@/lib/extensions/installedLanguages';
+import { once } from '@/lib/utils/pureMemo';
 import { normalizeEditorLanguage } from './languageAliases';
 
 const loaders: Record<string, () => Promise<LanguageSupport>> = {
@@ -11,8 +12,10 @@ const loaders: Record<string, () => Promise<LanguageSupport>> = {
   java: () => import('@codemirror/lang-java').then((module) => module.java()),
 };
 
-const cache = new Map<string, LanguageSupport>();
-const inflight = new Map<string, Promise<LanguageSupport | null>>();
+const grammarLoaderState = once(() => ({
+  loaded: new Map<string, LanguageSupport>(),
+  inflight: new Map<string, Promise<LanguageSupport | null>>(),
+}));
 
 /**
  * Which grammar pack backs this id, or null when we ship none.
@@ -39,22 +42,24 @@ function languageKey(lang?: string): string | null {
 
 /** Cached grammar only — does not start a download. Unknown ids are null. */
 export function languageExtension(lang?: string): LanguageSupport | null {
+  const { loaded } = grammarLoaderState();
   const key = languageKey(lang);
-  if (key) return cache.get(key) ?? null;
+  if (key) return loaded.get(key) ?? null;
   if (!lang) return null;
   const adapter = getInstalledLanguageAdapter(lang);
   if (!adapter?.loadLanguageSupport) return null;
-  return cache.get(`ext:${adapter.id}`) ?? null;
+  return loaded.get(`ext:${adapter.id}`) ?? null;
 }
 
 /** Load one language pack (code-split) and cache it, including extension-supplied grammars. */
 export function loadLanguageExtension(lang?: string): Promise<LanguageSupport | null> {
+  const { loaded, inflight } = grammarLoaderState();
   const key = languageKey(lang);
   if (!key) {
     const adapter = lang ? getInstalledLanguageAdapter(lang) : undefined;
     if (!adapter?.loadLanguageSupport) return Promise.resolve(null);
     const extKey = `ext:${adapter.id}`;
-    const extCached = cache.get(extKey);
+    const extCached = loaded.get(extKey);
     if (extCached) return Promise.resolve(extCached);
     const extPending = inflight.get(extKey);
     if (extPending) return extPending;
@@ -62,7 +67,7 @@ export function loadLanguageExtension(lang?: string): Promise<LanguageSupport | 
       .then(() => adapter.loadLanguageSupport!())
       .then((support) => {
         const resolved = (support as LanguageSupport | null) ?? null;
-        if (resolved) cache.set(extKey, resolved);
+        if (resolved) loaded.set(extKey, resolved);
         inflight.delete(extKey);
         return resolved;
       })
@@ -73,13 +78,13 @@ export function loadLanguageExtension(lang?: string): Promise<LanguageSupport | 
     inflight.set(extKey, extRequest);
     return extRequest;
   }
-  const cached = cache.get(key);
+  const cached = loaded.get(key);
   if (cached) return Promise.resolve(cached);
   const pending = inflight.get(key);
   if (pending) return pending;
   const request = loaders[key]!()
     .then((support) => {
-      cache.set(key, support);
+      loaded.set(key, support);
       inflight.delete(key);
       return support;
     })

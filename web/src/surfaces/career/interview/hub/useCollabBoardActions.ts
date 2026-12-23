@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import {
@@ -25,6 +26,7 @@ type ResumeState = ReturnType<typeof useResumeStudioState>[0];
  * and Resume Studio mocks share one implementation.
  */
 export function useCollabBoardActions(onCloseHub: () => void, resumeStudioState?: ResumeState) {
+  const runtime = useAppRuntime();
   const { enterCanvas } = useWorkspaceNavigation();
   const [practiceError, setPracticeError] = useState<string | null>(null);
 
@@ -56,18 +58,18 @@ export function useCollabBoardActions(onCloseHub: () => void, resumeStudioState?
         proceed();
         return;
       }
-      requestResume(session);
+      requestResume(session, runtime);
       onCloseHub();
       enterCanvas();
     },
-    [enterCanvas, onCloseHub],
+    [enterCanvas, onCloseHub, runtime],
   );
 
   const startPracticeRun = useCallback(() => {
     setPracticeError(null);
     void Promise.all([import('@/store/interview/prepDraftStore'), import('../console/studioStore')])
       .then(([prep, studio]) => {
-        studio.startPractice(prep.getPrepConfig());
+        studio.startPractice(prep.getPrepConfig(runtime), runtime);
         onCloseHub();
         enterCanvas();
       })
@@ -75,7 +77,7 @@ export function useCollabBoardActions(onCloseHub: () => void, resumeStudioState?
         if (reloadOnceForStaleChunk(error)) return;
         setPracticeError('Practice could not open. Check your connection and try again.');
       });
-  }, [enterCanvas, onCloseHub]);
+  }, [enterCanvas, onCloseHub, runtime]);
 
   const startMockFromResume = useCallback(() => {
     if (!resumeStudioState?.resume) {
@@ -86,8 +88,8 @@ export function useCollabBoardActions(onCloseHub: () => void, resumeStudioState?
     seedInterviewPrepFromResume(resumeStudioState);
     void Promise.all([import('@/store/interview/prepDraftStore'), import('../console/studioStore')])
       .then(([prep, studio]) => {
-        prep.reloadPrepDraftFromStorage();
-        studio.startPractice(prep.getPrepConfig());
+        prep.reloadPrepDraftFromStorage(runtime);
+        studio.startPractice(prep.getPrepConfig(runtime), runtime);
         onCloseHub();
         enterCanvas();
       })
@@ -95,7 +97,7 @@ export function useCollabBoardActions(onCloseHub: () => void, resumeStudioState?
         if (reloadOnceForStaleChunk(error)) return;
         setPracticeError('Practice could not open. Check your connection and try again.');
       });
-  }, [enterCanvas, onCloseHub, resumeStudioState]);
+  }, [enterCanvas, onCloseHub, resumeStudioState, runtime]);
 
   return {
     openSession,

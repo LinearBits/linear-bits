@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { subscribeAccessGranted } from './accessGrantSignal';
 
@@ -7,6 +8,7 @@ import { subscribeAccessGranted } from './accessGrantSignal';
  * inside the entitlements provider, so it reaches the provider's own refresh.
  */
 export function AccessGrantRefresh({ refreshProfile }: { refreshProfile: () => Promise<void> }) {
+  const runtime = useAppRuntime();
   const refreshEntitlements = useOptionalEntitlements()?.refresh;
   useEffect(
     () =>
@@ -14,10 +16,10 @@ export function AccessGrantRefresh({ refreshProfile }: { refreshProfile: () => P
         void Promise.allSettled([
           refreshProfile(),
           refreshEntitlements?.(),
-          import('@/store/billing/tokensStore').then((m) => m.refreshTokens()),
+          import('@/store/billing/tokensStore').then((m) => m.refreshTokens(undefined, runtime)),
         ]);
       }),
-    [refreshEntitlements, refreshProfile],
+    [refreshEntitlements, refreshProfile, runtime],
   );
   return null;
 }

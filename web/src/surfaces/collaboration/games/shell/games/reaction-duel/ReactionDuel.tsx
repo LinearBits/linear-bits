@@ -5,7 +5,7 @@ import { useGameChannel } from '../../net/useGameChannel';
 import { useMatchReporter } from '../../net/useMatchReporter';
 import { GameArena, GameBody, ResultBanner, TurnBadge, WaitingForPeer } from '../../ui/gamesUi';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import {
   FALSE_START,
@@ -48,6 +48,7 @@ const RESULT_MS = 2600;
 const GO_WINDOW_MS = 2000;
 
 export function ReactionDuel() {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const t = useMemo(() => getReactionDuelStrings(locale), [locale]);
   const arcade = useMemo(() => getArcadeStrings(locale), [locale]);
@@ -98,7 +99,7 @@ export function ReactionDuel() {
         sendRef.current({ kind: 'go', round: r });
       }, delay);
     },
-    [clearArmTimer],
+    [clearArmTimer, playCue],
   );
 
   const resetMatch = useCallback(() => {
@@ -245,7 +246,7 @@ export function ReactionDuel() {
       }
     }, RESULT_MS);
     return () => clearTimeout(timer);
-  }, [phase, currentResult, myId, round, amHost, isSpectator, armRound]);
+  }, [phase, currentResult, myId, round, amHost, isSpectator, armRound, playCue]);
 
   // On match over: celebratory cue/haptic for players, and host reports once.
   const iAmMatchWinner = useMemo(() => {
@@ -278,7 +279,7 @@ export function ReactionDuel() {
         })),
       );
     }
-  }, [phase, isSpectator, iAmMatchWinner, reduced, amHost, players, scores, report]);
+  }, [phase, isSpectator, iAmMatchWinner, reduced, amHost, players, scores, report, playCue]);
 
   // Clean up any pending arm timer on unmount.
   useEffect(() => clearArmTimer, [clearArmTimer]);

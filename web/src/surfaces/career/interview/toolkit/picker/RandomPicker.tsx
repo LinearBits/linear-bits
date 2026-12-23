@@ -1,6 +1,14 @@
 /** Random picker — who goes next, from the roster plus any extra names, with a synced spin. */
 import { useEffect, useMemo, useState } from 'react';
-import { Dices, ListOrdered, Plus, RotateCcw, Shuffle, Users, X } from 'lucide-react';
+import {
+  DicesIcon,
+  ListOrderedIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  ShuffleIcon,
+  UsersIcon,
+  XIcon,
+} from 'lucide-react';
 import { newId } from '../shared';
 import { useToolkitTool } from '../toolkitStore';
 import { useBoardPeople } from '../useBoardPeople';
@@ -72,7 +80,7 @@ export function RandomPicker() {
   return (
     <div className="tk-tool" role="region" aria-label="Random picker">
       <ToolHeader
-        icon={Dices}
+        icon={DicesIcon}
         badge="Random picker"
         title="Who goes next?"
         blurb="Draw a name from the room — no repeats until everyone has had a turn — or shuffle a speaking order."
@@ -88,14 +96,14 @@ export function RandomPicker() {
                 }
                 disabled={pool.length < 2}
               >
-                <ListOrdered size={14} /> Shuffle order
+                <ListOrderedIcon size={14} /> Shuffle order
               </Btn>
               <Btn
                 variant="ghost"
                 onClick={() => dispatch({ type: 'resetPicked' })}
                 disabled={state.picked.length === 0 && !state.current}
               >
-                <RotateCcw size={14} /> Reset
+                <RotateCcwIcon size={14} /> Reset
               </Btn>
             </>
           ) : null
@@ -141,7 +149,7 @@ export function RandomPicker() {
                 disabled={candidates.length === 0 || spinning}
                 style={{ minHeight: 40, padding: '8px 18px', fontSize: 14 }}
               >
-                <Shuffle size={15} /> {state.current ? 'Pick another' : 'Pick someone'}
+                <ShuffleIcon size={15} /> {state.current ? 'Pick another' : 'Pick someone'}
               </Btn>
             ) : (
               <p className="tk-note">The facilitator draws the names.</p>
@@ -221,7 +229,7 @@ export function RandomPicker() {
                         aria-label={`Remove ${entry.name}`}
                         onClick={() => dispatch({ type: 'removeExtra', id: entry.id })}
                       >
-                        <X size={12} />
+                        <XIcon size={12} />
                       </Btn>
                     ) : null}
                   </div>
@@ -248,7 +256,7 @@ export function RandomPicker() {
                   disabled={!extraDraft.trim()}
                   onClick={addExtra}
                 >
-                  <Plus size={13} />
+                  <PlusIcon size={13} />
                 </Btn>
               </div>
             ) : null}
@@ -259,7 +267,7 @@ export function RandomPicker() {
                 onClick={addBoardPeople}
                 title={`Add ${boardNames.join(', ')}`}
               >
-                <Users size={13} aria-hidden /> Add everyone on the board · {boardNames.length}
+                <UsersIcon size={13} aria-hidden /> Add everyone on the board · {boardNames.length}
               </Btn>
             ) : null}
           </section>

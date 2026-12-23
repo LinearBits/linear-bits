@@ -1,4 +1,4 @@
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, Layers } from 'lucide-react';
+import { ArrowRightIcon, BriefcaseBusinessIcon, CheckCircle2Icon, LayersIcon } from 'lucide-react';
 import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
 import { useRevealOnScroll, useSpotlightGlow } from './useStudioMotion';
 
@@ -32,7 +32,7 @@ function JobsSpotlightCard() {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--tint-sky)]">
               <span className="lb-tint-icon--sky grid size-7 place-items-center rounded-md border">
-                <BriefcaseBusiness className="size-3.5" aria-hidden="true" />
+                <BriefcaseBusinessIcon className="size-3.5" aria-hidden="true" />
               </span>
               Linear Jobs
             </span>
@@ -65,7 +65,7 @@ function JobsSpotlightCard() {
             </div>
             <div className="mt-2.5 flex items-center justify-between text-xs text-foreground-light">
               <span className="inline-flex items-center gap-1.5 font-mono text-[var(--tint-sky)]">
-                <CheckCircle2 className="size-3.5" />
+                <CheckCircle2Icon className="size-3.5" />
                 Résumé match synced
               </span>
               <span className="font-mono text-foreground-lighter">2,300+ company radars</span>
@@ -82,7 +82,7 @@ function JobsSpotlightCard() {
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--tint-sky)] hover:underline"
           >
             <span>Explore Linear Jobs</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRightIcon className="size-4" aria-hidden="true" />
           </LandingLink>
         </div>
       </div>
@@ -113,7 +113,7 @@ function ErpSpotlightCard() {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--tint-amber)]">
               <span className="lb-tint-icon--amber grid size-7 place-items-center rounded-md border">
-                <Layers className="size-3.5" aria-hidden="true" />
+                <LayersIcon className="size-3.5" aria-hidden="true" />
               </span>
               Linear ERP
             </span>
@@ -157,7 +157,7 @@ function ErpSpotlightCard() {
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--tint-amber)] hover:underline"
           >
             <span>Explore Linear ERP</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRightIcon className="size-4" aria-hidden="true" />
           </LandingLink>
         </div>
       </div>

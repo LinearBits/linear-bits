@@ -3,7 +3,6 @@ package jobcontract
 import (
 	"context"
 	"errors"
-	"os"
 	"strings"
 	"time"
 
@@ -94,7 +93,7 @@ func Bypass(opts ResolveOptions) bool {
 	if config.IsProduction() || !config.IsDevelopment() {
 		return false
 	}
-	raw := strings.TrimSpace(strings.ToLower(os.Getenv("DEV_UNLOCK_ALL")))
+	raw := strings.ToLower(config.String("DEV_UNLOCK_ALL"))
 	return config.Enabled("BILLING_DEV_UNLOCK") || raw == "1" || raw == "true" || raw == "yes"
 }
 

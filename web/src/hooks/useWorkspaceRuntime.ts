@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { usePlayer } from '@/core/usePlayer';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Frame, ProblemPlugin } from '@/core/types';
-import { catalog, useLiveCatalog } from '@/content/catalogStore';
+import { EMPTY_BOOT_CATALOG, useLiveCatalog } from '@/content/catalogStore';
 import type { Catalog } from '@/content/catalog';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import type { Item } from '@/content/types';
@@ -39,7 +41,7 @@ async function resolveWorkspaceRuntimeVariantPluginId(
 export function resolveWorkspaceRuntimeItem(
   activeItemId: string,
   problemFocused = true,
-  liveCatalog: Catalog = catalog,
+  liveCatalog: Catalog = EMPTY_BOOT_CATALOG,
 ): Item | undefined {
   if (!problemFocused) return liveCatalog.items[0];
   return activeItemId ? liveCatalog.getItem(activeItemId) : liveCatalog.items[0];
@@ -48,13 +50,14 @@ export function resolveWorkspaceRuntimeItem(
 export function recordWorkspaceFrames(
   plugin: ProblemPlugin<any, any> | null | undefined,
   input: unknown,
+  runtime?: import('@/lib/runtime/appRuntimeTypes').AppRuntime,
 ): WorkspaceFrameResult {
   if (!plugin) return { frames: [], runtimeError: null };
   if (input == null && !plugin.meta.static) return { frames: [], runtimeError: null };
 
   try {
     // recordBoundedFrames throws a TypeError naming the plugin for non-array output.
-    const frames = recordPluginFrames(plugin, input);
+    const frames = recordPluginFrames(plugin, input, runtime);
     if (frames.length === 0)
       return { frames: [], runtimeError: 'The preview did not return any frames.' };
     return { frames, runtimeError: null };
@@ -70,6 +73,7 @@ export function recordWorkspaceFrames(
 const EMPTY_FRAMES: Frame<any>[] = [];
 
 export function useWorkspaceRuntime(activeItemId: string, animationId?: string, enabled = true) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
   const liveCatalog = useLiveCatalog();
@@ -83,7 +87,6 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     requestedAnimationId &&
     requestedAnimationId.toLowerCase() !== defaultPluginId.toLowerCase(),
   );
-  const [variantResolution, setVariantResolution] = useState<WorkspaceRuntimeVariantResolution>();
 
   useEffect(() => {
     if (!authReady || !enabled || item?.kind !== 'problem') return;
@@ -91,19 +94,28 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
     if (contentId) prefetchContentProblemBrief(contentId, item.id);
   }, [authReady, enabled, item]);
 
-  useEffect(() => {
-    if (!needsVariantLookup || !item || !requestedAnimationId) return;
-    let cancelled = false;
-    void resolveWorkspaceRuntimeVariantPluginId(item, activeItemId, requestedAnimationId).then(
-      (pluginId) => {
-        if (cancelled) return;
-        setVariantResolution({ item, activeItemId, animationId: requestedAnimationId, pluginId });
+  const variantQuery = useQuery<WorkspaceRuntimeVariantResolution>(
+    {
+      queryKey: ['workspace-runtime-variant', item?.id ?? null, activeItemId, requestedAnimationId],
+      queryFn: async () => {
+        const pluginId = await resolveWorkspaceRuntimeVariantPluginId(
+          item!,
+          activeItemId,
+          requestedAnimationId!,
+        );
+        return {
+          item: item!,
+          activeItemId,
+          animationId: requestedAnimationId!,
+          pluginId,
+        };
       },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [needsVariantLookup, item, activeItemId, requestedAnimationId]);
+      enabled: Boolean(needsVariantLookup && item && requestedAnimationId),
+      staleTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+  const variantResolution = variantQuery.data;
 
   const activeVariantResolution =
     needsVariantLookup &&
@@ -152,25 +164,22 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
   } | null>(null);
   useEffect(() => {
     if (!recordingActive) {
-      clearPluginFrameCache();
+      clearPluginFrameCache(runtime);
       return;
     }
-    return () => clearPluginFrameCache();
-  }, [recordingActive]);
+    return () => clearPluginFrameCache(runtime);
+  }, [recordingActive, runtime]);
 
   useEffect(() => {
     if (!recordingActive || !plugin) {
       setRecorded(null);
       return;
     }
-    let cancelled = false;
     const pluginAtStart = plugin;
     const inputAtStart = effectiveValue;
     // Yield so the two-column page paints before a long recorder pass.
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
-      const result = recordWorkspaceFrames(pluginAtStart, inputAtStart);
-      if (cancelled) return;
+      const result = recordWorkspaceFrames(pluginAtStart, inputAtStart, runtime);
       setRecorded({
         plugin: pluginAtStart,
         input: inputAtStart,
@@ -179,10 +188,9 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
       });
     }, 0);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [recordingActive, plugin, effectiveValue]);
+  }, [recordingActive, plugin, effectiveValue, runtime]);
   const recordingSettled =
     recordingActive &&
     recorded != null &&

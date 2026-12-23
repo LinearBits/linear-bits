@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -116,92 +115,68 @@ func softLatchTypeAlongProgress(
 }
 
 func (r *Repository) ListTypeAlongProgress(ctx context.Context, ownerID string, limit int) ([]TypeAlongProgressDTO, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, err
 	}
 	lim := boundedRepositoryLimit(limit, maxTypeAlongPush)
 	rows, err := r.db.Pool().Query(ctx, `
-			select tp.item_id, tp.best_progress,
-			       case
-			         when i.kind = 'problem' then exists (
-			           select 1 from public.solutions s
-			           where s.problem_id = coalesce(nullif(i.problem_id, ''), i.id)
-			             and length(btrim(s.code)) > 0
-			         )
-			         when i.kind = 'reading' then
-			           coalesce(i.lesson_body, '{}'::jsonb) @? '$.** ? (@.kind == "code")'
-			         else false
-			       end as required,
-			       tp.updated_at
+			select tp.item_id, tp.best_progress, tp.updated_at
 			from public.typealong_progress tp
-			join public.items i on i.id = tp.item_id
-			join public.courses c on c.id = i.course_id and c.archived_at is null
-			left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-			left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 			where tp.profile_id = $1
-			  and i.archived_at is null
-			  and i.published_at is not null
-			  and (i.topic_id is null or (t.id is not null and t.archived_at is null))
-			  and (i.kind <> 'problem' or (p.id is not null and p.archived_at is null))
-			order by tp.updated_at desc
-			limit $2`, uid, lim)
+			order by tp.updated_at desc`, uid)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := make([]TypeAlongProgressDTO, 0)
+	type rawRow struct {
+		itemID  string
+		best    float64
+		updated time.Time
+	}
+	var raw []rawRow
+	ids := make([]string, 0)
 	for rows.Next() {
-		var (
-			itemID   string
-			best     float64
-			required bool
-			updated  time.Time
-		)
-		if err := rows.Scan(&itemID, &best, &required, &updated); err != nil {
+		var rr rawRow
+		if err := rows.Scan(&rr.itemID, &rr.best, &rr.updated); err != nil {
 			return nil, err
 		}
-		out = append(out, TypeAlongProgressDTO{
-			ItemID:       itemID,
-			BestProgress: clampTypeAlongProgress(best),
-			Required:     required,
-			UpdatedAt:    updated.UTC(),
-		})
+		raw = append(raw, rr)
+		ids = append(ids, rr.itemID)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	reqs, err := r.catalog.TypeAlongItemRequirements(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TypeAlongProgressDTO, 0, min(len(raw), int(lim)))
+	for _, rr := range raw {
+		req, live := reqs[rr.itemID]
+		if !live {
+			continue
+		}
+		out = append(out, TypeAlongProgressDTO{
+			ItemID:       rr.itemID,
+			BestProgress: clampTypeAlongProgress(rr.best),
+			Required:     req,
+			UpdatedAt:    rr.updated.UTC(),
+		})
+		if len(out) >= int(lim) {
+			break
+		}
+	}
+	return out, nil
 }
 
-// typeAlongUpsertSQL is queued once per item in UpsertTypeAlongProgress via
-// pgx.Batch instead of run as one QueryRow per item. It is an INSERT...SELECT
-// gated on a live catalog lookup (not a plain VALUES insert), so a statement
-// for an unknown/unpublished/archived id returns zero rows rather than
-// erroring — RETURNING then yields pgx.ErrNoRows for that one statement, which
-// the batch result loop below treats as "skip this id" without aborting the
-// rest of the batch, matching the original per-row behavior exactly.
 const typeAlongUpsertSQL = `
 insert into public.typealong_progress
   (profile_id, item_id, best_progress, required, updated_at)
-select $1, i.id, $3,
-       case
-         when i.kind = 'problem' then exists (
-           select 1 from public.solutions s
-           where s.problem_id = coalesce(nullif(i.problem_id, ''), i.id)
-             and length(btrim(s.code)) > 0
-         )
-         when i.kind = 'reading' then
-           coalesce(i.lesson_body, '{}'::jsonb) @? '$.** ? (@.kind == "code")'
-         else false
-       end,
-       now()
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
-where i.id = $2
-  and i.archived_at is null
-  and i.published_at is not null
-  and (i.topic_id is null or (t.id is not null and t.archived_at is null))
-  and (i.kind <> 'problem' or (p.id is not null and p.archived_at is null))
+values ($1, $2, $3, $4, now())
 on conflict (profile_id, item_id) do update set
   best_progress = greatest(public.typealong_progress.best_progress, excluded.best_progress),
   required = excluded.required,
@@ -252,7 +227,20 @@ func readTypeAlongUpsertBatch(
 func (r *Repository) UpsertTypeAlongProgress(
 	ctx context.Context, ownerID string, items []TypeAlongProgressDTO,
 ) ([]TypeAlongProgressDTO, error) {
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
 	uid, err := database.ParseUUID(ownerID)
+	if err != nil {
+		return nil, err
+	}
+	itemIDs := make([]string, 0, len(items))
+	for _, item := range items {
+		if id := canonicalizeTypeAlongItemID(item.ItemID); id != "" {
+			itemIDs = append(itemIDs, id)
+		}
+	}
+	reqs, err := r.catalog.TypeAlongItemRequirements(ctx, itemIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -269,8 +257,12 @@ func (r *Repository) UpsertTypeAlongProgress(
 		if itemID == "" {
 			continue
 		}
+		req, live := reqs[itemID]
+		if !live {
+			continue
+		}
 		best := clampTypeAlongProgress(item.BestProgress)
-		batch.Queue(typeAlongUpsertSQL, uid, itemID, best)
+		batch.Queue(typeAlongUpsertSQL, uid, itemID, best, req)
 		queued++
 	}
 
@@ -299,7 +291,7 @@ func (r *Repository) ListTypeAlongProgressByIDs(ctx context.Context, ownerID str
 }
 
 // listTypeAlongProgressByIDs reads the stored type-along rows for itemIDs on conn.
-func listTypeAlongProgressByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID, itemIDs []string) ([]TypeAlongProgressDTO, error) {
+func listTypeAlongProgressByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, itemIDs []string) ([]TypeAlongProgressDTO, error) {
 	query := `select item_id, best_progress, required, updated_at 
 	          from public.typealong_progress 
 	          where profile_id = $1 and item_id = any($2)`

@@ -1,4 +1,5 @@
 import type { Item } from '@/content/types';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import { meaningfulLength } from '@linearbits/typealong/typeAlongEngine';
 
 export function hasTypeAlongCode(code: string, lang?: string): boolean {
@@ -12,7 +13,20 @@ export function hasTypeAlongCode(code: string, lang?: string): boolean {
  * cached per Item OBJECT — never per id: the thin boot catalog and the live one
  * share ids but not bodies.
  */
-const typeAlongContentCache = new WeakMap<object, boolean>();
+const itemHasTypeAlongContentMemo = memoizeByObject<
+  Pick<Item, 'kind' | 'id' | 'title' | 'summary' | 'estimatedMinutes' | 'lessonId' | 'lessonBody'>,
+  boolean
+>((item) =>
+  // Scan the raw body instead of lessonFromBody: that parse sanitizes html
+  // blocks with DOMPurify, which would pull it onto every learner route.
+  rawLessonBlocks(item.lessonBody).some((raw) => {
+    if (!raw || typeof raw !== 'object') return false;
+    const block = raw as { kind?: unknown; code?: unknown; lang?: unknown };
+    if (block.kind !== 'code' || block.code == null) return false;
+    const code = String(block.code);
+    return hasTypeAlongCode(code, block.lang == null ? '' : String(block.lang));
+  }),
+);
 
 /** Same body shapes lessonFromBody accepts: a block array or `{ blocks }`. */
 function rawLessonBlocks(body: unknown): readonly unknown[] {
@@ -40,17 +54,5 @@ export function itemHasTypeAlongContent(
 ): boolean {
   if (item.kind === 'quiz') return false;
   if (item.kind !== 'reading') return false;
-  const hit = typeAlongContentCache.get(item);
-  if (hit !== undefined) return hit;
-  // Scan the raw body instead of lessonFromBody: that parse sanitizes html
-  // blocks with DOMPurify, which would pull it onto every learner route.
-  const result = rawLessonBlocks(item.lessonBody).some((raw) => {
-    if (!raw || typeof raw !== 'object') return false;
-    const block = raw as { kind?: unknown; code?: unknown; lang?: unknown };
-    if (block.kind !== 'code' || block.code == null) return false;
-    const code = String(block.code);
-    return hasTypeAlongCode(code, block.lang == null ? '' : String(block.lang));
-  });
-  typeAlongContentCache.set(item, result);
-  return result;
+  return itemHasTypeAlongContentMemo(item);
 }

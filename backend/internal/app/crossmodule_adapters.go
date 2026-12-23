@@ -6,10 +6,13 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
@@ -351,15 +354,17 @@ func (s searchPeopleSource) SearchPeople(ctx context.Context, query string, limi
 // Jobs/ERP/People, the ERP mirror behind Jobs employer links, and the ERP
 // hire events that bring a hire back to Jobs.
 func wireCrossModule(
-	peopleHandler *people.Handler,
-	searchHandler *search.Handler,
+	db *database.DB,
+	peopleAuth identitykit.Authenticator,
+	searchRepo search.Store,
+	searchAuth identitykit.Authenticator,
 	flags featureflags.Gate,
 	learningRepo *learning.Repository,
 	credentials *credential.Repository,
 	jobsHub *jobsBridge,
 	erpHandler *erpbridge.Handler,
 	events *domainevents.Bus,
-) {
+) (*people.Handler, *search.Handler) {
 	var erpSource people.ERPSource
 	if erpHandler != nil {
 		erpSource = peopleERPSource{bridge: erpHandler}
@@ -368,34 +373,40 @@ func wireCrossModule(
 	if jobsHub != nil {
 		jobsSource = peopleJobsSource{flags: flags, hub: jobsHub}
 	}
-	peopleHandler.SetSources(
-		peopleLearnSource{flags: flags, learning: learningRepo, credentials: credentials},
-		jobsSource,
-		erpSource,
+	peopleHandler := people.NewHandler(
+		db,
+		peopleAuth,
+		people.WithProfileDirectory(peopleProfileDirectoryAdapter{repo: profile.NewRepository(db, nil)}),
+		people.WithSources(
+			peopleLearnSource{flags: flags, learning: learningRepo, credentials: credentials},
+			jobsSource,
+			erpSource,
+		),
 	)
-	if searchHandler != nil {
-		var sJobs search.JobsSearcher
-		if jobsHub != nil {
-			sJobs = searchJobsSource{flags: flags, hub: jobsHub}
-		}
-		var sERP search.ERPSearcher
-		if erpHandler != nil {
-			sERP = searchERPSource{bridge: erpHandler}
-		}
-		var sPeople search.PeopleSearcher
-		if peopleHandler != nil {
-			sPeople = searchPeopleSource{people: peopleHandler}
-		}
-		searchHandler.SetCrossModuleSources(sJobs, sERP, sPeople)
+	var sJobs search.JobsSearcher
+	if jobsHub != nil {
+		sJobs = searchJobsSource{flags: flags, hub: jobsHub}
+	}
+	var sERP search.ERPSearcher
+	if erpHandler != nil {
+		sERP = searchERPSource{bridge: erpHandler}
+	}
+	var sPeople search.PeopleSearcher
+	if peopleHandler != nil {
+		sPeople = searchPeopleSource{people: peopleHandler}
+	}
+	var searchHandler *search.Handler
+	if searchRepo != nil {
+		searchHandler = search.NewHandler(searchRepo, searchAuth, search.WithCrossModuleSources(sJobs, sERP, sPeople))
 	}
 	if jobsHub == nil || erpHandler == nil {
-		return
+		return peopleHandler, searchHandler
 	}
-	jobsHub.SetERPHiring(jobsERPHiring{bridge: erpHandler})
 	if events != nil {
 		domainevents.Subscribe(events, domainevents.ERPDomainEvent, "jobs_erp_hiring",
 			func(ctx context.Context, e domainevents.Event[domainevents.ERPDomainEventPayload]) {
 				jobsHub.HandleERPEvent(ctx, e.Payload.EventType, e.Payload.TenantID, e.Payload.EntityID)
 			})
 	}
+	return peopleHandler, searchHandler
 }

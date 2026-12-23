@@ -222,11 +222,11 @@ func TestGuestImportAnswers503OnCatalogOutageAndRetries(t *testing.T) {
 		gate func(*Handler)
 	}{
 		{"items", `{"notes":[{"itemId":"two-sum","body":"hash map"}]}`,
-			func(h *Handler) { h.SetMemoryRoomItemGate(outageItemGate{}) }},
+			func(h *Handler) { h.memoryRoomItems = outageItemGate{} }},
 		{"marks", `{"bookmarks":["two-sum"]}`,
-			func(h *Handler) { h.SetMemoryRoomItemGate(outageMarkGate{}) }},
+			func(h *Handler) { h.memoryRoomItems = outageMarkGate{} }},
 		{"problems", `{"reviews":[{"problemId":"two-sum","due":"2026-01-01T00:00:00Z","intervalDays":1,"reps":1}]}`,
-			func(h *Handler) { h.SetProblemGate(outageProblemGate{}) }},
+			func(h *Handler) { h.problemGate = outageProblemGate{} }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -270,7 +270,7 @@ func TestProgressAndReviewWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &memoryNamespaceWriteStore{}
 			h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-			h.SetProblemGate(outageProblemGate{})
+			h.problemGate = outageProblemGate{}
 			rec := httptest.NewRecorder()
 			tc.handle(h, rec, httptest.NewRequest(http.MethodPut, "/api/"+tc.name, strings.NewReader(tc.body)))
 			if rec.Code != http.StatusServiceUnavailable || len(store.progress) != 0 || len(store.reviews) != 0 {
@@ -287,7 +287,7 @@ func TestLearnerStateSyncWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 	t.Run("attempts", func(t *testing.T) {
 		store := &memoryNamespaceWriteStore{}
 		h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-		h.SetProblemGate(outageProblemGate{})
+		h.problemGate = outageProblemGate{}
 		rec := serveSync(h, http.MethodPost, "/api/progress/attempts",
 			`{"attempts":[{"id":"3f2504e0-4f89-11d3-9a0c-0305e82c3311","problemId":"two-sum","kind":"quiz"}]}`,
 			(*Handler).handlePostAttempts)
@@ -298,7 +298,7 @@ func TestLearnerStateSyncWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 	t.Run("memory cards", func(t *testing.T) {
 		store := newTombstoneSyncStore()
 		h := tombstoneHandler(store)
-		h.SetProblemGate(outageProblemGate{})
+		h.problemGate = outageProblemGate{}
 		rec := serveSync(h, http.MethodPut, "/api/problem-memory-cards",
 			`{"cards":[{"problemId":"two-sum","personal":{"title":"Cue","body":"hash map","updatedAt":"2026-11-01T11:00:00Z"}}]}`,
 			(*Handler).handlePutProblemMemoryCards)
@@ -309,7 +309,7 @@ func TestLearnerStateSyncWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 	t.Run("reads", func(t *testing.T) {
 		store := newTombstoneSyncStore()
 		h := tombstoneHandler(store)
-		h.SetMemoryRoomItemGate(outageItemGate{})
+		h.memoryRoomItems = outageItemGate{}
 		rec := serveSync(h, http.MethodPut, "/api/reads",
 			`{"reads":[{"itemId":"lesson-a","readAt":"2026-11-01T11:00:00Z"}]}`,
 			(*Handler).handlePutReads)
@@ -337,7 +337,7 @@ func TestMarkWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 			store.bookmarks["owner"] = []string{"kept"}
 			store.tags["owner"] = map[string][]string{"kept": {"x"}}
 			h := setDeltaHandler(store, "owner")
-			h.SetMemoryRoomItemGate(outageMarkGate{})
+			h.memoryRoomItems = outageMarkGate{}
 			rec := serveSync(h, tc.method, "/api/marks", tc.body, tc.handle)
 			if rec.Code != http.StatusServiceUnavailable || store.writes != 0 {
 				t.Fatalf("status=%d writes=%d body=%s", rec.Code, store.writes, rec.Body.String())

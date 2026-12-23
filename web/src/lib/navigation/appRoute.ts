@@ -277,7 +277,16 @@ export function buildAppUrl(page: AppPage, hashBody = '', search = ''): string {
 type AppUrlWrite = 'push' | 'replace';
 type AppUrlListener = (write: AppUrlWrite) => void;
 
-const appUrlListeners = new Set<AppUrlListener>();
+const APP_URL_EVENT = 'linearbits:app-url';
+const SHELL_PAGE_SYNC_EVENT = 'linearbits:shell-page-sync';
+const ROUTER_NAVIGATE_EVENT = 'linearbits:router-navigate';
+const ROUTER_LOCATION_CHANGED_EVENT = 'linearbits:router-location-changed';
+
+type RouterNavigateDetail = {
+  url: string;
+  opts?: { replace?: boolean; state?: unknown };
+  handled: boolean;
+};
 
 /**
  * Subscribe to programmatic URL writes. `history.replaceState`/`pushState`
@@ -285,21 +294,29 @@ const appUrlListeners = new Set<AppUrlListener>();
  * this emitter to observe every change. Returns an unsubscribe function.
  */
 export function subscribeAppUrl(listener: AppUrlListener): () => void {
-  appUrlListeners.add(listener);
-  return () => {
-    appUrlListeners.delete(listener);
-  };
-}
-
-function emitAppUrlChange(write: AppUrlWrite): void {
-  for (const listener of [...appUrlListeners]) {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
     try {
-      listener(write);
+      listener((event as CustomEvent<AppUrlWrite>).detail);
     } catch (error) {
       if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
       else console.error('App URL listener failed', error);
     }
-  }
+  };
+  window.addEventListener(APP_URL_EVENT, handler);
+  return () => {
+    window.removeEventListener(APP_URL_EVENT, handler);
+  };
+}
+
+function emitAppUrlChange(write: AppUrlWrite): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<AppUrlWrite>(APP_URL_EVENT, { detail: write }));
+}
+
+function emitShellPageSync(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(SHELL_PAGE_SYNC_EVENT));
 }
 
 /** The address bar as an app-relative URL: path + query + hash. */
@@ -310,19 +327,34 @@ export function currentAppHref(): string {
 
 type RouterNavigateFn = (url: string, opts?: { replace?: boolean; state?: unknown }) => void;
 
-let routerNavigate: RouterNavigateFn | null = null;
-let lastRouterSyncedHref = '';
-
 /**
  * Registers the mounted app router's `navigate` function (`AppRouter`) so
  * programmatic URL writes (`pushAppUrl`, `replaceAppUrl`, `navigateToAppUrl`)
  * drive it instead of mutating `window.history` behind its back.
  */
 export function registerRouterNavigate(fn: RouterNavigateFn): () => void {
-  routerNavigate = fn;
-  lastRouterSyncedHref = currentAppHref();
+  if (typeof window === 'undefined') return () => {};
+  let lastSyncedHref = currentAppHref();
+  const onNavigate = (event: Event) => {
+    const detail = (event as CustomEvent<RouterNavigateDetail>).detail;
+    if (!detail || detail.handled) return;
+    detail.handled = true;
+    lastSyncedHref = detail.url;
+    fn(detail.url, detail.opts);
+  };
+  const onLocationChanged = () => {
+    const href = currentAppHref();
+    if (href === lastSyncedHref) return;
+    const previous = lastSyncedHref;
+    lastSyncedHref = href;
+    emitAppUrlChange('push');
+    if (shellTargetChanged(previous, href)) emitShellPageSync();
+  };
+  window.addEventListener(ROUTER_NAVIGATE_EVENT, onNavigate);
+  window.addEventListener(ROUTER_LOCATION_CHANGED_EVENT, onLocationChanged);
   return () => {
-    if (routerNavigate === fn) routerNavigate = null;
+    window.removeEventListener(ROUTER_NAVIGATE_EVENT, onNavigate);
+    window.removeEventListener(ROUTER_LOCATION_CHANGED_EVENT, onLocationChanged);
   };
 }
 
@@ -357,12 +389,15 @@ export function currentAppHistoryState(): unknown {
  * and `useAppLocation` subscribers aligned without extra follower hooks.
  */
 export function notifyRouterLocationChanged(): void {
-  const href = currentAppHref();
-  if (href === lastRouterSyncedHref) return;
-  const previous = lastRouterSyncedHref;
-  lastRouterSyncedHref = href;
-  emitAppUrlChange('push');
-  if (shellPageSync && shellTargetChanged(previous, href)) shellPageSync();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(ROUTER_LOCATION_CHANGED_EVENT));
+}
+
+function dispatchRouterNavigate(url: string, opts: { replace: boolean; state: unknown }): boolean {
+  if (typeof window === 'undefined') return false;
+  const detail: RouterNavigateDetail = { url, opts, handled: false };
+  window.dispatchEvent(new CustomEvent<RouterNavigateDetail>(ROUTER_NAVIGATE_EVENT, { detail }));
+  return detail.handled;
 }
 
 /**
@@ -378,10 +413,7 @@ export function replaceAppUrl(url: string, state?: unknown): void {
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
   if (currentAppHref() === url) return;
   const nextState = state === undefined ? currentAppHistoryState() : state;
-  if (routerNavigate) {
-    lastRouterSyncedHref = url;
-    routerNavigate(url, { replace: true, state: nextState });
-  } else {
+  if (!dispatchRouterNavigate(url, { replace: true, state: nextState })) {
     history.replaceState(nextState, '', url);
   }
   emitAppUrlChange('replace');
@@ -394,10 +426,7 @@ export function replaceAppUrl(url: string, state?: unknown): void {
 export function pushAppUrl(url: string, state: unknown = null): void {
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
   if (currentAppHref() === url) return;
-  if (routerNavigate) {
-    lastRouterSyncedHref = url;
-    routerNavigate(url, { replace: false, state });
-  } else {
+  if (!dispatchRouterNavigate(url, { replace: false, state })) {
     history.pushState(state, '', url);
   }
   emitAppUrlChange('push');
@@ -411,10 +440,8 @@ export function navigateToAppUrl(url: string, opts?: { replace?: boolean }): voi
   const previous = currentAppHref();
   if (opts?.replace) replaceAppUrl(url);
   else pushAppUrl(url);
-  if (shellPageSync && shellTargetChanged(previous, currentAppHref())) shellPageSync();
+  if (shellTargetChanged(previous, currentAppHref())) emitShellPageSync();
 }
-
-let shellPageSync: (() => void) | null = null;
 
 /**
  * The Learn shell registers how it re-reads the URL, so `navigateToAppUrl`
@@ -422,9 +449,11 @@ let shellPageSync: (() => void) | null = null;
  * to the page they opened. Returns the unregister function.
  */
 export function registerShellPageSync(sync: () => void): () => void {
-  shellPageSync = sync;
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => sync();
+  window.addEventListener(SHELL_PAGE_SYNC_EVENT, handler);
   return () => {
-    if (shellPageSync === sync) shellPageSync = null;
+    window.removeEventListener(SHELL_PAGE_SYNC_EVENT, handler);
   };
 }
 

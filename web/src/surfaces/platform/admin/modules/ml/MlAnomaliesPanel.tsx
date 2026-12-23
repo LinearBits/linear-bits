@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { cn } from '@admin/lib/cn';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -14,9 +14,9 @@ export function parseSpan(value: string | null): number {
 }
 
 const TREND = {
-  up: { icon: ArrowUpRight, label: 'trending up' },
-  down: { icon: ArrowDownRight, label: 'trending down' },
-  flat: { icon: ArrowRight, label: 'flat' },
+  up: { icon: ArrowUpRightIcon, label: 'trending up' },
+  down: { icon: ArrowDownRightIcon, label: 'trending down' },
+  flat: { icon: ArrowRightIcon, label: 'flat' },
 } as const;
 
 function MetricCard({ metric }: { metric: MlAnomalyMetric }) {
@@ -144,6 +144,7 @@ export function MlAnomaliesPanel({
         >
           {SPANS.map((span) => (
             <button
+              tabIndex={0}
               key={span}
               type="button"
               aria-pressed={days === span}

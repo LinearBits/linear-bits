@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Cloud, ExternalLink, LockKeyhole, Trash2 } from 'lucide-react';
+import { CloudIcon, ExternalLinkIcon, LockKeyholeIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { Notice } from '@linearbits/design/components';
 import { currentAccountSession } from '@/lib/session/accountSession';
@@ -276,7 +276,7 @@ export function StorageProvidersPanel({
   return (
     <IntegrationPanel
       titleId={`${ids}-title`}
-      icon={Cloud}
+      icon={CloudIcon}
       title="Export storage"
       description="Where résumés and documents you export from Jobs are saved."
     >
@@ -408,7 +408,7 @@ export function StorageProvidersPanel({
             )}
           >
             Create an access key · AWS IAM
-            <ExternalLink className="size-3" aria-hidden />
+            <ExternalLinkIcon className="size-3" aria-hidden />
           </a>
         ) : null}
         {selected.id === 's3' ? (
@@ -450,7 +450,7 @@ export function StorageProvidersPanel({
         ) : null}
 
         <p className={cn('flex items-start gap-1.5 text-ink3', chromeText.xs)}>
-          <LockKeyhole className="mt-0.5 size-3 shrink-0" aria-hidden />
+          <LockKeyholeIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
           OAuth tokens and S3 credentials are encrypted on the server and never sent back to this
           browser.
         </p>
@@ -464,7 +464,7 @@ export function StorageProvidersPanel({
             loading={busy}
             disabled={!locked && (!selected.available || (selected.id === 's3' && !s3Ready))}
           >
-            {selected.id === 's3' ? null : <ExternalLink className="size-3.5" aria-hidden />}
+            {selected.id === 's3' ? null : <ExternalLinkIcon className="size-3.5" aria-hidden />}
             {current.configured
               ? selected.id === 's3'
                 ? 'Replace credentials'
@@ -493,7 +493,7 @@ export function StorageProvidersPanel({
           ) : null}
           {current.configured ? (
             <Button variant="danger" disabled={busy} onClick={remove}>
-              <Trash2 className="size-3.5" aria-hidden />
+              <Trash2Icon className="size-3.5" aria-hidden />
               {confirmRemove ? 'Confirm disconnect' : 'Disconnect'}
             </Button>
           ) : null}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { publishedArticlesQuery } from '@/platform/api/queries/articleStudioQueries';
 import { fitPageDescription, fitPageTitle, pageTitle, usePageSeo } from '@/hooks/useDocumentTitle';
@@ -84,7 +84,7 @@ function MissingArticle({
 }) {
   return (
     <div className="article-studio article-studio__missing">
-      <X size={30} aria-hidden="true" />
+      <XIcon size={30} aria-hidden="true" />
       <h1>{title}</h1>
       <p>{body}</p>
       <a href={articlesRoot()}>{linkLabel}</a>

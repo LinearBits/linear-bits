@@ -2,11 +2,7 @@ package youtubestudio
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
-	"sort"
-	"strings"
-	"time"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -217,428 +213,56 @@ func loadScriptByID(ctx context.Context, pool studioQuerier, id string) (*YouTub
 	return rec, nil
 }
 
-func (h *Handler) upsertScriptRecordDB(ctx context.Context, rec *YouTubeScriptRecord) error {
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := writeScriptRecord(ctx, tx, rec); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// writeScriptRecord writes a whole script inside the caller's transaction.
-func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScriptRecord) error {
-	rec.ProductionStatus = normalizeProductionStatus(rec.ProductionStatus)
-	rec.VisualCuesJSON = normalizeJSONOrDefault(rec.VisualCuesJSON, "[]")
-	rec.SlidesJSON = normalizeJSONOrDefault(rec.SlidesJSON, "[]")
-	rec.ReviewJSON = normalizeJSONOrDefault(rec.ReviewJSON, "{}")
-	rec.MetadataJSON = normalizeJSONOrDefault(rec.MetadataJSON, "{}")
-	syncScriptMetadataStaged(rec)
-	if rec.ActiveVersionNumber < 1 {
-		rec.ActiveVersionNumber = 1
-	}
-	if rec.UpdatedAt.IsZero() {
-		rec.UpdatedAt = time.Now().UTC()
-	}
-	if rec.CreatedAt.IsZero() {
-		rec.CreatedAt = rec.UpdatedAt
-	}
-
-	_, err := tx.Exec(ctx, `
-		INSERT INTO public.youtube_scripts (
-			id, title, category_id, series, pattern, difficulty, leetcode_number,
-			production_status, active_version_id, active_version_number,
-			is_bookmarked, is_pinned, is_featured, key_concept, thumbnail_idea,
-			youtube_desc, visual_cues_json, slides_json, review_json, metadata_json,
-			created_at, updated_at
-		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7,
-			$8, $9, $10,
-			$11, $12, $13, $14, $15,
-			$16, $17, $18, $19, $20,
-			$21, $22
-		)
-		ON CONFLICT (id) DO UPDATE SET
-			title = EXCLUDED.title,
-			category_id = EXCLUDED.category_id,
-			series = EXCLUDED.series,
-			pattern = EXCLUDED.pattern,
-			difficulty = EXCLUDED.difficulty,
-			leetcode_number = EXCLUDED.leetcode_number,
-			production_status = EXCLUDED.production_status,
-			active_version_id = EXCLUDED.active_version_id,
-			active_version_number = EXCLUDED.active_version_number,
-			is_bookmarked = EXCLUDED.is_bookmarked,
-			is_pinned = EXCLUDED.is_pinned,
-			is_featured = EXCLUDED.is_featured,
-			key_concept = EXCLUDED.key_concept,
-			thumbnail_idea = EXCLUDED.thumbnail_idea,
-			youtube_desc = EXCLUDED.youtube_desc,
-			visual_cues_json = EXCLUDED.visual_cues_json,
-			slides_json = EXCLUDED.slides_json,
-			review_json = EXCLUDED.review_json,
-			metadata_json = EXCLUDED.metadata_json,
-			updated_at = EXCLUDED.updated_at
-	`,
-		rec.ID, rec.Title, rec.CategoryID, rec.Series, rec.Pattern, rec.Difficulty, rec.LeetcodeNumber,
-		rec.ProductionStatus, rec.ActiveVersionID, rec.ActiveVersionNumber,
-		rec.IsBookmarked, rec.IsPinned, rec.IsFeatured, rec.KeyConcept, rec.ThumbnailIdea,
-		rec.YouTubeDesc, rec.VisualCuesJSON, rec.SlidesJSON, rec.ReviewJSON, rec.MetadataJSON,
-		rec.CreatedAt, rec.UpdatedAt,
-	)
-	if err != nil {
-		return err
-	}
-
-	for i := range rec.Versions {
-		v := &rec.Versions[i]
-		v.ScriptID = rec.ID
-		if v.VersionNumber < 1 {
-			v.VersionNumber = i + 1
+// findScriptRecordIn returns the script, nil when it does not exist, or a
+// studioReadError when it could not be read. A failed read used to come back
+// as "no such script", and the update handler then rebuilt the script from an
+// empty record and saved that over the real one.
+func (h *Handler) findScriptRecordIn(ctx context.Context, q studioQuerier, id string) (*YouTubeScriptRecord, error) {
+	if h.dbAvailable() {
+		rec, err := loadScriptByID(ctx, q, id)
+		if err == nil {
+			return rec, nil
 		}
-		if v.ID == "" {
-			v.ID = fmt.Sprintf("%s:v%d", rec.ID, v.VersionNumber)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, studioReadError{err}
 		}
-		v.Stage = normalizeVersionStage(v.Stage)
-		v.BlocksJSON = normalizeJSONOrDefault(v.BlocksJSON, "[]")
-		v.ChaptersJSON = normalizeJSONOrDefault(v.ChaptersJSON, "[]")
-		if v.SpokenWords <= 0 && v.Transcript != "" {
-			v.SpokenWords = countSpokenWords(v.Transcript)
-		}
-		if v.EstSeconds <= 0 {
-			v.EstSeconds = estimateSecondsFromWords(v.SpokenWords)
-		}
-		if v.DurationLabel == "" {
-			v.DurationLabel = formatDurationLabel(v.EstSeconds)
-		}
-		if v.CreatedAt.IsZero() {
-			v.CreatedAt = rec.UpdatedAt
-		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO public.youtube_script_versions (
-				id, script_id, version_number, version_label, stage, source_script_id,
-				title, duration_label, est_seconds, spoken_words, transcript,
-				blocks_json, chapters_json, notes, created_at
-			) VALUES (
-				$1, $2, $3, $4, $5, $6,
-				$7, $8, $9, $10, $11,
-				$12, $13, $14, $15
-			)
-			ON CONFLICT (script_id, version_number) DO UPDATE SET
-				version_label = EXCLUDED.version_label,
-				stage = EXCLUDED.stage,
-				source_script_id = EXCLUDED.source_script_id,
-				title = EXCLUDED.title,
-				duration_label = EXCLUDED.duration_label,
-				est_seconds = EXCLUDED.est_seconds,
-				spoken_words = EXCLUDED.spoken_words,
-				transcript = EXCLUDED.transcript,
-				blocks_json = EXCLUDED.blocks_json,
-				chapters_json = EXCLUDED.chapters_json,
-				notes = EXCLUDED.notes
-		`,
-			v.ID, v.ScriptID, v.VersionNumber, v.VersionLabel, v.Stage, v.SourceScriptID,
-			v.Title, v.DurationLabel, v.EstSeconds, v.SpokenWords, v.Transcript,
-			v.BlocksJSON, v.ChaptersJSON, v.Notes, v.CreatedAt,
-		)
-		if err != nil {
-			return err
-		}
-	}
-
-	if rec.Tags != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM public.youtube_script_tags WHERE script_id = $1`, rec.ID); err != nil {
-			return err
-		}
-		seenTags := make(map[string]bool, len(rec.Tags))
-		for i := range rec.Tags {
-			t := &rec.Tags[i]
-			t.ScriptID = rec.ID
-			tagNorm := strings.ToLower(strings.TrimSpace(t.Tag))
-			if tagNorm == "" || seenTags[tagNorm] {
-				continue
-			}
-			seenTags[tagNorm] = true
-			if t.ID == "" {
-				t.ID = fmt.Sprintf("%s:tag:%s", rec.ID, tagNorm)
-			}
-			if t.Color == "" {
-				t.Color = "emerald"
-			}
-			if t.CreatedAt.IsZero() {
-				t.CreatedAt = rec.UpdatedAt
-			}
-			_, err = tx.Exec(ctx, `
-				INSERT INTO public.youtube_script_tags (id, script_id, tag, color, created_at)
-				VALUES ($1, $2, $3, $4, $5)
-				ON CONFLICT (script_id, tag) DO UPDATE SET color = EXCLUDED.color
-			`, t.ID, t.ScriptID, t.Tag, t.Color, t.CreatedAt)
+		h.youtubeDBSeedMu.Lock()
+		alreadySeeded := h.youtubeDBSeededRoot == youtubeStudioRootDir()
+		h.youtubeDBSeedMu.Unlock()
+		if !alreadySeeded {
+			list, err := h.getScriptsList(ctx)
 			if err != nil {
-				return err
+				return nil, studioReadError{err}
+			}
+			for _, s := range list {
+				if s.ID == id {
+					return s, nil
+				}
 			}
 		}
-	}
-
-	if rec.Bookmarks != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM public.youtube_script_bookmarks WHERE script_id = $1`, rec.ID); err != nil {
-			return err
-		}
-		for i := range rec.Bookmarks {
-			b := &rec.Bookmarks[i]
-			b.ScriptID = rec.ID
-			if b.ID == "" {
-				b.ID = fmt.Sprintf("%s:bm:%d", rec.ID, i+1)
-			}
-			if b.Color == "" {
-				b.Color = "amber"
-			}
-			if b.CreatedAt.IsZero() {
-				b.CreatedAt = rec.UpdatedAt
-			}
-			if b.UpdatedAt.IsZero() {
-				b.UpdatedAt = rec.UpdatedAt
-			}
-			// Bookmark ids are global, so the update is fenced to this script:
-			// an id another script owns must not rewrite that script's row.
-			tag, err := tx.Exec(ctx, `
-				INSERT INTO public.youtube_script_bookmarks (
-					id, script_id, version_id, line_index, block_id, chapter_title,
-					timestamp_label, excerpt, note, color, created_at, updated_at
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-				ON CONFLICT (id) DO UPDATE SET
-					version_id = EXCLUDED.version_id,
-					line_index = EXCLUDED.line_index,
-					block_id = EXCLUDED.block_id,
-					chapter_title = EXCLUDED.chapter_title,
-					timestamp_label = EXCLUDED.timestamp_label,
-					excerpt = EXCLUDED.excerpt,
-					note = EXCLUDED.note,
-					color = EXCLUDED.color,
-					updated_at = EXCLUDED.updated_at
-				WHERE youtube_script_bookmarks.script_id = EXCLUDED.script_id
-			`,
-				b.ID, b.ScriptID, b.VersionID, b.LineIndex, b.BlockID, b.ChapterTitle,
-				b.TimestampLabel, b.Excerpt, b.Note, b.Color, b.CreatedAt, b.UpdatedAt,
-			)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() == 0 {
-				return fmt.Errorf("bookmark %q belongs to another script", b.ID)
-			}
-		}
-	}
-
-	return nil
-}
-
-func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous, next *YouTubeScriptRecord) error {
-	if previous == nil {
-		return h.upsertScriptRecordDB(ctx, next)
-	}
-	if len(next.Versions) <= len(previous.Versions) {
-		return fmt.Errorf("editorial version missing for %s", next.ID)
-	}
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	var updatedAt time.Time
-	if err := tx.QueryRow(ctx, `SELECT updated_at FROM public.youtube_scripts WHERE id = $1 FOR UPDATE`, previous.ID).Scan(&updatedAt); err != nil {
-		return err
-	}
-	if !updatedAt.Equal(previous.UpdatedAt) {
-		return fmt.Errorf("script changed while reconciling %s", previous.ID)
-	}
-	version := next.Versions[len(next.Versions)-1]
-	tag, err := tx.Exec(ctx, `
-		INSERT INTO public.youtube_script_versions (
-			id, script_id, version_number, version_label, stage, source_script_id,
-			title, duration_label, est_seconds, spoken_words, transcript,
-			blocks_json, chapters_json, notes, created_at
-		) VALUES (
-			$1, $2, $3, $4, $5, $6,
-			$7, $8, $9, $10, $11,
-			$12, $13, $14, $15
-		) ON CONFLICT DO NOTHING
-	`, version.ID, version.ScriptID, version.VersionNumber, version.VersionLabel, version.Stage, version.SourceScriptID,
-		version.Title, version.DurationLabel, version.EstSeconds, version.SpokenWords, version.Transcript,
-		normalizeJSONOrDefault(version.BlocksJSON, "[]"), normalizeJSONOrDefault(version.ChaptersJSON, "[]"), version.Notes, version.CreatedAt)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() != 1 {
-		return fmt.Errorf("editorial version collided for %s", previous.ID)
-	}
-	if next.ActiveVersionID != previous.ActiveVersionID {
-		_, err = tx.Exec(ctx, `
-			UPDATE public.youtube_scripts SET
-				title = $2, key_concept = $3, thumbnail_idea = $4, youtube_desc = $5,
-				production_status = $6, active_version_id = $7, active_version_number = $8, updated_at = $9,
-				metadata_json = $10
-			WHERE id = $1
-		`, next.ID, next.Title, next.KeyConcept, next.ThumbnailIdea, next.YouTubeDesc,
-			next.ProductionStatus, next.ActiveVersionID, next.ActiveVersionNumber, next.UpdatedAt,
-			normalizeJSONOrDefault(next.MetadataJSON, "{}"))
-	} else {
-		_, err = tx.Exec(ctx, `UPDATE public.youtube_scripts SET updated_at = $2, metadata_json = $3 WHERE id = $1`,
-			next.ID, next.UpdatedAt, normalizeJSONOrDefault(next.MetadataJSON, "{}"))
-	}
-	if err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// getScriptsList is the whole script library. With a database, a failed read
-// is returned as an error: answering with the disk seed instead made a failed
-// read look like the library, and the studio client prunes local scripts the
-// server does not list.
-func (h *Handler) getScriptsList(ctx context.Context) ([]*YouTubeScriptRecord, error) {
-	if h.hasStudioDB() {
-		root := youtubeStudioRootDir()
-		if !h.isScriptsSeeded(root) {
-			seededList, usedSeedList, err := h.seedScriptsOnce(ctx, root)
-			if err != nil {
-				return nil, err
-			}
-			if usedSeedList {
-				sortStudioScripts(seededList)
-				return seededList, nil
-			}
-		}
-		list, err := h.loadScriptsDB(ctx)
-		if err != nil {
-			return nil, err
-		}
-		sortStudioScripts(list)
-		return list, nil
+		return nil, nil
 	}
 	ensureMemStoreSeeded()
 	globalYouTubeMemStore.mu.RLock()
 	defer globalYouTubeMemStore.mu.RUnlock()
-	out := make([]*YouTubeScriptRecord, 0, len(globalYouTubeMemStore.scripts))
-	for _, s := range globalYouTubeMemStore.scripts {
-		out = append(out, cloneScriptRecord(s))
+	if s, ok := globalYouTubeMemStore.scripts[id]; ok {
+		return cloneScriptRecord(s), nil
 	}
-	sortStudioScripts(out)
-	return out, nil
+	return nil, nil
 }
 
-func (h *Handler) seedScriptsOnce(ctx context.Context, root string) ([]*YouTubeScriptRecord, bool, error) {
-	h.scriptsSeedPassMu.Lock()
-	defer h.scriptsSeedPassMu.Unlock()
-	if h.isScriptsSeeded(root) {
-		return nil, false, nil
-	}
-	list, err := h.loadScriptsDB(ctx)
-	if err != nil {
-		return nil, false, err
-	}
-	deleted, err := h.loadScriptTombstonesDB(ctx)
-	if err != nil {
-		return nil, false, err
-	}
-	existingByID := make(map[string]*YouTubeScriptRecord, len(list))
-	for _, s := range list {
-		existingByID[s.ID] = s
-	}
-	var upsertErr error
-	insertedAny := false
-	for _, s := range h.seedScriptsFromDisk() {
-		if deleted[s.ID] {
-			continue
-		}
-		if prev, exists := existingByID[s.ID]; !exists {
-			if err := h.upsertScriptDB(ctx, s); err != nil {
-				slog.Warn("admin: youtube studio script seed failed", "id", s.ID, "error", err)
-				if upsertErr == nil {
-					upsertErr = err
-				}
-			} else {
-				insertedAny = true
-			}
-		} else if seedCategoryNeedsRepair(prev, s) {
-			prev.CategoryID = s.CategoryID
-			prev.Series = s.Series
-			if err := h.upsertScriptDB(ctx, prev); err != nil {
-				slog.Warn("admin: youtube studio script seed failed", "id", prev.ID, "error", err)
-				if upsertErr == nil {
-					upsertErr = err
-				}
-			} else {
-				insertedAny = true
-			}
-		}
-	}
-	if insertedAny {
-		reloaded, err := h.loadScriptsDB(ctx)
+func deleteScriptRecordIn(ctx context.Context, q studioQuerier, id string) (bool, error) {
+	if q != nil {
+		tag, err := q.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = $1`, id)
 		if err != nil {
-			return nil, false, err
+			return false, err
 		}
-		list = reloaded
-	}
-	if len(list) == 0 && upsertErr != nil {
-		return nil, false, upsertErr
-	}
-	list, upsertErr = h.reconcileSeedEditorialScripts(ctx, list, deleted, upsertErr)
-	if len(list) == 0 && upsertErr != nil {
-		return nil, false, upsertErr
-	}
-	if upsertErr == nil {
-		h.markScriptsSeeded(root)
-	}
-	return list, true, nil
-}
-
-// seedCategoryNeedsRepair reports whether the restart seed may move a stored
-// seed script into the seed's category. The repair exists for designation
-// changes (the legacy "origin" category, a corpus re-mapping); it used to fire
-// on any difference, and since the seed runs on every process start, a script
-// an operator moved to another category in the Block Editor went back on the
-// next deploy. It now moves only a legacy "origin" row or a row nobody has
-// saved since it was seeded (updated_at still equals created_at).
-func seedCategoryNeedsRepair(stored, seed *YouTubeScriptRecord) bool {
-	if stored.CategoryID == seed.CategoryID {
-		return false
-	}
-	return stored.CategoryID == "origin" || stored.UpdatedAt.Equal(stored.CreatedAt)
-}
-
-func sortStudioScripts(list []*YouTubeScriptRecord) {
-	sort.SliceStable(list, func(i, j int) bool {
-		if list[i].IsStaged != list[j].IsStaged {
-			return list[i].IsStaged
-		}
-		if list[i].IsPinned != list[j].IsPinned {
-			return list[i].IsPinned
-		}
-		if list[i].IsBookmarked != list[j].IsBookmarked {
-			return list[i].IsBookmarked
-		}
-		return list[i].ID < list[j].ID
-	})
-}
-
-// saveScriptRecordIn writes rec. Inside withStudioLock q is the transaction;
-// from the pool the write opens its own.
-func (h *Handler) saveScriptRecordIn(ctx context.Context, q studioQuerier, rec *YouTubeScriptRecord) error {
-	syncScriptMetadataStaged(rec)
-	if h.dbAvailable() {
-		// With a database the write is the save: a failure is reported, never
-		// parked in process memory that the next read (from the database) ignores.
-		if tx, ok := q.(pgx.Tx); ok {
-			return writeScriptRecord(ctx, tx, rec)
-		}
-		return h.upsertScriptRecordDB(ctx, rec)
+		return tag.RowsAffected() > 0, nil
 	}
 	ensureMemStoreSeeded()
 	globalYouTubeMemStore.mu.Lock()
-	defer globalYouTubeMemStore.mu.Unlock()
-	globalYouTubeMemStore.scripts[rec.ID] = cloneScriptRecord(rec)
-	return nil
+	_, removed := globalYouTubeMemStore.scripts[id]
+	delete(globalYouTubeMemStore.scripts, id)
+	globalYouTubeMemStore.mu.Unlock()
+	return removed, nil
 }

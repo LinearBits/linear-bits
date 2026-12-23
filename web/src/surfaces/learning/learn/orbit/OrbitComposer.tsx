@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Send, UserRound } from 'lucide-react';
+import { SendIcon, UserRoundIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { MAX_ORBIT_COMMENT_CHARS, orbitCommentLength } from '@/lib/orbit/reactions';
 import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
@@ -50,7 +50,7 @@ export function OrbitComposer({
         {avatarSeed ? (
           <ProfileCharacterAvatar seed={avatarSeed} size={28} decorative />
         ) : (
-          <UserRound />
+          <UserRoundIcon />
         )}
       </span>
       <div className={cn('orb-compose__box', over && 'orb-compose__box--over')}>
@@ -89,12 +89,13 @@ export function OrbitComposer({
                 : ''}
           </span>
           <button
+            tabIndex={0}
             type="submit"
             className="orb-compose__send"
             // `submit` ignores the press; focus stays on Post as it turns off.
             aria-disabled={empty || over || busy || undefined}
           >
-            <Send aria-hidden />
+            <SendIcon aria-hidden />
             {busy ? orbitCopy.posting : orbitCopy.post}
           </button>
         </div>

@@ -114,7 +114,7 @@ func (s *admissionStore) GetParticipant(_ context.Context, _, profileID string) 
 	return nil, nil
 }
 
-func (s *admissionStore) SetParticipantAdmission(
+func (s *admissionStore) UpdateParticipantAdmission(
 	_ context.Context, _, profileID, status string,
 ) (*InterviewParticipant, bool, error) {
 	p := s.participants[profileID]
@@ -159,7 +159,7 @@ func TestJoinRequestThenApprove(t *testing.T) {
 		participants: map[string]*InterviewParticipant{},
 	}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "guest-1", IsAnonymous: true}})
-	h.SetRoomEjector(store)
+	WithRoomEjector(store)(h)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(
@@ -178,7 +178,7 @@ func TestJoinRequestThenApprove(t *testing.T) {
 	}
 
 	host := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-	host.SetRoomEjector(store)
+	WithRoomEjector(store)(host)
 	approve := httptest.NewRecorder()
 	areq := httptest.NewRequest(
 		http.MethodPost, "/api/interviews/sessions/sess-1/participants/guest-1/approve", nil,
@@ -302,7 +302,7 @@ func TestDisabledGuestLinkClosesTheRoomToGuests(t *testing.T) {
 	store := endedRoomStore(owner, room)
 	store.session.Status = "active"
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-	h.SetRoomEjector(store)
+	WithRoomEjector(store)(h)
 
 	if allowed, _, _, err := h.AdmissionForRoom(context.Background(), room, "guest-1"); err != nil || !allowed {
 		t.Fatalf("approved guest with the link on: allowed=%v err=%v", allowed, err)
@@ -338,7 +338,7 @@ func TestEndingTheInterviewEjectsApprovedGuestsAfterTheEndMessage(t *testing.T) 
 	end := func(store *admissionStore) {
 		t.Helper()
 		h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-		h.SetRoomEjector(store)
+		WithRoomEjector(store)(h)
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/api/interviews/sess-1/end", nil)
 		req.SetPathValue("id", "sess-1")
@@ -387,7 +387,7 @@ func TestEndedEjectSkipsWhenTheSessionWasReopenedAndEndedAgain(t *testing.T) {
 	store := endedRoomStore(owner, room)
 	store.session.Status = "active"
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-	h.SetRoomEjector(store)
+	WithRoomEjector(store)(h)
 	end := func() {
 		t.Helper()
 		rec := httptest.NewRecorder()
@@ -514,7 +514,7 @@ func TestApproveParticipantGuestAllowance(t *testing.T) {
 		host := NewHandler(store, pageAuth{profile: &identitykit.Profile{
 			ID: owner, PlanID: planID, SubscriptionStatus: subStatus,
 		}})
-		host.SetEntitlementEngine(engine)
+		WithEntitlementEngine(engine)(host)
 		return host, store
 	}
 
@@ -583,7 +583,7 @@ type limitRecordingStore struct {
 
 func (s *limitRecordingStore) ApproveParticipantWithinLimit(ctx context.Context, sessionID, profileID string, limit int) (*InterviewParticipant, bool, error) {
 	s.limits = append(s.limits, limit)
-	return s.SetParticipantAdmission(ctx, sessionID, profileID, AdmissionApproved)
+	return s.UpdateParticipantAdmission(ctx, sessionID, profileID, AdmissionApproved)
 }
 
 func (s *limitRecordingStore) CreateInterviewSessionWithinLimit(context.Context, string, string, string, int) (*InterviewSession, error) {
@@ -612,7 +612,7 @@ func TestReapprovingAnApprovedGuestStillTakesTheLockedCount(t *testing.T) {
 		},
 	}}
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free"}})
-	h.SetEntitlementEngine(engine)
+	WithEntitlementEngine(engine)(h)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/interviews/sessions/sess-1/participants/guest-1/approve", nil)
 	req.SetPathValue("id", "sess-1")
@@ -663,7 +663,7 @@ func TestGuestResetEjectsTheirLiveConnections(t *testing.T) {
 				},
 			}}
 			h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner}})
-			h.SetRoomEjector(store)
+			WithRoomEjector(store)(h)
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/interviews/sess-1/"+route, nil)
 			req.SetPathValue("id", "sess-1")

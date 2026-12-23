@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/jackc/pgx/v5"
 )
@@ -98,7 +98,7 @@ func (r *Repository) LinkProvisionedBookingInterview(ctx context.Context, id, ow
 	return linkProvisionedBookingInterview(ctx, r.db.Pool(), id, ownerID, interviewSessionID)
 }
 
-func linkProvisionedBookingInterview(ctx context.Context, q postgres.DBTX, id, ownerID, interviewSessionID string) (string, bool, error) {
+func linkProvisionedBookingInterview(ctx context.Context, q sqlcgen.DBTX, id, ownerID, interviewSessionID string) (string, bool, error) {
 	var status string
 	err := q.QueryRow(ctx, `
 update crm_ops.appointments
@@ -132,17 +132,17 @@ func (r *Repository) CancelBookingWithEffects(ctx context.Context, id, ownerID s
 		return nil, false, err
 	}
 	defer tx.Rollback(ctx)
-	qtx := r.db.Q.WithTx(tx)
-	n, err := qtx.CancelCalendlyBooking(ctx, postgres.CancelCalendlyBookingParams{ID: bid, OwnerID: oid})
+	qtx := r.q.WithTx(tx)
+	n, err := qtx.CancelCalendlyBooking(ctx, sqlcgen.CancelCalendlyBookingParams{ID: bid, OwnerID: oid})
 	if err != nil || n == 0 {
 		return nil, false, err
 	}
-	row, err := qtx.GetCalendlyBooking(ctx, postgres.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+	row, err := qtx.GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
 	if err != nil {
 		return nil, false, err
 	}
 	bk := bkFromGet(row)
-	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	ended, err := r.endBookingInterviewTx(ctx, tx, bk.ID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -162,7 +162,7 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 		return nil, false, err
 	}
 	defer tx.Rollback(ctx)
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	n, err := qtx.CancelCalendlyBookingByToken(ctx, manageToken)
 	if err != nil || n == 0 {
 		return nil, false, err
@@ -172,7 +172,7 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 		return nil, false, err
 	}
 	bk := bkFromGetByToken(row)
-	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	ended, err := r.endBookingInterviewTx(ctx, tx, bk.ID)
 	if err != nil {
 		return nil, false, err
 	}

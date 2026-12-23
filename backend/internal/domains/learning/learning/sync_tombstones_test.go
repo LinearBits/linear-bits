@@ -98,8 +98,8 @@ func (s *tombstoneSyncStore) UpsertProblemMemoryCards(
 
 func tombstoneHandler(store Store) *Handler {
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
-	h.SetProblemGate(openProblemGate{})
+	h.memoryRoomItems = openLearningItemGate{}
+	h.problemGate = openProblemGate{}
 	return h
 }
 
@@ -273,7 +273,7 @@ func (partlyLockedItemGate) ItemsLockedForProfileIDsChecked(
 func TestPutNotesAnswers503WhenTheCatalogGateFails(t *testing.T) {
 	store := newTombstoneSyncStore()
 	h := tombstoneHandler(store)
-	h.SetMemoryRoomItemGate(failingCheckedItemGate{})
+	h.memoryRoomItems = failingCheckedItemGate{}
 	rec := serveSync(h, http.MethodPut, "/api/notes",
 		`{"notes":[{"itemId":"two-sum","kind":"note","body":"x","updatedAt":"2026-11-01T11:00:00Z"}]}`,
 		(*Handler).handlePutNotes)
@@ -285,7 +285,7 @@ func TestPutNotesAnswers503WhenTheCatalogGateFails(t *testing.T) {
 func TestPutNotesReportsLockedRows(t *testing.T) {
 	store := newTombstoneSyncStore()
 	h := tombstoneHandler(store)
-	h.SetMemoryRoomItemGate(partlyLockedItemGate{})
+	h.memoryRoomItems = partlyLockedItemGate{}
 	rec := serveSync(h, http.MethodPut, "/api/notes", `{"notes":[
 		{"itemId":"two-sum","kind":"note","body":"x","updatedAt":"2026-11-01T11:00:00Z"},
 		{"itemId":"locked-item","kind":"note","body":"y","updatedAt":"2026-11-01T11:00:00Z"}

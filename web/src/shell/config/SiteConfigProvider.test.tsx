@@ -136,7 +136,11 @@ describe('SiteConfigProvider', () => {
       expect(probe().dataset.settled).toBe('true');
       expect(probe().dataset.error).not.toBe('');
       // The mirrors run outside React, so they must hear the same verdict.
-      expect(publishFlagMirrors).toHaveBeenLastCalledWith(expect.anything(), false);
+      expect(publishFlagMirrors).toHaveBeenLastCalledWith(
+        expect.anything(),
+        false,
+        expect.anything(),
+      );
       expect(reportCrash).toHaveBeenCalled();
     });
 
@@ -264,7 +268,11 @@ describe('SiteConfigProvider', () => {
       await mountProvider();
       expect(probe().dataset.trusted).toBe('true');
       expect(probe().dataset.fromRemote).toBe('true');
-      expect(publishFlagMirrors).toHaveBeenLastCalledWith(expect.anything(), true);
+      expect(publishFlagMirrors).toHaveBeenLastCalledWith(
+        expect.anything(),
+        true,
+        expect.anything(),
+      );
     });
   });
 
@@ -285,7 +293,11 @@ describe('SiteConfigProvider', () => {
     expect(probe().dataset.trusted).toBe('true');
     expect(probe().dataset.fromRemote).toBe('true');
     expect(probe().dataset.error).toBe('');
-    expect(publishFlagMirrors).not.toHaveBeenCalledWith(expect.anything(), false);
+    expect(publishFlagMirrors).not.toHaveBeenCalledWith(
+      expect.anything(),
+      false,
+      expect.anything(),
+    );
   });
 
   it('uses a valid boot payload before the refresh effect settles', () => {
@@ -321,8 +333,13 @@ describe('SiteConfigProvider', () => {
     expect(publishFlagMirrors).toHaveBeenCalledWith(
       expect.objectContaining({ featureFlags: expect.objectContaining({ billing: false }) }),
       true,
+      expect.anything(),
     );
-    expect(publishFlagMirrors).not.toHaveBeenCalledWith(expect.anything(), false);
+    expect(publishFlagMirrors).not.toHaveBeenCalledWith(
+      expect.anything(),
+      false,
+      expect.anything(),
+    );
     expect(probe().dataset.trusted).toBe('true');
   });
 

@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { menuItem } from './boardMenuTestUtils';
 import * as Y from 'yjs';
 import { YjsCollabProvider } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -39,21 +42,25 @@ vi.mock(import('@/surfaces/learning/learn/premium/CatalogItemGate'), async (impo
   };
 });
 
+let runtime: AppRuntime;
+
 function renderBoard(doc: Y.Doc) {
   return render(
-    <YjsCollabProvider
-      value={{
-        doc,
-        synced: true,
-        mode: 'transport',
-        status: 'connected',
-        retry: vi.fn(),
-        mirrorSnapshots: vi.fn(),
-        writeGraph: vi.fn(),
-      }}
-    >
-      <IdeaBoardSurface canEdit />
-    </YjsCollabProvider>,
+    <RuntimeProvider runtime={runtime}>
+      <YjsCollabProvider
+        value={{
+          doc,
+          synced: true,
+          mode: 'transport',
+          status: 'connected',
+          retry: vi.fn(),
+          mirrorSnapshots: vi.fn(),
+          writeGraph: vi.fn(),
+        }}
+      >
+        <IdeaBoardSurface canEdit />
+      </YjsCollabProvider>
+    </RuntimeProvider>,
   );
 }
 
@@ -82,7 +89,10 @@ const notes = (doc: Y.Doc) => readIdeaBoard(doc).notes;
 
 describe('ideas board node shell', () => {
   // Card kinds are code-split: load them so a render draws every body at once.
-  beforeAll(() => preloadAllNodeKinds());
+  beforeEach(() => {
+    runtime = createTestRuntime();
+    return preloadAllNodeKinds(runtime);
+  });
 
   it('adds a linked card from a + knob and opens its title for typing', () => {
     const doc = new Y.Doc();
@@ -482,13 +492,13 @@ describe('ideas board node shell', () => {
   it('draws CARTO-style tiles in mini density and full cards again in comfortable', () => {
     const doc = new Y.Doc();
     const id = addIdeaNote(doc, { x: 0, y: 0 }, 'Host', null, { title: 'Join', kind: 'code' })!;
-    setBoardAppearance({ density: 'mini' });
+    setBoardAppearance({ density: 'mini' }, runtime);
     renderBoard(doc);
     expect(card(id).querySelector('.idea-node__mini')).toBeTruthy();
     expect(card(id).querySelector('.idea-node__body')).toBeNull();
     expect(card(id).style.width).toBe('112px');
     expect(card(id).querySelector('.idea-board__resize-handle')).toBeNull();
-    act(() => setBoardAppearance({ density: 'comfortable' }));
+    act(() => setBoardAppearance({ density: 'comfortable' }, runtime));
     expect(card(id).querySelector('.idea-node__body')).toBeTruthy();
     expect(card(id).style.width).toBe('380px');
   });
@@ -500,7 +510,7 @@ describe('ideas board node shell', () => {
       kind: 'test-matrix',
     })!;
     const idea = addIdeaNote(doc, { x: 400, y: 0 }, 'Host', null, { title: 'Short', body: 'Hi' })!;
-    setBoardAppearance({ density: 'compact' });
+    setBoardAppearance({ density: 'compact' }, runtime);
     renderBoard(doc);
     expect(card(matrix).querySelector('.idea-algo--far')).toBeTruthy();
     expect(card(idea).querySelector('.idea-text__body')?.textContent).toBe('Hi');
@@ -509,7 +519,7 @@ describe('ideas board node shell', () => {
     expect(card(matrix).querySelector('.idea-algo--far')).toBeNull();
     fireEvent.click(card(idea));
     expect(card(matrix).querySelector('.idea-algo--far')).toBeTruthy();
-    act(() => setBoardAppearance({ density: 'comfortable' }));
+    act(() => setBoardAppearance({ density: 'comfortable' }, runtime));
     expect(card(matrix).querySelector('.idea-algo--far')).toBeNull();
   });
 
@@ -523,7 +533,7 @@ describe('ideas board node shell', () => {
     fireEvent.click(card(a));
     expect(card(b).hasAttribute('data-unfocused')).toBe(false);
     expect(card(c).hasAttribute('data-unfocused')).toBe(true);
-    act(() => setBoardAppearance({ focusLinks: false }));
+    act(() => setBoardAppearance({ focusLinks: false }, runtime));
     expect(card(c).hasAttribute('data-unfocused')).toBe(false);
   });
 

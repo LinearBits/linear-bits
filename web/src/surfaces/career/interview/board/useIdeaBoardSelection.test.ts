@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { addIdeaNote } from './ideaBoardDocument';
 import { getLocalIdeaBoardDoc, resetLocalIdeaBoard } from './localIdeaBoardDoc';
 import { useIdeaBoardDocument } from './useIdeaBoardDocument';
@@ -21,11 +25,19 @@ vi.mock('@/surfaces/collaboration/collab/yjs/YjsCollabContext', () => ({
   }),
 }));
 
-afterEach(() => resetLocalIdeaBoard());
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
+afterEach(() => resetLocalIdeaBoard(runtime));
 
 describe('useIdeaBoardNavigation', () => {
   it('marks a whole selection done, and pins it, in one write each', () => {
-    const doc = getLocalIdeaBoardDoc();
+    const doc = getLocalIdeaBoardDoc(runtime);
     const ids = [0, 1, 2, 3].map((index) =>
       addIdeaNote(doc, { x: index * 320, y: 0 }, 'me', null, { title: `${index}` })!,
     );
@@ -33,28 +45,31 @@ describe('useIdeaBoardNavigation', () => {
     doc.on('update', () => {
       updates += 1;
     });
-    const { result } = renderHook(() => {
-      const board = useIdeaBoardDocument('me', true);
-      const state = useIdeaBoardSelectionState();
-      const nav = useIdeaBoardNavigation({
-        board,
-        notesById: new Map(board.notes.map((note) => [note.id, note])),
-        shownRects: new Map(),
-        reveal: () => {},
-        notify: () => {},
-        stageRef: { current: null },
-        presentingRef: { current: false },
-        multiRef: { current: ids },
-        selectedRef: state.selectedRef,
-        setSelectedId: state.setSelectedId,
-        setSelectedLink: state.setSelectedLink,
-        setMulti: state.setMulti,
-        setMultiSections: state.setMultiSections,
-        setJumpedId: () => {},
-        jumpTimerRef: { current: null },
-      } as unknown as IdeaBoardNavigationContext);
-      return { board, nav };
-    });
+    const { result } = renderHook(
+      () => {
+        const board = useIdeaBoardDocument('me', true);
+        const state = useIdeaBoardSelectionState();
+        const nav = useIdeaBoardNavigation({
+          board,
+          notesById: new Map(board.notes.map((note) => [note.id, note])),
+          shownRects: new Map(),
+          reveal: () => {},
+          notify: () => {},
+          stageRef: { current: null },
+          presentingRef: { current: false },
+          multiRef: { current: ids },
+          selectedRef: state.selectedRef,
+          setSelectedId: state.setSelectedId,
+          setSelectedLink: state.setSelectedLink,
+          setMulti: state.setMulti,
+          setMultiSections: state.setMultiSections,
+          setJumpedId: () => {},
+          jumpTimerRef: { current: null },
+        } as unknown as IdeaBoardNavigationContext);
+        return { board, nav };
+      },
+      { wrapper },
+    );
     act(() => result.current.nav.completeSelected('toggle'));
     expect(result.current.board.notes.map((note) => note.status)).toEqual([
       'done',

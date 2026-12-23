@@ -1,6 +1,7 @@
 import { pullSceneTopic } from '@/platform';
 import { isRecord } from '@/lib/utils/isRecord';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import { resolveSceneImageSrc } from '@/lib/memory/sceneImageSrc';
 import {
@@ -30,24 +31,43 @@ import { SCENE_ARCHETYPES, type SceneArtSpec } from './sceneArtTypes';
  */
 const SCENE_TOPIC_CACHE_TTL_MS = 10 * 60_000;
 const SCENE_TOPIC_REVALIDATE_MS = 60_000;
-const topicCache = new AsyncLruCache<SceneTopicId, readonly SceneBookEntry[]>({
-  maxResolved: 4,
-  ttlMs: SCENE_TOPIC_CACHE_TTL_MS,
-  keep: (entries) => entries.length > 0,
-});
-/** When each cached volume was last fetched; absent while its first load is in flight. */
-const topicFetchedAt = new Map<SceneTopicId, number>();
-const revalidating = new Set<SceneTopicId>();
-/** Bumped on every clear, so a refetch started for the previous audience is dropped. */
-let topicGeneration = 0;
 
-function resetTopicCache(): void {
-  topicGeneration += 1;
-  topicCache.clear();
-  topicFetchedAt.clear();
-  revalidating.clear();
+interface SceneTopicCacheState {
+  topicCache: AsyncLruCache<SceneTopicId, readonly SceneBookEntry[]>;
+  /** When each cached volume was last fetched; absent while its first load is in flight. */
+  topicFetchedAt: Map<SceneTopicId, number>;
+  revalidating: Set<SceneTopicId>;
+  /** Bumped on every clear, so a refetch started for the previous audience is dropped. */
+  topicGeneration: number;
 }
-registerContentAudienceCacheClearer(resetTopicCache);
+
+const SCENE_TOPICS_TOKEN = createRuntimeToken<SceneTopicCacheState>('learning/sceneBookApi/topics');
+
+function resetTopicCacheState(state: SceneTopicCacheState): void {
+  state.topicGeneration += 1;
+  state.topicCache.clear();
+  state.topicFetchedAt.clear();
+  state.revalidating.clear();
+}
+
+function topicCacheState(runtime: AppRuntime): SceneTopicCacheState {
+  return runtime.get(SCENE_TOPICS_TOKEN, (rt) => {
+    const state: SceneTopicCacheState = {
+      topicCache: new AsyncLruCache<SceneTopicId, readonly SceneBookEntry[]>({
+        maxResolved: 4,
+        ttlMs: SCENE_TOPIC_CACHE_TTL_MS,
+        keep: (entries) => entries.length > 0,
+      }),
+      topicFetchedAt: new Map(),
+      revalidating: new Set(),
+      topicGeneration: 0,
+    };
+    const clear = () => resetTopicCacheState(state);
+    rt.onAccountReset(clear);
+    registerContentAudienceCacheClearer(clear);
+    return state;
+  });
+}
 
 const PLACEHOLDER_ART: SceneArt = {
   kind: 'drawn',
@@ -307,26 +327,32 @@ async function requestTopic(topicId: SceneTopicId): Promise<readonly SceneBookEn
  * dropped connection are indistinguishable here, and caching "empty" forever
  * would leave a subscriber staring at a blank book after one bad request.
  */
-export function fetchSceneTopicEntries(topicId: SceneTopicId): Promise<readonly SceneBookEntry[]> {
-  const pending = topicCache.getOrLoad(topicId, () => {
-    topicFetchedAt.delete(topicId);
-    return stampTopic(topicId, requestTopic(topicId));
+export function fetchSceneTopicEntries(
+  topicId: SceneTopicId,
+  runtime?: AppRuntime,
+): Promise<readonly SceneBookEntry[]> {
+  if (!runtime) return requestTopic(topicId);
+  const state = topicCacheState(runtime);
+  const pending = state.topicCache.getOrLoad(topicId, () => {
+    state.topicFetchedAt.delete(topicId);
+    return stampTopic(state, topicId, requestTopic(topicId));
   });
-  const fetchedAt = topicFetchedAt.get(topicId);
+  const fetchedAt = state.topicFetchedAt.get(topicId);
   if (fetchedAt !== undefined && Date.now() - fetchedAt >= SCENE_TOPIC_REVALIDATE_MS) {
-    revalidateTopic(topicId);
+    revalidateTopic(state, topicId);
   }
   return pending;
 }
 
 function stampTopic(
+  state: SceneTopicCacheState,
   topicId: SceneTopicId,
   load: Promise<readonly SceneBookEntry[]>,
 ): Promise<readonly SceneBookEntry[]> {
-  const generation = topicGeneration;
+  const generation = state.topicGeneration;
   return load.then((entries) => {
-    if (generation === topicGeneration && entries.length > 0) {
-      topicFetchedAt.set(topicId, Date.now());
+    if (generation === state.topicGeneration && entries.length > 0) {
+      state.topicFetchedAt.set(topicId, Date.now());
     }
     return entries;
   });
@@ -339,41 +365,45 @@ function stampTopic(
  * an empty answer (flag closed, access withdrawn) evicts it so the next read
  * sees the change.
  */
-function revalidateTopic(topicId: SceneTopicId): void {
-  if (revalidating.has(topicId)) return;
-  revalidating.add(topicId);
-  const generation = topicGeneration;
+function revalidateTopic(state: SceneTopicCacheState, topicId: SceneTopicId): void {
+  if (state.revalidating.has(topicId)) return;
+  state.revalidating.add(topicId);
+  const generation = state.topicGeneration;
   const settle = (apply: () => void) => {
-    if (generation !== topicGeneration) return;
-    revalidating.delete(topicId);
+    if (generation !== state.topicGeneration) return;
+    state.revalidating.delete(topicId);
     apply();
   };
   requestTopic(topicId).then(
     (entries) =>
       settle(() => {
-        topicCache.delete(topicId);
-        topicFetchedAt.delete(topicId);
+        state.topicCache.delete(topicId);
+        state.topicFetchedAt.delete(topicId);
         if (entries.length === 0) return;
-        topicFetchedAt.set(topicId, Date.now());
-        void topicCache.getOrLoad(topicId, () => Promise.resolve(entries));
+        state.topicFetchedAt.set(topicId, Date.now());
+        void state.topicCache.getOrLoad(topicId, () => Promise.resolve(entries));
       }),
-    () => settle(() => topicFetchedAt.set(topicId, Date.now())),
+    () => settle(() => state.topicFetchedAt.set(topicId, Date.now())),
   );
 }
 
-/** Test/sign-out hook: drops every cached topic. */
-export function clearSceneTopicCache(): void {
-  resetTopicCache();
+/** Test/sign-out hook: drops every cached topic on the given runtime. */
+export function clearSceneTopicCache(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  resetTopicCacheState(topicCacheState(runtime));
 }
 
 /** Test helper: prime topics through `getOrLoad` so in-flight semantics match a real load. */
 export function seedSceneTopicCacheForTests(
   topics: readonly { id: SceneTopicId; entries: readonly SceneBookEntry[] }[],
+  runtime?: AppRuntime,
 ): void {
+  if (!runtime) return;
+  const state = topicCacheState(runtime);
   // The cache is bounded and evicts least-recently-used first. Seeding the
   // whole book in order would evict its opening volumes — the ones a test
   // opens first — so seed back to front and keep the front of the book.
   for (const topic of [...topics].reverse()) {
-    void topicCache.getOrLoad(topic.id, () => Promise.resolve(topic.entries));
+    void state.topicCache.getOrLoad(topic.id, () => Promise.resolve(topic.entries));
   }
 }

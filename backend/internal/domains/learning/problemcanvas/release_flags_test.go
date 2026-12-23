@@ -30,8 +30,7 @@ func isStudyCanvasReleaseRefusal(rec *httptest.ResponseRecorder) bool {
 }
 
 func serveStudyCanvas(store *memStore, gate featureflags.Gate, method, path string) *httptest.ResponseRecorder {
-	h := NewHandler(store, stubAuth{p: signedIn()})
-	h.SetFeatureGate(gate)
+	h := NewHandler(store, stubAuth{p: signedIn()}, WithFeatureGate(gate))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

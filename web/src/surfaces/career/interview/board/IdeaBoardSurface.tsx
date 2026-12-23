@@ -4,21 +4,12 @@ import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabPro
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { BoardToolkitTool } from './boardToolkitBridge';
 import type { BoardModeDefinition, BoardModeId } from './boardModeRegistry';
-import { IdeaBoardFloatingBar } from './IdeaBoardFloatingBar';
-import { IdeaBoardFloatingToolbar } from './IdeaBoardFloatingToolbar';
-import { IdeaBoardMinimap } from './IdeaBoardMinimap';
+import { IdeaBoardFloatingChrome } from './IdeaBoardFloatingChrome';
 import { IdeaBoardOverlays } from './IdeaBoardOverlays';
-import { IdeaBoardStageWorld } from './IdeaBoardStageWorld';
-import { IdeaBoardStarfield } from './IdeaBoardStarfield';
-import { NODE_NO_DRAG } from './IdeaNodeCard';
+import { IdeaBoardSurfaceStage } from './IdeaBoardSurfaceStage';
 import type { Point } from './ideaBoardGeometry';
 import { hasBoardEditAccess } from './ideaBoardPresets';
 import { hitSectionsOf } from './ideaBoardSurfaceModel';
-import {
-  IdeaBoardConnectHint,
-  IdeaBoardEmptyState,
-  IdeaBoardLoadingState,
-} from './ideaBoardSurfaceParts';
 import { SIMILARITY_PAGE } from './problemCanvasFamilyIds';
 import { useIdeaBoardBoardSetup } from './useIdeaBoardBoardSetup';
 import { useIdeaBoardCameraSystem } from './useIdeaBoardCameraSystem';
@@ -423,245 +414,45 @@ export function IdeaBoardSurface({
       data-compact-chrome={compactChrome || undefined}
       style={{ ['--idea-bottom-inset' as string]: `${chrome.bottomInset}px` }}
     >
-      <IdeaBoardFloatingToolbar
-        canEdit={editAccess}
-        canBrowse={editAccess || board.awaitingRoom}
-        interactionMode={ui.spacePan ? 'pan' : ui.interactionMode}
-        onInteractionModeChange={ui.setInteractionMode}
-        pendingSource={ui.pendingSource}
-        onCancelConnect={() => ui.setPendingSource(null)}
-        onImportProblem={() => ui.openLibrary('problem')}
-        onToggleComponents={() => ui.setPaletteOpen((open) => !open)}
-        componentsOpen={ui.paletteOpen}
-        onOrganize={() => {
-          board.arrange();
-          requestAnimationFrame(cam.fit);
-        }}
-        onAutoLayout={(direction) => void wiring.actions.autoLayout(direction)}
-        onSpread={wiring.actions.spreadOverlaps}
-        canUndo={board.canUndo}
-        canRedo={board.canRedo}
-        onUndo={board.undo}
-        onRedo={board.redo}
-        hasContent={board.notes.length > 0 || board.sections.length > 0}
-      />
-
-      <IdeaBoardFloatingBar
-        board={board}
-        viewerBoard={env.viewerBoard}
-        boardTitle={wiring.boardTitle()}
+      <IdeaBoardFloatingChrome
+        ui={ui}
+        setup={setup}
         collab={collab}
-        currentMode={currentMode}
+        chrome={chrome}
+        cam={cam}
+        env={env}
+        wiring={wiring}
+        show={show}
         onSelectMode={onSelectMode}
         isolatedCanvas={!!isolatedCanvas}
         problemCanvas={!!problemCanvas}
-        editAccess={editAccess}
-        mayPresent={show.mayPresent}
-        hideRoomNames={env.hideRoomNames}
-        search={wiring.search}
-        filtersOpen={ui.filtersOpen}
-        setFiltersOpen={ui.setFiltersOpen}
-        outlineOpen={ui.outlineOpen}
-        setOutlineOpen={ui.setOutlineOpen}
-        slidesOpen={show.slidesOpen}
-        setSlidesOpen={show.setSlidesOpen}
-        chromePopover={ui.chromePopover}
-        setChromePopover={ui.setChromePopover}
-        settingsTab={ui.settingsTab}
-        openSettings={wiring.openSettings}
-        setGalleryOpen={ui.setGalleryOpen}
-        exportOpen={ui.exportOpen}
-        setExportOpen={ui.setExportOpen}
-        actionsExpanded={ui.actionsExpanded}
-        setActionsExpanded={ui.setActionsExpanded}
-        shareButtonRef={ui.shareButtonRef}
-        centerWorld={chrome.centerWorld}
-        fit={cam.fit}
-        notify={ui.notify}
-        presentation={show.presentation}
-        presentPeek={show.presentPeek}
-        exportPeek={show.exportPeek}
-        focusPeek={show.focusPeek}
-        sharePeek={show.sharePeek}
-        onExportMarkdown={() => void wiring.actions.exportBoard()}
-        onExportImage={() => void wiring.actions.exportImage()}
-        onExportJson={wiring.actions.handleSaveBoardJson}
         compactChrome={compactChrome}
-        compact={ui.compact}
-        offlineRetry={setup.offlineRetry}
-        unshared={setup.unshared}
-        saveState={setup.saveState}
       />
 
-      <div
-        ref={ui.stageRef}
-        className="idea-board__stage"
-        tabIndex={-1}
-        role="group"
-        aria-label="Board canvas"
-        onDoubleClick={wiring.stageHandlers.handleStageDoubleClick}
-        onContextMenu={wiring.stageHandlers.handleStageContextMenu}
-        onDragOver={wiring.stageDnd.handleStageDragOver}
-        onDragLeave={wiring.stageDnd.handleStageDragLeave}
-        onDrop={wiring.stageDnd.handleStageDrop}
-        onKeyDown={wiring.handleStageKeyDown}
-        onClickCapture={(event) => {
-          if (gestureState.suppressClickRef.current) {
-            event.stopPropagation();
-            event.preventDefault();
-          }
-        }}
-        onPointerDown={(event) => {
-          ui.setExportOpen(false);
-          ui.setActionsExpanded(false);
-          if (ui.presentingRef.current) {
-            if (chrome.isStageTarget(event.target)) wiring.panInstead(event);
-            return;
-          }
-          if (chrome.isStageTarget(event.target)) {
-            if (!event.shiftKey) nav.clearSelection();
-            ui.setMenu(null);
-            wiring.gestures.beginStageGesture(event);
-          } else if (panMode && !(event.target as HTMLElement).closest(NODE_NO_DRAG)) {
-            wiring.gestures.beginGesture(
-              event,
-              'pan',
-              undefined,
-              ui.viewportRef.current.x,
-              ui.viewportRef.current.y,
-            );
-          }
-        }}
-        onPointerMove={chrome.handlePointerMoveWithPresence}
-        onPointerLeave={() => {
-          chrome.pointerClientRef.current = null;
-        }}
-        style={{
-          ['--grid-x' as string]: `${ui.viewport.x}px`,
-          ['--grid-y' as string]: `${ui.viewport.y}px`,
-          ['--grid-size' as string]: `${24 * ui.viewport.zoom}px`,
-          ['--view-zoom' as string]: ui.viewport.zoom,
-        }}
+      <IdeaBoardSurfaceStage
+        active={active}
+        ui={ui}
+        setup={setup}
+        collab={collab}
+        catalog={catalog}
+        chrome={chrome}
+        derived={derived}
+        renderState={renderState}
+        wiring={wiring}
+        nav={nav}
+        env={env}
+        placement={placement}
+        cam={cam}
+        problemItemId={problemCanvas?.itemId}
+        isStudyCanvas={!!problemCanvas}
+        panMode={panMode}
+        connectMode={connectMode}
+        multiSet={multiSet}
+        lastWeightEditRef={lastWeightEditRef}
+        deleteLink={deleteLink}
+        insertOnLinkAt={insertOnLinkAt}
+        stageRef={ui.stageRef}
       >
-        {ui.appearance.background === 'space' ? (
-          <IdeaBoardStarfield camX={ui.viewport.x} camY={ui.viewport.y} active={active} />
-        ) : (
-          <div className="idea-board__grid" aria-hidden />
-        )}
-        {board.ready ? (
-          <IdeaBoardStageWorld
-            worldRef={ui.worldRef}
-            viewport={ui.viewport}
-            board={board}
-            cardBoard={renderState.cardBoard}
-            isCollaborating={collab.isCollaborating}
-            localLaserTrail={chrome.localLaserTrail}
-            shownRects={derived.shownRects}
-            visibleNotesById={derived.visibleNotesById}
-            sectionStacks={derived.sectionStacks}
-            membersBySection={renderState.membersBySection}
-            draft={gestureState.draft}
-            groupDraft={gestureState.groupDraft}
-            selectedId={selection.selectedId}
-            multi={selection.multi}
-            multiSet={multiSet}
-            multiSections={selection.multiSections}
-            dragging={gestureState.dragging}
-            sectionHandlers={wiring.sectionHandlers}
-            cardHandlers={wiring.cardHandlers}
-            nodeEnv={env.nodeEnv}
-            dropGhost={wiring.stageDnd.dropGhost}
-            renderedLinks={derived.renderedLinks}
-            selectedLink={selection.selectedLink}
-            edgeLabels={ui.appearance.edgeLabels}
-            erasing={gestureState.erasing}
-            connectionPreview={renderState.connectionPreview}
-            dragSnap={cam.dragSnap}
-            marquee={gestureState.marquee}
-            eraserTrail={gestureState.eraserTrail}
-            reducedMotion={ui.reducedMotion}
-            selectLink={nav.selectLink}
-            focusIds={renderState.focusIds}
-            activeLinkIds={renderState.activeLinkIds}
-            titleOf={env.titleOf}
-            editAccess={editAccess}
-            deleteLink={deleteLink}
-            insertOnLinkAt={insertOnLinkAt}
-            selectedRendered={renderState.selectedRendered}
-            lastWeightEditRef={lastWeightEditRef}
-            linkDefaultsRef={ui.linkDefaultsRef}
-            setAppearance={ui.setAppearance}
-            setSelectedLink={selection.setSelectedLink}
-            beginReconnect={wiring.gestures.beginReconnect}
-            selectionBounds={renderState.selectionBounds}
-            density={ui.density}
-            beginSelectionResize={wiring.gestures.beginSelectionResize}
-            groupSelection={wiring.actions.groupSelection}
-            autoLayout={wiring.actions.autoLayout}
-            spreadOverlaps={wiring.actions.spreadOverlaps}
-            duplicateSelection={placement.duplicateSelection}
-            deleteSelected={wiring.actions.deleteSelected}
-            selectionRects={derived.selectionRects}
-            commitMoves={wiring.actions.commitMoves}
-            mountedIds={derived.mountedIds}
-            inlineEditId={ui.inlineEditId}
-            renamingId={ui.renamingId}
-            jumpedId={chrome.jumpedId}
-            erasingNotes={derived.erasingNotes}
-            connectionTargetId={gestureState.connection?.targetId}
-            intersectingNotes={derived.intersectingNotes}
-            pendingSource={ui.pendingSource}
-            connectMode={connectMode}
-            runViews={renderState.runViews}
-            visibleWorld={derived.visibleWorld}
-            linkCounts={renderState.linkCounts}
-            peersByCard={derived.peersByCard}
-            matchingIds={wiring.search.matchingIds}
-            revision={renderState.revision}
-            selfRevision={renderState.selfRevision}
-          />
-        ) : (
-          <IdeaBoardLoadingState
-            isStudyCanvas={!!problemCanvas}
-            awaitingRoom={board.awaitingRoom}
-            title={setup.live.title}
-            body={setup.live.body}
-            retry={setup.live.retry}
-            onRetry={board.retry}
-          />
-        )}
-        {board.ready && (board.notes.length > 0 || board.sections.length > 0) ? (
-          <IdeaBoardMinimap
-            notes={derived.minimapNotes}
-            sections={derived.minimapSections}
-            view={derived.visibleWorld}
-            page={board.activePage}
-            open={ui.minimapOpen}
-            onToggle={chrome.toggleMinimap}
-            onCenter={chrome.centerOn}
-          />
-        ) : null}
-        {board.ready && !board.notes.length && !board.sections.length ? (
-          <IdeaBoardEmptyState
-            canEdit={board.canEdit}
-            isSolo={board.isSolo}
-            problemItemId={problemCanvas?.itemId}
-            catalog={catalog}
-            mode={currentMode.id}
-            emptyBoardCopy={setup.emptyBoardCopy}
-            catalogFor={setup.catalogFor}
-            onAddCatalogItem={(item) => placement.addCatalogItem(item)}
-            onOpenLibrary={ui.openLibrary}
-            onAddNote={() => placement.addNote()}
-            onOpenGallery={() => ui.setGalleryOpen(true)}
-          />
-        ) : null}
-        <IdeaBoardConnectHint
-          pendingSource={ui.pendingSource}
-          connectMode={connectMode}
-          onClearPending={() => ui.setPendingSource(null)}
-          onDoneConnect={() => ui.setInteractionMode('select')}
-        />
         <IdeaBoardOverlays
           active={active}
           board={board}
@@ -769,7 +560,7 @@ export function IdeaBoardSurface({
           onOpenTool={onOpenTool}
           onSwitchToTools={onSwitchToTools}
         />
-      </div>
+      </IdeaBoardSurfaceStage>
     </div>
   );
 }

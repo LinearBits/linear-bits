@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Clapperboard, FlaskConical } from 'lucide-react';
+import { ArrowRightIcon, ChevronDownIcon, ClapperboardIcon, FlaskConicalIcon } from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo/structuredData';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
@@ -26,7 +26,7 @@ function FaqSection({ faq }: { readonly faq: readonly FaqEntry[] }) {
             <details key={question} className="lb-card lb-faq-item p-4 text-sm" open={index === 0}>
               <summary className="font-semibold text-foreground">
                 <span>{question}</span>
-                <ChevronDown className="lb-faq-item__chevron size-4" aria-hidden="true" />
+                <ChevronDownIcon className="lb-faq-item__chevron size-4" aria-hidden="true" />
               </summary>
               <p className="mt-2 leading-relaxed text-foreground-light text-pretty">{answer}</p>
             </details>
@@ -65,6 +65,7 @@ function FinalSection({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onContinue}
                 className="lb-btn lb-btn--primary lb-btn--sm"
@@ -74,10 +75,10 @@ function FinalSection({
                     ? `Continue ${viewer.continueItem.title}`
                     : 'Open My Learning'}
                 </span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </button>
               <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--ghost lb-btn--sm">
-                <Clapperboard className="size-3.5" aria-hidden="true" />
+                <ClapperboardIcon className="size-3.5" aria-hidden="true" />
                 Animation Hub
               </LandingLink>
               {viewer.canOpenExperiments && (
@@ -85,7 +86,7 @@ function FinalSection({
                   href={HOME_HREFS.experiments}
                   className="lb-btn lb-btn--ghost lb-btn--sm"
                 >
-                  <FlaskConical className="size-3.5" aria-hidden="true" />
+                  <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
                   Experiments
                 </LandingLink>
               )}
@@ -112,9 +113,9 @@ function FinalSection({
           <div className="flex flex-wrap items-center gap-2.5">
             <LandingLink href={FREE_ROOM_HREF} onClick={onStart} className="lb-btn lb-btn--primary">
               <span>{PRIMARY_CTA}</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
             </LandingLink>
-            <button type="button" onClick={onBrowse} className="lb-btn lb-btn--ghost">
+            <button tabIndex={0} type="button" onClick={onBrowse} className="lb-btn lb-btn--ghost">
               Browse problems
             </button>
           </div>

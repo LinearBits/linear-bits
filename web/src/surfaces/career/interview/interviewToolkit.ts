@@ -1,4 +1,9 @@
-import { BookMarked, CalendarClock, LayoutTemplate, type LucideIcon } from 'lucide-react';
+import {
+  BookMarkedIcon,
+  CalendarClockIcon,
+  LayoutTemplateIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 
@@ -20,7 +25,7 @@ export interface InterviewTool {
 export const INTERVIEW_TOOLS: InterviewTool[] = [
   {
     id: 'interview-canvas',
-    icon: LayoutTemplate,
+    icon: LayoutTemplateIcon,
     title: 'Collaboration board',
     subtitle: 'Code, whiteboard + interview tools',
     c1: '#6366f1',
@@ -28,7 +33,7 @@ export const INTERVIEW_TOOLS: InterviewTool[] = [
   },
   {
     id: 'plans',
-    icon: BookMarked,
+    icon: BookMarkedIcon,
     // The tile opens the Practice hub; "Code" named no surface in the product.
     title: 'Practice',
     subtitle: 'Interview prep',
@@ -37,7 +42,7 @@ export const INTERVIEW_TOOLS: InterviewTool[] = [
   },
   {
     id: 'my-interviews',
-    icon: CalendarClock,
+    icon: CalendarClockIcon,
     title: 'My interviews',
     subtitle: 'Past interview sessions',
     c1: '#0ea5e9',

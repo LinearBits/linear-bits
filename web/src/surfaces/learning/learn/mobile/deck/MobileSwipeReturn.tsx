@@ -16,6 +16,7 @@ export function MobileSwipeReturn({ className }: { className?: string }) {
   const categoryId = session?.topicId ? categoryIdFromBrowseTopic(session.topicId) : undefined;
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() => enterMobile(categoryId)}
       aria-label="Swipe mode — return to swipe practice"

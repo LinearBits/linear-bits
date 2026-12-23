@@ -1,4 +1,4 @@
-import { ScanSearch } from 'lucide-react';
+import { ScanSearchIcon } from 'lucide-react';
 import { EmptyState } from '@linearbits/design/components';
 import { useCanvasFrame, useCanvasStatic } from '@/surfaces/collaboration/canvas/CanvasContext';
 
@@ -10,7 +10,7 @@ export function InspectorPaneContent() {
   if (!Inspector) {
     return (
       <EmptyState
-        icon={<ScanSearch className="h-5 w-5" />}
+        icon={<ScanSearchIcon className="h-5 w-5" />}
         title="No inspector"
         hint="This problem exposes no element details."
       />

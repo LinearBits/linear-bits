@@ -3,16 +3,15 @@ import { getBlockPlugin } from '@linearbits/shared/blocks/registry';
 import { type BlockNode } from '@linearbits/shared/blocks/types';
 import { type CsvColumn } from '@admin/lib/csv';
 
-let blockSequence = 0;
-
 /**
  * A block id no other block on the page holds. The server rejects a save with a
  * duplicate id, and ids built from the clock alone repeat within a millisecond —
  * including the ones a plugin's starter children are stamped with.
  */
 export function freshBlockId(pluginId: string): string {
-  blockSequence += 1;
-  return `${pluginId}-${Date.now().toString(36)}-${blockSequence.toString(36)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `${pluginId}-${uuid.replace(/-/g, '')}`;
+  return `${pluginId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function withFreshIds(node: BlockNode): BlockNode {
@@ -35,18 +34,8 @@ export function newBlockNode(pluginId: string): BlockNode {
   };
 }
 
-// Page content can run to thousands of blocks and only changes identity when a
-// block is edited, so its JSON is cached per object: a keystroke in the title,
-// slug or summary no longer re-serializes the whole document for the dirty check.
-const contentJsonCache = new WeakMap<object, string>();
-
 function contentJson(content: PageRecord['content']): string {
-  let json = contentJsonCache.get(content);
-  if (json === undefined) {
-    json = JSON.stringify(content);
-    contentJsonCache.set(content, json);
-  }
-  return json;
+  return JSON.stringify(content);
 }
 
 /** Comparable only with other snapshots from this function. */

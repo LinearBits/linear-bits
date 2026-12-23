@@ -5,7 +5,15 @@
  * consistent staging/suggest flow. Collapses to an icon rail.
  */
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { Dices, Heart, LayoutGrid, PanelLeftClose, PanelLeftOpen, Play, Users } from 'lucide-react';
+import {
+  DicesIcon,
+  HeartIcon,
+  LayoutGridIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PlayIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { EmptyState, focusRing } from '@linearbits/sdk/ui';
 import { noMatchesEmpty } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -77,7 +85,7 @@ export function HubSidebar({
         className="hub-sidebar hub-sidebar--rail z-10 flex w-(--studio-icon-rail-w) shrink-0 flex-col items-center gap-1 border-e border-edge bg-(--studio-rail) py-2"
       >
         <RailButton ref={toggleRef} title={t.hub.expandSidebar} onClick={toggle}>
-          <PanelLeftOpen aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <PanelLeftOpenIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         </RailButton>
         <RailButton
           title={t.hub.sidebarGames}
@@ -86,16 +94,16 @@ export function HubSidebar({
             setTimeout(() => searchRef.current?.focus(), 50);
           }}
         >
-          <LayoutGrid aria-hidden="true" className="h-4 w-4" />
+          <LayoutGridIcon aria-hidden="true" className="h-4 w-4" />
         </RailButton>
         {onSurprise ? (
           <RailButton title={t.hub.surprise} onClick={onSurprise} disabled={playing}>
-            <Dices aria-hidden="true" className="h-4 w-4" />
+            <DicesIcon aria-hidden="true" className="h-4 w-4" />
           </RailButton>
         ) : null}
         <div className="mt-auto">
           <RailButton title={t.room.players} onClick={toggle}>
-            <Users aria-hidden="true" className="h-4 w-4" />
+            <UsersIcon aria-hidden="true" className="h-4 w-4" />
           </RailButton>
         </div>
       </aside>
@@ -116,6 +124,7 @@ export function HubSidebar({
           {t.gallery.gamesCount(games.length)}
         </span>
         <button
+          tabIndex={0}
           ref={toggleRef}
           type="button"
           title={t.hub.collapseSidebar}
@@ -126,7 +135,7 @@ export function HubSidebar({
             'grid h-8 w-8 place-items-center rounded-xl text-ink3 transition hover:bg-panelup hover:text-ink motion-reduce:transition-none',
           )}
         >
-          <PanelLeftClose aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <PanelLeftCloseIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         </button>
       </div>
 
@@ -152,7 +161,7 @@ export function HubSidebar({
           active={filters.fitsOnly}
           onClick={() => onFiltersChange({ ...filters, fitsOnly: !filters.fitsOnly })}
         >
-          <Users aria-hidden="true" className="h-3 w-3" /> {t.hub.fitsParty}
+          <UsersIcon aria-hidden="true" className="h-3 w-3" /> {t.hub.fitsParty}
         </FilterChip>
       </CategoryFilterChips>
 
@@ -195,6 +204,7 @@ export function HubSidebar({
 
       {onSurprise ? (
         <button
+          tabIndex={playing ? -1 : 0}
           type="button"
           onClick={onSurprise}
           disabled={playing}
@@ -204,7 +214,7 @@ export function HubSidebar({
             'inline-flex min-h-10 touch-manipulation items-center justify-center gap-2 rounded-2xl border border-[var(--eg-surprise-line)] bg-[var(--eg-surprise-soft)] px-3 text-xs font-black text-[var(--eg-surprise-ink)] shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--eg-surprise)] disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
           )}
         >
-          <Dices aria-hidden="true" className="h-4 w-4" /> {t.hub.surprise}
+          <DicesIcon aria-hidden="true" className="h-4 w-4" /> {t.hub.surprise}
         </button>
       ) : null}
 
@@ -260,6 +270,7 @@ function GameRow({
       )}
     >
       <button
+        tabIndex={disabled ? -1 : 0}
         type="button"
         onClick={() => onFocusGame(game.id)}
         disabled={disabled}
@@ -282,7 +293,10 @@ function GameRow({
               {meta.title}
             </span>
             {favorite ? (
-              <Heart aria-hidden="true" className="h-3 w-3 shrink-0 fill-pink-500 text-pink-500" />
+              <HeartIcon
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 fill-pink-500 text-pink-500"
+              />
             ) : null}
           </span>
           <span className="block truncate text-[length:var(--fs-2xs)] font-semibold text-ink3">
@@ -309,6 +323,7 @@ function GameRow({
 
       {canAct ? (
         <button
+          tabIndex={disabled || !canOpen ? -1 : 0}
           type="button"
           onClick={() => onActivate(game.id)}
           disabled={disabled || !canOpen}
@@ -323,7 +338,7 @@ function GameRow({
               : 'border-transparent opacity-0',
           )}
         >
-          <Play aria-hidden="true" className="h-3.5 w-3.5" />
+          <PlayIcon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
       ) : null}
     </li>
@@ -345,6 +360,7 @@ function RailButton({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       ref={ref}
       type="button"
       title={title}

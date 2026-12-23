@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Crown, Check, Eye } from 'lucide-react';
+import { CrownIcon, CheckIcon, EyeIcon } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 import { getArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
@@ -56,7 +56,7 @@ export function Roster({ compact = false }: { compact?: boolean }) {
 
       {spectators.length > 0 ? (
         <div className="game-roster__spectators flex items-center gap-2 rounded-2xl border border-edge bg-panel/65 px-3 py-2 text-ink3 shadow-sm backdrop-blur">
-          <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+          <EyeIcon aria-hidden="true" className="h-3.5 w-3.5" />
           <span className="text-xs font-bold">{t.room.spectatorCount(spectators.length)}</span>
           <div aria-hidden="true" className="flex -space-x-1.5">
             {spectators.slice(0, SPECTATOR_FACES).map((s) => (
@@ -123,7 +123,7 @@ function PlayerChip({
       </span>
       <span className="flex items-center gap-1 text-sm font-bold">
         {isHost ? (
-          <Crown role="img" className="h-3.5 w-3.5 text-amber-500" aria-label={hostLabel} />
+          <CrownIcon role="img" className="h-3.5 w-3.5 text-amber-500" aria-label={hostLabel} />
         ) : null}
         <span className="max-w-[9rem] truncate">{peer.name}</span>
         {isSelf ? (
@@ -132,7 +132,7 @@ function PlayerChip({
           </span>
         ) : null}
         {isReady ? (
-          <Check
+          <CheckIcon
             role="img"
             aria-label={readyLabel}
             className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-200"

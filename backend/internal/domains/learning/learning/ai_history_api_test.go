@@ -61,7 +61,7 @@ func TestLearningAIHistoryRequiresCurrentAccessAndAccount(t *testing.T) {
 		ID: "signed-in-owner", IsAnonymous: false,
 	}})
 	h.aiGrounding = &learningAIGroundingStub{item: item}
-	h.SetAIItemGate(stubAIItemGate{locked: false})
+	h.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -81,7 +81,7 @@ func TestLearningAIHistoryRequiresCurrentAccessAndAccount(t *testing.T) {
 		t.Fatalf("history=%+v headers=%v", result.Entries, rec.Header())
 	}
 
-	h.SetAIItemGate(stubAIItemGate{locked: true})
+	h.aiItemGate = stubAIItemGate{locked: true}
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/ai/history?itemId=two-sum", nil))
 	if rec.Code != http.StatusPaymentRequired || store.listCalls != 1 {

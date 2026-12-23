@@ -5,7 +5,7 @@
  * - `LoadingLine`: ultra-thin hairline top-edge refresh indicator
  * - `ShadowScrollArea`: scrollable panel with automatic top/bottom scroll-affordance shadows.
  */
-import { HelpCircle } from 'lucide-react';
+import { HelpCircleIcon } from 'lucide-react';
 import {
   forwardRef,
   useCallback,
@@ -161,6 +161,7 @@ export function InfoTooltip({
   return (
     <>
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-label={label}
@@ -187,7 +188,7 @@ export function InfoTooltip({
           className,
         )}
       >
-        <HelpCircle className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+        <HelpCircleIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(

@@ -13,17 +13,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  EyeOff,
-  LayoutGrid,
-  Maximize,
-  Minimize,
-  MonitorPlay,
-  MousePointer2,
-  X,
-} from 'lucide-react';
-import {
   enterFullscreen,
   exitFullscreen,
   fullscreenAvailable,
@@ -34,14 +23,13 @@ import { screenRect, type Viewport } from './ideaBoardCamera';
 import type { Rect } from './ideaBoardGeometry';
 import { IdeaBoardSlideThumb, type ThumbScene } from './IdeaBoardSlideThumb';
 import { IdeaBoardPresenterConsole } from './IdeaBoardPresenterConsole';
-import { shortcutFor } from './IdeaBoardInfoPopover';
+import { LaserLayer, OverviewGrid, usePresenterIdle } from './IdeaBoardPresenterLayers';
+import { IdeaBoardPresenterBar } from './IdeaBoardPresenterBar';
 import './idea-board-present.css';
 
-const IDLE_MS = 2600;
 const JUMP_MS = 2600;
 const CLICK_SLOP = 5;
 const PRESENT_HINT_KEY = 'linear-pad:board-present-hinted';
-const LASER_TRAIL_MS = 380;
 /** The docked presenter view's width plus its margin (see .idea-console[data-docked]). */
 const DOCKED_CONSOLE_PX = 404;
 
@@ -59,165 +47,6 @@ function goFullscreen(): Promise<boolean> {
 
 function leaveFullscreen(): void {
   if (fullscreenElement()) void exitFullscreen()?.catch(() => {});
-}
-
-function useIdle(pinned: boolean): boolean {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    // Without hover there is no way to call the bar back by pointing: it stays.
-    if (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches)
-      return;
-    let timer = window.setTimeout(() => setIdle(true), IDLE_MS);
-    const wake = () => {
-      setIdle(false);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setIdle(true), IDLE_MS);
-    };
-    window.addEventListener('pointermove', wake);
-    window.addEventListener('pointerdown', wake);
-    window.addEventListener('keydown', wake);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('pointermove', wake);
-      window.removeEventListener('pointerdown', wake);
-      window.removeEventListener('keydown', wake);
-    };
-  }, []);
-  return idle && !pinned;
-}
-
-function LaserLayer({ stageRef }: { stageRef: React.RefObject<HTMLDivElement | null> }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const stage = stageRef.current;
-    if (!canvas || !stage) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const points: { x: number; y: number; t: number }[] = [];
-    let frame = 0;
-    const resize = () => {
-      const rect = stage.getBoundingClientRect();
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(rect.width * ratio);
-      canvas.height = Math.round(rect.height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(stage);
-    const onMove = (event: PointerEvent) => {
-      const rect = stage.getBoundingClientRect();
-      points.push({
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-        t: performance.now(),
-      });
-      if (!frame) frame = requestAnimationFrame(draw);
-    };
-    const draw = () => {
-      frame = 0;
-      const now = performance.now();
-      while (points.length && now - points[0]!.t > LASER_TRAIL_MS) points.shift();
-      const rect = stage.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-      for (let i = 1; i < points.length; i += 1) {
-        const a = points[i - 1]!;
-        const b = points[i]!;
-        const life = 1 - (now - b.t) / LASER_TRAIL_MS;
-        ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 * life})`;
-        ctx.lineWidth = 2 + 6 * life;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
-      const head = points[points.length - 1];
-      if (head) {
-        const glow = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 16);
-        glow.addColorStop(0, 'rgba(255, 90, 90, 0.95)');
-        glow.addColorStop(0.35, 'rgba(239, 68, 68, 0.55)');
-        glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, 16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (points.length > 1) frame = requestAnimationFrame(draw);
-    };
-    stage.addEventListener('pointermove', onMove);
-    return () => {
-      stage.removeEventListener('pointermove', onMove);
-      observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [stageRef]);
-  return <canvas ref={canvasRef} className="idea-present__laser" aria-hidden="true" />;
-}
-
-/** Columns for the overview grid: roughly the screen's shape. */
-function gridColumns(count: number): number {
-  return Math.max(2, Math.min(6, Math.ceil(Math.sqrt(count * 1.6))));
-}
-
-function OverviewGrid({
-  slides,
-  index,
-  scene,
-  onPick,
-}: {
-  slides: readonly PresentationSlide[];
-  index: number;
-  scene: ThumbScene | undefined;
-  onPick: (index: number) => void;
-}) {
-  const gridRef = useRef<HTMLOListElement>(null);
-  const cols = gridColumns(slides.length);
-  useEffect(() => {
-    gridRef.current
-      ?.querySelector<HTMLButtonElement>('[aria-current="step"]')
-      ?.focus({ preventScroll: false });
-  }, []);
-  const onKeyDown = (event: React.KeyboardEvent<HTMLOListElement>) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const items = [...(gridRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    items[Math.max(0, Math.min(items.length - 1, (at < 0 ? index : at) + step))]?.focus();
-  };
-  return (
-    <div className="idea-present__grid nodrag" role="dialog" aria-label="All slides">
-      <ol
-        ref={gridRef}
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-        onKeyDown={onKeyDown}
-      >
-        {slides.map((entry, at) => (
-          <li key={entry.id}>
-            <button
-              type="button"
-              aria-current={at === index ? 'step' : undefined}
-              aria-label={`Slide ${at + 1}: ${entry.title}`}
-              onClick={() => onPick(at)}
-            >
-              <span className="idea-present__grid-thumb">
-                {scene ? <IdeaBoardSlideThumb slide={entry} scene={scene} /> : null}
-                <span className="idea-present__grid-num">{at + 1}</span>
-              </span>
-              <span className="idea-present__grid-title">{entry.title}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }
 
 export interface IdeaBoardPresenterProps {
@@ -266,7 +95,6 @@ export function IdeaBoardPresenter({
   onSafeRight,
 }: IdeaBoardPresenterProps) {
   const slideButtonRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
   const stripRef = useRef<HTMLOListElement>(null);
   const [laser, setLaser] = useState(false);
   const [ownBlank, setOwnBlank] = useState(false);
@@ -288,7 +116,7 @@ export function IdeaBoardPresenter({
   const [fullscreen, setFullscreen] = useState(() => !!fullscreenElement());
   const [canFullscreen] = useState(() => fullscreenAvailable());
   const [hoverBar, setHoverBar] = useState(false);
-  const idle = useIdle(hoverBar || listOpen);
+  const idle = usePresenterIdle(hoverBar || listOpen);
   const enteredFullscreen = useRef(false);
   const slide = slides[Math.min(index, slides.length - 1)];
   const last = slides.length - 1;
@@ -361,25 +189,6 @@ export function IdeaBoardPresenter({
       });
     };
   }, []);
-
-  // The slide list opens on the current slide and closes when you press or tab away.
-  const whereRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!listOpen) return;
-    listRef.current
-      ?.querySelector<HTMLButtonElement>('[aria-current="step"]')
-      ?.focus({ preventScroll: true });
-    const away = (event: Event) => {
-      const node = event.target;
-      if (node instanceof Node && !whereRef.current?.contains(node)) setListOpen(false);
-    };
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('focusin', away);
-    return () => {
-      window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('focusin', away);
-    };
-  }, [listOpen]);
 
   // The strip keeps the current slide in sight.
   useEffect(() => {
@@ -542,22 +351,6 @@ export function IdeaBoardPresenter({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onKey]);
 
-  // Arrow keys move through the slide list; Enter or Space picks.
-  const onListKey = (event: React.KeyboardEvent<HTMLOListElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    event.preventDefault();
-    const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-    if (!items.length) return;
-    const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    const nextIdx =
-      at < 0
-        ? event.key === 'ArrowDown'
-          ? 0
-          : items.length - 1
-        : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-    items[nextIdx]?.focus();
-  };
-
   if (!slide) return null;
   const worldSpot =
     spotProp !== undefined ? spotProp : slide.kind === 'overview' ? null : slide.rect;
@@ -584,6 +377,7 @@ export function IdeaBoardPresenter({
       {laser ? <LaserLayer stageRef={stageRef} /> : null}
       {blackout ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-present__blackout"
           aria-label="Show the board again"
@@ -596,6 +390,7 @@ export function IdeaBoardPresenter({
       </div>
       {zoomed ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-present__unzoom nodrag"
           onClick={() => onZoom?.(null)}
@@ -653,149 +448,33 @@ export function IdeaBoardPresenter({
           ))}
         </ol>
       ) : null}
-      <div
-        className="idea-present__bar nodrag"
-        role="group"
-        aria-label="Presentation controls"
-        onPointerEnter={() => setHoverBar(true)}
-        onPointerLeave={() => setHoverBar(false)}
-      >
-        <button
-          type="button"
-          onClick={() => go(index - 1)}
-          disabled={index === 0}
-          aria-label="Previous slide"
-          title="Previous (←)"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        {hint ? (
-          <span className="idea-present__hint" aria-hidden="true">
-            <kbd>→</kbd> next · <kbd>{shortcutFor('All slides')}</kbd> all slides ·{' '}
-            <kbd>{shortcutFor('Presenter view')}</kbd> presenter view · <kbd>Esc</kbd> end
-          </span>
-        ) : null}
-        <span ref={whereRef} className="idea-present__where">
-          <button
-            ref={slideButtonRef}
-            type="button"
-            className="idea-present__slide-btn"
-            aria-expanded={listOpen}
-            aria-label={`Slide ${index + 1} of ${slides.length}: ${slide.title}. All slides`}
-            onClick={() => setListOpen((open) => !open)}
-          >
-            <span className="idea-present__count" aria-hidden="true">
-              {index + 1}
-              <small>/{slides.length}</small>
-            </span>
-            <span className="idea-present__title" aria-hidden="true">
-              {slide.title}
-            </span>
-          </button>
-          {listOpen ? (
-            <ol
-              ref={listRef}
-              className="idea-present__list"
-              aria-label="Slides"
-              onKeyDown={onListKey}
-            >
-              {slides.map((entry, at) => (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    aria-current={at === index ? 'step' : undefined}
-                    onClick={() => {
-                      go(at);
-                      setListOpen(false);
-                      slideButtonRef.current?.focus({ preventScroll: true });
-                    }}
-                  >
-                    <span className="idea-present__list-num" aria-hidden="true">
-                      {at + 1}
-                    </span>
-                    <span className="idea-present__list-text">
-                      <strong>{entry.title}</strong>
-                      <small>{entry.eyebrow}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </span>
-        <button
-          type="button"
-          onClick={() => go(index + 1)}
-          disabled={index === last}
-          aria-label="Next slide"
-          title="Next (→ or Space)"
-        >
-          <ChevronRight size={18} />
-        </button>
-        <span className="idea-present__divider" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={() => {
-            setGridOpen((open) => !open);
-            setListOpen(false);
-          }}
-          aria-pressed={gridOpen}
-          aria-label="All slides grid"
-          title={`All slides (${shortcutFor('All slides')})`}
-        >
-          <LayoutGrid size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setConsoleOpen((open) => !open)}
-          aria-pressed={consoleOpen}
-          aria-label="Presenter view"
-          title={`Presenter view: notes, next slide, timer (${shortcutFor('Presenter view')})`}
-        >
-          <MonitorPlay size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setLaser((on) => !on)}
-          aria-pressed={laser}
-          aria-label="Laser pointer"
-          title={`Laser pointer (${shortcutFor('Laser pointer')})`}
-        >
-          <MousePointer2 size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setBlackout((on) => !on)}
-          aria-pressed={blackout}
-          aria-label="Blank screen"
-          title={`Blank the screen (${shortcutFor('Blank screen')})`}
-        >
-          <EyeOff size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          aria-pressed={fullscreen}
-          aria-disabled={!canFullscreen || undefined}
-          aria-label="Full screen"
-          title={
-            canFullscreen
-              ? `Full screen (${shortcutFor('Full screen')})`
-              : 'Full screen isn’t allowed here — the board fills the window instead'
-          }
-        >
-          {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
-        </button>
-        <button
-          type="button"
-          className="idea-present__end"
-          onClick={onExit}
-          aria-label="End presentation"
-          title="End (Esc)"
-        >
-          <X size={16} /> <span className="idea-present__end-label">End</span>
-        </button>
-      </div>
+      <IdeaBoardPresenterBar
+        slides={slides}
+        index={index}
+        last={last}
+        slide={slide}
+        hint={hint}
+        listOpen={listOpen}
+        setListOpen={setListOpen}
+        gridOpen={gridOpen}
+        consoleOpen={consoleOpen}
+        laser={laser}
+        blackout={blackout}
+        fullscreen={fullscreen}
+        canFullscreen={canFullscreen}
+        slideButtonRef={slideButtonRef}
+        onGo={go}
+        onToggleGrid={() => {
+          setGridOpen((open) => !open);
+          setListOpen(false);
+        }}
+        onToggleConsole={() => setConsoleOpen((open) => !open)}
+        onToggleLaser={() => setLaser((on) => !on)}
+        onToggleBlackout={() => setBlackout((on) => !on)}
+        onToggleFullscreen={toggleFullscreen}
+        onExit={onExit}
+        onHoverChange={setHoverBar}
+      />
       {consoleOpen ? (
         <IdeaBoardPresenterConsole
           slides={slides}

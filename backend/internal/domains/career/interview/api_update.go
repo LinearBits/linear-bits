@@ -330,8 +330,9 @@ func (h *Handler) handleUpdateInterview(w http.ResponseWriter, r *http.Request) 
 					return
 				}
 				if expectedUpdatedAt != nil && !current.UpdatedAt.Equal(*expectedUpdatedAt) {
-					httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-						"error": interviewChangedError, "updatedAt": current.UpdatedAt,
+					httputil.WriteJSON(w, http.StatusConflict, interviewConflictResponse{
+						Error:     interviewChangedError,
+						UpdatedAt: current.UpdatedAt,
 					})
 					return
 				}

@@ -1,8 +1,11 @@
 /** @vitest-environment happy-dom */
+import { useRef, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { copyIdeaSelection } from './ideaBoardClipboard';
 import { IDEA_NOTE_LIMIT, addIdeaNote, readIdeaBoard } from './ideaBoardDocument';
 import type { IdeaCatalogItem } from './ideaNodeCatalog';
@@ -54,9 +57,18 @@ vi.mock('@/surfaces/collaboration/collab/canvasCollabContext', async (importOrig
   return { ...actual, useCanvasCollabOptional: () => null };
 });
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 /** The solo board holding `count` cards; returns their ids. */
 function fillBoard(count: number): string[] {
-  const doc = getLocalIdeaBoardDoc();
+  const doc = getLocalIdeaBoardDoc(runtime);
   const ids: string[] = [];
   doc.transact(() => {
     for (let index = 0; index < count; index += 1) {
@@ -74,35 +86,38 @@ function renderPlacement(
 ) {
   const notify = vi.fn();
   let latest: IdeaBoardApi | null = null;
-  const hook = renderHook(() => {
-    const board = useIdeaBoardDocument('me', true);
-    latest = board;
-    const boardRef = useRef(board);
-    boardRef.current = board;
-    return useIdeaBoardPlacement({
-      appearance: { kindColors: {} },
-      board,
-      boardRef,
-      notesById: new Map(board.notes.map((note) => [note.id, note])),
-      hitSections: [],
-      centerWorld: () => ({ x: 0, y: 0 }),
-      reveal: () => {},
-      notify,
-      stageRef: { current: null },
-      viewportRef: { current: { x: 0, y: 0, zoom: 1 } },
-      linkDefaultsRef: { current: {} },
-      setSelectedId: () => {},
-      setSelectedLink: () => {},
-      setRenamingId: () => {},
-      openLibrary,
-      nodeEnv: {},
-      selectNotes: () => {},
-      selectedNoteIds: () => selected,
-      selectionRects: (ids) =>
-        ids.map((id) => ({ id, rect: { x: 0, y: 0, width: 280, height: 180 } })),
-      interviewAudience,
-    });
-  });
+  const hook = renderHook(
+    () => {
+      const board = useIdeaBoardDocument('me', true);
+      latest = board;
+      const boardRef = useRef(board);
+      boardRef.current = board;
+      return useIdeaBoardPlacement({
+        appearance: { kindColors: {} },
+        board,
+        boardRef,
+        notesById: new Map(board.notes.map((note) => [note.id, note])),
+        hitSections: [],
+        centerWorld: () => ({ x: 0, y: 0 }),
+        reveal: () => {},
+        notify,
+        stageRef: { current: null },
+        viewportRef: { current: { x: 0, y: 0, zoom: 1 } },
+        linkDefaultsRef: { current: {} },
+        setSelectedId: () => {},
+        setSelectedLink: () => {},
+        setRenamingId: () => {},
+        openLibrary,
+        nodeEnv: {},
+        selectNotes: () => {},
+        selectedNoteIds: () => selected,
+        selectionRects: (ids) =>
+          ids.map((id) => ({ id, rect: { x: 0, y: 0, width: 280, height: 180 } })),
+        interviewAudience,
+      });
+    },
+    { wrapper },
+  );
   return { notify, placement: () => hook.result.current, board: () => latest!, hook };
 }
 
@@ -116,8 +131,8 @@ function clipOf(count: number) {
 }
 
 afterEach(() => {
-  resetLocalIdeaBoard();
-  resetPrivateLayers({ clear: true });
+  resetLocalIdeaBoard(runtime);
+  resetPrivateLayers({ clear: true }, runtime);
 });
 
 describe('a full Ideas board', () => {
@@ -135,7 +150,7 @@ describe('a full Ideas board', () => {
     notify.mockClear();
     act(() => placement().duplicateNote(first!));
     expect(notify).toHaveBeenLastCalledWith(BOARD_FULL_NOTICE);
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes).toHaveLength(IDEA_NOTE_LIMIT);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes).toHaveLength(IDEA_NOTE_LIMIT);
   });
 
   it('names a paste the board cut short, and refuses one it has no room for', () => {
@@ -197,7 +212,7 @@ describe('duplicating a big selection', () => {
     const ids = fillBoard(75);
     const { notify, placement } = renderPlacement(ids);
     act(() => placement().duplicateSelection());
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes).toHaveLength(135);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes).toHaveLength(135);
     expect(notify).toHaveBeenLastCalledWith(
       'Duplicated 60 of 75 cards: duplicate up to 60 at a time',
     );
@@ -228,7 +243,9 @@ describe('cards made from a private card', () => {
     const step = board().notes.find((note) => note.title === 'New step');
     expect(step?.visibility).toBe('private');
     expect(notify).not.toHaveBeenCalled();
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes.map((note) => note.id)).toEqual([open]);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes.map((note) => note.id)).toEqual([
+      open,
+    ]);
   });
 });
 
@@ -244,7 +261,7 @@ describe('results from the interview panel', () => {
     });
     expect(placed).toBe(1);
     expect(notify).toHaveBeenCalledWith(INTERVIEWER_RESULTS_NOTICE);
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes.map((note) => note.title)).toEqual([
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes.map((note) => note.title)).toEqual([
       'Decisions',
     ]);
   });
@@ -266,7 +283,7 @@ describe('cards that need a problem', () => {
     const { placement } = renderPlacement([], false, openLibrary);
     act(() => placement().addAnimationCard());
     expect(openLibrary).toHaveBeenCalledWith('problem');
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes).toHaveLength(0);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes).toHaveLength(0);
   });
 });
 
@@ -285,6 +302,6 @@ describe('an image still being prepared', () => {
       image.resolve?.({ dataUrl: 'data:image/png;base64,AAAA', width: 10, height: 10 });
       await Promise.resolve();
     });
-    expect(readIdeaBoard(getLocalIdeaBoardDoc()).notes).toHaveLength(0);
+    expect(readIdeaBoard(getLocalIdeaBoardDoc(runtime)).notes).toHaveLength(0);
   });
 });

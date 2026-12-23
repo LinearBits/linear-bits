@@ -136,8 +136,7 @@ func TestRevenuePosterStandsDownWithoutTheCompany(t *testing.T) {
 	if newRevenuePoster(rt, store, RevenuePosterConfig{Enabled: false}) != nil {
 		t.Fatal("ERP_PLATFORM_REVENUE_ENABLED=false must build no poster")
 	}
-	h := NewHandler(nil, nil, stubSessions{})
-	h.SetRevenuePoster(revenueCfg)
+	h := NewHandlerWithRepo(nil, nil, stubSessions{}, WithRevenuePoster(revenueCfg))
 	started := 0
 	h.StartWorkers(context.Background(), func(string, func(context.Context)) { started++ })
 	if started != 0 {

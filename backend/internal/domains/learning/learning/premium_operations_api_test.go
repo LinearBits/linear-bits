@@ -58,7 +58,7 @@ func TestGuestCanStartTimedAssessmentWithoutSavingIt(t *testing.T) {
 		},
 	})
 	h := NewHandler(nil, guestAuth())
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -125,7 +125,7 @@ func TestTimedAssessmentGradeUsesServerRunEvidence(t *testing.T) {
 		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro",
 		SubscriptionStatus: "active",
 	}})
-	h.SetEntitlementEngine(premiumOperationsEngine())
+	h.applyEntitlementEngine(premiumOperationsEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -170,7 +170,7 @@ func TestTimedAssessmentGradeIgnoresPassesFromBeforeThePlan(t *testing.T) {
 		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro",
 		SubscriptionStatus: "active",
 	}})
-	h.SetEntitlementEngine(premiumOperationsEngine())
+	h.applyEntitlementEngine(premiumOperationsEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -208,7 +208,7 @@ func TestTimedAssessmentGradeCountsPassesStoredUnderAnAlias(t *testing.T) {
 		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro",
 		SubscriptionStatus: "active",
 	}})
-	h.SetEntitlementEngine(premiumOperationsEngine())
+	h.applyEntitlementEngine(premiumOperationsEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -236,7 +236,7 @@ func TestTimedAssessmentGradeRejectsItemsOutsideOwnedPlan(t *testing.T) {
 		ID: "22222222-2222-4222-8222-222222222222", PlanID: "pro",
 		SubscriptionStatus: "active",
 	}})
-	h.SetEntitlementEngine(premiumOperationsEngine())
+	h.applyEntitlementEngine(premiumOperationsEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -253,7 +253,7 @@ func TestTimedAssessmentGradeRejectsItemsOutsideOwnedPlan(t *testing.T) {
 func premiumOperationsMux(auth memoryRoomBookAuth, engine *entitlement.Engine) http.Handler {
 	h := NewHandler(nil, auth)
 	if engine != nil {
-		h.SetEntitlementEngine(engine)
+		h.applyEntitlementEngine(engine)
 	}
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -430,7 +430,7 @@ func TestPremiumOperationRefIsAnOwnedPlanOrItsOwnUse(t *testing.T) {
 // unlock check instead of being dropped.
 func TestPremiumOperationAuthorizeReadsChunkedBody(t *testing.T) {
 	h := NewHandler(nil, guestAuth())
-	h.SetEntitlementEngine(premiumOperationsEngine())
+	h.applyEntitlementEngine(premiumOperationsEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPost,

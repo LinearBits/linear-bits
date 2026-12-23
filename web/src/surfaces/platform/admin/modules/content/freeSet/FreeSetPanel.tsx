@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { cn } from '@admin/lib/cn';
-import { AlertTriangle, Gift } from 'lucide-react';
+import { AlertTriangleIcon, GiftIcon } from 'lucide-react';
 import type { ApiContentCourse, ApiContentItem } from '@linearbits/shared/api/types';
 import { consoleChrome } from '@admin/shell/console';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
@@ -57,7 +57,7 @@ function FreeSetSummary({ model }: { model: FreeSetModel }) {
       return {
         title: model.titleById.get(id) ?? id,
         subtitle: 'Curated free practice problem',
-        icon: Gift,
+        icon: GiftIcon,
         badges:
           index < guestCount ? (
             <span className="text-[11px] font-semibold text-accent">Guest window</span>
@@ -117,7 +117,7 @@ function FreeSetSummary({ model }: { model: FreeSetModel }) {
         Its list, guest window, and rules cannot be changed in the console.
       </FixedPolicyNote>
       <StatCard
-        icon={Gift}
+        icon={GiftIcon}
         label="Available to learners"
         value={`${model.resolvedCount} of ${model.itemIds.length}`}
         sub="curated problems available to learners"
@@ -134,7 +134,7 @@ function FreeSetSummary({ model }: { model: FreeSetModel }) {
       >
         {missing > 0 ? (
           <p className="flex items-start gap-1.5 text-[11px] text-bad">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+            <AlertTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
             {missing} curated {missing === 1 ? 'problem is' : 'problems are'} unavailable because an
             item, parent, or linked problem is missing, unpublished, or archived.
           </p>

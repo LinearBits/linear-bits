@@ -9,8 +9,7 @@ import (
 )
 
 func TestCertificationFlagGatesRulesAndClaims(t *testing.T) {
-	h := NewHandler()
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Certifications: false})
+	h := NewHandler(WithFeatureGate(featureflags.StaticGate{featureflags.Certifications: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	for _, tc := range []struct{ method, path string }{

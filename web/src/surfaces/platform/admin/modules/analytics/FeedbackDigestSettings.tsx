@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
-import { MailOpen } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { MailOpenIcon } from 'lucide-react';
 import { z } from 'zod';
+import {
+  accountQuery,
+  setAccountQueryData,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
+import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
@@ -27,10 +33,10 @@ const digestScheduleSchema = z.object({
 });
 
 export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
+  const identity = useAccountIdentity();
   const { profile } = useAuth();
   const owner = isPlatformOwner(profile);
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const form = useZodForm(digestScheduleSchema, {
     defaultValues: { weeklyEnabled: false, monthlyEnabled: false },
@@ -38,26 +44,33 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
   const { reset: resetForm } = form;
   const saving = form.formState.isSubmitting;
 
+  const digestQuery = useMemo(
+    () =>
+      accountQuery(
+        ['admin', 'analytics', 'feedback-digest', reload, attempt],
+        async (signal) => {
+          const result = await platformFetchStatus<Settings>(
+            '/api/admin/engagement/feedback-digest',
+            { signal },
+          );
+          if (!result.ok) throw new Error(result.error);
+          return result.data;
+        },
+        { staleTime: 0 },
+      ),
+    [reload, attempt],
+  );
+  const query = useAccountQuery(owner ? digestQuery : null);
+  const settings = query.data ?? null;
+  const error = saveError || (query.error ? query.error.message : '');
+
   useEffect(() => {
-    if (!owner) return;
-    const controller = new AbortController();
-    void platformFetchStatus<Settings>('/api/admin/engagement/feedback-digest', {
-      signal: controller.signal,
-    }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setSettings(result.data);
-      resetForm({
-        weeklyEnabled: result.data.weeklyEnabled,
-        monthlyEnabled: result.data.monthlyEnabled,
-      });
-      setError('');
+    if (!query.data) return;
+    resetForm({
+      weeklyEnabled: query.data.weeklyEnabled,
+      monthlyEnabled: query.data.monthlyEnabled,
     });
-    return () => controller.abort();
-  }, [owner, reload, attempt, resetForm]);
+  }, [query.data, resetForm]);
 
   if (!owner) return null;
 
@@ -72,37 +85,37 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
       }),
     });
     if (result.ok) {
-      setSettings(result.data);
+      setAccountQueryData(identity, digestQuery, result.data);
       resetForm({
         weeklyEnabled: result.data.weeklyEnabled,
         monthlyEnabled: result.data.monthlyEnabled,
       });
-      setError('');
+      setSaveError('');
     } else if (result.status === 409) {
       // Saved elsewhere since this page loaded: every retry against the old
       // `updatedAt` would conflict again, so re-read and show what is stored now.
       const fresh = await platformFetchStatus<Settings>('/api/admin/engagement/feedback-digest');
       if (fresh.ok) {
-        setSettings(fresh.data);
+        setAccountQueryData(identity, digestQuery, fresh.data);
         resetForm({
           weeklyEnabled: fresh.data.weeklyEnabled,
           monthlyEnabled: fresh.data.monthlyEnabled,
         });
-        setError(
+        setSaveError(
           'The digest schedule was changed elsewhere. It has been reloaded — review it and save again.',
         );
-      } else setError(result.error);
-    } else setError(result.error);
+      } else setSaveError(result.error);
+    } else setSaveError(result.error);
   });
 
   return (
     <section className="space-y-2 rounded-xl border border-edge bg-panel p-4">
       <div className="flex flex-wrap items-center gap-1">
-        <MailOpen className="h-4 w-4 text-accent" aria-hidden="true" />
+        <MailOpenIcon className="h-4 w-4 text-accent" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-ink">Feedback email digests</h2>
         <InfoButton
           label="About feedback email digests"
-          icon={MailOpen}
+          icon={MailOpenIcon}
           info={{
             title: 'Feedback email digests',
             summary:
@@ -170,7 +183,7 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
         <ErrorRetry
           message={error}
           onRetry={() => {
-            setError('');
+            setSaveError('');
             setAttempt((n) => n + 1);
           }}
         />

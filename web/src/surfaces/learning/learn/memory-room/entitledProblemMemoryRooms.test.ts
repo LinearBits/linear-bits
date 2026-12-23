@@ -1,3 +1,4 @@
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROBLEM_ROOM_SELECTION_POLICY } from '@linearbits/shared/assets/problem-room-selections';
 import { catalogEntry } from '@linearbits/shared/assets/catalog';
@@ -15,9 +16,11 @@ import {
   resetPublicProblemPlateIndexForTests,
 } from './entitledProblemMemoryRooms';
 
+const testRuntime = createTestRuntime();
+
 afterEach(() => {
   resetMemoryRoomOverridesForTests();
-  resetPublicProblemPlateIndexForTests();
+  resetPublicProblemPlateIndexForTests(testRuntime);
   vi.unstubAllEnvs();
 });
 
@@ -363,13 +366,16 @@ describe('entitled problem Memory Room raster policy', () => {
       label: 'Reverse linked list',
       courseId: 'linked-lists',
     };
-    expect(hasPublicProblemMemoryRoom(identity)).toBe(true);
+    expect(hasPublicProblemMemoryRoom(identity, testRuntime)).toBe(true);
     for (let revision = 0; revision < 1200; revision += 1) {
       expect(
-        hasPublicProblemMemoryRoom({ ...identity, label: `${identity.label} ${revision}` }),
+        hasPublicProblemMemoryRoom(
+          { ...identity, label: `${identity.label} ${revision}` },
+          testRuntime,
+        ),
       ).toBe(true);
     }
-    expect(hasPublicProblemMemoryRoom(identity)).toBe(true);
-    expect(resetPublicProblemPlateIndexForTests()).toBeLessThanOrEqual(1024);
+    expect(hasPublicProblemMemoryRoom(identity, testRuntime)).toBe(true);
+    expect(resetPublicProblemPlateIndexForTests(testRuntime)).toBeLessThanOrEqual(1024);
   });
 });

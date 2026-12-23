@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Coins, Swords } from 'lucide-react';
+import { CoinsIcon, SwordsIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useDojoTokenGate } from '@/surfaces/learning/learn/tokens/useDojoTokenGate';
 import {
@@ -40,6 +40,7 @@ export function DojoSessionGate({
       >
         <p>We could not confirm your plan just now. Nothing was spent.</p>
         <button
+          tabIndex={checking || !refresh ? -1 : 0}
           type="button"
           className="font-semibold text-ink underline disabled:opacity-60"
           disabled={checking || !refresh}
@@ -122,7 +123,7 @@ function DojoTokenGate({ gameId, title }: { gameId: string; title: string }) {
       className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-8 text-center"
     >
       <div className="grid h-14 w-14 place-items-center rounded-3xl border border-edge bg-panel/80 shadow-theme">
-        <Swords className="h-6 w-6 text-accent" />
+        <SwordsIcon className="h-6 w-6 text-accent" />
       </div>
       <div className="max-w-sm">
         <h3 className="text-sm font-semibold text-ink">Open {title}</h3>
@@ -130,6 +131,7 @@ function DojoTokenGate({ gameId, title }: { gameId: string; title: string }) {
       </div>
       {tokens.errored ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => void tokens.refresh()}
           className="rounded-lg border border-edge px-3 py-1.5 text-sm text-ink"
@@ -146,6 +148,7 @@ function DojoTokenGate({ gameId, title }: { gameId: string; title: string }) {
 
       {isStaff || tokens.errored ? null : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() =>
             promptLockedAccess({
@@ -157,7 +160,7 @@ function DojoTokenGate({ gameId, title }: { gameId: string; title: string }) {
           }
           className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink2 transition hover:bg-panel2 hover:text-ink"
         >
-          <Coins className="h-3 w-3" aria-hidden />
+          <CoinsIcon className="h-3 w-3" aria-hidden />
           {tokens.signedIn ? `Go unlimited with ${planLabel}` : 'Sign in free'}
         </button>
       )}

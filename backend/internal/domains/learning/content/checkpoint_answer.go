@@ -116,8 +116,8 @@ func (h *Handler) handleContentCheckpointAnswer(w http.ResponseWriter, r *http.R
 		if viewer == nil && item.Unlock.RequiresAuth {
 			status, message = http.StatusUnauthorized, "sign in required"
 		}
-		httputil.WriteJSON(w, status, map[string]any{
-			"error": message, "locked": true, "unlock": item.Unlock,
+		httputil.WriteJSON(w, status, problemQuizLockedResponse{
+			Error: message, Locked: true, Unlock: item.Unlock,
 		})
 		return
 	}

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, RefreshCw, Target, X } from 'lucide-react';
+import { CheckIcon, RefreshCwIcon, TargetIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { MemoryAlphabetLanguage } from '@/store/user-prefs/memoryAlphabetPrefs';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
@@ -238,7 +238,7 @@ export const PegDrill = memo(function PegDrill({
         dir={locale.direction}
       >
         <span className="peg-drill__complete-mark" aria-hidden>
-          <Check />
+          <CheckIcon />
         </span>
         <h3 className="peg-drill__title" ref={summaryRef} tabIndex={-1}>
           {text.complete}
@@ -277,13 +277,18 @@ export const PegDrill = memo(function PegDrill({
         ) : null}
         <div className="peg-drill__actions">
           {missed.length > 0 ? (
-            <button type="button" className="peg-drill__start" onClick={() => start(missed)}>
-              <Target aria-hidden />
+            <button
+              tabIndex={0}
+              type="button"
+              className="peg-drill__start"
+              onClick={() => start(missed)}
+            >
+              <TargetIcon aria-hidden />
               {text.retry(missed.length)}
             </button>
           ) : null}
-          <button type="button" className="peg-drill__next" onClick={() => start()}>
-            <RefreshCw aria-hidden />
+          <button tabIndex={0} type="button" className="peg-drill__next" onClick={() => start()}>
+            <RefreshCwIcon aria-hidden />
             {text.restart}
           </button>
         </div>
@@ -301,12 +306,12 @@ export const PegDrill = memo(function PegDrill({
         dir={locale.direction}
       >
         <span className="peg-drill__complete-mark" aria-hidden>
-          <Target />
+          <TargetIcon />
         </span>
         <h3 className="peg-drill__title">{text.pace}</h3>
         <p className="peg-drill__intro">{locale.drill.intro(pool.length)}</p>
         <p className="peg-drill__session-note">{text.length}</p>
-        <button type="button" className="peg-drill__start" onClick={() => start()}>
+        <button tabIndex={0} type="button" className="peg-drill__start" onClick={() => start()}>
           {locale.drill.start}
         </button>
       </section>
@@ -359,13 +364,14 @@ export const PegDrill = memo(function PegDrill({
           ) : null}
         </p>
         <button
+          tabIndex={0}
           type="button"
           className="peg-drill__reset"
           onClick={() => start(session.targets)}
           title={locale.drill.reset}
           aria-label={locale.drill.reset}
         >
-          <RefreshCw className="peg-drill__reset-icon" aria-hidden />
+          <RefreshCwIcon className="peg-drill__reset-icon" aria-hidden />
         </button>
       </header>
 
@@ -402,6 +408,7 @@ export const PegDrill = memo(function PegDrill({
           const isAnswer = choice.id === question.answer.id;
           return (
             <button
+              tabIndex={0}
               key={choice.id}
               type="button"
               className={cn(
@@ -438,16 +445,22 @@ export const PegDrill = memo(function PegDrill({
           {answeredId ? (
             <>
               {correct ? (
-                <Check className="peg-drill__verdict-icon" aria-hidden />
+                <CheckIcon className="peg-drill__verdict-icon" aria-hidden />
               ) : (
-                <X className="peg-drill__verdict-icon" aria-hidden />
+                <XIcon className="peg-drill__verdict-icon" aria-hidden />
               )}
               {locale.drill.verdict(correct, question.symbol, question.answer.option.name)}
             </>
           ) : null}
         </p>
         {answeredId ? (
-          <button type="button" className="peg-drill__next" onClick={advance} ref={nextRef}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="peg-drill__next"
+            onClick={advance}
+            ref={nextRef}
+          >
             {score.asked >= SESSION_LENGTH ? text.results : locale.drill.next}
           </button>
         ) : null}

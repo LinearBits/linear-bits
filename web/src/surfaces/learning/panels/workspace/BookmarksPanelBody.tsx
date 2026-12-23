@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkPlus, Trash2 } from 'lucide-react';
+import { BookmarkIcon, BookmarkPlusIcon, Trash2Icon } from 'lucide-react';
 
 import {
   useCanvasFrame,
@@ -27,14 +27,14 @@ export function BookmarksPanelBody() {
           player.setBookmark(player.index, frames[player.index]?.move.note ?? '');
         }}
         disabled={marked}
-        icon={<BookmarkPlus className={nodeIconGlyph} />}
+        icon={<BookmarkPlusIcon className={nodeIconGlyph} />}
         className="self-start"
       >
         {marked ? `Step ${player.index + 1} marked` : `Mark step ${player.index + 1}`}
       </Btn>
       {entries.length === 0 ? (
         <EmptyState
-          icon={<Bookmark />}
+          icon={<BookmarkIcon />}
           title="No bookmarks"
           hint="Mark a frame to annotate it and jump back."
         />
@@ -60,12 +60,13 @@ export function BookmarksPanelBody() {
                   className="min-w-0 flex-1 border-transparent bg-transparent px-0 py-0 focus:border-transparent"
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => player.removeBookmark(i)}
                   className="nodrag shrink-0 text-ink3 hover:text-bad"
                   aria-label="remove bookmark"
                 >
-                  <Trash2 className={nodeIconGlyph} />
+                  <Trash2Icon className={nodeIconGlyph} />
                 </button>
               </Row>
             ))}

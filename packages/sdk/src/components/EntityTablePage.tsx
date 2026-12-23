@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Download,
-  Info,
-  ListFilter,
-  PanelRight,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
+  DownloadIcon,
+  InfoIcon,
+  ListFilterIcon,
+  PanelRightIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { Btn, Field, TextInput } from '@linearbits/design/ui/formControls';
 import { SegmentedBarSvg, type SegmentedBarItem } from '@linearbits/design/ui/MicroViz';
@@ -411,6 +411,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
           </span>
           {surface.description ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setShowInfo((prev) => !prev)}
               aria-expanded={showInfo}
@@ -419,7 +420,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               title={surface.description}
               className={`grid size-6 shrink-0 place-items-center rounded-md border border-edge/70 bg-panel2/50 text-ink3 transition-colors hover:border-accent/40 hover:text-ink pointer-coarse:size-11 ${focusRing}`}
             >
-              <Info className="size-3.5" aria-hidden="true" />
+              <InfoIcon className="size-3.5" aria-hidden="true" />
             </button>
           ) : null}
           {statusSegments.length > 0 ? (
@@ -442,7 +443,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               variant={reviewing ? 'ghost' : 'quiet'}
               size="sm"
               aria-pressed={reviewing}
-              icon={<PanelRight aria-hidden="true" className="size-3.5" />}
+              icon={<PanelRightIcon aria-hidden="true" className="size-3.5" />}
               onClick={(event) => {
                 lastRow.current = null;
                 setReview(!reviewing);
@@ -464,14 +465,14 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             <Btn
               size="sm"
               variant="quiet"
-              icon={<RefreshCw className="size-3.5" aria-hidden="true" />}
+              icon={<RefreshCwIcon className="size-3.5" aria-hidden="true" />}
               aria-label={`Refresh ${surface.title}`}
               onClick={reload}
             />
             <Btn
               size="sm"
               variant="quiet"
-              icon={<Download className="size-3.5" aria-hidden="true" />}
+              icon={<DownloadIcon className="size-3.5" aria-hidden="true" />}
               onClick={() => downloadCsv(`${surface.id}.csv`, visibleFields, rows, refLabels)}
               disabled={rows.length === 0}
             >
@@ -483,7 +484,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               ref={newButtonRef}
               size="sm"
               variant="primary"
-              icon={<Plus className="size-3.5" aria-hidden="true" />}
+              icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
               onClick={handleStartCreate}
             >
               New {surface.noun}
@@ -519,6 +520,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
           {refFilterFields.length > 0 && host ? (
             <div ref={filterWrapRef} className="relative">
               <button
+                tabIndex={0}
                 ref={filterBtnRef}
                 type="button"
                 aria-expanded={filterOpen}
@@ -526,7 +528,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                 onClick={() => setFilterOpen((prev) => !prev)}
                 className={`inline-flex h-8 items-center gap-1.5 border border-edge/80 bg-panel px-2.5 text-xs font-medium text-ink2 transition-colors hover:border-accent/40 hover:text-ink pointer-coarse:h-11 ${RADIUS_CTRL} ${focusRing}`}
               >
-                <ListFilter className="size-3.5" aria-hidden="true" />
+                <ListFilterIcon className="size-3.5" aria-hidden="true" />
                 <span>
                   {activeRefFilters.length > 0 ? `Filter · ${activeRefFilters.length}` : 'Filter'}
                 </span>
@@ -570,7 +572,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             </div>
           ) : null}
           <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-initial">
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-ink3"
               aria-hidden="true"
             />
@@ -604,6 +606,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                     {labelText}
                   </span>
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Remove ${field.label.toLowerCase()} filter`}
                     data-filter-chip={field.key}
@@ -619,7 +622,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                     }}
                     className={`grid size-5 place-items-center rounded text-ink3 hover:bg-panel hover:text-ink ${focusRing}`}
                   >
-                    <X className="size-3" aria-hidden="true" />
+                    <XIcon className="size-3" aria-hidden="true" />
                   </button>
                 </span>
               </li>
@@ -628,6 +631,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
           {activeRefFilters.length > 1 ? (
             <li>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   chipFocusAfter.current = '';
@@ -664,6 +668,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             {rows.map((row, i) => (
               <li key={row.id ?? i}>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={detailRecord === row}
                   onKeyDown={moveReviewFocus}
@@ -740,7 +745,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                   <Btn
                     variant="danger"
                     size="sm"
-                    icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+                    icon={<Trash2Icon className="size-3.5" aria-hidden="true" />}
                     onClick={() => setDeleteTarget(detailRecord)}
                   >
                     Delete
@@ -767,7 +772,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                   <Btn
                     variant="primary"
                     size="sm"
-                    icon={<Pencil className="size-3.5" aria-hidden="true" />}
+                    icon={<PencilIcon className="size-3.5" aria-hidden="true" />}
                     onClick={() => setSheet({ kind: 'edit', record: detailRecord })}
                   >
                     Edit

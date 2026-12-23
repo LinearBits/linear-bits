@@ -15,6 +15,7 @@ import type { IdeaNote } from './ideaBoardDocument';
 import type { Point } from './ideaBoardGeometry';
 import { isLocked } from './ideaBoardNavigation';
 import { noteSize, type Selection } from './ideaBoardSurfaceModel';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setToolsOnBoard, toolCardOf } from './ideaToolCards';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
@@ -44,8 +45,9 @@ export function useLegacyToolCardMigration({
   removeItems: IdeaBoardApi['removeItems'];
   notify: (message: string) => void;
 }) {
-  useEffect(() => setToolsOnBoard(notes), [notes]);
-  useEffect(() => () => setToolsOnBoard([]), []);
+  const runtime = useAppRuntime();
+  useEffect(() => setToolsOnBoard(notes, runtime), [notes, runtime]);
+  useEffect(() => () => setToolsOnBoard([], runtime), [runtime]);
 
   const migratedToolCardsRef = useRef(new WeakSet<object>());
   useEffect(() => {

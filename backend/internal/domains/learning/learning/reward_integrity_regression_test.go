@@ -44,7 +44,7 @@ func TestValidateReviewCountersRejectsForgedReps(t *testing.T) {
 // without a re-apply both paid entitlements were silently inert.
 func TestConfigureAIKeepsEntitlementWiring(t *testing.T) {
 	handler := NewHandler(&coachingTestStore{}, coachingTestAuth{})
-	handler.SetEntitlementEngine(&entitlement.Engine{})
+	handler.applyEntitlementEngine(&entitlement.Engine{})
 	handler.ConfigureAI(nil, nil, nil, 20)
 
 	if handler.aiGateway == nil {

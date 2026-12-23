@@ -24,8 +24,9 @@ export function recommendationLabel(value: Recommendation): string {
   return RECOMMENDATIONS.find((r) => r.value === value)?.label ?? '';
 }
 
-let nseq = 0;
-/** Monotonic-ish client id; unique within a session without a uuid dependency. */
+/** Client id; unique within a session without module-level counter state. */
 export function newId(prefix = 'i'): string {
-  return `${prefix}${Date.now().toString(36)}${(nseq++).toString(36)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `${prefix}${uuid.replace(/-/g, '').slice(0, 12)}`;
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }

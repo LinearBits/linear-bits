@@ -211,14 +211,14 @@ func pendingAdoption(pending []pendingCourseMigration) bool {
 	return false
 }
 
-func applyCourseMigrations(ctx context.Context, tx pgx.Tx, packID string, pending []pendingCourseMigration) error {
+func applyCourseMigrations(ctx context.Context, tx pgx.Tx, packID string, pending []pendingCourseMigration, migrator CourseProgressMigrator) error {
 	for _, migration := range pending {
 		var err error
 		switch migration.Kind {
 		case "move-course-progress":
-			err = moveCourseProgress(ctx, tx, packID, migration.extensionCourseMigration)
+			err = moveCourseProgress(ctx, tx, packID, migration.extensionCourseMigration, migrator)
 		case "rename-items":
-			err = renameItemProgress(ctx, tx, packID, migration.extensionCourseMigration)
+			err = renameItemProgress(ctx, tx, packID, migration.extensionCourseMigration, migrator)
 		}
 		if err != nil {
 			return fmt.Errorf("course migration %s: %w", migration.ID, err)
@@ -235,7 +235,7 @@ func applyCourseMigrations(ctx context.Context, tx pgx.Tx, packID string, pendin
 // checkpoints onto their new IDs, with the merge rules of a course move. It runs
 // after the pack's rows are written and before the retired ones are archived,
 // so it checks the pack owns both sides rather than that the source is archived.
-func renameItemProgress(ctx context.Context, tx pgx.Tx, packID string, migration extensionCourseMigration) error {
+func renameItemProgress(ctx context.Context, tx pgx.Tx, packID string, migration extensionCourseMigration, migrator CourseProgressMigrator) error {
 	previous := make([]string, 0, len(migration.Items))
 	current := make([]string, 0, len(migration.Items))
 	for _, item := range migration.Items {
@@ -259,27 +259,21 @@ func renameItemProgress(ctx context.Context, tx pgx.Tx, packID string, migration
 	if invalid {
 		return fmt.Errorf("renamed items must be the pack's own items of the same kind")
 	}
+	if migrator == nil {
+		return fmt.Errorf("course progress migrator unavailable")
+	}
 	draftPrevious := append([]string(nil), previous...)
 	draftCurrent := append([]string(nil), current...)
 	for _, draft := range migration.Drafts {
 		draftPrevious = append(draftPrevious, draft.From)
 		draftCurrent = append(draftCurrent, draft.To)
 	}
-	for _, statement := range courseProgressDraftUpdates {
-		if _, err := tx.Exec(ctx, courseProgressMappings+statement, draftPrevious, draftCurrent); err != nil {
-			return err
-		}
-	}
-	for _, statement := range courseProgressItemUpdates {
-		if _, err := tx.Exec(ctx, courseProgressMappings+statement, previous, current); err != nil {
-			return err
-		}
-	}
-	_, err := tx.Exec(ctx, courseProgressMappings+`
-		update public.course_enrollments set last_item_id = moves.current
-		from moves where course_enrollments.course_id = $3 and course_enrollments.last_item_id = moves.previous`,
-		previous, current, migration.CourseID)
-	return err
+	return migrator.RenameCourseItemsTx(
+		ctx, tx,
+		previous, current,
+		draftPrevious, draftCurrent,
+		migration.CourseID,
+	)
 }
 
 func (r *Repository) ConfigureExtensionCourseAliases(ctx context.Context, path string) error {

@@ -78,6 +78,7 @@ function Probe({ token = false }: { token?: boolean }) {
   const { promptLockedAccess } = useLockedAccessPrompt();
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() =>
         promptLockedAccess(

@@ -29,13 +29,13 @@ func TestClosureDetachesERPAccountsBeforeErasure(t *testing.T) {
 			}
 			h, closer, _, mux := closureHandler(t, p)
 			var calls []string
-			h.SetERPClosureHooks(nil, func(_ context.Context, profileID, email string) error {
+			WithERPClosureHooks(nil, func(_ context.Context, profileID, email string) error {
 				if len(closer.anonymized) != 0 {
 					t.Fatal("ERP accounts were detached after the profile was erased")
 				}
 				calls = append(calls, profileID+"|"+email)
 				return nil
-			})
+			})(h)
 			if rec := closeRequest(mux, `{"confirm":"ada@example.com"}`); rec.Code != http.StatusOK {
 				t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
 			}
@@ -61,10 +61,10 @@ func TestClosureAsksForAnotherERPAdminFirst(t *testing.T) {
 		t.Fatal("ERP accounts were detached despite the refusal")
 		return nil
 	}
-	h.SetERPClosureHooks(func(_ context.Context, profileID, email string) ([]string, error) {
+	WithERPClosureHooks(func(_ context.Context, profileID, email string) ([]string, error) {
 		asked = append(asked, profileID+"|"+email)
 		return []string{"Ada's Bakery"}, nil
-	}, detach)
+	}, detach)(h)
 	rec := closeRequest(mux, `{"confirm":"ada@example.com"}`)
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Ada's Bakery") {
 		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
@@ -76,7 +76,7 @@ func TestClosureAsksForAnotherERPAdminFirst(t *testing.T) {
 		t.Fatal("billing was cancelled or the profile erased before the refusal")
 	}
 
-	h.SetERPClosureHooks(func(context.Context, string, string) ([]string, error) { return nil, errors.New("erp down") }, detach)
+	WithERPClosureHooks(func(context.Context, string, string) ([]string, error) { return nil, errors.New("erp down") }, detach)(h)
 	if rec := closeRequest(mux, `{"confirm":"ada@example.com"}`); rec.Code != http.StatusServiceUnavailable || len(canceller.called) != 0 {
 		t.Fatalf("an unreadable check must stop closure first: %d, cancelled %v", rec.Code, canceller.called)
 	}
@@ -84,7 +84,7 @@ func TestClosureAsksForAnotherERPAdminFirst(t *testing.T) {
 
 func TestClosureStopsWhenERPAccountsCannotBeDetached(t *testing.T) {
 	h, closer, _, mux := closureHandler(t, learner())
-	h.SetERPClosureHooks(nil, func(context.Context, string, string) error { return errors.New("erp down") })
+	WithERPClosureHooks(nil, func(context.Context, string, string) error { return errors.New("erp down") })(h)
 	rec := closeRequest(mux, `{"confirm":"ada@example.com"}`)
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("got %d, want 502", rec.Code)
@@ -105,9 +105,9 @@ func TestExportFailsWhenERPWorkspacesCannotBeRead(t *testing.T) {
 	at := time.Now()
 	p.EmailVerifiedAt = &at
 	h, _, _, mux := closureHandler(t, p)
-	h.SetERPExportHook(func(context.Context, string, string) ([]map[string]any, error) {
+	WithERPExportHook(func(context.Context, string, string) ([]map[string]any, error) {
 		return nil, errors.New("erp down")
-	})
+	})(h)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/profiles/me/export", nil))
 	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") == "" {

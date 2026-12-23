@@ -109,9 +109,9 @@ func (h *Handler) handleAdminUserWorkspaces(w http.ResponseWriter, r *http.Reque
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"workspaces":         workspaces,
-		"pendingInvitations": invitations,
-		"emailVerified":      verified,
+	httputil.WriteJSON(w, http.StatusOK, adminUserWorkspacesResponse{
+		Workspaces:         workspaces,
+		PendingInvitations: invitations,
+		EmailVerified:      verified,
 	})
 }

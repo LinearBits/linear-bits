@@ -121,7 +121,7 @@ func TestForgedItemIDCannotBypassPositionalGate(t *testing.T) {
 			problem:       premiumProblemForTest(),
 			itemIDsByProb: map[string][]string{"two-sum": {"p6"}},
 		}, freeSetGuest)
-		h.SetEntitlementEngine(premiumMemoryEngine(nil))
+		h.engine = premiumMemoryEngine(nil)
 		return h
 	}
 
@@ -200,7 +200,7 @@ func TestMultiPlacementFreeSlotKeepsProblemFree(t *testing.T) {
 				problem:       problem,
 				itemIDsByProb: map[string][]string{"multi": {"a0", "b5"}},
 			}, freeSetFree)
-			h.SetEntitlementEngine(premiumMemoryEngine(nil))
+			h.engine = premiumMemoryEngine(nil)
 
 			got := fetchProblem(t, h, "/api/content/problems/multi"+query)
 			if got.Locked {
@@ -219,8 +219,7 @@ func TestMultiPlacementFreeSlotKeepsProblemFree(t *testing.T) {
 // while single-placement cards past the allotment stay positionally locked.
 func TestMultiPlacementCatalogCardMatchesProblemGet(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
-	h := NewHandler(&stubStore{courses: multiPlacementCourses()}, stubAuth{})
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
+	h := NewHandler(&stubStore{courses: multiPlacementCourses()}, stubAuth{}, WithEntitlementEngine(premiumMemoryEngine(nil)))
 
 	items := catalogItemsByID(fetchCatalog(t, h))
 	wantLocked := map[string]bool{
@@ -250,10 +249,10 @@ func TestExplicitRowLockWinsOverFreeRankPlacement(t *testing.T) {
 		problem:       premiumProblemForTest(),
 		itemIDsByProb: map[string][]string{"two-sum": {"p1", "p3"}},
 	}, freeSetGuest)
-	h.SetEntitlementEngine(premiumMemoryEngine([]entitlement.Paywall{{
+	h.engine = premiumMemoryEngine([]entitlement.Paywall{{
 		RefType: "item", RefID: "p3",
 		RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: false,
-	}}))
+	}})
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	assertProblemLockedStripped(t, got, "explicit row lock")

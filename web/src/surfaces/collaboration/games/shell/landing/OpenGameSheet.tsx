@@ -4,7 +4,7 @@
  * required — and the hub holds it until the others arrive.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Clock, Users } from 'lucide-react';
+import { ArrowLeftIcon, ClockIcon, UsersIcon } from 'lucide-react';
 import { PageStack } from '@linearbits/sdk/ui';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -82,6 +82,7 @@ export function OpenGameSheet({
   return (
     <PageStack tight className="ws-scroll mx-auto w-full max-w-md overflow-y-auto p-4 sm:p-5">
       <button
+        tabIndex={0}
         type="button"
         onClick={onBack}
         className={cn(
@@ -89,7 +90,7 @@ export function OpenGameSheet({
           '-mb-0.5 inline-flex min-h-8 w-fit items-center gap-1 rounded-lg text-xs font-black text-ink3 transition hover:text-ink motion-reduce:transition-none',
         )}
       >
-        <ArrowLeft aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+        <ArrowLeftIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         {t.gallery.backToGames}
       </button>
 
@@ -126,12 +127,12 @@ export function OpenGameSheet({
           <div className="flex flex-wrap items-center gap-1.5">
             {game.category ? <CategoryBadge category={game.category} /> : null}
             <span className="inline-flex items-center gap-1 rounded-full bg-panelup px-2 py-0.5 text-[length:var(--fs-2xs)] font-black uppercase tracking-wide text-ink3">
-              <Users aria-hidden="true" className="h-3 w-3" />
+              <UsersIcon aria-hidden="true" className="h-3 w-3" />
               {t.picker.playerRange(cap.min, cap.max)}
               <span aria-hidden="true" className="text-ink3/50">
                 ·
               </span>
-              <Clock aria-hidden="true" className="h-3 w-3" />
+              <ClockIcon aria-hidden="true" className="h-3 w-3" />
               {game.minutes}
             </span>
           </div>

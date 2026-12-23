@@ -50,7 +50,7 @@ func (s *supportOpsStoreSpy) RecordSubscriptionEvent(_ context.Context, ev Subsc
 func supportOpsHandler(t *testing.T, actor *identitykit.Profile, state *BillingState) (*Handler, *http.ServeMux) {
 	t.Helper()
 	h := NewHandler(authoritativeBillingStore{state: state}, addonTestAuth{p: actor}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{})
+	WithSupportOpsStore(&supportOpsStoreSpy{})(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return h, mux
@@ -238,8 +238,8 @@ func TestLifecycleMailIsSkippedWithoutARecipient(t *testing.T) {
 	// path that calls this cannot afford either.
 	h := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
 	spy := &supportOpsStoreSpy{email: ""}
-	h.SetSupportOpsStore(spy)
-	h.SetLifecycleMailer(failingMailer{t: t})
+	WithSupportOpsStore(spy)(h)
+	WithLifecycleMailer(failingMailer{t: t})(h)
 
 	h.notifyTrialWillEnd(context.Background(), &stripe.Subscription{
 		Customer: &stripe.Customer{ID: "cus_missing"},
@@ -374,9 +374,9 @@ func TestSupportImmediateCancelConfirmsTheCancellationOnce(t *testing.T) {
 	}))
 	store := &conditionalClearStore{scopedStore: &scopedStore{state: proSubscriberState()}}
 	h := NewHandler(store, addonTestAuth{p: billingManagerProfile()}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -457,9 +457,9 @@ func TestSupportImmediateCancelAfterTheDeletionWebhookDoesNotMailAgain(t *testin
 	}))
 	store := &conditionalClearStore{scopedStore: &scopedStore{state: proSubscriberState()}}
 	h = NewHandler(store, addonTestAuth{p: billingManagerProfile()}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -497,9 +497,9 @@ func TestSupportPeriodEndCancelSendsNoEndedMailYet(t *testing.T) {
 	}))
 	store := &scopedStore{state: proSubscriberState()}
 	h := NewHandler(store, addonTestAuth{p: billingManagerProfile()}, checkoutEnabledConfig())
-	h.SetSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})
+	WithSupportOpsStore(&supportOpsStoreSpy{email: "member@example.com"})(h)
 	mailer := &capturingMailer{}
-	h.SetLifecycleMailer(mailer)
+	WithLifecycleMailer(mailer)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { Item } from './types';
 import type { SampleInput } from '@/core/types';
 import {
@@ -36,7 +37,8 @@ function fixtureInputs(ids: string[]): SampleInput[] {
   return ids.map((id) => ({ id, label: id, value: null }));
 }
 
-installPublicBriefLookup((item) => publicBriefIn(READ_TIER_PUBLIC_BRIEFS, item));
+const briefRuntime = createTestRuntime();
+installPublicBriefLookup((item) => publicBriefIn(READ_TIER_PUBLIC_BRIEFS, item), briefRuntime);
 
 // This module is what `vite.config.ts` aliases `@/content/problemBriefs` to in
 // every production build, so anything asserted here is asserted about the
@@ -123,7 +125,7 @@ describe('runtimeProblemBriefs — production brief shim', () => {
   });
 
   it('restores the authored pattern in the production brief without bundling the recipe', () => {
-    const brief = briefFor(fixtureItem('two-sum-sorted'));
+    const brief = briefFor(fixtureItem('two-sum-sorted'), [], {}, briefRuntime);
 
     expect(brief.pattern).toBe('Opposing two pointers');
     expect(brief.statements[1]).toMatch(/pointer|sorted/i);
@@ -139,6 +141,7 @@ describe('runtimeProblemBriefs — production brief shim', () => {
       },
       [],
       { summary: "Stack (push res+sign on '(')", pattern: "Stack (push res+sign on '(')" },
+      briefRuntime,
     );
     expect(brief.statements[0]).toBe(PROBLEM_GISTS['prep-stacks-queues-basic-calculator']);
     expect(brief.statements[0]).toMatch(/^Given a string s holding a valid expression\b/);

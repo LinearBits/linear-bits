@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, LayoutGrid, Puzzle } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, LayoutGridIcon, PuzzleIcon } from 'lucide-react';
 import { ReassemblePane } from '@linearbits/code-puzzle/ReassemblePane';
 import { setCodePuzzleHighlighter } from '@linearbits/code-puzzle/codeRenderer';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
@@ -67,7 +67,7 @@ export function ReassembleCardView({
         <div className="flex flex-wrap items-center gap-1.5">
           {assemblyIndex != null && assemblyCount != null && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-panel2 px-2 py-0.5 text-[length:var(--fs-2xs)] font-semibold uppercase tracking-wide text-ink2">
-              <Puzzle className="h-3 w-3" />
+              <PuzzleIcon className="h-3 w-3" />
               Rebuild {assemblyIndex + 1}/{assemblyCount}
             </span>
           )}
@@ -75,17 +75,19 @@ export function ReassembleCardView({
           <div className="flex min-w-0 flex-1 items-center gap-0.5">
             {onOpenStudio && (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onOpenStudio}
                 className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-panel2 px-2 text-[length:var(--fs-2xs)] font-medium text-ink3 hover:text-ink"
               >
-                <LayoutGrid className="h-3 w-3" />
+                <LayoutGridIcon className="h-3 w-3" />
                 Studio
               </button>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <button
+              tabIndex={0}
               type="button"
               data-noswipe
               onClick={() => setShowHint((h) => !h)}
@@ -96,9 +98,14 @@ export function ReassembleCardView({
                 showHint ? 'bg-accentbg text-accent' : 'text-ink3 hover:bg-panel2 hover:text-ink',
               )}
             >
-              {showHint ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {showHint ? (
+                <EyeOffIcon className="h-3.5 w-3.5" />
+              ) : (
+                <EyeIcon className="h-3.5 w-3.5" />
+              )}
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={onSkip}
               className="relative rounded-full px-2 py-1 text-[length:var(--fs-tight)] font-medium text-ink3 before:absolute before:-inset-1.5 before:content-[''] hover:bg-panel2 hover:text-ink"

@@ -54,6 +54,7 @@ function ShortcutLegend() {
   return (
     <div className="studio-library-keys" ref={rootRef}>
       <button
+        tabIndex={0}
         type="button"
         className="studio-library-tools__btn studio-library-tools__btn--icon"
         aria-label="Keyboard shortcuts"
@@ -184,6 +185,7 @@ export function LibraryToolbar({
       ) : null}
       <Tooltip label={`Open a random unsolved ${pickNoun} from these results (r)`} side="left">
         <button
+          tabIndex={!canPick ? -1 : 0}
           type="button"
           className={cn('studio-library-tools__btn', compact && 'studio-library-tools__btn--icon')}
           onClick={onPick}
@@ -218,6 +220,7 @@ export function LibraryToolbar({
           side="left"
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'studio-library-tools__btn',
@@ -248,6 +251,7 @@ export function LibraryToolbar({
           side="left"
         >
           <button
+            tabIndex={0}
             type="button"
             className={cn(
               'studio-library-tools__btn',
@@ -270,6 +274,7 @@ export function LibraryToolbar({
       ) : null}
       <Tooltip label={comfortable ? 'Hide summaries' : 'Show summaries under titles'} side="left">
         <button
+          tabIndex={0}
           type="button"
           className="studio-library-tools__btn studio-library-tools__btn--icon"
           aria-label="Show summaries under titles"

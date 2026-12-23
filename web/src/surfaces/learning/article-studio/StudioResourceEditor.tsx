@@ -176,10 +176,11 @@ export function StudioResourceEditor({
         </p>
       ) : null}
       <div className="yt-library-editor-actions">
-        <button type="button" className="yt-btn yt-btn-ghost" onClick={onCancel}>
+        <button tabIndex={0} type="button" className="yt-btn yt-btn-ghost" onClick={onCancel}>
           Cancel
         </button>
         <button
+          tabIndex={saving ? -1 : 0}
           type="submit"
           className="yt-btn yt-btn-accent"
           disabled={saving}

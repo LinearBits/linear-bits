@@ -10,9 +10,7 @@
  * simply a form over the panel's draft.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Trash2, type LucideIcon } from 'lucide-react';
-import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
-const JSON_PRE_CLS = 'max-h-72 overflow-auto p-2 text-[10px] leading-4';
+import { Trash2Icon, type LucideIcon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import type {
   AdminBillingPlanPrice,
@@ -22,12 +20,10 @@ import type {
 import { consoleChrome } from '@admin/shell/console';
 import { AdminTable } from '@admin/shell/AdminTable';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
-import { AdminDetailSection, type AdminDetailField } from '@admin/shell/detail/AdminDetailHost';
-import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
+import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, Field, inputCls, UnsavedPill } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { cn } from '@admin/lib/cn';
-import { formatMoney } from '@admin/lib/format';
 import {
   centsFromInput,
   centsInputValue,
@@ -37,7 +33,10 @@ import {
   priceCentsError,
   sameDraft,
 } from './billingCatalogDrafts';
+import { CatalogRecordBody, money, recordJson } from './billingCatalogRecordBody';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';
+
+export { CatalogRecordBody, money };
 
 /**
  * Body of a console panel. The console already draws the card, its padding, and
@@ -240,13 +239,14 @@ export function PlanCycleEditor({
                   </span>
                   {sold ? (
                     <button
+                      tabIndex={busy ? -1 : 0}
                       type="button"
                       className={btnCls}
                       disabled={busy}
                       onClick={() => setPendingRemove(row)}
                       aria-label={`Stop selling ${CYCLE_LABEL[interval].toLowerCase()}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2Icon className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                 </div>
@@ -326,6 +326,7 @@ export function PlanCycleEditor({
                     Active · sellable
                   </label>
                   <button
+                    tabIndex={0}
                     type="button"
                     className={cn(btnCls, 'ml-auto')}
                     disabled={busy || !planId.trim() || cannotActivate || Boolean(priceError)}
@@ -506,6 +507,7 @@ export function CatalogList<T extends object>({
                 const selected = selectedKey === keyOf.get(row);
                 return (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Edit ${getLabel(row)}`}
                     aria-pressed={selected}
@@ -526,74 +528,5 @@ export function CatalogList<T extends object>({
         />
       )}
     </div>
-  );
-}
-
-export function money(cents: number | undefined, currency: string | undefined): string {
-  return formatMoney(cents ?? 0, { currency: currency || 'USD', style: 'code' });
-}
-
-function recordJson(record: unknown): string {
-  try {
-    return JSON.stringify(record, null, 2);
-  } catch {
-    return String(record);
-  }
-}
-
-function isPrimitive(value: unknown): value is string | number | boolean | null | undefined {
-  return value === null || value === undefined || typeof value !== 'object';
-}
-
-function primitiveText(value: string | number | boolean | null | undefined): ReactNode {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (value === null || value === undefined || value === '') return null;
-  return typeof value === 'number' ? value.toLocaleString() : value;
-}
-
-/**
- * A catalog row as the details sidebar shows it: every scalar column as a
- * label/value pair (lists of scalars joined), nested values one click away,
- * and the whole record as JSON behind a disclosure — the editor beside the
- * list shows the fields it edits, this shows everything the API sent.
- */
-export function CatalogRecordBody({ record }: { record: object }) {
-  const fields: AdminDetailField[] = [];
-  const nested: [string, unknown][] = [];
-  for (const [key, value] of Object.entries(record)) {
-    if (isPrimitive(value)) {
-      fields.push({ label: <span className="font-mono">{key}</span>, value: primitiveText(value) });
-    } else if (Array.isArray(value) && value.every(isPrimitive)) {
-      fields.push({
-        label: <span className="font-mono">{key}</span>,
-        value: value.length ? value.map((item) => String(item ?? '')).join(', ') : null,
-        wide: value.length > 3,
-      });
-    } else {
-      nested.push([key, value]);
-    }
-  }
-  return (
-    <>
-      <AdminDetailSection title="Record" fields={fields} />
-      {nested.length > 0 ? (
-        <AdminDetailSection title="Nested values">
-          <div className="space-y-1">
-            {nested.map(([key, value]) => (
-              <AdminDisclosure key={key} summary={<span className="font-mono">{key}</span>}>
-                <CodeBlock
-                  code={recordJson(value)}
-                  language="json"
-                  preClassName="max-h-48 overflow-auto p-2 text-[10px] leading-4"
-                />
-              </AdminDisclosure>
-            ))}
-          </div>
-        </AdminDetailSection>
-      ) : null}
-      <AdminDisclosure summary="Raw record (JSON)">
-        <CodeBlock code={recordJson(record)} language="json" preClassName={JSON_PRE_CLS} />
-      </AdminDisclosure>
-    </>
   );
 }

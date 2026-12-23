@@ -1,5 +1,5 @@
 import { type RefObject } from 'react';
-import { ArrowUpLeft, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { ArrowUpLeftIcon, ChevronDownIcon, ChevronUpIcon, Trash2Icon } from 'lucide-react';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { getBlockPlugin } from '@linearbits/shared/blocks/registry';
 import { type BlockNode } from '@linearbits/shared/blocks/types';
@@ -64,7 +64,12 @@ export function PageBlockOutlinePane({
             {flatBlocks.length}
           </span>
         </h2>
-        <button type="button" className={cn(btnCls, 'xl:hidden')} onClick={onBackToPage}>
+        <button
+          tabIndex={0}
+          type="button"
+          className={cn(btnCls, 'xl:hidden')}
+          onClick={onBackToPage}
+        >
           Back to page
         </button>
       </div>
@@ -83,6 +88,7 @@ export function PageBlockOutlinePane({
               style={{ paddingLeft: depth * 12 }}
             >
               <button
+                tabIndex={interactionBusy ? -1 : 0}
                 type="button"
                 className={`min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1 text-left text-xs sm:min-h-9 ${selectedBlockId === node.id ? 'bg-[color:color-mix(in_srgb,var(--accent)_15%,transparent)] text-accent' : 'text-ink2 hover:bg-panel2'}`}
                 disabled={interactionBusy}
@@ -104,6 +110,7 @@ export function PageBlockOutlinePane({
                 ) : null}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink sm:size-8"
                 aria-label={`Move ${label} up`}
@@ -111,9 +118,10 @@ export function PageBlockOutlinePane({
                 disabled={editorReadOnly || !blockDataValid || index === 0}
                 onClick={() => onUpdateRoot(moveBlockInRoot(draft.content.root, node.id, -1))}
               >
-                <ChevronUp className="h-3.5 w-3.5" />
+                <ChevronUpIcon className="h-3.5 w-3.5" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-panel2 hover:text-ink sm:size-8"
                 aria-label={`Move ${label} down`}
@@ -121,9 +129,10 @@ export function PageBlockOutlinePane({
                 disabled={editorReadOnly || !blockDataValid || index === siblingCount - 1}
                 onClick={() => onUpdateRoot(moveBlockInRoot(draft.content.root, node.id, 1))}
               >
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDownIcon className="h-3.5 w-3.5" />
               </button>
               <button
+                tabIndex={editorReadOnly || !blockDataValid ? -1 : 0}
                 type="button"
                 className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] hover:text-bad sm:size-8"
                 aria-label={`Remove ${label}`}
@@ -136,7 +145,7 @@ export function PageBlockOutlinePane({
                   onRequestRemoveBlock(node.id, label, nestedCount);
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2Icon className="h-3.5 w-3.5" />
               </button>
             </li>
           );
@@ -149,6 +158,7 @@ export function PageBlockOutlinePane({
           </h3>
           {selectedBlockParentId ? (
             <button
+              tabIndex={editorReadOnly || !blockDataValid ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={editorReadOnly || !blockDataValid}
@@ -162,7 +172,7 @@ export function PageBlockOutlinePane({
                 )
               }
             >
-              <ArrowUpLeft className="h-3.5 w-3.5" /> Move out of container
+              <ArrowUpLeftIcon className="h-3.5 w-3.5" /> Move out of container
             </button>
           ) : null}
           <fieldset disabled={editorReadOnly}>

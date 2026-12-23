@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  Briefcase,
-  CalendarCheck,
-  CalendarPlus,
-  Check,
-  CheckCircle2,
-  Clock,
-  Copy,
-  Download,
-  Mail,
-  MapPin,
-  MessagesSquare,
-  Phone,
-  UserX,
-  Video,
-  X,
+  BriefcaseIcon,
+  CalendarCheckIcon,
+  CalendarPlusIcon,
+  CheckIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  CopyIcon,
+  DownloadIcon,
+  MailIcon,
+  MapPinIcon,
+  MessagesSquareIcon,
+  PhoneIcon,
+  UserXIcon,
+  VideoIcon,
+  XIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -80,7 +80,7 @@ function CopyableContact({
         aria-label={copied ? copiedLabel : copyLabel}
         onClick={() => void onCopy(field, value)}
       >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
       </Button>
     </div>
   );
@@ -218,7 +218,7 @@ export function BookingDetailSheet({
             disabled={isBusy}
             onClick={() => runAttendance('completed')}
           >
-            <CheckCircle2 className="h-3.5 w-3.5" /> Completed
+            <CheckCircle2Icon className="h-3.5 w-3.5" /> Completed
           </Button>
           <Button
             variant="quiet"
@@ -227,7 +227,7 @@ export function BookingDetailSheet({
             disabled={isBusy}
             onClick={() => runAttendance('no_show')}
           >
-            <UserX className="h-3.5 w-3.5" /> No-show
+            <UserXIcon className="h-3.5 w-3.5" /> No-show
           </Button>
         </>
       ) : isConfirmed ? (
@@ -240,7 +240,7 @@ export function BookingDetailSheet({
               disabled={isBusy}
               onClick={() => runPrepInterview()}
             >
-              <MessagesSquare className="h-3.5 w-3.5" /> Prep interview
+              <MessagesSquareIcon className="h-3.5 w-3.5" /> Prep interview
             </Button>
           ) : null}
           {confirmingCancel ? (
@@ -264,7 +264,7 @@ export function BookingDetailSheet({
                 onClick={() => runCancel()}
                 aria-label={`Confirm cancel ${booking.inviteeName || 'Guest'}`}
               >
-                <X className="h-3.5 w-3.5" /> Cancel booking
+                <XIcon className="h-3.5 w-3.5" /> Cancel booking
               </Button>
             </>
           ) : (
@@ -274,7 +274,7 @@ export function BookingDetailSheet({
               disabled={isBusy}
               onClick={() => setConfirmingCancel(true)}
             >
-              <X className="h-3.5 w-3.5" /> Cancel booking
+              <XIcon className="h-3.5 w-3.5" /> Cancel booking
             </Button>
           )}
         </>
@@ -286,7 +286,7 @@ export function BookingDetailSheet({
     <CalSheet
       open={Boolean(booking)}
       onClose={onClose}
-      icon={CalendarCheck}
+      icon={CalendarCheckIcon}
       title={booking?.inviteeName || 'Guest'}
       {...(eventType?.title ? { description: eventType.title } : {})}
       {...(restoreFocusRef ? { restoreFocusRef } : {})}
@@ -312,7 +312,7 @@ export function BookingDetailSheet({
               ) : null}
               {linkedInterview ? <InterviewBadge label="Interview ready" /> : null}
               {company || booking.jobId ? (
-                <CalChip icon={Briefcase}>{company || 'Linked job'}</CalChip>
+                <CalChip icon={BriefcaseIcon}>{company || 'Linked job'}</CalChip>
               ) : null}
             </div>
           </div>
@@ -321,7 +321,7 @@ export function BookingDetailSheet({
             <div className="flex items-center justify-between gap-3 rounded-theme border border-edge bg-accentbg/20 p-3">
               <div className="flex items-center gap-2.5">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-[var(--accent-contrast)]">
-                  <MessagesSquare className="h-4 w-4" />
+                  <MessagesSquareIcon className="h-4 w-4" />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-ink">Interview Studio Provisioned</p>
@@ -347,7 +347,8 @@ export function BookingDetailSheet({
           {isConfirmed && !isPast ? (
             <div className="rounded-theme border border-edge bg-panel p-3">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
-                <CheckCircle2 className="h-3.5 w-3.5 studio-accent-ink" /> Candidate Prep Checklist
+                <CheckCircle2Icon className="h-3.5 w-3.5 studio-accent-ink" /> Candidate Prep
+                Checklist
               </p>
               <div className="space-y-1.5 text-xs text-ink2">
                 <label className="flex cursor-pointer items-center gap-2">
@@ -371,7 +372,7 @@ export function BookingDetailSheet({
               {formatDayInZone(booking.startsAt, tz)}
             </p>
             <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-ink2">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-ink3" />
+              <ClockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" />
               {ownerTimeRange} <span aria-hidden>·</span> {zoneAbbrev(booking.startsAt, tz)}
               {eventType ? (
                 <span className="text-ink3">
@@ -390,9 +391,9 @@ export function BookingDetailSheet({
           {location ? (
             <div className="flex items-start gap-2 text-sm text-ink2">
               {isVirtualLocation ? (
-                <Video className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" />
+                <VideoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" />
               ) : (
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" />
+                <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3" />
               )}
               {isVirtualLocation ? (
                 <a
@@ -412,7 +413,7 @@ export function BookingDetailSheet({
           <div className="flex flex-col gap-1.5">
             {booking.inviteeEmail ? (
               <CopyableContact
-                icon={Mail}
+                icon={MailIcon}
                 href={`mailto:${booking.inviteeEmail}`}
                 value={booking.inviteeEmail}
                 field="email"
@@ -424,7 +425,7 @@ export function BookingDetailSheet({
             ) : null}
             {booking.inviteePhone ? (
               <CopyableContact
-                icon={Phone}
+                icon={PhoneIcon}
                 href={`tel:${booking.inviteePhone}`}
                 value={booking.inviteePhone}
                 field="phone"
@@ -448,17 +449,17 @@ export function BookingDetailSheet({
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="ghost" size="sm" asChild>
                   <a href={googleCalendarUrl(calendarEvent!)} target="_blank" rel="noreferrer">
-                    <CalendarPlus className="h-3.5 w-3.5" /> Google
+                    <CalendarPlusIcon className="h-3.5 w-3.5" /> Google
                   </a>
                 </Button>
                 <Button variant="ghost" size="sm" asChild>
                   <a href={outlookCalendarUrl(calendarEvent!)} target="_blank" rel="noreferrer">
-                    <CalendarPlus className="h-3.5 w-3.5" /> Outlook
+                    <CalendarPlusIcon className="h-3.5 w-3.5" /> Outlook
                   </a>
                 </Button>
                 <Button variant="ghost" size="sm" asChild>
                   <a href={bookingIcsUrl(booking.manageToken)}>
-                    <Download className="h-3.5 w-3.5" /> .ics
+                    <DownloadIcon className="h-3.5 w-3.5" /> .ics
                   </a>
                 </Button>
               </div>

@@ -8,8 +8,10 @@
  * is served without one, and a component that unmounts mid-read simply stops
  * listening — the answer still lands in the cache for the next reader.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { listCredentials, type Credential } from '@linearbits/shared/api/credentialsApi';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { indexCertificationCredentials } from './certificationCatalog';
 
@@ -33,30 +35,42 @@ const IDLE: ClaimedCredentials = Object.freeze({
   fetchedAt: 0,
 });
 
-let entry: ClaimedCredentials = IDLE;
-let inflight: {
-  userKey: string;
-  token: object;
-  promise: Promise<void>;
-  /** Claims issued while this read was out; its list may predate them. */
-  claimed: Record<string, Credential>;
-} | null = null;
-const listeners = new Set<() => void>();
-
-function publish(next: ClaimedCredentials): void {
-  entry = next;
-  for (const listener of listeners) listener();
+interface ClaimedCredentialsState {
+  entry: ClaimedCredentials;
+  inflight: {
+    userKey: string;
+    token: object;
+    promise: Promise<void>;
+    /** Claims issued while this read was out; its list may predate them. */
+    claimed: Record<string, Credential>;
+  } | null;
+  listeners: Set<() => void>;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+const CLAIMED_CREDENTIALS_TOKEN = createRuntimeToken<ClaimedCredentialsState>(
+  'learning/claimed-credentials',
+);
+
+function publish(state: ClaimedCredentialsState, next: ClaimedCredentials): void {
+  state.entry = next;
+  for (const listener of state.listeners) listener();
 }
 
-function snapshot(): ClaimedCredentials {
-  return entry;
+function stateOf(runtime: AppRuntime): ClaimedCredentialsState {
+  return runtime.get(CLAIMED_CREDENTIALS_TOKEN, (rt) => {
+    const state: ClaimedCredentialsState = {
+      entry: IDLE,
+      inflight: null,
+      listeners: new Set<() => void>(),
+    };
+    const reset = () => {
+      state.inflight = null;
+      if (state.entry !== IDLE) publish(state, IDLE);
+    };
+    registerAccountSessionReset(reset);
+    rt.onAccountReset(reset);
+    return state;
+  });
 }
 
 function failed(userKey: string): ClaimedCredentials {
@@ -77,33 +91,35 @@ function withCredentials(
  * answers with a misleading 409. `force` is the Retry control.
  */
 export function loadClaimedCredentials(
+  runtime: AppRuntime,
   userKey: string,
   opts: { force?: boolean } = {},
 ): Promise<void> {
+  const state = stateOf(runtime);
   const fresh =
-    entry.userKey === userKey &&
-    entry.phase === 'ready' &&
-    Date.now() - entry.fetchedAt < CLAIMED_FRESH_MS;
+    state.entry.userKey === userKey &&
+    state.entry.phase === 'ready' &&
+    Date.now() - state.entry.fetchedAt < CLAIMED_FRESH_MS;
   if (fresh && !opts.force) return Promise.resolve();
-  if (inflight?.userKey === userKey) return inflight.promise;
+  if (state.inflight?.userKey === userKey) return state.inflight.promise;
 
-  publish({ ...IDLE, userKey });
+  publish(state, { ...IDLE, userKey });
   const token = {};
   // A read superseded by an account switch or a sign-out is dropped.
   const settle = (next: ClaimedCredentials): void => {
-    if (inflight?.token !== token) return;
-    const { claimed } = inflight;
-    inflight = null;
+    if (state.inflight?.token !== token) return;
+    const { claimed } = state.inflight;
+    state.inflight = null;
     // A list read before a claim landed would drop that award, and the card
     // would offer Claim again for one the server already issued.
     if (next.phase !== 'ready') {
-      publish(next);
+      publish(state, next);
       return;
     }
     const credentials = next.credentials.filter(
       (credential) => !Object.hasOwn(claimed, credential.id),
     );
-    publish(withCredentials(next, [...credentials, ...Object.values(claimed)]));
+    publish(state, withCredentials(next, [...credentials, ...Object.values(claimed)]));
   };
   const promise = listCredentials().then(
     (res) =>
@@ -120,38 +136,52 @@ export function loadClaimedCredentials(
       ),
     () => settle(failed(userKey)),
   );
-  inflight = { userKey, token, promise, claimed: {} };
+  state.inflight = { userKey, token, promise, claimed: {} };
   return promise;
 }
 
 /** A claim the server just issued joins the entry without another read. */
-export function recordClaimedCredential(userKey: string, credential: Credential): void {
-  if (inflight?.userKey === userKey) inflight.claimed[credential.id] = credential;
-  if (entry.userKey !== userKey) return;
-  const credentials = entry.credentials.filter((current) => current.id !== credential.id);
-  publish(withCredentials(entry, [...credentials, credential]));
+export function recordClaimedCredential(
+  runtime: AppRuntime,
+  userKey: string,
+  credential: Credential,
+): void {
+  const state = stateOf(runtime);
+  if (state.inflight?.userKey === userKey) state.inflight.claimed[credential.id] = credential;
+  if (state.entry.userKey !== userKey) return;
+  const credentials = state.entry.credentials.filter((current) => current.id !== credential.id);
+  publish(state, withCredentials(state.entry, [...credentials, credential]));
 }
 
 /** `userKey` is null while signed out, which drops the previous account's awards. */
 export function useClaimedCredentials(userKey: string | null): ClaimedCredentials {
+  const runtime = useAppRuntime();
+  const state = stateOf(runtime);
+  const subscribe = useCallback(
+    (listener: () => void): (() => void) => {
+      state.listeners.add(listener);
+      return () => {
+        state.listeners.delete(listener);
+      };
+    },
+    [state],
+  );
+  const snapshot = useCallback(() => state.entry, [state]);
   const current = useSyncExternalStore(subscribe, snapshot, snapshot);
   useEffect(() => {
     if (userKey !== null) {
-      void loadClaimedCredentials(userKey);
+      void loadClaimedCredentials(runtime, userKey);
       return;
     }
-    inflight = null;
-    if (entry !== IDLE) publish(IDLE);
-  }, [userKey]);
+    state.inflight = null;
+    if (state.entry !== IDLE) publish(state, IDLE);
+  }, [runtime, state, userKey]);
   return userKey !== null && current.userKey === userKey ? current : IDLE;
 }
 
-registerAccountSessionReset(() => {
-  inflight = null;
-  if (entry !== IDLE) publish(IDLE);
-});
-
-export function resetClaimedCredentialsForTests(): void {
-  entry = IDLE;
-  inflight = null;
+export function resetClaimedCredentialsForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  state.entry = IDLE;
+  state.inflight = null;
 }

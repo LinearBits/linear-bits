@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -15,7 +15,7 @@ func (r *Repository) ListProgress(ctx context.Context, ownerID string, limit int
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListProblemProgress(ctx, postgres.ListProblemProgressParams{
+	rows, err := r.q.ListProblemProgress(ctx, sqlcgen.ListProblemProgressParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxProgressPush),
 	})
@@ -36,7 +36,7 @@ func (r *Repository) ListProgressPage(
 	if err != nil {
 		return nil, err
 	}
-	params := postgres.ListProblemProgressPageParams{
+	params := sqlcgen.ListProblemProgressPageParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxProgressPush),
 	}
@@ -45,7 +45,7 @@ func (r *Repository) ListProgressPage(
 		params.CursorAt = pgTime(cursor.At)
 		params.CursorID = cursor.ID
 	}
-	rows, err := r.db.Q.ListProblemProgressPage(ctx, params)
+	rows, err := r.q.ListProblemProgressPage(ctx, params)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ limit $3`, uid, before.UTC(), lim)
 	defer rows.Close()
 	out := make([]ProblemProgressDTO, 0, lim)
 	for rows.Next() {
-		var row postgres.ListProblemProgressRow
+		var row sqlcgen.ListProblemProgressRow
 		if err := rows.Scan(
 			&row.ProblemID,
 			&row.Attempts,
@@ -144,7 +144,7 @@ func (r *Repository) InsertAttempts(ctx context.Context, ownerID string, items [
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	args := make([]postgres.InsertProblemAttemptParams, 0, len(items))
+	args := make([]sqlcgen.InsertProblemAttemptParams, 0, len(items))
 	ids := make([]string, 0, len(items))
 	for _, it := range items {
 		aid, err := database.ParseUUID(it.ID)
@@ -154,7 +154,7 @@ func (r *Repository) InsertAttempts(ctx context.Context, ownerID string, items [
 		if it.DurationMs != nil && (*it.DurationMs < 0 || *it.DurationMs > math.MaxInt32) {
 			continue
 		}
-		args = append(args, postgres.InsertProblemAttemptParams{
+		args = append(args, sqlcgen.InsertProblemAttemptParams{
 			ID:         aid,
 			ProfileID:  uid,
 			ProblemID:  it.ProblemID,
@@ -168,7 +168,7 @@ func (r *Repository) InsertAttempts(ctx context.Context, ownerID string, items [
 	if len(args) == 0 {
 		return nil, ErrNoValidAttempts
 	}
-	accepted, err := postgres.InsertProblemAttemptBatch(ctx, tx, args)
+	accepted, err := sqlcgen.InsertProblemAttemptBatch(ctx, tx, args)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +189,7 @@ func (r *Repository) ListMistakes(ctx context.Context, ownerID string, limit int
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Q.ListRecentMistakes(ctx, postgres.ListRecentMistakesParams{
+	rows, err := r.q.ListRecentMistakes(ctx, sqlcgen.ListRecentMistakesParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxMistakesPush),
 	})
@@ -210,7 +210,7 @@ func (r *Repository) ListMistakesPage(
 	if err != nil {
 		return nil, err
 	}
-	params := postgres.ListRecentMistakesPageParams{
+	params := sqlcgen.ListRecentMistakesPageParams{
 		ProfileID: uid,
 		Lim:       boundedRepositoryLimit(limit, maxMistakesPush),
 	}
@@ -223,7 +223,7 @@ func (r *Repository) ListMistakesPage(
 		params.CursorAt = pgTime(cursor.At)
 		params.CursorID = cursorID
 	}
-	rows, err := r.db.Q.ListRecentMistakesPage(ctx, params)
+	rows, err := r.q.ListRecentMistakesPage(ctx, params)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +263,7 @@ limit $3`, uid, before.UTC(), lim)
 	defer rows.Close()
 	out := make([]AttemptDTO, 0, lim)
 	for rows.Next() {
-		var row postgres.ListRecentMistakesRow
+		var row sqlcgen.ListRecentMistakesRow
 		if err := rows.Scan(
 			&row.ID, &row.ProblemID, &row.Kind, &row.Correct,
 			&row.DurationMs, &row.Detail, &row.CreatedAt,
@@ -306,7 +306,7 @@ func (r *Repository) ListProgressByIDs(ctx context.Context, ownerID string, prob
 
 // listProgressByIDs reads the stored progress rows for ids on conn (a pool or
 // the guest-import transaction).
-func listProgressByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID, ids []string) ([]ProblemProgressDTO, error) {
+func listProgressByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, ids []string) ([]ProblemProgressDTO, error) {
 	query := `select problem_id, attempts, correct, streak, best_streak, mastered, run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
 	          from public.problem_progress 
 	          where profile_id = $1 and problem_id = any($2)`
@@ -319,7 +319,7 @@ func listProgressByIDs(ctx context.Context, conn postgres.DBTX, uid pgtype.UUID,
 	for rows.Next() {
 		// Same row shape and normalization (UTC timestamps) as every other
 		// progress reader: these rows are echoed in the same response.
-		var i postgres.ListProblemProgressRow
+		var i sqlcgen.ListProblemProgressRow
 		if err := rows.Scan(
 			&i.ProblemID, &i.Attempts, &i.Correct, &i.Streak, &i.BestStreak,
 			&i.Mastered, &i.RunPassed, &i.RunPassedVersion, &i.RunPassedAt,

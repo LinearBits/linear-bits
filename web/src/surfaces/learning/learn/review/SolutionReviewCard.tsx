@@ -1,4 +1,4 @@
-import { CheckCircle2, Microscope, TriangleAlert } from 'lucide-react';
+import { CheckCircle2Icon, MicroscopeIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import type { SolutionReview } from '@/lib/codeanalysis';
 import { approachesDiffer } from '@/lib/codeanalysis';
@@ -78,7 +78,7 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
     <section className="solution-review" aria-labelledby={titleId}>
       <div className="solution-review__head">
         <h3 id={titleId}>
-          <Microscope aria-hidden="true" />
+          <MicroscopeIcon aria-hidden="true" />
           {REVIEW_TITLE}
         </h3>
         <p>{REVIEW_SUBTITLE}</p>
@@ -119,9 +119,9 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
             >
               <strong>
                 {observation.severity === 'good' ? (
-                  <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
+                  <CheckCircle2Icon aria-hidden="true" className="h-4 w-4" />
                 ) : (
-                  <TriangleAlert aria-hidden="true" className="h-4 w-4" />
+                  <TriangleAlertIcon aria-hidden="true" className="h-4 w-4" />
                 )}{' '}
                 {withInlineCode(observation.title)}
               </strong>
@@ -139,7 +139,12 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
       <div className="solution-review__footer">
         {runPassed ? null : <small>{UNVERIFIED_RUN_NOTE}</small>}
         {onRefresh ? (
-          <button type="button" className="solution-review__refresh" onClick={onRefresh}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="solution-review__refresh"
+            onClick={onRefresh}
+          >
             Re-read my code
           </button>
         ) : null}

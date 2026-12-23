@@ -1,4 +1,4 @@
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { readSignedInHint } from '@/store/auth/signedInHint';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -43,7 +43,7 @@ export function ScratchPadCard() {
       onPointerEnter={() => void prefetchScratchPad()}
     >
       <span className="plan-study-tools__icon" aria-hidden="true">
-        <NotebookPen />
+        <NotebookPenIcon />
       </span>
       <div className="plan-study-tools__copy">
         <span className="plan-study-tools__eyebrow">Your study notes</span>
@@ -64,8 +64,8 @@ export function ScratchPadCard() {
         </span>
       </div>
       <div className="plan-study-tools__action">
-        <button type="button" onClick={open} onFocus={() => void prefetchScratchPad()}>
-          <NotebookPen aria-hidden="true" />
+        <button tabIndex={0} type="button" onClick={open} onFocus={() => void prefetchScratchPad()}>
+          <NotebookPenIcon aria-hidden="true" />
           See My Scratch
         </button>
       </div>

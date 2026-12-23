@@ -1,25 +1,25 @@
 import {
-  CheckCheck,
-  ClipboardList,
-  Dices,
-  FileText,
-  Gauge,
-  GitFork,
-  HelpCircle,
-  Lightbulb,
-  ListChecks,
-  ListPlus,
-  ListTree,
-  MessageSquareReply,
-  Mic,
-  NotebookPen,
-  ParkingSquare,
-  Plus,
-  Scale,
-  StickyNote,
-  Timer,
-  Vote,
-  X,
+  CheckCheckIcon,
+  ClipboardListIcon,
+  DicesIcon,
+  FileTextIcon,
+  GaugeIcon,
+  GitForkIcon,
+  HelpCircleIcon,
+  LightbulbIcon,
+  ListChecksIcon,
+  ListPlusIcon,
+  ListTreeIcon,
+  MessageSquareReplyIcon,
+  MicIcon,
+  NotebookPenIcon,
+  ParkingSquareIcon,
+  PlusIcon,
+  ScaleIcon,
+  StickyNoteIcon,
+  TimerIcon,
+  VoteIcon,
+  XIcon,
 } from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
@@ -47,7 +47,7 @@ function sessionActions(
     {
       id: 'timebox',
       label: `Timebox ${options.minutes} min`,
-      icon: Timer,
+      icon: TimerIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -67,7 +67,7 @@ function sessionActions(
     {
       id: 'agenda',
       label: 'Add to agenda',
-      icon: ClipboardList,
+      icon: ClipboardListIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -78,7 +78,7 @@ function sessionActions(
     {
       id: 'park',
       label: 'Park for later',
-      icon: ParkingSquare,
+      icon: ParkingSquareIcon,
       group: 'session',
       disabled: !board.canEdit,
       run: () => {
@@ -101,7 +101,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit',
       label: board.canEdit ? 'Edit text' : 'Read text',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -110,7 +110,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'open-editor',
       label: 'Open in editor',
-      icon: FileText,
+      icon: FileTextIcon,
       group: 'edit',
       run: () => env.openEditor(note.id),
     },
@@ -120,7 +120,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
         lines.length > 1
           ? `Split ${Math.min(lines.length, 8)} lines into cards`
           : 'Break down into 3 steps',
-      icon: ListTree,
+      icon: ListTreeIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit,
@@ -141,7 +141,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
             id: 'check-all',
             label:
               checklistProgress(checklistOf(note).items).ratio === 1 ? 'Uncheck all' : 'Check all',
-            icon: ListChecks,
+            icon: ListChecksIcon,
             group: 'edit' as const,
             disabled: !board.canEdit,
             run: () =>
@@ -152,7 +152,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
           {
             id: 'make-checklist',
             label: 'Make a checklist',
-            icon: ListChecks,
+            icon: ListChecksIcon,
             group: 'edit' as const,
             disabled: !board.canEdit,
             run: () => {
@@ -168,7 +168,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'ask-about',
       label: 'Ask a question about it',
-      icon: HelpCircle,
+      icon: HelpCircleIcon,
       group: 'create',
       disabled: !board.canEdit,
       run: () =>
@@ -182,7 +182,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'thumbs',
       label: 'Thumbs poll',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       primary: true,
       run: () =>
@@ -197,7 +197,7 @@ export function ideaActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'retro',
       label: 'Send to retro',
-      icon: StickyNote,
+      icon: StickyNoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -223,7 +223,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'ask-now',
       label: 'Ask now',
-      icon: Mic,
+      icon: MicIcon,
       group: 'session',
       primary: true,
       disabled: !board.canEdit,
@@ -240,7 +240,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'answered',
       label: answered ? 'Mark unanswered' : 'Mark answered',
-      icon: CheckCheck,
+      icon: CheckCheckIcon,
       group: 'edit',
       primary: true,
       active: answered,
@@ -253,7 +253,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit',
       label: board.canEdit ? 'Write answer' : 'Read answer',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       shortcut: 'Enter',
       run: () => (board.canEdit ? setEditing(true) : env.openEditor(note.id)),
@@ -261,14 +261,14 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'open-editor',
       label: 'Open in editor',
-      icon: FileText,
+      icon: FileTextIcon,
       group: 'edit',
       run: () => env.openEditor(note.id),
     },
     {
       id: 'answer-card',
       label: 'Add answer card',
-      icon: MessageSquareReply,
+      icon: MessageSquareReplyIcon,
       group: 'create',
       primary: true,
       disabled: !board.canEdit,
@@ -282,7 +282,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'follow-up',
       label: 'Follow-up question',
-      icon: GitFork,
+      icon: GitForkIcon,
       group: 'create',
       disabled: !board.canEdit,
       run: () =>
@@ -295,7 +295,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'poll-yesno',
       label: 'Poll the room',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -306,7 +306,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'confidence',
       label: 'Confidence check',
-      icon: Gauge,
+      icon: GaugeIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -322,7 +322,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'picker',
       label: 'Pick who answers',
-      icon: Dices,
+      icon: DicesIcon,
       group: 'session',
       run: () => env.openTool('picker'),
     },
@@ -330,7 +330,7 @@ export function questionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'bank',
       label: 'Open Question Bank',
-      icon: ListChecks,
+      icon: ListChecksIcon,
       group: 'app',
       run: () => env.openTool('questions'),
     },
@@ -346,7 +346,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'edit-options',
       label: options.length ? 'Edit options' : 'Add options',
-      icon: ListPlus,
+      icon: ListPlusIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -356,7 +356,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'vote-options',
       label: options.length >= 2 ? 'Vote on the options' : 'Yes / no poll',
-      icon: Vote,
+      icon: VoteIcon,
       group: 'session',
       primary: true,
       run: () =>
@@ -375,7 +375,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'log',
       label: 'Log the decision',
-      icon: Scale,
+      icon: ScaleIcon,
       group: 'session',
       primary: true,
       disabled: !choice,
@@ -388,21 +388,21 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'rationale',
       label: board.canEdit ? 'Write rationale' : 'Read rationale',
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       group: 'edit',
       run: () => (board.canEdit ? setEditing(true) : env.openEditor(note.id)),
     },
     {
       id: 'open-editor',
       label: 'Open in editor',
-      icon: FileText,
+      icon: FileTextIcon,
       group: 'edit',
       run: () => env.openEditor(note.id),
     },
     {
       id: 'clear-choice',
       label: 'Reopen decision',
-      icon: X,
+      icon: XIcon,
       group: 'edit',
       disabled: !board.canEdit || !choice,
       run: () => {
@@ -414,7 +414,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'pros-cons',
       label: 'Pros and cons',
-      icon: Lightbulb,
+      icon: LightbulbIcon,
       group: 'create',
       disabled: !board.canEdit,
       run: () =>
@@ -430,7 +430,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'action-item',
       label: 'Create action item',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'session',
       disabled: !choice,
       run: () =>
@@ -451,7 +451,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'fist',
       label: 'Fist of five',
-      icon: Gauge,
+      icon: GaugeIcon,
       group: 'session',
       run: () =>
         env.sendToToolkit(
@@ -470,7 +470,7 @@ export function decisionActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
     {
       id: 'adr',
       label: 'Copy as decision record',
-      icon: FileText,
+      icon: FileTextIcon,
       group: 'share',
       run: () => {
         const record = [

@@ -16,18 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
-// SetRunAttestationConfigured marks whether one-time judge verification can
-// succeed. Called once at boot from the app service.
-func (h *Handler) SetRunAttestationConfigured(ok bool) {
-	if h == nil {
-		return
-	}
-	h.runAttestationConfigured = ok
-	if h.flags != nil {
-		h.flags.SetCapability(featureflags.RunAttestation, ok)
-	}
-}
-
 func (h *Handler) handlePublicSiteConfig(w http.ResponseWriter, r *http.Request) {
 	cfg, err := h.getSiteConfig(r.Context())
 	if err != nil {
@@ -209,9 +197,9 @@ func (h *Handler) handlePutSiteConfig(w http.ResponseWriter, r *http.Request) {
 		// The live document rides the 409 so the editor can show what changed
 		// without a second round trip; the operator's draft stays on their side.
 		w.Header().Set("Cache-Control", "no-store")
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-			"error":   conflict.Error(),
-			"current": h.adminSiteConfigResponse(r.Context(), conflict.current),
+		httputil.WriteJSON(w, http.StatusConflict, siteConfigConflictResponse{
+			Error:   conflict.Error(),
+			Current: h.adminSiteConfigResponse(r.Context(), conflict.current),
 		})
 	default:
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "site config update failed")

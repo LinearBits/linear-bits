@@ -91,12 +91,6 @@ type runQuotaSpend struct {
 	Replayed  bool
 }
 
-// SetRunQuotaMeter overrides the meter the engine would otherwise back. Tests
-// only; call it after SetEntitlementEngine, which installs the engine meter.
-func (h *Handler) SetRunQuotaMeter(m runQuotaMeter) {
-	h.runQuota = m
-}
-
 type engineRunQuotaMeter struct{ e entitlementEngine }
 
 func (m engineRunQuotaMeter) remaining(ctx context.Context, ownerID string, limit int, now time.Time) (int, error) {

@@ -119,6 +119,7 @@ export function makeQuizPanel(quiz: QuizQuestion[], config: QuizConfig = {}) {
             return (
               <li key={idx}>
                 <button
+                  tabIndex={answered ? -1 : 0}
                   type="button"
                   disabled={answered}
                   onClick={() => setPicked(idx)}
@@ -139,6 +140,7 @@ export function makeQuizPanel(quiz: QuizQuestion[], config: QuizConfig = {}) {
           <div className="flex items-center justify-between gap-2">
             <p className={cn(vizText.xs, 'text-ink2')}>{q.explain}</p>
             <button
+              tabIndex={0}
               type="button"
               className={cn(vizText.xs, 'rounded border px-2 py-1')}
               onClick={() => {
@@ -186,6 +188,7 @@ export function makeCasesPanel<I, S>(opts: {
         <div className="flex flex-wrap gap-1">
           {all.map((item, idx) => (
             <button
+              tabIndex={0}
               key={item.id}
               type="button"
               onClick={() => setSel(idx)}
@@ -231,6 +234,7 @@ export function makeSimulatePanel<I, S>(opts: {
         <div className="flex flex-wrap gap-1">
           {inputs.map((inp, idx) => (
             <button
+              tabIndex={0}
               key={inp.id}
               type="button"
               aria-pressed={inputIdx === idx}
@@ -248,6 +252,7 @@ export function makeSimulatePanel<I, S>(opts: {
         {frame ? <View frame={frame} previousFrame={previousFrame} /> : null}
         <div className="flex items-center gap-2" role="group" aria-label="Playback controls">
           <button
+            tabIndex={0}
             type="button"
             className="rounded border px-2 py-1 disabled:opacity-40"
             disabled={player.index <= 0}
@@ -257,6 +262,7 @@ export function makeSimulatePanel<I, S>(opts: {
             Prev
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="rounded border px-2 py-1"
             aria-label={player.isPlaying ? 'Pause playback' : 'Play animation'}
@@ -265,6 +271,7 @@ export function makeSimulatePanel<I, S>(opts: {
             {player.isPlaying ? 'Pause' : 'Play'}
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="rounded border px-2 py-1 disabled:opacity-40"
             disabled={player.index >= player.total - 1}

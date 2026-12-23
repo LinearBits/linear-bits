@@ -24,7 +24,7 @@ func (h *Handler) handleGetEducatorLearners(w http.ResponseWriter, r *http.Reque
 		h.writeCoachingError(w, r, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"learners": learners})
+	httputil.WriteJSON(w, http.StatusOK, coachingLearnersResponse{Learners: learners})
 }
 
 func (h *Handler) handleGetEducatorLearner(w http.ResponseWriter, r *http.Request) {

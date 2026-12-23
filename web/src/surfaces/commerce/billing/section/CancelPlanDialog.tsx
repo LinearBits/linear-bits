@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Loader2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { RadioGroupStacked, RadioGroupStackedItem } from '@linearbits/design/ui/FormCard';
 import { DialogFooter, DialogHeader, DialogSection } from '@linearbits/design/ui/SectionedDialog';
 import { RADIUS_SHELL } from '@linearbits/design/ui/typography';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   fetchCancelOffers,
   postCancelIntent,
@@ -45,11 +47,11 @@ export function CancelPlanDialog({
   /** The retention discount landed: the host's plan and price are now stale. */
   onKept?: () => void;
 }) {
+  const runtime = useAppRuntime();
   const titleId = useId();
   const noteId = useId();
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [note, setNote] = useState('');
-  const [offers, setOffers] = useState<readonly CancelOffer[]>([]);
   const [busy, setBusy] = useState<'discount' | 'switch_yearly' | 'cancel' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [kept, setKept] = useState(false);
@@ -66,22 +68,29 @@ export function CancelPlanDialog({
     },
   });
 
+  const offersQuery = useQuery<readonly CancelOffer[]>(
+    {
+      queryKey: ['account', 'cancel-offers'],
+      enabled: open,
+      staleTime: 0,
+      queryFn: async () => {
+        const res = await fetchCancelOffers();
+        if (!res.ok || !res.data) return [];
+        return res.data.offers;
+      },
+    },
+    runtime.queryClient,
+  );
+  const offers: readonly CancelOffer[] =
+    open && !offersQuery.isFetching ? (offersQuery.data ?? []) : [];
+
   useEffect(() => {
     if (!open) return;
     setReason(null);
     setNote('');
     setError(null);
     setKept(false);
-    setOffers([]);
-    let cancelled = false;
-    void fetchCancelOffers().then((res) => {
-      if (cancelled || !res.ok || !res.data) return;
-      setOffers(res.data.offers);
-    });
     panelRef.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
-    return () => {
-      cancelled = true;
-    };
   }, [open]);
 
   useEffect(() => {
@@ -144,6 +153,7 @@ export function CancelPlanDialog({
             />
             <DialogFooter>
               <button
+                tabIndex={0}
                 ref={doneRef}
                 type="button"
                 className="rounded-[var(--studio-control,6px)] pointer-coarse:min-h-11 bg-accent px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-xs transition-all hover:opacity-95 active:scale-[0.98] touch-manipulation"
@@ -207,6 +217,7 @@ export function CancelPlanDialog({
             </DialogSection>
             <DialogFooter className="flex-wrap">
               <button
+                tabIndex={0}
                 type="button"
                 className="rounded-[var(--studio-control,6px)] pointer-coarse:min-h-11 border border-edge bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink2 shadow-theme-xs transition-colors hover:bg-panel2 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
                 onClick={onClose}
@@ -216,6 +227,7 @@ export function CancelPlanDialog({
               </button>
               {offers.includes('discount') ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-[var(--studio-control,6px)] pointer-coarse:min-h-11 bg-accent px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-xs transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-50 touch-manipulation',
@@ -223,30 +235,34 @@ export function CancelPlanDialog({
                   disabled={!reason || busy !== null}
                   onClick={() => void submit('discount')}
                 >
-                  {busy === 'discount' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {busy === 'discount' ? (
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   {`Keep ${planName} at a discount`}
                 </button>
               ) : null}
               {offers.includes('switch_yearly') ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="inline-flex items-center gap-1.5 rounded-[var(--studio-control,6px)] pointer-coarse:min-h-11 border border-accent/50 bg-accent/8 px-2.5 py-1.5 text-xs font-semibold text-ink shadow-theme-xs transition-colors hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50 touch-manipulation"
                   disabled={!reason || busy !== null}
                   onClick={() => void submit('switch_yearly')}
                 >
                   {busy === 'switch_yearly' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
                   ) : null}
                   Review yearly option in portal
                 </button>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 className="inline-flex items-center gap-1.5 rounded-[var(--studio-control,6px)] pointer-coarse:min-h-11 border border-edge bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink3 shadow-theme-xs transition-colors hover:border-warn/40 hover:bg-panel2 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
                 disabled={!reason || busy !== null}
                 onClick={() => void submit('')}
               >
-                {busy === 'cancel' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {busy === 'cancel' ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
                 Continue to cancel
               </button>
             </DialogFooter>

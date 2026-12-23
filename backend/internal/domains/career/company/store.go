@@ -15,11 +15,8 @@ type postgresLeadStore struct {
 	db *database.DB
 }
 
-// NewLeadStore returns a Postgres-backed store, or nil when db is nil.
+// NewLeadStore returns a Postgres-backed store. db must be non-nil.
 func NewLeadStore(db *database.DB) LeadStore {
-	if db == nil {
-		return nil
-	}
 	return &postgresLeadStore{db: db}
 }
 

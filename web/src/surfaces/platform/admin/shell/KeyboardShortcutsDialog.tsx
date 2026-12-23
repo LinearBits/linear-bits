@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Keyboard } from 'lucide-react';
+import { KeyboardIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import { adminSubpath, type AdminModule } from './adminRegistry';
 import { isTypingTarget, moduleShortcutKey } from './moduleShortcuts';
@@ -72,7 +72,7 @@ export function KeyboardShortcutsDialog({
     <Dialog
       open={open}
       onClose={close}
-      icon={Keyboard}
+      icon={KeyboardIcon}
       title="Keyboard shortcuts"
       description="Available anywhere in the console unless a field has focus."
       width="max-w-lg"

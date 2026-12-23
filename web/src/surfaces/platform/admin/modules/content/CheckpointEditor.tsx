@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
@@ -111,13 +111,14 @@ export function CheckpointEditor({
                 <span className="ms-2 font-mono text-[10px] text-ink3">{question.id ?? '—'}</span>
               </p>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(dangerCls, 'ms-auto')}
                 aria-label={`Delete question ${index + 1}`}
                 title="Delete question"
                 onClick={() => setPendingDelete(index)}
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2Icon className="h-3 w-3" />
               </button>
             </div>
             <Field label="Prompt">
@@ -140,13 +141,14 @@ export function CheckpointEditor({
                   Choices
                 </span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={btnCls}
                   onClick={() =>
                     patchQuestion(index, { choices: [...choices, { label: '', isCorrect: false }] })
                   }
                 >
-                  <Plus className="h-3 w-3" /> Choice
+                  <PlusIcon className="h-3 w-3" /> Choice
                 </button>
               </div>
               {choices.map((choice, choiceIndex) => (
@@ -179,6 +181,7 @@ export function CheckpointEditor({
                     }
                   />
                   <button
+                    tabIndex={0}
                     type="button"
                     className={dangerCls}
                     disabled={choices.length <= MIN_CHOICES}
@@ -194,7 +197,7 @@ export function CheckpointEditor({
                       })
                     }
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2Icon className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -203,6 +206,7 @@ export function CheckpointEditor({
         );
       })}
       <button
+        tabIndex={0}
         type="button"
         className={btnCls}
         onClick={() =>
@@ -220,7 +224,7 @@ export function CheckpointEditor({
           ])
         }
       >
-        <Plus className="h-3 w-3" /> Question
+        <PlusIcon className="h-3 w-3" /> Question
       </button>
       {pendingDelete !== null ? (
         <ConfirmDialog

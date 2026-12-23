@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useMemo, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpenIcon } from 'lucide-react';
 import type { NavRegistry } from './navItems';
 import { NavRegistryHost } from './NavRegistryHost';
 import { useNavRegistry } from '@/shell/navRegistryContext';
@@ -46,7 +46,7 @@ describe('NavRegistryHost', () => {
             {
               id: 'plans',
               label: 'Practice',
-              icon: BookOpen,
+              icon: BookOpenIcon,
               active,
               onSelect: () => setActive(true),
             },
@@ -60,7 +60,7 @@ describe('NavRegistryHost', () => {
     function Surface({ name }: { name: string }) {
       const item = useNavRegistry().primary[0]!;
       return (
-        <button type="button" aria-pressed={item.active} onClick={item.onSelect}>
+        <button tabIndex={0} type="button" aria-pressed={item.active} onClick={item.onSelect}>
           {name}
         </button>
       );

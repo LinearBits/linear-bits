@@ -59,7 +59,7 @@ values ($1::uuid, 'promo-owner-336@linearbits.com', 'Promo Owner', false, false,
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil, billingOverrideAuth{
+	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil, billingOverrideAuth{
 		actor: &identitykit.Profile{ID: ownerID, Email: "promo-owner-336@linearbits.com", IsAdmin: true, AdminRole: "owner"},
 	}).Register(mux)
 	call := func(method, path, body string, want int) map[string]any {

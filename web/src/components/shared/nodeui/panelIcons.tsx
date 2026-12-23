@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FileQuestion } from 'lucide-react';
+import { FileQuestionIcon } from 'lucide-react';
 import { resolvePanelKind } from '@/core/panelAliases';
 import { PANEL_ICONS } from './panelIconMap';
 
@@ -11,7 +11,7 @@ export { panelAccent } from '@/core/panelAccent';
 
 /** The per-kind glyph, for chrome that lists nodes (e.g. the Add-panel menu). */
 export function nodeIcon(kind: string): ReactNode {
-  const Comp = PANEL_ICONS[kind] ?? PANEL_ICONS[resolvePanelKind(kind)] ?? FileQuestion;
+  const Comp = PANEL_ICONS[kind] ?? PANEL_ICONS[resolvePanelKind(kind)] ?? FileQuestionIcon;
   const fallback = !PANEL_ICONS[kind] && !PANEL_ICONS[resolvePanelKind(kind)];
   return <Comp className={fallback ? PANEL_FALLBACK_ICON : PANEL_ICON} />;
 }

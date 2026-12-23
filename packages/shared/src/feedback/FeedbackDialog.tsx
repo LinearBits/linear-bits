@@ -9,21 +9,21 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
-  Bug,
-  Camera,
-  Check,
-  Copy,
-  HelpCircle,
-  Heart,
-  History,
-  Lightbulb,
-  Loader2,
-  MessageSquarePlus,
-  Receipt,
-  Send,
-  Sparkles,
-  Star,
-  TriangleAlert,
+  BugIcon,
+  CameraIcon,
+  CheckIcon,
+  CopyIcon,
+  HelpCircleIcon,
+  HeartIcon,
+  HistoryIcon,
+  LightbulbIcon,
+  Loader2Icon,
+  MessageSquarePlusIcon,
+  ReceiptIcon,
+  SendIcon,
+  SparklesIcon,
+  StarIcon,
+  TriangleAlertIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { writeClipboardText } from '../browser/clipboard';
@@ -92,7 +92,7 @@ const KIND_OPTIONS: readonly KindOption[] = [
   {
     id: 'bug',
     label: 'Bug',
-    icon: Bug,
+    icon: BugIcon,
     tone: '#f87171',
     placeholder:
       'What did you do, what did you expect, and what happened instead?\n\nSteps help enormously — even rough ones.',
@@ -100,28 +100,28 @@ const KIND_OPTIONS: readonly KindOption[] = [
   {
     id: 'idea',
     label: 'Idea',
-    icon: Lightbulb,
+    icon: LightbulbIcon,
     tone: '#fbbf24',
     placeholder: "What would you like to be able to do that you can't today?",
   },
   {
     id: 'improvement',
     label: 'Improvement',
-    icon: Sparkles,
+    icon: SparklesIcon,
     tone: '#38bdf8',
     placeholder: 'What works, but works badly? Tell us where it slows you down.',
   },
   {
     id: 'praise',
     label: 'Praise',
-    icon: Heart,
+    icon: HeartIcon,
     tone: '#f472b6',
     placeholder: 'What clicked for you? Knowing what to keep is as useful as knowing what to fix.',
   },
   {
     id: 'question',
     label: 'Question',
-    icon: HelpCircle,
+    icon: HelpCircleIcon,
     tone: '#a78bfa',
     placeholder: 'What are you trying to figure out?',
   },
@@ -130,7 +130,7 @@ const KIND_OPTIONS: readonly KindOption[] = [
     // labelled as a request, not an opinion.
     id: 'refund',
     label: 'Refund',
-    icon: Receipt,
+    icon: ReceiptIcon,
     tone: '#34d399',
     placeholder:
       'Which charge would you like refunded, and why? The date or the amount is enough to find it.',
@@ -581,22 +581,27 @@ export function FeedbackDialog({
       capturing={capture.capturing}
       closeLabel="Close feedback"
       onKeyDown={onFormKeyDown}
-      mark={reference ? <Check size={15} /> : <MessageSquarePlus size={15} />}
+      mark={reference ? <CheckIcon size={15} /> : <MessageSquarePlusIcon size={15} />}
     >
       {historyOpen ? (
         <>
           <div className="lb-fb-body">
             {history === null ? (
               <p className="lb-fb-muted" role="status">
-                <Loader2 size={14} className="lb-fb-spin" aria-hidden="true" /> Loading your
+                <Loader2Icon size={14} className="lb-fb-spin" aria-hidden="true" /> Loading your
                 reports…
               </p>
             ) : historyError ? (
               <div className="lb-fb-error" role="alert">
-                <TriangleAlert size={14} className="lb-fb-error__icon" aria-hidden="true" />
+                <TriangleAlertIcon size={14} className="lb-fb-error__icon" aria-hidden="true" />
                 <div>
                   <p>{historyError}</p>
-                  <button type="button" className="lb-fb-link" onClick={() => void retryHistory()}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="lb-fb-link"
+                    onClick={() => void retryHistory()}
+                  >
                     Try again
                   </button>
                 </div>
@@ -644,6 +649,7 @@ export function FeedbackDialog({
           <footer className="lb-fb-footer">
             <span className="lb-fb-footer__hint" />
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary"
               onClick={() => setHistoryOpen(false)}
@@ -656,7 +662,7 @@ export function FeedbackDialog({
       ) : reference ? (
         <div className="lb-fb-success">
           <span className="lb-fb-success__mark" aria-hidden="true">
-            <Check size={24} />
+            <CheckIcon size={24} />
           </span>
           {/* The header already says "Thank you / Your report is with the team".
               A second, larger headline underneath it said the same thing twice
@@ -668,20 +674,22 @@ export function FeedbackDialog({
           <span className="lb-fb-reference">
             {reference}
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void copyReference()}
               aria-label={copied ? 'Reference copied' : 'Copy reference'}
               title={copied ? 'Copied' : 'Copy reference'}
             >
               {copied ? (
-                <Check size={13} aria-hidden="true" />
+                <CheckIcon size={13} aria-hidden="true" />
               ) : (
-                <Copy size={13} aria-hidden="true" />
+                <CopyIcon size={13} aria-hidden="true" />
               )}
             </button>
           </span>
           <div className="lb-fb-success__actions">
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-btn"
               onClick={() => {
@@ -697,11 +705,17 @@ export function FeedbackDialog({
               Send another
             </button>
             {signedIn ? (
-              <button type="button" className="lb-fb-btn" onClick={() => void openHistory()}>
-                <History size={13} aria-hidden="true" /> Track it
+              <button
+                tabIndex={0}
+                type="button"
+                className="lb-fb-btn"
+                onClick={() => void openHistory()}
+              >
+                <HistoryIcon size={13} aria-hidden="true" /> Track it
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary"
               onClick={onClose}
@@ -837,7 +851,7 @@ export function FeedbackDialog({
             <div className="lb-fb-attach">
               {signedIn ? (
                 <p className="lb-fb-attach__row lb-fb-identity">
-                  <Check size={13} className="lb-fb-identity__mark" aria-hidden="true" />
+                  <CheckIcon size={13} className="lb-fb-identity__mark" aria-hidden="true" />
                   <span>
                     Sending as <strong>{accountName?.trim() || accountEmail}</strong>
                     {accountName?.trim() ? (
@@ -891,8 +905,13 @@ export function FeedbackDialog({
           <footer className="lb-fb-footer">
             <span className="lb-fb-footer__hint">
               {signedIn ? (
-                <button type="button" className="lb-fb-link" onClick={() => void openHistory()}>
-                  <History size={12} aria-hidden="true" /> Your reports
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="lb-fb-link"
+                  onClick={() => void openHistory()}
+                >
+                  <HistoryIcon size={12} aria-hidden="true" /> Your reports
                 </button>
               ) : (
                 <span className="lb-fb-footer__chord">
@@ -902,10 +921,11 @@ export function FeedbackDialog({
                 </span>
               )}
             </span>
-            <button type="button" className="lb-fb-btn" onClick={onClose}>
+            <button tabIndex={0} type="button" className="lb-fb-btn" onClick={onClose}>
               Cancel
             </button>
             <button
+              tabIndex={sending || capture.capturing ? -1 : 0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary"
               onClick={() => void send()}
@@ -913,7 +933,7 @@ export function FeedbackDialog({
             >
               {sending ? (
                 <>
-                  <Loader2 size={14} className="lb-fb-spin" aria-hidden="true" /> Sending…
+                  <Loader2Icon size={14} className="lb-fb-spin" aria-hidden="true" /> Sending…
                 </>
               ) : (
                 'Send feedback'
@@ -948,6 +968,7 @@ function RatingField({
       <div className="lb-fb-rating" role="group" aria-labelledby={labelId}>
         {[1, 2, 3, 4, 5].map((score) => (
           <button
+            tabIndex={0}
             key={score}
             type="button"
             className="lb-fb-rating__star"
@@ -957,7 +978,11 @@ function RatingField({
             aria-label={`${score} out of 5`}
             onClick={() => onChange(value === score ? 0 : score)}
           >
-            <Star size={16} aria-hidden="true" fill={value >= score ? 'currentColor' : 'none'} />
+            <StarIcon
+              size={16}
+              aria-hidden="true"
+              fill={value >= score ? 'currentColor' : 'none'}
+            />
           </button>
         ))}
       </div>
@@ -1044,7 +1069,13 @@ function HistoryRow({
       {item.resolution ? <p className="lb-fb-history__resolution">{item.resolution}</p> : null}
 
       <div className="lb-fb-history__actions">
-        <button type="button" className="lb-fb-link" aria-expanded={expanded} onClick={onToggle}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="lb-fb-link"
+          aria-expanded={expanded}
+          onClick={onToggle}
+        >
           {expanded ? 'Hide conversation' : count > 0 ? `Conversation (${count})` : 'Add a note'}
         </button>
         {item.hasScreenshot ? (
@@ -1054,7 +1085,7 @@ function HistoryRow({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Camera size={12} aria-hidden="true" /> Your screenshot
+            <CameraIcon size={12} aria-hidden="true" /> Your screenshot
           </a>
         ) : null}
       </div>
@@ -1093,15 +1124,16 @@ function HistoryRow({
               onChange={(event) => setReply(event.target.value)}
             />
             <button
+              tabIndex={0}
               type="button"
               className="lb-fb-btn lb-fb-btn--primary lb-fb-btn--sm"
               disabled={sending || reply.trim().length === 0}
               onClick={() => void send()}
             >
               {sending ? (
-                <Loader2 size={13} className="lb-fb-spin" aria-hidden="true" />
+                <Loader2Icon size={13} className="lb-fb-spin" aria-hidden="true" />
               ) : (
-                <Send size={13} aria-hidden="true" />
+                <SendIcon size={13} aria-hidden="true" />
               )}
               Send
             </button>

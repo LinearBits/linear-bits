@@ -95,6 +95,7 @@ export function BookAppearancePopover({ className }: { className?: string }) {
   return (
     <>
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         className={cn(
@@ -180,6 +181,7 @@ export function BookAppearancePopover({ className }: { className?: string }) {
             </p>
             <div className="problem-book-appearance-popover__type flex items-center gap-2">
               <button
+                tabIndex={atMin ? -1 : 0}
                 type="button"
                 className="problem-book-appearance-popover__type-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel2 text-ink2 shadow-theme-xs transition-all active:scale-90 hover:bg-panel2 hover:text-ink disabled:opacity-35"
                 aria-label="Decrease text size"
@@ -210,6 +212,7 @@ export function BookAppearancePopover({ className }: { className?: string }) {
                 />
               </div>
               <button
+                tabIndex={atMax ? -1 : 0}
                 type="button"
                 className="problem-book-appearance-popover__type-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel2 text-ink shadow-theme-xs transition-all active:scale-90 hover:bg-panel2 disabled:opacity-35"
                 aria-label="Increase text size"

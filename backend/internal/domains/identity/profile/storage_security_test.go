@@ -131,7 +131,7 @@ func (s *callbackStorageStore) RefreshStorageOAuthCredential(context.Context, st
 	return storedStorageIntegration{}, oauthCredentialPayload{}, nil
 }
 
-func (s *callbackStorageStore) SetActiveStorageIntegration(context.Context, string, string) error {
+func (s *callbackStorageStore) SaveActiveStorageIntegration(context.Context, string, string) error {
 	return nil
 }
 

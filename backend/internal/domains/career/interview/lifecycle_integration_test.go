@@ -53,7 +53,7 @@ func TestInterviewLifecycleSQL(t *testing.T) {
 	if _, err := repo.UpsertJoinRequest(ctx, session.ID, guestID, "Ada"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.SetParticipantAdmission(ctx, session.ID, guestID, AdmissionApproved); err != nil {
+	if _, _, err := repo.UpdateParticipantAdmission(ctx, session.ID, guestID, AdmissionApproved); err != nil {
 		t.Fatal(err)
 	}
 
@@ -88,7 +88,7 @@ func TestInterviewLifecycleSQL(t *testing.T) {
 		t.Fatalf("host after reopen: %+v err=%v; want approved", host, err)
 	}
 
-	if _, _, err := repo.SetParticipantAdmission(ctx, session.ID, guestID, AdmissionApproved); err != nil {
+	if _, _, err := repo.UpdateParticipantAdmission(ctx, session.ID, guestID, AdmissionApproved); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := repo.RotateInterviewToken(ctx, session.ID, ownerID); err != nil {

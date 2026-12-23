@@ -6,6 +6,8 @@
  * direction (tools → board) is `boardPushEvents.ts`.
  */
 import { useEffect, useRef } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { NotesList } from '../toolkit/notes/notesLogic';
 import type { PollKind } from '../toolkit/polls/pollsLogic';
 import { POLL_TEMPLATES } from '../toolkit/polls/pollsLogic';
@@ -112,10 +114,13 @@ function intentRefusal(
 }
 
 /** The room the mounted bridge folds into (null without one), for senders that check first. */
-let bridgeRoom: ToolkitRoomFacts | null = null;
+const BRIDGE_ROOM_TOKEN = createRuntimeToken<{ room: ToolkitRoomFacts | null }>(
+  'career/board-toolkit-bridge-room',
+);
 
 /** Why a timer change from this viewer would be dropped (see `intentRefusal`), or null. */
-export function timerChangeRefusal(): string | null {
+export function timerChangeRefusal(runtime?: AppRuntime): string | null {
+  const bridgeRoom = runtime?.get(BRIDGE_ROOM_TOKEN, () => ({ room: null })).room ?? null;
   return bridgeRoom ? intentRefusal({ type: 'timer-plan', stages: [] }, bridgeRoom, {}) : null;
 }
 
@@ -125,6 +130,7 @@ export function BoardToolkitBridge({
 }: {
   onOpenTool?: ((tool: BoardToolkitTool) => void) | undefined;
 }) {
+  const runtime = useAppRuntime();
   const store = useToolkitStoreOptional();
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -132,11 +138,12 @@ export function BoardToolkitBridge({
   openRef.current = onOpenTool;
   const room = store?.room ?? null;
   useEffect(() => {
-    bridgeRoom = room;
+    const slot = runtime.get(BRIDGE_ROOM_TOKEN, () => ({ room: null }));
+    slot.room = room;
     return () => {
-      if (bridgeRoom === room) bridgeRoom = null;
+      if (slot.room === room) slot.room = null;
     };
-  }, [room]);
+  }, [room, runtime]);
 
   useEffect(() => {
     const handle = (event: Event) => {

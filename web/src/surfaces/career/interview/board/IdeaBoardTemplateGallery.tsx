@@ -5,7 +5,7 @@
  */
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { LayoutTemplate, Search, X } from 'lucide-react';
+import { LayoutTemplateIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useChromeDismiss, useChromeFocus } from './IdeaBoardInfoPopover';
 import {
   BOARD_PRESETS,
@@ -203,10 +203,10 @@ function GalleryDialog({
         onKeyDown={trapFocus}
       >
         <div className="idea-chrome-gallery__head">
-          <LayoutTemplate size={16} aria-hidden />
+          <LayoutTemplateIcon size={16} aria-hidden />
           <h2 id={titleId}>Templates</h2>
           <label className="idea-chrome-gallery__search">
-            <Search size={14} aria-hidden />
+            <SearchIcon size={14} aria-hidden />
             <input
               type="search"
               data-autofocus
@@ -217,12 +217,13 @@ function GalleryDialog({
             />
           </label>
           <button
+            tabIndex={0}
             type="button"
             className="idea-chrome-icon-btn"
             aria-label="Close templates"
             onClick={onClose}
           >
-            <X size={16} aria-hidden />
+            <XIcon size={16} aria-hidden />
           </button>
         </div>
         <div className="idea-chrome-chips" role="group" aria-label="Category">
@@ -233,6 +234,7 @@ function GalleryDialog({
                 : matching.filter((preset) => preset.category === name).length;
             return (
               <button
+                tabIndex={0}
                 key={name}
                 type="button"
                 className="idea-chrome-chip"
@@ -283,6 +285,7 @@ function GalleryDialog({
                     </small>
                   </div>
                   <button
+                    tabIndex={!canEdit ? -1 : 0}
                     type="button"
                     className="idea-chrome-primary-btn"
                     disabled={!canEdit}
@@ -300,6 +303,7 @@ function GalleryDialog({
           <div className="idea-chrome-gallery__empty">
             <p>No templates match “{query.trim()}”.</p>
             <button
+              tabIndex={0}
               type="button"
               className="idea-chrome-link-btn"
               onClick={() => {

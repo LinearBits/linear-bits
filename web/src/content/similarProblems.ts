@@ -15,8 +15,10 @@
  * adjacent public problems fill the remaining rows.
  */
 import { useMemo, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
-import { catalog, getCatalogGeneration } from './catalogStore';
+import { getCatalogGeneration, getLiveCatalog } from './catalogStore';
 import { GENERATED_SIMILAR_KIN_IDS } from './_generated/similarKin';
 import type { Difficulty, Item } from './types';
 
@@ -57,49 +59,71 @@ export function similarRelationLabel(relation: SimilarRelation): string {
 
 // Keyed by a Map so a problem id that collides with an Object prototype member
 // ("constructor", "toString") resolves to nothing rather than to a function.
-let neighboursById: Map<string, readonly GeneratedNeighbour[]> | null = null;
-let loadPromise: Promise<boolean> | null = null;
-let loadFailureReported = false;
-const readyListeners = new Set<() => void>();
-
-function similarProblemsIndexReady(): boolean {
-  return neighboursById != null;
+interface SimilarProblemsState {
+  neighboursById: Map<string, readonly GeneratedNeighbour[]> | null;
+  loadPromise: Promise<boolean> | null;
+  loadFailureReported: boolean;
+  readonly readyListeners: Set<() => void>;
+  indexGeneration: number;
+  itemsByPluginId: Map<string, Item>;
 }
 
-function subscribeIndexReady(listener: () => void): () => void {
+const SIMILAR_PROBLEMS_TOKEN = createRuntimeToken<SimilarProblemsState>('content/similarProblems');
+
+function similarStateFor(runtime: AppRuntime): SimilarProblemsState {
+  return runtime.get(SIMILAR_PROBLEMS_TOKEN, () => ({
+    neighboursById: null,
+    loadPromise: null,
+    loadFailureReported: false,
+    readyListeners: new Set(),
+    indexGeneration: -1,
+    itemsByPluginId: new Map(),
+  }));
+}
+
+function similarProblemsIndexReady(runtime: AppRuntime): boolean {
+  return similarStateFor(runtime).neighboursById != null;
+}
+
+function subscribeIndexReady(runtime: AppRuntime, listener: () => void): () => void {
+  const { readyListeners } = similarStateFor(runtime);
   readyListeners.add(listener);
   return () => readyListeners.delete(listener);
 }
 
 /**
- * Load the generated kinship map once. Safe to call from tests and hooks.
+ * Load the generated kinship map once per runtime. Safe to call from tests and hooks.
  * Resolves `true` once the map is loaded and `false` when the chunk failed, so a
  * caller can tell "no similar problems" from "could not look"; a failure is not
  * remembered, so the next call retries.
  */
-export function ensureSimilarProblemsIndex(): Promise<boolean> {
-  if (neighboursById) return Promise.resolve(true);
-  if (!loadPromise) {
-    loadPromise = import('./_generated/similarProblems')
+export function ensureSimilarProblemsIndex(runtime?: AppRuntime): Promise<boolean> {
+  if (!runtime) {
+    return import('./_generated/similarProblems').then(() => true).catch(() => false);
+  }
+  const state = similarStateFor(runtime);
+  if (state.neighboursById) return Promise.resolve(true);
+  if (!state.loadPromise) {
+    state.loadPromise = import('./_generated/similarProblems')
       .then((module) => {
-        neighboursById = new Map(Object.entries(module.GENERATED_SIMILAR_PROBLEMS));
+        state.neighboursById = new Map(Object.entries(module.GENERATED_SIMILAR_PROBLEMS));
         // A retry can be started by any caller, so every mounted hook hears when it lands.
-        for (const listener of readyListeners) listener();
+        for (const listener of state.readyListeners) listener();
         return true;
       })
       .catch((error: unknown) => {
         // Drop the memo so a later call retries a failed chunk load.
-        loadPromise = null;
+        state.loadPromise = null;
         // Resolving hides the failure from the unhandled-rejection beacon, so report it here.
         // Once per tab: every navigation retries, and each retry would spend the reporter's budget.
-        if (!loadFailureReported) {
-          loadFailureReported = true;
+        if (!state.loadFailureReported) {
+          state.loadFailureReported = true;
           reportCrash(error, { where: 'similar-problems-chunk' });
         }
         return false;
       });
   }
-  return loadPromise;
+  return state.loadPromise;
 }
 
 const kinIds = new Set(GENERATED_SIMILAR_KIN_IDS);
@@ -116,30 +140,34 @@ export function hasGeneratedSimilarKin(item: {
   return (item.pluginId != null && kinIds.has(item.pluginId)) || kinIds.has(item.id);
 }
 
-let indexGeneration = -1;
-let itemsByPluginId = new Map<string, Item>();
-
 /**
  * pluginId → Item, rebuilt only when the catalog is swapped (static boot →
  * API catalog). Recomputing per render would be O(items) on every keystroke in
  * a studio that re-renders a lot.
  */
-function pluginIndex(): Map<string, Item> {
-  const generation = getCatalogGeneration();
-  if (generation !== indexGeneration) {
-    indexGeneration = generation;
-    itemsByPluginId = new Map();
-    for (const item of catalog.items) {
-      if (item.pluginId && !itemsByPluginId.has(item.pluginId)) {
-        itemsByPluginId.set(item.pluginId, item);
-      }
+function buildPluginIndex(runtime?: AppRuntime): Map<string, Item> {
+  const map = new Map<string, Item>();
+  for (const item of getLiveCatalog(runtime).items) {
+    if (item.pluginId && !map.has(item.pluginId)) {
+      map.set(item.pluginId, item);
     }
   }
-  return itemsByPluginId;
+  return map;
 }
 
-function resolveItem(pluginId: string): Item | undefined {
-  return pluginIndex().get(pluginId) ?? catalog.getItem(pluginId);
+function pluginIndex(runtime?: AppRuntime): Map<string, Item> {
+  if (!runtime) return buildPluginIndex();
+  const state = similarStateFor(runtime);
+  const generation = getCatalogGeneration(runtime);
+  if (generation !== state.indexGeneration) {
+    state.indexGeneration = generation;
+    state.itemsByPluginId = buildPluginIndex(runtime);
+  }
+  return state.itemsByPluginId;
+}
+
+function resolveItem(pluginId: string, runtime?: AppRuntime): Item | undefined {
+  return pluginIndex(runtime).get(pluginId) ?? getLiveCatalog(runtime).getItem(pluginId);
 }
 
 /**
@@ -156,15 +184,19 @@ function resolveItem(pluginId: string): Item | undefined {
 export function similarProblemsFor(
   item: { id: string; pluginId?: string | undefined },
   limit = 4,
+  runtime?: AppRuntime,
 ): SimilarProblem[] {
-  if (!neighboursById) {
-    void ensureSimilarProblemsIndex();
+  const liveCatalog = getLiveCatalog(runtime);
+  const neighboursById = runtime ? similarStateFor(runtime).neighboursById : null;
+  if (runtime && !neighboursById) {
+    void ensureSimilarProblemsIndex(runtime);
   }
   const entries =
     (item.pluginId ? neighboursById?.get(item.pluginId) : undefined) ??
     neighboursById?.get(item.id);
   const source =
-    catalog.getItem(item.id) ?? (item.pluginId ? resolveItem(item.pluginId) : undefined);
+    liveCatalog.getItem(item.id) ??
+    (item.pluginId ? resolveItem(item.pluginId, runtime) : undefined);
   const sourceId = source?.id ?? item.id;
   const out: SimilarProblem[] = [];
 
@@ -188,11 +220,11 @@ export function similarProblemsFor(
 
   for (const entry of entries ?? []) {
     if (out.length >= limit) break;
-    append(resolveItem(entry.id), entry.relation);
+    append(resolveItem(entry.id, runtime), entry.relation);
   }
 
   if (source && out.length < limit) {
-    const adjacent = catalog.adjacent(source.id);
+    const adjacent = liveCatalog.adjacent(source.id);
     append(adjacent.prev, 'curriculum');
     append(adjacent.next, 'curriculum');
   }
@@ -209,17 +241,18 @@ export function useSimilarProblems(
   item: { id: string; pluginId?: string | undefined },
   limit = 4,
 ): SimilarProblem[] {
+  const runtime = useAppRuntime();
   const ready = useSyncExternalStore(
-    subscribeIndexReady,
-    similarProblemsIndexReady,
-    similarProblemsIndexReady,
+    (listener) => subscribeIndexReady(runtime, listener),
+    () => similarProblemsIndexReady(runtime),
+    () => similarProblemsIndexReady(runtime),
   );
-  const generation = getCatalogGeneration();
+  const generation = getCatalogGeneration(runtime);
 
   return useMemo(
-    () => similarProblemsFor(item, limit),
+    () => similarProblemsFor(item, limit, runtime),
     // item identity + generation + ready: the map and catalog both change the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass a fresh item object.
-    [item.id, item.pluginId, limit, generation, ready],
+    [item.id, item.pluginId, limit, generation, ready, runtime],
   );
 }

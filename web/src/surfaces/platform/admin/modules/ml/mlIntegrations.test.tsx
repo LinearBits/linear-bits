@@ -68,7 +68,10 @@ describe('FeedbackMlSignals', () => {
     expect(category.getAttribute('title')).toBe('Keywords: charged, twice');
     expect(screen.getByText('p1')).toBeTruthy();
     expect(screen.getByText('negative').getAttribute('title')).toContain('-0.62');
-    expect(fetchFeedbackTriage).toHaveBeenCalledWith([{ id: 'fb-2', updatedAt: 't1' }]);
+    expect(fetchFeedbackTriage).toHaveBeenCalledWith(
+      [{ id: 'fb-2', updatedAt: 't1' }],
+      expect.anything(),
+    );
     expect(screen.getByRole('group', { name: 'Feedback triage suggestion' })).toBeTruthy();
   });
 

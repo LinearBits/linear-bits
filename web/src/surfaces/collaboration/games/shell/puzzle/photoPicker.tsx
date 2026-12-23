@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import { Trash2Icon, UploadIcon } from 'lucide-react';
 import { announce, ConfirmDialog, focusRing } from '@linearbits/sdk/ui';
 import { rescueFocus } from '@linearbits/sdk/ui';
 import { PageGrid } from '@linearbits/sdk/ui';
@@ -63,6 +63,7 @@ function PictureCard({
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-edge bg-panel shadow-theme-sm transition hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-theme-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <button
+        tabIndex={0}
         type="button"
         onClick={onPlay}
         data-saved-photo={onDelete ? '' : undefined}
@@ -78,6 +79,7 @@ function PictureCard({
       </button>
       {onDelete ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onDelete}
           aria-label={deleteLabel}
@@ -86,7 +88,7 @@ function PictureCard({
             'absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-edge bg-[var(--surface-glass)] text-ink3 backdrop-blur-xl transition hover:text-bad',
           )}
         >
-          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+          <Trash2Icon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
       ) : null}
     </div>
@@ -194,6 +196,7 @@ export function PhotoPicker({
             }}
           >
             <button
+              tabIndex={busy ? -1 : 0}
               ref={addRef}
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -206,7 +209,7 @@ export function PhotoPicker({
                 busy && 'cursor-wait opacity-60',
               )}
             >
-              <Upload aria-hidden="true" className="h-6 w-6" />
+              <UploadIcon aria-hidden="true" className="h-6 w-6" />
               <span className="text-sm font-semibold">{busy ? t.preparing : t.add}</span>
               <span className="px-3 text-center text-[length:var(--fs-2xs)] uppercase tracking-[0.14em]">
                 {t.dropHint}

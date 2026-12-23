@@ -36,7 +36,7 @@ func newEnrollmentsMux(store Store) *http.ServeMux {
 	handler := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{
 		ID: "learner-enrolled", IsAnonymous: false,
 	}})
-	handler.SetMemoryRoomItemGate(openLearningItemGate{})
+	handler.memoryRoomItems = openLearningItemGate{}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux
@@ -106,7 +106,7 @@ func TestEnrollmentsAnswer503WhenTheItemGateCannotDecide(t *testing.T) {
 		{CourseID: "arrays", LastItemID: "arrays-lesson-5", UpdatedAt: time.Now().Add(-time.Hour)},
 	}}
 	h := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{ID: "learner-enrolled"}})
-	h.SetMemoryRoomItemGate(outageItemGate{})
+	h.memoryRoomItems = outageItemGate{}
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -149,7 +149,7 @@ func TestEnrollmentsBlankLockedResumePointers(t *testing.T) {
 		{CourseID: "graphs", LastItemID: "graphs-pro-lesson", UpdatedAt: time.Now().Add(-time.Hour)},
 	}}
 	h := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{ID: "learner-enrolled"}})
-	h.SetMemoryRoomItemGate(lockedLearningItemGate{"arrays-pro-lesson": true, "graphs-pro-lesson": true})
+	h.memoryRoomItems = lockedLearningItemGate{"arrays-pro-lesson": true, "graphs-pro-lesson": true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 

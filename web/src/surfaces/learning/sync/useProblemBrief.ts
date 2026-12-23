@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { SampleInput } from '@/core/types';
 import { problemContentIdForItem } from '@/content/catalog';
 import { loadProblemBrief } from '@/content/loadProblemBrief';
@@ -9,6 +10,11 @@ import {
   getContentBodyCacheEpoch,
   subscribeContentBodyCacheEpoch,
 } from '@/platform/api/contentBodyCache';
+import {
+  accountQuery,
+  invalidateAccountQueries,
+  useAccountQuery,
+} from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import {
@@ -21,6 +27,7 @@ const MISSING_BRIEF_ACCESS: CatalogItemAccessState = { state: 'locked', reason: 
 const EMPTY_BRIEF_INPUTS = [] as const;
 
 export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enabled = true) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
   const inheritedAccess = usePracticeAccess();
@@ -35,54 +42,59 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
   const practiceAllowed = access.state === 'open';
   const briefInputs = practiceAllowed ? inputs : EMPTY_BRIEF_INPUTS;
   const cacheEpoch = useSyncExternalStore(
-    subscribeContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
-    getContentBodyCacheEpoch,
+    (listener) => subscribeContentBodyCacheEpoch(listener, runtime),
+    () => getContentBodyCacheEpoch(runtime),
+    () => getContentBodyCacheEpoch(runtime),
   );
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<{
-    item: Item;
-    inputs: readonly SampleInput[];
+  // `/api/auth/me` adopts the viewer and aborts every credentialed GET still
+  // in flight. Starting the statement before that lands is a canceled read
+  // followed by the same GET.
+  const canQuery = enabled && readable && authReady;
+  const query = useMemo(
+    () =>
+      canQuery
+        ? accountQuery<ProblemBrief | null>(
+            ['learning', 'problem-brief', item.id, practiceAllowed, cacheEpoch, briefInputs.length],
+            () =>
+              loadProblemBrief(
+                item,
+                pullContentProblemBrief,
+                briefInputs,
+                { withholdExecutableInputs: !practiceAllowed },
+                runtime,
+              ).catch(() => null),
+            { staleTime: Infinity },
+          )
+        : null,
+    [briefInputs, cacheEpoch, canQuery, item, practiceAllowed, runtime],
+  );
+  const { data } = useAccountQuery(query);
+  const lastLoadedRef = useRef<{
+    itemId: string;
     practiceAllowed: boolean;
     brief: ProblemBrief | null;
   } | null>(null);
-
-  useEffect(() => {
-    // `/api/auth/me` adopts the viewer and aborts every credentialed GET still
-    // in flight. Starting the statement before that lands is a canceled read
-    // followed by the same GET.
-    if (!enabled || !readable || !authReady) return;
-    let cancelled = false;
-    void loadProblemBrief(item, pullContentProblemBrief, briefInputs, {
-      withholdExecutableInputs: !practiceAllowed,
-    })
-      .then((brief) => {
-        if (!cancelled) setLoaded({ item, inputs: briefInputs, practiceAllowed, brief });
-      })
-      .catch(() => {
-        if (!cancelled) setLoaded({ item, inputs: briefInputs, practiceAllowed, brief: null });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt, authReady, cacheEpoch, enabled, briefInputs, item, practiceAllowed, readable]);
+  if (canQuery && data !== undefined) {
+    lastLoadedRef.current = { itemId: item.id, practiceAllowed, brief: data };
+  }
 
   const retry = useCallback(() => {
-    invalidateContentProblem(problemContentIdForItem(item));
-    setLoaded(null);
-    setAttempt((current) => current + 1);
-  }, [item]);
+    lastLoadedRef.current = null;
+    invalidateContentProblem(problemContentIdForItem(item), runtime);
+    void invalidateAccountQueries(['learning', 'problem-brief', item.id]);
+  }, [item, runtime]);
+
   // Sample inputs arrive after the statement (the animation plugin loads second).
   // Dropping the brief back to "loading" for that swap blanked the page the
   // learner was already reading. Keep the statement up until the refreshed copy
   // lands. A practice brief must not linger once practice is revoked.
-  const active =
-    enabled &&
-    readable &&
-    loaded?.item.id === item.id &&
-    (loaded.practiceAllowed === practiceAllowed ||
-      (loaded.practiceAllowed === false && practiceAllowed))
-      ? loaded
-      : null;
-  return { brief: active?.brief, retry };
+  const previous = lastLoadedRef.current;
+  const fallbackBrief =
+    previous &&
+    previous.itemId === item.id &&
+    (previous.practiceAllowed === practiceAllowed ||
+      (previous.practiceAllowed === false && practiceAllowed))
+      ? previous.brief
+      : undefined;
+  return { brief: canQuery ? (data !== undefined ? data : fallbackBrief) : undefined, retry };
 }

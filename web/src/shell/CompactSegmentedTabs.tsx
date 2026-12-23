@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { Info, type LucideIcon } from 'lucide-react';
+import { InfoIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 
@@ -125,7 +125,7 @@ export function CompactSegmentedTabs<T extends CompactSegmentedTab>({
               </span>
             </span>
             {showInfo ? (
-              <Info
+              <InfoIcon
                 className="mt-0.5 hidden size-2.5 shrink-0 text-muted-foreground/75 xl:block"
                 aria-hidden
               />

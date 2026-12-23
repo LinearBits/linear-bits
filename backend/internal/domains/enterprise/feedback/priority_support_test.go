@@ -25,10 +25,7 @@ func (s *stubTierResolver) HasPrioritySupport(_ context.Context, profileID strin
 func submitFeedback(t *testing.T, actor *identitykit.Profile, tiers SupportTierResolver) *stubStore {
 	t.Helper()
 	store := &stubStore{}
-	h := NewHandler(store, stubAuth{p: actor}, logNotifier{})
-	if tiers != nil {
-		h.SetSupportTierResolver(tiers)
-	}
+	h := NewHandler(store, stubAuth{p: actor}, logNotifier{}, WithSupportTierResolver(tiers))
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -97,8 +94,9 @@ func TestPriorityIsNotTakenFromTheRequestBody(t *testing.T) {
 	// SubmitInput has no priority field, so a client naming one must be ignored
 	// rather than silently accepted through the embedded struct.
 	store := &stubStore{}
-	h := NewHandler(store, stubAuth{p: &identitykit.Profile{ID: "free-1"}}, logNotifier{})
-	h.SetSupportTierResolver(&stubTierResolver{priority: false})
+	h := NewHandler(store, stubAuth{p: &identitykit.Profile{ID: "free-1"}}, logNotifier{},
+		WithSupportTierResolver(&stubTierResolver{priority: false}),
+	)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

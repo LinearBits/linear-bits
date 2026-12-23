@@ -65,52 +65,18 @@ func normalizeExternalIdentity(identity ExternalIdentity) (ExternalIdentity, err
 	return identity, nil
 }
 
-func createExternalProfileTx(ctx context.Context, tx pgx.Tx, identity ExternalIdentity) (string, error) {
-	// Provider-supplied names are unbounded and may carry control characters;
-	// every stored display name goes through the same normalizer.
-	displayName := identitykit.NormalizeDisplayName(identity.DisplayName)
-	if displayName == "" {
-		displayName = "Member"
+func createExternalProfileTx(ctx context.Context, tx pgx.Tx, port ProfileAuthPort, identity ExternalIdentity) (string, error) {
+	if port == nil {
+		return "", errProfileAuthPortUnavailable
 	}
-	for attempt := 0; attempt < 8; attempt++ {
-		token, err := database.NewSessionToken()
-		if err != nil {
-			return "", err
-		}
-		code, err := database.NewPersonalRoomCode()
-		if err != nil {
-			return "", err
-		}
-		var profileID string
-		err = tx.QueryRow(ctx, `
-			insert into public.profiles (
-				session_token, is_anonymous, personal_room_code, email, display_name,
-				email_verified_at
-			) values ($1, false, $2, nullif($3, ''), $4,
-				case when $5 and $3 <> '' then now() end)
-			on conflict do nothing
-			returning id::text
-		`, token, code, identity.Email, displayName, identity.EmailVerified).Scan(&profileID)
-		if err == nil {
-			return profileID, nil
-		}
-		if !database.IsNoRows(err) {
-			return "", err
-		}
-		if identity.Email != "" {
-			var emailProfileID string
-			emailErr := tx.QueryRow(ctx, `
-				select id::text from public.profiles where lower(email) = lower($1)
-			`, identity.Email).Scan(&emailProfileID)
-			if emailErr == nil {
-				return "", ErrAccountLinkRequired
-			}
-			if !database.IsNoRows(emailErr) {
-				return "", emailErr
-			}
-		}
+	profileID, emailTaken, err := port.CreateExternalProfileTx(ctx, tx, identity.Email, identity.DisplayName, identity.EmailVerified)
+	if err != nil {
+		return "", err
 	}
-	return "", fmt.Errorf("could not allocate personal room code")
+	if emailTaken {
+		return "", ErrAccountLinkRequired
+	}
+	return profileID, nil
 }
 
 // AuthenticateExternalIdentity returns the signed-in profile and whether this
@@ -147,18 +113,22 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		return "", false, err
 	}
 
+	if r.profileAuth == nil {
+		return "", false, errProfileAuthPortUnavailable
+	}
 	currentAnonymous := false
 	currentSuspended := false
 	if currentProfileID != "" {
 		uid, parseErr := database.ParseUUID(currentProfileID)
 		if parseErr == nil {
-			var status string
-			err := tx.QueryRow(ctx, `select is_anonymous, coalesce(account_status, '') from public.profiles where id = $1`, uid).Scan(&currentAnonymous, &status)
-			if database.IsNoRows(err) {
+			anon, status, found, statusErr := r.profileAuth.ProfileAuthStatusTx(ctx, tx, uid)
+			if statusErr != nil {
+				return "", false, statusErr
+			}
+			if !found {
 				currentProfileID = ""
-			} else if err != nil {
-				return "", false, err
 			} else {
+				currentAnonymous = anon
 				currentSuspended = strings.EqualFold(strings.TrimSpace(status), "suspended")
 			}
 		} else {
@@ -193,9 +163,11 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, authAdvisoryLockKey("email", identity.Email)); err != nil {
 			return "", false, err
 		}
-		var emailProfileID string
-		err := tx.QueryRow(ctx, `select id::text from public.profiles where lower(email) = lower($1)`, identity.Email).Scan(&emailProfileID)
-		if err == nil {
+		emailProfileID, found, err := r.profileAuth.ProfileIDByEmailTx(ctx, tx, identity.Email)
+		if err != nil {
+			return "", false, err
+		}
+		if found {
 			sameAuthenticatedProfile := currentProfileID == emailProfileID && !currentAnonymous
 			if currentProfileID != "" && !currentAnonymous && currentProfileID != emailProfileID {
 				return "", false, ErrIdentityConflict
@@ -213,16 +185,9 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 			if parseErr != nil {
 				return "", false, parseErr
 			}
-			if _, err := tx.Exec(ctx, `
-				update public.profiles
-				set email_verified_at = coalesce(email_verified_at, now()),
-					updated_at = now()
-				where id = $1
-			`, uid); err != nil {
+			if err := r.profileAuth.MarkEmailVerifiedByIDTx(ctx, tx, uid); err != nil {
 				return "", false, err
 			}
-		} else if !database.IsNoRows(err) {
-			return "", false, err
 		}
 	}
 
@@ -235,11 +200,8 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		if err != nil {
 			return "", false, err
 		}
-		var unconfirmed bool
-		if err := tx.QueryRow(ctx, `
-			select email is not null and email_verified_at is null
-			from public.profiles where id = $1
-		`, uid).Scan(&unconfirmed); err != nil && !database.IsNoRows(err) {
+		unconfirmed, err := r.profileAuth.ProfileEmailUnconfirmedTx(ctx, tx, uid)
+		if err != nil {
 			return "", false, err
 		}
 		if unconfirmed {
@@ -256,19 +218,7 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		created = currentAnonymous
 		targetProfileID = currentProfileID
 		uid, _ := database.ParseUUID(targetProfileID)
-		_, err := tx.Exec(ctx, `
-			update public.profiles
-			set is_anonymous = false,
-				-- The provider vouched for this address; without the stamp these
-				-- accounts are locked out the day activation is required.
-				email_verified_at = case
-					when email is null and $2 <> '' and $3 then now()
-					else email_verified_at end,
-				email = case when email is null and $2 <> '' then $2 else email end,
-				updated_at = now()
-			where id = $1
-		`, uid, identity.Email, identity.EmailVerified)
-		if err != nil {
+		if err := r.profileAuth.PromoteOrFillProfileEmailTx(ctx, tx, uid, identity.Email, identity.EmailVerified); err != nil {
 			return "", false, err
 		}
 	}
@@ -277,7 +227,7 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		if identitykit.SignupsPaused(ctx) {
 			return "", false, identitykit.ErrSignupsPaused
 		}
-		createdID, err := createExternalProfileTx(ctx, tx, identity)
+		createdID, err := createExternalProfileTx(ctx, tx, r.profileAuth, identity)
 		if err != nil {
 			return "", false, err
 		}

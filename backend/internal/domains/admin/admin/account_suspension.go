@@ -4,17 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const maxAccountStatusReasonLength = 500
@@ -41,31 +39,6 @@ type accountTarget struct {
 type accountRefusal struct {
 	Status  int
 	Message string
-}
-
-// rowQuerier is satisfied by both the pool and a transaction, so the same
-// check can run before the transaction and again inside it.
-type rowQuerier interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
-// countActiveFullAdmins counts the accounts that can still administer the
-// console. Callers hold the admin-safety lock when the answer must be exact.
-func countActiveFullAdmins(ctx context.Context, q rowQuerier) (int, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-select count(*)
-from public.profiles
-where account_status = 'active'
-  and is_anonymous = false
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end`).Scan(&n)
-	return n, err
 }
 
 // targetOutranksActor reports whether the account with these role columns holds
@@ -125,30 +98,18 @@ func (h *Handler) handleReactivateUser(w http.ResponseWriter, r *http.Request) {
 // accountChangeRefusedEarly runs accountChangeRefusal on an unlocked read of the
 // target and, when it refuses, writes the response and reports true.
 func (h *Handler) accountChangeRefusedEarly(
-	w http.ResponseWriter, r *http.Request, actor *identitykit.Profile, uid pgtype.UUID, nextStatus string,
+	w http.ResponseWriter, r *http.Request, actor *identitykit.Profile, targetID string, nextStatus string,
 ) bool {
-	pool := h.db.Pool()
-	var target accountTarget
-	var adminRole *string
-	err := pool.QueryRow(r.Context(), `
-select account_status, is_admin, is_anonymous, admin_role
-from public.profiles
-where id = $1`, uid).Scan(&target.Status, &target.IsAdmin, &target.IsAnonymous, &adminRole)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return true
-	}
+	refusal, err := h.checkAccountChangeEarly(r.Context(), actor, targetID, nextStatus)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
-		return true
-	}
-	if adminRole != nil {
-		target.AdminRole = *adminRole
-	}
-	refusal, err := accountChangeRefusal(actor, target, nextStatus,
-		func() (int, error) { return countActiveFullAdmins(r.Context(), pool) })
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+		switch {
+		case errors.Is(err, errAccountNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "not found")
+		case errors.Is(err, errAccountSafetyFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+		}
 		return true
 	}
 	if refusal != nil {
@@ -161,10 +122,6 @@ where id = $1`, uid).Scan(&target.Status, &target.IsAdmin, &target.IsAnonymous, 
 func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Request, nextStatus string) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanEditUsers)
 	if !ok {
-		return
-	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
 
@@ -215,7 +172,7 @@ func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Reque
 	subscriptionEnded := false
 	ctx := r.Context()
 	if nextStatus == "suspended" {
-		if h.accountChangeRefusedEarly(w, r, actor, uid, nextStatus) {
+		if h.accountChangeRefusedEarly(w, r, actor, targetID, nextStatus) {
 			return
 		}
 		if h.closureBilling == nil {
@@ -236,122 +193,28 @@ func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Reque
 		defer cancel()
 	}
 
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
-		return
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('admin-safety', 0))`); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
-		return
-	}
-	var currentStatus, displayName string
-	var email *string
-	var isAdmin, isAnonymous bool
-	var adminRole *string
-	err = tx.QueryRow(ctx, `
-select account_status, coalesce(display_name, ''), email, is_admin, is_anonymous, admin_role
-from public.profiles
-where id = $1
-for update`, uid).Scan(&currentStatus, &displayName, &email, &isAdmin, &isAnonymous, &adminRole)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
-		return
-	}
-	resolvedRole := ""
-	if adminRole != nil {
-		resolvedRole = *adminRole
-	}
-	refusal, err := accountChangeRefusal(
-		actor,
-		accountTarget{Status: currentStatus, IsAnonymous: isAnonymous, IsAdmin: isAdmin, AdminRole: resolvedRole},
-		nextStatus,
-		func() (int, error) { return countActiveFullAdmins(ctx, tx) },
+	suspendedAt, refusal, err := h.applyAccountStatusChange(
+		ctx, actor, audit.RequestMetaFromRequest(r), targetID, nextStatus, reason, subscriptionEnded,
 	)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+		switch {
+		case errors.Is(err, errAccountNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "not found")
+		case errors.Is(err, errAccountLookupFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+		case errors.Is(err, errAccountSafetyFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+		case errors.Is(err, errAccountSecFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account security update failed")
+		case errors.Is(err, errAccountAuditFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; account was not changed")
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
+		}
 		return
 	}
 	if refusal != nil {
 		httputil.WriteErr(w, refusal.Status, refusal.Message)
-		return
-	}
-
-	before, _ := json.Marshal(map[string]any{"account_status": currentStatus})
-	var suspendedAt *time.Time
-	if nextStatus == "suspended" {
-		var at time.Time
-		err = tx.QueryRow(ctx, `
-update public.profiles
-set account_status = 'suspended', suspended_at = now(), suspension_reason = $2,
-    suspended_by_profile_id = $3, session_epoch = session_epoch + 1,
-    session_token = null, updated_at = now()
-where id = $1
-returning suspended_at`, uid, reason, actor.ID).Scan(&at)
-		suspendedAt = &at
-	} else {
-		_, err = tx.Exec(ctx, `
-update public.profiles
-set account_status = 'active', suspended_at = null, suspension_reason = null,
-    suspended_by_profile_id = null, session_epoch = session_epoch + 1,
-    session_token = null, updated_at = now()
-where id = $1`, uid)
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
-		return
-	}
-	if _, err := tx.Exec(ctx, `
-update public.password_reset_tokens
-set used_at = coalesce(used_at, now())
-where profile_id = $1 and used_at is null`, uid); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account security update failed")
-		return
-	}
-	var appsRevoked int64
-	if nextStatus == "suspended" {
-		appsRevoked, err = h.revokeConnectedAppGrantsOnTx(ctx, tx, targetID)
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account security update failed")
-			return
-		}
-	}
-	afterMap := map[string]any{
-		"account_status":     nextStatus,
-		"reason":             reason,
-		"suspended_at":       suspendedAt,
-		"subscription_ended": subscriptionEnded,
-	}
-	if nextStatus == "suspended" {
-		afterMap["connected_app_tokens_revoked"] = appsRevoked
-	}
-	after, _ := json.Marshal(afterMap)
-	identity := displayName
-	if email != nil && strings.TrimSpace(*email) != "" {
-		identity = *email
-	}
-	action := "account_reactivate"
-	verb := "Reactivated"
-	if nextStatus == "suspended" {
-		action = "account_suspend"
-		verb = "Suspended"
-	}
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: action, Resource: "profiles", RecordID: targetID,
-		Summary: fmt.Sprintf("%s account %s: %s", verb, identity, reason),
-		Before:  before, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; account was not changed")
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
 		return
 	}
 	h.invalidateAccessCaches(targetID)

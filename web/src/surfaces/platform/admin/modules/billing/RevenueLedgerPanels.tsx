@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Users } from 'lucide-react';
+import { useCallback, useMemo } from 'react';
+import { AlertTriangleIcon, UsersIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { InfoButton } from '@admin/shell/InfoPopover';
@@ -15,7 +16,6 @@ import {
   fetchPayingSeries,
   walkLedger,
   type PastDueRow,
-  type PayingSeries,
 } from './revenueLedgersApi';
 import {
   CustomerActions,
@@ -178,7 +178,7 @@ export function PastDueQueuePanel({
 
   const detail = useMemo<AdminTableDetail<PastDueRow>>(
     () => ({
-      icon: AlertTriangle,
+      icon: AlertTriangleIcon,
       title: customerLabel,
       subtitle: (row) => `${row.days_overdue} day${row.days_overdue === 1 ? '' : 's'} overdue`,
       badges: (row) => (
@@ -257,7 +257,7 @@ export function PastDueQueuePanel({
         <RefreshIcon label="Refresh past-due queue" busy={loading} onClick={() => void load()} />
         <InfoButton
           label="About the past-due queue"
-          icon={AlertTriangle}
+          icon={AlertTriangleIcon}
           align="end"
           info={{
             title: 'Past due',
@@ -326,23 +326,19 @@ const TREND_DAYS = 90;
  * account paid on each past day.
  */
 export function PayingTrend() {
-  const [series, setSeries] = useState<PayingSeries | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let live = true;
-    void fetchPayingSeries(TREND_DAYS).then((res) => {
-      if (!live) return;
-      if (res.ok) {
-        setSeries(res.data);
-        setError('');
-      } else {
-        setError(res.error || 'Trend unavailable');
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const trendQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'billing', 'paying-series', TREND_DAYS],
+      async () => {
+        const res = await fetchPayingSeries(TREND_DAYS);
+        if (!res.ok) throw new Error(res.error || 'Trend unavailable');
+        return res.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const series = trendQuery.data ?? null;
+  const error = trendQuery.error ? trendQuery.error.message || 'Trend unavailable' : '';
   if (error) {
     return (
       <p role="status" className="text-[11px] text-ink3">
@@ -357,7 +353,7 @@ export function PayingTrend() {
   };
   if (!series) {
     return (
-      <StatCard label="Paying accounts" value="" loading icon={Users} tone="good" info={info} />
+      <StatCard label="Paying accounts" value="" loading icon={UsersIcon} tone="good" info={info} />
     );
   }
   const values = series.points.map((p) => p.paying);
@@ -368,7 +364,7 @@ export function PayingTrend() {
       label="Paying accounts"
       value={series.current.toLocaleString()}
       sub={`Active subscriptions over the last ${series.days} days`}
-      icon={Users}
+      icon={UsersIcon}
       tone="good"
       delta={{ value: change, label: `${series.days}d` }}
       info={info}

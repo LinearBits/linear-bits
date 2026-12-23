@@ -1,31 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
-  Archive,
-  ArchiveRestore,
-  Check,
-  Copy,
-  Download,
-  Pencil,
-  Plus,
-  TicketPercent,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  PencilIcon,
+  TicketPercentIcon,
 } from 'lucide-react';
 import { copyText } from '@linearbits/shared/browser/clipboard';
-import { publicAppUrl } from '@linearbits/shared/api/config';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
-import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import {
-  btnCls,
-  ErrorRetry,
-  Field,
-  inputCls,
-  LoadingLine,
-  primaryBtnCls,
-} from '@admin/shell/forms/adminFormUi';
-import { AdminDisclosure } from '@admin/shell/InfoPopover';
+import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import {
@@ -34,7 +24,6 @@ import {
   growthUnavailable,
   listPromoCodes,
   listPromoRedemptions,
-  PROMO_STATUSES,
   promoHeadline,
   restorePromoCode,
   type PromoCode,
@@ -45,7 +34,6 @@ import {
 import { cyclesLabel, planLabel } from './growthForms';
 import {
   Chip,
-  dateTime,
   GrowthUnavailable,
   PROMO_STATUS_META,
   PromoStatusChip,
@@ -55,10 +43,18 @@ import {
   type ChipTone,
 } from './growthUi';
 import { PromoCodeSheet } from './PromoCodeSheet';
+import { PromoDetailSections } from './PromoCodeDetailSections';
+import { PromoCodesToolbar } from './PromoCodesToolbar';
+import {
+  parsePromoStatus,
+  PROMO_CSV_COLUMNS,
+  PROMO_REDEMPTION_CSV_COLUMNS,
+  promoKey,
+  promoShareUrl,
+  redeemedLabel,
+} from './promoCodesHelpers';
 
-export function parsePromoStatus(value: string | null): PromoStatusFilter {
-  return PROMO_STATUSES.includes(value as never) ? (value as PromoStatusFilter) : 'all';
-}
+export { parsePromoStatus };
 
 const REDEMPTION_META: Record<PromoRedemptionStatus, { label: string; tone: ChipTone }> = {
   started: { label: 'Checkout open', tone: 'muted' },
@@ -72,17 +68,6 @@ function RedemptionChip({ status }: { status: PromoRedemptionStatus }) {
   const meta = REDEMPTION_META[status] ?? { label: status, tone: 'muted' as const };
   return <Chip tone={meta.tone}>{meta.label}</Chip>;
 }
-
-function promoShareUrl(code: PromoCode): string {
-  return `${publicAppUrl()}${code.share_path}`;
-}
-
-function redeemedLabel(code: PromoCode): string {
-  return `${code.stats.redeemed.toLocaleString()} / ${code.max_redemptions === null ? '∞' : code.max_redemptions.toLocaleString()}`;
-}
-
-// Stable: AdminTable re-opens its record whenever the row keys change identity.
-const promoKey = (code: PromoCode) => code.id;
 
 type PanelState =
   | { status: 'loading' }
@@ -218,37 +203,7 @@ export function PromoCodesPanel({
         toast(err instanceof Error ? err.message : 'Could not export promo codes', 'bad');
         return;
       }
-      downloadCsv(
-        'promo-codes',
-        [
-          { header: 'code', value: (c: PromoCode) => c.code },
-          { header: 'status', value: (c) => c.status },
-          { header: 'headline', value: (c) => promoHeadline(c.trial_days) },
-          { header: 'description', value: (c) => c.description },
-          { header: 'trial_days', value: (c) => c.trial_days },
-          { header: 'plan_ids', value: (c) => c.plan_ids.join(' ') },
-          { header: 'intervals', value: (c) => c.intervals.join(' ') },
-          { header: 'new_customers_only', value: (c) => c.new_customers_only },
-          { header: 'max_redemptions', value: (c) => c.max_redemptions ?? '' },
-          { header: 'per_customer_limit', value: (c) => c.per_customer_limit },
-          { header: 'starts_at', value: (c) => c.starts_at ?? '' },
-          { header: 'expires_at', value: (c) => c.expires_at ?? '' },
-          { header: 'active', value: (c) => c.active },
-          { header: 'campaign', value: (c) => c.campaign ?? '' },
-          { header: 'started', value: (c) => c.stats.started },
-          { header: 'trialing', value: (c) => c.stats.trialing },
-          { header: 'converted', value: (c) => c.stats.converted },
-          { header: 'canceled', value: (c) => c.stats.canceled },
-          { header: 'abandoned', value: (c) => c.stats.expired },
-          { header: 'redeemed', value: (c) => c.stats.redeemed },
-          { header: 'conversion_rate', value: (c) => c.stats.conversion_rate ?? '' },
-          { header: 'share_url', value: (c) => promoShareUrl(c) },
-          { header: 'created_by', value: (c) => c.created_by_email ?? '' },
-          { header: 'created_at', value: (c) => c.created_at },
-          { header: 'archived_at', value: (c) => c.archived_at ?? '' },
-        ],
-        codes,
-      );
+      downloadCsv('promo-codes', PROMO_CSV_COLUMNS, codes);
       toast(`Exported ${codes.length.toLocaleString()} promo codes`, 'good');
     } finally {
       setExporting(false);
@@ -325,36 +280,45 @@ export function PromoCodesPanel({
     () => ({
       title: (c) => <span className="font-mono">{c.code}</span>,
       subtitle: (c) => promoHeadline(c.trial_days),
-      icon: TicketPercent,
+      icon: TicketPercentIcon,
       badges: (c) => <PromoStatusChip status={c.status} />,
-      render: (c) => <PromoDetailBody key={c.id} code={c} />,
+      render: (c) => (
+        <PromoDetailSections key={c.id} code={c} redemptions={<PromoRedemptions code={c} />} />
+      ),
       actions: (c) => (
         <>
-          <button type="button" className={btnCls} onClick={() => copyLink(c)}>
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy share link
+          <button tabIndex={0} type="button" className={btnCls} onClick={() => copyLink(c)}>
+            <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" /> Copy share link
           </button>
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => setSheet({ editing: c })}
             disabled={c.status === 'archived'}
             title={c.status === 'archived' ? 'Restore the code to edit it' : undefined}
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+            <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" /> Edit
           </button>
           {c.status === 'archived' ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => void restore(c)}
               disabled={restoringIds.has(c.id)}
               aria-busy={restoringIds.has(c.id)}
             >
-              <ArchiveRestore className="h-3.5 w-3.5" aria-hidden="true" /> Restore
+              <ArchiveRestoreIcon className="h-3.5 w-3.5" aria-hidden="true" /> Restore
             </button>
           ) : (
-            <button type="button" className={btnCls} onClick={() => setPendingArchive(c)}>
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Archive
+            <button
+              tabIndex={0}
+              type="button"
+              className={btnCls}
+              onClick={() => setPendingArchive(c)}
+            >
+              <ArchiveIcon className="h-3.5 w-3.5" aria-hidden="true" /> Archive
             </button>
           )}
         </>
@@ -384,58 +348,17 @@ export function PromoCodesPanel({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-1.5">
-            <form
-              className="flex min-w-0 flex-1 items-end gap-1.5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                onFilter({ q: queryDraft.trim() });
-              }}
-            >
-              <Field label="Search codes" className="min-w-0 flex-1">
-                <input
-                  className={inputCls}
-                  type="search"
-                  value={queryDraft}
-                  onChange={(event) => setQueryDraft(event.target.value)}
-                  placeholder="Code, description or campaign"
-                />
-              </Field>
-              <button type="submit" className={btnCls}>
-                Search
-              </button>
-            </form>
-            <Field label="Status">
-              <select
-                className={inputCls}
-                value={status}
-                onChange={(event) => onFilter({ status: parsePromoStatus(event.target.value) })}
-              >
-                <option value="all">All codes</option>
-                {PROMO_STATUSES.map((id) => (
-                  <option key={id} value={id}>
-                    {PROMO_STATUS_META[id].label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <button
-              type="button"
-              className={btnCls}
-              disabled={exporting || codes.length === 0}
-              onClick={() => void exportList()}
-              aria-label="Export promo codes CSV"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
-            </button>
-            <button
-              type="button"
-              className={primaryBtnCls}
-              onClick={() => setSheet({ editing: null })}
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New promo code
-            </button>
-          </div>
+          <PromoCodesToolbar
+            queryDraft={queryDraft}
+            status={status}
+            exporting={exporting}
+            codesCount={codes.length}
+            onQueryDraftChange={setQueryDraft}
+            onSearch={() => onFilter({ q: queryDraft.trim() })}
+            onStatusChange={(next) => onFilter({ status: next })}
+            onExport={() => void exportList()}
+            onCreate={() => setSheet({ editing: null })}
+          />
           {state.status === 'error' ? (
             <ErrorRetry layout="banner" message={state.error} onRetry={load} />
           ) : null}
@@ -487,103 +410,39 @@ export function PromoCodesPanel({
 }
 
 const REDEMPTION_PREVIEW = 25;
-
-/** The sidebar body for one code: its terms, its numbers and who redeemed it. */
-function PromoDetailBody({ code }: { code: PromoCode }) {
-  const { stats } = code;
-  return (
-    <>
-      <AdminDetailSection
-        title="Offer"
-        fields={[
-          { label: 'Headline', value: promoHeadline(code.trial_days) },
-          { label: 'Description', value: code.description, wide: true },
-          { label: 'Trial', value: `${code.trial_days} days, card required` },
-          { label: 'Plans', value: code.plan_ids.map(planLabel).join(', ') },
-          { label: 'Cycles', value: cyclesLabel(code.intervals) },
-          { label: 'Customers', value: code.new_customers_only ? 'New customers only' : 'Anyone' },
-          {
-            label: 'Per customer',
-            value: `${code.per_customer_limit} use${code.per_customer_limit === 1 ? '' : 's'}`,
-          },
-          {
-            label: 'Max redemptions',
-            value:
-              code.max_redemptions === null ? 'Unlimited' : code.max_redemptions.toLocaleString(),
-          },
-        ]}
-      />
-      <AdminDetailSection
-        title="Window"
-        fields={[
-          { label: 'Starts', value: dateTime(code.starts_at) || 'Immediately' },
-          { label: 'Ends', value: dateTime(code.expires_at) || 'Never' },
-          { label: 'Active', value: code.active ? 'Yes' : 'No — switched off' },
-          { label: 'Campaign', value: code.campaign },
-        ]}
-      />
-      <AdminDetailSection
-        title="Performance"
-        fields={[
-          { label: 'Redeemed', value: redeemedLabel(code) },
-          { label: 'Trialing', value: stats.trialing.toLocaleString() },
-          { label: 'Paid', value: stats.converted.toLocaleString() },
-          { label: 'Canceled in trial', value: stats.canceled.toLocaleString() },
-          { label: 'Checkouts open', value: stats.started.toLocaleString() },
-          { label: 'Abandoned', value: stats.expired.toLocaleString() },
-          { label: 'Trial → paid', value: ratioLabel(stats.conversion_rate) },
-        ]}
-      />
-      <PromoRedemptions code={code} />
-      <AdminDisclosure summary="Record details">
-        <AdminDetailSection
-          fields={[
-            { label: 'Id', value: <span className="break-all font-mono">{code.id}</span> },
-            {
-              label: 'Share link',
-              value: <span className="break-all">{promoShareUrl(code)}</span>,
-              wide: true,
-            },
-            {
-              label: 'Created',
-              value: `${dateTime(code.created_at)}${code.created_by_email ? ` by ${code.created_by_email}` : ''}`,
-            },
-            { label: 'Updated', value: dateTime(code.updated_at) },
-            { label: 'Archived', value: dateTime(code.archived_at) },
-          ]}
-        />
-      </AdminDisclosure>
-    </>
-  );
-}
+const EMPTY_REDEMPTIONS: PromoRedemption[] = [];
 
 function PromoRedemptions({ code }: { code: PromoCode }) {
   const { toast } = useToast();
-  const [rows, setRows] = useState<PromoRedemption[]>([]);
-  const [total, setTotal] = useState(0);
-  const [state, setState] = useState<PanelState>({ status: 'loading' });
   const [exporting, setExporting] = useState(false);
   const { key: exported, mark: markExported } = useTimedKey<true>(1500);
 
-  useEffect(() => {
-    let live = true;
-    setState({ status: 'loading' });
-    void listPromoRedemptions(code.id, { start: 0, end: REDEMPTION_PREVIEW }).then((res) => {
-      if (!live) return;
-      if (res.ok) {
-        setRows(res.data.items);
-        setTotal(res.data.total);
-        setState({ status: 'ready' });
-      } else if (growthUnavailable(res)) {
-        setState({ status: 'unavailable', code: res.status });
-      } else {
-        setState({ status: 'error', error: res.error });
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [code.id, code.updated_at]);
+  const redemptionsQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'growth', 'promo-redemptions', code.id, code.updated_at],
+      () => listPromoRedemptions(code.id, { start: 0, end: REDEMPTION_PREVIEW }),
+      { staleTime: 0 },
+    ),
+  );
+  const res = redemptionsQuery.data;
+  const rows = res?.ok ? res.data.items : EMPTY_REDEMPTIONS;
+  const total = res?.ok ? res.data.total : 0;
+  const state: PanelState =
+    redemptionsQuery.isFetching || (redemptionsQuery.isPending && !redemptionsQuery.isError)
+      ? { status: 'loading' }
+      : redemptionsQuery.isError
+        ? {
+            status: 'error',
+            error:
+              redemptionsQuery.error instanceof Error
+                ? redemptionsQuery.error.message
+                : 'Could not load redemptions',
+          }
+        : res?.ok
+          ? { status: 'ready' }
+          : res && growthUnavailable(res)
+            ? { status: 'unavailable', code: res.status }
+            : { status: 'error', error: res?.error ?? 'Could not load redemptions' };
 
   const exportRedemptions = async () => {
     setExporting(true);
@@ -603,19 +462,7 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
       }
       downloadCsv(
         `promo-${code.code.toLowerCase()}-redemptions`,
-        [
-          { header: 'email', value: (r: PromoRedemption) => r.email ?? '' },
-          { header: 'profile_id', value: (r) => r.profile_id ?? '' },
-          { header: 'plan_id', value: (r) => r.plan_id },
-          { header: 'interval', value: (r) => r.interval },
-          { header: 'trial_days', value: (r) => r.trial_days },
-          { header: 'status', value: (r) => r.status },
-          { header: 'started_at', value: (r) => r.started_at },
-          { header: 'trial_started_at', value: (r) => r.trial_started_at ?? '' },
-          { header: 'converted_at', value: (r) => r.converted_at ?? '' },
-          { header: 'canceled_at', value: (r) => r.canceled_at ?? '' },
-          { header: 'checkout_session_id', value: (r) => r.checkout_session_id },
-        ],
+        PROMO_REDEMPTION_CSV_COLUMNS,
         res.data.rows,
       );
       markExported(true);
@@ -637,6 +484,7 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
           Redemptions {state.status === 'ready' ? `(${total.toLocaleString()})` : ''}
         </h3>
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           disabled={exporting || state.status !== 'ready' || total === 0}
@@ -644,9 +492,9 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
           aria-label="Export redemptions CSV"
         >
           {exported ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           CSV
         </button>

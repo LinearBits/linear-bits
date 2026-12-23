@@ -1,5 +1,7 @@
 /** Reference source is loaded for the current viewer and never stored in the board. */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { problemContentIdForItem } from '@/content/catalog';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { isPrimaryChainVariant, solutionCodeVariants } from '@/domain/learn/codeVariants';
@@ -34,28 +36,46 @@ type ReferenceCodeState =
   | { status: 'none' }
   | { status: 'failed' };
 
-const loaded = new Map<string, ReferenceInventory | null>();
-const pending = new Map<string, Promise<ReferenceInventory | null>>();
-const failed = new Set<string>();
-const listeners = new Set<() => void>();
-let version = 0;
-let generation = 0;
-
-function changed(): void {
-  version += 1;
-  for (const listener of listeners) listener();
+interface ReferenceCodeStore {
+  loaded: Map<string, ReferenceInventory | null>;
+  pending: Map<string, Promise<ReferenceInventory | null>>;
+  failed: Set<string>;
+  listeners: Set<() => void>;
+  version: number;
+  generation: number;
 }
 
-function clear(deferNotification = false): void {
-  generation += 1;
-  loaded.clear();
-  pending.clear();
-  failed.clear();
-  if (deferNotification) queueMicrotask(changed);
-  else changed();
+const REFERENCE_CODE_TOKEN = createRuntimeToken<ReferenceCodeStore>('career/idea-reference-code');
+
+function changed(store: ReferenceCodeStore): void {
+  store.version += 1;
+  for (const listener of store.listeners) listener();
 }
 
-registerContentAudienceCacheClearer(() => clear(true));
+function clearStore(store: ReferenceCodeStore, deferNotification = false): void {
+  store.generation += 1;
+  store.loaded.clear();
+  store.pending.clear();
+  store.failed.clear();
+  if (deferNotification) queueMicrotask(() => changed(store));
+  else changed(store);
+}
+
+function storeOf(runtime: AppRuntime): ReferenceCodeStore {
+  return runtime.get(REFERENCE_CODE_TOKEN, (rt) => {
+    const store: ReferenceCodeStore = {
+      loaded: new Map(),
+      pending: new Map(),
+      failed: new Set(),
+      listeners: new Set(),
+      version: 0,
+      generation: 0,
+    };
+    registerContentAudienceCacheClearer(() => clearStore(store, true));
+    rt.onAccountReset(() => clearStore(store, true));
+    return store;
+  });
+}
 
 async function fetchReferenceCodes(problemId: string): Promise<ReferenceInventory | null> {
   const item = getLiveCatalog().getItem(problemId) ?? { id: problemId };
@@ -92,29 +112,32 @@ function codeFor(
   );
 }
 
-function loadReferenceCodes(problemId: string): Promise<ReferenceInventory | null> {
-  if (loaded.has(problemId)) return Promise.resolve(loaded.get(problemId) ?? null);
-  let request = pending.get(problemId);
+function loadReferenceCodes(
+  store: ReferenceCodeStore,
+  problemId: string,
+): Promise<ReferenceInventory | null> {
+  if (store.loaded.has(problemId)) return Promise.resolve(store.loaded.get(problemId) ?? null);
+  let request = store.pending.get(problemId);
   if (!request) {
-    failed.delete(problemId);
-    const epoch = generation;
+    store.failed.delete(problemId);
+    const epoch = store.generation;
     request = fetchReferenceCodes(problemId).then(
       (inventory) => {
-        if (epoch !== generation) return null;
-        pending.delete(problemId);
-        loaded.set(problemId, inventory);
-        changed();
+        if (epoch !== store.generation) return null;
+        store.pending.delete(problemId);
+        store.loaded.set(problemId, inventory);
+        changed(store);
         return inventory;
       },
       (error: unknown) => {
-        if (epoch !== generation) return null;
-        pending.delete(problemId);
-        failed.add(problemId);
-        changed();
+        if (epoch !== store.generation) return null;
+        store.pending.delete(problemId);
+        store.failed.add(problemId);
+        changed(store);
         throw error;
       },
     );
-    pending.set(problemId, request);
+    store.pending.set(problemId, request);
   }
   return request;
 }
@@ -122,24 +145,30 @@ function loadReferenceCodes(problemId: string): Promise<ReferenceInventory | nul
 export function loadReferenceCode(
   problemId: string,
   language: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
+  runtime?: AppRuntime,
 ): Promise<ReferenceCode | null> {
-  return loadReferenceCodes(problemId).then((inventory) => codeFor(inventory, language) ?? null);
+  if (!runtime) {
+    return fetchReferenceCodes(problemId).then((inventory) => codeFor(inventory, language) ?? null);
+  }
+  return loadReferenceCodes(storeOf(runtime), problemId).then(
+    (inventory) => codeFor(inventory, language) ?? null,
+  );
 }
 
 export function cachedReferenceCode(
   problemId: string,
   language: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
+  runtime?: AppRuntime,
 ): ReferenceCode | null | undefined {
-  return codeFor(loaded.get(problemId), language);
+  return runtime ? codeFor(storeOf(runtime).loaded.get(problemId), language) : undefined;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function stateOf(problemId: string, language: ProgrammingLanguage): ReferenceCodeState {
-  const inventory = loaded.get(problemId);
+function stateOf(
+  store: ReferenceCodeStore,
+  problemId: string,
+  language: ProgrammingLanguage,
+): ReferenceCodeState {
+  const inventory = store.loaded.get(problemId);
   if (inventory) {
     const code = codeFor(inventory, language);
     if (code)
@@ -151,12 +180,24 @@ function stateOf(problemId: string, language: ProgrammingLanguage): ReferenceCod
       };
   }
   if (inventory === null) return { status: 'none' };
-  return failed.has(problemId) ? { status: 'failed' } : { status: 'loading' };
+  return store.failed.has(problemId) ? { status: 'failed' } : { status: 'loading' };
 }
 
 /** Changes whenever a reference load settles (for views that size themselves to the code). */
 export function useReferenceCodesVersion(): number {
-  return useSyncExternalStore(subscribe, () => version);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).version, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => 0);
 }
 
 /** A failed load retries on remount; an empty id requests nothing. */
@@ -164,18 +205,22 @@ export function useReferenceCode(
   problemId: string,
   language: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
 ): ReferenceCodeState {
-  useSyncExternalStore(subscribe, () => version);
+  const runtime = useAppRuntime();
+  useReferenceCodesVersion();
   const audienceEpoch = useSyncExternalStore(
     subscribeContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
   useEffect(() => {
-    if (problemId && !loaded.has(problemId)) void loadReferenceCodes(problemId).catch(() => {});
-  }, [problemId, audienceEpoch]);
-  return stateOf(problemId, language);
+    const store = storeOf(runtime);
+    if (problemId && !store.loaded.has(problemId))
+      void loadReferenceCodes(store, problemId).catch(() => {});
+  }, [problemId, audienceEpoch, runtime]);
+  return stateOf(storeOf(runtime), problemId, language);
 }
 
-export function resetReferenceCodeForTests(): void {
-  clear();
+export function resetReferenceCodeForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  clearStore(storeOf(runtime));
 }

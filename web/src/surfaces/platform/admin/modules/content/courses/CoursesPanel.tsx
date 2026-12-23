@@ -1,17 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
-  AlertTriangle,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  CircleCheck,
-  ExternalLink,
-  FilePenLine,
-  GraduationCap,
-  Package,
-  PencilLine,
-  Search,
+  AlertTriangleIcon,
+  BookOpenIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CircleCheckIcon,
+  ExternalLinkIcon,
+  FilePenLineIcon,
+  GraduationCapIcon,
+  PackageIcon,
+  PencilLineIcon,
+  SearchIcon,
 } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullContentBrowse, type ApiBrowseTaxonomy } from '@linearbits/shared/api/contentApi';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
@@ -77,10 +79,10 @@ interface CoursesData {
 }
 
 /** Sources are required; the catalog and browse taxonomy only enrich them. */
-async function loadCourses(): Promise<CoursesData> {
+async function loadCourses(runtime: AppRuntime): Promise<CoursesData> {
   const [sources, catalog, browse] = await Promise.all([
     fetchAdminCourseSources(),
-    pullAdminCatalogShared({ reuseSettled: true }).catch(() => null),
+    pullAdminCatalogShared(runtime, { reuseSettled: true }).catch(() => null),
     pullContentBrowse().catch(() => null),
   ]);
   return { sources, catalog, browse };
@@ -94,7 +96,9 @@ function formatHours(minutes: number): string {
 }
 
 export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: string) => void } = {}) {
-  const { data, loading, error, load } = useStructureLoad(loadCourses);
+  const runtime = useAppRuntime();
+  const loadCoursesForRuntime = useCallback(() => loadCourses(runtime), [runtime]);
+  const { data, loading, error, load } = useStructureLoad(loadCoursesForRuntime);
   const [filter, setFilter] = useState<CourseSourceFilter>('all');
   const [grouping, setGrouping] = useState<CourseGrouping>('track');
   const [query, setQuery] = useState('');
@@ -144,10 +148,10 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
 
   const editCourse = useCallback(
     (courseId: string) => {
-      requestCatalogCourseFocus(courseId);
+      requestCatalogCourseFocus(runtime, courseId);
       onEditCourse?.(courseId);
     },
-    [onEditCourse],
+    [runtime, onEditCourse],
   );
 
   const enriched = Boolean(data?.catalog);
@@ -165,7 +169,7 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
         refreshing={loading}
         onRefresh={() => {
           // Refresh means now: drop the catalog copy side panels may reuse for a minute.
-          invalidateAdminCatalogPull();
+          invalidateAdminCatalogPull(runtime);
           void load();
         }}
       />
@@ -177,9 +181,9 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
         onRetry={() => void load()}
       >
         <StatGrid className="md:grid-cols-5">
-          <StatCard icon={GraduationCap} label="Live courses" value={totals.live} />
+          <StatCard icon={GraduationCapIcon} label="Live courses" value={totals.live} />
           <StatCard
-            icon={Package}
+            icon={PackageIcon}
             label="From course packs"
             value={totals.fromPacks}
             tone="info"
@@ -188,19 +192,19 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
               : {})}
           />
           <StatCard
-            icon={BookOpen}
+            icon={BookOpenIcon}
             label="Published items"
             value={totals.published}
             tone="neutral"
           />
           <StatCard
-            icon={FilePenLine}
+            icon={FilePenLineIcon}
             label="Drafts waiting"
             value={enriched ? totals.drafts : '—'}
             tone={totals.drafts ? 'warn' : 'neutral'}
           />
           <StatCard
-            icon={AlertTriangle}
+            icon={AlertTriangleIcon}
             label="Need attention"
             value={enriched ? totals.attention : '—'}
             tone={totals.attention ? 'bad' : 'good'}
@@ -217,7 +221,7 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-[12rem] flex-1">
             <span className="sr-only">Search courses</span>
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
               aria-hidden="true"
             />
@@ -232,6 +236,7 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filter courses">
             {FILTERS.map((option) => (
               <button
+                tabIndex={0}
                 key={option.id}
                 type="button"
                 aria-pressed={filter === option.id}
@@ -268,6 +273,7 @@ export function CoursesPanel({ onEditCourse }: { onEditCourse?: (courseId: strin
           <p className="rounded-lg border border-dashed border-edge p-6 text-center text-xs text-ink3">
             No course matches.{' '}
             <button
+              tabIndex={0}
               type="button"
               className="font-semibold text-accent hover:underline"
               onClick={() => {
@@ -350,7 +356,7 @@ function HealthBadge({ row, enriched }: { row: AdminCourseRow; enriched: boolean
   if (row.health.status === 'blocked') {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-bad">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+        <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
         {countLabel(row.health.errors, 'error')}
       </span>
     );
@@ -358,7 +364,7 @@ function HealthBadge({ row, enriched }: { row: AdminCourseRow; enriched: boolean
   if (needsAttention(row)) {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-warn">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+        <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
         {row.health.warnings
           ? countLabel(row.health.warnings, 'warning')
           : row.packMissing
@@ -369,7 +375,7 @@ function HealthBadge({ row, enriched }: { row: AdminCourseRow; enriched: boolean
   }
   return (
     <span className="inline-flex items-center gap-1 font-semibold text-good">
-      <CircleCheck className="h-3 w-3" aria-hidden="true" />
+      <CircleCheckIcon className="h-3 w-3" aria-hidden="true" />
       Healthy
     </span>
   );
@@ -409,6 +415,7 @@ function CourseRowView({
     <li className={cn('bg-panel text-xs', row.archived && 'opacity-70')}>
       <div className="grid grid-cols-[auto_minmax(0,1.6fr)_minmax(0,1.4fr)_auto] items-center gap-3 px-3 py-2 max-md:grid-cols-[auto_minmax(0,1fr)_auto]">
         <button
+          tabIndex={0}
           type="button"
           className="grid h-7 w-7 place-items-center rounded-md text-ink3 hover:bg-panel2 hover:text-ink disabled:opacity-40"
           aria-expanded={expanded}
@@ -418,9 +425,9 @@ function CourseRowView({
           onClick={onToggle}
         >
           {expanded ? (
-            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
           )}
         </button>
         <div className="flex min-w-0 items-center gap-2">
@@ -481,16 +488,17 @@ function CourseRowView({
               title="Open the learner syllabus in a new tab"
               aria-label={`Open ${row.title} as a learner`}
             >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={onEdit}
             aria-label={`Edit ${row.title} in Catalog`}
           >
-            <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+            <PencilLineIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Edit
           </button>
         </div>

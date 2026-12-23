@@ -55,11 +55,11 @@ type generateResponseBody struct {
 }
 
 func newGenerateMux(gen SessionDraftGenerator, p *identitykit.Profile) *http.ServeMux {
-	handler := NewHandler(&prepTestStore{}, prepTestAuth{profile: p})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	opts := []HandlerOption{WithItemAccessGate(prepOpenItemGate{})}
 	if gen != nil {
-		handler.SetSessionGenerator(gen)
+		opts = append(opts, WithSessionGenerator(gen))
 	}
+	handler := NewHandler(&prepTestStore{}, prepTestAuth{profile: p}, opts...)
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux
@@ -106,9 +106,7 @@ func TestGenerateAllowsSignedInFreeAccounts(t *testing.T) {
 func TestGenerateDoesNotConsultLegacyPlansEntitlement(t *testing.T) {
 	p := &identitykit.Profile{ID: "learner-free", PlanID: "free", IsAnonymous: false}
 	gen := &generateTestGenerator{}
-	handler := NewHandler(&prepTestStore{}, prepTestAuth{profile: p})
-	handler.SetItemAccessGate(prepOpenItemGate{})
-	handler.SetSessionGenerator(gen)
+	handler := NewHandler(&prepTestStore{}, prepTestAuth{profile: p}, WithItemAccessGate(prepOpenItemGate{}), WithSessionGenerator(gen))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

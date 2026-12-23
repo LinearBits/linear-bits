@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { X, Copy, Check, AlertTriangle } from 'lucide-react';
+import { XIcon, CopyIcon, CheckIcon, AlertTriangleIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { COPY_FEEDBACK_MS } from '@/lib/utils/copyFeedback';
 import { cn } from '@/lib/utils/cn';
@@ -53,27 +53,29 @@ export function TracePreviewPanel() {
           <Label className="flex-1 truncate">{header}</Label>
           <Tooltip label={copyFailed ? 'Copy failed — try again' : 'Copy trace'}>
             <button
+              tabIndex={0}
               type="button"
               onClick={copy}
               aria-label={copyFailed ? 'Copy trace failed, try again' : 'Copy trace'}
               className="trace-preview__action grid h-5 w-5 place-items-center rounded-md text-ink3 hover:bg-panel2 hover:text-ink"
             >
               {copyFailed ? (
-                <AlertTriangle className="h-3 w-3 text-bad" />
+                <AlertTriangleIcon className="h-3 w-3 text-bad" />
               ) : copied ? (
-                <Check className="h-3 w-3 text-good" />
+                <CheckIcon className="h-3 w-3 text-good" />
               ) : (
-                <Copy className="h-3 w-3" />
+                <CopyIcon className="h-3 w-3" />
               )}
             </button>
           </Tooltip>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setTracePreviewOpen(false)}
             className="trace-preview__action grid h-5 w-5 place-items-center rounded-md text-ink3 hover:bg-panel2 hover:text-ink"
             aria-label="Close trace preview"
           >
-            <X className="h-3 w-3" />
+            <XIcon className="h-3 w-3" />
           </button>
         </header>
         <pre

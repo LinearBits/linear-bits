@@ -7,9 +7,10 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 // FirstNonEmpty returns the first trimmed non-empty string in values.
@@ -25,10 +26,10 @@ func FirstNonEmpty(values ...string) string {
 // ResolveServiceURL resolves a Python ML service base URL from explicitEnv, then
 // falls back to LINEAR_ML_GATEWAY_URL + gatewaySubpath, and finally localDefault.
 func ResolveServiceURL(explicitEnv, gatewaySubpath, localDefault string) string {
-	if explicit := strings.TrimSpace(os.Getenv(explicitEnv)); explicit != "" {
+	if explicit := config.String(explicitEnv); explicit != "" {
 		return strings.TrimRight(explicit, "/")
 	}
-	if gateway := strings.TrimSpace(os.Getenv("LINEAR_ML_GATEWAY_URL")); gateway != "" {
+	if gateway := config.LoadMLGateway().GatewayURL; gateway != "" {
 		return strings.TrimRight(gateway, "/") + gatewaySubpath
 	}
 	return strings.TrimRight(strings.TrimSpace(localDefault), "/")
@@ -37,10 +38,11 @@ func ResolveServiceURL(explicitEnv, gatewaySubpath, localDefault string) string 
 // ResolveAPIKey resolves the bearer key from explicitEnv, falling back to the
 // documented shared LINEAR_ML_API__API_KEY and legacy LINEAR_ML_API_KEY env vars.
 func ResolveAPIKey(explicitEnv string) string {
+	gw := config.LoadMLGateway()
 	return FirstNonEmpty(
-		os.Getenv(explicitEnv),
-		os.Getenv("LINEAR_ML_API__API_KEY"),
-		os.Getenv("LINEAR_ML_API_KEY"),
+		config.Get(explicitEnv),
+		gw.SharedAPIKey,
+		gw.LegacyAPIKey,
 	)
 }
 

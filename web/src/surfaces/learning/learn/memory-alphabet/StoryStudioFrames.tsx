@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import { NUMBER_PEGS } from './pegs';
 import { PegPlate } from './PegPlate';
@@ -36,6 +36,7 @@ export function StoryStudioFrames({
       <div className="mas-stories__frames" role="group" aria-label={words.frames} dir="ltr">
         {frames.map((item) => (
           <button
+            tabIndex={disabled ? -1 : 0}
             type="button"
             key={item.index}
             disabled={disabled}
@@ -85,20 +86,22 @@ export function StoryStudioFrames({
           </div>
           <div className="mas-stories__step-actions">
             <button
+              tabIndex={0}
               type="button"
               aria-label={words.previous}
               disabled={disabled || index <= 0}
               onClick={() => onStep(index - 1)}
             >
-              <ArrowLeft size={17} aria-hidden />
+              <ArrowLeftIcon size={17} aria-hidden />
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label={words.next}
               disabled={disabled || index >= frames.length - 1}
               onClick={() => onStep(index + 1)}
             >
-              <ArrowRight size={17} aria-hidden />
+              <ArrowRightIcon size={17} aria-hidden />
             </button>
           </div>
         </div>

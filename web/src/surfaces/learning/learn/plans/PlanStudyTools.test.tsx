@@ -32,7 +32,7 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', async () => {
 vi.mock('./PlanContext', () => ({ usePlan: () => state.context }));
 vi.mock('@/surfaces/career/interview/practice/MockAssessmentStartButton', () => ({
   MockAssessmentStartButton: ({ planId, itemIds }: { planId: string; itemIds: string[] }) => (
-    <button data-testid="assessment-controls" data-plan={planId}>
+    <button tabIndex={0} data-testid="assessment-controls" data-plan={planId}>
       {itemIds.join(',')}
     </button>
   ),

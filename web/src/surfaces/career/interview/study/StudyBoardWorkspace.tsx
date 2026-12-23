@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import {
-  BookOpenText,
-  Check,
-  ClipboardList,
-  Download,
-  MessageCircle,
-  PanelRightClose,
-  PanelRightOpen,
-  Pin,
-  RotateCcw,
-  Sparkles,
+  BookOpenTextIcon,
+  CheckIcon,
+  ClipboardListIcon,
+  DownloadIcon,
+  MessageCircleIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
+  PinIcon,
+  RotateCcwIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -27,11 +27,11 @@ import { StudySessionPulse } from './StudySessionPulse';
 import './study-board-features.css';
 
 type Tab = 'overview' | 'problems' | 'memory' | 'discussion';
-const TABS: { id: Tab; label: string; icon: typeof BookOpenText }[] = [
-  { id: 'overview', label: 'Plan', icon: ClipboardList },
-  { id: 'problems', label: 'Problems', icon: BookOpenText },
-  { id: 'memory', label: 'Memory', icon: Sparkles },
-  { id: 'discussion', label: 'Discuss', icon: MessageCircle },
+const TABS: { id: Tab; label: string; icon: typeof BookOpenTextIcon }[] = [
+  { id: 'overview', label: 'Plan', icon: ClipboardListIcon },
+  { id: 'problems', label: 'Problems', icon: BookOpenTextIcon },
+  { id: 'memory', label: 'Memory', icon: SparklesIcon },
+  { id: 'discussion', label: 'Discuss', icon: MessageCircleIcon },
 ];
 
 export function StudyBoardWorkspace({
@@ -117,13 +117,14 @@ export function StudyBoardWorkspace({
     >
       {onToggle ? (
         <button
+          tabIndex={0}
           type="button"
           className="study-workspace__collapsed"
           onClick={onToggle}
           aria-label="Expand Shared Desk"
           title="Expand Shared Desk"
         >
-          <PanelRightOpen size={19} aria-hidden />
+          <PanelRightOpenIcon size={19} aria-hidden />
           <span>Shared Desk</span>
         </button>
       ) : null}
@@ -134,16 +135,18 @@ export function StudyBoardWorkspace({
         </div>
         <div className="study-workspace__heading-actions">
           <button
+            tabIndex={!board.ready ? -1 : 0}
             type="button"
             className="study-workspace__export"
             aria-label="Export notes"
             onClick={exportNotes}
             disabled={!board.ready}
           >
-            <Download size={15} /> <span>Export notes</span>
+            <DownloadIcon size={15} /> <span>Export notes</span>
           </button>
           {onPinToggle ? (
             <button
+              tabIndex={0}
               type="button"
               className="study-workspace__icon-button"
               aria-label={pinned ? 'Unpin Shared Desk' : 'Pin Shared Desk'}
@@ -151,18 +154,19 @@ export function StudyBoardWorkspace({
               title={pinned ? 'Unpin Shared Desk' : 'Pin Shared Desk'}
               onClick={onPinToggle}
             >
-              <Pin size={15} aria-hidden fill={pinned ? 'currentColor' : 'none'} />
+              <PinIcon size={15} aria-hidden fill={pinned ? 'currentColor' : 'none'} />
             </button>
           ) : null}
           {onToggle ? (
             <button
+              tabIndex={0}
               type="button"
               className="study-workspace__icon-button"
               aria-label="Collapse Shared Desk"
               title="Collapse Shared Desk"
               onClick={onToggle}
             >
-              <PanelRightClose size={16} aria-hidden />
+              <PanelRightCloseIcon size={16} aria-hidden />
             </button>
           ) : null}
         </div>
@@ -205,12 +209,12 @@ export function StudyBoardWorkspace({
       {!board.ready ? (
         <div className="study-workspace__connection" role="status">
           <span className="study-workspace__connection-icon">
-            <RotateCcw size={18} />
+            <RotateCcwIcon size={18} />
           </span>
           <strong>{live.title}</strong>
           <p>{live.body}</p>
           {live.retry ? (
-            <button type="button" onClick={board.retry}>
+            <button tabIndex={0} type="button" onClick={board.retry}>
               Retry connection
             </button>
           ) : null}
@@ -279,7 +283,7 @@ export function StudyBoardWorkspace({
         </>
       )}
       <div className="study-workspace__footer">
-        <Check size={13} /> {live.footer}
+        <CheckIcon size={13} /> {live.footer}
       </div>
     </aside>
   );

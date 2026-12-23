@@ -1,15 +1,10 @@
 /**
  * Admin-authored overrides on the memory rooms a problem offers: withhold a
  * room that is not published, pin its position, or promote one as the default.
- * The rows themselves come
- * from the public, unauthenticated mirror of the admin table (the same rows
- * the Memory Rooms admin panel edits, without the audit fields) — but the
- * fetch itself lives one layer up, in `src/shell/config/loadMemoryRoomOverrides.ts`:
- * `lib` cannot import `platform` (for the request), so this module only holds
- * the map and the pure operations on it. Readers (`problemMemoryRooms` and
- * guest preview) consult the map live on every call; `bumpMemoryRoomOverlays`
- * tells React to re-render them after a replace.
+ * Stored on `AppRuntime`; the fetch lives one layer up in
+ * `src/shell/config/loadMemoryRoomOverrides.ts`.
  */
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { bumpMemoryRoomOverlays } from './memoryRoomOverlayStore';
 import {
   memoryRoomHiddenFromOverride,
@@ -31,6 +26,32 @@ export type MemoryRoomOverride = {
   sortOrder: number | null;
 };
 
+interface MemoryRoomOverridesState {
+  overridesByItem: Map<string, Map<string, MemoryRoomOverride>>;
+  /**
+   * Rows this tab wrote for one item (a staff publish, unpublish, or default
+   * change). Cleared on account reset so staff writes never leak across accounts.
+   */
+  localItemRows: Map<string, readonly MemoryRoomOverride[]>;
+}
+
+const MEMORY_ROOM_OVERRIDES_TOKEN = createRuntimeToken<MemoryRoomOverridesState>(
+  'lib/memory/memoryRoomOverrides',
+);
+
+function overridesState(runtime: AppRuntime): MemoryRoomOverridesState {
+  return runtime.get(MEMORY_ROOM_OVERRIDES_TOKEN, (rt) => {
+    const state: MemoryRoomOverridesState = {
+      overridesByItem: new Map(),
+      localItemRows: new Map(),
+    };
+    rt.onAccountReset(() => {
+      state.localItemRows.clear();
+    });
+    return state;
+  });
+}
+
 function normalizeOverride(row: MemoryRoomOverride): MemoryRoomOverride {
   return { ...row, hidden: memoryRoomHiddenFromOverride(row) };
 }
@@ -51,14 +72,6 @@ function indexOverrides(
   return byItem;
 }
 
-let overridesByItem = new Map<string, Map<string, MemoryRoomOverride>>();
-/**
- * Rows this tab wrote for one item (a staff publish, unpublish, or default
- * change). A mirror fetch that lands later, or a shared cache still holding the
- * copy from before the write, must not put the old state back on screen.
- */
-const localItemRows = new Map<string, readonly MemoryRoomOverride[]>();
-
 function withItemRows(
   base: Map<string, Map<string, MemoryRoomOverride>>,
   itemId: string,
@@ -71,8 +84,13 @@ function withItemRows(
   return next;
 }
 
-export function memoryRoomOverride(itemId: string, roomId: string): MemoryRoomOverride | undefined {
-  return overridesByItem.get(itemId)?.get(roomId);
+export function memoryRoomOverride(
+  itemId: string,
+  roomId: string,
+  runtime?: AppRuntime,
+): MemoryRoomOverride | undefined {
+  if (!runtime) return undefined;
+  return overridesState(runtime).overridesByItem.get(itemId)?.get(roomId);
 }
 
 /**
@@ -81,26 +99,39 @@ export function memoryRoomOverride(itemId: string, roomId: string): MemoryRoomOv
  * own. Readers pick up the new rows on the next call; `bumpMemoryRoomOverlays`
  * is what makes mounted walks and previews re-read.
  */
-export function setMemoryRoomOverrides(rows: readonly MemoryRoomOverride[]): void {
+export function setMemoryRoomOverrides(
+  rows: readonly MemoryRoomOverride[],
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = overridesState(runtime);
   let next = indexOverrides(rows);
-  for (const [itemId, itemRows] of localItemRows) next = withItemRows(next, itemId, itemRows);
-  overridesByItem = next;
-  bumpMemoryRoomOverlays();
+  for (const [itemId, itemRows] of state.localItemRows) next = withItemRows(next, itemId, itemRows);
+  state.overridesByItem = next;
+  bumpMemoryRoomOverlays(runtime);
 }
 
 /** One item's rows as the staff desk just reported them; they outlive later mirror fetches. */
 export function replaceMemoryRoomOverridesForItem(
   itemId: string,
   rows: readonly MemoryRoomOverride[],
+  runtime?: AppRuntime,
 ): void {
-  localItemRows.set(itemId, rows);
-  overridesByItem = withItemRows(overridesByItem, itemId, rows);
-  bumpMemoryRoomOverlays();
+  if (!runtime) return;
+  const state = overridesState(runtime);
+  state.localItemRows.set(itemId, rows);
+  state.overridesByItem = withItemRows(state.overridesByItem, itemId, rows);
+  bumpMemoryRoomOverlays(runtime);
 }
 
 /** Re-seed the override map directly, bypassing the network. Test utility. */
-export function resetMemoryRoomOverridesForTests(overrides?: readonly MemoryRoomOverride[]): void {
-  localItemRows.clear();
-  overridesByItem = indexOverrides(overrides ?? []);
-  bumpMemoryRoomOverlays();
+export function resetMemoryRoomOverridesForTests(
+  overrides?: readonly MemoryRoomOverride[],
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const state = overridesState(runtime);
+  state.localItemRows.clear();
+  state.overridesByItem = indexOverrides(overrides ?? []);
+  bumpMemoryRoomOverlays(runtime);
 }

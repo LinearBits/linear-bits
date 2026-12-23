@@ -1,3 +1,4 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { MEMORY_LANGUAGE_QUIZ_QUESTION_IDS } from '@/lib/memory/memoryLanguageQuizQuestionIds';
 
 import {
@@ -14,16 +15,32 @@ export interface MemoryLanguageGuestProgress {
 
 const QUESTION_IDS = new Set(MEMORY_LANGUAGE_QUIZ_QUESTION_IDS);
 
-let registeredReader: (() => MemoryLanguageGuestProgress | null) | null = null;
+type GuestProgressReader = () => MemoryLanguageGuestProgress | null;
 
-export function registerMemoryLanguageGuestProgressReader(
-  reader: () => MemoryLanguageGuestProgress | null,
-): void {
-  registeredReader = reader;
+interface GuestProgressReaderState {
+  reader: GuestProgressReader | null;
 }
 
-export function memoryLanguageGuestProgressSnapshot(): MemoryLanguageGuestProgress | null {
-  const registered = registeredReader?.();
+const READER_TOKEN = createRuntimeToken<GuestProgressReaderState>(
+  'store/memoryLanguageGuestProgress/reader',
+);
+
+function stateOf(runtime: AppRuntime): GuestProgressReaderState {
+  return runtime.get(READER_TOKEN, () => ({ reader: null }));
+}
+
+export function registerMemoryLanguageGuestProgressReader(
+  reader: GuestProgressReader,
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  stateOf(runtime).reader = reader;
+}
+
+export function memoryLanguageGuestProgressSnapshot(
+  runtime?: AppRuntime,
+): MemoryLanguageGuestProgress | null {
+  const registered = runtime ? stateOf(runtime).reader?.() : null;
   if (registered) return registered;
   if (typeof window === 'undefined') return null;
   try {

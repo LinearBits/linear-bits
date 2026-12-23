@@ -10,18 +10,18 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Ban,
-  Braces,
-  Check,
-  ChevronDown,
-  CircleDot,
-  CircleSlash,
-  EyeOff,
-  Loader2,
-  Play,
-  Square,
-  TriangleAlert,
-  X,
+  BanIcon,
+  BracesIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CircleDotIcon,
+  CircleSlashIcon,
+  EyeOffIcon,
+  Loader2Icon,
+  PlayIcon,
+  SquareIcon,
+  TriangleAlertIcon,
+  XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
@@ -66,12 +66,12 @@ const RUN_CASE_STATUS_LABEL: Record<RunCaseStatus, string> = {
 };
 
 function StatusGlyph({ status, kind }: { status: RunCaseStatus; kind: RunCaseKind }) {
-  if (status === 'passed') return <Check className="h-3 w-3" aria-hidden />;
-  if (status === 'failed') return <X className="h-3 w-3" aria-hidden />;
-  if (status === 'running') return <Loader2 className="h-3 w-3 animate-spin" aria-hidden />;
-  if (status === 'ran') return <CircleDot className="h-3 w-3" aria-hidden />;
-  if (kind === 'custom') return <Braces className="h-3 w-3" aria-hidden />;
-  if (kind === 'held-out') return <EyeOff className="h-3 w-3" aria-hidden />;
+  if (status === 'passed') return <CheckIcon className="h-3 w-3" aria-hidden />;
+  if (status === 'failed') return <XIcon className="h-3 w-3" aria-hidden />;
+  if (status === 'running') return <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden />;
+  if (status === 'ran') return <CircleDotIcon className="h-3 w-3" aria-hidden />;
+  if (kind === 'custom') return <BracesIcon className="h-3 w-3" aria-hidden />;
+  if (kind === 'held-out') return <EyeOffIcon className="h-3 w-3" aria-hidden />;
   return <span className="tal-run__case-dot" aria-hidden />;
 }
 
@@ -326,7 +326,7 @@ export function RunCaseList({
             <em className="tal-run__case-kind">{RUN_CASE_KIND_LABEL[row.kind]}</em>
             {typeof row.ms === 'number' ? <small>{row.ms}ms</small> : null}
             {isDropdown && selected ? (
-              <Check className="tal-run__case-dropdown-check h-3 w-3 shrink-0" aria-hidden />
+              <CheckIcon className="tal-run__case-dropdown-check h-3 w-3 shrink-0" aria-hidden />
             ) : null}
           </button>
         );
@@ -341,6 +341,7 @@ export function RunCaseList({
   return (
     <div ref={containerRef} className={cn('tal-run__case-dropdown', className)} data-open={open}>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="tal-run__case-dropdown-trigger"
@@ -377,7 +378,7 @@ export function RunCaseList({
         <span className="tal-run__case-dropdown-count" aria-hidden>
           {Math.max(selectedIndex, 0) + 1}/{cases.length}
         </span>
-        <ChevronDown
+        <ChevronDownIcon
           className={cn(
             'tal-run__case-dropdown-chevron h-3.5 w-3.5 shrink-0 transition-transform duration-150',
             open && 'rotate-180',
@@ -447,7 +448,7 @@ export function RunCaseTrio({
               aria-label="Held-out expectation"
             >
               <h4 className="tal-run__result-label">
-                <EyeOff className="h-3 w-3" aria-hidden />
+                <EyeOffIcon className="h-3 w-3" aria-hidden />
                 Held out
               </h4>
               <p className="tal-run__trio-note">{outcome.reason}</p>
@@ -482,16 +483,16 @@ export type RunConsoleStateKind =
   | 'passed'
   | 'ran';
 
-const STATE_ICON: Record<RunConsoleStateKind, typeof Check> = {
-  ready: Play,
-  running: Loader2,
-  stopped: Square,
-  'compile-error': Ban,
-  'runtime-error': TriangleAlert,
-  'wrong-answer': X,
-  unavailable: CircleSlash,
-  passed: Check,
-  ran: CircleDot,
+const STATE_ICON: Record<RunConsoleStateKind, typeof CheckIcon> = {
+  ready: PlayIcon,
+  running: Loader2Icon,
+  stopped: SquareIcon,
+  'compile-error': BanIcon,
+  'runtime-error': TriangleAlertIcon,
+  'wrong-answer': XIcon,
+  unavailable: CircleSlashIcon,
+  passed: CheckIcon,
+  ran: CircleDotIcon,
 };
 
 /**
@@ -546,15 +547,15 @@ export function RunSuiteScore({
       aria-label={label ?? 'Suite score'}
     >
       <span className="tal-run__score-chip" data-tone={passed > 0 && graded ? 'good' : 'neutral'}>
-        <Check className="h-3 w-3" aria-hidden />
+        <CheckIcon className="h-3 w-3" aria-hidden />
         <b>{passed}</b> {graded ? 'passed' : 'returned'}
       </span>
       <span className="tal-run__score-chip" data-tone={failed > 0 ? 'bad' : 'neutral'}>
-        <X className="h-3 w-3" aria-hidden />
+        <XIcon className="h-3 w-3" aria-hidden />
         <b>{failed}</b> failed
       </span>
       <span className="tal-run__score-chip" data-tone="neutral">
-        <CircleDot className="h-3 w-3" aria-hidden />
+        <CircleDotIcon className="h-3 w-3" aria-hidden />
         <b>{notRun}</b> not run
       </span>
     </div>

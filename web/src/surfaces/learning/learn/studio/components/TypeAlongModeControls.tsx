@@ -1,13 +1,13 @@
 import {
-  Eye,
-  EyeOff,
-  Lightbulb,
-  Lock,
-  Moon,
-  RotateCcw,
-  ScanEye,
-  Volume2,
-  VolumeX,
+  EyeIcon,
+  EyeOffIcon,
+  LightbulbIcon,
+  LockIcon,
+  MoonIcon,
+  RotateCcwIcon,
+  ScanEyeIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -46,19 +46,25 @@ export function TypeAlongModeControls({
     <>
       <Tooltip label="Blind mode — hide the upcoming code">
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={prefs.blind}
           onClick={() => onPrefs({ blind: !prefs.blind })}
           className={btn(prefs.blind)}
           aria-label="Blind mode — hide the upcoming code"
         >
-          {prefs.blind ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {prefs.blind ? (
+            <EyeOffIcon className="h-3.5 w-3.5" />
+          ) : (
+            <EyeIcon className="h-3.5 w-3.5" />
+          )}
           {rail ? 'Blind' : null}
         </button>
       </Tooltip>
       {prefs.blind && (
         <Tooltip label="Peek — briefly reveal the code">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={peek}
             onClick={() => onPeek(!peek)}
@@ -73,13 +79,14 @@ export function TypeAlongModeControls({
             }
             aria-label="Peek — briefly reveal the code"
           >
-            {rail ? <ScanEye className="h-3.5 w-3.5" /> : null}
+            {rail ? <ScanEyeIcon className="h-3.5 w-3.5" /> : null}
             Peek
           </button>
         </Tooltip>
       )}
       <Tooltip label={soundEnabled(prefs) ? 'Sound cues: on' : 'Sound cues: off'}>
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={soundEnabled(prefs)}
           onClick={() =>
@@ -89,9 +96,9 @@ export function TypeAlongModeControls({
           aria-label={soundEnabled(prefs) ? 'Sound cues: on' : 'Sound cues: off'}
         >
           {soundEnabled(prefs) ? (
-            <Volume2 className="h-3.5 w-3.5" />
+            <Volume2Icon className="h-3.5 w-3.5" />
           ) : (
-            <VolumeX className="h-3.5 w-3.5" />
+            <VolumeXIcon className="h-3.5 w-3.5" />
           )}
           {rail ? 'Sound' : null}
         </button>
@@ -106,6 +113,7 @@ export function TypeAlongModeControls({
         }
       >
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={codeInsightsAllowed && prefs.explain}
           onClick={() => {
@@ -121,25 +129,27 @@ export function TypeAlongModeControls({
                 : 'Explanations: off'
           }
         >
-          <Lightbulb className="h-3.5 w-3.5" />
+          <LightbulbIcon className="h-3.5 w-3.5" />
           {rail ? 'Explain' : null}
-          {!codeInsightsAllowed ? <Lock className="h-3 w-3" aria-hidden="true" /> : null}
+          {!codeInsightsAllowed ? <LockIcon className="h-3 w-3" aria-hidden="true" /> : null}
         </button>
       </Tooltip>
       <Tooltip label="Zen focus mode (Esc to exit)">
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={prefs.zen}
           onClick={() => onPrefs({ zen: !prefs.zen })}
           className={btn(prefs.zen)}
           aria-label="Zen focus mode (Esc to exit)"
         >
-          <Moon className="h-3.5 w-3.5" />
+          <MoonIcon className="h-3.5 w-3.5" />
           {rail ? 'Zen' : null}
         </button>
       </Tooltip>
       <Tooltip label="Restart">
         <button
+          tabIndex={0}
           type="button"
           onClick={onRestart}
           aria-label="Restart"
@@ -149,7 +159,7 @@ export function TypeAlongModeControls({
               : 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:text-ink'
           }
         >
-          <RotateCcw className={rail ? 'h-3.5 w-3.5' : 'h-3 w-3'} />
+          <RotateCcwIcon className={rail ? 'h-3.5 w-3.5' : 'h-3 w-3'} />
           {rail ? 'Restart' : null}
         </button>
       </Tooltip>

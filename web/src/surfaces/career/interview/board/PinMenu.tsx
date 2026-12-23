@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Flag, Pin, type LucideIcon } from 'lucide-react';
+import { CheckIcon, FlagIcon, PinIcon, type LucideIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -63,7 +63,7 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
       id: 'cue',
       label: 'Question cue',
       hint: 'The question you are asking now',
-      icon: Flag,
+      icon: FlagIcon,
       active: cuePinned,
       toggle: () => setCuePinned(!cuePinned),
     },
@@ -79,6 +79,7 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
     <div className={cn('pin-menu relative shrink-0', className)}>
       <Tooltip label="Pin session tools to the board">
         <button
+          tabIndex={0}
           type="button"
           aria-label={count > 0 ? `Pin tools (${count} pinned)` : 'Pin tools'}
           aria-haspopup="dialog"
@@ -90,7 +91,7 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
             (open || count > 0) && 'bg-muted text-ink',
           )}
         >
-          <Pin className="h-3.5 w-3.5" />
+          <PinIcon className="h-3.5 w-3.5" />
           {count > 0 ? (
             <span
               aria-hidden
@@ -115,6 +116,7 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
           <div role="group" aria-label="Pinned tools" className="flex flex-col gap-0.5">
             {items.map(({ id, label, hint, icon: Icon, active, locked, toggle }) => (
               <button
+                tabIndex={locked ? -1 : 0}
                 key={id}
                 type="button"
                 aria-pressed={active}
@@ -145,13 +147,14 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
                     active ? 'border-primary bg-primary text-primary-foreground' : 'border-border',
                   )}
                 >
-                  {active ? <Check className="h-3 w-3" /> : null}
+                  {active ? <CheckIcon className="h-3 w-3" /> : null}
                 </span>
               </button>
             ))}
           </div>
           <div className="border-t border-border pt-1">
             <button
+              tabIndex={0}
               type="button"
               disabled={removable === 0}
               onClick={unpinAll}

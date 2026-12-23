@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef, useState } from 'react';
-import { Map as MapIcon, X } from 'lucide-react';
+import { MapIcon as MapIcon, XIcon } from 'lucide-react';
 import { useCanvasPresenceOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import type { PeerPresence } from '@/surfaces/collaboration/collab/state/collabTypes';
 import { IDEA_COLOR_OPTIONS } from './IdeaNodeTopPanel';
@@ -213,6 +213,7 @@ export const IdeaBoardMinimap = memo(function IdeaBoardMinimap(props: IdeaBoardM
   if (!props.open)
     return (
       <button
+        tabIndex={0}
         type="button"
         className="idea-minimap__toggle nodrag"
         aria-label="Show minimap"
@@ -346,13 +347,14 @@ const MinimapMap = memo(function MinimapMap({
         <rect className="idea-minimap__view" {...viewBox} rx={2} />
       </svg>
       <button
+        tabIndex={0}
         type="button"
         className="idea-minimap__close"
         aria-label="Hide minimap"
         title="Hide minimap"
         onClick={onToggle}
       >
-        <X size={11} />
+        <XIcon size={11} />
       </button>
     </div>
   );

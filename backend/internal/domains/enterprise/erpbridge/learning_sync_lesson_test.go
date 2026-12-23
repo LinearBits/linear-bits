@@ -15,7 +15,7 @@ func TestLearnSyncLessonEventSyncsTheLessonsCourse(t *testing.T) {
 	bus := domainevents.New(domainevents.Options{})
 	defer bus.Close(time.Second)
 	rt := &stubRuntime{}
-	h := NewHandler(rt, nil, stubSessions{})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{})
 	h.learn = newLearnSync(rt, &fakeLearnStore{})
 	h.SubscribeLearnProgress(bus)
 

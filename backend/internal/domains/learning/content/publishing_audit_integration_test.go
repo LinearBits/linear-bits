@@ -68,7 +68,7 @@ insert into public.items (
 	repo := NewRepository(database.NewDB(pool))
 	rollbackReq := httptest.NewRequest("POST", "/api/content/items/"+itemID+"/publish", nil)
 	rollbackReq.Header.Set("X-Request-ID", "content-publish-rollback-178")
-	item, err := repo.SetItemPublishedWithAudit(ctx, &identitykit.Profile{
+	item, err := repo.UpdateItemPublishedWithAudit(ctx, &identitykit.Profile{
 		ID: missingActorID, Email: "missing@example.com", AdminRole: "owner",
 	}, rollbackReq, itemID, true)
 	if err == nil || item != nil {
@@ -84,13 +84,13 @@ insert into public.items (
 	}
 	publishReq := httptest.NewRequest("POST", "/api/content/items/"+itemID+"/publish", nil)
 	publishReq.Header.Set("X-Request-ID", "content-publish-178")
-	item, err = repo.SetItemPublishedWithAudit(ctx, actor, publishReq, itemID, true)
+	item, err = repo.UpdateItemPublishedWithAudit(ctx, actor, publishReq, itemID, true)
 	if err != nil || item == nil || !item.Published {
 		t.Fatalf("publish=%+v err=%v", item, err)
 	}
 	unpublishReq := httptest.NewRequest("POST", "/api/content/items/"+itemID+"/unpublish", nil)
 	unpublishReq.Header.Set("X-Request-ID", "content-unpublish-178")
-	item, err = repo.SetItemPublishedWithAudit(ctx, actor, unpublishReq, itemID, false)
+	item, err = repo.UpdateItemPublishedWithAudit(ctx, actor, unpublishReq, itemID, false)
 	if err != nil || item == nil || item.Published {
 		t.Fatalf("unpublish=%+v err=%v", item, err)
 	}

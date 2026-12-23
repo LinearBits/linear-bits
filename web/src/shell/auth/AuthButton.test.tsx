@@ -3,6 +3,8 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const auth = vi.hoisted(() => ({
   clearAuthCallbackError: vi.fn(),
@@ -56,6 +58,7 @@ vi.mock('./AuthPopover', () => ({
   }) =>
     open ? (
       <button
+        tabIndex={0}
         type="button"
         data-testid="auth-popover-open"
         data-tab={initialTab}
@@ -75,7 +78,7 @@ vi.mock('./AuthPopover', () => ({
     open ? (
       <div data-testid="account-menu-open">
         {onRequestSignIn ? (
-          <button type="button" onClick={onRequestSignIn}>
+          <button tabIndex={0} type="button" onClick={onRequestSignIn}>
             Menu sign in
           </button>
         ) : null}
@@ -188,11 +191,12 @@ describe('AuthButton callback handling', () => {
   });
 
   it('opens exactly one account menu with several buttons mounted', async () => {
+    const runtime = createTestRuntime();
     render(
-      <>
+      <RuntimeProvider runtime={runtime}>
         <AuthButton variant="header" promptPriority={AUTH_ENTRY_PRIORITY.header} />
         <AuthButton />
-      </>,
+      </RuntimeProvider>,
     );
 
     await waitFor(() => expect(screen.getAllByTestId('account-menu-open')).toHaveLength(1));

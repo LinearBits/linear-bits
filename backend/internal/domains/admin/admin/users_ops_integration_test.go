@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -262,12 +262,12 @@ select
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("anonymize without billing status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	handler.SetClosureBilling(&recordingClosureBilling{})
+	handler.closureBilling = &recordingClosureBilling{}
 	grants := &storageGrantSpy{pool: pool, failProvider: "google_drive"}
-	handler.SetAccountErasure(spyingErasure{
+	handler.erasure = spyingErasure{
 		OperatorErasure: profile.NewOperatorErasure(profile.NewRepository(database.NewDB(pool), testPrivacyPlan(t)), nil),
 		grants:          grants,
-	})
+	}
 	if rec := request("/api/admin/users/"+userOpsTargetID+"/anonymize", ""); rec.Code != http.StatusOK {
 		t.Fatalf("anonymize status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -314,16 +314,19 @@ where actor_profile_id = $1 and record_id = $2
 	}
 }
 
-// testPrivacyPlan is the account-data plan internal/app registers.
+// testPrivacyPlan registers the plans this test verifies without importing
+// internal/app/privacyplan (which imports admin).
 func testPrivacyPlan(t *testing.T) *privacy.Registry {
 	t.Helper()
 	jobs, err := profile.JobsPrivacyPlan()
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := privacyplan.Registry(profile.PrivacyPlan(), jobs, profile.ExtensionPrivacyPlans()...)
-	if err != nil {
-		t.Fatal(err)
+	registry := privacy.NewRegistry()
+	for _, plan := range append([]privacy.Plan{auth.PrivacyPlan(), PrivacyPlan(), jobs, profile.PrivacyPlan()}, profile.ExtensionPrivacyPlans()...) {
+		if err := registry.Register(plan); err != nil {
+			t.Fatal(err)
+		}
 	}
-	return plan
+	return registry
 }

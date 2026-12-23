@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useTopoGame } from '../TopoGameProvider';
@@ -162,6 +162,7 @@ export function GraphBoard() {
               const isReady = !isLocked && readySet.has(i);
               return (
                 <button
+                  tabIndex={complete ? -1 : 0}
                   key={i}
                   ref={(el) => {
                     if (el) chips.set(i, el);
@@ -201,7 +202,7 @@ export function GraphBoard() {
                     )}
                     aria-hidden
                   >
-                    {isLocked ? <Check className="h-2.5 w-2.5 text-ink3" /> : indegs[i]}
+                    {isLocked ? <CheckIcon className="h-2.5 w-2.5 text-ink3" /> : indegs[i]}
                   </span>
                 </button>
               );

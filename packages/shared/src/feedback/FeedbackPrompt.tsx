@@ -1,5 +1,5 @@
 import { useId, useState, useSyncExternalStore } from 'react';
-import { ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
 import {
   isFeedbackAvailable,
   openFeedbackDialog,
@@ -74,6 +74,7 @@ export function FeedbackPrompt({
       </span>
       <span className="lb-fb-prompt__votes">
         <button
+          tabIndex={0}
           type="button"
           className="lb-fb-prompt__vote"
           data-vote="up"
@@ -82,10 +83,11 @@ export function FeedbackPrompt({
           title="Yes, this helped"
           onClick={() => send('up')}
         >
-          <ThumbsUp size={14} aria-hidden="true" />
+          <ThumbsUpIcon size={14} aria-hidden="true" />
           <span>Yes</span>
         </button>
         <button
+          tabIndex={0}
           type="button"
           className="lb-fb-prompt__vote"
           data-vote="down"
@@ -94,11 +96,12 @@ export function FeedbackPrompt({
           title="No — tell us what would make it better"
           onClick={() => send('down')}
         >
-          <ThumbsDown size={14} aria-hidden="true" />
+          <ThumbsDownIcon size={14} aria-hidden="true" />
           <span>No</span>
         </button>
       </span>
       <button
+        tabIndex={0}
         type="button"
         className="lb-fb-prompt__report"
         aria-haspopup="dialog"

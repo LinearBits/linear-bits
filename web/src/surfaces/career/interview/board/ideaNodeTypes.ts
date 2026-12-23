@@ -7,6 +7,7 @@
  */
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { BoardToolkitRequest, BoardToolkitTool } from './boardToolkitBridge';
 import type { IdeaKind, IdeaLinkStyle, IdeaNote, IdeaNotePreset } from './ideaBoardDocument';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
@@ -24,6 +25,8 @@ interface IdeaNodePeer {
  * to reach the rest of the board, the Session Toolkit and the app.
  */
 export interface IdeaNodeEnv {
+  /** Per-application runtime container for board-scoped stores and caches. */
+  readonly runtime?: AppRuntime | undefined;
   /** Latest board API (read at call time, so handlers never go stale). */
   board: () => IdeaBoardApi;
   selfName: () => string;
@@ -185,7 +188,7 @@ export interface IdeaNodeKindModule {
   /** Where the card's ↗ goes (problem studio, memory room…), if anywhere. */
   href?: ((note: IdeaNote, env?: IdeaNodeEnv) => string | null) | undefined;
   /** One-line plain summary for search, export and screen readers. */
-  summary?: ((note: IdeaNote) => string) | undefined;
+  summary?: ((note: IdeaNote, runtime?: AppRuntime) => string) | undefined;
   /**
    * The card's paper: `notebook` for study cards, `typealong` for code cards.
    */

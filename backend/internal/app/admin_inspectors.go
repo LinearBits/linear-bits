@@ -2,12 +2,43 @@ package app
 
 import (
 	"context"
+	"sync/atomic"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 )
 
+type lateAdminInspectors struct {
+	ext  atomic.Pointer[admin.ExtensionModulesInspector]
+	core atomic.Pointer[admin.CoreModulesInspector]
+	erp  atomic.Pointer[admin.ERPModulesInspector]
+}
+
+func (l *lateAdminInspectors) inspectExtensions(ctx context.Context) []admin.ExtensionModuleStatus {
+	if fn := l.ext.Load(); fn != nil && *fn != nil {
+		return (*fn)(ctx)
+	}
+	return nil
+}
+
+func (l *lateAdminInspectors) inspectCore() []admin.CoreModuleStatus {
+	if fn := l.core.Load(); fn != nil && *fn != nil {
+		return (*fn)()
+	}
+	return nil
+}
+
+func (l *lateAdminInspectors) inspectERP(ctx context.Context) admin.ERPModulesSnapshot {
+	if fn := l.erp.Load(); fn != nil && *fn != nil {
+		return (*fn)(ctx)
+	}
+	return admin.ERPModulesSnapshot{Modules: []admin.ERPModuleStatus{}}
+}
+
 func (svc *Service) wireAdminInspectors() {
-	svc.platform.SetExtensionModulesInspector(func(inspectCtx context.Context) []admin.ExtensionModuleStatus {
+	if svc.adminInspectors == nil {
+		return
+	}
+	var extFn admin.ExtensionModulesInspector = func(inspectCtx context.Context) []admin.ExtensionModuleStatus {
 		statuses := svc.InspectModules(inspectCtx)
 		out := make([]admin.ExtensionModuleStatus, len(statuses))
 		for i, st := range statuses {
@@ -28,16 +59,16 @@ func (svc *Service) wireAdminInspectors() {
 			}
 		}
 		return out
-	})
-	svc.platform.SetCoreModulesInspector(func() []admin.CoreModuleStatus {
+	}
+	var coreFn admin.CoreModulesInspector = func() []admin.CoreModuleStatus {
 		statuses := svc.InspectCoreModules()
 		out := make([]admin.CoreModuleStatus, len(statuses))
 		for i, st := range statuses {
 			out[i] = admin.CoreModuleStatus(st)
 		}
 		return out
-	})
-	svc.platform.SetERPModulesInspector(func(inspectCtx context.Context) admin.ERPModulesSnapshot {
+	}
+	var erpFn admin.ERPModulesInspector = func(inspectCtx context.Context) admin.ERPModulesSnapshot {
 		if svc.erp == nil {
 			return admin.ERPModulesSnapshot{Modules: []admin.ERPModuleStatus{}}
 		}
@@ -65,5 +96,8 @@ func (svc *Service) wireAdminInspectors() {
 			Healthy: st.Healthy,
 			Modules: mods,
 		}
-	})
+	}
+	svc.adminInspectors.ext.Store(&extFn)
+	svc.adminInspectors.core.Store(&coreFn)
+	svc.adminInspectors.erp.Store(&erpFn)
 }

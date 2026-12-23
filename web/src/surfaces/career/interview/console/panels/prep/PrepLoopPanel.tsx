@@ -1,6 +1,13 @@
 /** Prep · Loop — duration, focus areas, and the derived scorecard preview (inside Setup). */
 import { useMemo } from 'react';
-import { Check, Code2, MessageSquareText, Workflow, type LucideIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  CheckIcon,
+  Code2Icon,
+  MessageSquareTextIcon,
+  WorkflowIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -19,26 +26,27 @@ import { durationOptions } from '../../studioPictures';
 import { PrepFieldLabel } from './prepUi';
 
 const FOCUS: Array<{ id: InterviewFocus; label: string; detail: string; icon: LucideIcon }> = [
-  { id: 'coding', label: 'Coding', detail: 'Implementation and trade-offs', icon: Code2 },
+  { id: 'coding', label: 'Coding', detail: 'Implementation and trade-offs', icon: Code2Icon },
   {
     id: 'system-design',
     label: 'System design',
     detail: 'Architecture, scale, and reliability',
-    icon: Workflow,
+    icon: WorkflowIcon,
   },
   {
     id: 'behavioral',
     label: 'Behavioral',
     detail: 'Ownership, impact, and growth',
-    icon: MessageSquareText,
+    icon: MessageSquareTextIcon,
   },
 ];
 
 /** The loop controls, rendered as the Loop section of the Setup card. */
 export function PrepLoopFields() {
+  const runtime = useAppRuntime();
   const draft = usePrepDraft();
   const config = usePrepConfig();
-  const agendaDetached = isAgendaDetached();
+  const agendaDetached = isAgendaDetached(runtime);
   const durations = useMemo(() => durationOptions(PREP_DURATIONS), []);
 
   return (
@@ -50,7 +58,11 @@ export function PrepLoopFields() {
           value={String(draft.durationMinutes)}
           options={durations}
           onChange={(value) =>
-            updatePrepDraft('durationMinutes', Number(value) as (typeof PREP_DURATIONS)[number])
+            updatePrepDraft(
+              'durationMinutes',
+              Number(value) as (typeof PREP_DURATIONS)[number],
+              runtime,
+            )
           }
           showHint
         />
@@ -70,9 +82,10 @@ export function PrepLoopFields() {
             return (
               <Tooltip key={option.id} label={option.detail}>
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => togglePrepFocus(option.id)}
+                  onClick={() => togglePrepFocus(option.id, runtime)}
                   className={cn(
                     'flex h-7 items-center gap-1.5 rounded-full border px-2.5 transition-colors',
                     selected
@@ -82,7 +95,7 @@ export function PrepLoopFields() {
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className={cn('font-semibold', chromeText.xs)}>{option.label}</span>
-                  {selected ? <Check className="h-3 w-3 shrink-0 studio-accent-ink" /> : null}
+                  {selected ? <CheckIcon className="h-3 w-3 shrink-0 studio-accent-ink" /> : null}
                 </button>
               </Tooltip>
             );

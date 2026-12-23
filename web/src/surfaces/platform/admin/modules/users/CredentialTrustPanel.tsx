@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, Download, ExternalLink, RefreshCw, Search, ShieldX } from 'lucide-react';
+import {
+  AwardIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  ShieldXIcon,
+} from 'lucide-react';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { stampedTime } from '@admin/lib/format';
@@ -176,7 +183,7 @@ export function CredentialTrustPanel({
   // card leaves out, and the same Verify view / Revoke the card offers.
   const trimmedReason = reason.trim();
   const credentialDetail = (row: AdminCredential): DetailRowSpec => ({
-    icon: Award,
+    icon: AwardIcon,
     title: `${row.subject_kind} · ${row.subject_id}`,
     subtitle: row.holder_email || row.holder_name || row.profile_id,
     badges: <CredentialStatus status={row.status} />,
@@ -233,17 +240,18 @@ export function CredentialTrustPanel({
           target="_blank"
           rel="noreferrer"
         >
-          <ExternalLink className="h-3.5 w-3.5" /> Verify view
+          <ExternalLinkIcon className="h-3.5 w-3.5" /> Verify view
         </a>
         {row.status === 'issued' ? (
           <button
             type="button"
             className={dangerCls}
             disabled={!trimmedReason}
+            tabIndex={!trimmedReason ? -1 : 0}
             {...(trimmedReason ? {} : { title: 'Enter a revocation reason in the panel first' })}
             onClick={() => setPending(row)}
           >
-            <ShieldX className="h-3.5 w-3.5" /> Revoke
+            <ShieldXIcon className="h-3.5 w-3.5" /> Revoke
           </button>
         ) : null}
       </>
@@ -306,20 +314,27 @@ export function CredentialTrustPanel({
           Selected account only
         </label>
         <div className="flex gap-2 sm:justify-end">
-          <button type="submit" className={btnCls}>
-            <Search className="h-3.5 w-3.5" /> Search
-          </button>
-          <button type="button" className={btnCls} disabled={loading} onClick={() => void load()}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <button tabIndex={0} type="submit" className={btnCls}>
+            <SearchIcon className="h-3.5 w-3.5" /> Search
           </button>
           <button
+            tabIndex={loading ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          </button>
+          <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             disabled={exporting || loading || total === 0}
             onClick={() => void exportCsv()}
             title={`Download the credentials matching the current filters (up to ${CREDENTIAL_EXPORT_CAP.toLocaleString()})`}
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+            <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
           </button>
         </div>
       </form>
@@ -384,17 +399,18 @@ export function CredentialTrustPanel({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" /> Verify view
+                  <ExternalLinkIcon className="h-3.5 w-3.5" /> Verify view
                 </a>
                 {row.status === 'issued' ? (
                   <button
                     type="button"
                     className={dangerCls}
                     disabled={!reason.trim()}
+                    tabIndex={0}
                     {...(reason.trim() ? {} : { title: 'Enter a revocation reason above' })}
                     onClick={() => setPending(row)}
                   >
-                    <ShieldX className="h-3.5 w-3.5" /> Revoke
+                    <ShieldXIcon className="h-3.5 w-3.5" /> Revoke
                   </button>
                 ) : null}
               </div>

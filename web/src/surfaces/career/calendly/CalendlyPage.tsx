@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { BarChart3, CalendarCheck, CalendarDays, Clock, Link2, LogIn } from 'lucide-react';
+import {
+  BarChart3Icon,
+  CalendarCheckIcon,
+  CalendarDaysIcon,
+  ClockIcon,
+  Link2Icon,
+  LogInIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import {
@@ -21,11 +28,11 @@ import { EventTypesPanel } from './EventTypesPanel';
 import { InsightsPanel } from './InsightsPanel';
 
 const TABS: { id: CalendlyTab; label: string; icon: ReactNode }[] = [
-  { id: 'events', label: 'Event types', icon: <Link2 className="h-3.5 w-3.5" /> },
-  { id: 'availability', label: 'Availability', icon: <Clock className="h-3.5 w-3.5" /> },
-  { id: 'calendars', label: 'Calendars', icon: <CalendarDays className="h-3.5 w-3.5" /> },
-  { id: 'bookings', label: 'Bookings', icon: <CalendarCheck className="h-3.5 w-3.5" /> },
-  { id: 'insights', label: 'Insights', icon: <BarChart3 className="h-3.5 w-3.5" /> },
+  { id: 'events', label: 'Event types', icon: <Link2Icon className="h-3.5 w-3.5" /> },
+  { id: 'availability', label: 'Availability', icon: <ClockIcon className="h-3.5 w-3.5" /> },
+  { id: 'calendars', label: 'Calendars', icon: <CalendarDaysIcon className="h-3.5 w-3.5" /> },
+  { id: 'bookings', label: 'Bookings', icon: <CalendarCheckIcon className="h-3.5 w-3.5" /> },
+  { id: 'insights', label: 'Insights', icon: <BarChart3Icon className="h-3.5 w-3.5" /> },
 ];
 
 function tabButtonId(tab: CalendlyTab): string {
@@ -300,7 +307,7 @@ export function CalendlyPage({ embedded = false }: { embedded?: boolean } = {}) 
               <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-12">
                 <div className="flex flex-col items-start gap-2.5 md:col-span-7">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accentbg px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider studio-accent-ink">
-                    <CalendarCheck className="h-3.5 w-3.5" aria-hidden />
+                    <CalendarCheckIcon className="h-3.5 w-3.5" aria-hidden />
                     Scheduling &amp; Interview Booking
                   </span>
                   <p className="text-sm font-semibold text-ink">
@@ -327,11 +334,12 @@ export function CalendlyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   </div>
                   <div className="pt-1">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => openAuthDialog({ tab: 'signup', source: 'scheduling' })}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-theme border border-edge2 bg-accent px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90"
                     >
-                      <LogIn className="h-3.5 w-3.5" aria-hidden /> Sign in free
+                      <LogInIcon className="h-3.5 w-3.5" aria-hidden /> Sign in free
                     </button>
                   </div>
                 </div>

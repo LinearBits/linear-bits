@@ -1,1 +1,4 @@
-export * from '@linearbits/shared/ui/useBodyScrollLock';
+export {
+  resetBodyScrollLockForTests,
+  useBodyScrollLock,
+} from '@linearbits/shared/ui/useBodyScrollLock';

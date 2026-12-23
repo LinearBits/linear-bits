@@ -1,6 +1,6 @@
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
 import { PanelBodyErrorBoundary } from '@/core/panelBodyErrorBoundary';
-import { Blocks, X, Settings, Cloud, CloudOff } from 'lucide-react';
+import { BlocksIcon, XIcon, SettingsIcon, CloudIcon, CloudOffIcon } from 'lucide-react';
 import {
   useWorkspaceAppearance,
   useWorkspaceCanvasHud,
@@ -85,6 +85,7 @@ function Segmented<T extends string>({
     <div className="settings-segmented flex flex-wrap gap-1">
       {options.map((o) => (
         <button
+          tabIndex={0}
           key={o.v}
           type="button"
           aria-pressed={value === o.v}
@@ -155,7 +156,7 @@ export function SettingsDialog() {
   const settingsTabs: readonly SettingsSection[] = [
     ...BUILT_IN_SETTINGS_SECTIONS,
     ...extensionTabs.map(
-      ({ id, label }) => ({ id, label, icon: Blocks, group: 'Integrations & apps' }) as const,
+      ({ id, label }) => ({ id, label, icon: BlocksIcon, group: 'Integrations & apps' }) as const,
     ),
   ];
   const selectedTab =
@@ -245,7 +246,7 @@ export function SettingsDialog() {
             aria-hidden="true"
             className="settings-dialog__icon grid size-8 shrink-0 place-items-center rounded-md border border-border-default bg-surface-200 text-foreground-light"
           >
-            <Settings className="h-4 w-4" aria-hidden="true" />
+            <SettingsIcon className="h-4 w-4" aria-hidden="true" />
           </span>
           <h2
             id={titleId}
@@ -254,13 +255,14 @@ export function SettingsDialog() {
             Settings
           </h2>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setSettingsOpen(false)}
             className="settings-dialog__close grid size-9 shrink-0 place-items-center rounded-lg text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
             aria-label="Close settings"
             aria-keyshortcuts="Escape"
           >
-            <X className="size-4" aria-hidden="true" />
+            <XIcon className="size-4" aria-hidden="true" />
           </button>
         </header>
         <LoadingLine loading={saving} label="Saving settings" className="-mt-px" />
@@ -369,6 +371,7 @@ export function SettingsDialog() {
                         const isSelected = themePreset === t.id;
                         return (
                           <button
+                            tabIndex={0}
                             key={t.id}
                             type="button"
                             aria-pressed={isSelected}
@@ -527,23 +530,24 @@ export function SettingsDialog() {
               >
                 {savedToCloud ? (
                   <>
-                    <Cloud className="h-3 w-3" aria-hidden="true" />
+                    <CloudIcon className="h-3 w-3" aria-hidden="true" />
                     Synced to your account
                   </>
                 ) : syncFailed ? (
                   <>
-                    <CloudOff className="h-3 w-3" aria-hidden="true" />
+                    <CloudOffIcon className="h-3 w-3" aria-hidden="true" />
                     Couldn&apos;t sync — saved on this device
                   </>
                 ) : (
                   <>
-                    <Cloud className="h-3 w-3" aria-hidden="true" />
+                    <CloudIcon className="h-3 w-3" aria-hidden="true" />
                     Saves to your account
                   </>
                 )}
               </span>
             )}
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSettingsOpen(false)}
               className={cn(
@@ -554,6 +558,7 @@ export function SettingsDialog() {
               Close
             </button>
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               onClick={() => void persist()}
               disabled={saving}

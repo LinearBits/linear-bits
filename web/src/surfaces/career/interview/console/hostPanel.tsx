@@ -68,6 +68,7 @@ function SessionLoadBanner() {
         Couldn’t load this session — changes stay on this device until it loads.
       </span>
       <button
+        tabIndex={loading ? -1 : 0}
         type="button"
         onClick={() => void refresh()}
         disabled={loading}

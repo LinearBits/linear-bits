@@ -1,7 +1,11 @@
 /** @vitest-environment happy-dom */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { composeSessionCanvas, flushInterviewBoard } from '../boardFlushRegistry';
 import { addIdeaNote } from './ideaBoardDocument';
 import { addIdeaPage } from './ideaBoardPages';
@@ -42,7 +46,13 @@ const savedBoard = (call: number) =>
     SESSION_BOARD_KEY
   ];
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   vi.useFakeTimers();
   state.doc = new Y.Doc();
   state.save.mockReset().mockResolvedValue({ ok: true, status: 200 });
@@ -119,8 +129,8 @@ describe('useRoomBoardPersistence', () => {
   it('keeps the whiteboard’s latest scene and the stored keys in the copy', async () => {
     const doc = state.doc as Y.Doc;
     addIdeaNote(doc, { x: 0, y: 0 }, 'host', null, { kind: 'idea', title: 'One' });
-    composeSessionCanvas('sess-1', { elements: [{ id: 'stroke' }] });
-    renderHook(() => useRoomBoardPersistence());
+    composeSessionCanvas('sess-1', { elements: [{ id: 'stroke' }] }, undefined, runtime);
+    renderHook(() => useRoomBoardPersistence(), { wrapper });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
@@ -209,7 +219,7 @@ describe('useRoomBoardPersistence', () => {
     const doc = state.doc as Y.Doc;
     addIdeaNote(doc, { x: 0, y: 0 }, 'host', null, { kind: 'idea', title: 'One' });
     const settleFirst = deferredSave();
-    renderHook(() => useRoomBoardPersistence());
+    renderHook(() => useRoomBoardPersistence(), { wrapper });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
@@ -219,7 +229,7 @@ describe('useRoomBoardPersistence', () => {
     // one alongside it, nor return before both have landed.
     addIdeaNote(doc, { x: 400, y: 0 }, 'host', null, { kind: 'idea', title: 'Two' });
     let flushed = false;
-    const flush = flushInterviewBoard().then(() => {
+    const flush = flushInterviewBoard(undefined, runtime).then(() => {
       flushed = true;
     });
     await act(async () => {

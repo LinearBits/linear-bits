@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -63,7 +64,7 @@ func TestAccountPagesReadTheWalletInOneRoundTripPostgres(t *testing.T) {
 	t.Cleanup(pool.Close)
 	db := database.NewDB(pool)
 	engine := entitlement.NewEngine(db)
-	h := NewHandler(NewRepository(db), addonTestAuth{p: &identitykit.Profile{ID: profileID, PlanID: "free"}}, checkoutEnabledConfig())
+	h := NewHandler(NewRepository(db, WithProfileStore(profile.NewBillingProfileStore())), addonTestAuth{p: &identitykit.Profile{ID: profileID, PlanID: "free"}}, checkoutEnabledConfig())
 	h.engine = engine
 
 	same := func(step string, wantTrial bool) {

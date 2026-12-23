@@ -15,8 +15,7 @@ import (
 )
 
 func categoriesMux(enabled bool) *http.ServeMux {
-	h := NewHandler(nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: enabled})
+	h := NewHandler(nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: enabled}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux

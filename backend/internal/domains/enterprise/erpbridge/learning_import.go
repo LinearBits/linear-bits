@@ -94,8 +94,8 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"courses": res.Courses,
-		"missing": missing,
+	httputil.WriteJSON(w, http.StatusOK, importLearnCoursesResponse{
+		Courses: res.Courses,
+		Missing: missing,
 	})
 }

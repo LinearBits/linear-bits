@@ -9,6 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { boardSharePolicyOf } from './boardSharePolicy';
 import { fitRect, type Insets } from './ideaBoardCamera';
@@ -31,28 +33,50 @@ const DRAG_SLOP = 6;
  * The show each board's screen stopped following ("Stop following"), kept per
  * room document so the collab layer's follow banners read the same choice.
  */
-const optedOutShows = new WeakMap<Y.Doc, string>();
-const optedOutListeners = new Set<() => void>();
-
-function setOptedOutShow(doc: Y.Doc | null, show: string | null): void {
-  if (!doc || (optedOutShows.get(doc) ?? null) === show) return;
-  if (show) optedOutShows.set(doc, show);
-  else optedOutShows.delete(doc);
-  for (const listener of optedOutListeners) listener();
+interface OptedOutStore {
+  shows: WeakMap<Y.Doc, string>;
+  listeners: Set<() => void>;
 }
 
-function subscribeOptedOut(listener: () => void): () => void {
-  optedOutListeners.add(listener);
-  return () => optedOutListeners.delete(listener);
+const OPTED_OUT_TOKEN = createRuntimeToken<OptedOutStore>('career/board-opted-out-shows');
+
+function optedOutStoreOf(runtime: AppRuntime): OptedOutStore {
+  return runtime.get(OPTED_OUT_TOKEN, (rt) => {
+    const store: OptedOutStore = { shows: new WeakMap(), listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.shows = new WeakMap();
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
+
+function setOptedOutShow(runtime: AppRuntime, doc: Y.Doc | null, show: string | null): void {
+  const store = optedOutStoreOf(runtime);
+  if (!doc || (store.shows.get(doc) ?? null) === show) return;
+  if (show) store.shows.set(doc, show);
+  else store.shows.delete(doc);
+  for (const listener of store.listeners) listener();
 }
 
 /** The show id this screen stopped following on `doc`'s board, if any. */
 export function useOptedOutShow(doc: Y.Doc | null): string | null {
-  return useSyncExternalStore(
-    subscribeOptedOut,
-    () => (doc ? (optedOutShows.get(doc) ?? null) : null),
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = optedOutStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const getSnapshot = useCallback(
+    () => (doc ? (optedOutStoreOf(runtime).shows.get(doc) ?? null) : null),
+    [doc, runtime],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }
 
 export interface BoardAudience {
@@ -101,8 +125,12 @@ export function useBoardAudience({
     return observeLive(doc, refresh);
   }, [doc]);
 
+  const runtime = useAppRuntime();
   const optedOut = useOptedOutShow(doc);
-  const setOptedOut = useCallback((next: string | null) => setOptedOutShow(doc, next), [doc]);
+  const setOptedOut = useCallback(
+    (next: string | null) => setOptedOutShow(runtime, doc, next),
+    [doc, runtime],
+  );
   const collab = useCanvasCollabOptional();
   const guestsMayPresent = boardSharePolicyOf(collab?.session).guestAccess === 'edit';
   const hostKey = guestsMayPresent ? null : presenterIds(collab?.players ?? [], false).join('\n');

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { cn } from './cn';
 import { Button } from './formControls';
 
@@ -59,7 +59,7 @@ export function Pager({
         aria-label={previousLabel}
         className="h-7 w-7 rounded-none border-e border-edge/60 focus-visible:ring-inset pointer-coarse:size-11"
       >
-        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>
       <span
         className="min-w-[5.25rem] px-2 text-center text-[11px] font-medium tabular-nums text-ink2"
@@ -90,7 +90,7 @@ export function Pager({
         aria-label={nextLabel}
         className="h-7 w-7 rounded-none border-s border-edge/60 focus-visible:ring-inset pointer-coarse:size-11"
       >
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>
       <svg
         aria-hidden="true"

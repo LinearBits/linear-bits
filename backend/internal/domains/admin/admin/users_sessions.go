@@ -1,20 +1,17 @@
 package admin
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
-	"sort"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/alexedwards/scs/v2"
-	"github.com/jackc/pgx/v5"
 )
 
 // sessionLifetime mirrors the absolute lifetime auth's session manager sets
@@ -55,10 +52,6 @@ type sessionRecord struct {
 func sessionPublicID(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:8])
-}
-
-type sessionQuerier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 // decodeSessionOwner reads the owner of one scs session blob. ok is false for a
@@ -108,49 +101,6 @@ func sessionMatchesProfile(data []byte, profileID string, currentEpoch int) (imp
 	return false, false
 }
 
-// liveSessionsFor lists the unexpired sessions that still authenticate as the
-// profile: those issued at or after its current session_epoch. Older rows are
-// already refused by auth (force logout, password change, suspension) and are
-// only waiting for the expiry sweep, so they are not "active".
-//
-// The table has no profile column. The byte prefilter narrows the scan to rows
-// whose gob payload contains the id string; the decode then confirms the id is
-// the session owner or the active impersonator.
-func liveSessionsFor(ctx context.Context, q sessionQuerier, profileID string, currentEpoch int, now time.Time, currentToken string) ([]sessionRecord, error) {
-	rows, err := q.Query(ctx, `
-select token, data, expiry from public.sessions
-where expiry > $2 and position(convert_to($1, 'UTF8') in data) > 0`, profileID, now)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []sessionRecord{}
-	for rows.Next() {
-		var token string
-		var data []byte
-		var expiry time.Time
-		if err := rows.Scan(&token, &data, &expiry); err != nil {
-			return nil, err
-		}
-		impersonated, matches := sessionMatchesProfile(data, profileID, currentEpoch)
-		if !matches {
-			continue
-		}
-		out = append(out, sessionRecord{token: token, userSession: userSession{
-			ID:           sessionPublicID(token),
-			IssuedAt:     expiry.Add(-sessionLifetime).UTC(),
-			ExpiresAt:    expiry.UTC(),
-			Impersonated: impersonated,
-			Current:      currentToken != "" && token == currentToken,
-		}})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ExpiresAt.After(out[j].ExpiresAt) })
-	return out, nil
-}
-
 // sessionsVisibleTo drops view-as sessions for anyone but the platform owner.
 // Only the owner can impersonate, so a view-as session on the target is the
 // owner's own login: a lower tier could otherwise read that the owner is
@@ -188,46 +138,22 @@ func (h *Handler) handleListUserSessions(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+	id := database.PgUUIDString(uid)
+	out, err := h.listUserSessions(r.Context(), actor, uid, id, requestSessionToken(r))
+	if errors.Is(err, errUserSessionsNotFound) {
+		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	id := database.PgUUIDString(uid)
-	var epoch int
-	var hasTable, targetIsAdmin bool
-	var targetRole *string
-	err = h.db.Pool().QueryRow(r.Context(), `
-select session_epoch, to_regclass('public.sessions') is not null, is_admin, admin_role
-from public.profiles where id = $1`, uid).Scan(&epoch, &hasTable, &targetIsAdmin, &targetRole)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
+	if errors.Is(err, errUserSessionsOutranked) {
+		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
 		return
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "session lookup failed")
 		return
 	}
-	role := ""
-	if targetRole != nil {
-		role = *targetRole
-	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
-		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
-		return
-	}
-	out := []userSession{}
-	if hasTable {
-		records, err := liveSessionsFor(r.Context(), h.db.Pool(), id, epoch, time.Now(), requestSessionToken(r))
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "session lookup failed")
-			return
-		}
-		for _, rec := range sessionsVisibleTo(actor, records) {
-			out = append(out, rec.userSession)
-		}
-	}
 	if h.auditStaffView(w, r, actor, id, staffViewSessions) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out})
+		httputil.WriteJSON(w, http.StatusOK, userSessionsListResponse{Rows: out})
 	}
 }
 
@@ -248,122 +174,29 @@ func (h *Handler) handleRevokeUserSession(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid session id")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
-		return
-	}
 	id := database.PgUUIDString(uid)
-	// Scan public.sessions BEFORE acquiring profiles FOR UPDATE so a full-table
-	// session scan never holds the target profile's row lock across I/O.
-	var preIsAdmin bool
-	var preRole *string
-	var preEpoch int
-	err = h.db.Pool().QueryRow(r.Context(), `
-select is_admin, admin_role, session_epoch from public.profiles where id = $1`, uid).
-		Scan(&preIsAdmin, &preRole, &preEpoch)
-	if database.IsNoRows(err) {
+	current, err := h.revokeUserSession(r.Context(), actor, r, uid, id, sessionID, requestSessionToken(r))
+	if errors.Is(err, errUserSessionsNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-		return
-	}
-	role := ""
-	if preRole != nil {
-		role = *preRole
-	}
-	if targetOutranksActor(actor, preIsAdmin, role) {
+	if errors.Is(err, errUserSessionsOutranked) {
 		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
 		return
 	}
-	now := time.Now()
-	currentToken := requestSessionToken(r)
-	records, err := liveSessionsFor(r.Context(), h.db.Pool(), id, preEpoch, now, currentToken)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+	if errors.Is(err, errUserSessionNotFound) {
+		httputil.WriteErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	records = sessionsVisibleTo(actor, records)
-	var match *sessionRecord
-	for i := range records {
-		if records[i].ID == sessionID {
-			match = &records[i]
-			break
+	if err != nil {
+		var stepErr *userSessionsStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			return
 		}
-	}
-	if match == nil {
-		httputil.WriteErr(w, http.StatusNotFound, "session not found or already ended")
-		return
-	}
-
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-	var targetIsAdmin bool
-	var targetRole *string
-	var epoch int
-	err = tx.QueryRow(r.Context(), `
-select is_admin, admin_role, session_epoch from public.profiles where id = $1 for update`, uid).
-		Scan(&targetIsAdmin, &targetRole, &epoch)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-		return
-	}
-	role = ""
-	if targetRole != nil {
-		role = *targetRole
-	}
-	if targetOutranksActor(actor, targetIsAdmin, role) {
-		httputil.WriteErr(w, http.StatusForbidden, outrankedMessage)
-		return
-	}
-	// Re-verify the matched token by primary key under lock before deleting.
-	var data []byte
-	var expiry time.Time
-	err = tx.QueryRow(r.Context(), `
-select data, expiry from public.sessions where token = $1 for update`, match.token).
-		Scan(&data, &expiry)
-	if database.IsNoRows(err) || !expiry.After(time.Now()) {
-		httputil.WriteErr(w, http.StatusNotFound, "session not found or already ended")
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-		return
-	}
-	impersonated, stillMatches := sessionMatchesProfile(data, id, epoch)
-	if !stillMatches || (impersonated && !actor.IsPlatformOwner()) {
-		httputil.WriteErr(w, http.StatusNotFound, "session not found or already ended")
-		return
-	}
-	match.ExpiresAt = expiry.UTC()
-	match.Impersonated = impersonated
-	if _, err := tx.Exec(r.Context(), `delete from public.sessions where token = $1`, match.token); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
-		return
-	}
-	before, _ := json.Marshal(map[string]any{
-		"session_id": match.ID, "expires_at": match.ExpiresAt, "impersonated": match.Impersonated,
-	})
-	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
-		Action: "session_revoke", Resource: "profiles", RecordID: id,
-		Summary: "Revoked session " + match.ID[:8] + " for " + id, Before: before,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; the session was not revoked")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
 		return
 	}
 	h.invalidateAccessCaches(id)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "current": match.Current})
+	httputil.WriteJSON(w, http.StatusOK, revokeUserSessionResponse{OK: true, Current: current})
 }

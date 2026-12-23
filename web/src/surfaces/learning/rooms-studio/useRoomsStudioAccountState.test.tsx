@@ -64,13 +64,15 @@ function Probe() {
       <output data-testid="count">{state.completedCount}</output>
       <output data-testid="room">{state.lastRoom?.roomId ?? 'none'}</output>
       <output data-testid="status">{state.status}</output>
-      <button onClick={() => state.completeQuestRoom(state.completedCount + 1)}>
+      <button tabIndex={0} onClick={() => state.completeQuestRoom(state.completedCount + 1)}>
         Complete next room
       </button>
-      <button onClick={() => state.rememberRoom('algorithms-house', 'two-pointers')}>
+      <button tabIndex={0} onClick={() => state.rememberRoom('algorithms-house', 'two-pointers')}>
         Choose room
       </button>
-      <button onClick={state.retry}>Retry</button>
+      <button tabIndex={0} onClick={state.retry}>
+        Retry
+      </button>
     </div>
   );
 }

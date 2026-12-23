@@ -1,19 +1,19 @@
 import type { KeyboardEvent } from 'react';
 import {
-  Bookmark,
-  BookmarkPlus,
-  CircleDot,
-  Gauge,
-  ListOrdered,
-  Pause,
-  Play,
-  Repeat,
-  Rewind,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  VolumeX,
+  BookmarkIcon,
+  BookmarkPlusIcon,
+  CircleDotIcon,
+  GaugeIcon,
+  ListOrderedIcon,
+  PauseIcon,
+  PlayIcon,
+  RepeatIcon,
+  RewindIcon,
+  RotateCcwIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { nodeIconGlyph, nodeText, RADIUS_CTRL } from '@linearbits/design/ui/typography';
@@ -128,15 +128,17 @@ export function Transport() {
     >
       <div className="transport-primary-row flex items-center gap-1">
         <button
+          tabIndex={0}
           onClick={player.prev}
           disabled={playbackLocked || player.index === 0 || scrubMax === 0}
           className={btn}
           aria-label="previous move"
         >
-          <SkipBack className={nodeIconGlyph} />
+          <SkipBackIcon className={nodeIconGlyph} />
         </button>
         <Tooltip label={player.reversed ? 'playing backward' : 'play backward'}>
           <button
+            tabIndex={playbackLocked ? -1 : 0}
             onClick={player.toggleReverse}
             disabled={playbackLocked}
             className={cn(
@@ -147,10 +149,11 @@ export function Transport() {
             // the current state, so the button announced itself as a status.
             aria-label={player.reversed ? 'Play forward' : 'Play backward'}
           >
-            <Rewind className={nodeIconGlyph} />
+            <RewindIcon className={nodeIconGlyph} />
           </button>
         </Tooltip>
         <button
+          tabIndex={playbackLocked ? -1 : 0}
           onClick={player.togglePlay}
           disabled={playbackLocked}
           className={cn(
@@ -160,21 +163,28 @@ export function Transport() {
           aria-label={player.isPlaying ? 'pause' : 'play'}
         >
           {player.isPlaying ? (
-            <Pause className={nodeIconGlyph} />
+            <PauseIcon className={nodeIconGlyph} />
           ) : (
-            <Play className={nodeIconGlyph} />
+            <PlayIcon className={nodeIconGlyph} />
           )}
         </button>
         <button
+          tabIndex={0}
           onClick={player.next}
           disabled={playbackLocked || player.index === player.total - 1 || scrubMax === 0}
           className={btn}
           aria-label="next move"
         >
-          <SkipForward className={nodeIconGlyph} />
+          <SkipForwardIcon className={nodeIconGlyph} />
         </button>
-        <button onClick={player.reset} disabled={playbackLocked} className={btn} aria-label="reset">
-          <RotateCcw className={nodeIconGlyph} />
+        <button
+          tabIndex={playbackLocked ? -1 : 0}
+          onClick={player.reset}
+          disabled={playbackLocked}
+          className={btn}
+          aria-label="reset"
+        >
+          <RotateCcwIcon className={nodeIconGlyph} />
         </button>
         <span className={cn('transport-frame-count ml-1 font-mono text-ink3', nodeText.xs)}>
           {player.index + 1}/{player.total}
@@ -186,6 +196,7 @@ export function Transport() {
           }
         >
           <button
+            tabIndex={0}
             onClick={() => player.toggleBreakpoint(player.index)}
             className={cn(
               `transport-icon-btn nodrag grid ${CHROME_BTN} place-items-center p-1 transition-colors hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -196,11 +207,12 @@ export function Transport() {
             }
             aria-pressed={hasBreakpoint}
           >
-            <CircleDot className={cn(nodeIconGlyph, hasBreakpoint && 'fill-current')} />
+            <CircleDotIcon className={cn(nodeIconGlyph, hasBreakpoint && 'fill-current')} />
           </button>
         </Tooltip>
         <Tooltip label={bookmarked ? 'remove bookmark' : 'bookmark this frame'}>
           <button
+            tabIndex={0}
             onClick={toggleBookmark}
             className={cn(
               `transport-icon-btn nodrag grid ${CHROME_BTN} place-items-center p-1 transition-colors hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -209,15 +221,16 @@ export function Transport() {
             aria-label={bookmarked ? 'remove bookmark' : 'bookmark this frame'}
           >
             {bookmarked ? (
-              <Bookmark className={cn(nodeIconGlyph, 'fill-current')} />
+              <BookmarkIcon className={cn(nodeIconGlyph, 'fill-current')} />
             ) : (
-              <BookmarkPlus className={nodeIconGlyph} />
+              <BookmarkPlusIcon className={nodeIconGlyph} />
             )}
           </button>
         </Tooltip>
         {narrationEnabled ? (
           <Tooltip label={tweaks.narrate ? 'mute narration' : 'narrate captions'}>
             <button
+              tabIndex={0}
               onClick={() => toggleTweak('narrate')}
               className={cn(
                 `transport-icon-btn nodrag grid ${CHROME_BTN} place-items-center p-1 transition-colors hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -226,15 +239,16 @@ export function Transport() {
               aria-label={tweaks.narrate ? 'mute narration' : 'narrate captions'}
             >
               {tweaks.narrate ? (
-                <Volume2 className={nodeIconGlyph} />
+                <Volume2Icon className={nodeIconGlyph} />
               ) : (
-                <VolumeX className={nodeIconGlyph} />
+                <VolumeXIcon className={nodeIconGlyph} />
               )}
             </button>
           </Tooltip>
         ) : null}
         <Tooltip label={tweaks.moveLog ? 'hide moves' : 'show moves'}>
           <button
+            tabIndex={0}
             onClick={() => toggleTweak('moveLog')}
             className={cn(
               `transport-icon-btn nodrag grid ${CHROME_BTN} place-items-center p-1 transition-colors hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -242,7 +256,7 @@ export function Transport() {
             )}
             aria-label={tweaks.moveLog ? 'hide moves' : 'show moves'}
           >
-            <ListOrdered className={nodeIconGlyph} />
+            <ListOrderedIcon className={nodeIconGlyph} />
           </button>
         </Tooltip>
       </div>
@@ -304,7 +318,7 @@ export function Transport() {
       <FrameCommentsBlock />
 
       <div className="transport-loop-row flex items-center gap-1.5">
-        <Gauge className={cn(nodeIconGlyph, 'text-ink3')} />
+        <GaugeIcon className={cn(nodeIconGlyph, 'text-ink3')} />
         <select
           value={player.speed}
           onChange={(e) => player.setSpeed(Number(e.target.value))}
@@ -322,9 +336,10 @@ export function Transport() {
           ))}
         </select>
         <div className="flex-1" />
-        <Repeat className={cn(nodeIconGlyph, looping ? 'text-accent' : 'text-ink3')} />
+        <RepeatIcon className={cn(nodeIconGlyph, looping ? 'text-accent' : 'text-ink3')} />
         <Tooltip label="set loop start (A)">
           <button
+            tabIndex={0}
             onClick={setA}
             className={cn(
               `transport-loop-btn nodrag px-1 py-0.5 text-ink2 hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -337,6 +352,7 @@ export function Transport() {
         </Tooltip>
         <Tooltip label="set loop end (B)">
           <button
+            tabIndex={0}
             onClick={setB}
             className={cn(
               `transport-loop-btn nodrag px-1 py-0.5 text-ink2 hover:bg-panel2 ${RADIUS_CTRL}`,
@@ -350,6 +366,7 @@ export function Transport() {
         {looping && (
           <Tooltip label="clear loop">
             <button
+              tabIndex={0}
               onClick={player.clearLoop}
               className={cn(
                 `transport-loop-btn nodrag px-1 py-0.5 text-bad hover:bg-badbg ${RADIUS_CTRL}`,

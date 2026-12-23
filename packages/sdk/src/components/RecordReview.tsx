@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { PanelRightClose } from 'lucide-react';
+import { PanelRightCloseIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { Sheet } from './Sheet';
 
@@ -74,13 +74,14 @@ export function RecordInspector({
           </h2>
         </div>
         <button
+          tabIndex={0}
           ref={back}
           type="button"
           aria-label="Back to records"
           onClick={onClose}
           className={`grid size-8 shrink-0 place-items-center rounded-md text-ink2 hover:bg-panel2 pointer-coarse:size-11 ${focusRing}`}
         >
-          <PanelRightClose className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          <PanelRightCloseIcon className="size-4 rtl:-scale-x-100" aria-hidden="true" />
         </button>
       </header>
       <div ref={body} className="min-h-0 flex-1 overflow-auto p-4">

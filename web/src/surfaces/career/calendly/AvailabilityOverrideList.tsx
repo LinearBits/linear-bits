@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import type { CalendlyOverride } from '@/platform/api/calendlyApi';
 import { formatDateKey, minutesToHHMM } from './calendlyUi';
@@ -34,7 +34,7 @@ export function AvailabilityOverrideList({
             disabled={!canWrite || mutating}
             aria-label={`Remove override for ${o.onDate}`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2Icon className="h-3.5 w-3.5" />
           </Button>
         </li>
       ))}

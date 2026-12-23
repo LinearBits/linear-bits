@@ -51,16 +51,25 @@ export function writePlansHash(planId?: string | null, opts?: { replace?: boolea
  * `enterPlans` runs, that navigator must not wipe the hash. Armed only when
  * the plans page was not already showing; consumed by the next `enterPlans`.
  */
-let keepPlansHash = false;
+const KEEP_PLANS_HASH_KEY = 'linearbits:keep-plans-hash';
 
 export function armKeepPlansHash(): void {
-  keepPlansHash = true;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(KEEP_PLANS_HASH_KEY, '1');
+  } catch {
+    // Storage unavailable (private mode / restricted iframe).
+  }
 }
 
 export function takeKeepPlansHash(): boolean {
-  const next = keepPlansHash;
-  keepPlansHash = false;
-  return next;
+  try {
+    if (typeof sessionStorage === 'undefined') return false;
+    const next = sessionStorage.getItem(KEEP_PLANS_HASH_KEY) === '1';
+    if (next) sessionStorage.removeItem(KEEP_PLANS_HASH_KEY);
+    return next;
+  } catch {
+    return false;
+  }
 }
 
 export function readPlanTarget() {

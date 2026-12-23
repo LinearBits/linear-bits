@@ -5,10 +5,10 @@ import (
 	"log/slog"
 )
 
-// SetTermsRecorder wires the terms-acceptance store. The recorder is a plain
+// WithTermsRecorder wires the terms-acceptance store. The recorder is a plain
 // func so the Store interface, and every test double of it, stays unchanged.
-func (s *Handler) SetTermsRecorder(record func(ctx context.Context, profileID, surface string) error) {
-	s.termsRecorder = record
+func WithTermsRecorder(record func(ctx context.Context, profileID, surface string) error) Option {
+	return func(s *Handler) { s.termsRecorder = record }
 }
 
 // recordTermsAcceptance is best-effort after the account exists: sign-up has

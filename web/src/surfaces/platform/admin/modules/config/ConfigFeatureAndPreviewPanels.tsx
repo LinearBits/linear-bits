@@ -1,4 +1,10 @@
-import { AlertTriangle, ArrowRight, Loader2, RefreshCw, Save } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SaveIcon,
+} from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, dangerCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -53,8 +59,8 @@ export function FlagsSummaryPanel({
           >
             {flagLoadError}
           </p>
-          <button type="button" className={btnCls} onClick={onRetry}>
-            <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry flag summary
+          <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+            <RefreshCwIcon className="h-3 w-3" aria-hidden="true" /> Retry flag summary
           </button>
         </div>
       ) : null}
@@ -103,7 +109,7 @@ export function FlagsSummaryPanel({
         </div>
       ) : null}
       <GuardedLink to="/admin/flags" className={btnCls}>
-        Open Feature Flags <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        Open Feature Flags <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
       </GuardedLink>
     </div>
   );
@@ -179,7 +185,7 @@ export function SolutionLanguagesPanel({
           )}
         </p>
       </fieldset>
-      <button type="submit" className="sr-only" disabled={!canSave}>
+      <button tabIndex={!canSave ? -1 : 0} type="submit" className="sr-only" disabled={!canSave}>
         Submit solution languages configuration
       </button>
     </form>
@@ -197,7 +203,7 @@ export function JobsSettingsPanel({ readOnly }: { readOnly: boolean }) {
         <p className="text-xs text-ink3">Jobs settings require Site Config manage access.</p>
       ) : (
         <GuardedLink to="/admin/jobs?tab=settings" className={btnCls}>
-          Open Jobs settings <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          Open Jobs settings <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
         </GuardedLink>
       )}
     </div>
@@ -310,19 +316,31 @@ export function ConfigPublishDialog({
     <Dialog
       open={open}
       onClose={saving ? () => undefined : onClose}
-      icon={AlertTriangle}
+      icon={AlertTriangleIcon}
       title="Publish these config changes?"
       description={`${countLabel(pendingChanges.length, 'change')} take effect for users`}
       footer={
         <>
-          <button type="button" className={btnCls} disabled={saving} onClick={onClose}>
+          <button
+            tabIndex={saving ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={saving}
+            onClick={onClose}
+          >
             Cancel
           </button>
-          <button type="button" className={dangerCls} disabled={saving} onClick={onPublish}>
+          <button
+            tabIndex={saving ? -1 : 0}
+            type="button"
+            className={dangerCls}
+            disabled={saving}
+            onClick={onPublish}
+          >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             Publish
           </button>

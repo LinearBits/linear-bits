@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, Check, Eye, Link2, Loader2, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  BadgeCheckIcon,
+  CheckIcon,
+  EyeIcon,
+  Link2Icon,
+  Loader2Icon,
+  LockIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { type Credential, claimCertification } from '@linearbits/shared/api/credentialsApi';
 import { CredentialControls } from './CredentialControls';
 import { pagePath } from '@/lib/navigation/appRoute';
@@ -103,27 +112,29 @@ function ClaimFooter({
     return (
       <>
         <div className="cert-card__actions">
-          <button type="button" onClick={openVerify} className="cert-card__cta">
-            <BadgeCheck className="h-4 w-4" aria-hidden />
+          <button tabIndex={0} type="button" onClick={openVerify} className="cert-card__cta">
+            <BadgeCheckIcon className="h-4 w-4" aria-hidden />
             View certificate
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setPreviewOpen(true)}
             className="cert-card__cta cert-card__cta--ghost"
           >
-            <Eye className="h-4 w-4" aria-hidden />
+            <EyeIcon className="h-4 w-4" aria-hidden />
             Preview award
           </button>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => void copy(links.verifyUrl)}
             className="cert-card__cta cert-card__cta--ghost"
           >
             {copied === 'copied' ? (
-              <Check className="h-4 w-4" aria-hidden />
+              <CheckIcon className="h-4 w-4" aria-hidden />
             ) : (
-              <Link2 className="h-4 w-4" aria-hidden />
+              <Link2Icon className="h-4 w-4" aria-hidden />
             )}
             {copyLabel(copied)}
           </button>
@@ -162,11 +173,12 @@ function ClaimFooter({
   if (!signedIn) {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => openAuthDialog({ tab: 'signup', source: 'certifications-claim' })}
         className="cert-card__cta"
       >
-        <ShieldCheck className="h-4 w-4" aria-hidden />
+        <ShieldCheckIcon className="h-4 w-4" aria-hidden />
         Sign in and get Pro to claim
       </button>
     );
@@ -174,7 +186,7 @@ function ClaimFooter({
 
   if (!canClaim) {
     return (
-      <button type="button" onClick={requireAccount} className="cert-card__cta">
+      <button tabIndex={0} type="button" onClick={requireAccount} className="cert-card__cta">
         Get Pro to claim this award
       </button>
     );
@@ -202,15 +214,16 @@ function ClaimFooter({
         </p>
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         onClick={() => void claim()}
         disabled={phase === 'claiming'}
         className="cert-card__cta cert-card__cta--pulse"
       >
         {phase === 'claiming' ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
-          <Sparkles className="h-4 w-4" aria-hidden />
+          <SparklesIcon className="h-4 w-4" aria-hidden />
         )}
         {phase === 'error' ? 'Retry claim' : 'Claim award'}
       </button>
@@ -333,6 +346,7 @@ export function Ladder({
         return (
           <li key={status.id} className="cert-ladder__rung" data-state={state}>
             <button
+              tabIndex={0}
               type="button"
               className="cert-ladder__button"
               onClick={() => onJump(status.id)}
@@ -340,9 +354,9 @@ export function Ladder({
             >
               <span className="cert-ladder__dot">
                 {state === 'claimed' ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden />
+                  <CheckIcon className="h-3.5 w-3.5" aria-hidden />
                 ) : state === 'locked' ? (
-                  <Lock className="h-3 w-3" aria-hidden />
+                  <LockIcon className="h-3 w-3" aria-hidden />
                 ) : (
                   <TierIcon tier={certificationTier(status.id)} className="h-3.5 w-3.5" />
                 )}

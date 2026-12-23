@@ -298,7 +298,7 @@ func TestProLearningSurfacesAnswer503WhenEntitlementsCannotBeRead(t *testing.T) 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(tc.store, pro)
-			h.SetEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
+			h.applyEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
 			req := httptest.NewRequest(tc.method, "/", bytes.NewBufferString(tc.body))
 			req.SetPathValue("companyId", "google")
 			rec := httptest.NewRecorder()
@@ -314,7 +314,7 @@ func TestProLearningSurfacesAnswer503WhenEntitlementsCannotBeRead(t *testing.T) 
 
 	// A guest needs no lookup, so the free playbooks stay readable.
 	h := NewHandler(loops, memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"})
-	h.SetEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
+	h.applyEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)))
 	rec := httptest.NewRecorder()
 	h.handleGetCompanyLoops(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	if rec.Code != http.StatusOK {

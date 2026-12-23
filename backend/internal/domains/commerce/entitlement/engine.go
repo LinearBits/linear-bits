@@ -12,8 +12,11 @@ import (
 
 // Engine resolves entitlements and spends meters.
 type Engine struct {
-	db       *database.DB
-	Registry *Registry
+	db            *database.DB
+	hasLedger     bool
+	Registry      *Registry
+	catalogSource CatalogSource
+	profileLocker ProfileLocker
 
 	resolveCacheMu sync.RWMutex
 	resolveCache   map[string]resolveCacheEntry
@@ -26,8 +29,13 @@ type Engine struct {
 	resolveNextPruneAt    time.Time
 }
 
-func NewEngine(db *database.DB) *Engine {
-	e := &Engine{db: db, Registry: NewRegistry(db), resolveCache: map[string]resolveCacheEntry{}}
+func NewEngine(db *database.DB, opts ...EngineOption) *Engine {
+	e := &Engine{db: db, hasLedger: true, Registry: NewRegistry(db), resolveCache: map[string]resolveCacheEntry{}}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(e)
+		}
+	}
 	e.Registry.onInvalidate = func() { e.InvalidateResolveCache("") }
 	return e
 }

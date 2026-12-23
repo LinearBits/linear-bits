@@ -1,6 +1,9 @@
 /** @vitest-environment happy-dom */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import * as Y from 'yjs';
 import type { SessionMeta } from '@/lib/session/types';
 import { YjsCollabProvider } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -66,8 +69,12 @@ const session = (hideSolutions: boolean) =>
   }) as unknown as SessionMeta;
 
 describe('ideas board viewer changes', () => {
+  let runtime: AppRuntime;
   // Card kinds are code-split: load them so a render draws every body at once.
-  beforeAll(() => preloadAllNodeKinds());
+  beforeEach(() => {
+    runtime = createTestRuntime();
+    return preloadAllNodeKinds(runtime);
+  });
 
   it("re-reads the host's candidate settings on board-reading cards, with no document edit", () => {
     const doc = new Y.Doc();
@@ -77,19 +84,21 @@ describe('ideas board viewer changes', () => {
       referenceId: 'two-sum',
     });
     const surface = () => (
-      <YjsCollabProvider
-        value={{
-          doc,
-          synced: true,
-          mode: 'transport',
-          status: 'connected',
-          retry: vi.fn(),
-          mirrorSnapshots: vi.fn(),
-          writeGraph: vi.fn(),
-        }}
-      >
-        <IdeaBoardSurface canEdit />
-      </YjsCollabProvider>
+      <RuntimeProvider runtime={runtime}>
+        <YjsCollabProvider
+          value={{
+            doc,
+            synced: true,
+            mode: 'transport',
+            status: 'connected',
+            retry: vi.fn(),
+            mirrorSnapshots: vi.fn(),
+            writeGraph: vi.fn(),
+          }}
+        >
+          <IdeaBoardSurface canEdit />
+        </YjsCollabProvider>
+      </RuntimeProvider>
     );
     room.collab = { ...room.collab, session: session(false) };
     const view = render(surface());

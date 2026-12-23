@@ -17,7 +17,7 @@ describe('Meter', () => {
 
   it('draws inline elements with as="span", so it can sit in a button', () => {
     const { getByRole } = render(
-      <button type="button">
+      <button tabIndex={0} type="button">
         Ana <Meter as="span" value={3} max={4} label="Onboarding" />
       </button>,
     );

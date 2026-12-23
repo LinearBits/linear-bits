@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { NavItem } from './navItems';
 import { ROW, ROW_CURRENT, ROW_IDLE, ROW_TRAIL, TWISTY } from './appSidebarRow';
@@ -48,12 +48,13 @@ export function Twisty({
       aria-expanded={expanded}
       // Only reference the panel while it exists — a dangling idref is worse
       // than none for assistive tech.
+      tabIndex={0}
       {...(expanded ? { 'aria-controls': controlsId } : {})}
       aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
       onClick={onToggle}
       className={TWISTY}
     >
-      <ChevronRight
+      <ChevronRightIcon
         className={cn('transition-transform', expanded && 'rotate-90')}
         strokeWidth={2.25}
         aria-hidden
@@ -116,6 +117,7 @@ export function NavRow({
   }
   return (
     <button
+      tabIndex={0}
       type="button"
       data-sidebar-destination
       data-active={item.active ? 'true' : undefined}

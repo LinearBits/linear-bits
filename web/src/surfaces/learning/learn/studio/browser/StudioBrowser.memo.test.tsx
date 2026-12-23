@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
@@ -8,9 +9,16 @@ import { CatalogContextProvider, type CatalogState } from '@/content/catalogLive
 import { setLiveCatalog } from '@/content/catalogStore';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
 import type { ItemDef } from '@/content/types';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { resetStudyListsForTests } from '@/store/persistence/studyLists';
 import { StudioGallery } from './StudioBrowser';
 import { StudioLibraryGroupedView } from './StudioLibraryGroupedView';
+
+let runtime: AppRuntime;
+const render = (ui: ReactElement) =>
+  rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
 
 const nav = vi.hoisted(() => ({
   activeTrackId: null as string | null,
@@ -84,11 +92,12 @@ function makeCatalog() {
 }
 
 beforeEach(() => {
+  runtime = createTestRuntime();
   window.history.replaceState(null, '', '/learn/studio?page=gallery');
   nav.activeTrackId = null;
   nav.activeCategoryId = null;
-  setLiveTaxonomy(null);
-  setLiveCatalog(makeCatalog(), 'static');
+  setLiveTaxonomy(null, runtime);
+  setLiveCatalog(makeCatalog(), 'static', runtime);
 });
 
 afterEach(() => {
@@ -164,7 +173,7 @@ describe('StudioGallery library table memoization', () => {
         ],
       },
     ]);
-    setLiveCatalog(catalog, 'static');
+    setLiveCatalog(catalog, 'static', runtime);
 
     const learningStateFor = vi.fn(() => ({
       attempted: false,

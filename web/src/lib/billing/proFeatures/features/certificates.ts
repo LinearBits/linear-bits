@@ -1,4 +1,4 @@
-import { Award } from 'lucide-react';
+import { AwardIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
@@ -7,7 +7,7 @@ const CLAIMS = ['verified certificate claim', 'verified certificate claims'] as 
 export const certificates = defineProFeature({
   id: 'certificates',
   group: 'career',
-  icon: Award,
+  icon: AwardIcon,
   title: 'Verified certificates',
   tagline: 'Claim a signed award for a track you have finished.',
   entitlement: { kind: 'allowance', meter: 'certificate_claims' },

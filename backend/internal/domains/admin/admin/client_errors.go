@@ -93,28 +93,9 @@ func (h *Handler) handleListClientErrors(w http.ResponseWriter, r *http.Request)
 	window := clientErrorWindow(r)
 	ctx := r.Context()
 
-	triageTable, err := h.firstExistingTable(ctx, "public.client_error_triage")
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
-		return
-	}
-	// Without the triage table every group is open: the open inbox is the
-	// whole window and the other statuses are empty.
-	triageJoin := "left join (select null::text as fingerprint, 'open'::text as status, ''::text as note where false) t on t.fingerprint = g.fingerprint"
-	if triageTable != "" {
-		triageJoin = "left join public.client_error_triage t on t.fingerprint = g.fingerprint"
-	}
-	statusWhere := "where true"
-	if status != "all" {
-		statusWhere = "where coalesce(t.status, 'open') = '" + status + "'"
-	}
 	source := r.URL.Query().Get("source")
 	switch source {
-	case "", "all":
-	case "backend":
-		statusWhere += " and g.app = 'backend'"
-	case "browser":
-		statusWhere += " and g.app <> 'backend'"
+	case "", "all", "backend", "browser":
 	default:
 		httputil.WriteErr(w, http.StatusBadRequest, "source must be browser, backend, or all")
 		return
@@ -124,87 +105,13 @@ func (h *Handler) handleListClientErrors(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "search too long")
 		return
 	}
-	statusWhere += ` and ($1 = '' or concat_ws(' ',g.name,g.message,g.where_at,g.release_id) ilike $2 escape '\')`
-	grouped := clientErrorGroupedCTE(window)
-	listSQL := clientErrorListSQL(grouped, triageJoin, statusWhere)
-
-	rows, err := h.db.Pool().Query(ctx, listSQL, search, likeContains(search), end-start, start)
+	groups, total, err := h.listClientErrorGroups(ctx, window, status, source, search, start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
 		return
 	}
-	defer rows.Close()
-
-	var total int
-	groups := make([]clientErrorGroup, 0, end-start)
-	for rows.Next() {
-		var g clientErrorGroup
-		var rowTotal int
-		if err := rows.Scan(
-			&g.Fingerprint, &g.Count, &g.AffectedUsers, &g.FirstSeen, &g.LastSeen,
-			&g.Name, &g.Message, &g.Where, &g.App, &g.Release, &g.Status, &g.Note, &rowTotal,
-		); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
-			return
-		}
-		total = rowTotal
-		groups = append(groups, g)
-	}
-	if err := rows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
-		return
-	}
-	// Only fall back to a count query when a non-zero offset lands past the
-	// last page so the caller still receives an accurate total.
-	if len(groups) == 0 && start > 0 {
-		if err := h.db.Pool().QueryRow(ctx, grouped+`
-select count(*)::int from g `+triageJoin+` `+statusWhere, search, likeContains(search)).Scan(&total); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error count failed")
-			return
-		}
-	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": groups, "total": total})
-}
-
-func clientErrorGroupedCTE(window string) string {
-	return `
-with windowed as (
-  select fingerprint, profile_id, received_at, id, name, message, where_at, app, release_id
-  from public.client_error_reports
-  where received_at > now() - interval '` + window + `'
-),
-counts as (
-  select
-    fingerprint,
-    count(*)::int as n,
-    count(distinct profile_id)::int as affected,
-    min(received_at) as first_seen,
-    max(received_at) as last_seen
-  from windowed
-  group by fingerprint
-),
-latest as (
-  select distinct on (fingerprint)
-    fingerprint, name, message, where_at, app, release_id
-  from windowed
-  order by fingerprint, received_at desc, id desc
-),
-g as (
-  select c.fingerprint, c.n, c.affected, c.first_seen, c.last_seen,
-         l.name, l.message, l.where_at, l.app, l.release_id
-  from counts c
-  join latest l on l.fingerprint = c.fingerprint
-)`
-}
-
-func clientErrorListSQL(grouped, triageJoin, statusWhere string) string {
-	return grouped + `
-select g.fingerprint, g.n, g.affected, g.first_seen, g.last_seen, g.name, g.message, g.where_at, g.app, g.release_id,
-       coalesce(t.status, 'open'), coalesce(t.note, ''), count(*) over ()::int
-from g ` + triageJoin + ` ` + statusWhere + `
-order by g.last_seen desc, g.fingerprint
-limit $3 offset $4`
+	httputil.WriteJSON(w, http.StatusOK, clientErrorGroupsResponse{Rows: groups, Total: total})
 }
 
 type clientErrorReport struct {
@@ -237,40 +144,11 @@ func (h *Handler) handleClientErrorDetail(w http.ResponseWriter, r *http.Request
 	start, end := parsePagination(r)
 	window := clientErrorWindow(r)
 
-	rows, err := h.db.Pool().Query(r.Context(), `
-select id::text, profile_id::text, name, message, stack, where_at, url,
-       release_id, app, tags, extra, user_agent, occurred_at, received_at
-from public.client_error_reports
-where fingerprint = $1 and received_at > now() - interval '`+window+`'
-order by received_at desc, id desc
-limit $2 offset $3`, fingerprint, end-start, start)
+	reports, err := h.listClientErrorReports(r.Context(), fingerprint, window, start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
 		return
 	}
-	defer rows.Close()
-
-	reports := make([]clientErrorReport, 0, end-start)
-	for rows.Next() {
-		var rep clientErrorReport
-		var tags, extra []byte
-		if err := rows.Scan(
-			&rep.ID, &rep.ProfileID, &rep.Name, &rep.Message, &rep.Stack, &rep.Where,
-			&rep.URL, &rep.Release, &rep.App, &tags, &extra, &rep.UserAgent,
-			&rep.OccurredAt, &rep.ReceivedAt,
-		); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
-			return
-		}
-		rep.Tags = json.RawMessage(tags)
-		rep.Extra = json.RawMessage(extra)
-		reports = append(reports, rep)
-	}
-	if err := rows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
-		return
-	}
-	rows.Close()
 	symbolicator := h.newErrorStackSymbolicator(r)
 	for i := range reports {
 		reports[i].SymbolicatedStack = symbolicator.symbolicate(reports[i].Release, reports[i].Stack)
@@ -280,5 +158,5 @@ limit $2 offset $3`, fingerprint, end-start, start)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": reports, "triage": triage})
+	httputil.WriteJSON(w, http.StatusOK, clientErrorReportsResponse{Rows: reports, Triage: triage})
 }

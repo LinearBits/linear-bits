@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func writeExtensionCourse(ctx context.Context, tx pgx.Tx, packID, track, packIcon, family string, index int, course extensionCourse, legacy bool, adopted map[string]bool) error {
+func writeExtensionCourse(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywallWriter, packID, track, packIcon, family string, index int, course extensionCourse, legacy bool, adopted map[string]bool) error {
 	icon := packIcon
 	if icon == "" {
 		icon = "BookOpen"
@@ -60,7 +60,7 @@ func writeExtensionCourse(ctx context.Context, tx pgx.Tx, packID, track, packIco
 		}
 		order := len(topic.Lessons)
 		for problemIndex, problem := range topic.Problems {
-			if err := writeExtensionProblem(ctx, tx, packID, course.ID, topic.ID, order+problemIndex, problem); err != nil {
+			if err := writeExtensionProblem(ctx, tx, paywalls, packID, course.ID, topic.ID, order+problemIndex, problem); err != nil {
 				return err
 			}
 		}
@@ -101,7 +101,7 @@ func writeExtensionCategory(ctx context.Context, tx pgx.Tx, packID, trackID, cou
 	return err
 }
 
-func writeExtensionProblem(ctx context.Context, tx pgx.Tx, packID, courseID, topicID string, order int, p extensionProblem) error {
+func writeExtensionProblem(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywallWriter, packID, courseID, topicID string, order int, p extensionProblem) error {
 	var prevDifficulty string
 	prevErr := tx.QueryRow(ctx, `select coalesce(difficulty, '') from public.problems where id = $1`, p.ID).Scan(&prevDifficulty)
 	if prevErr != nil && !errors.Is(prevErr, pgx.ErrNoRows) {
@@ -142,7 +142,7 @@ func writeExtensionProblem(ctx context.Context, tx pgx.Tx, packID, courseID, top
 		return err
 	}
 	if isNew {
-		if err := applyNewProblemAccess(ctx, tx, p.ID, "", p.Difficulty); err != nil {
+		if err := applyNewProblemAccess(ctx, tx, paywalls, p.ID, "", p.Difficulty); err != nil {
 			return err
 		}
 	} else if err := syncProblemDifficultyAccess(ctx, tx, p.ID, prevDifficulty, p.Difficulty); err != nil {

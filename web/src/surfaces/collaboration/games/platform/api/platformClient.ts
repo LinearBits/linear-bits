@@ -1,8 +1,15 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { PLATFORM_STORAGE_KEYS, readText, writeText } from '../../lib/persistence/platformStorage';
 import { apiServerHttpBase } from '@linearbits/shared';
 
-let platformAvailable: boolean | null = null;
-let platformCheckedAt = 0;
+interface PlatformHealthState {
+  available: boolean | null;
+  checkedAt: number;
+}
+
+const PLATFORM_HEALTH_TOKEN = createRuntimeToken<PlatformHealthState>(
+  'collaboration/games-platform-health',
+);
 
 const PLATFORM_FAILURE_TTL_MS = 30_000;
 const PLATFORM_SUCCESS_TTL_MS = 5 * 60_000;
@@ -50,10 +57,11 @@ export function getPersonalRoomCode(): string {
   return code;
 }
 
-export async function isPlatformConfigured(): Promise<boolean> {
-  if (platformAvailable !== null) {
-    const ttl = platformAvailable ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
-    if (Date.now() - platformCheckedAt < ttl) return platformAvailable;
+export async function isPlatformConfigured(runtime: AppRuntime): Promise<boolean> {
+  const health = runtime.get(PLATFORM_HEALTH_TOKEN, () => ({ available: null, checkedAt: 0 }));
+  if (health.available !== null) {
+    const ttl = health.available ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
+    if (Date.now() - health.checkedAt < ttl) return health.available;
   }
   const probe = async (path: string): Promise<boolean | null> => {
     try {
@@ -65,9 +73,9 @@ export async function isPlatformConfigured(): Promise<boolean> {
       return null;
     }
   };
-  platformAvailable = (await probe('/api/healthz')) ?? (await probe('/healthz')) ?? false;
-  platformCheckedAt = Date.now();
-  return platformAvailable;
+  health.available = (await probe('/api/healthz')) ?? (await probe('/healthz')) ?? false;
+  health.checkedAt = Date.now();
+  return health.available;
 }
 
 export async function platformFetch<T>(

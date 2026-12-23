@@ -1,6 +1,14 @@
 /** Icebreakers & pulse — a prompt to open with and a 1–5 mood check-in from everyone. */
 import { useMemo, useState } from 'react';
-import { EyeOff, HeartPulse, RefreshCw, RotateCcw, Shuffle, Trash2 } from 'lucide-react';
+import {
+  EyeOffIcon,
+  HeartPulseIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  ShuffleIcon,
+  Trash2Icon,
+} from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { forgetEcho, recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import { useToolkitTool } from '../toolkitStore';
 import { Btn, ConfirmBtn, EmptyState, PeerAvatar, RoomStrip, ToolHeader } from '../ui';
@@ -25,6 +33,7 @@ function isEchoCheckin(value: unknown): value is { mood: Mood; word: string } {
 }
 
 export function TeamPulse() {
+  const runtime = useAppRuntime();
   const { state, dispatch, room } = useToolkitTool(PULSE_TOOL);
   const [category, setCategory] = useState<IcebreakerCategory | 'all'>('all');
   // null until the learner edits it, so a cleared field ('') is not "not set".
@@ -32,12 +41,12 @@ export function TeamPulse() {
   const prompt = icebreakerById(state.promptId);
   // An anonymous round reaches guests without ids: a guest reads its own
   // check-in back from what it sent.
-  useEchoVersion();
+  useEchoVersion(runtime);
   // Per room: round numbers repeat across rooms (and survive going solo), and an
   // echo from another room's round 1 read as a check-in this room never got.
   const echoKey = `pulse:${room.roomCode ?? 'solo'}:${state.round}`;
   // Still so once anonymity is turned off: an anonymous check-in keeps its stand-in key.
-  const mine = state.checkins[room.selfId] ?? recallEcho(echoKey, isEchoCheckin);
+  const mine = state.checkins[room.selfId] ?? recallEcho(echoKey, isEchoCheckin, runtime);
   // Until edited, the field shows the word you already checked in with (also after a reload).
   const word = draftWord ?? mine?.word ?? '';
   const { avg, count } = pulseAverage(state.checkins);
@@ -54,14 +63,14 @@ export function TeamPulse() {
     dispatch({ type: 'setPrompt', promptId: randomIcebreaker(category, state.promptId).id });
   const checkin = (mood: Mood) => {
     const sent = { mood, word };
-    if (state.anonymous) rememberEcho(echoKey, sent);
+    if (state.anonymous) rememberEcho(echoKey, sent, runtime);
     dispatch({ type: 'checkin', ...sent });
   };
 
   return (
     <div className="tk-tool" role="region" aria-label="Icebreakers & pulse">
       <ToolHeader
-        icon={HeartPulse}
+        icon={HeartPulseIcon}
         badge="Icebreakers & pulse"
         title="Open the room, read the room"
         blurb="Pick a prompt to warm up, then everyone checks in with a mood and one word. Rounds archive so you can compare start and end."
@@ -72,14 +81,14 @@ export function TeamPulse() {
                 aria-pressed={state.anonymous}
                 onClick={() => dispatch({ type: 'setAnonymous', anonymous: !state.anonymous })}
               >
-                <EyeOff size={14} /> {state.anonymous ? 'Anonymous on' : 'Anonymous off'}
+                <EyeOffIcon size={14} /> {state.anonymous ? 'Anonymous on' : 'Anonymous off'}
               </Btn>
               <Btn
                 variant="primary"
                 onClick={() => dispatch({ type: 'newRound' })}
                 disabled={count === 0}
               >
-                <RotateCcw size={14} /> New round
+                <RotateCcwIcon size={14} /> New round
               </Btn>
             </>
           ) : null
@@ -97,6 +106,7 @@ export function TeamPulse() {
               <div className="tk-row is-between">
                 <div className="tk-pills" role="radiogroup" aria-label="Prompt category">
                   <button
+                    tabIndex={0}
                     type="button"
                     role="radio"
                     aria-checked={category === 'all'}
@@ -107,6 +117,7 @@ export function TeamPulse() {
                   </button>
                   {ICEBREAKER_CATEGORIES.map((item) => (
                     <button
+                      tabIndex={0}
                       key={item.id}
                       type="button"
                       role="radio"
@@ -119,7 +130,7 @@ export function TeamPulse() {
                   ))}
                 </div>
                 <Btn size="sm" onClick={shuffle}>
-                  <Shuffle size={13} /> {prompt ? 'Another one' : 'Pick a prompt'}
+                  <ShuffleIcon size={13} /> {prompt ? 'Another one' : 'Pick a prompt'}
                 </Btn>
               </div>
             ) : null}
@@ -145,7 +156,7 @@ export function TeamPulse() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    forgetEcho(echoKey);
+                    forgetEcho(echoKey, runtime);
                     dispatch({ type: 'retract' });
                   }}
                 >
@@ -156,6 +167,7 @@ export function TeamPulse() {
             <div className="tk-mood-row" role="radiogroup" aria-label="Mood">
               {MOODS.map((mood) => (
                 <button
+                  tabIndex={0}
                   key={mood}
                   type="button"
                   role="radio"
@@ -187,7 +199,7 @@ export function TeamPulse() {
                 disabled={!mine || word.trim() === (mine?.word ?? '')}
                 onClick={() => mine && checkin(mine.mood)}
               >
-                <RefreshCw size={13} /> Update word
+                <RefreshCwIcon size={13} /> Update word
               </Btn>
             </div>
           </section>
@@ -258,7 +270,7 @@ export function TeamPulse() {
                     confirmLabel="Clear?"
                     onConfirm={() => dispatch({ type: 'clearHistory' })}
                   >
-                    <Trash2 size={12} />
+                    <Trash2Icon size={12} />
                   </ConfirmBtn>
                 ) : null}
               </div>

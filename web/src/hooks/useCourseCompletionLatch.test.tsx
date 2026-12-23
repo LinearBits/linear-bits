@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 
+import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { Course } from '@/content/types';
 
 const state = vi.hoisted(() => ({
@@ -32,9 +36,15 @@ const course = {
 } as Course;
 const completedAt = '2026-10-06T10:00:00.000Z';
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 describe('useCourseCompletionLatch', () => {
   beforeEach(() => {
-    resetCourseCompletionRequestsForTests();
+    runtime = createTestRuntime();
+    resetCourseCompletionRequestsForTests(runtime);
     state.completeEnrollment.mockReset();
     state.upsertEnrollment.mockReset();
     state.isComplete.mockReset().mockReturnValue(true);
@@ -223,11 +233,14 @@ describe('useCourseCompletionLatch', () => {
   it('sends one request when the workspace and the map ask for the same course', async () => {
     let finish: (value: unknown) => void = () => {};
     state.completeEnrollment.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
-    renderHook(() => {
-      useCourseCompletionLatch([course], state.isComplete);
-      useCourseCompletionLatch([course], state.isComplete);
-    });
-    const map = renderHook(() => useCourseCompletionLatch([course], state.isComplete));
+    renderHook(
+      () => {
+        useCourseCompletionLatch([course], state.isComplete);
+        useCourseCompletionLatch([course], state.isComplete);
+      },
+      { wrapper },
+    );
+    const map = renderHook(() => useCourseCompletionLatch([course], state.isComplete), { wrapper });
     expect(state.completeEnrollment).toHaveBeenCalledTimes(1);
 
     await act(async () =>
@@ -245,12 +258,14 @@ describe('useCourseCompletionLatch', () => {
   it('keeps a refusal backoff across a remount instead of asking again at once', async () => {
     vi.useFakeTimers();
     state.completeEnrollment.mockResolvedValue({ ok: false, status: 409 });
-    const first = renderHook(() => useCourseCompletionLatch([course], state.isComplete));
+    const first = renderHook(() => useCourseCompletionLatch([course], state.isComplete), {
+      wrapper,
+    });
     await act(async () => {});
     expect(state.completeEnrollment).toHaveBeenCalledTimes(1);
     first.unmount();
 
-    renderHook(() => useCourseCompletionLatch([course], state.isComplete));
+    renderHook(() => useCourseCompletionLatch([course], state.isComplete), { wrapper });
     await act(async () => {});
     expect(state.completeEnrollment).toHaveBeenCalledTimes(1);
 

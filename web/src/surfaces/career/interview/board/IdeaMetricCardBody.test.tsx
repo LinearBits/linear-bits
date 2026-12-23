@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { METRIC_NODE } from './IdeaMetricCardBody';
 import { publishDockPanels } from './ideaInterviewPanels';
 import { publishStudioRubric } from '../console/studioStore';
@@ -109,6 +111,7 @@ function setup(
     note?: Partial<IdeaNote>;
     meta?: IdeaNote['meta'];
     board?: Record<string, unknown>;
+    env?: Partial<IdeaNodeEnv>;
     others?: IdeaNote[];
     links?: IdeaLink[];
     editing?: boolean;
@@ -122,7 +125,7 @@ function setup(
     links: options.links ?? [],
     ...options.board,
   });
-  const env = makeEnv(board);
+  const env = makeEnv(board, options.env);
   const props: IdeaNodeBodyProps = {
     note,
     board,
@@ -402,18 +405,20 @@ describe('METRIC_NODE features', () => {
   });
 
   it('imports from the interview scorecard in the dock when the dock holds it', () => {
-    publishDockPanels(['scorecard']);
+    const runtime = createTestRuntime();
+    publishDockPanels(['scorecard'], runtime);
     publishStudioRubric([{ id: 'c1', label: 'Problem Solving', score: 4, comment: '' }]);
     try {
       const { action, board, env } = setup({
         note: { title: 'problem solving' },
         meta: { tier: 'criterion' },
+        env: { runtime },
       });
       action('import-score').run();
       expect(board.setNoteMeta).toHaveBeenCalledWith('metric-1', { value: 4, scale: 5 });
       expect(env.notify).toHaveBeenLastCalledWith('Imported 4 / 5 from the scorecard');
     } finally {
-      publishDockPanels([]);
+      publishDockPanels([], runtime);
       publishStudioRubric(null);
     }
   });
@@ -458,6 +463,7 @@ describe('METRIC_NODE features', () => {
   });
 
   it('exports the rolled-up value the board shows, not the stored fallback', () => {
+    const runtime = createTestRuntime();
     const kpi = makeNote({ id: 'kpi', meta: { tier: 'kpi', agg: 'sum', unit: 'users' } });
     const inputs = [
       makeNote({ id: 'a', title: 'A', meta: { tier: 'input', value: 40 } }),
@@ -469,10 +475,14 @@ describe('METRIC_NODE features', () => {
       others: inputs,
       links: [makeLink('a', 'kpi'), makeLink('b', 'kpi')],
     });
-    render(<METRIC_NODE.Body {...props} />);
-    expect(METRIC_NODE.summary!(props.note)).toBe('KPI · Sum · 42 users · 2 inputs');
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <METRIC_NODE.Body {...props} />
+      </RuntimeProvider>,
+    );
+    expect(METRIC_NODE.summary!(props.note, runtime)).toBe('KPI · Sum · 42 users · 2 inputs');
     // A copy of the note that changed since the board drew it falls back to its own value.
-    expect(METRIC_NODE.summary!({ ...props.note })).toBe('KPI · Sum · —');
+    expect(METRIC_NODE.summary!({ ...props.note }, runtime)).toBe('KPI · Sum · —');
   });
 });
 

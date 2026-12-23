@@ -161,6 +161,7 @@ export function PricingGrid({
             {plan.id !== 'free' ? (
               <>
                 <button
+                  tabIndex={actionDisabled ? -1 : 0}
                   type="button"
                   disabled={actionDisabled}
                   style={billingButton(actionDisabled, Boolean(highlighted))}
@@ -172,6 +173,7 @@ export function PricingGrid({
                 </button>
                 {yearly ? (
                   <button
+                    tabIndex={actionDisabled ? -1 : 0}
                     type="button"
                     disabled={actionDisabled}
                     onClick={() =>

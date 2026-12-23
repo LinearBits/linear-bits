@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { Loader2, Lock, Plus } from 'lucide-react';
+import { Loader2Icon, LockIcon, PlusIcon } from 'lucide-react';
 import {
   useLiveProblemUnlockBalance,
   useLiveProblemUnlockCost,
@@ -94,6 +94,7 @@ export function PlanTemplateCard({
       }
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onUse(template)}
         disabled={disabled || busy || template.itemIds.length === 0}
@@ -119,11 +120,11 @@ export function PlanTemplateCard({
             )}
           >
             {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : plansLocked ? (
-              <Lock className="h-3.5 w-3.5" />
+              <LockIcon className="h-3.5 w-3.5" />
             ) : (
-              <Plus className="h-3.5 w-3.5" />
+              <PlusIcon className="h-3.5 w-3.5" />
             )}
             {plansLocked ? 'Pro plan' : 'Use plan'}
           </span>
@@ -145,7 +146,7 @@ export function PlanTemplateCard({
                   lockedCount === 1 ? 'needs' : 'need'
                 } ${lockedNeed}`}
               >
-                <Lock className="h-2.5 w-2.5" />
+                <LockIcon className="h-2.5 w-2.5" />
                 {lockedCount}
               </span>
             ) : null}

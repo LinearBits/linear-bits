@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import { PRO_LOCK_HOST, ProLockBadge } from '@linearbits/design/components/ProLockBadge';
@@ -35,7 +35,7 @@ export const LibraryGameCell = memo(function LibraryGameCell({
   if (!api.hasGame) return null;
 
   const noun = 'Game Dojo';
-  const Mark = game.icon ?? Gamepad2;
+  const Mark = game.icon ?? Gamepad2Icon;
   const levels = libraryGameLevelsLabel(progress);
   const label = api.locked
     ? `${game.title}, the ${noun} for ${item.title} — ${api.lockedHint}`
@@ -63,6 +63,7 @@ export const LibraryGameCell = memo(function LibraryGameCell({
       }
     >
       <button
+        tabIndex={!api.canPlay && !api.locked ? -1 : 0}
         type="button"
         data-library-game
         className={cn(

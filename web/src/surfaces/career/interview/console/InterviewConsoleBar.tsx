@@ -1,6 +1,16 @@
 import './console-chrome.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Check, Gauge, Home, Keyboard, Loader2, PanelsTopLeft, Play, X } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  CheckIcon,
+  GaugeIcon,
+  HomeIcon,
+  KeyboardIcon,
+  Loader2Icon,
+  PanelsTopLeftIcon,
+  PlayIcon,
+  XIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -147,6 +157,7 @@ function PrepLaunchCluster() {
   return (
     <div ref={clusterRef} className="relative flex shrink-0 items-center gap-1.5">
       <button
+        tabIndex={0}
         type="button"
         aria-label="Room readiness — click for details"
         aria-haspopup="dialog"
@@ -165,6 +176,7 @@ function PrepLaunchCluster() {
         </span>
       </button>
       <button
+        tabIndex={starting ? -1 : 0}
         ref={startBtnRef}
         type="button"
         aria-label={
@@ -179,9 +191,9 @@ function PrepLaunchCluster() {
         )}
       >
         {starting ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Loader2Icon className="h-3 w-3 animate-spin" />
         ) : (
-          <Play className="h-3 w-3" fill="currentColor" />
+          <PlayIcon className="h-3 w-3" fill="currentColor" />
         )}
         <span className="sm:hidden">
           {starting ? 'Opening…' : signInRequired ? 'Sign in' : 'Start'}
@@ -210,6 +222,7 @@ function PrepLaunchCluster() {
           <span className="min-w-0 flex-1">
             {error}{' '}
             <button
+              tabIndex={0}
               type="button"
               onClick={onStart}
               className="font-semibold underline underline-offset-2 hover:opacity-80"
@@ -218,12 +231,13 @@ function PrepLaunchCluster() {
             </button>
           </span>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setErrorDismissed(true)}
             aria-label="Dismiss start error"
             className="grid size-4 shrink-0 place-items-center rounded-full transition-colors hover:bg-bad/10"
           >
-            <X className="h-3 w-3" />
+            <XIcon className="h-3 w-3" />
           </button>
         </div>
       </ConsolePopover>
@@ -247,6 +261,7 @@ function PrepLaunchCluster() {
           </div>
           {readiness.map((item) => (
             <button
+              tabIndex={0}
               key={item.id}
               type="button"
               onClick={() => {
@@ -261,7 +276,11 @@ function PrepLaunchCluster() {
                   item.done ? 'bg-good/12 text-good' : 'bg-warnbg text-warn',
                 )}
               >
-                {item.done ? <Check className="h-2.5 w-2.5" /> : <Gauge className="h-2.5 w-2.5" />}
+                {item.done ? (
+                  <CheckIcon className="h-2.5 w-2.5" />
+                ) : (
+                  <GaugeIcon className="h-2.5 w-2.5" />
+                )}
               </span>
               <span className="min-w-0">
                 <span
@@ -285,6 +304,7 @@ function PrepLaunchCluster() {
           ) : null}
           {!allReady ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 setGapsOpen(false);
@@ -295,7 +315,7 @@ function PrepLaunchCluster() {
                 chromeText.xs,
               )}
             >
-              <Play className="h-3 w-3" /> Start anyway
+              <PlayIcon className="h-3 w-3" /> Start anyway
             </button>
           ) : null}
         </div>
@@ -318,6 +338,7 @@ export function InterviewConsoleBar({
   boardView?: BoardView;
   onBoardViewChange?: (view: BoardView) => void;
 }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const { goHome } = useWorkspaceNavigation();
   const studio = {
@@ -335,12 +356,12 @@ export function InterviewConsoleBar({
   useScrollCue(transportRef, 'x');
   // The console overlay (sheet / dialog) is module state: left open when the
   // bar unmounts, it popped straight back up on the next board.
-  useEffect(() => () => setStudioOverlay(null), []);
+  useEffect(() => () => setStudioOverlay(null, runtime), [runtime]);
   useEffect(() => {
-    const open = () => setStudioOverlay('shortcuts');
+    const open = () => setStudioOverlay('shortcuts', runtime);
     window.addEventListener(OPEN_STUDIO_SHORTCUTS_EVENT, open);
     return () => window.removeEventListener(OPEN_STUDIO_SHORTCUTS_EVENT, open);
-  }, []);
+  }, [runtime]);
   const mode = resolveStudioMode({
     live,
     stageMode: studio.stageMode,
@@ -380,13 +401,14 @@ export function InterviewConsoleBar({
         <div className="interview-transport__identity flex min-w-0 flex-1 items-center gap-1.5">
           <Tooltip label="Collaboration — back to home">
             <button
+              tabIndex={0}
               type="button"
               aria-label="Back to home"
               onClick={() => goHome()}
               className="interview-transport__mark group relative grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-theme-sm transition-transform hover:scale-105 active:scale-95"
             >
-              <PanelsTopLeft className="h-3.5 w-3.5 transition-opacity group-hover:opacity-0" />
-              <Home className="absolute h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+              <PanelsTopLeftIcon className="h-3.5 w-3.5 transition-opacity group-hover:opacity-0" />
+              <HomeIcon className="absolute h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
             </button>
           </Tooltip>
           <div className="interview-transport__identity-copy grid min-w-0 gap-0.5 leading-none">
@@ -469,13 +491,14 @@ export function InterviewConsoleBar({
           {guest ? (
             <Tooltip label="Keyboard shortcuts">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Keyboard shortcuts"
                 aria-haspopup="dialog"
-                onClick={() => toggleStudioOverlay('shortcuts')}
+                onClick={() => toggleStudioOverlay('shortcuts', runtime)}
                 className={ICON_BTN}
               >
-                <Keyboard className="h-3.5 w-3.5" />
+                <KeyboardIcon className="h-3.5 w-3.5" />
               </button>
             </Tooltip>
           ) : (

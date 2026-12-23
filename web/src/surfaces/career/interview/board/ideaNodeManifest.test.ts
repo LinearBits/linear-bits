@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { IdeaNote } from './ideaBoardDocument';
 import { IDEA_NODE_MANIFEST, type LazyIdeaKind } from './ideaNodeManifest';
 import { loadedNodeKind, preloadAllNodeKinds } from './ideaNodeLoader';
@@ -8,10 +9,11 @@ const note = (kind: LazyIdeaKind, meta: Record<string, unknown>) =>
 
 describe('ideaNodeManifest', () => {
   it('says what each code-split kind module says', async () => {
-    await preloadAllNodeKinds();
+    const runtime = createTestRuntime();
+    await preloadAllNodeKinds(runtime);
     for (const kind of Object.keys(IDEA_NODE_MANIFEST) as LazyIdeaKind[]) {
       const manifest = IDEA_NODE_MANIFEST[kind];
-      const module = loadedNodeKind(kind);
+      const module = loadedNodeKind(kind, runtime);
       expect(module, kind).toBeDefined();
       const pick = (source: {
         kind: unknown;

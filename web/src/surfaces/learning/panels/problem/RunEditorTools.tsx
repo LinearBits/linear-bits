@@ -10,26 +10,26 @@ import {
 import { createPortal } from 'react-dom';
 import type { EditorView } from '@codemirror/view';
 import {
-  AlignCenterHorizontal,
-  AlignLeft,
-  AlignVerticalSpaceAround,
-  Braces,
-  Check,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Copy,
-  Eye,
-  FileCode2,
-  Ghost,
-  Minus,
-  Plus,
-  RotateCcw,
-  Settings2,
-  SquareTerminal,
-  Sparkles,
-  TextQuote,
-  Wand2,
-  WrapText,
+  AlignCenterHorizontalIcon,
+  AlignLeftIcon,
+  AlignVerticalSpaceAroundIcon,
+  BracesIcon,
+  CheckIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  CopyIcon,
+  EyeIcon,
+  FileCode2Icon,
+  GhostIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  Settings2Icon,
+  SquareTerminalIcon,
+  SparklesIcon,
+  TextQuoteIcon,
+  Wand2Icon,
+  WrapTextIcon,
 } from 'lucide-react';
 import { alignSelection, autoSelectAndIndent, formatDocument } from '@/lib/editor/codeFormat';
 import { collapseSections, expandSections } from '@/lib/editor/codeFold';
@@ -71,6 +71,7 @@ function ToolChip({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-label={`${ariaLabel ?? label}${locked ? PRO_LOCK_SR_SUFFIX : ''}`}
       aria-pressed={active}
@@ -107,6 +108,7 @@ function ToolAction({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       aria-label={ariaLabel ?? label}
       disabled={disabled}
@@ -238,6 +240,7 @@ export function RunEditorTools({
     <>
       <Tooltip label="Editor settings" side="left" disabled={open}>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn('tal-run__popover-trigger', open && 'tal-run__popover-trigger--active')}
@@ -247,7 +250,7 @@ export function RunEditorTools({
           aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((current) => !current)}
         >
-          <Settings2 aria-hidden />
+          <Settings2Icon aria-hidden />
           <span className="tal-run__dock-label" aria-hidden>
             Settings
           </span>
@@ -266,7 +269,7 @@ export function RunEditorTools({
             >
               <div className="tal-run-tools__head">
                 <span>
-                  <FileCode2 className="h-3.5 w-3.5" aria-hidden />
+                  <FileCode2Icon className="h-3.5 w-3.5" aria-hidden />
                   Editor settings
                 </span>
                 <span className="tal-run-tools__status">
@@ -285,46 +288,46 @@ export function RunEditorTools({
                   <span className="tal-run-tools__label">Switches</span>
                   <div className="tal-run-tools__chips">
                     <ToolChip
-                      icon={<WrapText />}
+                      icon={<WrapTextIcon />}
                       label="Wrap"
                       active={editorPrefs.wrap}
                       onClick={() => setEditorPrefs({ wrap: !editorPrefs.wrap })}
                     />
                     <ToolChip
-                      icon={<AlignLeft />}
+                      icon={<AlignLeftIcon />}
                       label="Auto-format"
                       active={editorPrefs.autoFormat}
                       onClick={() => setEditorPrefs({ autoFormat: !editorPrefs.autoFormat })}
                     />
                     <ToolChip
-                      icon={<SquareTerminal />}
+                      icon={<SquareTerminalIcon />}
                       label="Vim"
                       active={vimEnabled}
                       onClick={() => setVimEnabled(!vimEnabled)}
                     />
                     <ToolChip
-                      icon={<Wand2 />}
+                      icon={<Wand2Icon />}
                       label="Completions"
                       ariaLabel="Language completions"
                       active={autocompleteEnabled}
                       onClick={() => setAutocompleteEnabled(!autocompleteEnabled)}
                     />
                     <ToolChip
-                      icon={<Ghost />}
+                      icon={<GhostIcon />}
                       label="Ghost"
                       ariaLabel="Ghost assist"
                       active={ghostEnabled}
                       onClick={() => setGhostEnabled(!ghostEnabled)}
                     />
                     <ToolChip
-                      icon={<Eye />}
+                      icon={<EyeIcon />}
                       label={alternativeMethodSelected ? 'Method source' : 'Reference'}
                       active={referenceOpen}
                       locked={referenceLocked}
                       onClick={() => setReferenceOpen(!referenceOpen)}
                     />
                     <ToolChip
-                      icon={<Braces />}
+                      icon={<BracesIcon />}
                       label="Harness"
                       active={harnessOpen}
                       onClick={() => setHarnessOpen(!harnessOpen)}
@@ -340,6 +343,7 @@ export function RunEditorTools({
                         <span className="text-foreground font-medium">{RESET_CONFIRM_PROMPT}</span>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
+                            tabIndex={0}
                             type="button"
                             className="px-2 py-1 rounded bg-danger text-bad-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
                             onClick={() => {
@@ -350,6 +354,7 @@ export function RunEditorTools({
                             Reset
                           </button>
                           <button
+                            tabIndex={0}
                             type="button"
                             className="px-2 py-1 rounded text-muted-foreground hover:text-foreground text-xs hover:bg-hover transition-colors"
                             onClick={() => setConfirmingReset(false)}
@@ -360,7 +365,7 @@ export function RunEditorTools({
                       </div>
                     ) : (
                       <ToolAction
-                        icon={<RotateCcw />}
+                        icon={<RotateCcwIcon />}
                         label="Reset recall"
                         hint="Signature starter"
                         onClick={() => {
@@ -374,14 +379,14 @@ export function RunEditorTools({
                     )}
                     {onStartFresh ? (
                       <ToolAction
-                        icon={<Sparkles />}
+                        icon={<SparklesIcon />}
                         label="Start recall"
                         hint="Mastery eligible"
                         onClick={act(onStartFresh)}
                       />
                     ) : null}
                     <ToolAction
-                      icon={copied ? <Check /> : <Copy />}
+                      icon={copied ? <CheckIcon /> : <CopyIcon />}
                       label={copied ? 'Copied' : 'Copy code'}
                       hint="Clipboard"
                       wide={!onStartFresh && !confirmingReset}
@@ -394,7 +399,7 @@ export function RunEditorTools({
                   <span className="tal-run-tools__label">Code</span>
                   <div className="tal-run-tools__grid">
                     <ToolAction
-                      icon={<TextQuote />}
+                      icon={<TextQuoteIcon />}
                       label="Format"
                       hint="⌘⇧F"
                       onClick={act(() => {
@@ -403,7 +408,7 @@ export function RunEditorTools({
                       })}
                     />
                     <ToolAction
-                      icon={<AlignVerticalSpaceAround />}
+                      icon={<AlignVerticalSpaceAroundIcon />}
                       label="Smart indent"
                       hint="⌘⇧I"
                       onClick={act(() => {
@@ -412,7 +417,7 @@ export function RunEditorTools({
                       })}
                     />
                     <ToolAction
-                      icon={<AlignCenterHorizontal />}
+                      icon={<AlignCenterHorizontalIcon />}
                       label="Align ="
                       hint="⌘⌥A"
                       onClick={act(() => {
@@ -421,7 +426,7 @@ export function RunEditorTools({
                       })}
                     />
                     <ToolAction
-                      icon={<ChevronsDownUp />}
+                      icon={<ChevronsDownUpIcon />}
                       label="Fold all"
                       hint="⌘⌥["
                       onClick={act(() => {
@@ -430,7 +435,7 @@ export function RunEditorTools({
                       })}
                     />
                     <ToolAction
-                      icon={<ChevronsUpDown />}
+                      icon={<ChevronsUpDownIcon />}
                       label="Expand"
                       hint="⌘⌥]"
                       wide
@@ -448,6 +453,7 @@ export function RunEditorTools({
                     <div className="tal-run-tools__stepper">
                       <span>Font</span>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label="Decrease editor font size"
                         disabled={editorPrefs.fontSize <= RECALL_FONT_MIN}
@@ -457,7 +463,7 @@ export function RunEditorTools({
                           })
                         }
                       >
-                        <Minus aria-hidden />
+                        <MinusIcon aria-hidden />
                       </button>
                       <output
                         aria-label="Editor font size"
@@ -480,6 +486,7 @@ export function RunEditorTools({
                         {editorPrefs.fontSize}px
                       </output>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label="Increase editor font size"
                         disabled={editorPrefs.fontSize >= RECALL_FONT_MAX}
@@ -489,10 +496,11 @@ export function RunEditorTools({
                           })
                         }
                       >
-                        <Plus aria-hidden />
+                        <PlusIcon aria-hidden />
                       </button>
                     </div>
                     <button
+                      tabIndex={0}
                       type="button"
                       className="tal-run-tools__line-height"
                       onClick={() =>
@@ -501,7 +509,7 @@ export function RunEditorTools({
                         })
                       }
                     >
-                      <AlignVerticalSpaceAround aria-hidden />
+                      <AlignVerticalSpaceAroundIcon aria-hidden />
                       {recallLineHeightLabel(editorPrefs.lineHeight)} lines
                     </button>
                   </div>

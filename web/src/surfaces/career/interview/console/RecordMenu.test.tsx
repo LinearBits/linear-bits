@@ -239,14 +239,24 @@ describe('RecordMenu', () => {
     });
     expect(mocks.renders).toBeGreaterThan(rendersAfterMount);
     fireEvent.click(screen.getByRole('button', { name: 'Drop a timeline marker' }));
-    expect(mocks.recordEvent).toHaveBeenLastCalledWith('marker', 'Marker 1');
+    expect(mocks.recordEvent).toHaveBeenLastCalledWith(
+      'marker',
+      'Marker 1',
+      undefined,
+      expect.anything(),
+    );
 
     act(() => {
       timeline.events = [...timeline.events, { kind: 'marker' }];
       timeline.emit();
     });
     fireEvent.click(screen.getByRole('button', { name: 'Drop a timeline marker' }));
-    expect(mocks.recordEvent).toHaveBeenLastCalledWith('marker', 'Marker 2');
+    expect(mocks.recordEvent).toHaveBeenLastCalledWith(
+      'marker',
+      'Marker 2',
+      undefined,
+      expect.anything(),
+    );
   });
 
   it('keeps a saved take visible and reports a backend delete failure', async () => {
@@ -259,7 +269,7 @@ describe('RecordMenu', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toMatch(/could not delete/i);
     });
-    expect(mocks.deleteTake).toHaveBeenCalledWith('take-1');
+    expect(mocks.deleteTake).toHaveBeenCalledWith('take-1', expect.anything());
     expect(screen.getByRole('button', { name: 'Delete take' })).toBeTruthy();
   });
 
@@ -270,7 +280,7 @@ describe('RecordMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Record the interview' }));
     expect(mocks.ensureTakeUrl).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Load audio' }));
-    expect(mocks.ensureTakeUrl).toHaveBeenCalledWith('take-1');
+    expect(mocks.ensureTakeUrl).toHaveBeenCalledWith('take-1', expect.anything());
   });
 
   it('pauses the earlier saved take when another one starts', () => {
@@ -291,7 +301,7 @@ describe('RecordMenu', () => {
     fireEvent.play(second);
 
     expect(pauseFirst).toHaveBeenCalledOnce();
-    expect(mocks.setTakePlaybackActive).toHaveBeenCalledWith('take-2', true);
+    expect(mocks.setTakePlaybackActive).toHaveBeenCalledWith('take-2', true, expect.anything());
   });
 
   it('retains a failed finished take with recovery actions', async () => {
@@ -344,8 +354,8 @@ describe('RecordMenu', () => {
     );
     expect(screen.getByRole('button', { name: 'Retry save' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Discard unsaved take' }));
-    expect(mocks.discardFailedTake).toHaveBeenCalledWith('failed-1');
-    expect(mocks.discardTakeIfEndedAt).toHaveBeenCalledWith(1_700_000_000_000);
+    expect(mocks.discardFailedTake).toHaveBeenCalledWith('failed-1', expect.anything());
+    expect(mocks.discardTakeIfEndedAt).toHaveBeenCalledWith(1_700_000_000_000, expect.anything());
   });
 
   it('keeps an unretained failed take visible with an explicit download warning', async () => {
@@ -437,21 +447,24 @@ describe('RecordMenu', () => {
   it('keeps the recorder alive when prep becomes a live session', () => {
     mocks.sessionId = null;
     const view = render(<RecordMenu />);
-    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith(null);
+    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith(null, expect.anything());
 
     // Start live room: the provider hands out the new session id. A mic
     // rehearsal in flight must survive the flip.
     mocks.sessionId = 'session-1';
     view.rerender(<RecordMenu />);
     expect(mocks.disposeAudioRecorder).not.toHaveBeenCalled();
-    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith({
-      sessionId: 'session-1',
-      identityEpoch: 'account:account-a:self',
-    });
+    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith(
+      {
+        sessionId: 'session-1',
+        identityEpoch: 'account:account-a:self',
+      },
+      expect.anything(),
+    );
 
     view.unmount();
     expect(mocks.disposeAudioRecorder).toHaveBeenCalledOnce();
-    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith(null);
+    expect(mocks.setRecordingScope).toHaveBeenLastCalledWith(null, expect.anything());
   });
 
   it('disposes the recorder when the account changes', () => {
@@ -474,7 +487,10 @@ describe('RecordMenu', () => {
     };
     render(<RecordMenu />);
     await waitFor(() => {
-      expect(mocks.saveTake).toHaveBeenCalledWith(expect.objectContaining({ beatOffsetSec: 4 }));
+      expect(mocks.saveTake).toHaveBeenCalledWith(
+        expect.objectContaining({ beatOffsetSec: 4 }),
+        expect.anything(),
+      );
     });
   });
 
@@ -486,7 +502,7 @@ describe('RecordMenu', () => {
 
     const link = within(screen.getByTestId('studio-recording-library')).getByText('Download');
     fireEvent.click(link);
-    expect(mocks.ensureTakeUrl).toHaveBeenCalledWith('take-1');
+    expect(mocks.ensureTakeUrl).toHaveBeenCalledWith('take-1', expect.anything());
     await waitFor(() =>
       expect(mocks.triggerDownload).toHaveBeenCalledWith('blob:take-1', 'take.webm'),
     );
@@ -545,16 +561,20 @@ describe('RecordMenu', () => {
           sessionId: 'session-1',
           identityEpoch: 'account:account-a:self',
         }),
+        expect.anything(),
       );
     });
 
     mocks.authUserId = 'account-b';
     view.rerender(<RecordMenu />);
     await waitFor(() => {
-      expect(mocks.setRecordingScope).toHaveBeenCalledWith({
-        sessionId: 'session-1',
-        identityEpoch: 'account:account-b:self',
-      });
+      expect(mocks.setRecordingScope).toHaveBeenCalledWith(
+        {
+          sessionId: 'session-1',
+          identityEpoch: 'account:account-b:self',
+        },
+        expect.anything(),
+      );
     });
     await act(async () => {
       resolveSave(false);

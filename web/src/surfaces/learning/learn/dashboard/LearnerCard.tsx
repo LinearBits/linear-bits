@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import type { RecommendationFeedback } from '@linearbits/shared';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { BIGO_CITY_CAST_BY_ID } from '@/surfaces/marketing/home/city/bigOCityCast';
@@ -143,6 +143,7 @@ export function LearnerCard({
         </h1>
         <p className="learn-card__meta">Level {level}</p>
         <button
+          tabIndex={0}
           type="button"
           className="learn-card__byline"
           aria-haspopup="dialog"
@@ -171,12 +172,13 @@ export function LearnerCard({
           )}
           <div className="learn-card__actions">
             <button
+              tabIndex={hero.primaryDisabled ? -1 : 0}
               type="button"
               className="learn-card__cta"
               onClick={hero.onPrimary}
               disabled={hero.primaryDisabled}
             >
-              {hero.primaryLabel} <ArrowRight aria-hidden="true" />
+              {hero.primaryLabel} <ArrowRightIcon aria-hidden="true" />
             </button>
           </div>
           {hero.reasonCode || hero.onFeedback || hero.onDismiss ? (
@@ -206,6 +208,7 @@ export function LearnerCard({
                       <legend className="sr-only">Was this suggestion useful?</legend>
                       {hero.feedbackOptions.map((option) => (
                         <button
+                          tabIndex={0}
                           key={option}
                           type="button"
                           aria-pressed={feedback === option}
@@ -222,7 +225,12 @@ export function LearnerCard({
                 </details>
               ) : null}
               {hero.onDismiss ? (
-                <button type="button" className="learn-card__skip" onClick={hero.onDismiss}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="learn-card__skip"
+                  onClick={hero.onDismiss}
+                >
                   Skip for now
                 </button>
               ) : null}

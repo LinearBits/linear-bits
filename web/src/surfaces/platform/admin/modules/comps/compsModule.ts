@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Gift } from 'lucide-react';
+import { GiftIcon } from 'lucide-react';
 
 const CompsWorkbench = lazy(() =>
   import('@admin/modules/comps/CompsWorkbench').then((m) => ({ default: m.CompsWorkbench })),
@@ -17,7 +17,7 @@ export const compsModule = {
   // grant should carry.
   resource: 'billing' as const,
   ownerOnly: true,
-  icon: Gift,
+  icon: GiftIcon,
   path: 'comps',
   component: CompsWorkbench,
   accent: '#34d399',

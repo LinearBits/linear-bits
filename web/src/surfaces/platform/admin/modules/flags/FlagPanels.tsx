@@ -1,4 +1,11 @@
-import { GitCompare, History, Layers, ServerCog, ToggleRight, Undo2 } from 'lucide-react';
+import {
+  GitCompareIcon,
+  HistoryIcon,
+  LayersIcon,
+  ServerCogIcon,
+  ToggleRightIcon,
+  Undo2Icon,
+} from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { btnCls, Pager } from '@admin/shell/forms/adminFormUi';
@@ -81,10 +88,10 @@ export function ConflictPanel({ model }: { model: FlagsModel }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" className={btnCls} onClick={model.keepAllMine}>
+        <button tabIndex={0} type="button" className={btnCls} onClick={model.keepAllMine}>
           Keep all mine
         </button>
-        <button type="button" className={btnCls} onClick={model.takeAllTheirs}>
+        <button tabIndex={0} type="button" className={btnCls} onClick={model.takeAllTheirs}>
           Take all theirs
         </button>
       </div>
@@ -107,6 +114,7 @@ export function ConflictPanel({ model }: { model: FlagsModel }) {
             ) : null}
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 onClick={() => model.keepMine(row.key)}
@@ -114,7 +122,12 @@ export function ConflictPanel({ model }: { model: FlagsModel }) {
               >
                 Keep mine
               </button>
-              <button type="button" className={btnCls} onClick={() => model.takeTheirs(row.key)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => model.takeTheirs(row.key)}
+              >
                 Take theirs
               </button>
             </div>
@@ -144,7 +157,7 @@ export function FlagFleetPanel({
         <StatCard
           label="Effective on"
           value={`${on}/${rows.length}`}
-          icon={ToggleRight}
+          icon={ToggleRightIcon}
           tone="accent"
           {...(rows.length > 0 ? { ring: { value: on, max: rows.length } } : {})}
           info={{
@@ -155,7 +168,7 @@ export function FlagFleetPanel({
         <StatCard
           label="Stored overrides"
           value={overrides.toLocaleString()}
-          icon={Layers}
+          icon={LayersIcon}
           tone={overrides > 0 ? 'info' : 'neutral'}
           sub={overrides > 0 ? 'differ from the shipped default' : 'every flag on its default'}
           info={{
@@ -166,7 +179,7 @@ export function FlagFleetPanel({
         <StatCard
           label="Registry drift"
           value={drifted.toLocaleString()}
-          icon={GitCompare}
+          icon={GitCompareIcon}
           tone="good"
           alarm={drifted > 0}
           sub={drifted > 0 ? 'console and API disagree' : 'console and API agree'}
@@ -179,7 +192,7 @@ export function FlagFleetPanel({
         <StatCard
           label="Storage"
           value={health === 'healthy' ? 'available' : health}
-          icon={ServerCog}
+          icon={ServerCogIcon}
           tone={health === 'healthy' ? 'good' : 'warn'}
           info={{
             summary:
@@ -223,6 +236,7 @@ function RevertButton({ model, entryId }: { model: FlagsModel; entryId: number }
             : `Stage the flags back to the values before change #${entryId}`;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       className={cn(btnCls, 'min-h-7 px-2 text-[11px]')}
       disabled={disabled}
@@ -232,7 +246,7 @@ function RevertButton({ model, entryId }: { model: FlagsModel; entryId: number }
       onFocus={() => model.prepareRevert(entryId)}
       onClick={() => void model.stageRevert(entryId)}
     >
-      <Undo2 className="h-3 w-3" aria-hidden="true" />
+      <Undo2Icon className="h-3 w-3" aria-hidden="true" />
       Revert
     </button>
   );
@@ -246,7 +260,7 @@ function HistoryTable({ model }: { model: FlagsModel }) {
     rows: model.history,
     keyOf: (row: HistoryEntry) => String(row.id),
     build: (row: HistoryEntry) => ({
-      icon: History,
+      icon: HistoryIcon,
       title: row.summary,
       subtitle: `Change #${row.id}`,
       body: (
@@ -325,6 +339,7 @@ export function FlagHistoryPanel({ model }: { model: FlagsModel }) {
         <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-bad">
           <p className="min-w-0 flex-1 break-words">{model.historyError}</p>
           <button
+            tabIndex={model.historyLoading ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={model.historyLoading}

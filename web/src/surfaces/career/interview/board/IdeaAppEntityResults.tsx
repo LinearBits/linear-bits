@@ -5,7 +5,15 @@
  * under the components palette's own search.
  */
 import { useEffect, useState, type DragEvent } from 'react';
-import { BookOpenText, DoorOpen, Film, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import {
+  BookOpenTextIcon,
+  DoorOpenIcon,
+  FilmIcon,
+  SlidersHorizontalIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { canOpenYouTubeStudio } from '@/lib/adminAccess';
 import type { IdeaNotePreset } from './ideaBoardDocument';
@@ -19,12 +27,12 @@ import {
 const SEARCH_DELAY_MS = 140;
 
 function hitIcon(hit: AppSearchHit): LucideIcon {
-  if (hit.ref.kind === 'problem') return BookOpenText;
-  if (hit.ref.kind === 'room') return DoorOpen;
-  if (hit.ref.kind === 'animation') return Film;
-  if (hit.ref.kind === 'simulator') return SlidersHorizontal;
-  if (hit.ref.kind === 'app') return appEntityAdapter(hit.ref.type)?.icon ?? BookOpenText;
-  return BookOpenText;
+  if (hit.ref.kind === 'problem') return BookOpenTextIcon;
+  if (hit.ref.kind === 'room') return DoorOpenIcon;
+  if (hit.ref.kind === 'animation') return FilmIcon;
+  if (hit.ref.kind === 'simulator') return SlidersHorizontalIcon;
+  if (hit.ref.kind === 'app') return appEntityAdapter(hit.ref.type)?.icon ?? BookOpenTextIcon;
+  return BookOpenTextIcon;
 }
 
 /** Debounced cross-app search; stale answers never replace a newer query's. */
@@ -33,30 +41,40 @@ function useAppEntitySearch(
   limit = 16,
   includeArticles = false,
 ): { hits: AppSearchHit[]; searching: boolean } {
-  const [state, setState] = useState<{ query: string; hits: AppSearchHit[] }>({
-    query: '',
-    hits: [],
-  });
+  const runtime = useAppRuntime();
   const trimmed = query.trim();
+  const [debounced, setDebounced] = useState('');
   useEffect(() => {
-    if (!trimmed) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void searchAppEntities(trimmed, limit, { includeArticles })
-        // A failed search answers empty instead of leaving "Searching…" up for good.
-        .catch(() => [] as AppSearchHit[])
-        .then((hits) => {
-          if (!cancelled) setState({ query: trimmed, hits });
-        });
-    }, SEARCH_DELAY_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [trimmed, limit, includeArticles]);
+    if (!trimmed) {
+      setDebounced('');
+      return;
+    }
+    const timer = window.setTimeout(() => setDebounced(trimmed), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [trimmed]);
+  const searchQuery = useQuery<AppSearchHit[]>(
+    {
+      queryKey: ['idea-app-entity-search', debounced, limit, includeArticles],
+      enabled: Boolean(trimmed && debounced),
+      staleTime: 0,
+      placeholderData: (previous) => previous,
+      queryFn: async () => {
+        try {
+          return await searchAppEntities(debounced, limit, { includeArticles });
+        } catch {
+          // A failed search answers empty instead of leaving "Searching…" up for good.
+          return [];
+        }
+      },
+    },
+    runtime.queryClient,
+  );
   if (!trimmed) return { hits: [], searching: false };
   // The last answer stays up while the next one is on its way (no flicker per keystroke).
-  return { hits: state.hits, searching: state.query !== trimmed };
+  return {
+    hits: searchQuery.data ?? [],
+    searching: debounced !== trimmed || searchQuery.isFetching,
+  };
 }
 
 /** The drop payload the board's stage already accepts (`type: 'note'`). */
@@ -122,6 +140,7 @@ export function IdeaAppEntityResults({
             onDragStart={(event) => dragPreset(event, preset, hit.title)}
           >
             <button
+              tabIndex={!canEdit ? -1 : 0}
               type="button"
               className="idea-board__drawer-item-main"
               disabled={!canEdit}

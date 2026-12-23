@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Play } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
@@ -62,6 +62,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
           badge in CSS, so focus survives the flyout opening around it. */}
       {memorization.allowed ? (
         <button
+          tabIndex={0}
           type="button"
           data-sidebar-destination
           onClick={() => void startReview()}
@@ -76,7 +77,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
           data-due={dueCount > 0 ? 'true' : undefined}
           className={cn(ROW, 'w-full', dueCount > 0 ? 'text-accent hover:bg-accentbg' : ROW_IDLE)}
         >
-          <Play className="shrink-0" strokeWidth={1.85} aria-hidden />
+          <PlayIcon className="shrink-0" strokeWidth={1.85} aria-hidden />
           <span className="app-sidebar__label min-w-0 flex-1 truncate">
             {dueCount > 0 ? 'Reviews due' : 'Check for due reviews'}
           </span>
@@ -84,6 +85,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
         </button>
       ) : (
         <button
+          tabIndex={paused ? -1 : 0}
           type="button"
           disabled={paused}
           onClick={
@@ -115,7 +117,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
           className={cn(ROW, ROW_IDLE, 'w-full', paused && 'cursor-default opacity-55')}
         >
           <ProLockGlyph locked={!paused}>
-            <Play className="shrink-0" strokeWidth={1.85} aria-hidden />
+            <PlayIcon className="shrink-0" strokeWidth={1.85} aria-hidden />
           </ProLockGlyph>
           <span className="app-sidebar__label min-w-0 flex-1 truncate">
             {paused
@@ -140,6 +142,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
             );
             return (
               <button
+                tabIndex={0}
                 key={row.id}
                 type="button"
                 data-sidebar-destination
@@ -170,6 +173,7 @@ export function ReviewsSection({ rail }: { rail: boolean }) {
           })}
           {moreDue > 0 ? (
             <button
+              tabIndex={0}
               type="button"
               data-sidebar-destination
               onClick={() => void startReview()}

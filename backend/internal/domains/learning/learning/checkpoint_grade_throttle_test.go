@@ -38,7 +38,7 @@ func TestPassFailScoreRevealsOnlyTheOutcome(t *testing.T) {
 func TestGuestGradeRevealsNoScore(t *testing.T) {
 	h := gradeCheckpointHandler(&gradeTestStore{})
 	h.auth = gradeTestAuth{}
-	h.SetEntitlementEngine(freeLearningTestEngine())
+	h.applyEntitlementEngine(freeLearningTestEngine())
 	h.gradeCooldown = 0
 	got := postGrade(t, h, `{"checkpointId": "cp-1", "answers": {"q1": "a", "q2": "a", "q3": "a", "q4": "z"}}`)
 	if got.Saved || got.Passed || got.Correct != 0 || got.Pct != 0 || got.BestPct != 0 || got.Scoring != checkpointScoringPassFail {

@@ -7,7 +7,7 @@ import {
   type ComponentType,
   type CSSProperties,
 } from 'react';
-import { ArrowUpRight, Brain, Check, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRightIcon, BrainIcon, CheckIcon, CheckCircle2Icon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
@@ -34,7 +34,6 @@ const STACK_BREAKPOINT = 640;
 type BranchVisualProps = { tabId: MindMapAtlasTab['id']; branchId: string };
 type Slot = 0 | 1 | 2 | 3;
 
-const NONE_REVEALED: ReadonlySet<string> = new Set();
 const FALLBACK_SOCKETS: readonly number[] = ASSEMBLED.core.map((joint) => joint.at);
 
 function jointState(recallMode: boolean, hidden: boolean, revealed: boolean): PuzzleJointState {
@@ -76,7 +75,7 @@ function BranchContent({
         <span className="mind-map-puzzle__branch-hook">{branch.hook}</span>
         {recallMode && !hidden ? (
           <span className="mind-map-puzzle__checked">
-            <Check size={11} aria-hidden="true" />
+            <CheckIcon size={11} aria-hidden="true" />
             snapped in
           </span>
         ) : (
@@ -89,7 +88,7 @@ function BranchContent({
 
       {hidden ? (
         <span className="mind-map-puzzle__recall-prompt">
-          <Brain size={18} aria-hidden="true" />
+          <BrainIcon size={18} aria-hidden="true" />
           Name the signal, move, and examples
           <small>Tap to snap the piece in</small>
         </span>
@@ -112,6 +111,7 @@ function BranchContent({
               const solved = isSolved(matched);
               return (
                 <button
+                  tabIndex={0}
                   key={example}
                   type="button"
                   data-testid={`mind-map-example-link-${matched.id}`}
@@ -123,14 +123,14 @@ function BranchContent({
                   className="mind-map-puzzle__example-link"
                 >
                   {solved ? (
-                    <CheckCircle2
+                    <CheckCircle2Icon
                       size={11}
                       className="shrink-0 text-emerald-500"
                       aria-hidden="true"
                     />
                   ) : null}
                   <span>{example}</span>
-                  <ArrowUpRight size={10} className="shrink-0 opacity-70" aria-hidden="true" />
+                  <ArrowUpRightIcon size={10} className="shrink-0 opacity-70" aria-hidden="true" />
                 </button>
               );
             })}
@@ -193,10 +193,8 @@ export function MindMapPuzzleBoard({
 
   const Icon = courseIcon(mindMap.icon);
   const CoreHeading = coreHeadingLevel;
-  const revealed = revealedBranches ?? NONE_REVEALED;
-
   const branchState = mindMap.branches.map((branch) => {
-    const isRevealed = revealed.has(branch.id);
+    const isRevealed = revealedBranches?.has(branch.id) ?? false;
     const hidden = recallMode && !isRevealed;
     return { hidden, state: jointState(recallMode, hidden, isRevealed) };
   });
@@ -334,7 +332,7 @@ export function MindMapPuzzleBoard({
 
       {mindMap.branches.map((branch, index) => {
         const hidden = branchState[index]?.hidden ?? false;
-        const isRevealed = revealed.has(branch.id);
+        const isRevealed = revealedBranches?.has(branch.id) ?? false;
         const bodyId = `${bodyIdBase}-${branch.id}`;
         const content = (
           <BranchContent
@@ -361,6 +359,7 @@ export function MindMapPuzzleBoard({
             <PuzzlePiece joints={branchJoints[index] ?? []} ghost={hidden}>
               {recallMode ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="mind-map-puzzle__branch"
                   data-hidden={hidden || undefined}

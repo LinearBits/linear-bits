@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { countLabel } from '@/lib/utils/plural';
 import {
@@ -163,7 +163,7 @@ export function McpExternalServersPanel({
               Allow in AI Coach
             </label>
             <Button type="submit" variant="primary" loading={srvSaving}>
-              <Plus className="size-3.5" aria-hidden />
+              <PlusIcon className="size-3.5" aria-hidden />
               Connect server
             </Button>
           </div>
@@ -250,7 +250,7 @@ export function McpExternalServersPanel({
                   disabled={readOnly || syncingId === srv.id || busyId === srv.id}
                   onClick={() => void handleSyncServer(srv.id)}
                 >
-                  <RefreshCw
+                  <RefreshCwIcon
                     className={`size-3.5 ${syncingId === srv.id ? 'animate-spin' : ''}`}
                     aria-hidden
                   />
@@ -262,7 +262,7 @@ export function McpExternalServersPanel({
                   aria-label={`Delete ${srv.name}`}
                   onClick={() => void handleDeleteServer(srv.id)}
                 >
-                  <Trash2 className="size-3.5" aria-hidden />
+                  <Trash2Icon className="size-3.5" aria-hidden />
                 </Button>
               </div>
             </li>
@@ -287,7 +287,7 @@ export function McpAuditLogPanel({
       <div className="flex items-center justify-between">
         <h4 className="heading-meta text-foreground-lighter">Recent MCP Activity</h4>
         <Button variant="ghost" onClick={onRefresh}>
-          <RefreshCw className="size-3.5" aria-hidden />
+          <RefreshCwIcon className="size-3.5" aria-hidden />
           Refresh
         </Button>
       </div>

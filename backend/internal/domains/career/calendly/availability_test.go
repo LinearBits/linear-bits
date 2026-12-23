@@ -81,8 +81,7 @@ func TestDistantBookingsInsideLongBuffersAreNotOfferedOrAccepted(t *testing.T) {
 					StartsAt: candidate.Add(72 * time.Hour), EndsAt: candidate.Add(72*time.Hour + 30*time.Minute),
 				},
 			}
-			h := NewHandler(store, availabilityValidationAuth{}, nil, nil)
-			h.SetFeatureGate(featureflags.StaticGate{featureflags.Interview: true})
+			h := NewHandler(store, availabilityValidationAuth{}, nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Interview: true}))
 			date := target.Format("2006-01-02")
 			slots, _, err := h.computeSlots(context.Background(), &store.eventType, date, date, nil)
 			if err != nil {

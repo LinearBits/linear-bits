@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { resolvePlanAllowance } from '@/surfaces/commerce/billing/catalog/planAllowances';
@@ -36,6 +37,7 @@ function boardCapFromEntitlements(entitlements: Entitlements): {
  * queued, so a prompt can stay open.
  */
 export function useStudyBoardCreator(activeBoardCount: number) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authLoading = auth?.loading ?? false;
   const isAnonymous = auth ? (auth.isAnonymous ?? !auth.userId) : true;
@@ -74,7 +76,7 @@ export function useStudyBoardCreator(activeBoardCount: number) {
         );
         return false;
       }
-      requestStudyBoard(title);
+      requestStudyBoard(title, runtime);
       enterCanvas();
       return true;
     },
@@ -87,6 +89,7 @@ export function useStudyBoardCreator(activeBoardCount: number) {
       isFree,
       isPro,
       premiumUpgrade,
+      runtime,
       soldPlanName,
     ],
   );

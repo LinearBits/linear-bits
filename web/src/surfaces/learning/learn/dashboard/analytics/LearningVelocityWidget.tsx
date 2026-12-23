@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Gauge, Sparkles, TrendingUp } from 'lucide-react';
+import { GaugeIcon, SparklesIcon, TrendingUpIcon } from 'lucide-react';
 import './dashboard-analytics.css';
 
 export interface LearningVelocityWidgetProps {
@@ -27,12 +27,12 @@ export function LearningVelocityWidget({
     <div className="da-card" role="region" aria-label="Learning Velocity and Pace">
       <div className="da-head">
         <span className="da-title">
-          <Gauge size={16} className="text-accent" aria-hidden="true" />
+          <GaugeIcon size={16} className="text-accent" aria-hidden="true" />
           Learning Velocity
         </span>
         {accelerationPct !== undefined ? (
           <span className="da-velocity-chip">
-            <TrendingUp size={11} aria-hidden="true" />+{accelerationPct}% pace
+            <TrendingUpIcon size={11} aria-hidden="true" />+{accelerationPct}% pace
           </span>
         ) : null}
       </div>
@@ -97,7 +97,7 @@ export function LearningVelocityWidget({
 
       <div className="flex items-center justify-between text-xs pt-1 border-t border-edge text-ink3">
         <span className="flex items-center gap-1.5">
-          <Sparkles size={12} className="text-accent" aria-hidden="true" />
+          <SparklesIcon size={12} className="text-accent" aria-hidden="true" />
           {projectedDate
             ? 'On track for curriculum finish'
             : 'Keep the weekly goal to stay on pace'}

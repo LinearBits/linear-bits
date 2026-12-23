@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, Loader2, Plus } from 'lucide-react';
-import {
-  createAdminPage,
-  deleteAdminPage,
-  getAdminPage,
-  getAdminSiteConfig,
-  listAdminPages,
-  publishAdminPage,
-  unpublishAdminPage,
-  updateAdminPage,
-} from '@linearbits/shared/api/adminUsersApi';
+import { FileTextIcon, Loader2Icon, PlusIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
+import { getAdminSiteConfig, listAdminPages } from '@linearbits/shared/api/adminUsersApi';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { type BlockNode } from '@linearbits/shared/blocks/types';
 import { consoleChrome } from '@admin/shell/console';
@@ -24,7 +16,6 @@ import {
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { cn } from '@admin/lib/cn';
-import { applyMutationResult, mutationErrorMessage } from '@admin/lib/mutationResult';
 import {
   addChildBlock,
   findBlockInRoot,
@@ -33,17 +24,14 @@ import {
   removeBlockFromRoot,
 } from './blockEditorForms';
 import {
-  duplicateSlugCandidates,
-  isSlugCollision,
   newBlockNode,
-  nextFreeSlug,
   PAGE_CSV_COLUMNS,
   pageSnapshot,
   parentBlockId,
   validPageSlug,
-  withFreshIds,
   type PageOperation,
 } from './pagesHelpers';
+import { createPageActions } from './pageMutationHelpers';
 import { usePageDetailSidebar } from './usePageDetailSidebar';
 import { PageLibrarySidebar } from './PageLibrarySidebar';
 import { PageEditorHeader } from './PageEditorHeader';
@@ -81,7 +69,6 @@ export function PagesModule() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
-  const [heroSlug, setHeroSlug] = useState('');
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
@@ -180,6 +167,24 @@ export function PagesModule() {
     setCreateError('');
   };
 
+  // Site config is full-admin only: an editor's 403 resolves to null and just
+  // leaves the landing-hero badge off instead of failing the whole module.
+  const heroConfigQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'pages', 'hero-config'],
+      async () => {
+        try {
+          const config = await getAdminSiteConfig();
+          return config?.homeHeroPageSlug?.trim() ?? '';
+        } catch {
+          return '';
+        }
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const heroSlug = heroConfigQuery.data ?? '';
+
   // The landing hero resolves whatever slug the server currently stores, so a
   // slug the operator is halfway through renaming still counts as the hero page.
   const savedSlug = draft ? (pages.find((page) => page.id === draft.id)?.slug ?? draft.slug) : '';
@@ -219,339 +224,57 @@ export function PagesModule() {
     void refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    let alive = true;
-    // Site config is full-admin only: an editor's 403 resolves to null and just
-    // leaves the landing-hero badge off instead of failing the whole module.
-    void getAdminSiteConfig()
-      .then((config) => {
-        if (alive) setHeroSlug(config?.homeHeroPageSlug?.trim() ?? '');
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const saveDraft = async () => {
-    if (!draft || draft.published || !canEditPage || interactionBusy) return;
-    if (!draft.updated_at) {
-      toast('Reload this page before saving.', 'bad');
-      return;
-    }
-    if (!blockDataValid) {
-      toast('Fix invalid block JSON before saving.', 'bad');
-      return;
-    }
-    if (!metadataValid) {
-      toast('Add a title and use a lowercase, hyphenated page slug before saving.', 'bad');
-      return;
-    }
-    const submitted = { ...draft, updated_at: draft.updated_at };
-    const submittedSnapshot = pageSnapshot(submitted);
-    if (!beginOperation('save')) return;
-    setRevisionConflict('');
-    setSaving(true);
-    try {
-      const res = await updateAdminPage(submitted.id, submitted);
-      applyMutationResult(res, toast, {
-        successMessage: 'Page saved',
-        onSuccess: (data) => {
-          syncPageInList(data);
-          setRevisionConflict('');
-          setLastSaved(pageSnapshot(data));
-          setLiveSlug(data.published ? data.slug : null);
-          setDraft((current) => {
-            if (!current || current.id !== data.id) return current;
-            return pageSnapshot(current) === submittedSnapshot ? data : current;
-          });
-        },
-      });
-      if (!res.ok && res.status === 409 && !isSlugCollision(res.error)) {
-        setRevisionConflict(res.error);
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Page could not be saved', 'bad');
-    } finally {
-      endOperation('save');
-      setSaving(false);
-    }
-  };
+  const { saveDraft, open, create, duplicate, transitionPublishState, deleteDraft } =
+    createPageActions({
+      pages,
+      draft,
+      selectedId,
+      newTitle,
+      createSlug,
+      createSlugValid,
+      canCreatePage,
+      canEditPage,
+      canDeletePage,
+      interactionBusy,
+      isDirty,
+      hasPendingChanges,
+      blockDataValid,
+      metadataValid,
+      createTitleRef,
+      operationInFlightRef,
+      beginOperation,
+      endOperation,
+      syncPageInList,
+      setPages,
+      setSelectedId,
+      setDraft,
+      setLastSaved,
+      setSelectedBlockId,
+      setLiveSlug,
+      setBlockDataValid,
+      setRevisionConflict,
+      setSaving,
+      setPublishing,
+      setUnpublishing,
+      setDeleting,
+      setOpeningId,
+      setCreating,
+      setNewTitle,
+      setNewSlug,
+      setCreateError,
+      setCreateOpen,
+      setListFilter,
+      setPendingDiscard,
+      setConfirmPublish,
+      setConfirmUnpublish,
+      setConfirmDelete,
+      toast,
+    });
 
   useAdminSaveShortcut(
     () => void saveDraft(),
     Boolean(draft) && isDirty && !editorReadOnly && blockDataValid && metadataValid,
   );
-
-  const open = async (id: string, discardConfirmed = false, forceReload = false) => {
-    if ((!forceReload && id === selectedId) || interactionBusy || operationInFlightRef.current)
-      return;
-    // The console's own dialog, not window.confirm: a browser that suppressed
-    // dialogs on this origin turned the conflict banner's only recovery
-    // control into a no-op.
-    if (!discardConfirmed && hasPendingChanges) {
-      setPendingDiscard({ kind: 'open', id, forceReload });
-      return;
-    }
-    if (!beginOperation('open')) return;
-    setOpeningId(id);
-    try {
-      const page = await getAdminPage(id);
-      if (!page) {
-        toast('Page could not be loaded', 'bad');
-        return;
-      }
-      setSelectedId(id);
-      setDraft(page);
-      setLastSaved(pageSnapshot(page));
-      setSelectedBlockId(page.content.root[0]?.id ?? null);
-      setLiveSlug(page.published ? page.slug : null);
-      setBlockDataValid(true);
-      setRevisionConflict('');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Page could not be loaded', 'bad');
-    } finally {
-      endOperation('open');
-      setOpeningId(null);
-    }
-  };
-
-  const create = async (discardConfirmed = false) => {
-    if (!canCreatePage || interactionBusy || operationInFlightRef.current) return;
-    const title = newTitle.trim();
-    if (!title) {
-      toast('Enter a page title before creating', 'bad');
-      createTitleRef.current?.focus();
-      return;
-    }
-    if (!createSlugValid) {
-      setCreateError('Use lowercase letters, numbers, and single hyphens.');
-      return;
-    }
-    if (!discardConfirmed && hasPendingChanges) {
-      setPendingDiscard({ kind: 'create' });
-      return;
-    }
-    const baseSlug = createSlug || `page-${Date.now().toString(36)}`;
-    if (!beginOperation('create')) return;
-    setCreating(true);
-    setCreateError('');
-    try {
-      const res = await createAdminPage({
-        slug: baseSlug,
-        title,
-        content: { version: 1, root: [newBlockNode('hero')] },
-      });
-      if (!res.ok) {
-        // The slug is derived from the title, so a collision has no recovery
-        // until the operator is handed a free one to accept or edit.
-        const suggestion = res.status === 409 ? nextFreeSlug(baseSlug, pages) : '';
-        if (suggestion) setNewSlug(suggestion);
-        const failure = suggestion
-          ? `/pages/${baseSlug} is taken. Try “${suggestion}”.`
-          : mutationErrorMessage(res);
-        setCreateError(failure);
-        // One failure, one message: applyMutationResult would toast the raw
-        // server error the suggestion was written to replace.
-        toast(failure, 'bad');
-        return;
-      }
-      applyMutationResult(res, toast, {
-        successMessage: 'Page created',
-        onSuccess: (data) => {
-          setNewTitle('');
-          setNewSlug('');
-          setCreateError('');
-          setCreateOpen(false);
-          setRevisionConflict('');
-          setListFilter('all');
-          syncPageInList(data);
-          setSelectedId(data.id);
-          setDraft(data);
-          setLastSaved(pageSnapshot(data));
-          setSelectedBlockId(data.content.root[0]?.id ?? null);
-          setLiveSlug(data.published ? data.slug : null);
-          // The discarded page's invalid raw block must not lock the new one.
-          setBlockDataValid(true);
-        },
-      });
-    } catch (err) {
-      const failure = err instanceof Error ? err.message : 'Page could not be created';
-      setCreateError(failure);
-      toast(failure, 'bad');
-    } finally {
-      endOperation('create');
-      setCreating(false);
-    }
-  };
-
-  // A copy is always a new draft built from the saved page; unsaved edits stay
-  // with the original rather than being smuggled into the duplicate.
-  const duplicate = async () => {
-    if (!draft || !canCreatePage || interactionBusy || operationInFlightRef.current) return;
-    if (hasPendingChanges) {
-      toast('Save or discard this page’s changes before duplicating it.', 'bad');
-      return;
-    }
-    if (!beginOperation('create')) return;
-    setCreating(true);
-    const source = draft;
-    const content = { ...source.content, root: source.content.root.map(withFreshIds) };
-    try {
-      let lastFailure = '';
-      for (const slug of duplicateSlugCandidates(
-        source.slug,
-        pages.map((page) => page.slug),
-      )) {
-        const res = await createAdminPage({
-          slug,
-          title: `${source.title} (copy)`,
-          summary: source.summary ?? '',
-          content,
-        });
-        if (!res.ok && res.status === 409) {
-          lastFailure = mutationErrorMessage(res);
-          continue;
-        }
-        applyMutationResult(res, toast, {
-          successMessage: `Duplicated as /pages/${slug}`,
-          onSuccess: (data) => {
-            setRevisionConflict('');
-            setListFilter('all');
-            syncPageInList(data);
-            setSelectedId(data.id);
-            setDraft(data);
-            setLastSaved(pageSnapshot(data));
-            setSelectedBlockId(data.content.root[0]?.id ?? null);
-            setLiveSlug(data.published ? data.slug : null);
-            setBlockDataValid(true);
-          },
-        });
-        return;
-      }
-      toast(lastFailure || 'No free slug for the copy — rename the page and try again.', 'bad');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Page could not be duplicated', 'bad');
-    } finally {
-      endOperation('create');
-      setCreating(false);
-    }
-  };
-
-  const transitionPublishState = async (mode: 'publish' | 'unpublish') => {
-    const publishingMode = mode === 'publish';
-    if (!draft || draft.published === publishingMode || !canEditPage || interactionBusy) return;
-    const verb = publishingMode ? 'publishing' : 'unpublishing';
-    if (!draft.updated_at) {
-      toast(`Reload this page before ${verb}.`, 'bad');
-      return;
-    }
-    if (isDirty || !blockDataValid) {
-      toast(
-        blockDataValid
-          ? `Save page changes before ${verb}.`
-          : `Fix invalid block JSON before ${verb}.`,
-        'bad',
-      );
-      return;
-    }
-    if (publishingMode && !metadataValid) {
-      toast('Add a title and valid page slug before publishing.', 'bad');
-      return;
-    }
-    const submitted = { ...draft, updated_at: draft.updated_at };
-    const submittedSnapshot = pageSnapshot(submitted);
-    if (!beginOperation(mode)) return;
-    setRevisionConflict('');
-    if (publishingMode) setPublishing(true);
-    else setUnpublishing(true);
-    try {
-      const res = publishingMode
-        ? await publishAdminPage(submitted.id, submitted.updated_at)
-        : await unpublishAdminPage(submitted.id, submitted.updated_at);
-      if (!res.ok) {
-        if (res.status === 409) setRevisionConflict(res.error);
-        throw new Error(res.error);
-      }
-      applyMutationResult(res, toast, {
-        successMessage: publishingMode ? 'Page published' : 'Page unpublished',
-        onSuccess: (data) => {
-          if (publishingMode) setConfirmPublish(false);
-          else setConfirmUnpublish(false);
-          setListFilter((current) => {
-            if (publishingMode && current === 'draft') return 'live';
-            if (!publishingMode && current === 'live') return 'draft';
-            return current;
-          });
-          setRevisionConflict('');
-          syncPageInList(data);
-          setLastSaved(pageSnapshot(data));
-          setLiveSlug(publishingMode ? data.slug : null);
-          setDraft((current) => {
-            if (!current || current.id !== data.id) return current;
-            return pageSnapshot(current) === submittedSnapshot
-              ? data
-              : {
-                  ...current,
-                  published: data.published,
-                  ...(data.updated_at ? { updated_at: data.updated_at } : {}),
-                };
-          });
-        },
-      });
-    } catch (err) {
-      const fallback = publishingMode
-        ? 'Page could not be published'
-        : 'Page could not be unpublished';
-      const failure = err instanceof Error ? err : new Error(fallback);
-      toast(failure.message, 'bad');
-      throw failure;
-    } finally {
-      endOperation(mode);
-      if (publishingMode) setPublishing(false);
-      else setUnpublishing(false);
-    }
-  };
-
-  const deleteDraft = async () => {
-    if (!draft || !canDeletePage || interactionBusy) return;
-    if (!draft.updated_at) {
-      toast('Reload this page before deleting.', 'bad');
-      return;
-    }
-    const deletingPage = { ...draft, updated_at: draft.updated_at };
-    if (!beginOperation('delete')) return;
-    setRevisionConflict('');
-    setDeleting(true);
-    try {
-      const res = await deleteAdminPage(deletingPage.id, deletingPage.updated_at);
-      if (!res.ok) {
-        if (res.status === 409) setRevisionConflict(res.error);
-        throw new Error(res.error);
-      }
-      applyMutationResult(res, toast, {
-        successMessage: 'Page deleted',
-        onSuccess: () => {
-          setConfirmDelete(false);
-          setPages((current) => current.filter((page) => page.id !== deletingPage.id));
-          setDraft(null);
-          setSelectedId(null);
-          setLastSaved('');
-          setSelectedBlockId(null);
-          setLiveSlug(null);
-          setBlockDataValid(true);
-          setRevisionConflict('');
-        },
-      });
-    } catch (err) {
-      const failure = err instanceof Error ? err : new Error('Page could not be deleted');
-      toast(failure.message, 'bad');
-      throw failure;
-    } finally {
-      endOperation('delete');
-      setDeleting(false);
-    }
-  };
 
   const selectedBlock =
     draft && selectedBlockId ? findBlockInRoot(draft.content.root, selectedBlockId) : null;
@@ -605,7 +328,7 @@ export function PagesModule() {
   if (loading && !draft) {
     return (
       <div className="grid h-full place-items-center" role="status" aria-live="polite">
-        <Loader2 className="h-6 w-6 animate-spin text-ink3" aria-hidden="true" />
+        <Loader2Icon className="h-6 w-6 animate-spin text-ink3" aria-hidden="true" />
         <span className="sr-only">Loading pages</span>
       </div>
     );
@@ -663,7 +386,7 @@ export function PagesModule() {
       {!draft ? (
         <section className="grid min-h-80 place-items-center p-3 md:min-h-0">
           <div className={cn(consoleChrome.empty, 'max-w-sm')}>
-            <FileText
+            <FileTextIcon
               className="h-6 w-6 text-[color:color-mix(in_srgb,var(--text-3)_60%,transparent)]"
               aria-hidden="true"
             />
@@ -673,12 +396,13 @@ export function PagesModule() {
             </p>
             {canCreatePage && !showCreate ? (
               <button
+                tabIndex={interactionBusy ? -1 : 0}
                 type="button"
                 className={cn(btnCls, 'mt-1')}
                 disabled={interactionBusy}
                 onClick={openCreate}
               >
-                <Plus className="h-3.5 w-3.5" /> New page
+                <PlusIcon className="h-3.5 w-3.5" /> New page
               </button>
             ) : null}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { Keyboard, Lightbulb, RotateCcw, ScanEye } from 'lucide-react';
+import { KeyboardIcon, LightbulbIcon, RotateCcwIcon, ScanEyeIcon } from 'lucide-react';
 import './reassemble-puzzle.css';
 import type { CodePiece } from './code/index';
 import { Tooltip } from '@linearbits/design/components';
@@ -54,6 +54,7 @@ function BarIconButton({
   return (
     <Tooltip label={title}>
       <button
+        tabIndex={0}
         type="button"
         aria-label={title}
         aria-pressed={active}
@@ -333,7 +334,7 @@ export function ReassemblePane({
           active={showOverview}
           onClick={() => setShowOverview((v) => !v)}
         >
-          <ScanEye className="h-3.5 w-3.5" />
+          <ScanEyeIcon className="h-3.5 w-3.5" />
         </BarIconButton>
         {!done && (
           <>
@@ -342,10 +343,10 @@ export function ReassemblePane({
               active={showHint}
               onClick={() => setShowHint((h) => !h)}
             >
-              <Lightbulb className="h-3.5 w-3.5" />
+              <LightbulbIcon className="h-3.5 w-3.5" />
             </BarIconButton>
             <BarIconButton title="Shuffle (R)" onClick={reset}>
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcwIcon className="h-3.5 w-3.5" />
             </BarIconButton>
             {variant !== 'mobile' && (
               <div ref={cheatRef} className="relative">
@@ -354,7 +355,7 @@ export function ReassemblePane({
                   active={showCheatSheet}
                   onClick={() => setShowCheatSheet((v) => !v)}
                 >
-                  <Keyboard className="h-3.5 w-3.5" />
+                  <KeyboardIcon className="h-3.5 w-3.5" />
                 </BarIconButton>
                 {showCheatSheet && (
                   <div className="cheat-sheet nodrag" role="dialog" aria-label="Keyboard shortcuts">

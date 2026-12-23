@@ -11,16 +11,9 @@ export default function SettingsTab() {
   // other devices; the browser copy covers guests and the first paint.
   useEffect(() => {
     if (!host.state.available) return undefined;
-    let active = true;
-    host.state
-      .readCloud<boolean>('enabled')
-      .then((saved) => {
-        if (active && !chosen.current && typeof saved === 'boolean') setEnabled(saved);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
+    return host.state.hydrate<boolean>('enabled', (saved) => {
+      if (!chosen.current && typeof saved === 'boolean') setEnabled(saved);
+    });
   }, [host]);
 
   const onToggle = (next: boolean) => {

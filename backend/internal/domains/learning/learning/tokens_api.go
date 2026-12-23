@@ -191,14 +191,15 @@ func (h *Handler) writeProblemAlreadyOpen(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token balance unavailable")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":               true,
-		"action_key":       actionKey,
-		"target_id":        problemID,
-		"cost":             price.Cost,
-		"balance":          state.Balance,
-		"unlimited":        state.Unlimited,
-		"already_unlocked": true,
+	balance := state.Balance
+	httputil.WriteJSON(w, http.StatusOK, tokenUnlockResponse{
+		OK:              true,
+		ActionKey:       actionKey,
+		TargetID:        problemID,
+		Cost:            price.Cost,
+		Balance:         &balance,
+		Unlimited:       state.Unlimited,
+		AlreadyUnlocked: true,
 	})
 }
 
@@ -286,7 +287,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	case errors.Is(err, entitlementkit.ErrTokenPriceChanged):
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{"error": "token price changed", "cost": result.Cost})
+		httputil.WriteJSON(w, http.StatusConflict, tokenPriceChangedResponse{Error: "token price changed", Cost: result.Cost})
 		return
 	case errors.Is(err, entitlementkit.ErrTokenActionUnknown):
 		httputil.WriteErr(w, http.StatusNotFound, "token action unavailable")

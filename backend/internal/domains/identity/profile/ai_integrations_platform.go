@@ -3,7 +3,6 @@ package profile
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -41,7 +40,7 @@ func (r *Repository) GetAIFeatureRoutesForProfile(ctx context.Context, profileID
 	return routes, nil
 }
 
-func (r *Repository) SetAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
+func (r *Repository) SaveAIFeatureRoutesForProfile(ctx context.Context, profileID string, routes map[string]aikit.AIFeatureRoute) error {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -108,24 +107,10 @@ func (r *Repository) SetAIFeatureRoutesForProfile(ctx context.Context, profileID
 }
 
 func (r *Repository) GetPlatformAISettings(ctx context.Context) (aikit.PlatformAISettings, error) {
-	var settings aikit.PlatformAISettings
-	var updatedAt time.Time
-	err := r.db.Pool().QueryRow(ctx, `
-		select platform_fallback_enabled, disabled_providers, updated_at
-		from public.platform_ai_settings
-		where id = true
-	`).Scan(&settings.PlatformFallbackEnabled, &settings.DisabledProviders, &updatedAt)
-	if err != nil {
-		if database.IsNoRows(err) {
-			return aikit.PlatformAISettings{PlatformFallbackEnabled: false, DisabledProviders: []string{}}, nil
-		}
-		return settings, fmt.Errorf("query platform AI settings: %w", err)
+	if r == nil || r.platformAISettings == nil {
+		return aikit.PlatformAISettings{PlatformFallbackEnabled: false, DisabledProviders: []string{}}, nil
 	}
-	if settings.DisabledProviders == nil {
-		settings.DisabledProviders = []string{}
-	}
-	settings.UpdatedAt = &updatedAt
-	return settings, nil
+	return r.platformAISettings.GetPlatformAISettings(ctx)
 }
 
 // IsAIPlatformEligible reports whether profileID may spend the platform AI key
@@ -146,30 +131,10 @@ func (r *Repository) IsAIPlatformEligible(ctx context.Context, profileID string)
 }
 
 func (r *Repository) UpdatePlatformAISettings(ctx context.Context, settings aikit.PlatformAISettings) error {
-	var validated []string
-	for _, p := range settings.DisabledProviders {
-		p = strings.ToLower(strings.TrimSpace(p))
-		if _, ok := aikit.AIProviderByID(p); ok {
-			if !slices.Contains(validated, p) {
-				validated = append(validated, p)
-			}
-		}
+	if r == nil || r.platformAISettings == nil {
+		return fmt.Errorf("platform AI settings store unavailable")
 	}
-	if validated == nil {
-		validated = []string{}
-	}
-	_, err := r.db.Pool().Exec(ctx, `
-		insert into public.platform_ai_settings (id, platform_fallback_enabled, disabled_providers, updated_at)
-		values (true, $1, $2, now())
-		on conflict (id) do update set
-			platform_fallback_enabled = excluded.platform_fallback_enabled,
-			disabled_providers = excluded.disabled_providers,
-			updated_at = now()
-	`, settings.PlatformFallbackEnabled, validated)
-	if err != nil {
-		return fmt.Errorf("update platform AI settings: %w", err)
-	}
-	return nil
+	return r.platformAISettings.UpdatePlatformAISettings(ctx, settings)
 }
 
 func (r *Repository) RecordAIUsageEvent(ctx context.Context, event aikit.AIUsageEvent) error {

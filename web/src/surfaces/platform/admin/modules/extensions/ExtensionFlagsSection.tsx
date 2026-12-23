@@ -1,4 +1,4 @@
-import { History } from 'lucide-react';
+import { HistoryIcon } from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import type { AdminExtensionsSnapshot } from './extensionsAdminApi';
@@ -34,12 +34,12 @@ export function ExtensionFlagsSection({
         <h2 className="text-sm font-semibold text-ink">Module Feature Flags ({flags.length})</h2>
         <div className="flex flex-wrap gap-2">
           {selected && (
-            <button type="button" className={btnCls} onClick={onClearSelection}>
+            <button tabIndex={0} type="button" className={btnCls} onClick={onClearSelection}>
               All flags
             </button>
           )}
           <GuardedLink to="/admin/audit?resource=extension_flags" className={btnCls}>
-            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Audit history
           </GuardedLink>
         </div>
@@ -79,6 +79,7 @@ export function ExtensionFlagsSection({
               <div className="flex items-center gap-2">
                 {flag.overridden && (
                   <button
+                    tabIndex={0}
                     type="button"
                     disabled={savingKey !== null || loading || !storeAvailable}
                     onClick={() => onReset(flag)}
@@ -88,6 +89,7 @@ export function ExtensionFlagsSection({
                   </button>
                 )}
                 <button
+                  tabIndex={0}
                   type="button"
                   role="switch"
                   aria-checked={flag.effective}

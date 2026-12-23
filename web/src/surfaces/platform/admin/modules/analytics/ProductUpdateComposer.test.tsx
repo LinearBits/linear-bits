@@ -1,5 +1,23 @@
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { afterEach, expect, it, vi } from 'vitest';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { formatDateTime } from '@admin/lib/format';
@@ -19,6 +37,8 @@ vi.mock('@linearbits/shared/api/client', () => ({
 
 afterEach(() => {
   cleanup();
+  testRuntime.dispose();
+  testRuntime = createTestRuntime();
   vi.mocked(platformFetchStatus).mockClear();
 });
 
@@ -30,12 +50,12 @@ const campaignCalls = () =>
 it('guards navigation while a product update draft is unsent', async () => {
   render(<ProductUpdateComposer />);
   await screen.findByText('Eligible recipients');
-  expect(hasAdminUnsavedChanges()).toBe(false);
+  expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
   fireEvent.click(screen.getByText('Write a product update'));
   fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'New rooms' } });
-  expect(hasAdminUnsavedChanges()).toBe(true);
+  expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
   fireEvent.change(screen.getByLabelText('Subject'), { target: { value: '  ' } });
-  expect(hasAdminUnsavedChanges()).toBe(false);
+  expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
 });
 
 it('re-reads the campaigns on the workbench Refresh without dropping the draft', async () => {
@@ -98,7 +118,7 @@ it('prefills subject and body when choosing a curated campaign starter template'
   fireEvent.click(within(group).getByRole('button', { name: /Interview Canvas/i }));
   expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('system design');
   expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain('/interviews');
-  expect(hasAdminUnsavedChanges()).toBe(true);
+  expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
 });
 
 it('prefills world starters and keeps all starter links on learner-accessible routes', async () => {

@@ -7,7 +7,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { Dumbbell, HelpCircle, Settings, Swords } from 'lucide-react';
+import { DumbbellIcon, HelpCircleIcon, SettingsIcon, SwordsIcon } from 'lucide-react';
 import { Tooltip, WorkspacePageHeader } from '@linearbits/design';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import {
@@ -19,6 +19,7 @@ import {
 } from '@/lib/navigation';
 import { dojoTabHref, readDojoTab, type DojoTab } from '@/lib/navigation/dojoRoute';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
 import { seoRoute } from '@/lib/seo';
 import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
@@ -68,6 +69,7 @@ function readTarget(): DojoHashTarget {
 
 function DojoHubBrowserPage() {
   const { goHome } = useDojoShell();
+  const runtime = useAppRuntime();
   const appNavigation = useOptionalWorkspaceNavigation();
   const dialogOpen = useDojoDialogOpen();
   const mobile = useDojoMobileViewport();
@@ -140,14 +142,17 @@ function DojoHubBrowserPage() {
       if (!dojoGamePageFor(target.gameId)) return false;
       // Every level hop rewrites the hash and lands here: keep the open game's
       // identity, or a problem's arcade loses its name until it sets it again.
-      const current = getDojoDialogState();
+      const current = getDojoDialogState(runtime);
       const identity =
         current.open && current.gameId === target.gameId ? current.identity : undefined;
-      openDojo({
-        gameId: target.gameId,
-        ...(target.levelId ? { levelId: target.levelId } : {}),
-        ...(identity ? { identity } : {}),
-      });
+      openDojo(
+        {
+          gameId: target.gameId,
+          ...(target.levelId ? { levelId: target.levelId } : {}),
+          ...(identity ? { identity } : {}),
+        },
+        runtime,
+      );
       return true;
     };
 
@@ -155,7 +160,7 @@ function DojoHubBrowserPage() {
       setActiveTab(readDojoTab());
       const target = readTarget();
       if (openFromTarget(target)) return;
-      closeDojo();
+      closeDojo(runtime);
       if (target.gameId) writeDojoHash(null, { replace: true });
     };
     sync();
@@ -167,7 +172,7 @@ function DojoHubBrowserPage() {
       window.removeEventListener('popstate', sync);
       unsubscribe();
     };
-  }, [mobile]);
+  }, [mobile, runtime]);
 
   useEffect(() => {
     if (dialogOpen) {
@@ -184,7 +189,7 @@ function DojoHubBrowserPage() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (nextTab === activeTab) return;
-    if (dialogOpen) closeDojo();
+    if (dialogOpen) closeDojo(runtime);
     setSettingsOpen(false);
     pushAppUrl(dojoTabHref(nextTab));
     setActiveTab(nextTab);
@@ -198,7 +203,7 @@ function DojoHubBrowserPage() {
     >
       <WorkspacePageHeader
         containerSize="full"
-        icon={<Dumbbell className="h-4 w-4" aria-hidden />}
+        icon={<DumbbellIcon className="h-4 w-4" aria-hidden />}
         title={DOJO_HUB_TITLE}
         subtitle={promise}
         tabsLabel="Dojo practice modes"
@@ -209,19 +214,19 @@ function DojoHubBrowserPage() {
             id: 'arcade',
             label: 'Arcade',
             href: dojoTabHref('arcade'),
-            icon: <Dumbbell className="h-3.5 w-3.5" aria-hidden />,
+            icon: <DumbbellIcon className="h-3.5 w-3.5" aria-hidden />,
           },
           {
             id: 'duel',
             label: 'Dojo Duel',
             href: dojoTabHref('duel'),
-            icon: <Swords className="h-3.5 w-3.5" aria-hidden />,
+            icon: <SwordsIcon className="h-3.5 w-3.5" aria-hidden />,
           },
           {
             id: 'quiz',
             label: 'Recall Quiz',
             href: dojoTabHref('quiz'),
-            icon: <HelpCircle className="h-3.5 w-3.5" aria-hidden />,
+            icon: <HelpCircleIcon className="h-3.5 w-3.5" aria-hidden />,
           },
         ]}
         actions={
@@ -233,9 +238,10 @@ function DojoHubBrowserPage() {
               aria-expanded={settingsOpen}
               onClick={() => setSettingsOpen((open) => !open)}
               className="grid h-8 w-8 place-items-center rounded-md border border-edge bg-panel text-ink2 transition hover:bg-panel2 hover:text-ink"
+              tabIndex={0}
               {...tourAnchor(TOUR_ANCHORS.dojoSettings)}
             >
-              <Settings className="h-4 w-4" aria-hidden />
+              <SettingsIcon className="h-4 w-4" aria-hidden />
             </button>
           </Tooltip>
         }

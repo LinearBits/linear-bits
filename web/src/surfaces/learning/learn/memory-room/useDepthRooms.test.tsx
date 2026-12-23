@@ -43,6 +43,10 @@ describe('useDepthRooms', () => {
 
     load.mockResolvedValue(ROOMS);
     await act(() => vi.advanceTimersByTimeAsync(8_000));
+    await act(async () => {
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(1);
+    });
     expect(result.current.primary?.name).toBe('Two Sum');
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(load).toHaveBeenCalledTimes(3);

@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAppLink } from '@/hooks/useAppLink';
 import { cn } from '@/lib/utils/cn';
@@ -22,7 +22,7 @@ export function ProNextSteps() {
               )}
             >
               {step.label}
-              <ArrowRight className="size-3.5 text-ink3 rtl:-scale-x-100" aria-hidden />
+              <ArrowRightIcon className="size-3.5 text-ink3 rtl:-scale-x-100" aria-hidden />
             </a>
           </li>
         ))}

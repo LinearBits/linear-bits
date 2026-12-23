@@ -35,12 +35,12 @@ func TestSignedInAccountsOpenEveryPublishedProblem(t *testing.T) {
 			// Legacy topic and item rows only ever walled guests. A Pro course
 			// is different: it is how Content access marks a whole course Pro,
 			// so it is pinned in TestProCourseServesReadPreviewLikeAProProblem.
-			h.SetEntitlementEngine(premiumMemoryEngine([]entitlement.Paywall{
+			h.engine = premiumMemoryEngine([]entitlement.Paywall{
 				{RefType: "topic", RefID: "paid-topic", RequiredEntitlement: entitlementkit.FlagPremiumContent},
 				{RefType: "item", RefID: item.ID, RequiredEntitlement: entitlementkit.FlagPremiumContent},
 				{RefType: "problem", RefID: problemID, RequiredEntitlement: entitlementkit.FlagPremiumContent, RequiredOfferID: "old-problem-pack"},
-			}))
-			h.SetFreeSet(curatedSet())
+			})
+			h.freeSet = curatedSet()
 
 			catalog := fetchCatalog(t, h)
 			if catalog[0].Locked || catalog[0].Topics[0].Locked {

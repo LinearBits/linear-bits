@@ -111,9 +111,6 @@ const SERVER_TOOLING_MODULES = new Set([
   'src/lib/run/javaRunnerSupport.generated.ts',
   'src/lib/run/judgeSupport.generated.ts',
   'src/plugins/packCurriculum.ts',
-  // Doodle layout rules: scribbleSpecs.test.ts checks problem specs with them and
-  // scripts/lib/packLessonBookChecks.mts checks course-pack lesson doodles.
-  'src/surfaces/learning/learn/studio/notebook/scribble/spec/scribbleSpecRules.ts',
 ]);
 
 /**
@@ -123,6 +120,9 @@ const SERVER_TOOLING_MODULES = new Set([
  * an unrelated dead module still fails this check.
  */
 const NON_BROWSER_GRAPH_ENTRIES = new Set([
+  // Doodle layout rules: scribbleSpecs.test.ts checks problem specs with them and
+  // scripts/lib/packLessonBookChecks.mts checks course-pack lesson doodles.
+  'src/surfaces/learning/learn/studio/notebook/scribble/spec/scribbleSpecRules.ts',
   'src/content/story/worlds.ts',
   'src/plugins/authoringCatalog.testSupport.ts',
   'src/content/allowlists/memoryRoomSimilarEdges.ts',

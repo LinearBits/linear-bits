@@ -18,8 +18,10 @@ type TermsRecorder interface {
 	RecordTermsAcceptance(ctx context.Context, profileID, surface string) (TermsAcceptance, error)
 }
 
-// SetTermsRecorder wires the terms store. Nil answers 503 on the endpoint.
-func (h *Handler) SetTermsRecorder(t TermsRecorder) { h.terms = t }
+// WithTermsRecorder wires the terms store. Nil answers 503 on the endpoint.
+func WithTermsRecorder(t TermsRecorder) HandlerOption {
+	return func(h *Handler) { h.terms = t }
+}
 
 func (h *Handler) registerTermsRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())

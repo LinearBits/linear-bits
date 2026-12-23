@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { X, Trophy, User as UserIcon, Shield } from 'lucide-react';
+import { XIcon, TrophyIcon, UserIcon as UserIcon, ShieldIcon } from 'lucide-react';
 import { focusRing, useFocusTrap } from '@linearbits/sdk/ui';
 import { LoadFailed } from '@linearbits/sdk/ui';
 import { PanelBoundary } from '@linearbits/sdk/ui';
@@ -69,11 +69,12 @@ export function ProgressOverlay({ onClose }: { onClose: () => void }) {
           <TabButton
             active={tab === 'leaderboard'}
             onClick={() => setTab('leaderboard')}
-            icon={<Trophy aria-hidden="true" className="h-4 w-4" />}
+            icon={<TrophyIcon aria-hidden="true" className="h-4 w-4" />}
           >
             {t.leaderboard.title}
           </TabButton>
           <button
+            tabIndex={0}
             type="button"
             data-autofocus
             onClick={onClose}
@@ -83,7 +84,7 @@ export function ProgressOverlay({ onClose }: { onClose: () => void }) {
             )}
             aria-label={t.header.close}
           >
-            <X aria-hidden="true" className="h-5 w-5" />
+            <XIcon aria-hidden="true" className="h-5 w-5" />
           </button>
         </header>
         <div className="game-progress-panel__body flex-1 p-4">
@@ -116,6 +117,7 @@ function TabButton({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={active}
       onClick={onClick}
@@ -244,7 +246,7 @@ function ProfileTab() {
           ) : null}
           {profile?.is_admin ? (
             <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--eg-brand-line)] bg-[var(--eg-brand-soft)] px-2 py-0.5 text-[length:var(--fs-2xs)] font-black uppercase tracking-wide text-[var(--eg-brand-ink)]">
-              <Shield aria-hidden="true" className="h-3 w-3" /> {t.profile.adminBadge}
+              <ShieldIcon aria-hidden="true" className="h-3 w-3" /> {t.profile.adminBadge}
             </span>
           ) : null}
         </div>

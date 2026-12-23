@@ -1,57 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Gift,
-  History,
-  Loader2,
-  MailPlus,
-  RefreshCw,
-  Search,
-  Send,
-  Sparkles,
-  Undo2,
-  UserRound,
-} from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
 import { useAuth } from '@admin/shell/adminAuth';
-import { GuardedLink } from '@admin/shell/navigationGuard';
-import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
-import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { AdminJsonDisclosure, InfoButton } from '@admin/shell/InfoPopover';
-import { ProgressRing, StatCard, StatGrid } from '@admin/shell/StatCard';
+import { type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
-import {
-  AdminConsoleCanvas,
-  consoleChrome,
-  type AdminChannelDef,
-  type AdminLayoutPreset,
-} from '@admin/shell/console';
-import {
-  btnCls,
-  dangerCls,
-  ErrorRetry,
-  Field,
-  inputCls,
-  LoadingLine,
-  Pager,
-  primaryBtnCls,
-  useUnsavedChangesWarning,
-} from '@admin/shell/forms/adminFormUi';
+import { AdminConsoleCanvas } from '@admin/shell/console';
+import { btnCls, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { cn } from '@admin/lib/cn';
-import { formatDateTime, stampedTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
-import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
-  COMP_DURATIONS,
   compDurationPhrase,
-  compDurationShort,
   COMP_EXPORT_CAP,
   compReferrerId,
   compSource,
@@ -62,260 +25,22 @@ import {
   revokeComp,
   type CompDuration,
   type CompRecord,
-  type CompSource,
-  type CompStatus,
   type CompStatusFilter,
 } from './compsApi';
+import {
+  CHANNELS,
+  compWindow,
+  compWithdrawable,
+  PAGE_SIZE,
+  parseStatusFilter,
+  PRESETS,
+  type CompSourceFilter,
+} from './compsWorkbenchConfig';
+import { buildCompColumns, buildCompLedgerDetail } from './compsLedgerColumns';
+import { CompGiftForm } from './CompGiftForm';
+import { CompLedgerPanel } from './CompLedgerPanel';
 
-type CompSourceFilter = CompSource | 'all';
-const SOURCE_FILTERS: readonly { id: CompSourceFilter; label: string }[] = [
-  { id: 'all', label: 'All sources' },
-  { id: 'admin', label: 'Admin' },
-  { id: 'referral', label: 'Referral' },
-];
-const SOURCE_LABEL: Record<CompSource, string> = { admin: 'Admin', referral: 'Referral' };
-const SOURCE_TONE: Record<CompSource, string> = {
-  admin: 'border-edge text-ink2',
-  referral: 'border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] text-accent',
-};
-
-/** Only a running or still-claimable gift can be taken back. */
-function compWithdrawable(comp: Pick<CompRecord, 'status'>): boolean {
-  return comp.status === 'active' || comp.status === 'pending';
-}
-
-const CHANNELS: AdminChannelDef[] = [
-  { kind: 'gift', label: 'Give free access', icon: Gift, accent: '#34d399', weight: 0.9 },
-  {
-    kind: 'ledger',
-    label: 'Gifts given',
-    icon: History,
-    accent: '#a78bfa',
-    weight: 1.3,
-    fill: true,
-  },
-];
-
-const PRESETS: AdminLayoutPreset[] = [
-  {
-    id: 'give',
-    label: 'Give',
-    columns: [
-      { kinds: ['gift'], weight: 0.4 },
-      { kinds: ['ledger'], weight: 0.6 },
-    ],
-    info: {
-      summary:
-        'The gift form beside the ledger: give Pro to one address and see it land at the top of the list.',
-      points: [
-        'An address with an account gets Pro at once; any other address is emailed a claim link valid for 30 days.',
-        'Gifts stack on the account’s current period — a second month adds a month.',
-        'Confirming again after a lost response returns the first gift; it is never given twice.',
-      ],
-      note: 'Owner only. Every gift, resend and revoke is written to the audit log.',
-    },
-  },
-  {
-    id: 'ledger',
-    label: 'Ledger',
-    columns: [{ kinds: ['ledger', 'gift'], weight: 1 }],
-    info: {
-      summary:
-        'The full gift ledger first, newest first, with the form below it — for reviewing and cleaning up rather than giving.',
-      points: [
-        'Search by recipient email and filter by status; both live in the URL so a view can be shared.',
-        'Click a gift for its recipient, source, referrer, dates and Revoke / Resend in the details sidebar.',
-        'Check several active or invited gifts and Revoke selected ends them one by one.',
-        'CSV exports the current filter (newest 5,000), recorded in the audit log first.',
-      ],
-      note: 'The Source filter narrows the loaded page in the browser; the server filters only by email and status.',
-    },
-  },
-];
-
-const STATUS_TONE: Record<CompStatus, string> = {
-  active: 'border-[color:color-mix(in_srgb,var(--good)_40%,transparent)] text-good',
-  pending: 'border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] text-accent',
-  expired: 'border-edge text-ink3',
-  lapsed: 'border-edge text-ink3',
-  revoked: 'border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] text-warn',
-};
-
-const STATUS_LABEL: Record<CompStatus, string> = {
-  active: 'Active',
-  pending: 'Invited',
-  expired: 'Ended',
-  lapsed: 'Never claimed',
-  revoked: 'Revoked',
-};
-
-const STATUS_FILTERS: readonly { id: CompStatusFilter; label: string }[] = [
-  { id: 'all', label: 'All gifts' },
-  { id: 'pending', label: STATUS_LABEL.pending },
-  { id: 'active', label: STATUS_LABEL.active },
-  { id: 'expired', label: STATUS_LABEL.expired },
-  { id: 'lapsed', label: STATUS_LABEL.lapsed },
-  { id: 'revoked', label: STATUS_LABEL.revoked },
-];
-
-function parseStatusFilter(value: string | null): CompStatusFilter {
-  return STATUS_FILTERS.some((option) => option.id === value) ? (value as CompStatusFilter) : 'all';
-}
-
-/** Gifts per ledger page; the server caps a page at 200. */
-const PAGE_SIZE = 50;
-
-const SHORT_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-
-function shortDate(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : formatDateTime(iso, SHORT_DATE);
-}
-
-/**
- * Says what actually happened to this gift, in one line, without making the
- * reader decode four timestamps. "Invited" and "Active" are the same offer at
- * different stages, and the difference is the only thing an owner is scanning
- * this column for.
- */
-function statusDetail(comp: CompRecord): string {
-  switch (comp.status) {
-    case 'active':
-      return comp.granted_until
-        ? `Runs through ${shortDate(comp.granted_until)}`
-        : 'Access is live';
-    case 'pending':
-      return `Claimable until ${shortDate(comp.expires_at)}`;
-    case 'expired':
-      return comp.granted_until ? `Ended ${shortDate(comp.granted_until)}` : 'Period finished';
-    case 'lapsed':
-      return `Invitation expired ${shortDate(comp.expires_at)}`;
-    case 'revoked':
-      return `Withdrawn ${shortDate(comp.revoked_at)}`;
-  }
-}
-
-const DAY_MS = 86_400_000;
-
-/**
- * How far through its window a gift is: the access period of a running gift,
- * the claim window of an invitation. Null for a finished gift or dates that do
- * not make a range.
- */
-export function compWindow(
-  comp: CompRecord,
-  now = Date.now(),
-): { label: string; used: number; total: number; left: number } | null {
-  const range =
-    comp.status === 'active' && comp.granted_until
-      ? {
-          label: 'Access period',
-          start: comp.redeemed_at ?? comp.created_at,
-          end: comp.granted_until,
-        }
-      : comp.status === 'pending'
-        ? { label: 'Claim window', start: comp.created_at, end: comp.expires_at }
-        : null;
-  if (!range) return null;
-  const start = Date.parse(range.start);
-  const end = Date.parse(range.end);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
-  const total = Math.max(1, Math.round((end - start) / DAY_MS));
-  const used = Math.min(total, Math.max(0, Math.round((now - start) / DAY_MS)));
-  return { label: range.label, used, total, left: total - used };
-}
-
-/** The details sidebar body for one gift. */
-function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAccounts: boolean }) {
-  const source = compSource(comp);
-  const referrer = compReferrerId(comp);
-  const span = compWindow(comp);
-  const when = (iso?: string) => (iso ? stampedTime(iso) || iso : null);
-  return (
-    <>
-      {span ? (
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-edge px-3 py-2">
-          <ProgressRing
-            value={span.used}
-            max={span.total}
-            tone={comp.status === 'active' ? 'good' : 'accent'}
-            label={`${span.label} used`}
-          />
-          <div className="min-w-0 text-xs">
-            <p className="font-semibold text-ink">{span.label}</p>
-            <p className="text-ink3">
-              {span.left === 1 ? '1 day' : `${span.left} days`} left of {span.total}
-            </p>
-          </div>
-        </div>
-      ) : null}
-      <AdminDetailSection
-        title="Gift"
-        fields={[
-          {
-            label: 'Recipient',
-            value: (
-              <span className="flex flex-col gap-0.5">
-                <span className="break-all">{comp.email}</span>
-                {canOpenAccounts ? (
-                  <GuardedLink
-                    to={`/admin/users?q=${encodeURIComponent(comp.email)}`}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-accent hover:underline"
-                  >
-                    <Search className="h-3 w-3" aria-hidden="true" /> Find the account
-                  </GuardedLink>
-                ) : null}
-              </span>
-            ),
-          },
-          { label: 'Access', value: `${compDurationShort(comp.duration)} of ${comp.plan_id}` },
-          { label: 'Status', value: `${STATUS_LABEL[comp.status]} · ${statusDetail(comp)}` },
-          ...(comp.note ? [{ label: 'Note', value: comp.note, wide: true }] : []),
-          { label: 'Gift ID', value: <span className="break-all font-mono">{comp.id}</span> },
-        ]}
-      />
-      <AdminDetailSection
-        title="Source"
-        fields={[
-          {
-            label: 'Given through',
-            value: source === 'referral' ? 'Referral programme' : 'This console',
-          },
-          { label: 'Given by', value: comp.granted_by || null },
-          ...(source === 'referral'
-            ? [
-                {
-                  label: 'Referrer',
-                  value: !referrer ? null : canOpenAccounts ? (
-                    <GuardedLink
-                      to={`/admin/users?open=${encodeURIComponent(referrer)}`}
-                      className="inline-flex items-center gap-0.5 font-semibold text-accent hover:underline"
-                    >
-                      <UserRound className="h-3 w-3" aria-hidden="true" /> Open referrer
-                    </GuardedLink>
-                  ) : (
-                    <span className="break-all font-mono">{referrer}</span>
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
-      <AdminDetailSection
-        title="Timeline"
-        fields={[
-          { label: 'Given', value: when(comp.created_at) },
-          { label: 'Claim link expires', value: when(comp.expires_at) },
-          { label: 'Claimed', value: when(comp.redeemed_at) },
-          { label: 'Access until', value: when(comp.granted_until) },
-          { label: 'Revoked', value: when(comp.revoked_at) },
-        ]}
-      />
-      <AdminJsonDisclosure value={comp} />
-    </>
-  );
-}
+export { compWindow };
 
 export function CompsWorkbench() {
   const { toast } = useToast();
@@ -594,165 +319,24 @@ export function CompsWorkbench() {
   }, [query, statusFilter, toast]);
 
   const columns = useMemo<AdminColumn<CompRecord>[]>(
-    () => [
-      {
-        id: 'recipient',
-        header: 'Recipient',
-        cell: (comp) => (
-          <div className="max-w-[18rem]">
-            <span className="block truncate font-semibold text-ink" title={comp.email}>
-              {comp.email}
-            </span>
-            {comp.note ? (
-              <span className="block truncate text-[10px] text-ink3" title={comp.note}>
-                {comp.note}
-              </span>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: 'access',
-        header: 'Access',
-        cell: (comp) => `${compDurationShort(comp.duration)} of ${comp.plan_id}`,
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        cell: (comp) => (
-          <span className={cn(consoleChrome.badge, STATUS_TONE[comp.status])}>
-            {STATUS_LABEL[comp.status]}
-          </span>
-        ),
-      },
-      {
-        id: 'deadline',
-        header: 'Deadline',
-        cell: (comp) => <span className="text-ink3">{statusDetail(comp)}</span>,
-      },
-      {
-        id: 'source',
-        header: 'Source',
-        cell: (comp) => {
-          const source = compSource(comp);
-          const referrer = compReferrerId(comp);
-          return (
-            <span className="inline-flex flex-wrap items-center gap-1">
-              <span className={cn(consoleChrome.badge, SOURCE_TONE[source])}>
-                {SOURCE_LABEL[source]}
-              </span>
-              {source === 'referral' && referrer ? (
-                canOpenAccounts ? (
-                  <GuardedLink
-                    to={`/admin/users?open=${encodeURIComponent(referrer)}`}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-accent hover:underline"
-                  >
-                    <UserRound className="h-3 w-3" aria-hidden="true" /> Referrer
-                  </GuardedLink>
-                ) : (
-                  <span className="text-[10px] text-ink3" title={referrer}>
-                    Referrer {referrer.slice(0, 8)}…
-                  </span>
-                )
-              ) : null}
-            </span>
-          );
-        },
-      },
-      {
-        id: 'given',
-        header: 'Given by / on',
-        hideBelow: 'md',
-        cell: (comp) => (
-          <span className="block text-ink3">
-            <span className="block truncate">
-              {comp.granted_by || '—'} · {shortDate(comp.created_at) || '—'}
-            </span>
-            {comp.redeemed_at ? (
-              <span className="block text-[10px]">Claimed {shortDate(comp.redeemed_at)}</span>
-            ) : null}
-          </span>
-        ),
-      },
-      {
-        id: 'actions',
-        header: 'Actions',
-        align: 'right',
-        // The sidebar carries the same buttons in its footer.
-        detail: false,
-        cell: (comp) => {
-          // Only something that is running or still claimable can be taken
-          // back; offering "revoke" on an expired gift would do nothing.
-          if (!compWithdrawable(comp)) return <span className="text-ink3">—</span>;
-          return (
-            <span className="inline-flex flex-wrap justify-end gap-1">
-              {comp.status === 'pending' ? (
-                <button
-                  type="button"
-                  className={btnCls}
-                  onClick={() => setPendingResend(comp)}
-                  title="Emails a fresh claim link; the earlier link stops working"
-                >
-                  <MailPlus className="h-3 w-3" /> Resend
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className={btnCls}
-                onClick={() => setPendingRevoke(comp)}
-                title={
-                  comp.status === 'active'
-                    ? 'Ends their free access now'
-                    : 'Makes the invitation link stop working'
-                }
-              >
-                <Undo2 className="h-3 w-3" /> Revoke
-              </button>
-            </span>
-          );
-        },
-      },
-    ],
+    () =>
+      buildCompColumns({
+        canOpenAccounts,
+        onResend: setPendingResend,
+        onRevoke: setPendingRevoke,
+      }),
     [canOpenAccounts],
   );
 
   // A gift's record in the console's details sidebar: who, what, where it came
   // from, every date, and the same Resend / Revoke the row offers.
   const ledgerDetail = useMemo<AdminTableDetail<CompRecord>>(
-    () => ({
-      icon: Gift,
-      title: (comp) => comp.email,
-      subtitle: (comp) => `${compDurationShort(comp.duration)} of ${comp.plan_id}`,
-      badges: (comp) => {
-        const source = compSource(comp);
-        return (
-          <>
-            <span className={cn(consoleChrome.badge, STATUS_TONE[comp.status])}>
-              {STATUS_LABEL[comp.status]}
-            </span>
-            <span className={cn(consoleChrome.badge, SOURCE_TONE[source])}>
-              {SOURCE_LABEL[source]}
-            </span>
-          </>
-        );
-      },
-      render: (comp) => <CompDetailBody comp={comp} canOpenAccounts={canOpenAccounts} />,
-      actions: (comp) => (
-        <>
-          <CopyTextButton label="Copy ID" text={comp.id} />
-          {comp.status === 'pending' ? (
-            <button type="button" className={btnCls} onClick={() => setPendingResend(comp)}>
-              <MailPlus className="h-3.5 w-3.5" aria-hidden="true" /> Resend
-            </button>
-          ) : null}
-          {compWithdrawable(comp) ? (
-            <button type="button" className={dangerCls} onClick={() => setPendingRevoke(comp)}>
-              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Revoke
-            </button>
-          ) : null}
-        </>
-      ),
-    }),
+    () =>
+      buildCompLedgerDetail({
+        canOpenAccounts,
+        onResend: setPendingResend,
+        onRevoke: setPendingRevoke,
+      }),
     [canOpenAccounts],
   );
 
@@ -768,263 +352,50 @@ export function CompsWorkbench() {
       switch (kind) {
         case 'gift':
           return (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className={consoleChrome.metaLabel}>New gift</p>
-                <InfoButton
-                  label="About giving free access"
-                  icon={Gift}
-                  align="end"
-                  info={{
-                    title: 'Giving free access',
-                    summary:
-                      'An address that already has an account gets Pro now; any other address is emailed a claim link that works for 30 days.',
-                    points: [
-                      'Gifts stack: a gift on an account that already has free access extends its period.',
-                      'The note is quoted in the email the recipient gets.',
-                      'Confirming again after a lost response returns the first gift — no second period, ledger row or email.',
-                      'A new gift to the same address with new terms is a new gift and stacks.',
-                    ],
-                    note: 'Owner only, and audited. Revoke from the ledger ends access or disables the link.',
-                  }}
-                />
-              </div>
-              <Field label="Email address">
-                <input
-                  className={inputCls}
-                  type="email"
-                  autoComplete="off"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="friend@example.com"
-                />
-              </Field>
-              <fieldset className="space-y-1.5">
-                <legend className={consoleChrome.metaLabel}>How long</legend>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-1">
-                  {COMP_DURATIONS.map((option) => (
-                    <label
-                      key={option.id}
-                      className={cn(
-                        // The radio is visually hidden, so the card carries its focus ring.
-                        'flex cursor-pointer flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
-                        duration === option.id
-                          ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                          : 'border-edge hover:bg-panel2',
-                      )}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <input
-                          type="radio"
-                          name="comp-duration"
-                          className="sr-only"
-                          aria-label={option.label}
-                          checked={duration === option.id}
-                          onChange={() => setDuration(option.id)}
-                        />
-                        <span className="text-xs font-semibold text-ink">{option.label}</span>
-                      </span>
-                      <span className="text-[10px] text-ink3">{option.hint}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Field label="Personal note (optional)" hint="Quoted in the email they receive.">
-                <textarea
-                  className={cn(inputCls, 'h-14 resize-none')}
-                  value={note}
-                  maxLength={500}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Thanks for the detailed bug report — here's a month on us."
-                />
-              </Field>
-              <button
-                type="button"
-                className={primaryBtnCls}
-                disabled={!canSend}
-                onClick={() => setConfirmGift(true)}
-              >
-                {sending ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="h-3 w-3" />
-                )}
-                Give free access
-              </button>
-            </div>
+            <CompGiftForm
+              email={email}
+              duration={duration}
+              note={note}
+              canSend={canSend}
+              sending={sending}
+              onEmailChange={setEmail}
+              onDurationChange={setDuration}
+              onNoteChange={setNote}
+              onSubmit={() => setConfirmGift(true)}
+            />
           );
-        case 'ledger': {
-          // Keep the current page on screen while the next one loads.
-          if (loading && comps.length === 0 && !filtered) {
-            return <LoadingLine>Loading gifts…</LoadingLine>;
-          }
-          // With nothing loaded the failure is the whole panel; a failed refresh
-          // of a loaded page says so above the gifts instead of hiding them.
-          if (error && comps.length === 0 && !filtered) {
-            return <ErrorRetry message={error} onRetry={load} />;
-          }
-          if (comps.length === 0 && !filtered && !loading) {
-            return <p className={consoleChrome.empty}>No free access has been given yet.</p>;
-          }
+        case 'ledger':
           return (
-            <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto">
-              {error ? <ErrorRetry layout="banner" message={error} onRetry={load} /> : null}
-              <div className="flex flex-wrap items-end gap-1.5">
-                <form
-                  className="flex min-w-0 flex-1 items-end gap-1.5"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    setLedgerFilter({ q: queryDraft.trim() });
-                  }}
-                >
-                  <Field label="Search gifts" className="min-w-0 flex-1">
-                    <input
-                      className={inputCls}
-                      type="search"
-                      value={queryDraft}
-                      onChange={(event) => setQueryDraft(event.target.value)}
-                      placeholder="Recipient email"
-                    />
-                  </Field>
-                  <button type="submit" className={primaryBtnCls}>
-                    Search
-                  </button>
-                </form>
-                <Field label="Gift status">
-                  <select
-                    className={inputCls}
-                    value={statusFilter}
-                    onChange={(event) =>
-                      setLedgerFilter({ status: parseStatusFilter(event.target.value) })
-                    }
-                  >
-                    {STATUS_FILTERS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Source" hint="Narrows this page in the browser.">
-                  <select
-                    className={inputCls}
-                    value={sourceFilter}
-                    onChange={(event) => setSourceFilter(event.target.value as CompSourceFilter)}
-                  >
-                    {SOURCE_FILTERS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <button
-                  type="button"
-                  className={btnCls}
-                  disabled={exporting || loading || total === 0}
-                  onClick={() => void exportLedger()}
-                  aria-label="Export gifts CSV"
-                >
-                  <Download className="h-3 w-3" aria-hidden="true" /> CSV
-                </button>
-                <button
-                  type="button"
-                  className={btnCls}
-                  disabled={checkedWithdrawable.length === 0 || loading}
-                  onClick={() => setConfirmBulkRevoke(true)}
-                  title="Revokes every checked active or invited gift, one at a time"
-                >
-                  <Undo2 className="h-3 w-3" aria-hidden="true" /> Revoke selected
-                  {checkedWithdrawable.length > 0 ? ` (${checkedWithdrawable.length})` : ''}
-                </button>
-              </div>
-              <StatGrid className="md:grid-cols-3 xl:grid-cols-3">
-                <StatCard
-                  label="Live free access"
-                  value={live.toLocaleString()}
-                  sub="Active or still claimable"
-                  icon={Sparkles}
-                  tone="good"
-                  {...(!filtered && total > 0
-                    ? { ring: { value: live, max: total, label: 'Share of all gifts still live' } }
-                    : {})}
-                  info={{
-                    summary:
-                      'Gifts running now plus invitations that can still be claimed, across the whole ledger — the filter does not change it.',
-                    note: 'Ended, never-claimed and revoked gifts are not live.',
-                  }}
-                />
-                <StatCard
-                  label={filtered ? 'Matching gifts' : 'Gifts given'}
-                  value={total.toLocaleString()}
-                  sub={filtered ? 'For the current search and status' : 'Every gift, newest first'}
-                  icon={History}
-                  tone="accent"
-                  info={{
-                    summary: filtered
-                      ? 'Gifts matching the email search and status filter, over every page.'
-                      : 'Every gift ever given from this console or the referral programme.',
-                  }}
-                />
-                <StatCard
-                  label="Referral gifts"
-                  value={pageReferrals.toLocaleString()}
-                  sub={`of ${comps.length.toLocaleString()} on this page`}
-                  icon={UserRound}
-                  tone="info"
-                  info={{
-                    summary:
-                      'Gifts on this page that the referral programme created rather than an owner. Open one to reach its referrer.',
-                    note: 'Counts the loaded page only; the server does not total gifts by source.',
-                  }}
-                />
-              </StatGrid>
-              {sourceFilter !== 'all' ? (
-                <p className="text-[11px] text-ink3">
-                  {visibleComps.length} of {comps.length} on this page from{' '}
-                  {SOURCE_LABEL[sourceFilter].toLowerCase()}
-                </p>
-              ) : null}
-              <AdminTable
-                label="Free access gifts"
-                rows={visibleComps}
-                columns={columns}
-                rowKey={(comp) => comp.id}
-                detail={ledgerDetail}
-                selection={{ selected: checked, onChange: setChecked }}
-                loading={loading}
-                minWidth="48rem"
-                className="min-h-40 rounded-xl border border-edge"
-                empty="No gifts match."
-              />
-              {total > PAGE_SIZE ? (
-                <footer className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink3">
-                  <span>
-                    Page {page + 1} of {pageCount} · {PAGE_SIZE} per page
-                  </span>
-                  <Pager
-                    className="flex gap-1.5"
-                    page={page}
-                    pageSize={PAGE_SIZE}
-                    total={total}
-                    disabled={loading}
-                    onPage={setPage}
-                    previous={
-                      <>
-                        <ChevronLeft className="h-3.5 w-3.5" /> Previous
-                      </>
-                    }
-                    next={
-                      <>
-                        Next <ChevronRight className="h-3.5 w-3.5" />
-                      </>
-                    }
-                  />
-                </footer>
-              ) : null}
-            </div>
+            <CompLedgerPanel
+              comps={comps}
+              visibleComps={visibleComps}
+              columns={columns}
+              ledgerDetail={ledgerDetail}
+              loading={loading}
+              error={error}
+              onRetry={load}
+              filtered={filtered}
+              queryDraft={queryDraft}
+              onQueryDraftChange={setQueryDraft}
+              onSearchSubmit={(q) => setLedgerFilter({ q })}
+              statusFilter={statusFilter}
+              onStatusFilterChange={(status) => setLedgerFilter({ status })}
+              sourceFilter={sourceFilter}
+              onSourceFilterChange={setSourceFilter}
+              exporting={exporting}
+              onExport={() => void exportLedger()}
+              checked={checked}
+              onCheckedChange={setChecked}
+              checkedWithdrawableCount={checkedWithdrawable.length}
+              onBulkRevoke={() => setConfirmBulkRevoke(true)}
+              live={live}
+              total={total}
+              pageReferrals={pageReferrals}
+              page={page}
+              pageCount={pageCount}
+              onPageChange={setPage}
+            />
           );
-        }
         // A channel with no arm renders nothing rather than the ledger: the
         // console draws a titled card either way, and a gift ledger appearing
         // under a new channel's heading is worse than an empty panel.
@@ -1074,8 +445,14 @@ export function CompsWorkbench() {
         renderPanel={renderPanel}
         compactPanelOrder={['gift', 'ledger']}
         barExtra={
-          <button type="button" className={btnCls} disabled={loading} onClick={load}>
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
+          <button
+            tabIndex={loading ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={loading}
+            onClick={load}
+          >
+            <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
           </button>
         }
       />

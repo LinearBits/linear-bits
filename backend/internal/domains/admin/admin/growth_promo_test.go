@@ -80,8 +80,8 @@ func TestGrowthPromoCreateValidatesBeforeTouchingTheDatabase(t *testing.T) {
 		{"ends before it starts", `{"trial_days":30,"starts_at":"2026-12-01T00:00:00Z","expires_at":"2026-11-01T00:00:00Z"}`, http.StatusBadRequest},
 		{"wrong type", `{"trial_days":"thirty"}`, http.StatusBadRequest},
 		// A valid body clears validation and then meets the absent database.
-		{"valid", `{"code":"freemonth","trial_days":30,"max_redemptions":100,"campaign":"fall"}`, http.StatusServiceUnavailable},
-		{"valid generated code", `{"trial_days":14}`, http.StatusServiceUnavailable},
+		{"valid", `{"code":"freemonth","trial_days":30,"max_redemptions":100,"campaign":"fall"}`, http.StatusInternalServerError},
+		{"valid generated code", `{"trial_days":14}`, http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()

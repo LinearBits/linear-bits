@@ -4,7 +4,9 @@
  * reaching into `@/store/persistence` directly.
  */
 
-import { useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content/types';
 import {
@@ -123,15 +125,35 @@ type ResolverCarry = {
   cache: WeakMap<Item, CachedLearningState>;
 };
 
-/**
- * Shared by every mounted resolver. The workspace, sidebar trees, problem
- * context and course tree each held their own cache, so one recorded attempt
- * re-resolved the same items once per consumer.
- */
-let sharedCarry: ResolverCarry | null = null;
+interface StudyMemoState {
+  sharedCarry: ResolverCarry | null;
+  startedSignatureFor: TypeAlongProgressData | null;
+  startedSignature: string;
+  lastReviewCardsInput: Record<string, SrsCard> | null;
+  lastReviewCards: Record<string, ReviewCard> | null;
+}
 
-let startedSignatureFor: TypeAlongProgressData | null = null;
-let startedSignature = '';
+const STUDY_MEMO_TOKEN = createRuntimeToken<StudyMemoState>('store/study/memo');
+
+function getStudyMemo(runtime: AppRuntime): StudyMemoState {
+  return runtime.get(STUDY_MEMO_TOKEN, (rt) => {
+    const state: StudyMemoState = {
+      sharedCarry: null,
+      startedSignatureFor: null,
+      startedSignature: '',
+      lastReviewCardsInput: null,
+      lastReviewCards: null,
+    };
+    rt.onAccountReset(() => {
+      state.sharedCarry = null;
+      state.startedSignatureFor = null;
+      state.startedSignature = '';
+      state.lastReviewCardsInput = null;
+      state.lastReviewCards = null;
+    });
+    return state;
+  });
+}
 
 /**
  * Everything `learningStateFor` reads from type-along progress: which items
@@ -139,25 +161,31 @@ let startedSignature = '';
  * progress commits (about once a second while the learner types) almost never
  * change this. One-entry memo: every subscriber asks about the same snapshot.
  */
-function typeAlongStartedSignature(data: TypeAlongProgressData): string {
-  if (data === startedSignatureFor) return startedSignature;
+function typeAlongStartedSignature(memo: StudyMemoState, data: TypeAlongProgressData): string {
+  if (data === memo.startedSignatureFor) return memo.startedSignature;
   let signature = '';
   for (const [id, record] of Object.entries(data.byItem)) {
     if (record.bestProgress > 0) signature += `${id}\n`;
   }
-  startedSignatureFor = data;
-  startedSignature = signature;
+  memo.startedSignatureFor = data;
+  memo.startedSignature = signature;
   return signature;
 }
 
 /** Canonical reactive state resolver for map, dashboard, library, unlocks, and next-up. */
 export function useLearningStateResolver(): (item: Item) => LearningItemState {
+  const runtime = useAppRuntime();
+  const memo = getStudyMemo(runtime);
   const stats = useProgressStats();
   const readings = useReadings();
   const assessments = useAssessments();
   const srs = useSrsData();
+  const selectStartedSignature = useCallback(
+    (data: TypeAlongProgressData) => typeAlongStartedSignature(memo, data),
+    [memo],
+  );
   // Subscribed for the re-render only: lookups read the live snapshot.
-  useTypeAlongProgressSelector(typeAlongStartedSignature);
+  useTypeAlongProgressSelector(selectStartedSignature);
   return useMemo(() => {
     const sources: LearningStateSources = {
       progress: { stats },
@@ -165,18 +193,19 @@ export function useLearningStateResolver(): (item: Item) => LearningItemState {
       assessments,
       srs,
     };
-    // Memoized across every resolver instance. `learningStateFor` is not cheap —
-    // an FSRS lookup, statFor, assessmentFor and a `toReviewCard` allocation —
-    // and callers hit it in tight loops: buildAtlasGraph resolves 3-5 times per
-    // item across every course, and CourseTree/CategoryGrid recount mastered
-    // items on every accordion toggle. A change to stats, readings, assessments
-    // (Recall Dojo completions included) or srs starts a fresh cache — a
-    // mistake-log write leaves the stats map as it was, and the cache with it.
-    // Type-along commits are the exception: they land about once a second while
-    // the learner types and touch one item. Keep this function identity stable
-    // across those commits so library mark scans do not rebuild; lookups still
-    // read the latest type-along snapshot.
-    const prev = sharedCarry;
+    // Memoized across every resolver instance sharing this runtime.
+    // `learningStateFor` is not cheap — an FSRS lookup, statFor, assessmentFor
+    // and a `toReviewCard` allocation — and callers hit it in tight loops:
+    // buildAtlasGraph resolves 3-5 times per item across every course, and
+    // CourseTree/CategoryGrid recount mastered items on every accordion toggle.
+    // A change to stats, readings, assessments (Recall Dojo completions
+    // included) or srs starts a fresh cache — a mistake-log write leaves the
+    // stats map as it was, and the cache with it. Type-along commits are the
+    // exception: they land about once a second while the learner types and
+    // touch one item. Keep this function identity stable across those commits
+    // so library mark scans do not rebuild; lookups still read the latest
+    // type-along snapshot.
+    const prev = memo.sharedCarry;
     const cache =
       prev &&
       prev.stats === stats &&
@@ -185,7 +214,7 @@ export function useLearningStateResolver(): (item: Item) => LearningItemState {
       prev.srs === srs
         ? prev.cache
         : new WeakMap<Item, CachedLearningState>();
-    sharedCarry = { stats, readings, assessments, srs, cache };
+    memo.sharedCarry = { stats, readings, assessments, srs, cache };
     return (item: Item) => {
       const latestTypeAlong = typeAlongProgressSnapshot();
       const hit = cache.get(item);
@@ -199,24 +228,24 @@ export function useLearningStateResolver(): (item: Item) => LearningItemState {
       cache.set(item, { state, typeAlong: latestTypeAlong, typeAlongStarted: started });
       return state;
     };
-  }, [stats, readings, assessments, srs]);
+  }, [memo, stats, readings, assessments, srs]);
 }
 
 // One-entry memo, same shape as schedulableSrsCards: useSchedulerPort,
 // useReviewQueue and useDueCount all call this with the identical (stable)
 // schedulable map on every minute tick, and each call rebuilt every card.
-let lastReviewCardsInput: Record<string, SrsCard> | null = null;
-let lastReviewCards: Record<string, ReviewCard> | null = null;
-
-function toReviewCards(cards: Record<string, SrsCard>): Record<string, ReviewCard> {
-  if (lastReviewCards && cards === lastReviewCardsInput) return lastReviewCards;
+function toReviewCards(
+  memo: StudyMemoState,
+  cards: Record<string, SrsCard>,
+): Record<string, ReviewCard> {
+  if (memo.lastReviewCards && cards === memo.lastReviewCardsInput) return memo.lastReviewCards;
   const out: Record<string, ReviewCard> = {};
   for (const [id, card] of Object.entries(cards)) {
     const mapped = toReviewCard(card);
     if (mapped) out[id] = mapped;
   }
-  lastReviewCardsInput = cards;
-  lastReviewCards = out;
+  memo.lastReviewCardsInput = cards;
+  memo.lastReviewCards = out;
   return out;
 }
 
@@ -241,64 +270,77 @@ export function useProgressPort(): ProgressPort {
 }
 
 export function useSchedulerPort(): SchedulerPort {
+  const runtime = useAppRuntime();
+  const memo = getStudyMemo(runtime);
   const srs = useSrsData();
   const { catalog } = useCatalog();
   return useMemo(() => {
-    const cards = toReviewCards(schedulableSrsCards(srs.cards, catalog));
+    const cards = toReviewCards(memo, schedulableSrsCards(srs.cards, catalog));
     return {
       scheduleReview,
       dueCards: (now: number) => reviewQueue(cards, now),
     };
-  }, [catalog, srs]);
+  }, [catalog, memo, srs]);
 }
 
-const minuteListeners = new Set<() => void>();
-let minuteIntervalId: number | null = null;
-let currentMinute = Math.floor(Date.now() / 60_000);
+interface MinuteTickState {
+  listeners: Set<() => void>;
+  intervalId: number | null;
+  currentMinute: number;
+}
+
+const MINUTE_TICK_TOKEN = createRuntimeToken<MinuteTickState>('store/study/minuteTick');
 
 function minuteNow(): number {
   return Math.floor(Date.now() / 60_000);
 }
 
-function notifyMinute(): void {
-  const next = minuteNow();
-  if (next === currentMinute) return;
-  currentMinute = next;
-  for (const listener of minuteListeners) listener();
-}
-
-function subscribeMinute(listener: () => void): () => void {
-  if (minuteListeners.size === 0) {
-    currentMinute = minuteNow();
-    // One shared interval for every consumer (sidebar, dashboard, command
-    // center each mounted their own before), skipped while the tab is hidden —
-    // a backgrounded tab must not wake permanently-mounted chrome every 60s.
-    // visibilitychange resyncs the bucket the moment the tab comes back.
-    minuteIntervalId = window.setInterval(() => {
-      if (!document.hidden) notifyMinute();
-    }, 60_000);
-    document.addEventListener('visibilitychange', notifyMinute);
-  }
-  minuteListeners.add(listener);
-  return () => {
-    minuteListeners.delete(listener);
-    if (minuteListeners.size === 0 && minuteIntervalId !== null) {
-      window.clearInterval(minuteIntervalId);
-      minuteIntervalId = null;
-      document.removeEventListener('visibilitychange', notifyMinute);
-    }
-  };
-}
-
-/** Recompute due queues once per minute so cards appear without a store mutation. */
-function currentMinuteSnapshot(): number {
-  return currentMinute;
+function getMinuteTickState(runtime: AppRuntime): MinuteTickState {
+  return runtime.get(MINUTE_TICK_TOKEN, () => ({
+    listeners: new Set(),
+    intervalId: null,
+    currentMinute: minuteNow(),
+  }));
 }
 
 export function useMinuteTick(): number {
+  const runtime = useAppRuntime();
+  const tickState = getMinuteTickState(runtime);
+  const subscribe = useCallback(
+    (listener: () => void): (() => void) => {
+      const notifyMinute = (): void => {
+        const next = minuteNow();
+        if (next === tickState.currentMinute) return;
+        tickState.currentMinute = next;
+        for (const cb of tickState.listeners) cb();
+      };
+      if (tickState.listeners.size === 0) {
+        tickState.currentMinute = minuteNow();
+        // One shared interval per runtime (sidebar, dashboard, command center
+        // each mounted their own before), skipped while the tab is hidden — a
+        // backgrounded tab must not wake permanently-mounted chrome every 60s.
+        // visibilitychange resyncs the bucket the moment the tab comes back.
+        tickState.intervalId = window.setInterval(() => {
+          if (!document.hidden) notifyMinute();
+        }, 60_000);
+        document.addEventListener('visibilitychange', notifyMinute);
+      }
+      tickState.listeners.add(listener);
+      return () => {
+        tickState.listeners.delete(listener);
+        if (tickState.listeners.size === 0 && tickState.intervalId !== null) {
+          window.clearInterval(tickState.intervalId);
+          tickState.intervalId = null;
+          document.removeEventListener('visibilitychange', notifyMinute);
+        }
+      };
+    },
+    [tickState],
+  );
   // The cached bucket, not Date.now(): a snapshot that can move between render
   // and commit without a notify is a tear at every minute boundary.
-  return useSyncExternalStore(subscribeMinute, currentMinuteSnapshot, currentMinuteSnapshot);
+  const getSnapshot = useCallback(() => tickState.currentMinute, [tickState]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 export function useMasteryPort(): MasteryPort {

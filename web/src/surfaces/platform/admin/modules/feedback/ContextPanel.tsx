@@ -45,6 +45,7 @@ function CaptureCard({ record }: { record: AdminFeedbackRecord }) {
         <p className="text-[11px] text-bad">Capture could not be loaded</p>
       ) : (
         <button
+          tabIndex={0}
           type="button"
           className="block w-full overflow-hidden rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)]"
           title="Open the full-size capture in a new tab"

@@ -5,7 +5,7 @@
  * persists parameter adjustments and simulator selection in `note.meta` /
  * `note.referenceId`, and links directly to its companion article.
  */
-import { BookOpen, Copy, FileText, HelpCircle, RotateCcw } from 'lucide-react';
+import { BookOpenIcon, CopyIcon, FileTextIcon, HelpCircleIcon, RotateCcwIcon } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
 import { SimulatorUnitView } from '@/surfaces/learning/article-studio/SimulatorUnitView';
 import {
@@ -80,7 +80,7 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     {
       id: 'spawn-doc',
       label: 'Formula & simulator doc',
-      icon: FileText,
+      icon: FileTextIcon,
       group: 'create',
       primary: true,
       disabled: !canEdit,
@@ -128,7 +128,7 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     {
       id: 'spawn-question',
       label: 'Threshold invariant question',
-      icon: HelpCircle,
+      icon: HelpCircleIcon,
       group: 'create',
       disabled: !canEdit,
       run: () => {
@@ -147,7 +147,7 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     {
       id: 'reset-params',
       label: 'Reset parameters',
-      icon: RotateCcw,
+      icon: RotateCcwIcon,
       group: 'edit',
       primary: true,
       disabled: !canEdit,
@@ -163,7 +163,7 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     {
       id: 'copy-formula',
       label: 'Copy formula & takeaway',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       run: () => {
         const text = `${spec.title} (${spec.formula}) — ${spec.takeaway}`;
@@ -175,7 +175,7 @@ function simulatorActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActi
     {
       id: 'open-article',
       label: 'Open companion article',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       group: 'app',
       run: () => {
         window.open(articleHref(spec.articleSlug), '_blank', 'noopener,noreferrer');

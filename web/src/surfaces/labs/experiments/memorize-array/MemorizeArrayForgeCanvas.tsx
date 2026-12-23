@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCheck, Copy, Sparkles } from 'lucide-react';
+import { CheckCheckIcon, CopyIcon, SparklesIcon } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import {
   ARRAY_MEMORY_FAMILIES,
@@ -58,8 +58,13 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
         title="Prompt another AI to invent Array City stories"
         description="Build a memory-science prompt for city, district, or one landmark — then feed it to any model and paste the best beats back into Array City."
         action={
-          <button type="button" className="memory-forge-copy" onClick={() => void copyPrompt()}>
-            {copied ? <CheckCheck size={15} /> : <Copy size={15} />}
+          <button
+            tabIndex={0}
+            type="button"
+            className="memory-forge-copy"
+            onClick={() => void copyPrompt()}
+          >
+            {copied ? <CheckCheckIcon size={15} /> : <CopyIcon size={15} />}
             {copied ? 'Copied' : 'Copy prompt'}
           </button>
         }
@@ -90,6 +95,7 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
                 ] as const
               ).map(([id, label]) => (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   data-active={mode === id || undefined}
@@ -107,6 +113,7 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
               <div className="memory-filter" role="group" aria-label="Forge district">
                 {ARRAY_MEMORY_FAMILIES.map((family) => (
                   <button
+                    tabIndex={0}
                     key={family.id}
                     type="button"
                     data-active={familyId === family.id || undefined}
@@ -132,7 +139,7 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
           <section>
             <label className="memory-private-note">
               <span>
-                <Sparkles size={14} /> Optional creative brief
+                <SparklesIcon size={14} /> Optional creative brief
               </span>
               <textarea
                 value={brief}
@@ -160,10 +167,10 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
           </section>
 
           <section className="memory-forge-actions">
-            <button type="button" onClick={() => setShowMasterOnly((value) => !value)}>
+            <button tabIndex={0} type="button" onClick={() => setShowMasterOnly((value) => !value)}>
               {showMasterOnly ? 'Show filled assignment' : 'Show master prompt only'}
             </button>
-            <button type="button" onClick={() => onOpenCanvas('story')}>
+            <button tabIndex={0} type="button" onClick={() => onOpenCanvas('story')}>
               Open Array City
             </button>
           </section>
@@ -193,8 +200,13 @@ export function ForgeCanvas(props: MemorizeArrayCanvasesProps) {
               Tip: ask the model for landmark + nested mechanism canvases, then keep only the beats
               that encode recognition, invariant, and the first code move.
             </p>
-            <button type="button" className="memory-forge-copy" onClick={() => void copyPrompt()}>
-              {copied ? <CheckCheck size={15} /> : <Copy size={15} />}
+            <button
+              tabIndex={0}
+              type="button"
+              className="memory-forge-copy"
+              onClick={() => void copyPrompt()}
+            >
+              {copied ? <CheckCheckIcon size={15} /> : <CopyIcon size={15} />}
               {copied ? 'Copied' : 'Copy prompt'}
             </button>
           </footer>

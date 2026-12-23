@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -183,7 +183,7 @@ func interviewFromSessionRow(
 	return &v
 }
 
-func interviewFromCreate(row postgres.CreateInterviewSessionRow) *InterviewSession {
+func interviewFromCreate(row sqlcgen.CreateInterviewSessionRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -192,7 +192,7 @@ func interviewFromCreate(row postgres.CreateInterviewSessionRow) *InterviewSessi
 	)
 }
 
-func interviewFromGet(row postgres.GetInterviewSessionRow) *InterviewSession {
+func interviewFromGet(row sqlcgen.GetInterviewSessionRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -201,7 +201,7 @@ func interviewFromGet(row postgres.GetInterviewSessionRow) *InterviewSession {
 	)
 }
 
-func interviewFromEnd(row postgres.EndInterviewSessionRow) *InterviewSession {
+func interviewFromEnd(row sqlcgen.EndInterviewSessionRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -210,7 +210,7 @@ func interviewFromEnd(row postgres.EndInterviewSessionRow) *InterviewSession {
 	)
 }
 
-func interviewFromReopen(row postgres.ReopenInterviewSessionRow) *InterviewSession {
+func interviewFromReopen(row sqlcgen.ReopenInterviewSessionRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -219,7 +219,7 @@ func interviewFromReopen(row postgres.ReopenInterviewSessionRow) *InterviewSessi
 	)
 }
 
-func interviewFromRotate(row postgres.RotateInterviewTokenRow) *InterviewSession {
+func interviewFromRotate(row sqlcgen.RotateInterviewTokenRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -228,7 +228,7 @@ func interviewFromRotate(row postgres.RotateInterviewTokenRow) *InterviewSession
 	)
 }
 
-func interviewFromActive(row postgres.GetActiveInterviewSessionByOwnerRow) *InterviewSession {
+func interviewFromActive(row sqlcgen.GetActiveInterviewSessionByOwnerRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -237,7 +237,7 @@ func interviewFromActive(row postgres.GetActiveInterviewSessionByOwnerRow) *Inte
 	)
 }
 
-func interviewFromByRoomAny(row postgres.GetInterviewSessionByRoomCodeAnyRow) *InterviewSession {
+func interviewFromByRoomAny(row sqlcgen.GetInterviewSessionByRoomCodeAnyRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -246,7 +246,7 @@ func interviewFromByRoomAny(row postgres.GetInterviewSessionByRoomCodeAnyRow) *I
 	)
 }
 
-func interviewFromByRoom(row postgres.GetInterviewSessionByRoomCodeRow) *InterviewSession {
+func interviewFromByRoom(row sqlcgen.GetInterviewSessionByRoomCodeRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -255,7 +255,7 @@ func interviewFromByRoom(row postgres.GetInterviewSessionByRoomCodeRow) *Intervi
 	)
 }
 
-func interviewFromBind(row postgres.BindInterviewRoomCodeRow) *InterviewSession {
+func interviewFromBind(row sqlcgen.BindInterviewRoomCodeRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -264,7 +264,7 @@ func interviewFromBind(row postgres.BindInterviewRoomCodeRow) *InterviewSession 
 	)
 }
 
-func interviewFromCreateWithRoom(row postgres.CreateInterviewSessionWithRoomRow) *InterviewSession {
+func interviewFromCreateWithRoom(row sqlcgen.CreateInterviewSessionWithRoomRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,
@@ -273,7 +273,7 @@ func interviewFromCreateWithRoom(row postgres.CreateInterviewSessionWithRoomRow)
 	)
 }
 
-func participantFromList(row postgres.ListInterviewParticipantsRow) InterviewParticipant {
+func participantFromList(row sqlcgen.ListInterviewParticipantsRow) InterviewParticipant {
 	return InterviewParticipant{
 		ProfileID:       row.ProfileID,
 		Role:            row.Role,
@@ -284,7 +284,7 @@ func participantFromList(row postgres.ListInterviewParticipantsRow) InterviewPar
 	}
 }
 
-func participantFromUpsert(row postgres.UpsertInterviewJoinRequestRow) InterviewParticipant {
+func participantFromUpsert(row sqlcgen.UpsertInterviewJoinRequestRow) InterviewParticipant {
 	return InterviewParticipant{
 		ProfileID:       row.ProfileID,
 		Role:            row.Role,
@@ -295,7 +295,7 @@ func participantFromUpsert(row postgres.UpsertInterviewJoinRequestRow) Interview
 	}
 }
 
-func participantFromGet(row postgres.GetInterviewParticipantRow) InterviewParticipant {
+func participantFromGet(row sqlcgen.GetInterviewParticipantRow) InterviewParticipant {
 	return InterviewParticipant{
 		ProfileID:       row.ProfileID,
 		Role:            row.Role,
@@ -306,7 +306,7 @@ func participantFromGet(row postgres.GetInterviewParticipantRow) InterviewPartic
 	}
 }
 
-func participantFromSet(row postgres.SetInterviewParticipantAdmissionRow) InterviewParticipant {
+func participantFromSet(row sqlcgen.SetInterviewParticipantAdmissionRow) InterviewParticipant {
 	return InterviewParticipant{
 		ProfileID:       row.ProfileID,
 		Role:            row.Role,

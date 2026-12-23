@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Braces, Check, Copy, RotateCcw } from 'lucide-react';
+import { BracesIcon, CheckIcon, CopyIcon, RotateCcwIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText } from '@linearbits/design/ui/typography';
 import {
@@ -112,21 +112,27 @@ export function ScratchRunConsole({
           />
           <div className="tal-run__io-actions">
             <button
+              tabIndex={!canClear ? -1 : 0}
               type="button"
               aria-label="Copy run output"
               onClick={onCopy}
               disabled={!canClear}
             >
-              {copied ? <Check className="h-3 w-3 text-good" /> : <Copy className="h-3 w-3" />}
+              {copied ? (
+                <CheckIcon className="h-3 w-3 text-good" />
+              ) : (
+                <CopyIcon className="h-3 w-3" />
+              )}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
+              tabIndex={!canClear ? -1 : 0}
               type="button"
               aria-label="Clear run output"
               onClick={onClear}
               disabled={!canClear}
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcwIcon className="h-3 w-3" />
               Clear
             </button>
           </div>
@@ -153,11 +159,21 @@ export function ScratchRunConsole({
           {replay ? (
             <p className={cn('tal-run__practice-note', nodeText['2xs'])}>
               Viewing the run from {formatRunClock(replay.at)}.{' '}
-              <button type="button" className="underline" onClick={() => onLoadReplay(replay)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="underline"
+                onClick={() => onLoadReplay(replay)}
+              >
                 Load that code
               </button>{' '}
               ·{' '}
-              <button type="button" className="underline" onClick={() => onReplay(null)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="underline"
+                onClick={() => onReplay(null)}
+              >
                 Back to latest
               </button>
             </p>
@@ -191,7 +207,7 @@ export function ScratchRunConsole({
           {custom ? (
             <div className="scratch-run__stdin">
               <label htmlFor={inputId} className="tal-run__result-label">
-                <Braces className="h-3 w-3" aria-hidden />
+                <BracesIcon className="h-3 w-3" aria-hidden />
                 {inputLabel}
                 <small>Your own input — not an official case</small>
               </label>

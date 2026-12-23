@@ -59,7 +59,7 @@ describe('useInterviewSessions', () => {
 
     expect(result.current.status).toBe('ready');
     expect(result.current.items.map((r) => r.id)).toEqual(['b']);
-    await vi.waitFor(() => expect(mocks.purge).toHaveBeenCalledWith('a'));
+    await vi.waitFor(() => expect(mocks.purge).toHaveBeenCalledWith('a', expect.anything()));
   });
 
   it('refills the view on screen when the user switched views while a delete was out', async () => {

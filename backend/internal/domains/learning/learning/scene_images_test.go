@@ -382,9 +382,7 @@ func TestSceneImageIsServedPubliclyWithAnImmutableCachePolicy(t *testing.T) {
 }
 
 func TestSceneWritesAcceptOnlyStoredUploads(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	store := &sceneImageTestStore{}
 	upload := uploadSceneImage(sceneImageMux(sceneImageEditor, store), "image/webp", "", webpLossy120x80)
@@ -444,9 +442,7 @@ func TestSceneWritesAcceptOnlyStoredUploads(t *testing.T) {
 }
 
 func TestSceneCreatedAsDraftStaysOffTheLearnerPayloadUntilPublished(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	store := &sceneImageTestStore{}
 	adminMux := sceneImageMux(sceneImageOwner, store)
@@ -516,9 +512,7 @@ func TestSceneCreatedAsDraftStaysOffTheLearnerPayloadUntilPublished(t *testing.T
 }
 
 func TestScenePublishAndUnpublishRequireFullAdminAndAuditTheVerb(t *testing.T) {
-	if err := loadSceneBook(); err != nil {
-		t.Fatal(err)
-	}
+	_ = testSceneBook(t)
 	problem := firstSceneProblemWithSamples()
 	path := "/api/admin/memory-scenes/" + problem.ProblemID + "/" + problem.Samples[1].ID
 	store := &sceneImageTestStore{}

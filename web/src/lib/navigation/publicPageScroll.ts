@@ -3,10 +3,8 @@ import { currentAppHref, parsePageFromPathname, subscribeAppUrl } from './appRou
 const STATE_KEY = 'linearPublicPageScroll';
 const ENTRY_KEY = 'linearPublicPageScrollKey';
 const STORAGE_KEY = 'linearPublicPageScrollPositions';
-let nextEntry = 0;
 
 type ScrollPosition = { href: string; top: number; left: number };
-const positions = new Map<string, ScrollPosition>();
 
 function readPersistedPositions(
   cache: { raw: string | null; map: Map<string, ScrollPosition> } | null,
@@ -18,32 +16,6 @@ function readPersistedPositions(
   } catch {
     return null;
   }
-}
-
-function entryKey(): string {
-  const existing: unknown = history.state?.[ENTRY_KEY];
-  if (typeof existing === 'string') return existing;
-  const key = `${Date.now().toString(36)}-${++nextEntry}`;
-  const state: unknown = history.state;
-  if (state === null || (typeof state === 'object' && !Array.isArray(state))) {
-    history.replaceState({ ...state, [ENTRY_KEY]: key }, '');
-  }
-  return key;
-}
-
-function savedPosition(
-  key: string,
-  persistedMap: Map<string, ScrollPosition> | undefined,
-): ScrollPosition | undefined {
-  const position =
-    positions.get(key) ??
-    persistedMap?.get(key) ??
-    (history.state?.[STATE_KEY] as ScrollPosition | undefined);
-  return position?.href === currentAppHref() &&
-    Number.isFinite(position.top) &&
-    Number.isFinite(position.left)
-    ? position
-    : undefined;
 }
 
 function scrollsVertically(element: HTMLElement): boolean {
@@ -60,6 +32,35 @@ export function installPublicPageScroll(
   root: HTMLElement,
   isPublicPage: () => boolean,
 ): () => void {
+  const positions = new Map<string, ScrollPosition>();
+  let nextEntry = 0;
+
+  const entryKey = (): string => {
+    const existing: unknown = history.state?.[ENTRY_KEY];
+    if (typeof existing === 'string') return existing;
+    const key = `${Date.now().toString(36)}-${++nextEntry}`;
+    const state: unknown = history.state;
+    if (state === null || (typeof state === 'object' && !Array.isArray(state))) {
+      history.replaceState({ ...state, [ENTRY_KEY]: key }, '');
+    }
+    return key;
+  };
+
+  const savedPosition = (
+    key: string,
+    persistedMap: Map<string, ScrollPosition> | undefined,
+  ): ScrollPosition | undefined => {
+    const position =
+      positions.get(key) ??
+      persistedMap?.get(key) ??
+      (history.state?.[STATE_KEY] as ScrollPosition | undefined);
+    return position?.href === currentAppHref() &&
+      Number.isFinite(position.top) &&
+      Number.isFinite(position.left)
+      ? position
+      : undefined;
+  };
+
   let persistedCache: { raw: string | null; map: Map<string, ScrollPosition> } | null = null;
   const persistedPositions = (): Map<string, ScrollPosition> => {
     persistedCache = readPersistedPositions(persistedCache);

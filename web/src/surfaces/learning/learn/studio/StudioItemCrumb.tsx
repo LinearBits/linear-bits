@@ -1,4 +1,4 @@
-import { ChevronRight, Library } from 'lucide-react';
+import { ChevronRightIcon, LibraryIcon } from 'lucide-react';
 import { catalogSegmentsForItem, type CatalogTrailSegment } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { cn } from '@/lib/utils/cn';
@@ -39,13 +39,14 @@ export function StudioItemCrumb({ itemId, className }: StudioItemCrumbProps) {
       <ol className="studio-item-crumb__list">
         <li className="studio-item-crumb__item studio-item-crumb__item--root">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => enterBrowse()}
             className="studio-item-crumb__root"
             aria-label="Library"
             title="Library"
           >
-            <Library aria-hidden="true" />
+            <LibraryIcon aria-hidden="true" />
           </button>
         </li>
         {segments.map((segment, index) => {
@@ -59,13 +60,14 @@ export function StudioItemCrumb({ itemId, className }: StudioItemCrumbProps) {
                 current && 'studio-item-crumb__item--current',
               )}
             >
-              <ChevronRight
+              <ChevronRightIcon
                 className="studio-item-crumb__sep"
                 aria-hidden="true"
                 strokeWidth={2.25}
               />
               {canOpen ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => openSegment(segment)}
                   className="studio-item-crumb__part"

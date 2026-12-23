@@ -4,6 +4,7 @@
  * through here so both surfaces publish to the room, persist, and survive a
  * host reload the same way.
  */
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { CanvasCollabApi } from '@/surfaces/collaboration/collab/state/collabTypes';
 import { recordEvent } from '../console/sessionTimeline';
 import { setInterviewBoardLock } from '../interviewControls';
@@ -70,18 +71,20 @@ export function applyBoardShare(
 export function setBoardLock(
   collab: Pick<CanvasCollabApi, 'isHost' | 'session' | 'setLocked'> | null | undefined,
   locked: boolean,
+  runtime?: AppRuntime,
 ): void {
   if (!collab?.isHost) return;
   setInterviewBoardLock(collab, locked);
-  recordEvent('session', locked ? 'Board locked' : 'Board unlocked');
+  recordEvent('session', locked ? 'Board locked' : 'Board unlocked', undefined, runtime);
 }
 
 /** "Follow me" on or off, from any control, noted on the session timeline. */
 export function setFollowMe(
   collab: Pick<CanvasCollabApi, 'isHost' | 'setHostFollow'> | null | undefined,
   on: boolean,
+  runtime?: AppRuntime,
 ): void {
   if (!collab?.isHost) return;
   collab.setHostFollow(on);
-  recordEvent('session', on ? 'Follow me on' : 'Follow stopped');
+  recordEvent('session', on ? 'Follow me on' : 'Follow stopped', undefined, runtime);
 }

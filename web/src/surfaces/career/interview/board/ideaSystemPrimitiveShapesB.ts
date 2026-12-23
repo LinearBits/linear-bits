@@ -185,7 +185,11 @@ export const BlobStorageShape = memo(function BlobStorageShape({
   );
 });
 
-export const CacheShape = memo(function CacheShape({ element }: { element: SystemDesignElement }) {
+export const SramChipShape = memo(function SramChipShape({
+  element,
+}: {
+  element: SystemDesignElement;
+}) {
   const { width, height } = element;
   const color = '#f43f5e';
   return h(

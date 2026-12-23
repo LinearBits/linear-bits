@@ -87,9 +87,8 @@ values
 	mailer := &compTestMail{}
 	newMux := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-			billingOverrideAuth{actor: actor})
-		h.SetMailStatus(mailer)
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
+			billingOverrideAuth{actor: actor}, admin.WithMailStatus(mailer))
 		h.Register(mux)
 		return mux
 	}
@@ -314,9 +313,8 @@ values
 	mailer := &compTestMail{}
 	newMux := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-			billingOverrideAuth{actor: actor})
-		h.SetMailStatus(mailer)
+		h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
+			billingOverrideAuth{actor: actor}, admin.WithMailStatus(mailer))
 		h.Register(mux)
 		return mux
 	}
@@ -412,7 +410,7 @@ values ($1, $2, 'pro', 'week', $3, '2999-01-01T00:00:00Z', '2999-02-01T00:00:00Z
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}}).Register(mux)
 	page := func(start, end int) (got []string, total, live int) {
 		t.Helper()
@@ -496,9 +494,9 @@ values ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 
 	defer cancelReq()
 	mailer := &cancelAfterSendMail{cancelRequest: cancelReq}
 	db := database.NewDB(pool)
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
-		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}})
-	h.SetMailStatus(mailer)
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
+		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}},
+		admin.WithMailStatus(mailer))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

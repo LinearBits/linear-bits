@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Item } from '@/content/types';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
 import {
@@ -24,6 +25,7 @@ const NO_PROGRESS = { levels: {} };
  * store (and its storage listener) per game in the catalog.
  */
 export function useLibraryGameProgress(): LibraryGameProgressFor {
+  const runtime = useAppRuntime();
   // Synced progress lands in the stores (and bumps the epoch) without a game opening first.
   useDojoProgressSync();
   const epoch = useSyncExternalStore(
@@ -35,7 +37,7 @@ export function useLibraryGameProgress(): LibraryGameProgressFor {
   return useMemo(() => {
     // A fresh resolver per epoch: its cache is only valid until the next write.
     void epoch;
-    const played = new Set(listPersistedDojoGameIds());
+    const played = new Set(listPersistedDojoGameIds(runtime));
     const cache = new Map<string, LibraryGameProgress | null>();
     return (item: Item) => {
       let progress = cache.get(item.id);
@@ -50,5 +52,5 @@ export function useLibraryGameProgress(): LibraryGameProgressFor {
       }
       return progress;
     };
-  }, [epoch]);
+  }, [epoch, runtime]);
 }

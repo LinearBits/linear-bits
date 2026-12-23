@@ -1,4 +1,4 @@
-import { BookMarked, Cpu, DoorOpen, KeyRound } from 'lucide-react';
+import { BookMarkedIcon, CpuIcon, DoorOpenIcon, KeyRoundIcon } from 'lucide-react';
 import { type BlockComponentProps, type BlockPlugin, blockRegistry } from '@/hooks/blockEditor';
 import { once } from '@/lib/utils/pureMemo';
 import { ARTICLE_BLOCK, DEFAULT_CALLOUT_TITLES } from './articleDocFormat';
@@ -81,7 +81,7 @@ const PLUGINS: BlockPlugin[] = [
     type: ARTICLE_BLOCK.SCENE,
     label: 'Memory room',
     desc: 'An illustrated room stop: cast, action, probe and meaning.',
-    icon: DoorOpen,
+    icon: DoorOpenIcon,
     category: 'Article',
     scope: ARTICLE_EDITOR_SCOPE,
     canTurnInto: false,
@@ -104,7 +104,7 @@ const PLUGINS: BlockPlugin[] = [
     type: ARTICLE_BLOCK.HOUSE_CALLOUT,
     label: 'House callout',
     desc: 'Key idea, summary, try-it, myth, evidence or note.',
-    icon: KeyRound,
+    icon: KeyRoundIcon,
     category: 'Article',
     scope: ARTICLE_EDITOR_SCOPE,
     canTurnInto: false,
@@ -115,7 +115,7 @@ const PLUGINS: BlockPlugin[] = [
     type: ARTICLE_BLOCK.SOURCES,
     label: 'Sources',
     desc: 'The numbered citation list that closes an article.',
-    icon: BookMarked,
+    icon: BookMarkedIcon,
     category: 'Article',
     scope: ARTICLE_EDITOR_SCOPE,
     canTurnInto: false,
@@ -126,7 +126,7 @@ const PLUGINS: BlockPlugin[] = [
     type: ARTICLE_BLOCK.SIMULATOR,
     label: 'Topic simulator',
     desc: 'Interactive math, ML, or memory simulator unit from the Simulator Stack.',
-    icon: Cpu,
+    icon: CpuIcon,
     category: 'Interactive',
     canTurnInto: false,
     Renderer: SimulatorBlock,

@@ -57,7 +57,7 @@ func openCatalogEngine() *entitlement.Engine {
 }
 
 func withOpenCatalogEngine(h *Handler) *Handler {
-	h.SetEntitlementEngine(openCatalogEngine())
+	h.engine = openCatalogEngine()
 	return h
 }
 
@@ -165,8 +165,7 @@ func TestPositionalFreeTierGatesProblemsPerTopic(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(&stubStore{courses: positionalTestCourses()}, tc.auth)
-			h.SetEntitlementEngine(premiumMemoryEngine(nil))
+			h := NewHandler(&stubStore{courses: positionalTestCourses()}, tc.auth, WithEntitlementEngine(premiumMemoryEngine(nil)))
 
 			items := catalogItemsByID(fetchCatalog(t, h))
 			for _, id := range []string{
@@ -215,12 +214,12 @@ func TestExplicitPaywallRowOverridesPositionalRule(t *testing.T) {
 	// to it. q6 (also past the allotment, no explicit row) stays positionally
 	// locked.
 	h := NewHandler(&stubStore{courses: positionalTestCourses()}, stubAuth{})
-	h.SetEntitlementEngine(premiumMemoryEngine(
+	h.engine = premiumMemoryEngine(
 		[]entitlement.Paywall{{
 			RefType: "item", RefID: "p6", RequiredEntitlement: entitlementkit.FlagLearn, Preview: false,
 		}},
 		entitlement.GrantRule{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagLearn},
-	))
+	)
 
 	items := catalogItemsByID(fetchCatalog(t, h))
 	if items["p6"].Locked {
@@ -241,7 +240,7 @@ func TestItemDetailPositionalGate(t *testing.T) {
 			ID: "p6", Kind: "problem", Title: "Problem 6", LessonBody: body,
 		}),
 	}, stubAuth{})
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
+	h.engine = premiumMemoryEngine(nil)
 
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -275,7 +274,7 @@ func TestItemDetailPositionalGateClearsWhenSignedIn(t *testing.T) {
 	}, stubAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none",
 	}})
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
+	h.engine = premiumMemoryEngine(nil)
 
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -345,7 +344,7 @@ func TestProblemDetailPositionalGate(t *testing.T) {
 				problem:       problem(),
 				itemIDsByProb: map[string][]string{"two-sum": {tc.itemID}},
 			}, tc.auth)
-			h.SetEntitlementEngine(premiumMemoryEngine(nil))
+			h.engine = premiumMemoryEngine(nil)
 
 			mux := http.NewServeMux()
 			h.Register(mux)
@@ -415,7 +414,7 @@ func TestPositionalGateFailsClosedOnCatalogLoadError(t *testing.T) {
 						ID: "p3", Kind: "problem", Title: "Problem 3", LessonBody: body,
 					}),
 				}}, tc.auth)
-				h.SetEntitlementEngine(premiumMemoryEngine(nil))
+				h.engine = premiumMemoryEngine(nil)
 
 				mux := http.NewServeMux()
 				h.Register(mux)
@@ -465,7 +464,7 @@ func TestPositionalGateFailsClosedOnCatalogLoadError(t *testing.T) {
 					},
 					itemIDsByProb: map[string][]string{"two-sum": {"p3"}},
 				}}, tc.auth)
-				h.SetEntitlementEngine(premiumMemoryEngine(nil))
+				h.engine = premiumMemoryEngine(nil)
 
 				mux := http.NewServeMux()
 				h.Register(mux)
@@ -574,10 +573,10 @@ func TestPlacementDiscoveryFailureFailsClosed(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &failingPlacementsStore{stubStore: &stubStore{problem: premiumProblemForTest()}}
 			h := NewHandler(store, tc.auth)
-			h.SetEntitlementEngine(premiumMemoryEngine([]entitlement.Paywall{{
+			h.engine = premiumMemoryEngine([]entitlement.Paywall{{
 				RefType: "item", RefID: "p6",
 				RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: false,
-			}}))
+			}})
 
 			got := fetchProblem(t, h, "/api/content/problems/two-sum"+tc.query)
 			if got.Locked != tc.wantLocked {
@@ -627,7 +626,7 @@ func TestLoadedRankMapAbsentItemStaysFree(t *testing.T) {
 			ID: "orphan", Kind: "problem", Title: "Standalone", LessonBody: body,
 		}),
 	}, stubAuth{})
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
+	h.engine = premiumMemoryEngine(nil)
 
 	mux := http.NewServeMux()
 	h.Register(mux)

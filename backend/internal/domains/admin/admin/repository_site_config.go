@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 )
@@ -22,11 +21,9 @@ func (h *Handler) getSiteConfig(ctx context.Context) (map[string]any, error) {
 	now := time.Now()
 	raw, found, cached, gen := h.siteConfig.get(now)
 	if !cached {
-		err := h.db.Pool().QueryRow(ctx,
-			`select value from public.site_config where key = 'siteLayout'`,
-		).Scan(&raw)
-		found = err == nil
-		if err != nil && !database.IsNoRows(err) {
+		var err error
+		raw, found, err = h.h1.Auth.GetSiteConfigValue(ctx, "siteLayout")
+		if err != nil {
 			return nil, err
 		}
 		h.siteConfig.put(now, raw, found, gen)
@@ -194,9 +191,6 @@ func FreeSolutionLanguagesOf(cfg map[string]any) []string {
 // cache so every replica follows a save within seconds. A failed read keeps
 // the default rather than opening every language.
 func (h *Handler) FreeSolutionLanguages(ctx context.Context) []string {
-	if h == nil || h.db == nil {
-		return slices.Clone(defaultFreeSolutionLanguages)
-	}
 	cfg, err := h.getSiteConfig(ctx)
 	if err != nil {
 		return slices.Clone(defaultFreeSolutionLanguages)
@@ -523,15 +517,8 @@ func (h *Handler) mergeSiteConfig(
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(ctx, `
-insert into public.site_config (key, value, updated_at)
-values ('siteLayout', $1::jsonb, now())
-on conflict (key) do nothing`, defaultRaw); err != nil {
-		return nil, err
-	}
-	var beforeRaw []byte
-	if err := tx.QueryRow(ctx, `
-select value from public.site_config where key = 'siteLayout' for update`).Scan(&beforeRaw); err != nil {
+	beforeRaw, err := h.h1.Auth.EnsureAndLockSiteConfigTx(ctx, tx, "siteLayout", defaultRaw)
+	if err != nil {
 		return nil, err
 	}
 	if expectedVersion != "" {
@@ -554,8 +541,7 @@ select value from public.site_config where key = 'siteLayout' for update`).Scan(
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(ctx, `
-update public.site_config set value = $1::jsonb, updated_at = now() where key = 'siteLayout'`, afterRaw); err != nil {
+	if err := h.h1.Auth.UpdateSiteConfigValueTx(ctx, tx, "siteLayout", afterRaw); err != nil {
 		return nil, err
 	}
 	if err := insertAuditWithMeta(ctx, tx, actor, meta, auditEntry{

@@ -31,6 +31,7 @@ export function Pill({
   );
   const pill = onClick ? (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       aria-label={title}

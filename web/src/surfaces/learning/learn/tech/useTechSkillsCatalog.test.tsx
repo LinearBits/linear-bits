@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
+import type { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { useTechSkillsCatalog } from './useTechSkillsCatalog';
 
 const pullTechSkills = vi.hoisted(() => vi.fn());
@@ -22,11 +26,17 @@ const free = { viewerScope: 'a', canProDrills: false, proDrillsLocked: true };
 const pro = { viewerScope: 'a', canProDrills: true, proDrillsLocked: false };
 const unknown = { viewerScope: 'a', canProDrills: false, proDrillsLocked: false };
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   pullTechSkills.mockReset();
-  setLiveTechSkills(null);
+  setLiveTechSkills(null, runtime);
 });
-afterEach(() => setLiveTechSkills(null));
+afterEach(() => setLiveTechSkills(null, runtime));
 
 const secondAnswer = (hook: { current: ReturnType<typeof useTechSkillsCatalog> }) =>
   hook.current.payload.skills[0]?.incidentPlaybooks?.[1]?.rootCause;
@@ -36,6 +46,7 @@ describe('useTechSkillsCatalog', () => {
     pullTechSkills.mockResolvedValueOnce(WITHHELD).mockResolvedValueOnce(OPEN);
     const { result, rerender } = renderHook((props) => useTechSkillsCatalog(props), {
       initialProps: free,
+      wrapper,
     });
     await waitFor(() => expect(secondAnswer(result)).toBe(''));
     rerender(unknown);
@@ -50,6 +61,7 @@ describe('useTechSkillsCatalog', () => {
     pullTechSkills.mockResolvedValueOnce(OPEN).mockResolvedValueOnce(WITHHELD);
     const { result, rerender } = renderHook((props) => useTechSkillsCatalog(props), {
       initialProps: pro,
+      wrapper,
     });
     await waitFor(() => expect(secondAnswer(result)).toBe('r2'));
     rerender(free);
@@ -62,6 +74,7 @@ describe('useTechSkillsCatalog', () => {
       .mockResolvedValue({ ok: false, status: 503, error: 'down' });
     const { result, rerender } = renderHook((props) => useTechSkillsCatalog(props), {
       initialProps: pro,
+      wrapper,
     });
     await waitFor(() => expect(pullTechSkills).toHaveBeenCalledTimes(2));
     rerender({ ...pro });

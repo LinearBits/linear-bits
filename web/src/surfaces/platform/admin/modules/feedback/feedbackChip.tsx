@@ -39,6 +39,7 @@ export function Chip({
   }
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-pressed={Boolean(active)}
       className={cn(

@@ -4,56 +4,44 @@ package admin
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The signup sparkline is bucketed by UTC day like every other dashboard chart,
-// so a session whose TimeZone is far from UTC must still end on today's UTC date.
-func TestSignupSeriesBucketsByUTCDay(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	ctx := context.Background()
-	cfg, err := pgxpool.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Pick the zone whose local date differs from UTC right now.
-	zone := "Etc/GMT+12"
-	if time.Now().UTC().Hour() >= 12 {
-		zone = "Etc/GMT-14"
-	}
-	cfg.ConnConfig.RuntimeParams["timezone"] = zone
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
+type stubUTCProfilePort struct {
+	H1ProfilePort
+	profiles []H1ProfileSummary
+}
 
-	rows, err := pool.Query(ctx, signupSeriesQuery)
+func (s stubUTCProfilePort) ListProfilesForMetrics(context.Context) ([]H1ProfileSummary, error) {
+	return s.profiles, nil
+}
+
+// The signup sparkline is bucketed by UTC day like every other dashboard chart,
+// so a profile timestamp in a far-from-UTC zone must still bucket onto its UTC day.
+func TestSignupSeriesBucketsByUTCDay(t *testing.T) {
+	todayUTC := time.Now().UTC().Truncate(24 * time.Hour)
+	zone := time.FixedZone("UTC+14", 14*3600)
+	h := &Handler{
+		h1: H1Ports{
+			Profiles: stubUTCProfilePort{
+				profiles: []H1ProfileSummary{
+					{ID: "u1", CreatedAt: todayUTC.Add(time.Hour).In(zone)},
+				},
+			},
+		},
+	}
+
+	series, err := h.querySignupSeries(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
-	var days []string
-	for rows.Next() {
-		var day string
-		var count int
-		if err := rows.Scan(&day, &count); err != nil {
-			t.Fatal(err)
-		}
-		days = append(days, day)
+	today := todayUTC.Format("2006-01-02")
+	if len(series) != 14 {
+		t.Fatalf("len(series)=%d, want 14", len(series))
 	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	today := time.Now().UTC().Format("2006-01-02")
-	if len(days) != 14 || days[len(days)-1] != today {
-		t.Fatalf("session zone %s: days=%v, want 14 ending on UTC %s", zone, days, today)
+	last := series[len(series)-1]
+	if last["date"] != today || last["count"] != 1 {
+		t.Fatalf("last=%v, want date=%s count=1", last, today)
 	}
 }

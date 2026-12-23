@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { Coins, Lock } from 'lucide-react';
+import { CoinsIcon, LockIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
 import '@/shell/auth/product-auth-gate.css';
@@ -102,9 +102,9 @@ export function TokenWall({
         <div className="product-auth-gate__copy">
           <div className="product-auth-gate__icon">
             {planHeld ? (
-              <Lock className="h-6 w-6" strokeWidth={1.5} />
+              <LockIcon className="h-6 w-6" strokeWidth={1.5} />
             ) : (
-              <Coins className="h-6 w-6" strokeWidth={1.5} />
+              <CoinsIcon className="h-6 w-6" strokeWidth={1.5} />
             )}
           </div>
           {planHeld ? null : <span className="product-auth-gate__eyebrow">{eyebrow}</span>}
@@ -131,6 +131,7 @@ export function TokenWall({
           ) : null}
           {walletUnreadable ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void reloadWallet()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-ink"
@@ -168,6 +169,7 @@ export function TokenWall({
           )}
           {isStaff || planStillUnread || planUnconfirmed || walletUnreadable ? null : (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => promptLockedAccess({ reason: 'plan', feature: label, source })}
               className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink2 transition hover:bg-panel2 hover:text-ink"

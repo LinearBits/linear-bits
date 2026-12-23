@@ -3,8 +3,10 @@
  * syncing edits. `ready` keeps the initial layout from replacing a saved copy
  * while it loads.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import * as Y from 'yjs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -62,6 +64,7 @@ export function useProblemCanvasSync(
   /** Off in a live room: the room's board is on screen and the host mirrors it back. */
   enabled = true,
 ): ProblemCanvasSync {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const access = usePersonalizationAccess();
   const signedIn =
@@ -85,9 +88,21 @@ export function useProblemCanvasSync(
     !signedIn;
   const [status, setStatus] = useState<ProblemCanvasSaveStatus>('loading');
   const [ready, setReady] = useState(false);
+  const syncGenRef = useRef(0);
 
   // The screen showing the canvas holds it open (a live room's mirror included).
-  useEffect(() => (doc ? retainProblemCanvasDoc(doc) : undefined), [doc]);
+  useEffect(() => (doc ? retainProblemCanvasDoc(doc, runtime) : undefined), [doc, runtime]);
+
+  const initialQuery = useQuery(
+    {
+      queryKey: ['account', 'problem-canvas', itemId],
+      enabled: Boolean(eligible && itemId && doc),
+      staleTime: 0,
+      retry: false,
+      queryFn: () => fetchProblemCanvas(itemId!),
+    },
+    runtime.queryClient,
+  );
 
   useEffect(() => {
     if (!eligible || !itemId || !doc) {
@@ -95,8 +110,13 @@ export function useProblemCanvasSync(
       setReady(settled);
       return;
     }
-    let cancelled = false;
-    let loaded = false;
+    if (initialQuery.isFetching || (!initialQuery.isSuccess && !initialQuery.isError)) {
+      setReady(false);
+      setStatus('loading');
+      return;
+    }
+    const gen = ++syncGenRef.current;
+    const isStale = () => syncGenRef.current !== gen;
     let inFlight = false;
     let dirty = false;
     let refused = false;
@@ -111,8 +131,6 @@ export function useProblemCanvasSync(
     let base: string | null | undefined;
     // The reset already reported to the account (it stamps resetAt there).
     let sentResetAt: number | null = null;
-    setReady(false);
-    setStatus('loading');
 
     const save = (keepalive = false) => {
       const resetAt = problemCanvasState(doc).resetAt;
@@ -131,7 +149,7 @@ export function useProblemCanvasSync(
     /** Another tab or device saved first: fold its copy in, then save the union. */
     const catchUp = async () => {
       const latest = await fetchProblemCanvas(itemId);
-      if (cancelled) return;
+      if (isStale()) return;
       if (latest.ok && latest.data) {
         mergeProblemCanvas(doc, latest.data.update);
         base = latest.data.updatedAt;
@@ -148,7 +166,7 @@ export function useProblemCanvasSync(
     };
 
     const push = async (keepalive = false) => {
-      if (refused || cancelled) return;
+      if (refused || isStale()) return;
       if (inFlight) {
         dirty = true;
         return;
@@ -159,14 +177,14 @@ export function useProblemCanvasSync(
       const { reset, resetAt, request } = save(keepalive);
       const result = await request;
       inFlight = false;
-      if (cancelled) return;
+      if (isStale()) return;
       if (result.ok) {
         conflicts = 0;
         base = result.data?.updatedAt ?? base;
         if (reset && result.data?.resetAt !== null) sentResetAt = resetAt;
         setStatus('saved');
         if (dirty) schedule();
-        else markProblemCanvasSent(doc);
+        else markProblemCanvasSent(doc, runtime);
         return;
       }
       if (result.status === 412) {
@@ -208,7 +226,7 @@ export function useProblemCanvasSync(
     };
     /** The tab is going away: keepalive lets the save outlive it. */
     const flushNow = () => {
-      if (!loaded || timer === undefined) return;
+      if (timer === undefined) return;
       clearTimeout(timer);
       timer = undefined;
       pendingSince = undefined;
@@ -217,21 +235,20 @@ export function useProblemCanvasSync(
     const onUpdate = (_update: Uint8Array, origin: unknown) => {
       // The account copy, or another tab's save merged in here: that tab saves it.
       if (origin === PROBLEM_CANVAS_REMOTE_ORIGIN) return;
-      // Changes made before the account copy arrived go up with the merge below.
-      if (loaded) schedule();
+      schedule();
     };
-    let readAt = 0;
+    let readAt = Date.now();
     /** Fold in what another device saved while this tab was away. */
     const refresh = async () => {
-      if (!loaded || refused || inFlight || Date.now() - readAt < REFRESH_AFTER_MS) return;
+      if (refused || inFlight || Date.now() - readAt < REFRESH_AFTER_MS) return;
       readAt = Date.now();
       const latest = await fetchProblemCanvas(itemId);
-      if (cancelled || !latest.ok || !latest.data) return;
+      if (isStale() || !latest.ok || !latest.data) return;
       if (latest.data.updatedAt === base) return;
       mergeProblemCanvas(doc, latest.data.update);
       base = latest.data.updatedAt;
       // This tab's own pending edits go up on top of the newer copy.
-      if (timer !== undefined || problemCanvasUnsent(doc)) schedule(0);
+      if (timer !== undefined || problemCanvasUnsent(doc, runtime)) schedule(0);
     };
     const onHidden = () => {
       if (document.visibilityState === 'hidden') flushNow();
@@ -239,31 +256,27 @@ export function useProblemCanvasSync(
     };
     // Back online: what is owed goes now, not after the retry back-off.
     const onOnline = () => {
-      if (!loaded || refused || inFlight) return;
-      if (timer !== undefined || problemCanvasUnsent(doc)) schedule(0);
+      if (refused || inFlight) return;
+      if (timer !== undefined || problemCanvasUnsent(doc, runtime)) schedule(0);
     };
     doc.on('update', onUpdate);
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('online', onOnline);
 
-    void fetchProblemCanvas(itemId).then((result) => {
-      if (cancelled) return;
-      loaded = true;
-      readAt = Date.now();
-      if (!result.ok && result.status !== 404) {
-        if (result.status === 401 || result.status === 402 || result.status === 403) {
-          refused = true;
-          setStatus('device');
-        } else {
-          setStatus('retrying');
-        }
-        setReady(true);
-        return;
+    const result = initialQuery.data;
+    if (!result || (!result.ok && result.status !== 404)) {
+      if (result && (result.status === 401 || result.status === 402 || result.status === 403)) {
+        refused = true;
+        setStatus('device');
+      } else {
+        setStatus('retrying');
       }
+      setReady(true);
+    } else {
       base = result.ok ? (result.data?.updatedAt ?? null) : null;
       const remote = result.ok ? (result.data?.update ?? '') : '';
       // Owed edits (deletions too, which add no version) or a copy the account lacks.
-      let behind = !remote || problemCanvasUnsent(doc);
+      let behind = !remote || problemCanvasUnsent(doc, runtime);
       if (remote && mergeProblemCanvas(doc, remote) && !behind) {
         // This browser may hold cards the account copy lacks: send the merged canvas back.
         try {
@@ -296,10 +309,10 @@ export function useProblemCanvasSync(
       const localResetAt = problemCanvasState(doc).resetAt;
       const pendingReset = Boolean(localResetAt && localResetAt !== sentResetAt);
       if (pendingReset || (behind && (maps.notes.size > 0 || maps.sections.size > 0))) schedule(0);
-    });
+    }
 
     return () => {
-      cancelled = true;
+      syncGenRef.current += 1;
       doc.off('update', onUpdate);
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('online', onOnline);
@@ -307,17 +320,22 @@ export function useProblemCanvasSync(
       // it never overwrites a newer one; this browser keeps it either way). Not
       // after an account switch: the new session must not take this one's canvas.
       clearTimeout(timer);
-      if (
-        timer !== undefined &&
-        loaded &&
-        !refused &&
-        !inFlight &&
-        getPlatformFetchAudience() === audience
-      ) {
+      if (timer !== undefined && !refused && !inFlight && getPlatformFetchAudience() === audience) {
         void save(true).request;
       }
     };
-  }, [eligible, itemId, doc, settled]);
+  }, [
+    eligible,
+    itemId,
+    doc,
+    settled,
+    initialQuery.data,
+    initialQuery.dataUpdatedAt,
+    initialQuery.isError,
+    initialQuery.isFetching,
+    initialQuery.isSuccess,
+    runtime,
+  ]);
 
   return {
     status,

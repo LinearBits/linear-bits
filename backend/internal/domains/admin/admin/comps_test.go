@@ -70,7 +70,7 @@ func TestCompRedeemRequiresASignedInAccount(t *testing.T) {
 	rec := httptest.NewRecorder()
 	// No auth wired at all — the route must refuse rather than panic or grant.
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, nil).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, nil).Register(mux)
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/comps/redeem",
 		strings.NewReader(`{"token":"whatever"}`)))
 	if rec.Code != http.StatusUnauthorized {
@@ -84,12 +84,12 @@ func TestCompRedeemRequiresASignedInAccount(t *testing.T) {
 func TestCompPreviewReadsTheTokenFromAPostBody(t *testing.T) {
 	t.Parallel()
 	mux := http.NewServeMux()
-	NewHandler(nil, nil, nil, nil, nil).Register(mux)
+	NewHandler(closedTestDB(), nil, nil, nil, nil).Register(mux)
 	for _, tc := range []struct {
 		name, target, body string
 		want               int
 	}{
-		{"body token", "/api/comps/preview", `{"token":"whatever"}`, http.StatusServiceUnavailable},
+		{"body token", "/api/comps/preview", `{"token":"whatever"}`, http.StatusInternalServerError},
 		{"query token ignored on POST", "/api/comps/preview?token=whatever", `{}`, http.StatusBadRequest},
 		{"blank body token", "/api/comps/preview", `{"token":"  "}`, http.StatusBadRequest},
 		{"junk body", "/api/comps/preview", `not json`, http.StatusBadRequest},

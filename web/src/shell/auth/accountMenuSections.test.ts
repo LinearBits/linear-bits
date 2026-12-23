@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Library } from 'lucide-react';
+import { LibraryIcon } from 'lucide-react';
 import { buildAccountMenuSections } from './accountMenuSections';
 import type { NavGroup, NavItem } from '@/lib/chrome/navTypes';
 
 const item = (id: string, label = id): NavItem => ({
   id,
   label,
-  icon: Library,
+  icon: LibraryIcon,
   active: false,
   onSelect: vi.fn(),
 });

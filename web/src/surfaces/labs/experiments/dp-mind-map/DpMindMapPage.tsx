@@ -12,17 +12,17 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import {
-  Binary,
-  BrainCircuit,
-  Eye,
-  EyeOff,
-  Footprints,
-  GitFork,
-  Grid3X3,
-  Orbit,
-  PackageOpen,
-  Scissors,
-  Sparkles,
+  BinaryIcon,
+  BrainCircuitIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FootprintsIcon,
+  GitForkIcon,
+  Grid3X3Icon,
+  OrbitIcon,
+  PackageOpenIcon,
+  ScissorsIcon,
+  SparklesIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
@@ -63,13 +63,13 @@ type CoreFlowNode = Node<CoreNodeData, 'dp-core'>;
 type DpMindMapNode = BranchFlowNode | CoreFlowNode;
 
 const BRANCH_ICONS: Record<string, LucideIcon> = {
-  'sequence-prefix': Footprints,
-  'choice-capacity': PackageOpen,
-  'grid-alignment': Grid3X3,
-  'interval-split': Scissors,
-  'dag-tree': GitFork,
-  'encoded-state': Binary,
-  'modes-chance-games': Orbit,
+  'sequence-prefix': FootprintsIcon,
+  'choice-capacity': PackageOpenIcon,
+  'grid-alignment': Grid3X3Icon,
+  'interval-split': ScissorsIcon,
+  'dag-tree': GitForkIcon,
+  'encoded-state': BinaryIcon,
+  'modes-chance-games': OrbitIcon,
 };
 
 const WIDE_LAYOUT: Record<
@@ -182,7 +182,7 @@ function CoreNode({ data }: NodeProps<CoreFlowNode>) {
         className={hiddenHandleClass()}
       />
       <div className="dp-mind-map-core__mark" aria-hidden="true">
-        <BrainCircuit size={24} strokeWidth={1.6} />
+        <BrainCircuitIcon size={24} strokeWidth={1.6} />
       </div>
       <span className="dp-mind-map-core__eyebrow">
         {data.learnCount} Learn patterns · {data.frontierCount} beyond
@@ -217,11 +217,12 @@ function CoreNode({ data }: NodeProps<CoreFlowNode>) {
 
 function BranchNode({ data }: NodeProps<BranchFlowNode>) {
   const { branch, learnTitles, recallMode, revealed, active, onActivate } = data;
-  const Icon = BRANCH_ICONS[branch.id] ?? Sparkles;
+  const Icon = BRANCH_ICONS[branch.id] ?? SparklesIcon;
   const concealed = recallMode && !revealed;
 
   return (
     <button
+      tabIndex={0}
       type="button"
       className="dp-mind-map-branch nodrag"
       data-accent={branch.accent}
@@ -273,7 +274,7 @@ function BranchNode({ data }: NodeProps<BranchFlowNode>) {
       <code>{branch.signature}</code>
       {concealed ? (
         <span className="dp-mind-map-branch__recall">
-          <EyeOff size={14} aria-hidden="true" />
+          <EyeOffIcon size={14} aria-hidden="true" />
           Name {learnTitles.length} Learn pattern{learnTitles.length === 1 ? '' : 's'} +{' '}
           {branch.frontier.length} frontier type{branch.frontier.length === 1 ? '' : 's'}
         </span>
@@ -421,12 +422,13 @@ function DpMindMapFlow({ onBack }: DpMindMapPageProps) {
         </Panel>
         <Panel position="top-right" className="dp-mind-map-page__tools nodrag">
           <button
+            tabIndex={0}
             type="button"
             className="dp-mind-map-recall-toggle"
             aria-pressed={recallMode}
             onClick={toggleRecall}
           >
-            {recallMode ? <Eye size={14} /> : <EyeOff size={14} />}
+            {recallMode ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
             {recallMode ? 'Reveal by branch' : 'Recall mode'}
           </button>
         </Panel>

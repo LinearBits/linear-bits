@@ -204,7 +204,7 @@ func (h *Handler) handleProfileSettings(w http.ResponseWriter, r *http.Request) 
 				return
 			}
 			if out, err = merge(existingRaw); err == nil {
-				err = h.repo.SetProfileSettings(ctx, p.ID, out)
+				err = h.repo.SaveProfileSettings(ctx, p.ID, out)
 			}
 		}
 		if errors.Is(err, errSettingsTooLarge) {
@@ -248,7 +248,11 @@ func (h *Handler) handleProfileIntegrations(w http.ResponseWriter, r *http.Reque
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"openai": status,
+	httputil.WriteJSON(w, http.StatusOK, openAIKeyStatusResponse{
+		OpenAI: status,
 	})
+}
+
+type openAIKeyStatusResponse struct {
+	OpenAI OpenAIKeyIntegrationStatus `json:"openai"`
 }

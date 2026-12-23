@@ -1,10 +1,10 @@
 package mail
 
 import (
-	"os"
 	"strconv"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/shared/config"
 	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
@@ -44,26 +44,27 @@ type Config struct {
 
 // ConfigFromEnv reads RESEND_*/SMTP_* and related keys.
 func ConfigFromEnv() Config {
+	env := config.LoadMailEnv()
 	port := 587
-	if raw := strings.TrimSpace(os.Getenv("SMTP_PORT")); raw != "" {
+	if raw := env.SMTPPortRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			port = n
 		}
 	}
 	from := firstNonEmpty(
-		os.Getenv("SMTP_FROM"),
-		os.Getenv("CALENDLY_FROM_EMAIL"),
-		os.Getenv("SENDGRID_FROM_EMAIL"),
+		env.SMTPFrom,
+		env.CalendlyFromEmail,
+		env.SendGridFromEmail,
 	)
 	appBaseURL := strings.TrimRight(firstNonEmpty(
-		os.Getenv("APP_URL"),
-		os.Getenv("PUBLIC_APP_URL"),
-		os.Getenv("APP_BASE_URL"),
+		env.AppURL,
+		env.PublicAppURL,
+		env.AppBaseURL,
 	), "/")
-	legacyDomain := strings.TrimSpace(os.Getenv("APPLY_MAIL_DOMAIN"))
-	careersDomain := firstNonEmpty(os.Getenv("CAREERS_MAIL_DOMAIN"), legacyDomain)
-	operator := strings.Join(strings.Fields(os.Getenv("MAIL_OPERATOR_NAME")), " ")
-	support := strings.TrimSpace(os.Getenv("MAIL_SUPPORT_EMAIL"))
+	legacyDomain := env.ApplyMailDomain
+	careersDomain := firstNonEmpty(env.CareersMailDomain, legacyDomain)
+	operator := strings.Join(strings.Fields(env.OperatorName), " ")
+	support := env.SupportEmail
 	if appBaseURL == defaultAssetBaseURL || appBaseURL == "https://learn-dev.linearbits.com" {
 		legacyDomain = firstNonEmpty(legacyDomain, "apply.linearbits.com")
 		careersDomain = firstNonEmpty(careersDomain, DefaultCareersMailDomain)
@@ -74,16 +75,16 @@ func ConfigFromEnv() Config {
 		careersDomain = CareersDomain(careersDomain)
 	}
 	return Config{
-		Host:             strings.TrimSpace(os.Getenv("SMTP_HOST")),
+		Host:             env.SMTPHost,
 		Port:             port,
-		User:             strings.TrimSpace(os.Getenv("SMTP_USER")),
-		Pass:             strings.TrimSpace(os.Getenv("SMTP_PASS")),
+		User:             env.SMTPUser,
+		Pass:             env.SMTPPass,
 		From:             from,
-		ResendAPIKey:     strings.TrimSpace(os.Getenv("RESEND_API_KEY")),
-		ResendAPIBaseURL: strings.TrimSpace(os.Getenv("RESEND_API_BASE_URL")),
+		ResendAPIKey:     env.ResendAPIKey,
+		ResendAPIBaseURL: env.ResendAPIBaseURL,
 		AppBaseURL:       appBaseURL,
 		ContactTo: firstNonEmpty(
-			os.Getenv("CONTACT_TO_EMAIL"),
+			env.ContactToEmail,
 			from,
 		),
 		OperatorName:        operator,
@@ -91,14 +92,14 @@ func ConfigFromEnv() Config {
 		ApplyMailDomain:     legacyDomain,
 		CareersMailDomain:   careersDomain,
 		applyMailDisabled:   careersDomain == "",
-		ResendWebhookSecret: strings.TrimSpace(os.Getenv("RESEND_WEBHOOK_SECRET")),
+		ResendWebhookSecret: env.ResendWebhookSecret,
 		AssetBaseURL: firstNonEmpty(
-			os.Getenv("MAIL_ASSET_BASE_URL"),
-			os.Getenv("APP_URL"),
-			os.Getenv("PUBLIC_APP_URL"),
-			os.Getenv("APP_BASE_URL"),
+			env.AssetBaseURL,
+			env.AppURL,
+			env.PublicAppURL,
+			env.AppBaseURL,
 		),
-		PostalAddress: strings.TrimSpace(os.Getenv("MAIL_POSTAL_ADDRESS")),
+		PostalAddress: env.PostalAddress,
 	}
 }
 

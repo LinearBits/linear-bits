@@ -20,43 +20,89 @@ export type AuthDialogRequest = Readonly<{
 
 type ActiveRequest = AuthDialogRequest & { id: number };
 
-let active: ActiveRequest | null = null;
-let seq = 0;
-const listeners = new Set<() => void>();
+const AUTH_DIALOG_CHANGE_EVENT = 'linearbits:auth-dialog-change';
+const AUTH_DIALOG_QUERY_EVENT = 'linearbits:auth-dialog-query';
+const AUTH_DIALOG_CLOSE_EVENT = 'linearbits:auth-dialog-close';
+const AUTH_DIALOG_RESET_EVENT = 'linearbits:auth-dialog-reset';
+const AUTH_DIALOG_SEQ_EVENT = 'linearbits:auth-dialog-seq';
 
 function emit(): void {
-  for (const listener of [...listeners]) listener();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(AUTH_DIALOG_CHANGE_EVENT));
+}
+
+function nextRequestId(): number {
+  if (typeof window === 'undefined') return Date.now();
+  const detail = { max: 0 };
+  window.dispatchEvent(new CustomEvent(AUTH_DIALOG_SEQ_EVENT, { detail }));
+  return detail.max > 0 ? detail.max + 1 : 1;
 }
 
 export function openAuthDialog(request: AuthDialogRequest = {}): number | null {
-  if (active) return null;
-  seq += 1;
-  active = { ...request, id: seq };
+  if (typeof window === 'undefined') return null;
+  if (authDialogRequest()) return null;
+  const id = nextRequestId();
+  const active: ActiveRequest = { ...request, id };
+  let open = true;
+  const cleanup = () => {
+    open = false;
+    window.removeEventListener(AUTH_DIALOG_QUERY_EVENT, onQuery);
+    window.removeEventListener(AUTH_DIALOG_CLOSE_EVENT, onClose);
+    window.removeEventListener(AUTH_DIALOG_RESET_EVENT, onReset);
+    window.removeEventListener(AUTH_DIALOG_SEQ_EVENT, onSeq);
+  };
+  const onQuery = (event: Event) => {
+    const detail = (event as CustomEvent<{ request: ActiveRequest | null }>).detail;
+    if (open && detail && detail.request === null) detail.request = active;
+  };
+  const onSeq = (event: Event) => {
+    const detail = (event as CustomEvent<{ max: number }>).detail;
+    if (detail && id > detail.max) detail.max = id;
+  };
+  const onClose = (event: Event) => {
+    const detail = (event as CustomEvent<{ result: AuthDialogCloseResult; id?: number }>).detail;
+    if (!open || !detail) return;
+    if (detail.id !== undefined && id !== detail.id) return;
+    cleanup();
+    emit();
+    active.onClose?.(detail.result);
+  };
+  const onReset = () => {
+    if (!open) return;
+    cleanup();
+    emit();
+  };
+  window.addEventListener(AUTH_DIALOG_QUERY_EVENT, onQuery);
+  window.addEventListener(AUTH_DIALOG_CLOSE_EVENT, onClose);
+  window.addEventListener(AUTH_DIALOG_RESET_EVENT, onReset);
+  window.addEventListener(AUTH_DIALOG_SEQ_EVENT, onSeq);
   emit();
-  return seq;
+  return id;
 }
 
 export function closeAuthDialog(result: AuthDialogCloseResult, id?: number): void {
-  const request = active;
-  if (!request) return;
-  if (id !== undefined && request.id !== id) return;
-  active = null;
-  emit();
-  request.onClose?.(result);
+  if (typeof window === 'undefined') return;
+  const detail = id !== undefined ? { result, id } : { result };
+  window.dispatchEvent(new CustomEvent(AUTH_DIALOG_CLOSE_EVENT, { detail }));
 }
 
 export function authDialogRequest(): ActiveRequest | null {
-  return active;
+  if (typeof window === 'undefined') return null;
+  const detail: { request: ActiveRequest | null } = { request: null };
+  window.dispatchEvent(new CustomEvent(AUTH_DIALOG_QUERY_EVENT, { detail }));
+  return detail.request;
 }
 
 export function isAuthDialogOpen(): boolean {
-  return active !== null;
+  return authDialogRequest() !== null;
 }
 
 function subscribeAuthDialog(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => listener();
+  window.addEventListener(AUTH_DIALOG_CHANGE_EVENT, handler);
   return () => {
-    listeners.delete(listener);
+    window.removeEventListener(AUTH_DIALOG_CHANGE_EVENT, handler);
   };
 }
 
@@ -66,6 +112,6 @@ export function useAuthDialogRequest(): ActiveRequest | null {
 
 /** @internal */
 export function resetAuthDialogForTests(): void {
-  active = null;
-  listeners.clear();
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(AUTH_DIALOG_RESET_EVENT));
 }

@@ -10,33 +10,65 @@
  * practice does not create review schedules; `canPostReviewGrade` allows the
  * authoritative `POST /api/reviews/grade` only for Pro account sync.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 
-let allowed = false;
-const listeners = new Set<() => void>();
-
-export function isMemorizationAllowed(): boolean {
-  return allowed;
+interface MemorizationGateState {
+  allowed: boolean;
+  readonly listeners: Set<() => void>;
 }
 
-export function setMemorizationAllowed(next: boolean): void {
-  if (next === allowed) return;
-  allowed = next;
-  for (const listener of listeners) listener();
+const MEMORIZATION_GATE_TOKEN = createRuntimeToken<MemorizationGateState>(
+  'store/study/memorizationGate',
+);
+
+function stateOf(runtime: AppRuntime): MemorizationGateState {
+  return runtime.get(MEMORIZATION_GATE_TOKEN, (rt) => {
+    const state: MemorizationGateState = { allowed: false, listeners: new Set() };
+    const reset = () => {
+      if (!state.allowed) return;
+      state.allowed = false;
+      for (const listener of [...state.listeners]) listener();
+    };
+    rt.onAccountReset(reset);
+    onAccountStateCleared(reset);
+    return state;
+  });
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+export function isMemorizationAllowed(runtime?: AppRuntime): boolean {
+  return runtime ? stateOf(runtime).allowed : false;
+}
+
+export function setMemorizationAllowed(next: boolean, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  if (next === state.allowed) return;
+  state.allowed = next;
+  for (const listener of [...state.listeners]) listener();
+}
+
+function subscribe(runtime: AppRuntime, listener: () => void): () => void {
+  const state = stateOf(runtime);
+  state.listeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    state.listeners.delete(listener);
   };
 }
 
 /** Reactive read for store-layer hooks (useReviewQueue and friends). */
 export function useMemorizationAllowed(): boolean {
-  return useSyncExternalStore(subscribe, isMemorizationAllowed, isMemorizationAllowed);
+  const runtime = useAppRuntime();
+  const subscribeRt = useCallback(
+    (listener: () => void) => subscribe(runtime, listener),
+    [runtime],
+  );
+  const readRt = useCallback(() => isMemorizationAllowed(runtime), [runtime]);
+  return useSyncExternalStore(subscribeRt, readRt, readRt);
 }
 
-export function resetMemorizationGateForTests(): void {
-  setMemorizationAllowed(false);
+export function resetMemorizationGateForTests(runtime?: AppRuntime): void {
+  setMemorizationAllowed(false, runtime);
 }

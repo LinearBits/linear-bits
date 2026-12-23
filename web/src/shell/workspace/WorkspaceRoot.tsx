@@ -6,7 +6,9 @@ import {
 } from '@/store/workspace';
 import { readShareFromUrl } from '@/store/navigation';
 import { getSiblingItems } from '@/content/browse';
-import { catalog, getLiveCatalogSource, useLiveCatalog } from '@/content/catalogLive';
+import { getLiveCatalogSource, useLiveCatalog } from '@/content/catalogLive';
+import type { Catalog } from '@/content/catalog';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Item } from '@/content/types';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { useNarration } from '@/hooks/useNarration';
@@ -84,10 +86,10 @@ const PresentationModeHint = lazy(() =>
 );
 
 /** Read a pinned animation variant from the share URL, valid only for `itemId`. */
-function restoreVariantFromUrl(itemId: string): string | undefined {
+function restoreVariantFromUrl(itemId: string, liveCatalog: Catalog): string | undefined {
   const shared = readShareFromUrl();
   if (!shared || shared.item !== itemId || !shared.animation) return undefined;
-  const pluginId = catalog.getItem(itemId)?.pluginId;
+  const pluginId = liveCatalog.getItem(itemId)?.pluginId;
   if (!pluginId) return undefined;
   return shared.animation;
 }
@@ -107,6 +109,9 @@ export function Workspace() {
 }
 
 function WorkspaceBody() {
+  const runtime = useAppRuntime();
+  const liveCatalog = useLiveCatalog();
+  const catalogSource = getLiveCatalogSource(runtime);
   const auth = useAuthOptional();
   const { canMark: canSavePersonalization } = usePersonalizationAccess();
   const hasMockAssessment = useMockAssessmentHasSession(
@@ -153,15 +158,15 @@ function WorkspaceBody() {
   // onto a different problem during navigation).
   const [animationSelection, setAnimationSelection] = useState(() => ({
     itemId: activeItemId,
-    animationId: restoreVariantFromUrl(activeItemId),
+    animationId: restoreVariantFromUrl(activeItemId, liveCatalog),
   }));
   useEffect(
     () =>
       setAnimationSelection({
         itemId: activeItemId,
-        animationId: restoreVariantFromUrl(activeItemId),
+        animationId: restoreVariantFromUrl(activeItemId, liveCatalog),
       }),
-    [activeItemId],
+    [activeItemId, liveCatalog],
   );
   const activeAnimationId =
     animationSelection.itemId === activeItemId ? animationSelection.animationId : undefined;
@@ -171,11 +176,6 @@ function WorkspaceBody() {
   const { isBuilding, isRunning, itemIds, runnerIndex } = usePlanRunState();
   const { prevItem, nextItem } = usePlanActions();
 
-  // Live snapshot dep (shadows the module proxy): memoizing on the proxy's
-  // never-changing identity would keep boot-catalog siblings after the API
-  // catalog lands.
-  const liveCatalog = useLiveCatalog();
-  const catalogSource = getLiveCatalogSource();
   const learningStateFor = useLearningStateResolver();
   const isCourseItemComplete = useCallback(
     (itemId: string) => {

@@ -5,12 +5,13 @@ import (
 	"errors"
 	"log/slog"
 	netmail "net/mail"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 const maxSendTimeout = 10 * time.Second
@@ -97,7 +98,7 @@ func NewFromEnv() *Service {
 		slog.Warn("mail: app origin is not https (APP_URL); footer links fall back to " + defaultAssetBaseURL)
 	}
 	SetPostalAddress(cfg.PostalAddress)
-	if raw := strings.TrimSpace(os.Getenv("MAIL_DAILY_SEND_MAX")); raw != "" {
+	if raw := config.LoadMailEnv().DailySendMaxRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
 			svc.SetDailySendMax(n)
 		} else {

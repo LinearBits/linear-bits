@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  MessageCircle,
-  MessageSquare,
-  Pointer,
-  Radio,
-  SlidersHorizontal,
-  Smile,
-  Users,
-  X,
+  MessageCircleIcon,
+  MessageSquareIcon,
+  PointerIcon,
+  RadioIcon,
+  SlidersHorizontalIcon,
+  SmileIcon,
+  UsersIcon,
+  XIcon,
 } from 'lucide-react';
 import { QUICK_CHAT_REACTIONS } from '@/components/chat/reactions';
 import { useCollabBridgeStore } from '@/store/collab';
@@ -186,6 +186,7 @@ export function LiveStageMicroPill({
       <div className="collab-stage-pill pointer-events-auto">
         {followPeer ? (
           <button
+            tabIndex={0}
             type="button"
             className="collab-stage-pill__btn"
             data-active="true"
@@ -198,10 +199,11 @@ export function LiveStageMicroPill({
               aria-hidden
             />
             <span>Following {followPeer.name}</span>
-            <X size={12} aria-hidden />
+            <XIcon size={12} aria-hidden />
           </button>
         ) : collab.isHost ? (
           <button
+            tabIndex={0}
             type="button"
             className="collab-stage-pill__btn"
             data-active={hostFollow}
@@ -213,7 +215,7 @@ export function LiveStageMicroPill({
             }}
             title="Bring all collaborators to your view"
           >
-            <Users size={13} aria-hidden />
+            <UsersIcon size={13} aria-hidden />
             <span>{hostFollow ? 'Guiding' : 'Follow me'}</span>
           </button>
         ) : null}
@@ -250,6 +252,7 @@ export function LiveStageMicroPill({
               autoFocus
             />
             <button
+              tabIndex={0}
               type="button"
               className="collab-stage-pill__btn"
               onClick={() => {
@@ -259,11 +262,12 @@ export function LiveStageMicroPill({
               }}
               aria-label="Close cursor chat"
             >
-              <X size={12} aria-hidden />
+              <XIcon size={12} aria-hidden />
             </button>
           </div>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             className="collab-stage-pill__btn"
             onClick={() => {
@@ -272,13 +276,14 @@ export function LiveStageMicroPill({
             }}
             title="Cursor chat (/)"
           >
-            <MessageCircle size={13} aria-hidden />
+            <MessageCircleIcon size={13} aria-hidden />
             <span>Say</span>
             <kbd className="collab-stage-pill__kbd">/</kbd>
           </button>
         )}
 
         <button
+          tabIndex={0}
           ref={reactionBtnRef}
           type="button"
           className="collab-stage-pill__btn"
@@ -289,7 +294,7 @@ export function LiveStageMicroPill({
           title="React with emoji"
           aria-label="React"
         >
-          <Smile size={13} aria-hidden />
+          <SmileIcon size={13} aria-hidden />
         </button>
         {reactionsOpen && popoverPos && typeof document !== 'undefined'
           ? createPortal(
@@ -307,6 +312,7 @@ export function LiveStageMicroPill({
               >
                 {QUICK_CHAT_REACTIONS.map((emoji) => (
                   <button
+                    tabIndex={0}
                     key={emoji}
                     type="button"
                     className="collab-stage-pill__emoji"
@@ -322,17 +328,19 @@ export function LiveStageMicroPill({
           : null}
 
         <button
+          tabIndex={0}
           type="button"
           className="collab-stage-pill__btn"
           onClick={triggerPing}
           title="Ping location on stage"
           aria-label="Ping location"
         >
-          <Radio size={13} aria-hidden />
+          <RadioIcon size={13} aria-hidden />
         </button>
 
         {onToggleLaser ? (
           <button
+            tabIndex={0}
             type="button"
             className="collab-stage-pill__btn"
             data-active={laserActive}
@@ -341,18 +349,19 @@ export function LiveStageMicroPill({
             title="Laser pointer"
             aria-label="Laser pointer"
           >
-            <Pointer size={13} aria-hidden />
+            <PointerIcon size={13} aria-hidden />
           </button>
         ) : null}
 
         <button
+          tabIndex={0}
           type="button"
           className="collab-stage-pill__btn"
           onClick={() => (onOpenComments ? onOpenComments() : openHub('comments'))}
           title="Open comments"
           aria-label="Open comments"
         >
-          <MessageSquare size={13} aria-hidden />
+          <MessageSquareIcon size={13} aria-hidden />
           {openCommentCount > 0 ? (
             <span className="collab-stage-pill__count">{openCommentCount}</span>
           ) : null}
@@ -361,12 +370,13 @@ export function LiveStageMicroPill({
         <span className="collab-stage-pill__sep" aria-hidden />
 
         <button
+          tabIndex={0}
           type="button"
           className="collab-stage-pill__btn"
           onClick={() => openHub()}
           title="Collaboration Hub (⌘⇧L)"
         >
-          <SlidersHorizontal size={13} aria-hidden />
+          <SlidersHorizontalIcon size={13} aria-hidden />
           <span>Hub</span>
         </button>
       </div>

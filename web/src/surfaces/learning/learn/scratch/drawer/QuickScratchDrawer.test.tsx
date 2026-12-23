@@ -15,7 +15,11 @@ vi.mock('@/store/learn/quickScratchStore', () => ({
 }));
 vi.mock('./useQuickScratchUrlSync', () => ({ useQuickScratchUrlSync: vi.fn() }));
 vi.mock('./QuickScratchDrawerBody', () => ({
-  QuickScratchDrawerBody: () => <button type="button">Sign in to run</button>,
+  QuickScratchDrawerBody: () => (
+    <button tabIndex={0} type="button">
+      Sign in to run
+    </button>
+  ),
 }));
 vi.mock('@/store/workspace', () => ({
   useWorkspaceNavigation: () => ({ enterScratch: vi.fn() }),

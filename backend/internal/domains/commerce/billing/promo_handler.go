@@ -14,9 +14,6 @@ import (
 	"github.com/stripe/stripe-go/v82"
 )
 
-// SetPromoCodes wires the promo-code store. Optional: nil leaves codes off.
-func (h *Handler) SetPromoCodes(store PromoCodes) { h.promos = store }
-
 func (h *Handler) registerPromoRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/promo-codes/{code}", h.handlePromoCodePreview)
 }
@@ -97,8 +94,11 @@ func (h *Handler) handlePromoCodePreview(w http.ResponseWriter, r *http.Request)
 		reason = PromoReasonIntervalNotEligible
 	}
 	if reason != "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"valid": false, "code": code, "reason": reason, "message": PromoReasonMessage(reason),
+		httputil.WriteJSON(w, http.StatusOK, promoInvalidResponse{
+			Valid:   false,
+			Code:    code,
+			Reason:  reason,
+			Message: PromoReasonMessage(reason),
 		})
 		return
 	}
@@ -107,16 +107,16 @@ func (h *Handler) handlePromoCodePreview(w http.ResponseWriter, r *http.Request)
 		s := c.ExpiresAt.UTC().Format(time.RFC3339)
 		expiresAt = &s
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"valid":         true,
-		"code":          c.Code,
-		"trial_days":    c.TrialDays,
-		"headline":      PromoHeadline(c.TrialDays),
-		"description":   c.Description,
-		"plan_ids":      nonNilStrings(c.PlanIDs),
-		"intervals":     nonNilStrings(c.Intervals),
-		"card_required": true,
-		"expires_at":    expiresAt,
+	httputil.WriteJSON(w, http.StatusOK, promoValidResponse{
+		Valid:        true,
+		Code:         c.Code,
+		TrialDays:    c.TrialDays,
+		Headline:     PromoHeadline(c.TrialDays),
+		Description:  c.Description,
+		PlanIDs:      nonNilStrings(c.PlanIDs),
+		Intervals:    nonNilStrings(c.Intervals),
+		CardRequired: true,
+		ExpiresAt:    expiresAt,
 	})
 }
 
@@ -129,9 +129,9 @@ func nonNilStrings(v []string) []string {
 
 // writePromoRejection answers a checkout whose code cannot be applied.
 func writePromoRejection(w http.ResponseWriter, reason string) {
-	httputil.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{
-		"error":  PromoReasonMessage(reason),
-		"reason": reason,
+	httputil.WriteJSON(w, http.StatusUnprocessableEntity, promoRejectionResponse{
+		Error:  PromoReasonMessage(reason),
+		Reason: reason,
 	})
 }
 

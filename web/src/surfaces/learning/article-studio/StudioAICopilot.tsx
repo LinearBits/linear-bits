@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import {
   fetchStudioAIStatus,
@@ -377,7 +377,7 @@ export function StudioAICopilot({
           <section className="yt-ai-output-col">
             {!result ? (
               <div className="yt-ai-empty-state">
-                <Sparkles size={26} aria-hidden="true" />
+                <SparklesIcon size={26} aria-hidden="true" />
                 <h4>
                   Working on &ldquo;
                   {activeScript?.title || articleContext?.title || 'Studio'}&rdquo;

@@ -2,7 +2,10 @@ import { beforeAll, describe, it, expect } from 'vitest';
 import { detectProblem, preloadPublishedStatementMetadata } from './detectProblem';
 
 describe('detectProblem', () => {
-  beforeAll(() => preloadPublishedStatementMetadata());
+  let statements: Awaited<ReturnType<typeof preloadPublishedStatementMetadata>>;
+  beforeAll(async () => {
+    statements = await preloadPublishedStatementMetadata();
+  });
 
   it('detects Two Sum from function name and parameter signatures', () => {
     const code = `
@@ -56,7 +59,7 @@ class Solution {
 
   it('matches a published catalog title without bundling its problem brief', () => {
     const code = '// https://code.example.org/problems/find-year-with-most-population/';
-    const result = detectProblem(code);
+    const result = detectProblem(code, statements);
     expect(result.primaryMatch?.id).toBe('prep-hash-maps-find-year-with-most-population');
     expect(result.primaryMatch?.title).toBe('Find Year With Most Population');
     expect(result.primaryMatch?.summary).toBe('Published catalog problem');

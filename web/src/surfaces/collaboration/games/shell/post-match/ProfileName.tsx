@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { PencilIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
@@ -79,6 +79,7 @@ export function ProfileName({ name }: { name: string }) {
 
   return (
     <button
+      tabIndex={0}
       ref={nameRef}
       type="button"
       onClick={() => {
@@ -92,7 +93,10 @@ export function ProfileName({ name }: { name: string }) {
       )}
     >
       <span className="min-w-0 truncate">{name}</span>
-      <Pencil aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink3 group-hover:text-ink" />
+      <PencilIcon
+        aria-hidden="true"
+        className="h-3.5 w-3.5 shrink-0 text-ink3 group-hover:text-ink"
+      />
     </button>
   );
 }

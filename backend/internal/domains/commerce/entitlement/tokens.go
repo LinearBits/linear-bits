@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5"
@@ -103,7 +102,7 @@ func (e *Engine) tokenStateAt(
 	if strings.TrimSpace(opts.ProfileID) == "" {
 		return state, nil
 	}
-	if e.db == nil {
+	if !e.hasLedger {
 		if allowance <= 0 {
 			return state, nil
 		}
@@ -120,12 +119,12 @@ func (e *Engine) tokenStateAt(
 		balance int
 		claimed bool
 	)
-	standing := func(q postgres.DBTX) (err error) {
+	standing := func(q database.DBTX) (err error) {
 		balance, claimed, err = rolloverClaimedBalance(ctx, q, pid, entitlementkit.MeterLearnTokens, state.PeriodRef)
 		return err
 	}
 	reads := append([]database.Read{
-		func(q postgres.DBTX) (err error) {
+		func(q database.DBTX) (err error) {
 			expired, err = expiredAdminMeterGrants(ctx, q, pid, []string{entitlementkit.MeterLearnTokens})
 			return err
 		},
@@ -235,7 +234,7 @@ func (e *Engine) SpendForUnlock(
 		return result, nil
 	}
 
-	if e.db == nil {
+	if !e.hasLedger {
 		return TokenSpendResult{}, fmt.Errorf("entitlement engine unavailable")
 	}
 
@@ -374,7 +373,7 @@ func (e *Engine) SpendForAction(
 		result.Balance = entitlementkit.Unlimited
 		return result, nil
 	}
-	if e.db == nil {
+	if !e.hasLedger {
 		return TokenSpendResult{}, fmt.Errorf("entitlement engine unavailable")
 	}
 
@@ -440,7 +439,7 @@ limit 1`,
 
 // ListTokenUnlocks returns the account's live token-funded unlocks.
 func (e *Engine) ListTokenUnlocks(ctx context.Context, profileID string) ([]TokenUnlock, error) {
-	if e == nil || e.db == nil || strings.TrimSpace(profileID) == "" {
+	if e == nil || !e.hasLedger || strings.TrimSpace(profileID) == "" {
 		return []TokenUnlock{}, nil
 	}
 	pid, err := ParseUUID(profileID)
@@ -450,7 +449,7 @@ func (e *Engine) ListTokenUnlocks(ctx context.Context, profileID string) ([]Toke
 	return tokenUnlocks(ctx, e.db.Pool(), pid)
 }
 
-func tokenUnlocks(ctx context.Context, q postgres.DBTX, pid pgtype.UUID) ([]TokenUnlock, error) {
+func tokenUnlocks(ctx context.Context, q database.DBTX, pid pgtype.UUID) ([]TokenUnlock, error) {
 	rows, err := q.Query(ctx, `
 select coalesce(source_id,''), coalesce(content_ref_type,''), coalesce(content_ref_id,''), expires_at
 from billing.grants

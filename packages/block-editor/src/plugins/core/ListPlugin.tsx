@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useMemo } from 'react';
-import { List, ListOrdered } from 'lucide-react';
+import { ListIcon, ListOrderedIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
 import { EditableContent } from '../../EditableContent';
@@ -81,7 +81,7 @@ export const BulletListPlugin: BlockPlugin = {
   type: BLOCK_TYPES.BULLET_LIST,
   label: 'Bulleted list',
   desc: 'Create a simple bulleted list.',
-  icon: List,
+  icon: ListIcon,
   category: 'Lists',
   Renderer: BulletListRenderer,
 };
@@ -90,7 +90,7 @@ export const NumberedListPlugin: BlockPlugin = {
   type: BLOCK_TYPES.NUMBERED_LIST,
   label: 'Numbered list',
   desc: 'Create a list with numbering.',
-  icon: ListOrdered,
+  icon: ListOrderedIcon,
   category: 'Lists',
   Renderer: NumberedListRenderer,
 };

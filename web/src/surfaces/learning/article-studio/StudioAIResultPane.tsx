@@ -1,4 +1,11 @@
-import { ArrowRightLeft, Copy, FileText, Film, Layers, Newspaper } from 'lucide-react';
+import {
+  ArrowRightLeftIcon,
+  CopyIcon,
+  FileTextIcon,
+  FilmIcon,
+  LayersIcon,
+  NewspaperIcon,
+} from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import type { StudioAIAction, YouTubeStudioAIGenerateResponse } from './articleStudioApi';
 
@@ -73,6 +80,7 @@ export function StudioAIResultPane({
         <div className="yt-ai-result-buttons">
           {result.transcript && onApplyAsNewScriptVersion ? (
             <button
+              tabIndex={0}
               type="button"
               className="yt-btn yt-btn-primary"
               disabled={applying !== null}
@@ -94,13 +102,14 @@ export function StudioAIResultPane({
               }
               data-testid="apply-ai-script-version-btn"
             >
-              <Layers size={13} aria-hidden="true" />{' '}
+              <LayersIcon size={13} aria-hidden="true" />{' '}
               {applying === 'version' ? 'Saving version…' : 'Save as New Script Version'}
             </button>
           ) : null}
 
           {result.articleBody && onSendArticleToStudio ? (
             <button
+              tabIndex={0}
               type="button"
               className="yt-btn yt-btn-primary"
               onClick={() => {
@@ -115,11 +124,12 @@ export function StudioAIResultPane({
               }}
               data-testid="send-ai-to-articles-btn"
             >
-              <Newspaper size={13} aria-hidden="true" /> Open in Articles Studio
+              <NewspaperIcon size={13} aria-hidden="true" /> Open in Articles Studio
             </button>
           ) : null}
 
           <button
+            tabIndex={0}
             type="button"
             className="yt-btn"
             onClick={() =>
@@ -131,7 +141,7 @@ export function StudioAIResultPane({
             }
             data-testid="copy-ai-output-btn"
           >
-            <Copy size={13} aria-hidden="true" />
+            <CopyIcon size={13} aria-hidden="true" />
             <span>{copied ? 'Copied!' : 'Copy Output'}</span>
           </button>
         </div>
@@ -141,7 +151,7 @@ export function StudioAIResultPane({
       {result.hooks && result.hooks.length > 0 ? (
         <div className="yt-ai-block-card">
           <h5>
-            <Film size={13} aria-hidden="true" /> High-Retention Opening Hooks
+            <FilmIcon size={13} aria-hidden="true" /> High-Retention Opening Hooks
           </h5>
           <ul className="yt-ai-hook-list">
             {result.hooks.map((h, i) => (
@@ -159,6 +169,7 @@ export function StudioAIResultPane({
           <div className="yt-ai-title-chips">
             {result.titles.map((t, i) => (
               <button
+                tabIndex={0}
                 key={i}
                 type="button"
                 className="yt-ai-title-chip"
@@ -183,6 +194,7 @@ export function StudioAIResultPane({
                   <strong>{sh.title}</strong>
                   {onCreateNewScript ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       className="yt-btn yt-btn-sm"
                       disabled={applying !== null}
@@ -218,12 +230,12 @@ export function StudioAIResultPane({
         <h5>
           {selectedAction === 'script_to_article' || selectedAction === 'article_copilot' ? (
             <>
-              <Newspaper size={13} aria-hidden="true" /> Generated Article Markdown (Articles Studio
-              Ready)
+              <NewspaperIcon size={13} aria-hidden="true" /> Generated Article Markdown (Articles
+              Studio Ready)
             </>
           ) : (
             <>
-              <FileText size={13} aria-hidden="true" /> Generated Teleprompter Script
+              <FileTextIcon size={13} aria-hidden="true" /> Generated Teleprompter Script
             </>
           )}
         </h5>
@@ -246,7 +258,7 @@ export function StudioAIResultPane({
       {result.reviewNotes && result.reviewNotes.length > 0 ? (
         <div className="yt-ai-block-card">
           <h5>
-            <ArrowRightLeft size={13} aria-hidden="true" /> Producer &amp; Editorial Readiness
+            <ArrowRightLeftIcon size={13} aria-hidden="true" /> Producer &amp; Editorial Readiness
             Checklist
           </h5>
           <ul className="yt-ai-review-list">

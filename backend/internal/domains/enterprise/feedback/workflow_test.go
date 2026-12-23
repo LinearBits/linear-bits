@@ -254,7 +254,7 @@ func TestStatusPatchEmailsReporterAndMergedReporters(t *testing.T) {
 	}
 	h := adminHandler(store, identitykit.RoleOwner)
 	mailer := &statusMailer{}
-	h.SetReplyMailer(mailer)
+	WithReplyMailer(mailer)(h)
 
 	status := "resolved"
 	rr := serve(t, h, jsonRequest(t, http.MethodPatch, "/api/admin/feedback/a", Patch{Status: &status, NotifyReporter: true}))

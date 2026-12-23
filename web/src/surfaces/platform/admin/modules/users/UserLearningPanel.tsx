@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  Flame,
-  Gift,
-  ListChecks,
-  RefreshCw,
-  Repeat,
-  Sparkles,
-  UserPlus,
+  CalendarClockIcon,
+  CalendarDaysIcon,
+  CheckCircle2Icon,
+  FlameIcon,
+  GiftIcon,
+  ListChecksIcon,
+  RefreshCwIcon,
+  RepeatIcon,
+  SparklesIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import {
   fetchAdminUserLearning,
@@ -64,13 +64,14 @@ export function UserLearningPanel({ userId }: { userId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={consoleChrome.metaLabel}>Learning</p>
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={btnCls}
           onClick={refresh}
           disabled={loading}
           aria-label="Refresh learning"
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
         </button>
       </div>
       {loading && !learning ? (
@@ -179,7 +180,7 @@ function ProgressSection({ progress }: { progress: AdminUserLearning['progress']
         <StatCard
           label="Attempted"
           value={count(attempted)}
-          icon={ListChecks}
+          icon={ListChecksIcon}
           tone="accent"
           info={{
             summary: 'Problems with at least one attempt in this account’s progress record.',
@@ -188,7 +189,7 @@ function ProgressSection({ progress }: { progress: AdminUserLearning['progress']
         <StatCard
           label="Solved"
           value={count(solved)}
-          icon={CheckCircle2}
+          icon={CheckCircle2Icon}
           tone="good"
           {...(solved !== null && attempted !== null && attempted > 0
             ? {
@@ -201,7 +202,7 @@ function ProgressSection({ progress }: { progress: AdminUserLearning['progress']
         <StatCard
           label="XP"
           value={count(progress.xpTotal)}
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="accent"
           info={{ summary: 'The XP total on the profile — the same number the learner sees.' }}
         />
@@ -209,7 +210,7 @@ function ProgressSection({ progress }: { progress: AdminUserLearning['progress']
           label="Streak"
           value={count(progress.streakDays)}
           {...(progress.streakDays !== null ? { sub: 'days in a row' } : {})}
-          icon={Flame}
+          icon={FlameIcon}
           tone="warn"
           info={{
             summary:
@@ -219,7 +220,7 @@ function ProgressSection({ progress }: { progress: AdminUserLearning['progress']
         <StatCard
           label="Active days (30d)"
           value={count(activeDays30)}
-          icon={CalendarDays}
+          icon={CalendarDaysIcon}
           tone="info"
           {...(activeDays30 !== null
             ? { ring: { value: activeDays30, max: 30, label: 'Active days of the last 30' } }
@@ -287,14 +288,14 @@ function ReviewsSection({ reviews }: { reviews: AdminUserLearning['reviews'] }) 
         <StatCard
           label="Due"
           value={count(reviews.due)}
-          icon={CalendarClock}
+          icon={CalendarClockIcon}
           tone={reviews.due ? 'warn' : 'neutral'}
           info={{ summary: 'Spaced-repetition reviews due now for this account.' }}
         />
         <StatCard
           label="Scheduled"
           value={count(reviews.scheduled)}
-          icon={Repeat}
+          icon={RepeatIcon}
           tone="accent"
           info={{ summary: 'Reviews on the account’s schedule, due later.' }}
         />
@@ -553,14 +554,14 @@ function ReferralSection({ referral }: { referral: AdminUserLearning['referral']
         <StatCard
           label="Claims"
           value={count(referral.claims)}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="accent"
           info={{ summary: 'Accounts that signed up with this account’s referral code.' }}
         />
         <StatCard
           label="Rewards granted"
           value={count(referral.rewardsGranted)}
-          icon={Gift}
+          icon={GiftIcon}
           tone="good"
           info={{ summary: 'Referral rewards granted to this account for its claims.' }}
         />

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -56,6 +57,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
 // Service is the composition root for core domain subsystems and isolated
@@ -128,6 +130,8 @@ type Service struct {
 	skippedModules  []skippedModule
 	events          *domainevents.Bus
 	extStorage      *extstorage.Handler
+	roomHub         *lateRoomHub
+	adminInspectors *lateAdminInspectors
 }
 
 // WorkerDrainTimeout bounds how long Close waits for background workers to
@@ -144,7 +148,13 @@ const collabCloseTimeout = 2 * time.Second
 
 // Open connects optional Postgres persistence, domain subsystems, and
 // registered /api/ext/* modules.
-func Open(ctx context.Context, cfg config.Config) (*Service, error) {
+func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service, error) {
+	var openCfg openConfig
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&openCfg)
+		}
+	}
 	llm.ConfigureLocalEndpoints(cfg.AllowLocalLLMEndpoints)
 	if err := validateEmbeddedCatalogs(); err != nil {
 		return nil, err
@@ -168,12 +178,12 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		}
 	}()
 
-	db, err := database.Open(ctx, cfg.Database)
+	if strings.TrimSpace(cfg.Database.URL) == "" {
+		return nil, errors.New("app: DATABASE_URL is required")
+	}
+	db, err := database.Open(ctx, cfg.Database, database.WithSeedProbes(appSeedProbes()))
 	if err != nil {
 		return nil, err
-	}
-	if db == nil {
-		return nil, errors.New("app: database.Open returned nil db without error")
 	}
 	cleanup = append(cleanup, db.Close)
 
@@ -204,11 +214,21 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("account-data privacy plan: %w", err)
 	}
-	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan)
+	padCfg := padml.ConfigFromEnv()
+	if err := padml.Validate(padCfg); err != nil {
+		return nil, err
+	}
+	padClient := padml.New(padCfg)
+	if padClient.Available() {
+		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
+	}
+	lateJobs, lateValueSummary := &lateBillingJobs{}, &lateBillingValueSummary{}
+	lateProfile, lateAuth := &lateProfileHooks{}, &lateAuthHooks{}
+	lateHub, lateContent := &lateRoomHub{revokeURL: openCfg.collabRelayRevokeURL}, &lateContentHooks{}
+	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateValueSummary, lateProfile, lateAuth)
 	if err != nil {
 		return nil, err
 	}
-	identity.profileRepo.SetLegacyJobsPrivacy(legacyJobsPrivacy)
 	cleanup = append(cleanup, identity.unwind)
 
 	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
@@ -222,87 +242,107 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		mailSvc,
 		events,
 		identity.profileRepo,
-		identity.feedbackHandler,
+		padClient,
+		flagService,
+		lateContent,
 		limitsReader,
 	)
 	if err != nil {
 		return nil, err
 	}
+	lateValueSummary.source = learningValueSummaryAdapter{repo: learnBundle.learningRepo}
 
+	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
+	if err != nil {
+		return nil, err
+	}
+	if erpHandler == nil {
+		erpHandler = newUnmountedERPHandler(db, identity.authSvc, flagService)
+	}
 	careerBundle, err := openCollabAndCareer(
 		backgroundCtx,
 		db,
 		cfg,
 		identity.authSvc,
 		identity.profileRepo,
+		learnBundle.learningRepo,
+		learnBundle.credRepo,
 		identity.entEngine,
 		mailSvc,
 		identity.aiGuard,
 		identity.hostedDraftSpendGuard,
 		learnBundle.techskillsHandler,
 		identity.billingHandler,
-		identity.profileHandler,
+		lateProfile,
+		lateHub,
 		callbacks,
+		events,
 		flagService,
 		limitsReader,
+		openCfg.mediaStore,
+		jobsERPHiring{bridge: erpHandler},
 	)
 	if err != nil {
 		return nil, err
 	}
 	cleanup = append(cleanup, careerBundle.unwind)
+	if careerBundle.jobsHub != nil {
+		lateJobs.hostedDraft = careerBundle.jobsHub.HostedResumeDraftUsage
+		if careerBundle.jobsHub.Mounted() {
+			lateJobs.progress = careerBundle.jobsHub
+		}
+	}
 
+	adminInspectors := &lateAdminInspectors{}
+	adminOpts := []admin.HandlerOption{
+		admin.WithLimitsReader(limitsReader),
+		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
+		admin.WithExtensionModulesInspector(adminInspectors.inspectExtensions),
+		admin.WithCoreModulesInspector(adminInspectors.inspectCore),
+		admin.WithERPModulesInspector(adminInspectors.inspectERP),
+		admin.WithLessonMediaStorage(openCfg.mediaStore),
+	}
+	var erpDetach profile.ERPDetachHook
+	if erpHandler.Mounted() {
+		adminOpts = append(adminOpts, admin.WithERPSyncHook(erpHandler.SyncPadProfile))
+		lateProfile.erpSync = erpHandler.SyncPadProfile
+		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
+		lateProfile.erpDetach = erpHandler.DetachPadProfile
+		lateProfile.erpExport = erpHandler.ExportWorkspacesForProfile
+		erpDetach = erpHandler.DetachPadProfile
+	}
+	adminOpts = append(adminOpts, admin.WithAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach)))
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
 		db:              db,
 		authSvc:         identity.authSvc,
+		lateAuth:        lateAuth,
 		profileRepo:     identity.profileRepo,
 		billingRepo:     identity.billingRepo,
 		billingHandler:  identity.billingHandler,
 		jobsHub:         careerBundle.jobsHub,
+		prepRepo:        learnBundle.prepRepo,
 		prepHandler:     learnBundle.prepHandler,
 		flagService:     flagService,
 		entEngine:       identity.entEngine,
 		freeAccessSvc:   learnBundle.freeAccessSvc,
+		contentRepo:     learnBundle.contentRepo,
 		contentHandler:  learnBundle.contentHandler,
+		lateContent:     lateContent,
 		learningHandler: learnBundle.learningHandler,
 		learningRepo:    learnBundle.learningRepo,
 		padClient:       learnBundle.padClient,
 		aiGuard:         identity.aiGuard,
 		opsNotifier:     identity.opsNotifier,
 		mailSvc:         mailSvc,
-		adminOpts: []admin.HandlerOption{
-			admin.WithLimitsReader(limitsReader),
-			admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
-		},
+		adminOpts:       adminOpts,
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
-
-	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events)
-	if err != nil {
-		return nil, err
-	}
-	if erpHandler == nil {
-		// The bridge is served without a runtime too: /api/erp/status reports
-		// mounted=false and runtime routes answer 503 erp_not_mounted.
-		erpHandler = erpbridge.NewHandler(nil, db, identity.authSvc)
-	}
-	var erpDetach profile.ERPDetachHook
-	if erpHandler.Mounted() {
-		engageBundle.platformHandler.SetERPSyncHook(erpHandler.SyncPadProfile)
-		identity.profileHandler.SetERPSyncHook(erpHandler.SyncPadProfile)
-		identity.profileHandler.SetERPClosureHooks(erpHandler.WorkspacesLeftWithoutAdmin, erpHandler.DetachPadProfile)
-		identity.profileHandler.SetERPExportHook(erpHandler.ExportWorkspacesForProfile)
-		erpDetach = erpHandler.DetachPadProfile
-	}
-	engageBundle.platformHandler.SetAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach))
-	flagService.SetCapability(featureflags.Erp, erpHandler.Mounted())
-	flagService.SetCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
-	peopleHandler := people.NewHandler(db, identity.authSvc)
+	flagService.UpdateCapability(featureflags.Erp, erpHandler.Mounted())
+	flagService.UpdateCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
-	learnBundle.credentialHandler.SetEventBus(events)
-	careerBundle.calendlyHandler.SetEventBus(events)
-	identity.feedbackHandler.SetEventBus(events)
-	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
+	searchRepo := newWiredSearchRepository(db, learnBundle.prepRepo, learnBundle.gamesRepo)
+	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, learnBundle.credRepo,
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
@@ -315,17 +355,17 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	hostMCP := platformMCP{
 		appURL:        cfg.AppURL,
 		flags:         flagService,
-		search:        search.NewRepository(db),
+		search:        searchRepo,
 		learning:      learnBundle.learningRepo,
 		learningExtra: learnBundle.learningRepo,
 		content:       mcpContent,
 		contentGate:   learnBundle.contentHandler,
 		prep:          prep.NewRepository(db),
-		canvas:        canvas.NewRepository(db),
-		calendly:      calendly.NewRepository(db),
+		canvas:        newCanvasRepository(db),
+		calendly:      newCalendlyRepository(db),
 		openTimes:     careerBundle.calendlyHandler,
-		feedback:        feedback.NewRepository(db),
-		credentials:     credential.NewRepository(db),
+		feedback:        feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: identity.profileRepo, db: db})),
+		credentials:     learnBundle.credRepo,
 		profileSettings: identity.profileRepo,
 		entitlements:    identity.entEngine,
 		erp:             erpHandler,
@@ -375,7 +415,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		learning:        learnBundle.learningHandler,
 		voiceclone:      careerBundle.voicecloneHandler,
 		resume:          careerBundle.resumeHandler,
-		search:          learnBundle.searchHandler,
+		search:          searchHandler,
 		techskills:      learnBundle.techskillsHandler,
 		certifications:  learnBundle.certHandler,
 		billing:         identity.billingHandler,
@@ -409,6 +449,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events:          events,
 		catalogWG:       identity.catalogWG,
 		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
+		roomHub:         lateHub,
+		adminInspectors: adminInspectors,
 		telemetryUnwind: engageBundle.unwind,
 		healthInFlight:  map[int]bool{},
 	}
@@ -452,7 +494,7 @@ func (s *Service) Database() *database.DB {
 
 // Enabled reports whether Postgres persistence is active.
 func (s *Service) Enabled() bool {
-	return s != nil && s.db != nil && s.db.Pool() != nil
+	return s != nil
 }
 
 // PingDatabase round-trips a query to Postgres for readiness probes (and checks
@@ -542,9 +584,7 @@ func (s *Service) Shutdown(ctx context.Context) {
 	if s.flags != nil {
 		s.flags.Wait()
 	}
-	if s.db != nil {
-		s.db.Close()
-	}
+	s.db.Close()
 }
 
 type cachedMCPContent struct {

@@ -2,6 +2,8 @@
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import * as Y from 'yjs';
 import {
   audienceMode,
@@ -135,8 +137,13 @@ function Audience({ doc, rosterIds = ['host', 'guest'] }: { doc: Y.Doc; rosterId
 
 describe('following a show', () => {
   it('names the presenter and slide, and stops and resumes following', () => {
+    const runtime = createTestRuntime();
     const doc = new Y.Doc();
-    render(<Audience doc={doc} />);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <Audience doc={doc} />
+      </RuntimeProvider>,
+    );
     expect(screen.queryByRole('status')).toBeNull();
 
     act(() => writeLive(doc, live()));
@@ -178,10 +185,13 @@ describe('following a show', () => {
         ...patch,
       },
     });
+    const runtime = createTestRuntime();
     const view = (session: SessionMeta) => (
-      <CanvasCollabContext.Provider value={collab(session)}>
-        <Audience doc={doc} rosterIds={['host', 'guest-2', 'guest']} />
-      </CanvasCollabContext.Provider>
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabContext.Provider value={collab(session)}>
+          <Audience doc={doc} rosterIds={['host', 'guest-2', 'guest']} />
+        </CanvasCollabContext.Provider>
+      </RuntimeProvider>
     );
     const { rerender } = render(view(room({})));
     act(() => writeLive(doc, live({ by: 'guest-2', name: 'Bo' })));
@@ -210,9 +220,16 @@ describe('following a show', () => {
   });
 
   it('shares "Stop following" with the rest of the board (the follow banners read it)', () => {
+    const runtime = createTestRuntime();
     const doc = new Y.Doc();
-    render(<Audience doc={doc} />);
-    const elsewhere = renderHook(() => useOptedOutShow(doc));
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <Audience doc={doc} />
+      </RuntimeProvider>,
+    );
+    const elsewhere = renderHook(() => useOptedOutShow(doc), {
+      wrapper: ({ children }) => <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>,
+    });
     act(() => writeLive(doc, live()));
     expect(elsewhere.result.current).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Stop following' }));

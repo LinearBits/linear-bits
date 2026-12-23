@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Diff, Eye, X } from 'lucide-react';
+import { DiffIcon, EyeIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
 import type { Item } from '@/content/types';
@@ -164,7 +164,7 @@ function ReferencePeekBody({
             className={cn(activeTab === 'reference' && 'tal-run__reference-tab--active')}
             onClick={() => setTab('reference')}
           >
-            <Eye className="h-3 w-3" aria-hidden />
+            <EyeIcon className="h-3 w-3" aria-hidden />
             {alternativeMethodSelected ? 'Method' : 'Reference'}
           </button>
           <button
@@ -178,7 +178,7 @@ function ReferencePeekBody({
             className={cn(activeTab === 'diff' && 'tal-run__reference-tab--active')}
             onClick={() => setTab('diff')}
           >
-            <Diff className="h-3 w-3" aria-hidden />
+            <DiffIcon className="h-3 w-3" aria-hidden />
             Diff
           </button>
           {canCompare ? (
@@ -193,7 +193,7 @@ function ReferencePeekBody({
               className={cn(activeTab === 'compare' && 'tal-run__reference-tab--active')}
               onClick={() => setTab('compare')}
             >
-              <Diff className="h-3 w-3" aria-hidden />
+              <DiffIcon className="h-3 w-3" aria-hidden />
               Compare
             </button>
           ) : null}
@@ -207,16 +207,18 @@ function ReferencePeekBody({
         {/* No Tooltip wrapper: `.tal-run__reference-head > button` styling requires
             the button as a direct child. */}
         <button
+          tabIndex={0}
           type="button"
           aria-label={alternativeMethodSelected ? 'Close method source' : 'Close reference'}
           onClick={onClose}
         >
-          <X className="h-3 w-3" aria-hidden />
+          <XIcon className="h-3 w-3" aria-hidden />
         </button>
       </div>
       {activeTab !== 'reference' ? (
         <div className="tal-run__reference-options">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={ignoreSpaces}
             title="A missing or extra space stays out of the diff"
@@ -226,6 +228,7 @@ function ReferencePeekBody({
             Ignore spaces
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={ignoreNewlines}
             title="A missing or extra line break stays out of the diff"

@@ -14,6 +14,10 @@ import (
 	"github.com/LinearBits/linear-bits/shared/pgtext"
 )
 
+type profileListResponse struct {
+	Profiles []profileResponse `json:"profiles"`
+}
+
 func (h *Handler) handleListProfiles(w http.ResponseWriter, r *http.Request) {
 	caller, ok := h.caller(w, r)
 	if !ok {
@@ -28,7 +32,7 @@ func (h *Handler) handleListProfiles(w http.ResponseWriter, r *http.Request) {
 	for i := range profiles {
 		response[i] = toProfileResponse(profiles[i])
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"profiles": response})
+	httputil.WriteJSON(w, http.StatusOK, profileListResponse{Profiles: response})
 }
 
 func (h *Handler) handleGetProfile(w http.ResponseWriter, r *http.Request) {

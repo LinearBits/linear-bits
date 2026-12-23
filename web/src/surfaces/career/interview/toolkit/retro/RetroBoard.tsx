@@ -1,25 +1,24 @@
 /** Retro board — everyone adds cards, dot-votes, then the room discusses and logs actions. */
 import { useEffect, useRef, useState } from 'react';
 import {
-  Check,
-  ClipboardCopy,
-  Download,
-  Eye,
-  EyeOff,
-  LayoutGrid,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Trash2,
-  Vote,
-  X,
+  CheckIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LayoutGridIcon,
+  MessageSquareIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  VoteIcon,
 } from 'lucide-react';
 import { downloadText, newId } from '../shared';
 import { useToolkitTool } from '../toolkitStore';
 import { useBoardPeople } from '../useBoardPeople';
 import { Btn, ConfirmBtn, DraftInput, EmptyState, RoomStrip, ToolHeader } from '../ui';
-import { ToBoardButton } from '../ToBoardButton';
 import { cn } from '@/lib/utils/cn';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import {
   RETRO_TEMPLATES,
@@ -29,248 +28,19 @@ import {
   retroToMarkdown,
   votesUsed,
   type RetroCard,
-  type RetroColumn,
   type RetroPhase,
 } from './retroLogic';
+import { RetroCardComposer, RetroCardView } from './RetroCardView';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 
-const PHASES: { id: RetroPhase; label: string; icon: typeof Pencil }[] = [
-  { id: 'write', label: 'Write', icon: Pencil },
-  { id: 'vote', label: 'Vote', icon: Vote },
-  { id: 'discuss', label: 'Discuss', icon: MessageSquare },
+const PHASES: { id: RetroPhase; label: string; icon: typeof PencilIcon }[] = [
+  { id: 'write', label: 'Write', icon: PencilIcon },
+  { id: 'vote', label: 'Vote', icon: VoteIcon },
+  { id: 'discuss', label: 'Discuss', icon: MessageSquareIcon },
 ];
 
-const MAX_CARD_LEN = 280;
-
 const isText = (value: unknown): value is string => typeof value === 'string';
-
-function CardComposer({ column, onAdd }: { column: RetroColumn; onAdd: (text: string) => void }) {
-  const [draft, setDraft] = useState('');
-  const submit = () => {
-    const trimmed = draft.trim();
-    if (!trimmed || trimmed.length > MAX_CARD_LEN) return;
-    onAdd(trimmed.slice(0, MAX_CARD_LEN));
-    setDraft('');
-  };
-  const isNearLimit = draft.length > MAX_CARD_LEN - 30;
-  const isOverLimit = draft.length > MAX_CARD_LEN;
-
-  return (
-    <div className="tk-composer">
-      <div className="relative min-w-0 flex-1">
-        <textarea
-          className="tk-textarea w-full"
-          rows={2}
-          style={{ minHeight: 44 }}
-          placeholder={`Add to ${column.title}…`}
-          aria-label={`Add card to ${column.title}`}
-          value={draft}
-          maxLength={MAX_CARD_LEN}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !isImeComposing(event)) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        {draft.length > 0 && (
-          <span
-            className={cn(
-              'absolute bottom-1.5 right-2 font-mono text-xs tabular-nums',
-              isOverLimit ? 'font-bold text-bad' : isNearLimit ? 'text-amber-500' : 'text-ink3',
-            )}
-          >
-            {draft.length}/{MAX_CARD_LEN}
-          </span>
-        )}
-      </div>
-      <Btn
-        variant="primary"
-        className="is-icon"
-        aria-label={`Add card to ${column.title}`}
-        disabled={!draft.trim() || isOverLimit}
-        onClick={submit}
-      >
-        <Plus size={15} />
-      </Btn>
-    </div>
-  );
-}
-
-function Card({
-  card,
-  column,
-  mine,
-  canEdit,
-  masked,
-  votes,
-  myVotes,
-  canVote,
-  votesLeft,
-  columns,
-  onEdit,
-  onRemove,
-  onMove,
-  onVote,
-  onUnvote,
-}: {
-  card: RetroCard;
-  column: RetroColumn;
-  mine: boolean;
-  canEdit: boolean;
-  masked: boolean;
-  votes: number;
-  myVotes: number;
-  canVote: boolean;
-  votesLeft: number;
-  columns: RetroColumn[];
-  onEdit: (text: string) => void;
-  onRemove: () => void;
-  onMove: (columnId: string) => void;
-  onVote: () => void;
-  onUnvote: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(card.text);
-  return (
-    <article
-      className={`tk-retro-card ${mine ? 'is-mine' : ''} ${masked ? 'is-masked' : ''}`}
-      style={{ ['--tk-accent' as string]: column.accent }}
-    >
-      {editing ? (
-        <div className="tk-composer">
-          <textarea
-            className="tk-textarea"
-            rows={2}
-            value={draft}
-            aria-label="Edit card"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <span className="tk-stack" style={{ gap: 4 }}>
-            <Btn
-              size="sm"
-              variant="primary"
-              className="is-icon"
-              aria-label="Save card"
-              onClick={() => {
-                onEdit(draft);
-                setEditing(false);
-              }}
-            >
-              <Check size={13} />
-            </Btn>
-            <Btn
-              size="sm"
-              className="is-icon"
-              aria-label="Cancel edit"
-              onClick={() => setEditing(false)}
-            >
-              <X size={13} />
-            </Btn>
-          </span>
-        </div>
-      ) : (
-        <div className="tk-retro-card__text">
-          {masked
-            ? 'Hidden until the writing phase ends'
-            : card.text || 'Written blind before the host changed — only its author can restore it'}
-        </div>
-      )}
-      <div className="tk-retro-card__foot">
-        <span>{mine ? 'You' : card.authorName}</span>
-        {canVote || votes > 0 ? (
-          <button
-            type="button"
-            className={cn(
-              'tk-vote-btn transition-all active:scale-95',
-              myVotes > 0 && 'is-mine',
-              votesLeft <= 0 && myVotes === 0 && 'cursor-not-allowed opacity-40',
-            )}
-            aria-label={`${votes} ${votes === 1 ? 'vote' : 'votes'}${
-              canVote
-                ? votesLeft > 0
-                  ? ', add a vote'
-                  : myVotes > 0
-                    ? ', remove my vote'
-                    : ', no votes left'
-                : ''
-            }`}
-            disabled={!canVote || (votesLeft <= 0 && myVotes === 0)}
-            onClick={() => (votesLeft > 0 ? onVote() : myVotes > 0 ? onUnvote() : undefined)}
-            title={
-              canVote
-                ? votesLeft > 0
-                  ? 'Add a vote'
-                  : myVotes > 0
-                    ? 'Remove my vote'
-                    : 'No votes left'
-                : undefined
-            }
-          >
-            <Vote size={12} aria-hidden /> {votes}
-            {myVotes > 0 ? <span aria-hidden> · you {myVotes}</span> : null}
-          </button>
-        ) : null}
-        {canVote && myVotes > 0 && votesLeft > 0 ? (
-          <Btn size="sm" variant="ghost" aria-label="Remove one of my votes" onClick={onUnvote}>
-            −1
-          </Btn>
-        ) : null}
-        {canEdit && !editing ? (
-          <span className="tk-retro-card__tools">
-            <select
-              className="tk-select"
-              style={{ minHeight: 24, padding: '0 4px', fontSize: 11, width: 'auto' }}
-              aria-label="Move card to column"
-              value={card.columnId}
-              onChange={(event) => onMove(event.target.value)}
-            >
-              {columns.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-            <Btn
-              size="sm"
-              variant="ghost"
-              className="is-icon"
-              aria-label="Edit card"
-              onClick={() => {
-                setDraft(card.text);
-                setEditing(true);
-              }}
-            >
-              <Pencil size={12} />
-            </Btn>
-            <ToBoardButton
-              label={`Add to the board: ${card.text}`}
-              notes={() => [
-                {
-                  title: column.title,
-                  body: card.text,
-                  tags: ['retro', column.title.toLowerCase()],
-                  color: 'amber',
-                },
-              ]}
-            />
-            <Btn
-              size="sm"
-              variant="ghost"
-              className="is-icon"
-              aria-label="Remove card"
-              onClick={onRemove}
-            >
-              <Trash2 size={12} />
-            </Btn>
-          </span>
-        ) : null}
-      </div>
-    </article>
-  );
-}
 
 /** New action item: its own draft, so typing re-renders the composer, not the board. */
 function ActionComposer({
@@ -315,13 +85,14 @@ function ActionComposer({
         ))}
       </select>
       <Btn variant="primary" disabled={!draft.trim()} onClick={add}>
-        <Plus size={14} /> Add
+        <PlusIcon size={14} /> Add
       </Btn>
     </div>
   );
 }
 
 export function RetroBoard() {
+  const runtime = useAppRuntime();
   const { state, dispatch, room } = useToolkitTool(RETRO_TOOL);
   const { copied, copy } = useCopyFeedback(2000);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
@@ -332,11 +103,11 @@ export function RetroBoard() {
   const maskOthers = retroMasked(state);
   // Blind cards reach guests without their words; an author reads its own back
   // from what it typed here.
-  useEchoVersion();
+  useEchoVersion(runtime);
   const withOwnText = (card: RetroCard): RetroCard =>
     card.text || card.authorId !== room.selfId
       ? card
-      : { ...card, text: recallEcho(`retro:${card.id}`, isText) ?? '' };
+      : { ...card, text: recallEcho(`retro:${card.id}`, isText, runtime) ?? '' };
 
   // Past blind writing every card reads back in full, so an empty one lost its
   // words when a guest took the host seat mid-write (the room only ever held
@@ -346,12 +117,12 @@ export function RetroBoard() {
     if (maskOthers) return;
     for (const card of state.cards) {
       if (card.text || card.authorId !== room.selfId || restored.current.has(card.id)) continue;
-      const text = recallEcho(`retro:${card.id}`, isText);
+      const text = recallEcho(`retro:${card.id}`, isText, runtime);
       if (!text) continue;
       restored.current.add(card.id);
       dispatch({ type: 'editCard', id: card.id, text });
     }
-  }, [maskOthers, state.cards, room.selfId, dispatch]);
+  }, [maskOthers, runtime, state.cards, room.selfId, dispatch]);
 
   const exportMarkdown = async () => {
     await copy(retroToMarkdown(state));
@@ -373,7 +144,7 @@ export function RetroBoard() {
   return (
     <div className="tk-tool" role="region" aria-label="Retro board">
       <ToolHeader
-        icon={LayoutGrid}
+        icon={LayoutGridIcon}
         badge="Retro board"
         title={
           titleDraft !== null ? (
@@ -404,11 +175,12 @@ export function RetroBoard() {
               <>
                 {' '}
                 <button
+                  tabIndex={0}
                   type="button"
                   className="tk-btn is-ghost is-sm"
                   onClick={() => setTitleDraft(state.title)}
                 >
-                  <Pencil size={11} /> Rename
+                  <PencilIcon size={11} /> Rename
                 </button>
               </>
             ) : null}
@@ -417,7 +189,7 @@ export function RetroBoard() {
         actions={
           <>
             <Btn disabled={maskOthers} onClick={() => void exportMarkdown()}>
-              {copied ? <Check size={14} /> : <ClipboardCopy size={14} />}{' '}
+              {copied ? <CheckIcon size={14} /> : <ClipboardCopyIcon size={14} />}{' '}
               {copied ? 'Copied' : 'Copy markdown'}
             </Btn>
             <Btn
@@ -426,7 +198,7 @@ export function RetroBoard() {
               disabled={maskOthers}
               onClick={() => downloadText('retro.md', retroToMarkdown(state))}
             >
-              <Download size={14} />
+              <DownloadIcon size={14} />
             </Btn>
             {room.isHost ? (
               <ConfirmBtn
@@ -434,7 +206,7 @@ export function RetroBoard() {
                 confirmLabel="Clear every card?"
                 onConfirm={() => dispatch({ type: 'clearBoard' })}
               >
-                <Trash2 size={14} /> Clear board
+                <Trash2Icon size={14} /> Clear board
               </ConfirmBtn>
             ) : null}
           </>
@@ -470,7 +242,7 @@ export function RetroBoard() {
                 title="Blind writing hides other people's cards until voting starts"
                 onClick={() => dispatch({ type: 'setBlind', blind: !state.blind })}
               >
-                {state.blind ? <EyeOff size={13} /> : <Eye size={13} />}{' '}
+                {state.blind ? <EyeOffIcon size={13} /> : <EyeIcon size={13} />}{' '}
                 {state.blind ? 'Blind writing on' : 'Blind writing off'}
               </Btn>
               <label className="tk-row" style={{ gap: 4, fontSize: 12 }}>
@@ -494,6 +266,7 @@ export function RetroBoard() {
               const Icon = phase.icon;
               return (
                 <button
+                  tabIndex={!room.isHost ? -1 : 0}
                   key={phase.id}
                   type="button"
                   role="tab"
@@ -512,7 +285,7 @@ export function RetroBoard() {
 
       {canVote ? (
         <p className="tk-note" role="status">
-          <Vote size={13} aria-hidden /> Voting — you have {votesLeft} of {state.votesPerPerson}{' '}
+          <VoteIcon size={13} aria-hidden /> Voting — you have {votesLeft} of {state.votesPerPerson}{' '}
           votes left
           <span className="tk-dots" aria-hidden>
             {Array.from({ length: state.votesPerPerson }, (_, i) => (
@@ -542,11 +315,11 @@ export function RetroBoard() {
                 </span>
               </div>
               {state.phase === 'write' ? (
-                <CardComposer
+                <RetroCardComposer
                   column={column}
                   onAdd={(text) => {
                     const id = newId();
-                    rememberEcho(`retro:${id}`, text);
+                    rememberEcho(`retro:${id}`, text, runtime);
                     dispatch({ type: 'addCard', id, columnId: column.id, text });
                   }}
                 />
@@ -559,7 +332,7 @@ export function RetroBoard() {
                 {cards.map(({ card, votes }) => {
                   const mine = card.authorId === room.selfId;
                   return (
-                    <Card
+                    <RetroCardView
                       key={card.id}
                       card={card}
                       column={column}
@@ -573,7 +346,7 @@ export function RetroBoard() {
                       canVote={canVote}
                       votesLeft={votesLeft}
                       onEdit={(text) => {
-                        if (mine) rememberEcho(`retro:${card.id}`, text);
+                        if (mine) rememberEcho(`retro:${card.id}`, text, runtime);
                         dispatch({ type: 'editCard', id: card.id, text });
                       }}
                       onRemove={() => dispatch({ type: 'removeCard', id: card.id })}
@@ -643,7 +416,7 @@ export function RetroBoard() {
                       aria-label="Remove action item"
                       onClick={() => dispatch({ type: 'removeAction', id: item.id })}
                     >
-                      <Trash2 size={12} />
+                      <Trash2Icon size={12} />
                     </Btn>
                   </span>
                 ) : null}

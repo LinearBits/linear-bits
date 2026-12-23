@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, Images, Loader2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import {
+  EyeIcon,
+  EyeOffIcon,
+  ImagesIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { useLatestRequest } from '@admin/lib/latestRequest';
-import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
+import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
+import { ConfirmDialog } from '@admin/shell/overlays';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
 import {
@@ -32,17 +39,11 @@ import {
 } from './memoryScenesApi';
 import { SceneEditor, type SceneDraft, type SceneEditorTarget } from './SceneEditor';
 import { ProblemScenes } from './SceneCards';
+import { SceneStatusDialog, type StatusTarget } from './SceneStatusDialog';
 
 const PAGE_SIZE = 16;
 
 type StatusFilter = 'all' | 'unpublished' | 'missing';
-
-type StatusTarget = {
-  problem: AdminMemorySceneProblem;
-  scene: AdminMemoryScene;
-  /** true = publish to learners, false = unpublish. */
-  publish: boolean;
-};
 
 type PendingEditorChange = {
   target: SceneEditorTarget | null;
@@ -383,14 +384,14 @@ export function MemoryScenesPanel() {
       toolbar={
         <ContentEditorToolbar error={error}>
           <div className="flex items-start gap-1.5 text-[11px] text-ink3">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
+            <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
             <span className="min-w-0 flex-1">
               Unpublishing the last published scene takes that problem out of the Scene Book until
               one is published again.
             </span>
             <InfoButton
               label="About Scene Book publishing"
-              icon={ShieldCheck}
+              icon={ShieldCheckIcon}
               align="end"
               className="-my-1"
               info={{
@@ -414,14 +415,14 @@ export function MemoryScenesPanel() {
 
           <StatGrid className="grid-cols-3 md:grid-cols-3 xl:grid-cols-3">
             <StatCard
-              icon={Images}
+              icon={ImagesIcon}
               label="Problems"
               value={catalog.totals.problems.toLocaleString()}
               sub={`${problemsWithoutScene.toLocaleString()} without a published scene`}
               {...(problemsWithoutScene > 0 ? { tone: 'warn' as const } : {})}
             />
             <StatCard
-              icon={Eye}
+              icon={EyeIcon}
               label="Published"
               value={catalog.totals.active.toLocaleString()}
               tone="good"
@@ -432,7 +433,7 @@ export function MemoryScenesPanel() {
               }}
             />
             <StatCard
-              icon={EyeOff}
+              icon={EyeOffIcon}
               label="Unpublished"
               value={catalog.totals.deleted.toLocaleString()}
               tone={catalog.totals.deleted > 0 ? 'warn' : 'neutral'}
@@ -442,7 +443,7 @@ export function MemoryScenesPanel() {
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]">
             <label className="relative block">
               <span className="sr-only">Search Scene Book scenes</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
               <input
                 type="search"
                 className={cn(inputCls, 'pl-9')}
@@ -479,12 +480,13 @@ export function MemoryScenesPanel() {
               </select>
             </label>
             <button
+              tabIndex={refreshing ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={refreshing}
               onClick={() => void load()}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
             </button>
           </div>
         </ContentEditorToolbar>
@@ -567,95 +569,5 @@ export function MemoryScenesPanel() {
         </div>
       )}
     </ContentEditorShell>
-  );
-}
-
-/**
- * Publish or unpublish one scene. The note is optional; it rides into the
- * audit log beside the action, which is where "why did this come down?" gets
- * answered later.
- */
-function SceneStatusDialog({
-  target,
-  onClose,
-  onConfirm,
-}: {
-  target: StatusTarget;
-  onClose: () => void;
-  onConfirm: (reason: string) => Promise<void>;
-}) {
-  const { problem, scene, publish } = target;
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const lastPublished = !publish && problem.activeCount <= 1;
-  const description = publish
-    ? `Learners will see ${scene.title} on ${problem.problemTitle} in the Scene Book on their next load.`
-    : lastPublished
-      ? `This is the only published scene for ${problem.problemTitle}. Unpublishing it removes that problem from the learner Scene Book until a scene is published again. The scene stays here and can be published again.`
-      : `This hides ${scene.title} from every learner. It stays here with its artwork and history, and can be published again at any time.`;
-  const submit = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await onConfirm(reason);
-      onClose();
-    } catch (statusError) {
-      setError(
-        statusError instanceof Error
-          ? statusError.message
-          : publish
-            ? 'Scene could not be published'
-            : 'Scene could not be unpublished',
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog
-      open
-      onClose={busy ? () => undefined : onClose}
-      title={publish ? `Publish ${scene.title}?` : `Unpublish ${scene.title}?`}
-      description={description}
-      footer={
-        <>
-          <button type="button" className={btnCls} disabled={busy} onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={publish ? primaryBtnCls : dangerCls}
-            disabled={busy}
-            onClick={() => void submit()}
-          >
-            {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : publish ? (
-              <Eye className="h-3.5 w-3.5" />
-            ) : (
-              <EyeOff className="h-3.5 w-3.5" />
-            )}
-            {publish ? 'Publish scene' : 'Unpublish scene'}
-          </button>
-        </>
-      }
-    >
-      <Field label="Audit note (optional)">
-        <textarea
-          className={cn(inputCls, 'min-h-16 resize-y')}
-          value={reason}
-          disabled={busy}
-          maxLength={500}
-          placeholder={publish ? 'Why this scene is ready' : 'Why this scene is coming down'}
-          onChange={(event) => setReason(event.target.value)}
-        />
-      </Field>
-      {error ? (
-        <p role="alert" className="mt-2 text-xs text-bad">
-          {error}
-        </p>
-      ) : null}
-    </Dialog>
   );
 }

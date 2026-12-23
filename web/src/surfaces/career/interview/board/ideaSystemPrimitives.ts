@@ -49,7 +49,7 @@ import {
 import {
   BadgedComponentShape,
   BlobStorageShape,
-  CacheShape,
+  SramChipShape,
   DatabaseShape,
   MicroserviceShape,
   QueueShape,
@@ -150,7 +150,7 @@ export const SystemElementShape = memo(function SystemElementShape({
       coreShape = h(BlobStorageShape, { element });
       break;
     case 'cache':
-      coreShape = h(CacheShape, { element });
+      coreShape = h(SramChipShape, { element });
       break;
     case 'zone-box':
       return h(ZoneBoxShape, { element });

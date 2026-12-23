@@ -316,7 +316,7 @@ func (h *Handler) handleUploadAdminMemorySceneImage(w http.ResponseWriter, r *ht
 		status = http.StatusOK
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, status, map[string]any{"image": adminMemorySceneUploadFor(saved)})
+	httputil.WriteJSON(w, status, sceneImageResponse{Image: adminMemorySceneUploadFor(saved)})
 }
 
 // handleGetSceneImage serves uploaded artwork. It is public on purpose: the

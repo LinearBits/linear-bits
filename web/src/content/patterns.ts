@@ -4,6 +4,7 @@
  * interview communication tip (#70). Add a card here and any problem tagged with
  * its id picks it up automatically.
  */
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { getLivePatternsById } from './patternsLive';
 
 export interface PatternCard {
@@ -635,15 +636,15 @@ const ALL_PATTERNS_BY_ID = new Map(
   Object.entries(PATTERNS).map(([id, card]) => [normalizePatternTag(id), card]),
 );
 
-function patternLookup(): ReadonlyMap<string, PatternCard> {
-  return getLivePatternsById() ?? ALL_PATTERNS_BY_ID;
+function patternLookup(runtime?: AppRuntime): ReadonlyMap<string, PatternCard> {
+  return getLivePatternsById(runtime) ?? ALL_PATTERNS_BY_ID;
 }
 
-export function patternsForTags(tags: readonly string[]): PatternCard[] {
+export function patternsForTags(tags: readonly string[], runtime?: AppRuntime): PatternCard[] {
   const seen = new Set<string>();
   const techniques: PatternCard[] = [];
   const topics: PatternCard[] = [];
-  const lookup = patternLookup();
+  const lookup = patternLookup(runtime);
   for (const t of tags) {
     const key = resolvePatternTag(t);
     const card = lookup.get(key);
@@ -654,8 +655,11 @@ export function patternsForTags(tags: readonly string[]): PatternCard[] {
   return [...techniques, ...topics];
 }
 
-export function getPatternCard(patternId: string | undefined): PatternCard | undefined {
+export function getPatternCard(
+  patternId: string | undefined,
+  runtime?: AppRuntime,
+): PatternCard | undefined {
   if (!patternId) return undefined;
   const key = resolvePatternTag(patternId);
-  return patternLookup().get(key);
+  return patternLookup(runtime).get(key);
 }

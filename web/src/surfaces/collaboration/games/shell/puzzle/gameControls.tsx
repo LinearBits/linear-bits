@@ -3,7 +3,7 @@
  * peek toggle with its picture overlay, and the sound toggle.
  */
 import { useCallback, useRef, useState } from 'react';
-import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings } from '../locale';
 import { TOOL_BTN, TOOL_SELECT } from './gameCanvas';
@@ -28,12 +28,13 @@ export function MuteToggle({ muted, onToggle }: { muted: boolean; onToggle: () =
   const t = useArcadeStrings().puzzle;
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onToggle}
       className={TOOL_BTN}
       aria-label={muted ? t.unmute : t.mute}
     >
-      {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+      {muted ? <VolumeXIcon className="h-3.5 w-3.5" /> : <Volume2Icon className="h-3.5 w-3.5" />}
     </button>
   );
 }
@@ -50,13 +51,14 @@ export function PeekToggle({
   const t = useArcadeStrings().puzzle;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       onClick={onToggle}
       disabled={disabled}
       className={cn(TOOL_BTN, peek && 'border-accent/50 text-accent')}
       aria-pressed={peek}
     >
-      {peek ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+      {peek ? <EyeOffIcon className="h-3.5 w-3.5" /> : <EyeIcon className="h-3.5 w-3.5" />}
       {t.peek}
     </button>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, UserRound } from 'lucide-react';
+import { MessageCircleIcon, UserRoundIcon } from 'lucide-react';
 import { Btn, TextArea } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
 import { relativeTime } from '@/lib/utils/relativeTime';
@@ -95,7 +95,7 @@ function OrbitCommentRow({
         {comment.author ? (
           <ProfileCharacterAvatar seed={comment.author.avatarSeed} size={28} decorative />
         ) : (
-          <UserRound />
+          <UserRoundIcon />
         )}
       </span>
       <div className="orb-comment__main">
@@ -175,6 +175,7 @@ function OrbitCommentRow({
                   {comment.mine ? orbitCopy.confirmDelete : orbitCopy.moderatorConfirm}
                 </span>
                 <button
+                  tabIndex={busy ? -1 : 0}
                   type="button"
                   className="orb-comment__action orb-comment__action--danger"
                   disabled={busy}
@@ -186,6 +187,7 @@ function OrbitCommentRow({
                   {comment.mine ? orbitCopy.delete : orbitCopy.moderatorDelete}
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="orb-comment__action"
                   onClick={() => setArmed(false)}
@@ -197,6 +199,7 @@ function OrbitCommentRow({
               <>
                 {comment.mine ? (
                   <button
+                    tabIndex={0}
                     ref={editButtonRef}
                     type="button"
                     className="orb-comment__action"
@@ -209,6 +212,7 @@ function OrbitCommentRow({
                   </button>
                 ) : null}
                 <button
+                  tabIndex={0}
                   type="button"
                   className="orb-comment__action orb-comment__action--danger"
                   onClick={() => setArmed(true)}
@@ -255,7 +259,7 @@ export function OrbitComments({
       {comments.length === 0 ? (
         signedIn ? (
           <div className="orb-empty">
-            <MessageCircle aria-hidden />
+            <MessageCircleIcon aria-hidden />
             <strong>{orbitCopy.noComments}</strong>
             <span>{orbitCopy.noCommentsHint}</span>
           </div>

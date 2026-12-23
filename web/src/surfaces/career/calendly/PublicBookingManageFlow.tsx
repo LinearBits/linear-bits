@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarX, TriangleAlert } from 'lucide-react';
+import { CalendarXIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import {
   cancelBookingByToken,
@@ -191,7 +191,7 @@ export function ManageFlow({ token }: { token: string }) {
   if (data === 'error') {
     return (
       <BookingNotice
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load this booking"
         body="Something went wrong loading this link. Check your connection and try again."
         action={
@@ -205,7 +205,7 @@ export function ManageFlow({ token }: { token: string }) {
   if (!data) {
     return (
       <BookingNotice
-        icon={<CalendarX />}
+        icon={<CalendarXIcon />}
         title="Booking not found"
         body="This link doesn’t match a booking. It may have been mistyped, or the booking may have been removed."
       />

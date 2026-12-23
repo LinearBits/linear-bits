@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUpIcon } from 'lucide-react';
 import { QuizChoiceLabel } from '../../../../components/shared/QuizChoiceLabel';
 import { COMPLEXITY_POOL, formatComplexityChoice, buildShuffledChoices } from '@/lib/quiz';
 import { patternsForTags } from '../../../../content/patterns';
@@ -46,7 +46,7 @@ export function ComplexityPanelBody() {
   if (!answer) {
     return (
       <EmptyState
-        icon={<TrendingUp className="h-5 w-5" />}
+        icon={<TrendingUpIcon className="h-5 w-5" />}
         title="No complexity data"
         // Was "This problem's tags have no pattern card yet." — internal
         // authoring vocabulary shown to learners.

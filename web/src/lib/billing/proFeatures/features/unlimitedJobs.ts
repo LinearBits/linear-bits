@@ -1,4 +1,4 @@
-import { ListPlus } from 'lucide-react';
+import { ListPlusIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
@@ -7,7 +7,7 @@ const JOBS = ['job', 'jobs'] as const;
 export const unlimitedJobs = defineProFeature({
   id: 'unlimited-jobs',
   group: 'career',
-  icon: ListPlus,
+  icon: ListPlusIcon,
   title: 'Unlimited jobs',
   tagline: 'Add, follow and apply to as many jobs as you want each day.',
   entitlement: { kind: 'allowance', meter: 'tracked_jobs' },

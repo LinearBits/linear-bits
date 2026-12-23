@@ -4,7 +4,7 @@
  * side by side.
  */
 import { useEffect, useRef, useState } from 'react';
-import { HelpCircle, ListOrdered } from 'lucide-react';
+import { HelpCircleIcon, ListOrderedIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { countLabel } from '@/lib/utils/plural';
@@ -39,9 +39,14 @@ export function PrepPlanBody() {
     return () => window.removeEventListener('studio-focus-prep', onFocus);
   }, []);
 
-  const tabs: { id: PlanTab; label: string; count: number; icon: typeof ListOrdered }[] = [
-    { id: 'prep-agenda', label: 'Run of show', count: agenda.length, icon: ListOrdered },
-    { id: 'prep-questions', label: 'Questions', count: config.questions.length, icon: HelpCircle },
+  const tabs: { id: PlanTab; label: string; count: number; icon: typeof ListOrderedIcon }[] = [
+    { id: 'prep-agenda', label: 'Run of show', count: agenda.length, icon: ListOrderedIcon },
+    {
+      id: 'prep-questions',
+      label: 'Questions',
+      count: config.questions.length,
+      icon: HelpCircleIcon,
+    },
   ];
 
   return (
@@ -65,6 +70,7 @@ export function PrepPlanBody() {
             <div role="tablist" aria-label="Plan sections" className="prep-plan__tabs nodrag">
               {tabs.map(({ id, label, count, icon: Icon }) => (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   role="tab"

@@ -19,6 +19,7 @@ import { DEFAULT_THEME, DEFAULT_THEME_PRESET } from '@/styles/themes/themePreset
 import { PLUGIN_MANIFEST_NUMBERS } from '@/lib/_generated/catalogBoot';
 import { resolvePanelKind } from '@/core/panelAliases';
 import { getLiveCatalog, getLiveCatalogSource, isLiveCatalogReady } from '@/content/catalogStore';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
@@ -184,9 +185,11 @@ function pluginNumberFor(id: string): string | undefined {
     : undefined;
 }
 
-function hasAuthoritativeCatalog(): boolean {
+function hasAuthoritativeCatalog(runtime?: AppRuntime): boolean {
   return (
-    isLiveCatalogReady() && getLiveCatalogSource() === 'api' && getLiveCatalog().items.length > 0
+    isLiveCatalogReady(runtime) &&
+    getLiveCatalogSource(runtime) === 'api' &&
+    getLiveCatalog(runtime).items.length > 0
   );
 }
 
@@ -197,14 +200,17 @@ const itemIdByNumber = new Map<string, string>(
 );
 
 /** Resolve the catalog item id from share state (`item` slug or manifest `id` number). */
-export function resolveShareItemId(shared: ShareState | null | undefined): string | undefined {
+export function resolveShareItemId(
+  shared: ShareState | null | undefined,
+  runtime?: AppRuntime,
+): string | undefined {
   if (!shared) return undefined;
   const normalized = normalizeShareState(shared);
-  const authoritative = hasAuthoritativeCatalog();
+  const authoritative = hasAuthoritativeCatalog(runtime);
   if (normalized.item) {
     const item = canonicalItemId(normalized.item);
     if (authoritative) {
-      return getLiveCatalog().getItem(item) ? item : undefined;
+      return getLiveCatalog(runtime).getItem(item) ? item : undefined;
     }
     if (hasPluginSummary(item)) return item;
     // The bundled fallback deliberately contains the public problem subset and
@@ -218,7 +224,7 @@ export function resolveShareItemId(shared: ShareState | null | undefined): strin
   if (normalized.id) {
     const pluginId = itemIdByNumber.get(normalized.id);
     const itemId = pluginId && canonicalItemId(pluginId);
-    if (itemId && (!authoritative || getLiveCatalog().getItem(itemId))) return itemId;
+    if (itemId && (!authoritative || getLiveCatalog(runtime).getItem(itemId))) return itemId;
   }
   return undefined;
 }
@@ -233,10 +239,10 @@ export function resolveShareItemId(shared: ShareState | null | undefined): strin
  * static fallback is intentionally partial and cannot prove that a lesson or
  * quiz id is unknown. An empty API catalog is also not evidence of absence.
  */
-export function isUnknownCatalogItem(itemId: string): boolean {
+export function isUnknownCatalogItem(itemId: string, runtime?: AppRuntime): boolean {
   if (!itemId.trim()) return true;
-  if (!hasAuthoritativeCatalog()) return false;
-  return !resolveShareItemId({ item: itemId });
+  if (!hasAuthoritativeCatalog(runtime)) return false;
+  return !resolveShareItemId({ item: itemId }, runtime);
 }
 
 function getHashParam(hash: string, key: string): string | null {

@@ -11,7 +11,7 @@ import (
 )
 
 func TestDeleteEventTypeQuerySoftArchives(t *testing.T) {
-	raw, err := os.ReadFile("../../../../db/queries/calendly.sql")
+	raw, err := os.ReadFile("../../../../db/queries/calendly/calendly.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

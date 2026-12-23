@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
 import { plural } from '@/lib/utils/plural';
@@ -57,16 +57,18 @@ export function DashboardMistakesPanel({ onOpenProblem }: { onOpenProblem: (id: 
             <div key={group.problemId} className="learning-mistakes__group">
               <div className="learning-mistakes__row">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="learning-mistakes__toggle"
                   aria-expanded={expanded}
                   onClick={() => setExpandedId(expanded ? null : group.problemId)}
                 >
-                  {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+                  {expanded ? <ChevronDownIcon aria-hidden /> : <ChevronRightIcon aria-hidden />}
                   <span>{group.problemTitle}</span>
                   <small className="learning-mistakes__count">{group.mistakes.length}</small>
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="lw-btn"
                   aria-label={`Open ${group.problemTitle}`}
@@ -92,11 +94,12 @@ export function DashboardMistakesPanel({ onOpenProblem }: { onOpenProblem: (id: 
                       </p>
                       <Tooltip label="Mark resolved on this device">
                         <button
+                          tabIndex={0}
                           type="button"
                           className="lw-btn"
                           onClick={() => resolveMistake(m.id)}
                         >
-                          <Check aria-hidden /> Resolved
+                          <CheckIcon aria-hidden /> Resolved
                         </button>
                       </Tooltip>
                     </li>
@@ -109,6 +112,7 @@ export function DashboardMistakesPanel({ onOpenProblem }: { onOpenProblem: (id: 
       </div>
       {hidden > 0 || showAll ? (
         <button
+          tabIndex={0}
           type="button"
           className="lw-more cursor-pointer text-left font-medium text-accent hover:underline"
           onClick={() => setShowAll((prev) => !prev)}

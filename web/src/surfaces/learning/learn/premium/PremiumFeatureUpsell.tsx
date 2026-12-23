@@ -1,4 +1,4 @@
-import { Lock, LogIn, Sparkles } from 'lucide-react';
+import { LockIcon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { FEATURE_LABELS, planDisplayName, type FeatureKey } from '@/platform';
@@ -14,6 +14,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { refreshTokens } from '@/store/billing/tokensStore';
 import type { PremiumActionIntent } from '@/store/billing/premiumActionIntent';
 import { nextAllowanceOn, tokenCount, useUnlockOffer, type UnlockTarget } from './unlockOutcome';
@@ -57,6 +58,7 @@ export function PremiumFeatureUpsell({
   const { sessionExpired } = useSessionIntegrity();
   // `/api/billing/me` failed: `allowed` fell back to the auth profile, which is
   // right for an ordinary subscriber but blanks a comped / grandfathered plan.
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const entitlementsUnavailable = !!entitlements?.meError;
   const signedIn = !!auth?.profile && !auth.isAnonymous;
@@ -139,9 +141,10 @@ export function PremiumFeatureUpsell({
       >
         <p>Your token balance could not be read just now. Nothing was spent.</p>
         <button
+          tabIndex={0}
           type="button"
           className="rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink"
-          onClick={() => void refreshTokens()}
+          onClick={() => void refreshTokens(undefined, runtime)}
         >
           Try again
         </button>
@@ -161,7 +164,7 @@ export function PremiumFeatureUpsell({
       {!compact && (
         <>
           <p className="flex items-center gap-1.5 text-[length:var(--fs-sm)] font-semibold text-ink">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+            <LockIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
             {spendable && offer.cost !== null ? `${title} — ${tokenCount(offer.cost)}` : title}
           </p>
           <p className="text-[length:var(--fs-xs)] text-ink3">
@@ -181,6 +184,7 @@ export function PremiumFeatureUpsell({
         />
       ) : null}
       <button
+        tabIndex={0}
         type="button"
         aria-label={
           guest
@@ -221,9 +225,9 @@ export function PremiumFeatureUpsell({
         )}
       >
         {guest ? (
-          <LogIn className="h-3.5 w-3.5" aria-hidden />
+          <LogInIcon className="h-3.5 w-3.5" aria-hidden />
         ) : spendable ? null : (
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
         )}
         {guest
           ? 'Sign in free'

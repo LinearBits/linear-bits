@@ -325,7 +325,7 @@ func (h *Handler) handleGetProblemStats(w http.ResponseWriter, r *http.Request) 
 		}
 		out = append(out, presentStats(id, language, nil))
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"stats": out, "truncated": truncated})
+	httputil.WriteJSON(w, http.StatusOK, problemStatsResponse{Stats: out, Truncated: truncated})
 }
 
 // handleGetRuntimePercentile answers for a runtime the caller names — the run

@@ -1,5 +1,8 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as Y from 'yjs';
 import { YjsCollabProvider } from '@/surfaces/collaboration/collab/yjs/YjsCollabContext';
@@ -48,21 +51,29 @@ vi.mock('@/content/catalogStore', async (importOriginal) => {
   };
 });
 
+let runtime: AppRuntime;
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 function renderBoard(doc: Y.Doc, canEdit = true) {
   return render(
-    <YjsCollabProvider
-      value={{
-        doc,
-        synced: true,
-        mode: 'transport',
-        status: 'connected',
-        retry: vi.fn(),
-        mirrorSnapshots: vi.fn(),
-        writeGraph: vi.fn(),
-      }}
-    >
-      <IdeaBoardSurface canEdit={canEdit} />
-    </YjsCollabProvider>,
+    <RuntimeProvider runtime={runtime}>
+      <YjsCollabProvider
+        value={{
+          doc,
+          synced: true,
+          mode: 'transport',
+          status: 'connected',
+          retry: vi.fn(),
+          mirrorSnapshots: vi.fn(),
+          writeGraph: vi.fn(),
+        }}
+      >
+        <IdeaBoardSurface canEdit={canEdit} />
+      </YjsCollabProvider>
+    </RuntimeProvider>,
   );
 }
 

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { PlusIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
@@ -38,6 +40,7 @@ export function MlTagSuggestions({
   disabled?: boolean;
   onAdd: (tag: string) => void;
 }) {
+  const runtime = useAppRuntime();
   const bodyKey = body.join('\u0001');
   const doc = useMemo(() => autotagDocument(title, bodyKey.split('\u0001')), [title, bodyKey]);
   const key = doc ? JSON.stringify(doc) : '';
@@ -45,17 +48,31 @@ export function MlTagSuggestions({
   // The last settled answer stays up while the next edit settles.
   const [answer, setAnswer] = useState<unknown>(null);
 
+  const tagQuery = useAccountQuery(
+    !disabled && settledKey
+      ? accountQuery(
+          ['admin', 'ml', 'autotag', settledKey],
+          async () => {
+            const settledDoc = JSON.parse(settledKey) as {
+              text: string;
+              title?: string;
+              body?: string;
+            };
+            const res = await fetchMlTool(
+              'autotag',
+              { ...settledDoc, top_k: AUTOTAG_TOP_K },
+              runtime,
+            );
+            return res.available ? res.result : null;
+          },
+          { staleTime: Infinity },
+        )
+      : null,
+  );
+
   useEffect(() => {
-    if (disabled || !settledKey) return;
-    let current = true;
-    const settledDoc = JSON.parse(settledKey) as { text: string; title?: string; body?: string };
-    void fetchMlTool('autotag', { ...settledDoc, top_k: AUTOTAG_TOP_K }).then((res) => {
-      if (current) setAnswer(res.available ? res.result : null);
-    });
-    return () => {
-      current = false;
-    };
-  }, [disabled, settledKey]);
+    if (tagQuery.isSuccess) setAnswer(tagQuery.data);
+  }, [tagQuery.isSuccess, tagQuery.data]);
 
   const picks = useMemo(
     () => (key ? pickAutotagTags(answer, { exclude: splitTagList(tags), limit: LIMIT }) : []),
@@ -74,13 +91,14 @@ export function MlTagSuggestions({
       </span>
       {picks.map((tag) => (
         <button
+          tabIndex={0}
           key={tag}
           type="button"
           className="inline-flex min-h-6 items-center gap-1 rounded-full border border-dashed border-edge px-2 text-[11px] font-medium text-ink2 transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
           aria-label={`Add suggested tag ${tag}`}
           onClick={() => onAdd(tag)}
         >
-          <Plus className="h-3 w-3" aria-hidden="true" />
+          <PlusIcon className="h-3 w-3" aria-hidden="true" />
           {tag}
         </button>
       ))}

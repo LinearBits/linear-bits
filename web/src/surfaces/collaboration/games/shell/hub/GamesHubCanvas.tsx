@@ -19,7 +19,7 @@ import {
   useReactFlow,
   type Node,
 } from '@xyflow/react';
-import { Locate } from 'lucide-react';
+import { LocateIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useWorkspace } from '../../store/workspace';
@@ -361,6 +361,7 @@ function HubCanvasInner({
         />
         <Panel position="bottom-right" className="!m-3">
           <button
+            tabIndex={0}
             type="button"
             title={t.hub.recenter}
             aria-label={t.hub.recenter}
@@ -371,7 +372,7 @@ function HubCanvasInner({
               'grid h-11 w-11 touch-manipulation place-items-center rounded-2xl border border-edge bg-panel/75 text-ink2 shadow-lg backdrop-blur transition hover:bg-panel hover:text-ink motion-reduce:transition-none',
             )}
           >
-            <Locate aria-hidden="true" className="h-5 w-5" />
+            <LocateIcon aria-hidden="true" className="h-5 w-5" />
           </button>
         </Panel>
         <HubCursorLayer />

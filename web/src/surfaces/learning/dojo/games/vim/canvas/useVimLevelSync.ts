@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { parseVimHash, subscribeAppUrl, writeVimHash } from '@/lib/navigation';
 import {
   getDojoDialogState,
@@ -22,10 +24,10 @@ export interface VimLevelSyncOptions {
 const VIM_GAME_ID = 'vim';
 
 /** Resolve the playable Vim level from dialog state or the URL hash. */
-function resolveVimLevelFromHash(opts: VimLevelSyncOptions): string {
+function resolveVimLevelFromHash(opts: VimLevelSyncOptions, runtime: AppRuntime): string {
   const read = opts.readProgress ?? readVimProgress;
   const fallback = () => firstIncompleteLevelId(opts.levelIds, read()) ?? opts.levelIds[0]!;
-  const dialog = getDojoDialogState();
+  const dialog = getDojoDialogState(runtime);
   if (dialog.open && dialog.mode === 'game' && dialog.gameId === VIM_GAME_ID) {
     const id = dialog.levelId;
     if (!id || !opts.hasLevel(id)) return fallback();
@@ -49,19 +51,20 @@ export function useVimLevelSync(opts: VimLevelSyncOptions): {
   levelId: string;
   selectLevel: (id: string) => void;
 } {
+  const runtime = useAppRuntime();
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
-  const [levelId, setLevelId] = useState(() => resolveVimLevelFromHash(opts));
+  const [levelId, setLevelId] = useState(() => resolveVimLevelFromHash(opts, runtime));
 
   useEffect(() => {
     const sync = () => {
       const current = optsRef.current;
-      const next = resolveVimLevelFromHash(current);
+      const next = resolveVimLevelFromHash(current, runtime);
       setLevelId((prev) => (prev === next ? prev : next));
-      if (isDojoDialogGameSession(VIM_GAME_ID)) {
-        const dialog = getDojoDialogState();
-        if (dialog.levelId !== next) setDojoDialogLevel(next);
+      if (isDojoDialogGameSession(VIM_GAME_ID, runtime)) {
+        const dialog = getDojoDialogState(runtime);
+        if (dialog.levelId !== next) setDojoDialogLevel(next, runtime);
         return;
       }
       if (typeof location === 'undefined') return;
@@ -73,7 +76,7 @@ export function useVimLevelSync(opts: VimLevelSyncOptions): {
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
     const unsubscribeUrl = subscribeAppUrl(sync);
-    const unsubscribeDialog = subscribeDojoDialog(sync);
+    const unsubscribeDialog = subscribeDojoDialog(sync, runtime);
     sync();
     return () => {
       window.removeEventListener('hashchange', sync);
@@ -81,21 +84,24 @@ export function useVimLevelSync(opts: VimLevelSyncOptions): {
       unsubscribeUrl();
       unsubscribeDialog();
     };
-  }, []);
+  }, [runtime]);
 
-  const selectLevel = useCallback((id: string) => {
-    const current = optsRef.current;
-    if (!current.hasLevel(id)) return;
-    const read = current.readProgress ?? readVimProgress;
-    const index = current.levelIds.indexOf(id);
-    if (!isLevelUnlocked(current.levelIds, index, read())) return;
-    setLevelId(id);
-    if (isDojoDialogGameSession(VIM_GAME_ID)) {
-      setDojoDialogLevel(id);
-      return;
-    }
-    writeVimHash({ levelId: id });
-  }, []);
+  const selectLevel = useCallback(
+    (id: string) => {
+      const current = optsRef.current;
+      if (!current.hasLevel(id)) return;
+      const read = current.readProgress ?? readVimProgress;
+      const index = current.levelIds.indexOf(id);
+      if (!isLevelUnlocked(current.levelIds, index, read())) return;
+      setLevelId(id);
+      if (isDojoDialogGameSession(VIM_GAME_ID, runtime)) {
+        setDojoDialogLevel(id, runtime);
+        return;
+      }
+      writeVimHash({ levelId: id });
+    },
+    [runtime],
+  );
 
   return { levelId, selectLevel };
 }

@@ -1,4 +1,6 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { hasOwn } from '@/lib/runtime/hasOwn';
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { Catalog } from './catalog';
 import { catalogCacheKey } from './catalogStore';
 import type { Item } from './types';
@@ -14,14 +16,7 @@ interface PositionalIndex {
 }
 
 /** One index per catalog instance — static catalogs are stable module singletons. */
-const indexCache = new WeakMap<Catalog, PositionalIndex>();
-
-function positionalIndex(catalogRef: Catalog): PositionalIndex {
-  // Unwrap the store proxy: its identity never changes across live-catalog
-  // swaps, so caching under it would pin boot-catalog results for the session.
-  const catalog = catalogCacheKey(catalogRef);
-  const cached = indexCache.get(catalog);
-  if (cached) return cached;
+const buildPositionalIndex = memoizeByObject<Catalog, PositionalIndex>((catalog) => {
   const rankByItem = new Map<string, number>();
   const minRankByPlugin = new Map<string, number>();
   for (const topic of catalog.topics) {
@@ -36,9 +31,13 @@ function positionalIndex(catalogRef: Catalog): PositionalIndex {
       rank += 1;
     }
   }
-  const built = { rankByItem, minRankByPlugin };
-  indexCache.set(catalog, built);
-  return built;
+  return { rankByItem, minRankByPlugin };
+});
+
+function positionalIndex(catalogRef: Catalog): PositionalIndex {
+  // Unwrap the store proxy: its identity never changes across live-catalog
+  // swaps, so caching under it would pin boot-catalog results for the session.
+  return buildPositionalIndex(catalogCacheKey(catalogRef));
 }
 
 /**
@@ -108,21 +107,33 @@ export interface CatalogFreeRules {
 /** Curated rule off — the shape callers pass when there is no free set. */
 export const NO_FREE_SET: CatalogFreeSet = { enabled: false, itemIds: [], guestTasteCount: 0 };
 
-let freeSet: CatalogFreeSet = NO_FREE_SET;
-/**
- * Rank index for the CURRENT list. Keyed on the list, never on the catalog —
- * unlike {@link positionalIndex}, whose WeakMap key is the catalog. Rebuilding
- * it here (rather than memoizing per catalog) is what lets an admin edit take
- * effect without a reload.
- */
-let freeRank = new Map<string, number>();
-/**
- * Bumped on every publish. Caches that hold POLICY-derived results (browse
- * orders keyed on the catalog, which does not change when a policy does) read
- * it to know their answers went stale — the same reason `freeRank` is rebuilt
- * rather than memoized per catalog.
- */
-let freeSetGeneration = 0;
+interface CatalogFreeSetState {
+  freeSet: CatalogFreeSet;
+  /**
+   * Rank index for the CURRENT list. Keyed on the list, never on the catalog —
+   * unlike {@link positionalIndex}, whose WeakMap key is the catalog. Rebuilding
+   * it here (rather than memoizing per catalog) is what lets an admin edit take
+   * effect without a reload.
+   */
+  freeRank: Map<string, number>;
+  /**
+   * Bumped on every publish. Caches that hold POLICY-derived results (browse
+   * orders keyed on the catalog, which does not change when a policy does) read
+   * it to know their answers went stale — the same reason `freeRank` is rebuilt
+   * rather than memoized per catalog.
+   */
+  generation: number;
+}
+
+const FREE_SET_TOKEN = createRuntimeToken<CatalogFreeSetState>('content/catalogLock/freeSet');
+
+function freeSetStateFor(runtime: AppRuntime): CatalogFreeSetState {
+  return runtime.get(FREE_SET_TOKEN, () => ({
+    freeSet: NO_FREE_SET,
+    freeRank: new Map(),
+    generation: 0,
+  }));
+}
 
 function catalogFreeSetFingerprint(set: CatalogFreeSet): string {
   return JSON.stringify({
@@ -134,7 +145,9 @@ function catalogFreeSetFingerprint(set: CatalogFreeSet): string {
   });
 }
 
-export function setCatalogFreeSet(next: CatalogFreeSet): void {
+export function setCatalogFreeSet(next: CatalogFreeSet, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = freeSetStateFor(runtime);
   const itemIds = next.enabled ? next.itemIds.filter(Boolean) : [];
   const rules = next.enabled ? next.rules : undefined;
   // An enabled policy with NOTHING in it — no curated ids and no rules — is
@@ -152,15 +165,15 @@ export function setCatalogFreeSet(next: CatalogFreeSet): void {
       : NO_FREE_SET;
   // Site-config polls republish the same policy. Bumping the generation on a
   // no-op would drop every browse cache and reshuffle the library for nothing.
-  if (catalogFreeSetFingerprint(resolved) === catalogFreeSetFingerprint(freeSet)) return;
-  freeSet = resolved;
-  freeRank = new Map(freeSet.itemIds.map((id, index) => [id, index]));
-  freeSetGeneration += 1;
+  if (catalogFreeSetFingerprint(resolved) === catalogFreeSetFingerprint(state.freeSet)) return;
+  state.freeSet = resolved;
+  state.freeRank = new Map(resolved.itemIds.map((id, index) => [id, index]));
+  state.generation += 1;
 }
 
 /** Publish counter for caches holding policy-derived results. */
-export function catalogFreeSetGeneration(): number {
-  return freeSetGeneration;
+export function catalogFreeSetGeneration(runtime?: AppRuntime): number {
+  return runtime ? freeSetStateFor(runtime).generation : 0;
 }
 
 /** Whether a rule section frees anything at all. */
@@ -207,15 +220,21 @@ export function isRuleFree(
   return false;
 }
 
-export function getCatalogFreeSet(): CatalogFreeSet {
-  return freeSet;
+export function getCatalogFreeSet(runtime?: AppRuntime): CatalogFreeSet {
+  return runtime ? freeSetStateFor(runtime).freeSet : NO_FREE_SET;
 }
 
 /** 0-based position in the curated list, or -1 when the item is not curated. */
-export function curatedFreeRank(itemId: string, set: CatalogFreeSet = freeSet): number {
-  if (!set.enabled) return -1;
-  if (set === freeSet) return freeRank.get(itemId) ?? -1;
-  return set.itemIds.indexOf(itemId);
+export function curatedFreeRank(
+  itemId: string,
+  set?: CatalogFreeSet,
+  runtime?: AppRuntime,
+): number {
+  const state = runtime ? freeSetStateFor(runtime) : null;
+  const effective = set ?? state?.freeSet ?? NO_FREE_SET;
+  if (!effective.enabled) return -1;
+  if (state && effective === state.freeSet) return state.freeRank.get(itemId) ?? -1;
+  return effective.itemIds.indexOf(itemId);
 }
 
 /**
@@ -265,13 +284,7 @@ export interface CatalogLockViewer {
 }
 
 /** One index per catalog instance, mirroring positionalIndex's own cache. */
-const pluginPlacementCache = new WeakMap<Catalog, Map<string, Item[]>>();
-
-/** Every problem-kind placement sharing a pluginId, keyed by that pluginId. */
-function pluginPlacements(catalogRef: Catalog): Map<string, Item[]> {
-  const catalog = catalogCacheKey(catalogRef);
-  const cached = pluginPlacementCache.get(catalog);
-  if (cached) return cached;
+const buildPluginPlacements = memoizeByObject<Catalog, Map<string, Item[]>>((catalog) => {
   const byPlugin = new Map<string, Item[]>();
   for (const it of catalog.items ?? []) {
     if (it.kind !== 'problem' || !it.pluginId) continue;
@@ -279,8 +292,12 @@ function pluginPlacements(catalogRef: Catalog): Map<string, Item[]> {
     if (list) list.push(it);
     else byPlugin.set(it.pluginId, [it]);
   }
-  pluginPlacementCache.set(catalog, byPlugin);
   return byPlugin;
+});
+
+/** Every problem-kind placement sharing a pluginId, keyed by that pluginId. */
+function pluginPlacements(catalogRef: Catalog): Map<string, Item[]> {
+  return buildPluginPlacements(catalogCacheKey(catalogRef));
 }
 
 /**
@@ -358,7 +375,7 @@ export function hasAuthoredProblemPaywall(item: Pick<Item, 'locked' | 'unlock'>)
 export function isFreeSetPracticeMember(
   catalog: Catalog,
   item: Item,
-  free: CatalogFreeSet = freeSet,
+  free: CatalogFreeSet = NO_FREE_SET,
 ): boolean {
   if (item.kind !== 'problem') return false;
   if (isProOnlyProblem(item)) return false;
@@ -436,7 +453,7 @@ export function catalogAccessVerdict(
   itemId: string,
   viewer: CatalogLockViewer,
   source: 'static' | 'api',
-  _free: CatalogFreeSet = freeSet,
+  _free: CatalogFreeSet = NO_FREE_SET,
 ): CatalogAccessVerdict {
   const item = catalog.getItem(itemId);
   if (!item) return OPEN_ACCESS;
@@ -507,7 +524,7 @@ export function catalogLockVerdict(
   itemId: string,
   viewer: CatalogLockViewer,
   source: 'static' | 'api',
-  free: CatalogFreeSet = freeSet,
+  free: CatalogFreeSet = NO_FREE_SET,
 ): CatalogLockVerdict {
   const verdict = catalogAccessVerdict(catalog, itemId, viewer, source, free);
   if (!verdict.locked && !verdict.reason) return OPEN;
@@ -523,7 +540,7 @@ export const ACCESS_RANK_PRO = 2;
 export function itemAccessRank(
   _catalog: Catalog,
   item: Item | undefined,
-  _free: CatalogFreeSet = freeSet,
+  _free: CatalogFreeSet = NO_FREE_SET,
 ): number {
   if (!item) return ACCESS_RANK_PRO;
   if (isProOnlyProblem(item)) {
@@ -541,7 +558,7 @@ export function itemAccessRank(
  */
 export function accessRankComparator(
   catalog: Catalog,
-  free: CatalogFreeSet = freeSet,
+  free: CatalogFreeSet = NO_FREE_SET,
 ): (a: Item | undefined, b: Item | undefined) => number {
   const ranks = new Map<string, number>();
   const rankOf = (item: Item | undefined): number => {

@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { ChevronRightIcon } from 'lucide-react';
 import { formatKeys } from './IdeaBoardInfoPopover';
 import type { IdeaNodeAction, IdeaNodeActionGroup } from './ideaNodeTypes';
 import './idea-board-menu.css';
@@ -26,8 +28,10 @@ const GROUP_LABEL: Record<IdeaNodeActionGroup, string> = {
 };
 /** A secondary group this long folds behind one row, so a menu stays a glance long. */
 const FOLD_AT = 3;
-/** The group someone opened last opens again next time, on any card. */
-let lastOpenGroup: IdeaNodeActionGroup | null = null;
+/** The group someone opened last opens again next time, on any card within this runtime. */
+const LAST_OPEN_GROUP_TOKEN = createRuntimeToken<{ value: IdeaNodeActionGroup | null }>(
+  'career/idea-node-action-last-group',
+);
 
 /** Actions bucketed by group in display order; empty groups dropped. */
 function groupNodeActions(
@@ -58,10 +62,12 @@ export function IdeaNodeActionItems({
   /** Rename groups for non-card owners (a section's "edit" group is "Section"). */
   labels?: Partial<Record<IdeaNodeActionGroup, string>> | undefined;
 }): ReactNode {
-  const [open, setOpen] = useState<IdeaNodeActionGroup | null>(lastOpenGroup);
+  const runtime = useAppRuntime();
+  const lastGroup = runtime.get(LAST_OPEN_GROUP_TOKEN, () => ({ value: null }));
+  const [open, setOpen] = useState<IdeaNodeActionGroup | null>(lastGroup.value);
   const toggle = (group: IdeaNodeActionGroup, next = open !== group) => {
-    lastOpenGroup = next ? group : null;
-    setOpen(lastOpenGroup);
+    lastGroup.value = next ? group : null;
+    setOpen(lastGroup.value);
   };
   const danger = actions.filter((action) => action.danger);
   return (
@@ -128,6 +134,7 @@ function FoldRow({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       role="menuitem"
       className="idea-menu__item idea-menu__fold-row"
@@ -154,7 +161,7 @@ function FoldRow({
       }}
     >
       <span className="idea-menu__icon">
-        <ChevronRight size={14} className="idea-menu__fold-chevron" aria-hidden />
+        <ChevronRightIcon size={14} className="idea-menu__fold-chevron" aria-hidden />
       </span>
       <span className="idea-menu__text">
         <strong>{label}</strong>
@@ -210,6 +217,7 @@ export function MenuItem({
   const toggle = checked !== undefined;
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       role={toggle ? 'menuitemcheckbox' : 'menuitem'}
       className="idea-menu__item"

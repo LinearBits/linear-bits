@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Save, Trash2 } from 'lucide-react';
+import { Loader2Icon, SaveIcon, Trash2Icon } from 'lucide-react';
 import {
   Field,
   btnCls,
@@ -299,6 +299,7 @@ export function ResourceForm({
                       ••••••{' '}
                       {editing ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           className="text-[10px] text-accent hover:underline"
                           onClick={() => doReveal(f.name)}
@@ -345,34 +346,42 @@ export function ResourceForm({
             the scroller and gave every record form a sideways scrollbar. */}
         <div className="sticky bottom-0 -mx-3 -mb-3 flex flex-wrap items-center gap-1.5 border-t border-edge bg-panel px-3 py-2">
           {viewOnly ? (
-            <button type="button" className={btnCls} onClick={onCancel}>
+            <button tabIndex={0} type="button" className={btnCls} onClick={onCancel}>
               Close
             </button>
           ) : (
             <>
               <button
+                tabIndex={saving || (editing && !dirty) ? -1 : 0}
                 type="submit"
                 className={primaryBtnCls}
                 disabled={saving || (editing && !dirty)}
               >
                 {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 {editing ? 'Save changes' : 'Create'}
               </button>
-              <button type="button" className={btnCls} disabled={saving} onClick={onCancel}>
+              <button
+                tabIndex={saving ? -1 : 0}
+                type="button"
+                className={btnCls}
+                disabled={saving}
+                onClick={onCancel}
+              >
                 Cancel
               </button>
               {editing && meta.canDelete && onRequestDelete ? (
                 <button
+                  tabIndex={saving ? -1 : 0}
                   type="button"
                   className={cn(dangerCls, 'ml-auto')}
                   disabled={saving}
                   onClick={onRequestDelete}
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                  <Trash2Icon className="h-3.5 w-3.5" /> Delete
                 </button>
               ) : null}
             </>

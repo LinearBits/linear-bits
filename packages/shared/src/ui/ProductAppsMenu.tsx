@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Briefcase, Gamepad2, LayoutGrid, PenTool, SquarePen, Warehouse } from 'lucide-react';
+import {
+  BriefcaseIcon,
+  Gamepad2Icon,
+  LayoutGridIcon,
+  PenToolIcon,
+  SquarePenIcon,
+  WarehouseIcon,
+} from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
 import { type FeatureTone } from './FeatureSelectorPopover';
@@ -61,14 +68,14 @@ function panelWidthForCount(count: number): number {
 function appIcon(id: ProductAppId): ReactNode {
   switch (id) {
     case 'jobs':
-      return <Briefcase />;
+      return <BriefcaseIcon />;
     case 'games':
-      return <Gamepad2 />;
+      return <Gamepad2Icon />;
     case 'memory':
-      return <Warehouse />;
+      return <WarehouseIcon />;
     case 'pad':
     default:
-      return <SquarePen />;
+      return <SquarePenIcon />;
   }
 }
 
@@ -133,6 +140,7 @@ function ExtraCard({ extra, onSelect }: { extra: ProductAppsMenuExtra; onSelect:
   const tone = cardTone(extra.tone ?? 'good');
   return (
     <button
+      tabIndex={0}
       type="button"
       role="menuitem"
       title={extra.blurb ? `${extra.label} — ${extra.blurb}` : extra.label}
@@ -148,7 +156,7 @@ function ExtraCard({ extra, onSelect }: { extra: ProductAppsMenuExtra; onSelect:
           tone.icon,
         )}
       >
-        {extra.icon ?? <PenTool />}
+        {extra.icon ?? <PenToolIcon />}
       </span>
       <span className={cn('w-full truncate font-medium text-ink', chromeText.xs)}>
         {extra.label}
@@ -278,6 +286,7 @@ export function ProductAppsMenu({
       onPointerLeave={onHoverLeave}
     >
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         aria-haspopup="menu"
@@ -299,7 +308,7 @@ export function ProductAppsMenu({
           open && (triggerClassName ? 'ring-2 ring-accent/30' : 'bg-panel2 text-ink'),
         )}
       >
-        <LayoutGrid className="h-4 w-4" />
+        <LayoutGridIcon className="h-4 w-4" />
       </button>
 
       {open &&

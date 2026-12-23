@@ -2,109 +2,28 @@ package reminders
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type reviewDigestPostgresStore struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	loadFreeItemIDs func(context.Context) ([]string, error)
+	profiles        ProfilePort
+	auth            AuthPort
+	catalog         CatalogPort
+	learning        LearningPort
 }
-
-var reviewDigestLibraryAccess = fmt.Sprintf(
-	`coalesce(p.is_admin, false) or %s or (lower(btrim(coalesce(p.plan_id, ''))) = '%s' and %s)`,
-	planaccess.CompanySeatSQL(2), planaccess.PlanPro, planaccess.ProfileSubscriptionSQL(2),
-)
-
-// reviewDigestSignalQuery keeps lifecycle mail inside the same launch boundary
-// as the learner UI. Review rows survive a downgrade by design, but locked,
-// unpublished, archived, and unknown rows must not become reminder counts.
-var reviewDigestSignalQuery = fmt.Sprintf(`
-		with viewer as (
-		  select %s as full_library
-		  from public.profiles p
-		  where p.id = $1::uuid
-		), accessible_reviews as (
-		  select rs.problem_id, rs.due
-		  from public.review_schedule rs
-		  cross join viewer v
-		  where rs.profile_id = $1::uuid
-		    and exists (
-		      select 1
-		      from public.items i
-		      join public.problems problem
-		        on problem.id = i.problem_id
-		       and problem.archived_at is null
-		      join public.courses course
-		        on course.id = i.course_id
-		       and course.archived_at is null
-		      left join public.topics topic
-		        on topic.id = i.topic_id
-		       and topic.course_id = i.course_id
-		       and topic.archived_at is null
-		      where i.kind = 'problem'
-		        and i.published_at is not null
-		        and i.archived_at is null
-		        and (i.topic_id is null or topic.id is not null)
-		        and (
-		          i.problem_id = rs.problem_id
-		          or i.id = case rs.problem_id
-		            when 'memory-house:two-pointers' then 'two-sum-sorted'
-		            else rs.problem_id
-		          end
-		        )
-		        and (
-		          v.full_library
-		          or exists (
-		            select 1
-		            from public.plan_template_items pti
-		            join public.plan_templates pt
-		              on pt.id = pti.template_id
-		             and pt.id = 'free-practice'
-		             and pt.is_free_set
-		             and pt.published_at is not null
-		             and pt.archived_at is null
-		            join public.site_config sc
-		              on sc.key = 'freeAccess'
-		             and sc.value @> '{"enabled":true,"guestTasteCount":%d,"templateId":"free-practice","keepStarterProblems":false}'::jsonb
-		            where pti.item_id = i.id
-		          )
-		        )
-		    )
-		)
-		select
-		  (select count(*) from accessible_reviews ar where ar.due <= $2),
-		  (select count(*) from accessible_reviews),
-		  (select max(pa.created_at) from public.problem_attempts pa
-		    where pa.profile_id=$1::uuid),
-		  (select max(pp.last_attempt_at) from public.problem_progress pp
-		    where pp.profile_id=$1::uuid),
-		  (select p.created_at from public.profiles p where p.id=$1::uuid),
-		  exists(select 1 from public.problem_submissions ps where ps.profile_id=$1::uuid),
-		  exists(select 1 from public.learning_reminder_digests d
-		    where d.profile_id=$1::uuid and d.reason='unfinished_first_run' and d.outcome='queued'),
-		  (select coalesce(array_agg(span.at), '{}'::timestamptz[])
-		    from public.learning_activity_days ad
-		    cross join lateral (values (ad.first_at), (coalesce(ad.last_at, ad.first_at))) span(at)
-		    where ad.profile_id=$1::uuid
-		      -- 400 days: a 32-day window capped every streak the digest quoted
-		      -- at about a month.
-		      and ad.day >= (($2::timestamptz) at time zone 'utc')::date - 400)`,
-	reviewDigestLibraryAccess, database.CanonicalFreePracticeGuestTasteCount,
-)
 
 // activityStreak reads activity timestamps into the two streak fields on the
 // calendar of now's location (the learner's zone): whether today is on it, and
-// how many consecutive days end at yesterday. The stamps are the first and last
-// event of each UTC activity row; a UTC day overlaps at most two local dates
-// and both ends are real events, so together they name every local date that
-// saw activity.
+// how many consecutive days end at yesterday.
 func activityStreak(stamps []time.Time, now time.Time) (throughYesterday int, activeToday bool) {
 	loc := now.Location()
 	civil := func(t time.Time) time.Time {
@@ -128,42 +47,84 @@ func (s *reviewDigestPostgresStore) ListRecipients(
 	afterProfileID string,
 	limit int,
 ) ([]reminderSettings, error) {
-	rows, err := s.pool.Query(ctx, `
-		select pref.profile_id::text, pref.cadence,
-		  coalesce(nullif(btrim(pref.timezone), ''), 'UTC'),
-		  coalesce(to_char(pref.quiet_hours_start, 'HH24:MI'), ''),
-		  coalesce(to_char(pref.quiet_hours_end, 'HH24:MI'), '')
-		from public.learning_reminder_preferences pref
-		join public.profiles p on p.id=pref.profile_id
-		where pref.opted_in
-		  and not p.is_anonymous and not p.is_test and p.account_status = 'active'
-		  and nullif(btrim(p.email), '') is not null
-		  and (p.email_verified_at is not null or exists (
-		    select 1 from public.auth_identities i
-		    where i.profile_id = p.id and i.email_verified
-		      and lower(btrim(i.email)) = lower(btrim(p.email))
-		  ))
-		  and ($1 = '' or pref.profile_id > $1::uuid)
-		order by pref.profile_id
-		limit $2`,
-		afterProfileID, limit,
-	)
-	if err != nil {
-		return nil, err
+	if s.profiles == nil || s.auth == nil {
+		return nil, errors.New("review digest profile/auth ports not configured")
 	}
-	defer rows.Close()
+	cursor := afterProfileID
 	recipients := make([]reminderSettings, 0, limit)
-	for rows.Next() {
-		recipient := reminderSettings{OptedIn: true}
-		if err := rows.Scan(
-			&recipient.ProfileID, &recipient.Cadence, &recipient.Timezone,
-			&recipient.QuietHoursStart, &recipient.QuietHoursEnd,
-		); err != nil {
+	pageSize := max(limit*2, 100)
+	for len(recipients) < limit {
+		rows, err := s.pool.Query(ctx, `
+			select pref.profile_id::text, pref.cadence,
+			  coalesce(nullif(btrim(pref.timezone), ''), 'UTC'),
+			  coalesce(to_char(pref.quiet_hours_start, 'HH24:MI'), ''),
+			  coalesce(to_char(pref.quiet_hours_end, 'HH24:MI'), '')
+			from public.learning_reminder_preferences pref
+			where pref.opted_in
+			  and ($1 = '' or pref.profile_id > $1::uuid)
+			order by pref.profile_id
+			limit $2`,
+			cursor, pageSize,
+		)
+		if err != nil {
 			return nil, err
 		}
-		recipients = append(recipients, recipient)
+		var page []reminderSettings
+		var ids []string
+		for rows.Next() {
+			r := reminderSettings{OptedIn: true}
+			if err := rows.Scan(&r.ProfileID, &r.Cadence, &r.Timezone, &r.QuietHoursStart, &r.QuietHoursEnd); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			page = append(page, r)
+			ids = append(ids, r.ProfileID)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+		if len(page) == 0 {
+			break
+		}
+		cursor = page[len(page)-1].ProfileID
+		profs, err := s.profiles.DripProfilesByIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		needVerify := make(map[string]string)
+		for _, r := range page {
+			p, ok := profs[r.ProfileID]
+			if !ok || p.IsAnonymous || p.IsTest || p.AccountStatus != "active" || p.Email == "" {
+				continue
+			}
+			if p.EmailVerifiedAt == nil {
+				needVerify[r.ProfileID] = p.Email
+			}
+		}
+		verifiedIDs, err := s.auth.VerifiedEmailIdentityProfileIDs(ctx, needVerify)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range page {
+			p, ok := profs[r.ProfileID]
+			if !ok || p.IsAnonymous || p.IsTest || p.AccountStatus != "active" || p.Email == "" {
+				continue
+			}
+			if p.EmailVerifiedAt == nil && !verifiedIDs[r.ProfileID] {
+				continue
+			}
+			recipients = append(recipients, r)
+			if len(recipients) >= limit {
+				break
+			}
+		}
+		if len(page) < pageSize {
+			break
+		}
 	}
-	return recipients, rows.Err()
+	return recipients, nil
 }
 
 func (s *reviewDigestPostgresStore) Signal(
@@ -171,19 +132,69 @@ func (s *reviewDigestPostgresStore) Signal(
 	profileID string,
 	now time.Time,
 ) (reviewSignal, error) {
-	var signal reviewSignal
-	var lastAttempt, lastProgress *time.Time
-	var activityStamps []time.Time
-	err := s.pool.QueryRow(ctx, reviewDigestSignalQuery,
-		profileID, now,
-	).Scan(&signal.DueCount, &signal.TrackedCount, &lastAttempt, &lastProgress,
-		&signal.AccountCreatedAt, &signal.HasJudgedSubmission, &signal.FirstRunReminderSent,
-		&activityStamps)
-	if err != nil {
-		return signal, err
+	if s.profiles == nil || s.auth == nil || s.catalog == nil || s.learning == nil {
+		return reviewSignal{}, errors.New("review digest ownership ports not configured")
 	}
-	signal.LastActivityAt = laterTime(lastAttempt, lastProgress)
-	signal.StreakThroughYesterday, signal.ActiveToday = activityStreak(activityStamps, now)
+	viewer, err := s.profiles.ReviewDigestViewerByID(ctx, profileID, now)
+	if err != nil {
+		return reviewSignal{}, err
+	}
+	var freeItemIDs []string
+	if !viewer.FullLibrary && s.loadFreeItemIDs != nil {
+		ok, err := s.auth.FreeAccessConfigMatches(ctx, database.CanonicalFreePracticeGuestTasteCount)
+		if err != nil {
+			return reviewSignal{}, err
+		}
+		if ok {
+			freeItemIDs, err = s.loadFreeItemIDs(ctx)
+			if err != nil {
+				return reviewSignal{}, err
+			}
+		}
+	}
+	learns, err := s.learning.LoadDigestLearnerSignals(ctx, profileID, now)
+	if err != nil {
+		return reviewSignal{}, err
+	}
+	reviewIDs := make([]string, 0, len(learns.Reviews))
+	seen := make(map[string]struct{}, len(learns.Reviews))
+	for _, r := range learns.Reviews {
+		if _, dup := seen[r.ProblemID]; !dup {
+			seen[r.ProblemID] = struct{}{}
+			reviewIDs = append(reviewIDs, r.ProblemID)
+		}
+	}
+	accessible, err := s.catalog.AccessibleReviewProblemIDs(ctx, reviewIDs, viewer.FullLibrary, freeItemIDs)
+	if err != nil {
+		return reviewSignal{}, err
+	}
+	var dueCount, trackedCount int
+	for _, r := range learns.Reviews {
+		if !accessible[r.ProblemID] {
+			continue
+		}
+		trackedCount++
+		if !r.Due.After(now) {
+			dueCount++
+		}
+	}
+	var firstRunSent bool
+	if err := s.pool.QueryRow(ctx, `
+		select exists(select 1 from public.learning_reminder_digests d
+		  where d.profile_id=$1::uuid and d.reason='unfinished_first_run' and d.outcome='queued')`,
+		profileID,
+	).Scan(&firstRunSent); err != nil {
+		return reviewSignal{}, err
+	}
+	signal := reviewSignal{
+		DueCount:             dueCount,
+		TrackedCount:         trackedCount,
+		LastActivityAt:       laterTime(learns.LastAttemptAt, learns.LastProgressAt),
+		AccountCreatedAt:     viewer.CreatedAt,
+		HasJudgedSubmission:  learns.HasJudgedSubmission,
+		FirstRunReminderSent: firstRunSent,
+	}
+	signal.StreakThroughYesterday, signal.ActiveToday = activityStreak(learns.ActivityStamps, now)
 	return signal, nil
 }
 
@@ -238,8 +249,6 @@ func (s *reviewDigestPostgresStore) DecidedBatch(
 
 const reviewDigestPassLockKey = "notificationemail:review-digest-pass"
 
-// withPassLock runs fn only when this session wins the pass advisory lock; a
-// replica that loses simply skips the tick.
 func (s *reviewDigestPostgresStore) withPassLock(ctx context.Context, fn func(context.Context)) error {
 	return withPassLock(ctx, s.pool, reviewDigestPassLockKey, fn)
 }
@@ -274,7 +283,6 @@ func recordDigestDecision(ctx context.Context, db notificationemail.DBTX, profil
 	return tag.RowsAffected() == 1, nil
 }
 
-// The daily decision and its outbox row must survive a restart together.
 func (s *reviewDigestPostgresStore) QueueDigest(ctx context.Context, date time.Time, dueCount int, reason reviewDigestReason, params notificationemail.Params) (bool, error) {
 	var queued bool
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -286,9 +294,6 @@ func (s *reviewDigestPostgresStore) QueueDigest(ctx context.Context, date time.T
 		if err != nil || queued {
 			return err
 		}
-		// Enqueue declined (no recipient, preference off, or a dedupe hit). A
-		// "queued" row here would make FirstRunReminderSent true for a mail that
-		// never went out, so the first-run reminder would never be sent.
 		_, err = tx.Exec(ctx, `
 			update public.learning_reminder_digests set outcome='skipped'
 			where profile_id=$1::uuid and local_date=$2::date`,

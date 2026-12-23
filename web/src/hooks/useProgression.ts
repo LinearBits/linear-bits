@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useActivity } from '@/store/persistence/activity';
 import { useEnrollments, type EnrollmentsData } from '@/store/persistence/enrollments';
 import { useProgressStats, type ProblemStat } from '@/store/persistence/progress';
@@ -113,26 +115,55 @@ type SignalInputs = readonly [
   byCourse: EnrollmentsData['byCourse'],
 ];
 
-let lastSignalInputs: SignalInputs | null = null;
-let lastSignals: ProgressionSignals | null = null;
+interface ProgressionRuntimeState {
+  lastSignalInputs: SignalInputs | null;
+  lastSignals: ProgressionSignals | null;
+  evidenceBoundary: ProgressionEvidenceBoundary | null;
+  lastAudience: string | null | undefined;
+}
+
+const PROGRESSION_RUNTIME_TOKEN =
+  createRuntimeToken<ProgressionRuntimeState>('hooks/useProgression');
+
+function progressionState(runtime: AppRuntime): ProgressionRuntimeState {
+  return runtime.get(PROGRESSION_RUNTIME_TOKEN, (rt) => {
+    const state: ProgressionRuntimeState = {
+      lastSignalInputs: null,
+      lastSignals: null,
+      evidenceBoundary: null,
+      lastAudience: undefined,
+    };
+    rt.onAccountReset(() => {
+      state.lastSignalInputs = null;
+      state.lastSignals = null;
+      state.evidenceBoundary = null;
+      state.lastAudience = undefined;
+    });
+    return state;
+  });
+}
 
 /**
- * One-entry memo shared by every mounted reader. The dashboard mounts two (its
- * progression and the certificate vault), and both read the same five stores,
- * so the second walk is a lookup that also hands back the same object.
+ * One-entry memo shared by every mounted reader on the runtime. The dashboard
+ * mounts two (its progression and the certificate vault), and both read the
+ * same five stores, so the second walk is a lookup that also hands back the
+ * same object.
  */
-function progressionSignalsFor(...inputs: SignalInputs): ProgressionSignals {
-  const previous = lastSignalInputs;
-  if (lastSignals && previous && inputs.every((input, index) => input === previous[index])) {
-    return lastSignals;
+function progressionSignalsFor(
+  state: ProgressionRuntimeState,
+  ...inputs: SignalInputs
+): ProgressionSignals {
+  const previous = state.lastSignalInputs;
+  if (state.lastSignals && previous && inputs.every((input, index) => input === previous[index])) {
+    return state.lastSignals;
   }
   const [stats, cards, activityDays, dailyDays, byCourse] = inputs;
   const reviewReps: Record<string, number> = {};
   for (const [id, card] of Object.entries(cards)) {
     if (card.reps > 0) reviewReps[id] = card.reps;
   }
-  lastSignalInputs = inputs;
-  lastSignals = {
+  state.lastSignalInputs = inputs;
+  state.lastSignals = {
     solvedIds: Object.entries(stats)
       .filter(([, stat]) => stat.runPassed === true || stat.mastered)
       .map(([id]) => id),
@@ -145,7 +176,7 @@ function progressionSignalsFor(...inputs: SignalInputs): ProgressionSignals {
       .filter((record) => record.completedAt != null && record.progress >= 1)
       .map((record) => record.courseId),
   };
-  return lastSignals;
+  return state.lastSignals;
 }
 
 /**
@@ -154,6 +185,8 @@ function progressionSignalsFor(...inputs: SignalInputs): ProgressionSignals {
  * certifications page so every rule surface counts the same solves.
  */
 export function useProgressionSignals(): ProgressionSignals {
+  const runtime = useAppRuntime();
+  const state = progressionState(runtime);
   const stats = useProgressStats();
   const { cards } = useSrsData();
   const { days: activityDays } = useActivity();
@@ -161,8 +194,8 @@ export function useProgressionSignals(): ProgressionSignals {
   const { days: dailyDays } = useDailyChallenge();
 
   return useMemo(
-    () => progressionSignalsFor(stats, cards, activityDays, dailyDays, byCourse),
-    [stats, cards, activityDays, dailyDays, byCourse],
+    () => progressionSignalsFor(state, stats, cards, activityDays, dailyDays, byCourse),
+    [state, stats, cards, activityDays, dailyDays, byCourse],
   );
 }
 
@@ -171,14 +204,15 @@ interface ProgressionEvidenceBoundary {
   signals: ProgressionSignals;
 }
 
-let progressionEvidenceBoundary: ProgressionEvidenceBoundary | null = null;
-let lastProgressionAudience: string | null | undefined;
-
 /** @internal test-only */
-export function resetProgressionAudienceBoundariesForTests(): void {
-  resetDailyProgressBoundaryForTests();
-  progressionEvidenceBoundary = null;
-  lastProgressionAudience = undefined;
+export function resetProgressionAudienceBoundariesForTests(runtime?: AppRuntime): void {
+  resetDailyProgressBoundaryForTests(runtime);
+  if (!runtime) return;
+  const state = progressionState(runtime);
+  state.evidenceBoundary = null;
+  state.lastAudience = undefined;
+  state.lastSignalInputs = null;
+  state.lastSignals = null;
 }
 
 function copyProgressionSignals(signals: ProgressionSignals): ProgressionSignals {
@@ -229,6 +263,8 @@ function progressionSignalsAfterBoundary(
 
 /** XP, level and badges for the signed-in (or guest) learner. */
 export function useProgression(): ProgressionView {
+  const runtime = useAppRuntime();
+  const state = progressionState(runtime);
   const xp = useXp();
   const signals = useProgressionSignals();
   const signalsRef = useRef(signals);
@@ -246,21 +282,21 @@ export function useProgression(): ProgressionView {
   useEffect(() => {
     if (!audienceResolved) return;
     const crossedFromAnotherAccount =
-      lastProgressionAudience !== undefined &&
-      lastProgressionAudience !== null &&
-      lastProgressionAudience !== xpAccountAudience;
-    lastProgressionAudience = xpAccountAudience;
+      state.lastAudience !== undefined &&
+      state.lastAudience !== null &&
+      state.lastAudience !== xpAccountAudience;
+    state.lastAudience = xpAccountAudience;
     if (crossedFromAnotherAccount || xpAudienceWillDiscard(xpAccountAudience)) {
-      progressionEvidenceBoundary = {
+      state.evidenceBoundary = {
         audienceKey: xpAudienceKey,
         signals: copyProgressionSignals(signalsRef.current),
       };
     }
     const transition = activateXpAudience(xpAccountAudience);
-    if (transition.migratedLocalData && progressionEvidenceBoundary?.audienceKey === 'local') {
-      progressionEvidenceBoundary = { ...progressionEvidenceBoundary, audienceKey: xpAudienceKey };
+    if (transition.migratedLocalData && state.evidenceBoundary?.audienceKey === 'local') {
+      state.evidenceBoundary = { ...state.evidenceBoundary, audienceKey: xpAudienceKey };
     }
-  }, [audienceResolved, xpAccountAudience, xpAudienceKey]);
+  }, [audienceResolved, state, xpAccountAudience, xpAudienceKey]);
 
   // Counts, not contents: the point is "did the learner earn something new this
   // session", and a string of five counters changes exactly when they did.
@@ -282,9 +318,7 @@ export function useProgression(): ProgressionView {
   useEffect(() => {
     if (!audienceResolved || !xpAudienceIsCurrent(xpAccountAudience)) return;
     const boundary =
-      progressionEvidenceBoundary?.audienceKey === xpAudienceKey
-        ? progressionEvidenceBoundary.signals
-        : null;
+      state.evidenceBoundary?.audienceKey === xpAudienceKey ? state.evidenceBoundary.signals : null;
     const eligibleSignals = boundary ? progressionSignalsAfterBoundary(signals, boundary) : signals;
     // Observe source-store resets even while this account is quarantined behind
     // its first rewards read. Otherwise an identical solve/course/day restored
@@ -301,6 +335,7 @@ export function useProgression(): ProgressionView {
     authAudienceKey,
     localFallbackAllowed,
     signals,
+    state,
     xpAccountAudience,
     xpAudienceKey,
   ]);

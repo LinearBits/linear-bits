@@ -3,6 +3,9 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   createCourse,
   createItem,
@@ -39,16 +42,21 @@ vi.mock('@admin/shell/useAdminPermission', () => ({
   useAdminPermission: () => permissions.canCreate,
 }));
 
+let runtime: AppRuntime;
+
 function renderPanel() {
   return render(
-    <ToastProvider>
-      <ContentCreatePanel />
-    </ToastProvider>,
+    <RuntimeProvider runtime={runtime}>
+      <ToastProvider>
+        <ContentCreatePanel />
+      </ToastProvider>
+    </RuntimeProvider>,
   );
 }
 
 describe('ContentCreatePanel', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     permissions.canCreate = true;
     vi.mocked(createCourse).mockResolvedValue({ ok: true, data: {} } as Awaited<
       ReturnType<typeof createCourse>
@@ -77,7 +85,8 @@ describe('ContentCreatePanel', () => {
 
   afterEach(() => {
     cleanup();
-    invalidateAdminCatalogPull();
+    invalidateAdminCatalogPull(runtime);
+    runtime.dispose();
     vi.clearAllMocks();
   });
 
@@ -245,7 +254,7 @@ describe('ContentCreatePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'topic' }));
 
     // A write elsewhere invalidates the first pull and starts a second one.
-    act(() => refreshAdminCatalog());
+    act(() => refreshAdminCatalog(runtime));
     await screen.findByRole('option', { name: 'Fresh course' });
     await act(async () => resolveFirst([course('Stale course')]));
 

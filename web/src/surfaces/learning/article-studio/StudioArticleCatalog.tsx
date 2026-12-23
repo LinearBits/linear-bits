@@ -1,5 +1,14 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
-import { Archive, ArchiveRestore, CheckCircle2, Clock, EyeOff, Search, X, Zap } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  EyeOffIcon,
+  SearchIcon,
+  XIcon,
+  ZapIcon,
+} from 'lucide-react';
 import type { StudioArticleSummaryRecord } from './articleStudioApi';
 import { PrefSwitch } from './PrefSwitch';
 import type { StudioCatalogCounts, StudioCatalogFilter } from './studioCatalog';
@@ -79,12 +88,13 @@ export function StudioArticleCatalog({
             <span>{countOf(counts.all, 'article')} · admin authored</span>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="yt-icon-btn"
             onClick={onClose}
             aria-label="Close articles list"
           >
-            <X size={15} aria-hidden="true" />
+            <XIcon size={15} aria-hidden="true" />
           </button>
         </div>
 
@@ -95,6 +105,7 @@ export function StudioArticleCatalog({
         >
           {STATUS_FILTERS.map(([id, label]) => (
             <button
+              tabIndex={0}
               key={id}
               type="button"
               aria-pressed={filter === id}
@@ -107,19 +118,20 @@ export function StudioArticleCatalog({
           ))}
           {counts.archived > 0 || filter === 'archived' ? (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={filter === 'archived'}
               className={`yt-status-filter-pill ${filter === 'archived' ? 'is-active' : ''}`}
               onClick={() => onFilterChange(filter === 'archived' ? 'all' : 'archived')}
               data-testid="articles-filter-archived"
             >
-              <Archive size={11} aria-hidden="true" /> Archived ({formatCount(counts.archived)})
+              <ArchiveIcon size={11} aria-hidden="true" /> Archived ({formatCount(counts.archived)})
             </button>
           ) : null}
         </div>
 
         <label className="yt-search-field">
-          <Search size={14} aria-hidden="true" />
+          <SearchIcon size={14} aria-hidden="true" />
           <input
             ref={searchRef}
             type="search"
@@ -157,6 +169,7 @@ export function StudioArticleCatalog({
             ) : null}
             {narrowed ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="yt-btn yt-btn-secondary yt-btn-sm"
                 onClick={() => {
@@ -179,6 +192,7 @@ export function StudioArticleCatalog({
               data-testid={`article-card-${art.slug}`}
             >
               <button
+                tabIndex={0}
                 type="button"
                 className="yt-card-select"
                 onClick={() => onSelect(art.slug)}
@@ -190,13 +204,15 @@ export function StudioArticleCatalog({
                   <span className="yt-article-cat">{art.category}</span>
                   {art.isStaged ? (
                     <span className="yt-staged-pill" title="In the Current story">
-                      <Zap size={10} aria-hidden="true" /> CURRENT
+                      <ZapIcon size={10} aria-hidden="true" /> CURRENT
                     </span>
                   ) : null}
                   <span className={`yt-article-status-badge status-${art.status}`}>
-                    {art.status === 'published' && <CheckCircle2 size={11} aria-hidden="true" />}
-                    {art.status === 'review' && <Clock size={11} aria-hidden="true" />}
-                    {art.status === 'unpublished' && <EyeOff size={11} aria-hidden="true" />}
+                    {art.status === 'published' && (
+                      <CheckCircle2Icon size={11} aria-hidden="true" />
+                    )}
+                    {art.status === 'review' && <ClockIcon size={11} aria-hidden="true" />}
+                    {art.status === 'unpublished' && <EyeOffIcon size={11} aria-hidden="true" />}
                     {art.status}
                   </span>
                 </span>
@@ -211,6 +227,7 @@ export function StudioArticleCatalog({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">v{art.activeVersionNumber}</span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className={`yt-card-action-btn ${art.isStaged ? 'is-staged' : ''}`}
                   onClick={(e) => {
@@ -222,10 +239,11 @@ export function StudioArticleCatalog({
                   aria-pressed={Boolean(art.isStaged)}
                   data-testid={`card-stage-article-${art.slug}`}
                 >
-                  <Zap size={11} aria-hidden="true" />
+                  <ZapIcon size={11} aria-hidden="true" />
                   <span>{art.isStaged ? 'Current' : 'Add to current'}</span>
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="yt-card-action-btn"
                   onClick={(e) => {
@@ -237,9 +255,9 @@ export function StudioArticleCatalog({
                   data-testid={`card-archive-article-${art.slug}`}
                 >
                   {art.isArchived ? (
-                    <ArchiveRestore size={11} aria-hidden="true" />
+                    <ArchiveRestoreIcon size={11} aria-hidden="true" />
                   ) : (
-                    <Archive size={11} aria-hidden="true" />
+                    <ArchiveIcon size={11} aria-hidden="true" />
                   )}
                 </button>
               </div>

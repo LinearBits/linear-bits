@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LockKeyhole, Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
-import { DataInput } from '@linearbits/design/ui/DataInput';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { Button } from '@/components/shared/formControls';
 import { describeAllowance, resolvePlanAllowance } from '@/lib/billing/planAllowances';
@@ -32,16 +31,15 @@ import {
   useProviderKeyHandoff,
   validateKeyFormatHint,
 } from '@/components/shared/aiKeyProviders';
-import { ProviderKeyHandoffSteps } from '@/components/shared/ProviderKeyHandoffSteps';
 import {
   IntegrationMessage,
   IntegrationPanel,
   ProActionButton,
   ProviderTile,
-  integrationInputClass,
 } from './integrationsUi';
 import { providerStatusFor } from './aiProviderStatus';
 import { AiProviderActionBar, AiProvidersFeatureRouting } from './AiProvidersFeatureRouting';
+import { AiByokVsCloudCard, AiProviderEditorFields } from './AiProviderKeyFields';
 
 const SAVE_FAILED = 'Could not save that change. Try again.';
 type ProviderAction = 'connect' | 'verify' | 'model' | 'activate' | 'platform' | 'remove';
@@ -281,7 +279,7 @@ export function AiProvidersPanel({
   return (
     <IntegrationPanel
       titleId={`${ids}-title`}
-      icon={Sparkles}
+      icon={SparklesIcon}
       title="AI providers"
       description="Bring your own key. AI Coach and the Jobs AI tools run on the active provider instead of ours."
     >
@@ -316,28 +314,7 @@ export function AiProvidersPanel({
             </span>
           )}
         </div>
-        <div
-          data-testid="ai-byok-vs-cloud-pro-card"
-          className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] rounded-md border border-border-default bg-surface-75 p-2.5 text-2xs"
-        >
-          <div>
-            <strong className="text-good">Open-Source BYOK (Always Free)</strong>
-            <p className="text-ink3">
-              Your own Claude, ChatGPT, Gemini, DeepSeek, Ollama, LM Studio, or any
-              OpenAI-compatible endpoint runs directly without consuming LinearBits daily quotas.
-            </p>
-          </div>
-          <div>
-            <strong className="text-accent">Managed Cloud Pro (Zero-Key Setup)</strong>
-            <p className="text-ink3">
-              {`${
-                proAiReplies
-                  ? `Pro includes ${proAiReplies} for Coach and mistake diagnoses`
-                  : 'Pro includes managed AI Coach and mistake diagnoses'
-              }, plus hosted job-specific résumé & cover-letter drafts.`}
-            </p>
-          </div>
-        </div>
+        <AiByokVsCloudCard proAiReplies={proAiReplies} />
       </div>
       <div
         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2"
@@ -448,163 +425,47 @@ export function AiProvidersPanel({
           />
         ) : null}
         {showEditor && !isSelectedDisabled ? (
-          <div id={`${ids}-editor`} className="space-y-3.5">
-            {localBlocked ? (
-              <Admonition
-                type="note"
-                layout="vertical"
-                description="This hosted server cannot reach localhost on your machine. Use a public HTTPS tunnel URL, or run locally with ALLOW_LOCAL_LLM_ENDPOINTS=true."
-              />
-            ) : null}
-            {isCustomOrLocal ? (
-              <div className="space-y-2.5">
-                {selected.id === 'custom' && presets.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {presets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          urlEdited.current = true;
-                          modelEdited.current = true;
-                          labelEdited.current = true;
-                          setBaseUrl(preset.baseUrl);
-                          setModel(preset.defaultModel);
-                          setLabel(preset.label);
-                        }}
-                        className="rounded-md border border-edge bg-panel2 px-2 py-1 text-2xs font-medium text-ink hover:bg-panel"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2">
-                  Base URL (OpenAI-compatible)
-                  <input
-                    className={integrationInputClass}
-                    type="url"
-                    value={baseUrl}
-                    placeholder={selected.defaultBaseUrl || 'https://api.together.xyz/v1'}
-                    spellCheck={false}
-                    disabled={busy}
-                    onChange={(event) => {
-                      urlEdited.current = true;
-                      setBaseUrl(event.target.value);
-                    }}
-                  />
-                </label>
-                {selected.id === 'custom' ? (
-                  <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2">
-                    Display name (optional)
-                    <input
-                      className={integrationInputClass}
-                      value={label}
-                      placeholder="e.g. Together AI, Azure Gateway, Home vLLM"
-                      disabled={busy}
-                      onChange={(event) => {
-                        labelEdited.current = true;
-                        setLabel(event.target.value);
-                      }}
-                    />
-                  </label>
-                ) : null}
-                <div className="grid min-w-0 gap-1.5">
-                  <label htmlFor={`${ids}-api-key`} className="text-xs font-semibold text-ink2">
-                    {selected.label} API key{keyOptional ? ' (optional)' : ''}
-                  </label>
-                  <DataInput
-                    id={`${ids}-api-key`}
-                    reveal
-                    mono
-                    value={apiKey}
-                    placeholder={
-                      current.configured ? 'Paste a new key to replace' : selected.keyPlaceholder
-                    }
-                    autoComplete="new-password"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={busy}
-                    onChange={(event) => setApiKey(event.target.value)}
-                  />
-                </div>
-              </div>
-            ) : (
-              <ProviderKeyHandoffSteps
-                provider={selected.id}
-                label={selected.label}
-                handoff={handoff}
-                configured={current.configured}
-                connecting={busyAction === 'connect'}
-                disabled={busy}
-                onPasteFromClipboard={locked ? undefined : pasteFromClipboard}
-              >
-                <div className="grid min-w-0 gap-1.5">
-                  <label htmlFor={`${ids}-api-key`} className="text-xs font-semibold text-ink2">
-                    {selected.label} API key
-                  </label>
-                  <DataInput
-                    id={`${ids}-api-key`}
-                    reveal
-                    mono
-                    value={apiKey}
-                    placeholder={
-                      current.configured ? 'Paste a new key to replace' : selected.keyPlaceholder
-                    }
-                    autoComplete="new-password"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={busy}
-                    onChange={(event) => setApiKey(event.target.value)}
-                    onPaste={(event) => {
-                      if (locked) return;
-                      const text = event.clipboardData.getData('text');
-                      if (connectKey(text, selected.id)) {
-                        event.preventDefault();
-                        setApiKey(normalizePastedApiKey(text));
-                      }
-                    }}
-                  />
-                </div>
-              </ProviderKeyHandoffSteps>
-            )}
-            <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink2 max-w-80">
-              Model
-              <input
-                className={integrationInputClass}
-                value={model}
-                list={`${ids}-models`}
-                autoComplete="off"
-                spellCheck={false}
-                disabled={busy}
-                aria-invalid={Boolean(model) && !modelValid}
-                aria-describedby={`${ids}-model-hint`}
-                onChange={(event) => {
-                  modelEdited.current = true;
-                  setModel(event.target.value);
-                }}
-              />
-              <datalist id={`${ids}-models`}>
-                {(selected.suggestedModels?.length
-                  ? selected.suggestedModels
-                  : [selected.defaultModel]
-                ).map((candidate) => (
-                  <option key={candidate} value={candidate} />
-                ))}
-              </datalist>
-            </label>
-            <p id={`${ids}-model-hint`} className={cn('text-ink3', chromeText.xs)}>
-              {model && !modelValid
-                ? 'Enter a model id without spaces.'
-                : `Recommended model: ${selected.defaultModel}.`}
-            </p>
-            <p className={cn('flex items-start gap-1.5 text-ink3', chromeText.xs)}>
-              <LockKeyhole className="mt-0.5 size-3 shrink-0" aria-hidden />
-              Keys are encrypted on the server and never sent back to this browser. Checking a new
-              key and model can take up to 20 seconds.
-            </p>
-          </div>
+          <AiProviderEditorFields
+            ids={ids}
+            selected={selected}
+            presets={presets}
+            localBlocked={localBlocked}
+            isCustomOrLocal={isCustomOrLocal}
+            keyOptional={keyOptional}
+            configured={current.configured}
+            busy={busy}
+            connecting={busyAction === 'connect'}
+            locked={locked}
+            apiKey={apiKey}
+            baseUrl={baseUrl}
+            label={label}
+            model={model}
+            modelValid={modelValid}
+            handoff={handoff}
+            onSelectPreset={(preset) => {
+              urlEdited.current = true;
+              modelEdited.current = true;
+              labelEdited.current = true;
+              setBaseUrl(preset.baseUrl);
+              setModel(preset.defaultModel);
+              setLabel(preset.label);
+            }}
+            onBaseUrlChange={(value) => {
+              urlEdited.current = true;
+              setBaseUrl(value);
+            }}
+            onLabelChange={(value) => {
+              labelEdited.current = true;
+              setLabel(value);
+            }}
+            onApiKeyChange={setApiKey}
+            onModelChange={(value) => {
+              modelEdited.current = true;
+              setModel(value);
+            }}
+            onPasteFromClipboard={pasteFromClipboard}
+            onConnectKey={connectKey}
+          />
         ) : null}
         <IntegrationMessage error={error} success={success} />
         <AiProviderActionBar

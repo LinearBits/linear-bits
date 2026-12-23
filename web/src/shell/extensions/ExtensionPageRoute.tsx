@@ -1,9 +1,11 @@
 import { lazy, useMemo, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Route, Routes, useInRouterContext } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogInIcon } from 'lucide-react';
 import { hueForCategory } from '@linearbits/sdk';
 import { ModuleScreenScope, type ModuleScreenInfo } from '@linearbits/sdk/ui';
 import { pageTitle, useDocumentTitle } from '@/hooks/usePageSeo';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { canAccessExtension } from '@/lib/extensions/access';
 import {
   getExtensionModule,
@@ -34,9 +36,12 @@ export function extensionPageRest(pathname: string): string {
     : '';
 }
 
-const components = new Map<string, ComponentType>();
+const EXTENSION_PAGE_COMPONENTS_TOKEN = createRuntimeToken<Map<string, ComponentType>>(
+  'shell/extensionPageComponents',
+);
 
-function pageComponent({ page }: OwnedPage): ComponentType {
+function pageComponent(runtime: AppRuntime, { page }: OwnedPage): ComponentType {
+  const components = runtime.get(EXTENSION_PAGE_COMPONENTS_TOKEN, () => new Map());
   let component = components.get(page.id);
   if (!component) {
     component = lazy(page.load);
@@ -61,11 +66,12 @@ function SignInRequired({ title }: { title: string }) {
         <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
         <p className="text-sm text-ink3">Sign in to open this page.</p>
         <button
+          tabIndex={0}
           type="button"
           onClick={() => openAuthDialog()}
           className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)]"
         >
-          <LogIn className="h-4 w-4" aria-hidden="true" />
+          <LogInIcon className="h-4 w-4" aria-hidden="true" />
           Sign in
         </button>
       </div>
@@ -82,6 +88,7 @@ export function ExtensionPageRoute({
   /** Shown while the site config has not settled, like a flag-gated core route. */
   loading?: ReactNode;
 }) {
+  const runtime = useAppRuntime();
   const pathname = useSyncExternalStore(
     subscribePathname,
     () => location.pathname,
@@ -136,7 +143,7 @@ export function ExtensionPageRoute({
     }
     return authLoading ? <>{loading}</> : <>{notFound}</>;
   }
-  const Page = pageComponent(match);
+  const Page = pageComponent(runtime, match);
   const content = inRouter ? (
     <Routes>
       <Route path={routePattern} element={<Page />} />

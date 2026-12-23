@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, Play, type LucideIcon } from 'lucide-react';
+import { BookOpenIcon, GraduationCapIcon, PlayIcon, type LucideIcon } from 'lucide-react';
 
 /**
  * The Learn Studio is a single full-bleed surface with a grouped view picker in the
@@ -26,12 +26,12 @@ export interface StudioTab {
 
 export const STUDIO_TABS: StudioTab[] = [
   // Start
-  { id: 'overview', label: 'Understand', icon: BookOpen, group: 'start', render: 'overview' },
+  { id: 'overview', label: 'Understand', icon: BookOpenIcon, group: 'start', render: 'overview' },
   // Run — standalone code runner (editor + run output + test input).
   {
     id: 'run',
     label: 'Run',
-    icon: Play,
+    icon: PlayIcon,
     group: 'build',
     render: 'panel',
     kind: 'run',
@@ -41,7 +41,7 @@ export const STUDIO_TABS: StudioTab[] = [
   {
     id: 'pattern',
     label: 'Reference',
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
     group: 'reference',
     render: 'panel',
     kind: 'pattern',

@@ -102,7 +102,7 @@ describe('ProblemArcadeDojoPage access boundary', () => {
     expect(screen.queryByTestId('dojo-token-gate')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('Building this problem');
     expect(screen.getByRole('status').parentElement?.dataset.requirePractice).toBe('true');
-    expect(buildSeed).toHaveBeenCalledWith('two-sum');
+    expect(buildSeed).toHaveBeenCalledWith('two-sum', expect.any(Object));
   });
 });
 

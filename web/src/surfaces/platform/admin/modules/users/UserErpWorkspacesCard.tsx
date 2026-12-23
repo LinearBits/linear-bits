@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Building2, MailOpen } from 'lucide-react';
+import { Building2Icon, MailOpenIcon } from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -43,36 +43,35 @@ export function UserErpWorkspacesCard({
   readonly profileId: string;
   readonly email: string;
 }) {
-  const [state, setState] = useState<CardState>({ kind: 'loading' });
-
-  useEffect(() => {
-    let alive = true;
-    setState({ kind: 'loading' });
-    fetchUserErpWorkspaces(profileId)
-      .then((res) => {
-        if (!alive) return;
-        if (res.ok) {
-          setState({
-            kind: 'ready',
-            workspaces: res.data.workspaces,
-            invitations: res.data.pendingInvitations,
-            emailVerified: res.data.emailVerified,
-          });
-        } else if (QUIET_STATUSES.has(res.status)) setState({ kind: 'quiet' });
-        else setState({ kind: 'failed', error: res.error });
-      })
-      .catch((err: unknown) => {
-        if (alive) {
-          setState({
+  const erpQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'users', 'erp-workspaces', profileId],
+      () => fetchUserErpWorkspaces(profileId),
+      { staleTime: 0 },
+    ),
+  );
+  const res = erpQuery.data;
+  const state: CardState =
+    erpQuery.isFetching || (erpQuery.isPending && !erpQuery.isError)
+      ? { kind: 'loading' }
+      : erpQuery.isError
+        ? {
             kind: 'failed',
-            error: err instanceof Error ? err.message : 'Could not load ERP workspaces',
-          });
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [profileId]);
+            error:
+              erpQuery.error instanceof Error
+                ? erpQuery.error.message
+                : 'Could not load ERP workspaces',
+          }
+        : res?.ok
+          ? {
+              kind: 'ready',
+              workspaces: res.data.workspaces,
+              invitations: res.data.pendingInvitations,
+              emailVerified: res.data.emailVerified,
+            }
+          : res && QUIET_STATUSES.has(res.status)
+            ? { kind: 'quiet' }
+            : { kind: 'failed', error: res?.error ?? 'Could not load ERP workspaces' };
 
   if (state.kind === 'quiet') return null;
   if (state.kind === 'loading') {
@@ -101,7 +100,10 @@ export function UserErpWorkspacesCard({
               key={w.tenantId}
               className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink2"
             >
-              <Building2 aria-hidden="true" className="h-3 w-3 shrink-0 self-center text-ink3" />
+              <Building2Icon
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 self-center text-ink3"
+              />
               <GuardedLink
                 to={`/admin/erp?tab=tenants&q=${encodeURIComponent(w.tenantName)}`}
                 className={LINK_CLS}
@@ -131,7 +133,7 @@ export function UserErpWorkspacesCard({
               key={i.invitationId}
               className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink3"
             >
-              <MailOpen aria-hidden="true" className="h-3 w-3 shrink-0 self-center" />
+              <MailOpenIcon aria-hidden="true" className="h-3 w-3 shrink-0 self-center" />
               <span>
                 Invited to{' '}
                 <span className="font-medium text-ink2">

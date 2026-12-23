@@ -62,10 +62,7 @@ func solutionsHandler(t *testing.T, viewer *identitykit.Profile, views SolutionV
 	if views != nil {
 		store = storeWithSolutionViews{stubStore: stub, SolutionViewRecorder: views}
 	}
-	h := NewHandler(store, stubAuth{profile: viewer})
-	h.SetEntitlementEngine(extraSolutionsEngine(false))
-	h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"java"} })
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+	h := NewHandler(store, stubAuth{profile: viewer}, WithEntitlementEngine(extraSolutionsEngine(false)), WithFreeSolutionLanguages(func(context.Context) []string { return []string{"java"} }), WithFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}))
 	return h
 }
 

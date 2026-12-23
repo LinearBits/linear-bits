@@ -2,6 +2,9 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { ReactNode } from 'react';
 
 const workspace = vi.hoisted(() => ({ route: 'home' }));
@@ -26,7 +29,9 @@ function Harness() {
       <main id="main-content" tabIndex={-1}>
         Main region
       </main>
-      <button type="button">Nav link</button>
+      <button tabIndex={0} type="button">
+        Nav link
+      </button>
       <RouteFocusManager />
     </>
   );
@@ -40,9 +45,13 @@ function BoundaryHarness() {
   );
 }
 
+let runtime: AppRuntime;
+const wrap = (ui: ReactNode) => <RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>;
+
 describe('RouteFocusManager', () => {
   beforeEach(() => {
-    resetRouteFocusTracking();
+    runtime = createTestRuntime();
+    resetRouteFocusTracking(runtime);
   });
 
   afterEach(() => {
@@ -51,40 +60,40 @@ describe('RouteFocusManager', () => {
 
   it('does not steal focus on initial mount', () => {
     workspace.route = 'home';
-    render(<Harness />);
+    render(wrap(<Harness />));
 
     expect(document.activeElement).not.toBe(document.getElementById('main-content'));
   });
 
   it('moves focus to #main-content when the route changes', () => {
     workspace.route = 'home';
-    const view = render(<Harness />);
+    const view = render(wrap(<Harness />));
     view.getByRole('button', { name: 'Nav link' }).focus();
 
     workspace.route = 'learn';
-    view.rerender(<Harness />);
+    view.rerender(wrap(<Harness />));
 
     expect(document.activeElement).toBe(document.getElementById('main-content'));
   });
 
   it('leaves focus alone when rerendering on the same route', () => {
     workspace.route = 'learn';
-    const view = render(<Harness />);
+    const view = render(wrap(<Harness />));
     const button = view.getByRole('button', { name: 'Nav link' });
     button.focus();
 
-    view.rerender(<Harness />);
+    view.rerender(wrap(<Harness />));
 
     expect(document.activeElement).toBe(button);
   });
 
   it('moves focus when navigation remounts the tree across the catalog boundary', async () => {
     workspace.route = 'home';
-    const view = render(<BoundaryHarness />);
+    const view = render(wrap(<BoundaryHarness />));
     view.getByRole('button', { name: 'Nav link' }).focus();
 
     workspace.route = 'learn';
-    view.rerender(<BoundaryHarness />);
+    view.rerender(wrap(<BoundaryHarness />));
 
     // home -> learn swaps the boundary's tree shape: the catalog chunk suspends,
     // then AppFrame's subtree (including RouteFocusManager) remounts inside it.
@@ -96,9 +105,9 @@ describe('RouteFocusManager', () => {
 
   it('does not steal focus when the tree remounts on the same route', () => {
     workspace.route = 'learn';
-    render(<Harness />).unmount();
+    render(wrap(<Harness />)).unmount();
 
-    render(<Harness />);
+    render(wrap(<Harness />));
 
     expect(document.activeElement).not.toBe(document.getElementById('main-content'));
   });

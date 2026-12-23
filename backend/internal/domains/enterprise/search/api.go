@@ -80,18 +80,26 @@ type Handler struct {
 	extra   []ModuleSearcher
 }
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth}
+// HandlerOption configures optional Handler collaborators at construction time.
+type HandlerOption func(*Handler)
+
+// WithCrossModuleSources wires optional Jobs, ERP, and staff People search ports.
+func WithCrossModuleSources(jobs JobsSearcher, erp ERPSearcher, people PeopleSearcher) HandlerOption {
+	return func(h *Handler) {
+		h.jobs = jobs
+		h.erp = erp
+		h.people = people
+	}
 }
 
-// SetCrossModuleSources wires optional Jobs, ERP, and staff People search ports.
-func (h *Handler) SetCrossModuleSources(jobs JobsSearcher, erp ERPSearcher, people PeopleSearcher) {
-	if h == nil {
-		return
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
 	}
-	h.jobs = jobs
-	h.erp = erp
-	h.people = people
+	return h
 }
 
 // AddModuleSearcher registers an additional dynamic module search provider.
@@ -193,9 +201,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	q := strings.TrimSpace(raw)
 	if utf8.RuneCountInString(q) < minQueryLen {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"hits":   []Hit{},
-			"groups": map[string][]Hit{},
+		httputil.WriteJSON(w, http.StatusOK, searchResponse{
+			Hits:   []Hit{},
+			Groups: map[string][]Hit{},
 		})
 		return
 	}
@@ -359,10 +367,15 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"hits":   filtered,
-		"groups": groups,
+	httputil.WriteJSON(w, http.StatusOK, searchResponse{
+		Hits:   filtered,
+		Groups: groups,
 	})
+}
+
+type searchResponse struct {
+	Hits   []Hit            `json:"hits"`
+	Groups map[string][]Hit `json:"groups"`
 }
 
 // capRunes returns s cut to at most max runes, never in the middle of one.

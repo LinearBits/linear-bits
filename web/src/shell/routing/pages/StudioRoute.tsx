@@ -1,3 +1,4 @@
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { lazyOf } from '@/shell/preloadableLazy';
@@ -11,8 +12,9 @@ const Workspace = lazyOf(prefetchWorkspace, (m) => m.Workspace);
 const InterviewAccountGate = lazyOf(prefetchInterviewAccountGate, (m) => m.InterviewAccountGate);
 
 export function StudioRoute({ boot }: { boot?: 'learn' | 'plans' | 'workspace' } = {}) {
+  const runtime = useAppRuntime();
   // Start hub-page chunks alongside Workspace so Suspense does not wait twice.
-  if (boot) void prefetchLearnBoot(boot);
+  if (boot) void prefetchLearnBoot(boot, runtime);
   else void prefetchWorkspace();
   const interviewCanvasEnabled = useFeatureFlag('interview_canvas');
   const { settled } = useSiteConfig();

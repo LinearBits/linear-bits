@@ -6,7 +6,7 @@
  *
  * Adapted from Supabase packages/ui-patterns/src/SelectionListState (Apache-2.0).
  */
-import { RotateCw } from 'lucide-react';
+import { RotateCwIcon } from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { Btn } from './formControls';
@@ -91,7 +91,7 @@ export const SelectionListState = forwardRef<HTMLDivElement, SelectionListStateP
             <Btn
               size="xs"
               variant="ghost"
-              icon={<RotateCw className="size-3" aria-hidden="true" />}
+              icon={<RotateCwIcon className="size-3" aria-hidden="true" />}
               onClick={onRetry}
             >
               {retryLabel}

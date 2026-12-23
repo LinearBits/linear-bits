@@ -31,7 +31,7 @@ import { recordEngagement } from '@/lib/analytics/engagement';
 import { getTag } from '@/content/tags';
 import { useWorkspaceAppearance } from '@/store/workspace';
 import { PanelNodeHeader } from '@/surfaces/learning/panels/PanelNodeHeader';
-import { catalog } from '@/content/catalogStore';
+import { useLiveCatalog } from '@/content/catalogStore';
 import { useEditorPrefs } from '@/store/user-prefs';
 import {
   useCodeStudioTimer,
@@ -98,6 +98,7 @@ function RunStudioInner({
             normalizeProgrammingLanguage(variant.lang) === methodLanguage,
         )?.text ?? null)
       : null;
+  const catalog = useLiveCatalog();
   const { runnable, disabledReason } = useRunnableLang(lang);
   const bundledSuiteVersion = catalog.getItem(item.id)?.contentVersion ?? item.contentVersion;
   const canonicalSuiteCurrent = canonicalSuiteMatchesContentVersion(

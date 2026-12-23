@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import {
+  CheckIcon,
+  MessageSquarePlusIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
 import { useCanvasCollab } from '../canvasCollabContext';
 import {
@@ -88,7 +94,7 @@ export function CommentsTab() {
             ))}
           </div>
           <label className="relative flex items-center">
-            <Search
+            <SearchIcon
               size={13}
               className="pointer-events-none absolute left-2.5 text-ink3"
               aria-hidden
@@ -149,7 +155,7 @@ export function CommentsTab() {
                 disabled={!newText.trim()}
                 onClick={submitNew}
               >
-                <MessageSquarePlus size={13} aria-hidden />
+                <MessageSquarePlusIcon size={13} aria-hidden />
                 Post
               </button>
             </div>
@@ -192,9 +198,9 @@ export function CommentsTab() {
                       title={c.resolved ? 'Reopen thread' : 'Resolve thread'}
                     >
                       {c.resolved ? (
-                        <RotateCcw size={12} aria-hidden />
+                        <RotateCcwIcon size={12} aria-hidden />
                       ) : (
-                        <Check size={12} aria-hidden />
+                        <CheckIcon size={12} aria-hidden />
                       )}
                       {c.resolved ? 'Reopen' : 'Resolve'}
                     </button>
@@ -229,7 +235,7 @@ export function CommentsTab() {
                           onClick={() => setConfirmDeleteId(c.id)}
                           aria-label="Delete comment"
                         >
-                          <Trash2 size={12} aria-hidden />
+                          <Trash2Icon size={12} aria-hidden />
                         </button>
                       )
                     ) : null}

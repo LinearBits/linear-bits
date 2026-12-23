@@ -14,6 +14,7 @@
  * to fetch, and that separation is what keeps this module testable.
  */
 
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { bumpMemoryRoomOverlays } from './memoryRoomOverlayStore';
 
 export type MemoryRoomHotspotPlacement = Readonly<{
@@ -59,7 +60,19 @@ function key(itemId: string, roomId: string): string {
   return `${itemId}\0${roomId}`;
 }
 
-let annotationsByRoom = new Map<string, MemoryRoomAnnotation>();
+interface MemoryRoomAnnotationsState {
+  annotationsByRoom: Map<string, MemoryRoomAnnotation>;
+}
+
+const MEMORY_ROOM_ANNOTATIONS_TOKEN = createRuntimeToken<MemoryRoomAnnotationsState>(
+  'lib/memory/memoryRoomAnnotations',
+);
+
+function annotationsState(runtime: AppRuntime): MemoryRoomAnnotationsState {
+  return runtime.get(MEMORY_ROOM_ANNOTATIONS_TOKEN, () => ({
+    annotationsByRoom: new Map(),
+  }));
+}
 
 function indexAnnotations(
   rows: readonly MemoryRoomAnnotation[],
@@ -69,8 +82,13 @@ function indexAnnotations(
   return byRoom;
 }
 
-function memoryRoomAnnotation(itemId: string, roomId: string): MemoryRoomAnnotation | undefined {
-  return annotationsByRoom.get(key(itemId, roomId));
+function memoryRoomAnnotation(
+  itemId: string,
+  roomId: string,
+  runtime?: AppRuntime,
+): MemoryRoomAnnotation | undefined {
+  if (!runtime) return undefined;
+  return annotationsState(runtime).annotationsByRoom.get(key(itemId, roomId));
 }
 
 /**
@@ -84,13 +102,14 @@ export function memoryRoomPlacements(
   itemId: string,
   roomId: string,
   assetKey: string | undefined,
+  runtime?: AppRuntime,
 ):
   | Readonly<{
       placements: Readonly<Record<string, { x: number; y: number }>>;
       plateAligned: boolean;
     }>
   | undefined {
-  const row = memoryRoomAnnotation(itemId, roomId);
+  const row = memoryRoomAnnotation(itemId, roomId, runtime);
   if (!row || !assetKey || row.assetKey !== assetKey || !row.placements.length) return undefined;
   const placements: Record<string, { x: number; y: number }> = {};
   for (const placement of row.placements) {
@@ -104,7 +123,11 @@ export function memoryRoomPlacements(
 }
 
 /** Replace the whole annotation map. Called by the boot loader after a fetch. */
-export function setMemoryRoomAnnotations(rows: readonly MemoryRoomAnnotation[]): void {
-  annotationsByRoom = indexAnnotations(rows);
-  bumpMemoryRoomOverlays();
+export function setMemoryRoomAnnotations(
+  rows: readonly MemoryRoomAnnotation[],
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  annotationsState(runtime).annotationsByRoom = indexAnnotations(rows);
+  bumpMemoryRoomOverlays(runtime);
 }

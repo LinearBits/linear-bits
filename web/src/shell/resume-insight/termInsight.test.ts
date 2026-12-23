@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
 import type { TechSkillDef } from '@/content/techSkills.data';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 import { createTermFinder } from './terms';
 import { termInsight, usageLine } from './termInsight';
+
+const runtime = createTestRuntime();
 
 const REACT: TechSkillDef = {
   id: 'react',
@@ -59,11 +62,11 @@ const RESUME: Partial<ResumeMapping> = {
     { term: 'React', what: 'A UI library.', ask: ['Which React version did you move to?'] },
   ],
 };
-const finder = createTermFinder(RESUME);
+const finder = createTermFinder(RESUME, { runtime });
 const marks = (text: string, find = finder.find) =>
   find(text).map((span) => [span.key, text.slice(span.start, span.end)]);
 
-afterEach(() => setLiveTechSkills(null));
+afterEach(() => setLiveTechSkills(null, runtime));
 
 describe('createTermFinder', () => {
   it('finds the résumé’s own terms beside known skills, longest first', () => {
@@ -104,8 +107,8 @@ describe('createTermFinder', () => {
 
 describe('termInsight', () => {
   it('explains a skill from the encyclopedia and shows where the résumé uses it', () => {
-    setLiveTechSkills({ skills: [REACT], categories: [] });
-    const insight = termInsight('React', RESUME, finder);
+    setLiveTechSkills({ skills: [REACT], categories: [] }, runtime);
+    const insight = termInsight('React', RESUME, finder, runtime);
     expect(insight.about).toBe(REACT.summary);
     expect(insight.kind).toBe('Frontend');
     expect(usageLine(insight)).toBe(

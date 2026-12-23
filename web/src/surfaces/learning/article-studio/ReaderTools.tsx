@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Share2, Type } from 'lucide-react';
+import { CheckIcon, Share2Icon, TypeIcon } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
 import { PrefSwitch } from './PrefSwitch';
 import { DEFAULT_READER_PREFS, type ReaderPrefs, type TextSize } from './readerHooks';
@@ -55,6 +55,7 @@ export function TextSettings({
       }}
     >
       <button
+        tabIndex={0}
         ref={toggleRef}
         type="button"
         className="article-reader__tool"
@@ -62,7 +63,7 @@ export function TextSettings({
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
       >
-        <Type size={15} aria-hidden="true" />
+        <TypeIcon size={15} aria-hidden="true" />
         <span>Text</span>
       </button>
       {open ? (
@@ -76,6 +77,7 @@ export function TextSettings({
           <div className="article-reader__segmented" role="group" aria-label="Text size">
             {(['s', 'm', 'l'] as const).map((size) => (
               <button
+                tabIndex={0}
                 key={size}
                 type="button"
                 aria-pressed={prefs.size === size}
@@ -89,6 +91,7 @@ export function TextSettings({
           <span className="article-studio__eyebrow">Typeface</span>
           <div className="article-reader__segmented" role="group" aria-label="Typeface">
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={prefs.face === 'serif'}
               onClick={() => onChange({ face: 'serif' })}
@@ -97,6 +100,7 @@ export function TextSettings({
               Serif
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={prefs.face === 'sans'}
               onClick={() => onChange({ face: 'sans' })}
@@ -118,6 +122,7 @@ export function TextSettings({
           />
           <div className="article-reader__settings-actions">
             <button
+              tabIndex={0}
               type="button"
               className="article-reader__tool"
               aria-label="Reset reading settings"
@@ -132,6 +137,7 @@ export function TextSettings({
               Reset
             </button>
             <button
+              tabIndex={0}
               type="button"
               className="article-reader__tool"
               onClick={() => {
@@ -166,8 +172,12 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
     });
   };
   return (
-    <button type="button" className="article-reader__tool" onClick={share}>
-      {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
+    <button tabIndex={0} type="button" className="article-reader__tool" onClick={share}>
+      {copied ? (
+        <CheckIcon size={15} aria-hidden="true" />
+      ) : (
+        <Share2Icon size={15} aria-hidden="true" />
+      )}
       <span>{copied ? 'Link copied' : 'Share'}</span>
     </button>
   );

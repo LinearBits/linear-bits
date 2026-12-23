@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { copyToClipboard } from '@linearbits/design';
-import { Copy, Download, Maximize2, Pause, Play } from 'lucide-react';
+import { CopyIcon, DownloadIcon, Maximize2Icon, PauseIcon, PlayIcon } from 'lucide-react';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
 import { PegPlate } from './PegPlate';
@@ -90,7 +90,7 @@ export function PegObjectStudio({ option }: { option: PegOption }) {
       }}
     >
       <summary>
-        <Maximize2 size={16} aria-hidden />
+        <Maximize2Icon size={16} aria-hidden />
         {hasStory ? story.explore : t.inspect}
       </summary>
       {hasStory && !isolated && (
@@ -100,6 +100,7 @@ export function PegObjectStudio({ option }: { option: PegOption }) {
               {story.title}
             </h4>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 if (playing) setPlaying(false);
@@ -112,13 +113,14 @@ export function PegObjectStudio({ option }: { option: PegOption }) {
                 }
               }}
             >
-              {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+              {playing ? <PauseIcon size={16} aria-hidden /> : <PlayIcon size={16} aria-hidden />}
               {playing ? story.pause : story.play}
             </button>
           </div>
           <div className="peg-heart-story__moments" role="group" aria-label={story.explore}>
             {SCENE_MOMENTS.map((step, index) => (
               <button
+                tabIndex={0}
                 key={step}
                 type="button"
                 aria-pressed={moment === step}
@@ -193,19 +195,21 @@ export function PegObjectStudio({ option }: { option: PegOption }) {
       </div>
       <div className="peg-tools-row">
         <button
+          tabIndex={0}
           type="button"
           disabled={Boolean(option.emoji) || playing}
           onClick={() => void exportArt(false)}
         >
-          <Download size={16} aria-hidden />
+          <DownloadIcon size={16} aria-hidden />
           {t.download}
         </button>
         <button
+          tabIndex={0}
           type="button"
           disabled={Boolean(option.emoji) || playing}
           onClick={() => void exportArt(true)}
         >
-          <Copy size={16} aria-hidden />
+          <CopyIcon size={16} aria-hidden />
           {t.copy}
         </button>
       </div>

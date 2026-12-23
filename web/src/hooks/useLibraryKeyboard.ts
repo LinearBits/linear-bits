@@ -1,4 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { isDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
 
@@ -45,10 +47,10 @@ export const LIBRARY_OVERLAY_SELECTOR =
 const COMPOSITE_SELECTOR =
   '[role="menu"], [role="menubar"], [role="listbox"], [role="tablist"], [role="tree"], [role="grid"], [role="radiogroup"]';
 
-export function overlayOpen(target: EventTarget | null): boolean {
+export function overlayOpen(target: EventTarget | null, runtime?: AppRuntime): boolean {
   // The dojo store answers before its lazy dialog has mounted any DOM.
   return (
-    isDojoDialogOpen() ||
+    isDojoDialogOpen(runtime) ||
     document.querySelector(LIBRARY_OVERLAY_SELECTOR) !== null ||
     (target instanceof Element && target.closest('[role="dialog"]') !== null)
   );
@@ -71,6 +73,7 @@ export function useLibraryKeyboard(
   actions: LibraryKeyboardActions,
   pageKey: string,
 ): void {
+  const runtime = useAppRuntime();
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
   const pendingEdge = useRef<'first' | 'last' | null>(null);
@@ -90,7 +93,7 @@ export function useLibraryKeyboard(
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableTarget(event.target) || insideComposite(event.target)) return;
       const root = rootRef.current;
-      if (!root || overlayOpen(event.target)) return;
+      if (!root || overlayOpen(event.target, runtime)) return;
       const focused = document.activeElement;
       const currentRow =
         focused instanceof HTMLElement && root.contains(focused)
@@ -163,5 +166,5 @@ export function useLibraryKeyboard(
     // On `document`, so a row's own `g` is claimed before the sidebar's `g` chords on `window`.
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [rootRef]);
+  }, [rootRef, runtime]);
 }

@@ -13,7 +13,7 @@
  * lives outside it (see `PlanningPokerTool`).
  */
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { Crown } from 'lucide-react';
+import { CrownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { usePokerStrings } from '../strings';
 import { parseCardValue } from '../logic';
@@ -519,7 +519,7 @@ function Electron({
         {badge}
         {p.isHost ? (
           <g transform="translate(-28 -28) rotate(-14)">
-            <Crown width={15} height={15} className="atom-e__crown" />
+            <CrownIcon width={15} height={15} className="atom-e__crown" />
           </g>
         ) : null}
       </g>

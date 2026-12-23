@@ -1,7 +1,11 @@
 /** @vitest-environment happy-dom */
+import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { writeSignedInHint } from '@/store/auth/signedInHint';
 import { resetBoardLocalOwnerForTests, syncBoardLocalOwner } from './boardLocalOwner';
@@ -54,47 +58,60 @@ function savedTitles(key: string): string[] | null {
   );
   return titles(doc);
 }
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+);
+
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 /** A verified sign-in (or out, with null) as AuthProvider records it. */
 function signIn(account: string | null) {
   writeSignedInHint(!!account, account ?? undefined);
-  syncBoardLocalOwner();
+  syncBoardLocalOwner(runtime);
 }
 /** Write pending saves now (what closing the tab does). */
 const pageHide = () => window.dispatchEvent(new Event('pagehide'));
 
 afterEach(() => {
-  resetLocalIdeaBoard();
-  resetPrivateLayers({ clear: true });
+  resetLocalIdeaBoard(runtime);
+  resetPrivateLayers({ clear: true }, runtime);
   localStorage.clear();
-  resetBoardLocalOwnerForTests();
+  resetBoardLocalOwnerForTests(runtime);
 });
 
 describe('solo board on a shared browser', () => {
   it("keeps each account's board under its own key and starts another account empty", () => {
     signIn('alice');
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'Alice', null, { title: 'Offer notes' });
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'Alice', null, {
+      title: 'Offer notes',
+    });
     pageHide();
     expect(savedTitles(`${SOLO}@alice`)).toEqual(['Offer notes']);
     expect(localStorage.getItem(SOLO)).toBeNull();
 
     signIn('bob');
-    expect(titles(getLocalIdeaBoardDoc())).toEqual([]);
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'Bob', null, { title: 'Bob plan' });
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual([]);
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'Bob', null, { title: 'Bob plan' });
     pageHide();
     // Hidden, not deleted: Alice's board is where she left it, and comes back.
     expect(savedTitles(`${SOLO}@alice`)).toEqual(['Offer notes']);
     signIn('alice');
-    expect(titles(getLocalIdeaBoardDoc())).toEqual(['Offer notes']);
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual(['Offer notes']);
     expect(savedTitles(`${SOLO}@bob`)).toEqual(['Bob plan']);
   });
 
   it('shows a guest after an account an empty board', () => {
     signIn('alice');
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'Alice', null, { title: 'Private plan' });
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'Alice', null, {
+      title: 'Private plan',
+    });
     // Sign-out: the cleanup announcement, then the cleared session hint.
     announceAccountStateCleared();
     writeSignedInHint(false);
-    expect(titles(getLocalIdeaBoardDoc())).toEqual([]);
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual([]);
     expect(savedTitles(`${SOLO}@alice`)).toEqual(['Private plan']);
   });
 
@@ -104,17 +121,17 @@ describe('solo board on a shared browser', () => {
     localStorage.setItem(SOLO, uint8ArrayToBase64(Y.encodeStateAsUpdate(legacy)));
 
     signIn('alice');
-    expect(titles(getLocalIdeaBoardDoc())).toEqual(['Old board']);
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual(['Old board']);
     expect(localStorage.getItem(SOLO)).toBeNull();
     signIn('bob');
-    expect(titles(getLocalIdeaBoardDoc())).toEqual([]);
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual([]);
     signIn(null);
-    expect(titles(getLocalIdeaBoardDoc())).toEqual([]);
+    expect(titles(getLocalIdeaBoardDoc(runtime))).toEqual([]);
   });
 
   it("saves a pending edit under its own account and never re-saves it under the next one's", () => {
     signIn('alice');
-    const alices = getLocalIdeaBoardDoc();
+    const alices = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(alices, { x: 0, y: 0 }, 'Alice', null, { title: 'Typed just now' });
     // Still inside the save debounce when Bob takes over.
     signIn('bob');
@@ -129,21 +146,23 @@ describe('solo board on a shared browser', () => {
 
   it("never seeds a new room from another account's solo board", () => {
     signIn('alice');
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'Alice', null, { title: 'Alice only' });
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'Alice', null, {
+      title: 'Alice only',
+    });
     signIn('bob');
     const room = new Y.Doc();
-    expect(exportLocalIdeaBoardToRemote(room)).toBe(false);
+    expect(exportLocalIdeaBoardToRemote(room, undefined, undefined, runtime)).toBe(false);
     expect(titles(room)).toEqual([]);
     // Alice's own next room does start from it.
     signIn('alice');
     const hers = new Y.Doc();
-    expect(exportLocalIdeaBoardToRemote(hers)).toBe(true);
+    expect(exportLocalIdeaBoardToRemote(hers, undefined, undefined, runtime)).toBe(true);
     expect(titles(hers)).toEqual(['Alice only']);
   });
 
   it('re-renders an open board with the new owner’s documents', () => {
     signIn('alice');
-    const { result } = renderHook(() => useIdeaBoardDocument('Alice', true));
+    const { result } = renderHook(() => useIdeaBoardDocument('Alice', true), { wrapper });
     act(() => {
       result.current.addNote({ x: 0, y: 0 }, null, { title: 'On screen' });
     });
@@ -157,8 +176,8 @@ describe('solo board on a shared browser', () => {
   it('drops an account’s open board the moment its session ends (an expired cookie on load)', () => {
     // The last verified account, before /me answers.
     writeSignedInHint(true, 'alice');
-    addIdeaNote(getLocalIdeaBoardDoc(), { x: 0, y: 0 }, 'Alice', null, { title: 'Hers' });
-    const { result } = renderHook(() => useIdeaBoardDocument('Alice', true));
+    addIdeaNote(getLocalIdeaBoardDoc(runtime), { x: 0, y: 0 }, 'Alice', null, { title: 'Hers' });
+    const { result } = renderHook(() => useIdeaBoardDocument('Alice', true), { wrapper });
     expect(result.current.notes.map((note) => note.title)).toEqual(['Hers']);
     // /me says this is a guest now: the hint is cleared.
     act(() => writeSignedInHint(false));
@@ -170,15 +189,15 @@ describe('solo board on a shared browser', () => {
 
   it('never hands out a document loaded for another account, even before anything synced', () => {
     signIn('alice');
-    const hers = getLocalIdeaBoardDoc();
+    const hers = getLocalIdeaBoardDoc(runtime);
     addIdeaNote(hers, { x: 0, y: 0 }, 'Alice', null, { title: 'Pending' });
     // Bob's session recorded (another tab), no sync in this one yet.
     writeSignedInHint(true, 'bob');
-    const his = getLocalIdeaBoardDoc();
+    const his = getLocalIdeaBoardDoc(runtime);
     expect(his).not.toBe(hers);
     expect(titles(his)).toEqual([]);
     expect(savedTitles(`${SOLO}@alice`)).toEqual(['Pending']);
-    expect(titles(privateLayerDoc('solo'))).toEqual([]);
+    expect(titles(privateLayerDoc('solo', runtime))).toEqual([]);
     expect(readScorecardDraft()).toBeNull();
   });
 });
@@ -188,31 +207,31 @@ describe('the debrief copy on a shared browser', () => {
     signIn('alice');
     const room = new Y.Doc();
     addIdeaNote(room, { x: 0, y: 0 }, 'Alice', null, { title: 'Candidate code' });
-    setRoomBoardSnapshot(room);
-    expect(getRoomBoardSnapshot()).toBe(room);
+    setRoomBoardSnapshot(room, runtime);
+    expect(getRoomBoardSnapshot(runtime)).toBe(room);
     // Read live, before any sync, and dropped once one runs.
     writeSignedInHint(true, 'bob');
-    expect(getRoomBoardSnapshot()).toBeNull();
-    syncBoardLocalOwner();
+    expect(getRoomBoardSnapshot(runtime)).toBeNull();
+    syncBoardLocalOwner(runtime);
     signIn('alice');
-    expect(getRoomBoardSnapshot()).toBeNull();
+    expect(getRoomBoardSnapshot(runtime)).toBeNull();
   });
 });
 
 describe('private and host-only layers on a shared browser', () => {
   it("keeps the host's interviewer notes out of the next account's room layer", () => {
     signIn('alice');
-    rememberRoomLayer('room:ABC');
-    const hers = privateLayerDoc('room:ABC');
+    rememberRoomLayer('room:ABC', runtime);
+    const hers = privateLayerDoc('room:ABC', runtime);
     addIdeaNote(hers, { x: 0, y: 0 }, 'Alice', null, { title: 'Candidate seems nervous' });
     signIn('bob');
-    expect(lastRoomLayerKey()).toBeNull();
-    expect(titles(privateLayerDoc('room:ABC'))).toEqual([]);
+    expect(lastRoomLayerKey(runtime)).toBeNull();
+    expect(titles(privateLayerDoc('room:ABC', runtime))).toEqual([]);
     const key = 'linear-pad:idea-board-private:room:ABC';
     expect(savedTitles(`${key}@alice`)).toEqual(['Candidate seems nervous']);
     expect(localStorage.getItem(`${key}@bob`)).toBeNull();
     signIn('alice');
-    expect(titles(privateLayerDoc('room:ABC'))).toEqual(['Candidate seems nervous']);
+    expect(titles(privateLayerDoc('room:ABC', runtime))).toEqual(['Candidate seems nervous']);
   });
 });
 

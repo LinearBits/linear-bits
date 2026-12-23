@@ -1,10 +1,10 @@
-import { ChartNoAxesCombined } from 'lucide-react';
+import { ChartNoAxesCombinedIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const learningInsights = defineProFeature({
   id: 'learning-insights',
   group: 'progress',
-  icon: ChartNoAxesCombined,
+  icon: ChartNoAxesCombinedIcon,
   title: 'Mistake Journal & insights',
   tagline: 'Record why an attempt failed, and review it before it happens again.',
   entitlement: { kind: 'flag', key: 'personalization' },

@@ -28,13 +28,12 @@ export const MAX_REQUEST_BODY_BYTES = 2 << 20;
 export const MAX_SYNC_REQUEST_BYTES = 1_500_000;
 
 /** UTF-8 byte length — Go measures request bodies in bytes, not UTF-16 units. */
-let encoder: TextEncoder | null = null;
+// One shared encoder: callers run this per catalog item per resolver generation.
+const UTF8_ENCODER = typeof TextEncoder === 'undefined' ? null : new TextEncoder();
 
 export function utf8Bytes(value: string): number {
-  if (typeof TextEncoder === 'undefined') return value.length; // bytes ≥ UTF-16 units
-  // One shared encoder: callers run this per catalog item per resolver generation.
-  encoder ??= new TextEncoder();
-  return encoder.encode(value).length;
+  if (!UTF8_ENCODER) return value.length; // bytes ≥ UTF-16 units
+  return UTF8_ENCODER.encode(value).length;
 }
 
 export interface ChunkOptions {

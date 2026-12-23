@@ -65,9 +65,9 @@ func (h *Handler) sceneTopicIndex(
 		if err != nil {
 			return nil, err
 		}
-		index := make([]sceneTopicSummary, len(sceneTopicIndex))
-		for i, summary := range sceneTopicIndex {
-			entries, err := activeSceneEntries(sceneTopicByID[summary.ID].Entries, state)
+		index := make([]sceneTopicSummary, len(h.sceneBook.topicIndex))
+		for i, summary := range h.sceneBook.topicIndex {
+			entries, err := activeSceneEntries(h.sceneBook.topicByID[summary.ID].Entries, state)
 			if err != nil {
 				return nil, sceneEntriesError{err}
 			}
@@ -150,7 +150,7 @@ func (h *Handler) activeSceneTopicEntries(
 			return false
 		}
 		if c.byTopic == nil {
-			c.byTopic = make(map[string]sceneTopicCacheEntry, len(sceneTopicByID))
+			c.byTopic = make(map[string]sceneTopicCacheEntry, len(h.sceneBook.topicByID))
 		}
 		c.byTopic[topicID] = sceneTopicCacheEntry{entries: entries, at: time.Now()}
 		c.schedulePruneLocked()

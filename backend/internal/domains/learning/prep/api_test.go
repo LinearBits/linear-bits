@@ -121,8 +121,7 @@ func (s *prepTestStore) AppendPrepPlanItems(
 func newPrepTestMux(store *prepTestStore) *http.ServeMux {
 	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{
 		ID: "owner-authenticated", IsAnonymous: false, IsAdmin: true,
-	}})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	}}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux
@@ -354,8 +353,7 @@ func TestRefreshFreePracticePlanRejectsNewLockedItems(t *testing.T) {
 	}
 	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{
 		ID: "owner-authenticated", IsAnonymous: false, IsAdmin: true,
-	}})
-	handler.SetItemAccessGate(lockedPrepGate{"locked": true})
+	}}, WithItemAccessGate(lockedPrepGate{"locked": true}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()

@@ -24,11 +24,8 @@ func planSortOrder(id string) int {
 }
 
 // LoadCatalog seeds public.plan_catalog from the built-in default when empty.
-// Runtime pricing reads go through the entitlement engine registry.
+// Runtime pricing reads go through the entitlement engine registry. db must be non-nil.
 func LoadCatalog(ctx context.Context, db *database.DB) error {
-	if db == nil {
-		return nil
-	}
 	var count int
 	if err := db.Pool().QueryRow(ctx, `select count(*) from public.plan_catalog`).Scan(&count); err != nil {
 		return err

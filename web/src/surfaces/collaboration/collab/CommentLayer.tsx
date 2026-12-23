@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useBoard } from '@/surfaces/collaboration/board';
-import { MessageSquarePlus, X } from 'lucide-react';
+import { MessageSquarePlusIcon, XIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -30,12 +31,17 @@ export const CommentLayer = memo(function CommentLayer({
   /** The canvas toolbar owns the Comment button, so skip the corner toggle. */
   toggleInToolbar?: boolean;
 }) {
+  const runtime = useAppRuntime();
   const { isCollaborating, role, session, addComment } = useCanvasCollab();
   const { screenToFlowPosition } = useBoard();
   const sharedPlacing = useCommentPlacing();
   const [localPlacing, setLocalPlacing] = useState(false);
   const placing = toggleInToolbar ? sharedPlacing : localPlacing;
-  const setPlacing = toggleInToolbar ? setCommentPlacing : setLocalPlacing;
+  const setSharedPlacing = useCallback(
+    (next: boolean) => setCommentPlacing(runtime, next),
+    [runtime],
+  );
+  const setPlacing = toggleInToolbar ? setSharedPlacing : setLocalPlacing;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [text, setText] = useState('');
   const placeRef = useRef<HTMLDivElement>(null);
@@ -49,13 +55,13 @@ export const CommentLayer = memo(function CommentLayer({
   }, [placing]);
 
   useEffect(() => {
-    if (toggleInToolbar && !canComment) setCommentPlacing(false);
-  }, [toggleInToolbar, canComment]);
+    if (toggleInToolbar && !canComment) setCommentPlacing(runtime, false);
+  }, [runtime, toggleInToolbar, canComment]);
 
   useEffect(() => {
     if (!toggleInToolbar) return;
-    return () => setCommentPlacing(false);
-  }, [toggleInToolbar]);
+    return () => setCommentPlacing(runtime, false);
+  }, [runtime, toggleInToolbar]);
 
   const placeAt = useCallback(
     (clientX: number, clientY: number, rect: DOMRect) => {
@@ -105,6 +111,7 @@ export const CommentLayer = memo(function CommentLayer({
     <>
       {toggleInToolbar ? null : (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             setPlacing(!placing);
@@ -122,7 +129,7 @@ export const CommentLayer = memo(function CommentLayer({
               : 'bg-panel text-ink2 hover:text-accent',
           )}
         >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <MessageSquarePlusIcon className="h-3.5 w-3.5" />
           {placing ? 'Click canvas…' : 'Comment'}
         </button>
       )}
@@ -156,12 +163,13 @@ export const CommentLayer = memo(function CommentLayer({
             <span className={cn(chromeText.tight, 'font-medium text-ink3')}>New comment</span>
             <Tooltip label="Discard">
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => setDraft(null)}
                 aria-label="Discard"
                 className="comment-composer__close text-ink3 hover:text-ink"
               >
-                <X className="h-3 w-3" />
+                <XIcon className="h-3 w-3" />
               </button>
             </Tooltip>
           </div>
@@ -186,6 +194,7 @@ export const CommentLayer = memo(function CommentLayer({
           />
           <div className="comment-composer__footer flex justify-end border-t border-edge bg-panel2 px-1.5 py-1">
             <button
+              tabIndex={0}
               type="button"
               onClick={submit}
               disabled={!text.trim()}

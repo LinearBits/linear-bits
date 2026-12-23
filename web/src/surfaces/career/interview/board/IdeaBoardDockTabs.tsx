@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   CrosshairIcon,
   EyeIcon,
@@ -284,6 +285,7 @@ export function BoardDockViewTab({ extras }: { extras: IdeaBoardDockExtras }) {
 }
 
 export function BoardDockLayersTab({ extras }: { extras: IdeaBoardDockExtras }) {
+  const runtime = useAppRuntime();
   const [query, setQuery] = useState('');
   const [showAllPages, setShowAllPages] = useState(false);
 
@@ -293,10 +295,10 @@ export function BoardDockLayersTab({ extras }: { extras: IdeaBoardDockExtras }) 
       if (!showAllPages && (note.page ?? 'main') !== (extras.activePage || 'main')) return false;
       if (!q) return true;
       const title = (note.title || '').toLowerCase();
-      const summary = cardSummary(note).toLowerCase();
+      const summary = cardSummary(note, runtime).toLowerCase();
       return title.includes(q) || summary.includes(q) || note.kind.toLowerCase().includes(q);
     });
-  }, [extras.notes, extras.activePage, showAllPages, query]);
+  }, [extras.notes, extras.activePage, showAllPages, query, runtime]);
 
   return (
     <div className="idea-dock-pane">
@@ -365,6 +367,7 @@ export function BoardDockLayersTab({ extras }: { extras: IdeaBoardDockExtras }) 
 }
 
 export function BoardDockLiveTab({ extras }: { extras: IdeaBoardDockExtras }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollabOptional();
   const presence = useCanvasPresenceOptional();
   const spotlight = useBoardSpotlight();
@@ -417,7 +420,7 @@ export function BoardDockLiveTab({ extras }: { extras: IdeaBoardDockExtras }) {
                   type="button"
                   className="idea-dock-btn"
                   aria-pressed={spotlight}
-                  onClick={() => setBoardSpotlight(!spotlight)}
+                  onClick={() => setBoardSpotlight(!spotlight, runtime)}
                 >
                   <UsersIcon size={12} aria-hidden />
                   {spotlight ? 'Stop spotlight' : 'Spotlight'}

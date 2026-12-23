@@ -52,6 +52,7 @@ export function CodeBlueprintOverlay({
       aria-label="Solution blueprint"
     >
       <button
+        tabIndex={0}
         type="button"
         className="code-blueprint-backdrop"
         aria-label="Close blueprint"

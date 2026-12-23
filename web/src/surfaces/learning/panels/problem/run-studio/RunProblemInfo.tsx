@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { BookOpen, ChevronLeft } from 'lucide-react';
+import { BookOpenIcon, ChevronLeftIcon } from 'lucide-react';
 import type { SampleInput } from '@/core/types';
 import type { Item } from '@/content/types';
 import type { ProblemBrief } from '@/content/problemBriefs';
@@ -181,13 +181,14 @@ export function RunProblemInfo({
     <h2 className="tal-run__problem-info-title min-w-0 font-semibold text-ink">
       <Tooltip label="Problem statement" side="bottom">
         <button
+          tabIndex={0}
           type="button"
           onClick={onOpenStatement}
           className="tal-run__problem-info-title-btn"
           aria-label={`Open problem statement: ${item.title}`}
         >
           <span>{item.title}</span>
-          <BookOpen
+          <BookOpenIcon
             className="tal-run__problem-info-statement-icon h-3.5 w-3.5 shrink-0"
             strokeWidth={2}
             aria-hidden
@@ -208,6 +209,7 @@ export function RunProblemInfo({
       >
         <Tooltip label={`Show problem: ${item.title}`} side="right">
           <button
+            tabIndex={0}
             type="button"
             className="tal-run__problem-info-rail-btn"
             aria-label="Show problem column"
@@ -218,7 +220,10 @@ export function RunProblemInfo({
               <TitleIcon className="tal-run__problem-info-icon" strokeWidth={2} />
             </span>
             <span className="tal-run__problem-info-rail-title">{item.title}</span>
-            <ChevronLeft className="tal-run__problem-info-rail-chevron h-3.5 w-3.5" aria-hidden />
+            <ChevronLeftIcon
+              className="tal-run__problem-info-rail-chevron h-3.5 w-3.5"
+              aria-hidden
+            />
           </button>
         </Tooltip>
       </aside>
@@ -238,13 +243,14 @@ export function RunProblemInfo({
         {actions ? <div className="tal-run__problem-info-actions">{actions}</div> : null}
         <Tooltip label="Hide problem column" side="bottom">
           <button
+            tabIndex={0}
             type="button"
             className="tal-run__problem-info-collapse"
             aria-label="Hide problem column"
             aria-expanded={true}
             onClick={() => setOpenPersisted(false)}
           >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+            <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden />
           </button>
         </Tooltip>
       </header>

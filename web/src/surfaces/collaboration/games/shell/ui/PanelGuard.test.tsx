@@ -14,7 +14,11 @@ const board = vi.hoisted(() => ({ crash: true }));
 
 function Board() {
   if (board.crash) throw new Error('board failed');
-  return <button type="button">Board control</button>;
+  return (
+    <button tabIndex={0} type="button">
+      Board control
+    </button>
+  );
 }
 
 const COPY = {

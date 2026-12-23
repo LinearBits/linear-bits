@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import { cn } from '@/lib/utils/cn';
 import { InlineText } from './InlineText';
@@ -59,6 +59,7 @@ export function RecallCard({
       </div>
       <div className="topic-recall__bar">
         <button
+          tabIndex={0}
           type="button"
           className="topic-reveal"
           aria-expanded={open}
@@ -66,7 +67,7 @@ export function RecallCard({
           onClick={() => setOpen((shown) => !shown)}
         >
           {open ? 'Hide answer' : 'Show answer'}
-          <ChevronDown className={cn('size-3.5', open && 'rotate-180')} aria-hidden />
+          <ChevronDownIcon className={cn('size-3.5', open && 'rotate-180')} aria-hidden />
         </button>
         <span className="topic-recall__meta" data-strength={strength} role="status">
           {showLevel ? `${PREP_LEVEL_LABELS[question.level]} · ` : ''}

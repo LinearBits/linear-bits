@@ -226,6 +226,7 @@ export function SummaryBlockEditor({
           className="inline-flex rounded-md border border-edge bg-panel2 p-0.5 text-[10px]"
         >
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={mode === 'plain'}
             onClick={() => switchMode('plain')}
@@ -237,6 +238,7 @@ export function SummaryBlockEditor({
             Plain text
           </button>
           <button
+            tabIndex={0}
             type="button"
             // Only entering the block editor needs a writable field: a summary
             // that turned read-only mid-edit otherwise had no way back to plain.

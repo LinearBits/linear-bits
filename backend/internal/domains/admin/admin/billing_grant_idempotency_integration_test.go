@@ -59,11 +59,11 @@ values
 	db := database.NewDB(pool)
 	engine := entitlement.NewEngine(db)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(engine)
+		}},
+		admin.WithEntitlementEngine(engine))
 	h.Register(mux)
 
 	post := func(key string, amount int, reason string) (int, map[string]any) {
@@ -162,11 +162,11 @@ values
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
-		}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+		}},
+		admin.WithEntitlementEngine(entitlement.NewEngine(db)))
 	h.Register(mux)
 	post := func(path string, body map[string]any) (int, map[string]any) {
 		raw, _ := json.Marshal(body)

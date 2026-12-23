@@ -1,4 +1,4 @@
-import { Code2, FileText, Pencil } from 'lucide-react';
+import { Code2Icon, FileTextIcon, PencilIcon } from 'lucide-react';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
 import type { ScratchType } from '@/store/persistence/scratchTemplates';
 import { scratchViewKey, type ScratchViewKey } from '@/store/persistence/scratchViews';
@@ -38,11 +38,11 @@ export function ScratchTypeIcon({
 }) {
   switch (type) {
     case 'code':
-      return <Code2 className={`${className} shrink-0 text-accent`} aria-hidden="true" />;
+      return <Code2Icon className={`${className} shrink-0 text-accent`} aria-hidden="true" />;
     case 'whiteboard':
-      return <Pencil className={`${className} shrink-0 text-warn`} aria-hidden="true" />;
+      return <PencilIcon className={`${className} shrink-0 text-warn`} aria-hidden="true" />;
     case 'markdown':
-      return <FileText className={`${className} shrink-0 text-good`} aria-hidden="true" />;
+      return <FileTextIcon className={`${className} shrink-0 text-good`} aria-hidden="true" />;
   }
 }
 

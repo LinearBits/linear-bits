@@ -195,7 +195,11 @@ describe('DOODLE_NODE methods', () => {
     fireEvent.click(screen.getByRole('button', { name: /Brute force pairs/ }));
 
     expect(await screen.findByText('Try every pair')).toBeTruthy();
-    expect(loadScribbleExplainer).toHaveBeenLastCalledWith('two-sum', 'brute-force-pairs');
+    expect(loadScribbleExplainer).toHaveBeenLastCalledWith(
+      'two-sum',
+      'brute-force-pairs',
+      expect.anything(),
+    );
     expect(board.setNoteMeta).toHaveBeenCalledWith(
       'doodle-1',
       { method: 'brute-force-pairs' },

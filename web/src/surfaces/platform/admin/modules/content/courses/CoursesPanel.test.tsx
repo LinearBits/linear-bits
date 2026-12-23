@@ -245,7 +245,7 @@ describe('CoursesPanel', () => {
     render(<CoursesPanel onEditCourse={onEditCourse} />);
     await screen.findByText('Graphs');
     fireEvent.click(screen.getByRole('button', { name: 'Edit Graphs in Catalog' }));
-    expect(focus).toHaveBeenCalledWith('graphs');
+    expect(focus).toHaveBeenCalledWith(expect.anything(), 'graphs');
     expect(onEditCourse).toHaveBeenCalledWith('graphs');
     expect(
       screen.getByRole('link', { name: 'Open Graphs as a learner' }).getAttribute('href'),

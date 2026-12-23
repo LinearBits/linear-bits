@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { copyText } from '@/platform/clipboard';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
@@ -29,42 +30,15 @@ import {
 } from '@/store/persistence/learnProfile';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanAccess';
-import { DashboardStudyToolsCard } from './DashboardStudyToolsCard';
-import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { cityBadgeForItem } from './city/learnCityDistricts';
 import type { CompanionSignals } from './city/learnCompanion';
-import { CommandCenterDrawers } from './CommandCenterDrawers';
-
-import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
+import { CommandCenterGrid } from './CommandCenterGrid';
 import { DashboardAlerts } from './DashboardAlerts';
-import { DashboardReviewsWidget } from './DashboardReviewsWidget';
-import { DashboardWeakSpotsWidget } from './DashboardWeakSpotsWidget';
-const DashboardTopicReviewsWidget = lazy(() =>
-  import('./DashboardTopicReviewsWidget').then((m) => ({
-    default: m.DashboardTopicReviewsWidget,
-  })),
-);
-const DashboardStudyInsightsWidget = lazy(() =>
-  import('./DashboardStudyInsightsWidget').then((m) => ({
-    default: m.DashboardStudyInsightsWidget,
-  })),
-);
-import { LearnWidget } from './widgets/LearnWidget';
 import { useDashboardAggregates } from './useDashboardAggregates';
-import { DashboardRunQueue } from './DashboardRunQueue';
-import { DashboardStrip } from './DashboardStrip';
-import { DashboardActivityTrend } from './DashboardActivityTrend';
 import { LearnerCard } from './LearnerCard';
 import { DashboardWelcomeCard } from './DashboardWelcomeCard';
 import { isFirstRunLearner } from '@/store/learn/firstRunLearner';
-import { DashboardUsageDetails } from './DashboardUsageDetails';
 import { HabitStrip } from './HabitStrip';
-import { DashboardMistakesPanel } from './mistakes/DashboardMistakesPanel';
-const SpacedMistakeJournalSection = lazy(() =>
-  import('./mistakes/SpacedMistakeJournalSection').then((m) => ({
-    default: m.SpacedMistakeJournalSection,
-  })),
-);
 import { useIsPracticeBlocked } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { useProgression } from '@/hooks/useProgression';
 import { armStageCarry } from '@/store/study/studioStageCarry';
@@ -126,6 +100,7 @@ export function LearningCommandCenter({
   onEnterOnboarding,
   onWeeklyGoalChange,
 }: LearningCommandCenterProps) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const workspaceNav = useOptionalWorkspaceNavigation();
   const openStudioTool = (href: string) => {
@@ -378,7 +353,7 @@ export function LearningCommandCenter({
     // its opening stage from the URL (or a carry), so a saved position would no
     // longer be read and the card would open on Understand.
     onOpenDaily: (itemId) => {
-      armStageCarry('overview');
+      armStageCarry('overview', runtime);
       onOpenProblem(itemId);
     },
     onStartMission: (mission) => void startMission(mission),
@@ -482,132 +457,45 @@ export function LearningCommandCenter({
         </LearnerCard>
       </section>
 
-      {/* 2-Column Responsive Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column (7 cols): Today's Focus Queue & Spaced Repetition Reviews */}
-        <div className="lg:col-span-7 flex flex-col gap-5">
-          <section className="learn-workbench" aria-labelledby="learn-workbench-title">
-            <header className="learn-workbench__header mb-3">
-              <div className="learn-workbench__title">
-                <h2 id="learn-workbench-title">Today’s Focus Queue</h2>
-              </div>
-              <p>Curated missions, daily challenge, and today’s personalized study queue.</p>
-            </header>
-
-            <LearnWidget
-              id="today"
-              title="Today"
-              stat={`${doneCount}/${steps.length} done${todayMinutes > 0 ? ` · ${todayMinutes} min planned` : ''}`}
-              dataAttrs={tourAnchor(TOUR_ANCHORS.learnToday)}
-            >
-              <DashboardRunQueue
-                steps={steps}
-                legs={legs}
-                waypoint={waypoint}
-                daysToInterview={days}
-                hasInterviewDate={profile.interviewDate !== ''}
-                profile={profile}
-                insights={displayedInsights}
-                weeklyGoal={weeklyGoal}
-                copyState={copyState}
-                planOpenRequest={planOpenRequest}
-                compact
-                onUpdateProfile={updateProfile}
-                onWeeklyGoalChange={onWeeklyGoalChange}
-                onCopyCoachBrief={() => void copyCoachBrief()}
-              />
-            </LearnWidget>
-          </section>
-
-          {/* Optional cold-start placement check (auto-hides after skip or 5 attempts) */}
-          <PlacementDiagnosticPanel onOpenProblem={(id) => onOpenProblem(id)} />
-
-          {/* Spaced Repetition Reviews Deck */}
-          <DashboardReviewsWidget
-            due={aggregates.due}
-            dueCount={dueCount}
-            memorization={aggregates.memorization}
-            onStartReview={startReviewsNow}
-          />
-          <Suspense fallback={null}>
-            <DashboardTopicReviewsWidget onNavigate={openStudioTool} />
-          </Suspense>
-
-          {/* Mistakes & Spaced Journal */}
-          <DashboardMistakesPanel onOpenProblem={onOpenProblem} />
-          <Suspense
-            fallback={
-              <p className="text-xs text-ink3" role="status">
-                Loading spaced mistake journal…
-              </p>
-            }
-          >
-            <SpacedMistakeJournalSection onOpenProblem={onOpenProblem} />
-          </Suspense>
-        </div>
-
-        {/* Right Column (5 cols): Metrics Strip, Analytics, and Topic Decks */}
-        <div className="lg:col-span-5 flex flex-col gap-5">
-          {/* Key Learning Metrics Strip */}
-          <DashboardStrip
-            readiness={insights.readiness}
-            readinessLabel={insights.readinessLabel}
-            coverage={insights.coverage}
-            accuracy={insights.accuracy}
-            attemptedCount={insights.attemptedCount}
-            scopeLabel={insights.scopeLabel}
-            phaseLabel={insights.phase.label}
-            phaseId={insights.phase.id}
-            daysToInterview={days}
-            streak={streak}
-            weekDone={weekDone}
-            weeklyGoal={weeklyGoal}
-            onRequestPlanOpen={() => setPlanOpenRequest((count) => count + 1)}
-          />
-
-          {/* Weak Spots & Strongest Patterns */}
-          <DashboardWeakSpotsWidget
-            focusAreas={insights.focusAreas}
-            strongest={insights.strongest}
-          />
-
-          {/* Pad ML readings of the learner's own history; absent until one answers. */}
-          <Suspense fallback={null}>
-            <DashboardStudyInsightsWidget />
-          </Suspense>
-
-          {/* Consistency & Streak Heatmap */}
-          <DashboardActivityTrend activityDays={activityDays} />
-
-          {/* Study Tools & Career Bridge */}
-          {welcomeOpen || !studioLinksOn ? null : (
-            <DashboardStudyToolsCard
-              plansLinkOn={plansLinkOn}
-              memoryLinkOn={memoryLinkOn}
-              certificationsLinkOn={certificationsLinkOn}
-              collabLinkOn={collabLinkOn}
-              analyticsLinkOn={analyticsLinkOn}
-              canvasLocked={canvasLocked}
-              savedCoachCount={savedCoachItems.length}
-              onOpenTool={openStudioTool}
-            />
-          )}
-
-          {/* Expandable Topic Journeys & Decks */}
-          <CommandCenterDrawers
-            activityDays={activityDays}
-            streak={streak}
-            progression={progression}
-            journeys={insights.topicJourneys}
-            aggregates={aggregates}
-            onEnterMap={onEnterMap}
-            onOpenProblem={onOpenProblem}
-          />
-
-          {/* Account usage tucked away from primary study focus */}
-          {welcomeOpen ? null : <DashboardUsageDetails />}
-        </div>
-      </div>
+      <CommandCenterGrid
+        steps={steps}
+        legs={legs}
+        doneCount={doneCount}
+        todayMinutes={todayMinutes}
+        waypoint={waypoint}
+        days={days}
+        profile={profile}
+        insights={insights}
+        displayedInsights={displayedInsights}
+        weeklyGoal={weeklyGoal}
+        weekDone={weekDone}
+        streak={streak}
+        activityDays={activityDays}
+        copyState={copyState}
+        planOpenRequest={planOpenRequest}
+        aggregates={aggregates}
+        dueCount={dueCount}
+        progression={progression}
+        welcomeOpen={welcomeOpen}
+        studioLinks={{
+          visible: studioLinksOn,
+          plansLinkOn,
+          memoryLinkOn,
+          certificationsLinkOn,
+          collabLinkOn,
+          analyticsLinkOn,
+          canvasLocked,
+          savedCoachCount: savedCoachItems.length,
+        }}
+        onOpenStudioTool={openStudioTool}
+        onUpdateProfile={updateProfile}
+        onWeeklyGoalChange={onWeeklyGoalChange}
+        onCopyCoachBrief={() => void copyCoachBrief()}
+        onOpenProblem={onOpenProblem}
+        onEnterMap={onEnterMap}
+        onStartReviews={startReviewsNow}
+        onRequestPlanOpen={() => setPlanOpenRequest((count) => count + 1)}
+      />
     </section>
   );
 }

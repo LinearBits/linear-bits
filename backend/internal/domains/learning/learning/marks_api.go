@@ -93,7 +93,7 @@ func (h *Handler) handleGetBookmarks(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"itemIds": list})
+	httputil.WriteJSON(w, http.StatusOK, itemIDsResponse{ItemIDs: list})
 }
 
 // handlePutBookmarksRetired answers the retired full-list PUT /api/bookmarks.
@@ -153,7 +153,7 @@ func (h *Handler) handleGetProblemTags(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	httputil.WriteJSON(w, http.StatusOK, problemTagsResponse{Items: items})
 }
 
 func (h *Handler) handlePutProblemTags(w http.ResponseWriter, r *http.Request) {
@@ -192,5 +192,5 @@ func (h *Handler) handlePutProblemTags(w http.ResponseWriter, r *http.Request) {
 		h.writeReadErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	httputil.WriteJSON(w, http.StatusOK, problemTagsResponse{Items: items})
 }

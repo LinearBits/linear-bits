@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { DataStructureMemoryHubId } from '@/content/dataStructureMemoryHubSpecs';
 import { createSyncStore, type SyncStore } from '@/store/createSyncStore';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
@@ -47,7 +49,15 @@ const MAX_ID_LENGTH = 160;
 const MAX_TITLE_LENGTH = 72;
 const MAX_BODY_LENGTH = 720;
 const MAX_TRACKED_CARDS = 512;
-const stores = new Map<DataStructureMemoryHubId, SyncStore<DataStructureMemoryHubState>>();
+const STORES_TOKEN = createRuntimeToken<
+  Map<DataStructureMemoryHubId, SyncStore<DataStructureMemoryHubState>>
+>('labs/data-structure-memory-hub-stores');
+
+function storesOf(
+  runtime: AppRuntime,
+): Map<DataStructureMemoryHubId, SyncStore<DataStructureMemoryHubState>> {
+  return runtime.get(STORES_TOKEN, () => new Map());
+}
 
 function normalizeId(value: unknown): string | null {
   return normalizeRecordItemId(value, MAX_ID_LENGTH);
@@ -139,7 +149,11 @@ export function hydrateDataStructureMemoryHubState(value: unknown): DataStructur
   };
 }
 
-function stateStore(hubId: DataStructureMemoryHubId): SyncStore<DataStructureMemoryHubState> {
+function stateStore(
+  runtime: AppRuntime,
+  hubId: DataStructureMemoryHubId,
+): SyncStore<DataStructureMemoryHubState> {
+  const stores = storesOf(runtime);
   const existing = stores.get(hubId);
   if (existing) return existing;
 
@@ -153,31 +167,35 @@ function stateStore(hubId: DataStructureMemoryHubId): SyncStore<DataStructureMem
 }
 
 export function readDataStructureMemoryHubState(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
 ): DataStructureMemoryHubState {
-  return stateStore(hubId).get();
+  return stateStore(runtime, hubId).get();
 }
 
 export function writeDataStructureMemoryHubState(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   value: unknown,
 ): DataStructureMemoryHubState {
   const next = hydrateDataStructureMemoryHubState(value);
-  stateStore(hubId).set(next);
+  stateStore(runtime, hubId).set(next);
   return next;
 }
 
 export function useDataStructureMemoryHubState(
   hubId: DataStructureMemoryHubId,
 ): DataStructureMemoryHubState {
-  return stateStore(hubId).use();
+  const runtime = useAppRuntime();
+  return stateStore(runtime, hubId).use();
 }
 
 export function setDataStructureMemoryHubLastCard(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   cardId: string | null,
 ): DataStructureMemoryHubState {
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   const lastCardId = normalizeId(cardId);
   if (previous.lastCardId === lastCardId) return previous;
@@ -187,10 +205,11 @@ export function setDataStructureMemoryHubLastCard(
 }
 
 export function setDataStructureMemoryHubGuidedMode(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   guidedMode: boolean,
 ): DataStructureMemoryHubState {
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (previous.guidedMode === guidedMode) return previous;
   const next = { ...previous, guidedMode };
@@ -199,11 +218,12 @@ export function setDataStructureMemoryHubGuidedMode(
 }
 
 export function markDataStructureMemoryHubCardSeen(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   cardId: string,
 ): DataStructureMemoryHubState {
   const id = normalizeId(cardId);
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (!id || previous.seenCardIds.includes(id)) return previous;
   const next = {
@@ -215,6 +235,7 @@ export function markDataStructureMemoryHubCardSeen(
 }
 
 export function rateDataStructureMemoryHubCard(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   cardId: string,
   level: DataStructureMemoryRecallLevel,
@@ -222,7 +243,7 @@ export function rateDataStructureMemoryHubCard(
 ): DataStructureMemoryHubState {
   const id = normalizeId(cardId);
   const normalizedLevel = normalizeRecallLevel(level);
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (!id || !normalizedLevel) return previous;
   const priorMark = previous.recallByCardId[id];
@@ -250,6 +271,7 @@ function nextNoteId(hubId: DataStructureMemoryHubId, createdAt: number): string 
 }
 
 export function addDataStructureMemoryHubNote(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   input: Pick<DataStructureMemoryHubNote, 'title' | 'body'> &
     Partial<Pick<DataStructureMemoryHubNote, 'problemId' | 'familyId'>>,
@@ -257,7 +279,7 @@ export function addDataStructureMemoryHubNote(
 ): DataStructureMemoryHubState {
   const title = normalizeNoteText(input.title, MAX_TITLE_LENGTH);
   const body = normalizeNoteText(input.body, MAX_BODY_LENGTH);
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (!title || !body || previous.notes.length >= MAX_NOTES) return previous;
 
@@ -290,6 +312,7 @@ export function addDataStructureMemoryHubNote(
 }
 
 export function updateDataStructureMemoryHubNote(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   noteId: string,
   input: Pick<DataStructureMemoryHubNote, 'title' | 'body'>,
@@ -298,7 +321,7 @@ export function updateDataStructureMemoryHubNote(
   const id = normalizeId(noteId);
   const title = normalizeNoteText(input.title, MAX_TITLE_LENGTH);
   const body = normalizeNoteText(input.body, MAX_BODY_LENGTH);
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (!id || !title || !body) return previous;
   let changed = false;
@@ -319,11 +342,12 @@ export function updateDataStructureMemoryHubNote(
 }
 
 export function removeDataStructureMemoryHubNote(
+  runtime: AppRuntime,
   hubId: DataStructureMemoryHubId,
   noteId: string,
 ): DataStructureMemoryHubState {
   const id = normalizeId(noteId);
-  const store = stateStore(hubId);
+  const store = stateStore(runtime, hubId);
   const previous = store.get();
   if (!id) return previous;
   const notes = previous.notes.filter((note) => note.id !== id);

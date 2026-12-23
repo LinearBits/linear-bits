@@ -1,49 +1,15 @@
-import {
-  Fragment,
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlignLeft,
-  ArrowDownWideNarrow,
-  CheckCheck,
-  ChevronDown,
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  ClipboardCopy,
-  ClipboardList,
-  Clock,
-  Columns3,
-  Copy,
-  FoldVertical,
-  Layers,
-  LayoutGrid,
-  ListChecks,
-  Pencil,
-  Play,
-  Plus,
-  Presentation,
-  RotateCcw,
-  Scan,
-  SquareDashedMousePointer,
-  Tag,
-  ThumbsUp,
-  Timer,
-  Trash2,
-  UnfoldVertical,
-  Vote,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  LayersIcon,
+  LayoutGridIcon,
+  PlusIcon,
+  ThumbsUpIcon,
 } from 'lucide-react';
-import { countLabel } from '@/lib/utils/plural';
 import { IdeaLayerBadge } from './IdeaLayerBadge';
-import { layerActions } from './ideaLayerActions';
-import { copyTextToClipboard } from '../interviewControls';
 import type {
   IdeaColor,
   IdeaKind,
@@ -51,49 +17,36 @@ import type {
   IdeaNotePreset,
   IdeaSection,
 } from './ideaBoardDocument';
-import { batchBoardWrites, inOneTransaction } from './ideaBoardPresets';
-import { requestBoardPresentation } from './ideaBoardPresentation';
-import { cardSummary, nodeDefaultSize, nodeKind, storedNoteSize } from './ideaNodeKinds';
-import type { IdeaNodeAction, IdeaNodeEnv } from './ideaNodeTypes';
-import { boardNoRoomNotice } from './boardCapNotices';
-import { OWNER_META_KEY } from './boardSharePolicy';
-import { PIN_META_KEY } from './ideaBoardNavigation';
+import { nodeKind } from './ideaNodeKinds';
+import type { IdeaNodeEnv } from './ideaNodeTypes';
 import {
   DEFAULT_CARD_MINUTES,
   SECTION_COMPACT_WIDTH,
-  SECTION_MAX,
-  SECTION_SEND_CAP,
   SECTION_WIDE_WIDTH,
-  agendaIntents,
-  arrangeInGrid,
   cardLabel,
-  copyTitle,
-  descriptionTokens,
-  duplicatePlacement,
-  fitToMembers,
-  focusPlan,
   formatMinutes,
-  internalLinks,
   kindCounts,
-  pickPollIntent,
   plannedMinutes,
   readingOrder,
-  retroIntents,
-  sameRect,
-  sectionMarkdown,
   sectionMembers,
   sectionProgress,
   sectionStatus,
-  sortMembers,
-  timeboxIntent,
-  timeboxMinutes,
   topVoted,
-  type CardSize,
 } from './ideaSectionActions';
+import {
+  buildSectionActions as sectionActions,
+  sectionCardSize,
+  summarizeSectionNote as summarize,
+} from './ideaSectionFrameActions';
+import {
+  DescriptionText,
+  SectionDescriptionEditor,
+  SectionTagEditor,
+  SectionTitleEditor,
+} from './IdeaSectionEditors';
 import { IdeaSectionTopPanel, type SectionAddKind } from './IdeaSectionTopPanel';
 import './idea-node-section.css';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
-import { candidatePolicy } from './ideaBoardViewer';
 
 /** A folded section is just its header (38px + the 1px border). */
 export const SECTION_COLLAPSED_H = 40;
@@ -121,558 +74,6 @@ const ADD_KINDS: readonly {
 ];
 
 type Draft = { id: string; x: number; y: number; width?: number; height?: number };
-
-/** A card's footprint on the board (its own size, else its kind's default). */
-function sectionCardSize(note: IdeaNote): CardSize {
-  if (typeof storedNoteSize === 'function') {
-    return storedNoteSize(note);
-  }
-  const size = nodeDefaultSize(note.kind);
-  return { width: note.width ?? size.width, height: note.height ?? size.height };
-}
-
-/** One-line plain summary from the card's kind module (search/export wording). */
-function summarize(note: IdeaNote): string {
-  return cardSummary(note);
-}
-
-interface SectionActionContext {
-  section: IdeaSection;
-  board: IdeaBoardApi;
-  /** The frame's cards and the same cards in reading order (precomputed by the frame). */
-  members: readonly IdeaNote[];
-  ordered: readonly IdeaNote[];
-  env: IdeaNodeEnv;
-  onAddNote: (section: IdeaSection, preset?: IdeaNotePreset) => void;
-  onSelectNotes: (ids: string[]) => void;
-  onSelect: (id: string) => void;
-  onRunSection?: ((sectionId: string) => void) | undefined;
-  rename: () => void;
-  editTag: () => void;
-  editDescription: () => void;
-}
-
-/**
- * Copy the frame (title, tag, description, colour, size) and its cards with
- * their relative positions and the links between them, as one undo step and
- * one Yjs transaction.
- */
-function duplicateSection({
-  section,
-  board,
-  env,
-  members,
-  onSelect,
-}: Pick<SectionActionContext, 'section' | 'board' | 'env' | 'members' | 'onSelect'>): void {
-  // The caps are the whole board's (every page), as the document counts them.
-  if ((board.allSections ?? board.sections).length >= SECTION_MAX) {
-    env.notify(`A board holds up to ${SECTION_MAX} sections`);
-    return;
-  }
-  const room = board.noteRoom();
-  if (members.length > room) {
-    env.notify(boardNoRoomNotice(members.length, room));
-    return;
-  }
-  const at = duplicatePlacement(
-    section,
-    board.sections.filter((item) => item.id !== section.id),
-  );
-  const dx = at.x - section.x;
-  const dy = at.y - section.y;
-  const copies = new Map<string, string>();
-  board.checkpoint();
-  // Each copy stays in its original's layer: a private or host-only frame or
-  // card copied into the room's document reached every guest.
-  const write = () => {
-    const id = section.visibility
-      ? board.addSection(at, { like: section.id })
-      : board.addSection(at);
-    if (!id) return undefined;
-    board.updateSection(id, {
-      title: copyTitle(section.title),
-      color: section.color,
-      label: section.label,
-      description: section.description,
-      width: section.width,
-      height: section.height,
-      ...(section.collapsed ? { collapsed: true } : {}),
-    });
-    for (const note of members) {
-      // A copy is the copier's and is not pinned (as a card's duplicate is).
-      const { [OWNER_META_KEY]: _owner, [PIN_META_KEY]: _pin, ...meta } = note.meta;
-      const point = { x: note.x + dx, y: note.y + dy };
-      const preset = { ...note, meta };
-      const noteId = note.visibility
-        ? board.addNote(point, id, preset, { like: note.id })
-        : board.addNote(point, id, preset);
-      if (!noteId) continue;
-      copies.set(note.id, noteId);
-      board.updateNote(noteId, {
-        title: note.title,
-        status: note.status,
-        assignee: note.assignee,
-        priority: note.priority,
-      });
-      if (note.blocksJson && !note.rich) board.updateNoteBlocks(noteId, note.blocksJson);
-    }
-    for (const link of internalLinks(board.links, copies))
-      board.addLink(link.source, link.target, link.style, link.label);
-    return id;
-  };
-  // One transaction per document: the local layer's copies land together too.
-  const local = board.localDoc;
-  const copyId = inOneTransaction(board, () => (local ? local.transact(write) : write()));
-  if (!copyId) {
-    env.notify('Could not duplicate the section');
-    return;
-  }
-  onSelect(copyId);
-  const name = section.title.trim() || 'Untitled section';
-  env.notify(`Duplicated “${name}” with ${copies.size} ${copies.size === 1 ? 'card' : 'cards'}`);
-}
-
-/**
- * Every section feature as card-style actions. The toolbar shows the
- * `primary` ones, its ⋯ overflow lists them all; exported so the right-click
- * menu can offer the same list.
- */
-function sectionActions({
-  section,
-  board,
-  env,
-  members,
-  ordered,
-  onAddNote,
-  onSelectNotes,
-  onSelect,
-  onRunSection,
-  rename,
-  editTag,
-  editDescription,
-}: SectionActionContext): IdeaNodeAction[] {
-  const canEdit = board.canEdit;
-  // What the section sends or copies (poll, agenda, retro, Markdown) leaves out
-  // memory rooms while the host hides hints from this candidate: a room's name
-  // and cue give its pattern away.
-  const shared = candidatePolicy(env).hideHints
-    ? ordered.filter((note) => note.kind !== 'room')
-    : ordered;
-  // The room's agenda, retro and polls never get this viewer's private or
-  // host-only cards; only the local Markdown copy keeps them.
-  const published = shared.filter((note) => !note.visibility);
-  const progress = sectionProgress(members);
-  const name = section.title.trim() || 'Untitled section';
-  const empty = members.length === 0;
-  const layoutOff = !canEdit || empty || section.collapsed;
-  const allDone = progress.total > 0 && progress.done === progress.total;
-  const sentCount = Math.min(published.length, SECTION_SEND_CAP);
-  const sentWord = `${sentCount}${published.length > sentCount ? ` of ${published.length}` : ''} ${
-    published.length === 1 ? 'card' : 'cards'
-  }`;
-  const minutes = timeboxMinutes(members);
-  const poll = pickPollIntent(section, published, summarize);
-  const focus = focusPlan(board.sections, section.id);
-
-  const relayout = (order: readonly IdeaNote[], message: string) => {
-    if (!order.length) return;
-    const plan = arrangeInGrid(section, order, sectionCardSize);
-    board.checkpoint();
-    board.moveNotes(plan.moves);
-    if (plan.width !== section.width || plan.height !== section.height)
-      board.updateSection(section.id, { width: plan.width, height: plan.height });
-    env.notify(message);
-  };
-
-  const run: IdeaNodeAction[] = onRunSection
-    ? [
-        {
-          id: 'run',
-          label: 'Run section',
-          icon: Play,
-          group: 'session',
-          primary: true,
-          disabled: !canEdit || empty,
-          run: () => onRunSection(section.id),
-        },
-      ]
-    : [];
-
-  return [
-    ...run,
-    {
-      id: 'present',
-      label: 'Present from here',
-      icon: Presentation,
-      group: 'share',
-      run: () => requestBoardPresentation(`section:${section.id}`),
-    },
-    {
-      id: 'rename',
-      label: 'Rename',
-      icon: Pencil,
-      group: 'edit',
-      shortcut: 'F2',
-      disabled: !canEdit,
-      run: rename,
-    },
-    {
-      id: 'tag',
-      label: 'Edit phase tag',
-      icon: Tag,
-      group: 'edit',
-      disabled: !canEdit,
-      run: editTag,
-    },
-    {
-      id: 'describe',
-      label: 'Edit description',
-      icon: AlignLeft,
-      group: 'edit',
-      disabled: !canEdit || section.collapsed,
-      run: editDescription,
-    },
-    {
-      id: 'stack',
-      label: section.stacked ? 'Spread cards' : 'Stack cards',
-      icon: section.stacked ? LayoutGrid : Layers,
-      group: 'edit',
-      disabled: !canEdit || section.collapsed || (!section.stacked && members.length < 2),
-      run: () => {
-        board.checkpoint();
-        board.updateSection(section.id, { stacked: !section.stacked });
-      },
-    },
-    {
-      id: 'fold',
-      label: section.collapsed ? 'Unfold section' : 'Fold section',
-      icon: section.collapsed ? UnfoldVertical : FoldVertical,
-      group: 'edit',
-      disabled: !canEdit,
-      run: () => {
-        board.checkpoint();
-        board.updateSection(section.id, { collapsed: !section.collapsed });
-      },
-    },
-    {
-      id: 'focus',
-      label: focus?.mode === 'unfold' ? 'Unfold other sections' : 'Fold other sections',
-      icon: focus?.mode === 'unfold' ? ChevronsUpDown : ChevronsDownUp,
-      group: 'edit',
-      disabled: !canEdit || !focus,
-      run: () => {
-        if (!focus) return;
-        board.checkpoint();
-        for (const change of focus.changes)
-          board.updateSection(change.id, { collapsed: change.collapsed });
-        const others = focus.changes.filter((change) => change.id !== section.id).length;
-        env.notify(
-          focus.mode === 'fold'
-            ? `Folded ${others} other ${others === 1 ? 'section' : 'sections'}`
-            : `Unfolded ${others} ${others === 1 ? 'section' : 'sections'}`,
-        );
-      },
-    },
-    {
-      id: 'duplicate',
-      label: 'Duplicate section',
-      icon: Copy,
-      group: 'edit',
-      disabled: !canEdit,
-      run: () => duplicateSection({ section, board, env, members, onSelect }),
-    },
-    {
-      id: 'status-all',
-      label: allDone ? 'Reopen all cards' : 'Mark all done',
-      icon: allDone ? RotateCcw : CheckCheck,
-      group: 'edit',
-      disabled: !canEdit || empty,
-      run: () => {
-        board.checkpoint();
-        const status = allDone ? 'open' : 'done';
-        batchBoardWrites(board, () => {
-          for (const note of members)
-            if (note.status !== status) board.updateNote(note.id, { status });
-        });
-        env.notify(
-          allDone ? `Reopened ${countLabel(members.length, 'card')}` : `Marked ${name} done`,
-        );
-      },
-    },
-    {
-      id: 'select-all',
-      label: 'Select all cards',
-      icon: SquareDashedMousePointer,
-      group: 'edit',
-      disabled: empty || section.collapsed,
-      run: () => onSelectNotes(ordered.map((note) => note.id)),
-    },
-    {
-      id: 'add-card',
-      label: 'Add card',
-      icon: Plus,
-      group: 'create',
-      disabled: !canEdit,
-      run: () => onAddNote(section),
-    },
-    {
-      id: 'tidy',
-      label: 'Tidy up',
-      icon: LayoutGrid,
-      group: 'create',
-      primary: true,
-      disabled: layoutOff,
-      run: () => relayout(ordered, 'Cards tidied into a grid'),
-    },
-    {
-      id: 'fit',
-      label: 'Fit frame to cards',
-      icon: Scan,
-      group: 'create',
-      disabled: layoutOff,
-      run: () => {
-        const rect = fitToMembers(members, sectionCardSize, section.description);
-        if (!rect || sameRect(rect, section)) return;
-        board.checkpoint();
-        board.updateSection(section.id, rect, { carryNotes: false });
-        env.notify('Frame fitted to its cards');
-      },
-    },
-    {
-      id: 'sort-votes',
-      label: 'Sort by votes',
-      icon: ArrowDownWideNarrow,
-      group: 'create',
-      disabled: layoutOff || members.length < 2,
-      run: () =>
-        relayout(sortMembers(members, 'votes', sectionCardSize), 'Sorted by votes, most first'),
-    },
-    {
-      id: 'sort-status',
-      label: 'Sort by status',
-      icon: ListChecks,
-      group: 'create',
-      disabled: layoutOff || members.length < 2,
-      run: () =>
-        relayout(sortMembers(members, 'status', sectionCardSize), 'Sorted: open, working, done'),
-    },
-    {
-      id: 'sort-title',
-      label: 'Sort by title',
-      icon: ArrowDownWideNarrow,
-      group: 'create',
-      disabled: layoutOff || members.length < 2,
-      run: () => relayout(sortMembers(members, 'title', sectionCardSize), 'Sorted cards by title'),
-    },
-    {
-      id: 'timebox',
-      label: `Timebox ${minutes} min`,
-      icon: Timer,
-      group: 'session',
-      primary: true,
-      run: () =>
-        env.sendToToolkit(
-          { intents: [timeboxIntent(section, members)] },
-          `Timer running: ${minutes} min on “${name}”`,
-        ),
-    },
-    {
-      id: 'agenda',
-      label: 'Send cards to agenda',
-      icon: ClipboardList,
-      group: 'session',
-      disabled: !published.length,
-      run: () =>
-        env.sendToToolkit(
-          { intents: agendaIntents(section, published, summarize) },
-          `Added ${sentWord} to the agenda`,
-        ),
-    },
-    {
-      id: 'retro',
-      label: 'Send cards to retro',
-      icon: Columns3,
-      group: 'session',
-      disabled: !published.length,
-      run: () =>
-        env.sendToToolkit(
-          { intents: retroIntents(section, published, summarize) },
-          `Added ${sentWord} to the retro board`,
-        ),
-    },
-    {
-      id: 'poll',
-      label: 'Poll: which card?',
-      icon: Vote,
-      group: 'session',
-      disabled: !poll,
-      run: () => {
-        if (poll) env.sendToToolkit({ intents: [poll], open: 'polls' }, 'Poll started');
-      },
-    },
-    {
-      id: 'copy-markdown',
-      label: 'Copy as Markdown',
-      icon: ClipboardCopy,
-      group: 'share',
-      run: () => {
-        void copyTextToClipboard(sectionMarkdown(section, shared, summarize)).then((ok) =>
-          env.notify(ok ? 'Section copied as Markdown' : 'Could not reach the clipboard'),
-        );
-      },
-    },
-    {
-      id: 'delete',
-      label: 'Delete section',
-      icon: Trash2,
-      group: 'edit',
-      danger: true,
-      disabled: !canEdit,
-      run: () => {
-        board.checkpoint();
-        board.removeSection(section.id);
-        env.notify('Section deleted, its cards stay. Undo with ⌘Z');
-      },
-    },
-    ...layerActions(board, { sections: [section.id] }, section.id, env.notify),
-  ];
-}
-
-/** Description text with `**bold**` and `` `code` `` runs, as React nodes (no HTML). */
-function DescriptionText({ text }: { text: string }) {
-  return (
-    <>
-      {descriptionTokens(text).map((token, index) => {
-        const key = `${index}-${token.type}`;
-        if (token.type === 'bold') return <strong key={key}>{token.text}</strong>;
-        if (token.type === 'code') return <code key={key}>{token.text}</code>;
-        return <Fragment key={key}>{token.text}</Fragment>;
-      })}
-    </>
-  );
-}
-
-/** Calls `onDone` once per edit, whichever of Enter / Esc / blur gets there first. */
-function useFinishOnce<T>(onDone: (value: T | null, refocus: boolean) => void) {
-  const done = useRef(false);
-  return (value: T | null, refocus: boolean) => {
-    if (done.current) return;
-    done.current = true;
-    onDone(value, refocus);
-  };
-}
-
-/** Inline editor for the phase tag: Enter, Esc or blur saves (⌘Z reverts). */
-function SectionTagEditor({
-  initial,
-  onDone,
-}: {
-  initial: string;
-  onDone: (value: string | null, refocus: boolean) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const ref = useRef<HTMLInputElement>(null);
-  const finish = useFinishOnce(onDone);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
-  return (
-    <input
-      ref={ref}
-      className="idea-section__tag idea-section__tag-input nodrag"
-      value={value}
-      maxLength={32}
-      aria-label="Phase tag"
-      placeholder="Phase tag"
-      spellCheck={false}
-      size={Math.max(8, value.length + 1)}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => finish(value, false)}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopPropagation();
-        finish(value, true);
-      }}
-    />
-  );
-}
-
-/** Inline editor for the title: Enter, Esc or blur saves (one undo step; ⌘Z reverts). */
-function SectionTitleEditor({
-  initial,
-  onDone,
-}: {
-  initial: string;
-  onDone: (value: string | null, refocus: boolean) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const ref = useRef<HTMLInputElement>(null);
-  const finish = useFinishOnce(onDone);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
-  return (
-    <input
-      ref={ref}
-      className="idea-section__title-input"
-      value={value}
-      maxLength={100}
-      aria-label="Section title"
-      placeholder="Section title"
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => finish(value, false)}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopPropagation();
-        finish(value, true);
-      }}
-    />
-  );
-}
-
-/** Inline editor for the description: ⌘⏎, Esc or blur saves. */
-function SectionDescriptionEditor({
-  initial,
-  onDone,
-}: {
-  initial: string;
-  onDone: (value: string | null, refocus: boolean) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const finish = useFinishOnce(onDone);
-  useEffect(() => {
-    const area = ref.current;
-    if (!area) return;
-    area.focus();
-    area.setSelectionRange(area.value.length, area.value.length);
-  }, []);
-  return (
-    <textarea
-      ref={ref}
-      className="idea-section__desc-input nodrag"
-      value={value}
-      maxLength={600}
-      rows={3}
-      aria-label="Section description"
-      placeholder="What happens here? **bold** and `code` work"
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => finish(value, false)}
-      onKeyDown={(event) => {
-        const save =
-          event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey));
-        if (!save) return;
-        event.preventDefault();
-        event.stopPropagation();
-        finish(value, true);
-      }}
-    />
-  );
-}
 
 export const IdeaSectionFrame = memo(function IdeaSectionFrame({
   section,
@@ -935,6 +336,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       ) : label ? (
         board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-section__tag"
             aria-label={`Edit phase tag ${label}`}
@@ -950,13 +352,14 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
         )
       ) : board.canEdit ? (
         <button
+          tabIndex={0}
           type="button"
           className="idea-section__tag idea-section__tag--add"
           aria-label="Add phase tag"
           title="Add a phase tag (Input data, Coding, Went well…)"
           onClick={startTag}
         >
-          <Plus size={10} aria-hidden />
+          <PlusIcon size={10} aria-hidden />
           tag
         </button>
       ) : null}
@@ -964,6 +367,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       <header className="idea-section__head">
         <div className="idea-section__row">
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-section__icon idea-board__section-fold"
             aria-label={`${section.collapsed ? 'Expand' : 'Collapse'} section ${section.title}`}
@@ -976,10 +380,11 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               board.updateSection(section.id, { collapsed: !section.collapsed });
             }}
           >
-            {section.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            {section.collapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />}
           </button>
           {!section.collapsed && (section.stacked || members.length > 1) ? (
             <button
+              tabIndex={!board.canEdit ? -1 : 0}
               type="button"
               className="idea-section__icon idea-section__stack-toggle"
               aria-label={
@@ -994,7 +399,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
                 board.updateSection(section.id, { stacked: !section.stacked });
               }}
             >
-              {section.stacked ? <LayoutGrid size={13} /> : <Layers size={13} />}
+              {section.stacked ? <LayoutGridIcon size={13} /> : <LayersIcon size={13} />}
             </button>
           ) : null}
           {editing === 'title' ? (
@@ -1034,12 +439,13 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               className="idea-section__chip idea-section__time"
               title={`Planned time: ${formatMinutes(planned)} (cards without their own minutes count ${DEFAULT_CARD_MINUTES})`}
             >
-              <Clock size={10} aria-hidden />
+              <ClockIcon size={10} aria-hidden />
               {`≈ ${formatMinutes(planned)}`}
             </span>
           ) : null}
           {top ? (
             <button
+              tabIndex={0}
               type="button"
               className="idea-section__chip idea-section__top"
               aria-label={`Top voted in ${name}: ${cardLabel(top, summarize)}, ${top.votes.length} ${
@@ -1052,7 +458,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
                 env.reveal(top.id);
               }}
             >
-              <ThumbsUp size={10} aria-hidden />
+              <ThumbsUpIcon size={10} aria-hidden />
               <span className="idea-section__top-votes">{top.votes.length}</span>
               <span className="idea-section__top-title">{cardLabel(top, summarize)}</span>
             </button>
@@ -1073,6 +479,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
             />
           ) : null}
           <button
+            tabIndex={!board.canEdit ? -1 : 0}
             type="button"
             className="idea-section__icon idea-section__add"
             title="Add a card (or double-click the frame)"
@@ -1083,7 +490,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
               onAddNote(section);
             }}
           >
-            <Plus size={14} />
+            <PlusIcon size={14} />
           </button>
         </div>
         {section.collapsed ? null : editing === 'description' ? (
@@ -1097,6 +504,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
           </p>
         ) : selected && board.canEdit ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-section__desc-add"
             onClick={(event) => {
@@ -1130,6 +538,7 @@ export const IdeaSectionFrame = memo(function IdeaSectionFrame({
       </header>
       {section.collapsed || stacked ? null : (
         <button
+          tabIndex={!board.canEdit ? -1 : 0}
           type="button"
           className="idea-board__section-resize nodrag"
           aria-label={`Resize section ${section.title}`}

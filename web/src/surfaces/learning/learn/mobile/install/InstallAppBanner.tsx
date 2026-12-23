@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share } from 'lucide-react';
+import { DownloadIcon, ShareIcon } from 'lucide-react';
 import { Notice } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
 import { dismissInstallPrompt, type PwaInstallState } from './usePwaInstall';
@@ -21,7 +21,7 @@ function IosBanner({ onDismiss }: { onDismiss: () => void }) {
         onDismiss={onDismiss}
         media={
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
           </div>
         }
         actions={
@@ -41,7 +41,7 @@ function IosBanner({ onDismiss }: { onDismiss: () => void }) {
             <li className="flex items-center gap-1.5">
               <span className="font-semibold text-ink">1.</span>
               Tap the
-              <Share className="inline h-3 w-3 text-primary" />
+              <ShareIcon className="inline h-3 w-3 text-primary" />
               {/* Every iOS browser can install to the Home Screen, and each has
                   its own Share control — naming Safari sent Chrome and Firefox
                   users looking for a browser they were not using. */}
@@ -72,7 +72,7 @@ function AndroidBanner({ onInstall, onDismiss }: { onInstall: () => void; onDism
         onDismiss={onDismiss}
         media={
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
           </div>
         }
         actions={

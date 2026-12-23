@@ -1,4 +1,4 @@
-import { Compass } from 'lucide-react';
+import { CompassIcon } from 'lucide-react';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { FLAGSHIP_SHEETS } from '@/content/flagshipSheets';
 import { cn } from '@/lib/utils/cn';
@@ -39,6 +39,7 @@ export function StudioLibraryDiscoveryHeader({
         data-testid="library-sheet-bar"
       >
         <button
+          tabIndex={0}
           type="button"
           aria-pressed={!facets.sheet && !facets.listId}
           onClick={() => {
@@ -59,6 +60,7 @@ export function StudioLibraryDiscoveryHeader({
           const solvedInSheet = sheet.itemIds.filter((id) => solvedIds.has(id)).length;
           return (
             <button
+              tabIndex={0}
               key={sheet.id}
               type="button"
               aria-pressed={active}
@@ -84,6 +86,7 @@ export function StudioLibraryDiscoveryHeader({
           const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
           return (
             <button
+              tabIndex={0}
               key={list.id}
               type="button"
               aria-pressed={active}
@@ -108,11 +111,12 @@ export function StudioLibraryDiscoveryHeader({
           );
         })}
         <button
+          tabIndex={0}
           type="button"
           onClick={() => navigateToAppUrl('/learn/map?view=roadmap')}
           className="ml-auto inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/8 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/15"
         >
-          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+          <CompassIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Skill Roadmap
         </button>
       </div>

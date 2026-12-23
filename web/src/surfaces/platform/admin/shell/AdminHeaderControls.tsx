@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import { adminEnvironmentToneClass, type AdminEnvironment } from './adminEnvironment';
 import { openAdminCommandPalette } from './CommandPalette';
@@ -46,13 +46,14 @@ export function AdminSearchButton({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-label="Search modules and records"
       aria-keyshortcuts="Meta+K Control+K"
       onClick={onClick}
       className={cn('admin-shell-search', inDrawer && 'admin-shell-search--drawer')}
     >
-      <Search className="size-4 shrink-0" aria-hidden="true" />
+      <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
       <span className={cn('min-w-0 truncate', !inDrawer && 'hidden sm:inline')}>
         Search modules and records
       </span>

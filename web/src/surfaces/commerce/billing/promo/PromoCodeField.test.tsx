@@ -39,7 +39,7 @@ function Harness({ initialCycle = 'month' }: { initialCycle?: BillingInterval })
   const promo = usePromoCode({ planId: 'pro', interval: cycle });
   return (
     <>
-      <button type="button" onClick={() => setCycle('week')}>
+      <button tabIndex={0} type="button" onClick={() => setCycle('week')}>
         weekly
       </button>
       <span data-testid="code-for">{promo.codeFor('pro', cycle) ?? 'none'}</span>

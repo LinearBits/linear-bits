@@ -9,6 +9,7 @@ function Stepper({ onStep }: { onStep: () => void }) {
   return (
     <button
       type="button"
+      tabIndex={0}
       {...keepFocusWhenDisabled(page === 1, () => {
         onStep();
         setPage(1);

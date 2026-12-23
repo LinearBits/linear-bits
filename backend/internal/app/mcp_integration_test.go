@@ -19,7 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -52,7 +52,7 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	member := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	profiles := newJobsProfileStoreAdapter(profile.NewRepository(db, nil))
 	p, err := profiles.ProfileByID(ctx, member)
 	if err != nil || p == nil || p.EmailVerifiedAt == nil {
@@ -62,9 +62,8 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hub := newJobsBridge(runtime)
 	flags := featureflags.StaticGate{featureflags.Plans: true, featureflags.GlobalSearch: true, featureflags.Credentials: true, featureflags.JobsConnectors: true, featureflags.JobsCustomers: true, featureflags.Jobs: true}
-	hub.SetFeatureGate(flags)
+	hub := newJobsBridge(runtime, flags)
 	wireMCP(hub, platformMCP{flags: flags, search: search.NewRepository(db), learning: learning.NewRepository(db), credentials: credential.NewRepository(db), erp: &mcpSources{}})
 	mux := http.NewServeMux()
 	hub.Register(mux)
@@ -170,7 +169,7 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 			t.Errorf("%s failed: %s", name, result)
 		}
 	}
-	other := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	other := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	if _, err := pool.Exec(ctx, `insert into public.prep_plans(owner_profile_id, title, notes, origin)
 		values ($1,'MCP owner plan','sensitive-note','template'), ($2,'MCP other plan','','template')`, member, other); err != nil {
 		t.Fatal(err)

@@ -1,6 +1,17 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { cleanup, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let runtime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={runtime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { buildCatalog } from '@/content/catalog';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
@@ -75,7 +86,7 @@ vi.mock('./PlanProblemAccessDialog', () => ({
 
 describe('PlanProblemAccessDialogHost', () => {
   beforeEach(() => {
-    resetPlanProblemAccessForTests();
+    resetPlanProblemAccessForTests(runtime);
     access.verdict = { locked: false, reason: undefined };
     wallet.signedIn = false;
     wallet.ask = 'plan';
@@ -92,7 +103,9 @@ describe('PlanProblemAccessDialogHost', () => {
 
   afterEach(() => {
     cleanup();
-    resetPlanProblemAccessForTests();
+    runtime.dispose();
+    runtime = createTestRuntime();
+    resetPlanProblemAccessForTests(runtime);
   });
 
   it('asks a guest to sign in even when the catalog labelled the wall as a plan', async () => {
@@ -100,7 +113,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.signedIn = false;
     wallet.ask = 'plan';
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -118,7 +131,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.ask = 'plan';
     const open = vi.fn();
     const item = staticCatalog.getItem(staticCatalog.firstItemId)!;
-    requestPlanProblemAccess(item.id, 'plan');
+    requestPlanProblemAccess(item.id, 'plan', runtime);
 
     const rendered = render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -149,7 +162,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.signedIn = true;
     wallet.ask = 'plan';
     const open = vi.fn();
-    requestPlanProblemAccess('prep-arrays-two-sum-retired', 'plan');
+    requestPlanProblemAccess('prep-arrays-two-sum-retired', 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -170,7 +183,7 @@ describe('PlanProblemAccessDialogHost', () => {
   it('opens a currently accessible problem instead of a stale Pro upgrade request', async () => {
     const open = vi.fn();
     const item = staticCatalog.getItem(staticCatalog.firstItemId)!;
-    requestPlanProblemAccess(item.id, 'plan');
+    requestPlanProblemAccess(item.id, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -190,7 +203,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.signedIn = true;
     wallet.ask = 'token';
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -232,7 +245,7 @@ describe('PlanProblemAccessDialogHost', () => {
       ]),
       'api',
     );
-    requestPlanProblemAccess(proItem.id, 'plan');
+    requestPlanProblemAccess(proItem.id, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -252,7 +265,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.known = false;
     const open = vi.fn();
     const item = staticCatalog.getItem(staticCatalog.firstItemId)!;
-    requestPlanProblemAccess(item.id, 'plan');
+    requestPlanProblemAccess(item.id, 'plan', runtime);
 
     const rendered = render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -283,7 +296,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.pending = false;
     wallet.known = false;
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -301,7 +314,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.ask = 'plan';
     billing.me = null;
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
     const rendered = render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
         <PlanProblemAccessDialogHost />
@@ -327,7 +340,7 @@ describe('PlanProblemAccessDialogHost', () => {
     billing.me = { plan_id: 'pro' };
     billing.effectivePlanId = 'pro';
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
         <PlanProblemAccessDialogHost />
@@ -348,7 +361,7 @@ describe('PlanProblemAccessDialogHost', () => {
     billing.me = { plan_id: 'starter' };
     billing.effectivePlanId = 'starter';
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
         <PlanProblemAccessDialogHost />
@@ -368,7 +381,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.known = true;
     billing.meError = true;
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -385,7 +398,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.signedIn = true;
     wallet.ask = 'plan';
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -403,7 +416,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.ask = 'plan';
     wallet.cost = 4;
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -428,7 +441,7 @@ describe('PlanProblemAccessDialogHost', () => {
     wallet.cost = 4;
     wallet.balance = 1;
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>
@@ -447,7 +460,7 @@ describe('PlanProblemAccessDialogHost', () => {
   it('replaces a stale Pro request with the current sign-in requirement', async () => {
     access.verdict = { locked: true, reason: 'sign-in' };
     const open = vi.fn();
-    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan');
+    requestPlanProblemAccess(staticCatalog.firstItemId, 'plan', runtime);
 
     render(
       <PremiumUpgradeContext.Provider value={{ open, close: vi.fn() }}>

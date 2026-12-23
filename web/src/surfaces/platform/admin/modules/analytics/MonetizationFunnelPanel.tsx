@@ -1,4 +1,12 @@
-import { Activity, ArrowRight, CreditCard, Gauge, Lock, ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  ActivityIcon,
+  ArrowRightIcon,
+  CreditCardIcon,
+  GaugeIcon,
+  LockIcon,
+  ShieldAlertIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { Metric, MetricGrid, pct, ReportTable, Section } from './analyticsUi';
 import type { EngagementReport } from './engagementApi';
 
@@ -32,13 +40,13 @@ export function MonetizationFunnelPanel({ report }: { report: EngagementReport }
         <Metric
           label="Gate impressions"
           value={gateImpressions}
-          icon={Lock}
+          icon={LockIcon}
           detail={`${m.paywallViews} paywalls · ${m.lockViews} inline locks`}
         />
         <Metric
           label="Upgrade dialogs"
           value={m.upgradeDialogViews}
-          icon={Sparkles}
+          icon={SparklesIcon}
           tone="accent"
           detail={
             gateImpressions > 0
@@ -49,7 +57,7 @@ export function MonetizationFunnelPanel({ report }: { report: EngagementReport }
         <Metric
           label="Checkout starts"
           value={m.checkoutStarts}
-          icon={CreditCard}
+          icon={CreditCardIcon}
           tone="info"
           detail={
             m.upgradeDialogViews > 0
@@ -60,7 +68,7 @@ export function MonetizationFunnelPanel({ report }: { report: EngagementReport }
         <Metric
           label="Confirmed purchases"
           value={m.purchases}
-          icon={ArrowRight}
+          icon={ArrowRightIcon}
           tone="good"
           detail={
             m.checkoutStarts > 0
@@ -74,20 +82,20 @@ export function MonetizationFunnelPanel({ report }: { report: EngagementReport }
         <Metric
           label="Quota walls viewed"
           value={m.quotaWalls}
-          icon={Gauge}
+          icon={GaugeIcon}
           tone="warn"
           detail={`${m.quotaExhausted} run-quota exhaustion hits`}
         />
         <Metric
           label="Billing portal opens"
           value={m.portalOpens}
-          icon={ShieldAlert}
+          icon={ShieldAlertIcon}
           detail="Customer subscription management opens"
         />
         <Metric
           label="Telemetry ingested"
           value={t.eventsIngested}
-          icon={Activity}
+          icon={ActivityIcon}
           tone="info"
           detail={`${t.distinctEventNames} closed-set event types observed`}
         />

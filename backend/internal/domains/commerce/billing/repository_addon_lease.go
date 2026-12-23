@@ -35,9 +35,6 @@ type addonProfileLeaser interface {
 // connections and all such holders together can pin at most half the pool.
 // A nil lease means there is no database to lock.
 func (r *Repository) AcquireAddonProfileLease(ctx context.Context, profileID string) (addonProfileLease, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, nil
-	}
 	key := "billing_addon:" + strings.TrimSpace(profileID)
 	lockCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

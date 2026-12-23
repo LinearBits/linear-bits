@@ -56,7 +56,11 @@ func (s *Handler) handleStopImpersonation(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not stop impersonation")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"stopped": stopped})
+	httputil.WriteJSON(w, http.StatusOK, stopImpersonationResponse{Stopped: stopped})
+}
+
+type stopImpersonationResponse struct {
+	Stopped bool `json:"stopped"`
 }
 
 // validateImpersonator verifies that the real operator behind an active

@@ -1,794 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity,
-  ArrowRight,
-  BookOpenText,
-  Braces,
-  CheckCircle2,
-  ChevronRight,
-  CircleHelp,
-  Code2,
-  Database,
-  GitBranch,
-  Layers3,
-  LockKeyhole,
-  Search,
-  Server,
-  ShieldCheck,
-  Sparkles,
-  BookOpenCheck,
-  Workflow,
-  type LucideIcon,
+  ActivityIcon,
+  ArrowRightIcon,
+  BookOpenCheckIcon,
+  BookOpenTextIcon,
+  ChevronRightIcon,
+  GitBranchIcon,
+  Layers3Icon,
+  SearchIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { Dialog } from '@admin/shell/overlays';
 import { ML_MODULES } from '@admin/modules/ml/mlModules';
-import {
-  DOC_PAGES,
-  HELPER_DETAILS,
-  SYSTEM_COMPONENTS,
-  type DocId,
-  type DocPage,
-} from './docsContent';
+import { DOC_PAGES, SYSTEM_COMPONENTS, type DocId } from './docsContent';
+import { DeliveryOperations, LearningPractice, PlatformData, SystemMap } from './DocsAppChapters';
+import { AiFeatures, MlOperations, MlOverview } from './DocsMlChapters';
+import { Sources } from './docsPrimitives';
+import { DocsSearchDialog } from './DocsSearchDialog';
 import { PadHelperCatalog } from './PadHelperCatalog';
 import { SourcePath } from './SourcePath';
-import { SystemIndex } from './SystemIndex';
 import './docs-workbench.css';
 
-function Sources({ page }: { page: DocPage }) {
-  return (
-    <div>
-      <p className="text-xs leading-5 text-ink3">
-        These files are the source of truth. This handbook gives the implementation map; the linked
-        guides and code carry the full contract.
-      </p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {page.sources.map((path) => (
-          <SourcePath key={path} path={path} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function DocSection({
-  title,
-  eyebrow,
-  children,
-}: {
-  title: string;
-  eyebrow?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="mt-10">
-      {eyebrow ? (
-        <p className="text-[11px] font-bold uppercase tracking-[0.17em] docs-accent-text">
-          {eyebrow}
-        </p>
-      ) : null}
-      <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">{title}</h2>
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
-
-function Note({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-edge bg-panel p-4">
-      <Icon className="h-5 w-5 docs-accent-text" aria-hidden="true" />
-      <h3 className="mt-3 text-sm font-semibold text-ink">{title}</h3>
-      <p className="mt-1 text-sm leading-6 text-ink2">{children}</p>
-    </div>
-  );
-}
-
-function Paragraph({ children }: { children: ReactNode }) {
-  return <p className="max-w-3xl text-sm leading-7 text-ink2">{children}</p>;
-}
-
-function InlineCode({ children }: { children: ReactNode }) {
-  return (
-    <code className="rounded bg-panel2 px-1.5 py-0.5 font-mono text-[0.9em] text-ink">
-      {children}
-    </code>
-  );
-}
-
-function FlowDiagram({ kind }: { kind: 'ml' | 'system' }) {
-  if (kind === 'ml') {
-    return (
-      <figure className="docs-flow mt-5 overflow-x-auto rounded-2xl border border-edge p-3">
-        <svg
-          viewBox="0 0 900 310"
-          className="min-w-[700px] w-full"
-          role="img"
-          aria-labelledby="docs-ml-diagram-title docs-ml-diagram-desc"
-        >
-          <title id="docs-ml-diagram-title">Machine learning request flow</title>
-          <desc id="docs-ml-diagram-desc">
-            Learn and Admin call the Pad Go API, which relays to the ML gateway. The gateway serves
-            the deterministic Pad helpers and the résumé parser. A retired capability answers 410,
-            and the Go API returns an unavailable result.
-          </desc>
-          <defs>
-            <marker
-              id="docs-ml-arrow"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8" />
-            </marker>
-          </defs>
-          <g
-            className="docs-flow__lines"
-            fill="none"
-            stroke="#38bdf8"
-            strokeWidth="2"
-            markerEnd="url(#docs-ml-arrow)"
-          >
-            <path d="M 192 92 H 227" />
-            <path d="M 404 92 H 439" />
-            <path d="M 616 92 H 651" />
-            <path d="M 527 136 V 199" />
-            <path d="M 767 136 V 199" />
-          </g>
-          <g className="docs-flow__node">
-            <rect x="16" y="48" width="176" height="88" rx="14" />
-            <rect x="227" y="48" width="177" height="88" rx="14" />
-            <rect x="439" y="48" width="177" height="88" rx="14" />
-            <rect x="651" y="48" width="232" height="88" rx="14" />
-            <rect x="439" y="199" width="177" height="88" rx="14" />
-            <rect x="651" y="199" width="232" height="88" rx="14" />
-          </g>
-          <g className="docs-flow__label">
-            <text x="32" y="82">
-              Learn / Admin
-            </text>
-            <text className="docs-flow__sub" x="32" y="108">
-              optional, advisory signals
-            </text>
-            <text x="243" y="82">
-              Pad Go API
-            </text>
-            <text className="docs-flow__sub" x="243" y="108">
-              auth + evidence + budget
-            </text>
-            <text x="455" y="82">
-              ML gateway
-            </text>
-            <text className="docs-flow__sub" x="455" y="108">
-              /pad · /resume/api
-            </text>
-            <text x="667" y="82">
-              linearml-pad
-            </text>
-            <text className="docs-flow__sub" x="667" y="108">
-              deterministic helpers
-            </text>
-            <text x="455" y="233">
-              linearml-resume
-            </text>
-            <text className="docs-flow__sub" x="455" y="259">
-              extraction + parsers
-            </text>
-            <text x="667" y="233">
-              Retired capability
-            </text>
-            <text className="docs-flow__sub" x="667" y="259">
-              410 → available: false
-            </text>
-          </g>
-          <text className="docs-flow__caption" x="16" y="29">
-            REQUEST PATH
-          </text>
-        </svg>
-        <figcaption className="px-2 pb-1 text-xs leading-5 text-ink3">
-          No service loads a trained model. Helpers read only the request; the Go API supplies any
-          learner history from PostgreSQL.
-        </figcaption>
-      </figure>
-    );
-  }
-
-  return (
-    <figure className="docs-flow mt-5 overflow-x-auto rounded-2xl border border-edge p-3">
-      <svg
-        viewBox="0 0 900 290"
-        className="min-w-[700px] w-full"
-        role="img"
-        aria-labelledby="docs-system-diagram-title docs-system-diagram-desc"
-      >
-        <title id="docs-system-diagram-title">LinearBits application topology</title>
-        <desc id="docs-system-diagram-desc">
-          Learn web and native clients call the Pad Go API and PostgreSQL. Collaboration uses a
-          Hocuspocus relay, code runs use a trusted runner, and Pad helpers run in linearml-pad.
-        </desc>
-        <defs>
-          <marker
-            id="docs-system-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8" />
-          </marker>
-        </defs>
-        <g
-          className="docs-flow__lines"
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth="2"
-          markerEnd="url(#docs-system-arrow)"
-        >
-          <path d="M 227 106 H 307" />
-          <path d="M 592 106 H 674" />
-          <path d="M 448 148 V 199 H 116 V 211" />
-          <path d="M 448 148 V 211" />
-          <path d="M 448 148 V 199 H 785 V 211" />
-        </g>
-        <g className="docs-flow__node">
-          <rect x="18" y="55" width="209" height="94" rx="14" />
-          <rect x="307" y="55" width="285" height="94" rx="14" />
-          <rect x="674" y="55" width="209" height="94" rx="14" />
-          <rect x="18" y="211" width="209" height="64" rx="14" />
-          <rect x="344" y="211" width="209" height="64" rx="14" />
-          <rect x="674" y="211" width="209" height="64" rx="14" />
-        </g>
-        <g className="docs-flow__label">
-          <text x="34" y="91">
-            Learn web + native
-          </text>
-          <text className="docs-flow__sub" x="34" y="119">
-            React/Vite · Expo
-          </text>
-          <text x="323" y="91">
-            Pad API
-          </text>
-          <text className="docs-flow__sub" x="323" y="119">
-            Go · auth · domain rules
-          </text>
-          <text x="690" y="91">
-            PostgreSQL
-          </text>
-          <text className="docs-flow__sub" x="690" y="119">
-            durable system of record
-          </text>
-          <text x="34" y="250">
-            Hocuspocus / Yjs
-          </text>
-          <text x="360" y="250">
-            Trusted code runner
-          </text>
-          <text x="690" y="250">
-            linearml-pad
-          </text>
-        </g>
-        <text className="docs-flow__caption" x="18" y="33">
-          APPLICATION RUNTIME
-        </text>
-      </svg>
-      <figcaption className="px-2 pb-1 text-xs leading-5 text-ink3">
-        The Learn hub also serves animations and proxies catalog art and trusted code execution
-        through same-origin paths.
-      </figcaption>
-    </figure>
-  );
-}
-
-function MlOverview({ jump }: { jump: (id: DocId) => void }) {
-  return (
-    <>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Note icon={Layers3} title="Deterministic helpers">
-          Study planning, search, quality, and operations helpers run fixed rules and statistics.
-          The helper catalog lists them.
-        </Note>
-        <Note icon={Server} title="One ML gateway">
-          The Python services live in the uv workspace; the Go API mediates product requests.
-        </Note>
-        <Note icon={ShieldCheck} title="Optional by design">
-          A retired or unreachable capability returns unavailable, and the existing product path
-          remains usable.
-        </Note>
-      </div>
-      <DocSection title="How an answer reaches the product" eyebrow="Architecture">
-        <Paragraph>
-          <InlineCode>linearml-core</InlineCode> owns config, health and readiness routes, service
-          manifests, and shared middleware. <InlineCode>linearml-pad</InlineCode> implements the
-          deterministic Pad helpers. The Go gateway authenticates requests, builds learner evidence
-          from PostgreSQL, enforces allowlists and budgets, and relays to the private ML gateway.
-        </Paragraph>
-        <FlowDiagram kind="ml" />
-      </DocSection>
-      <DocSection title="The three request surfaces">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={Activity} title="Learner insights">
-            Authenticated, account-owned evidence powers study rhythm and plan pacing. The server
-            supplies the history; callers supply only allowed context.
-          </Note>
-          <Note icon={Code2} title="Stateless tools">
-            Code and text utilities receive bounded caller input through the API, such as code
-            language identification.
-          </Note>
-          <Note icon={LockKeyhole} title="Staff and workflow">
-            The owner-only Lab runs helpers in a playground and charts anomalies. Feedback receives
-            advisory suggestions at its own permission boundary.
-          </Note>
-        </div>
-      </DocSection>
-      <DocSection title="The wider ML workspace">
-        <Paragraph>
-          The shared workspace also contains the read-only service hub, the résumé parser,
-          deterministic News, and the voice compatibility API. The ERP service lives in{' '}
-          <InlineCode>linear-erp/ml</InlineCode> and shares the core. They deploy independently;
-          this handbook concentrates on what Learn uses. No service in the workspace loads a trained
-          model, and Learn&apos;s similar-item embeddings come from the configured hosted provider.
-        </Paragraph>
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-          <button type="button" className="docs-text-link" onClick={() => jump('models')}>
-            Explore Pad helpers <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button type="button" className="docs-text-link" onClick={() => jump('ai-features')}>
-            Hosted AI & embeddings <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </DocSection>
-    </>
-  );
-}
-
-const ML_SERVICES = [
-  [
-    'gateway',
-    'Production image',
-    'Mounts Pad at /pad and the résumé API at /resume/api; aggregates readiness.',
-  ],
-  ['pad', ':8092', 'Deterministic helpers; retired capabilities answer 410.'],
-  ['resume', ':8091', 'Document extraction and parsers, plus optional configured LLM providers.'],
-  ['news', ':8094', 'Hash vectors, heuristic ranking, and impression logging for Open News.'],
-  ['voice', ':8095', 'Keeps the voice API shape; production answers 410 for clone and dub.'],
-  ['hub', ':8088', 'Read-only fleet status, manifests, and catalog for operators.'],
-] as const;
-
-function MlOperations() {
-  return (
-    <>
-      <DocSection title="What runs where" eyebrow="Runtime">
-        <div className="grid gap-3 md:grid-cols-2">
-          {ML_SERVICES.map(([name, where, body]) => (
-            <div key={name} className="rounded-xl border border-edge bg-panel p-4">
-              <span className="font-mono text-xs font-bold docs-accent-text">{where}</span>
-              <h3 className="mt-2 font-mono text-sm font-semibold text-ink">linearml-{name}</h3>
-              <p className="mt-1 text-sm leading-6 text-ink2">{body}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 rounded-xl border border-edge bg-panel2 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-ink3">
-            Production · LINEAR_ML_GATEWAY_SERVICES
-          </p>
-          <code className="mt-2 block overflow-x-auto whitespace-nowrap font-mono text-sm text-ink">
-            pad,resume
-          </code>
-          <p className="mt-2 text-xs leading-5 text-ink3">
-            The Go API reaches the gateway over private networking. News, voice, and the hub are
-            optional mounts or separate processes; no service needs model files or a training run.
-          </p>
-        </div>
-      </DocSection>
-      <DocSection title="Request and failure contract">
-        <div className="overflow-x-auto rounded-xl border border-edge">
-          <table className="w-full min-w-[600px] text-left text-xs">
-            <thead className="bg-panel2 text-ink3">
-              <tr>
-                <th className="p-3">Surface</th>
-                <th className="p-3">API route</th>
-                <th className="p-3">Boundary</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-edge bg-panel text-ink2">
-              <tr>
-                <td className="p-3 font-semibold text-ink">Learner</td>
-                <td className="p-3 font-mono">/api/learning/ml/insights/:module</td>
-                <td className="p-3">Signed-in owner; server-built history; bounded context keys</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Code & text tools</td>
-                <td className="p-3 font-mono">/api/learning/ml/tools/:module</td>
-                <td className="p-3">Signed-in owner; bounded payload and module allowlist</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Staff Lab</td>
-                <td className="p-3 font-mono">/api/learning/ml/staff/*</td>
-                <td className="p-3">Staff gate; playground predict and anomaly charts</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Feedback</td>
-                <td className="p-3 font-mono">/api/admin/feedback/ml/triage</td>
-                <td className="p-3">
-                  Advisory results; operator edits use ordinary audited routes
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <Note icon={ShieldCheck} title="Retired means unavailable">
-            A retired capability answers 410 at the service. The Go gateway returns an unavailable
-            result, and the product hides that surface instead of showing an error.
-          </Note>
-          <Note icon={CircleHelp} title="No forced decision">
-            Timeouts, load shedding, malformed results, and an unset service leave deterministic
-            behavior in place. Feedback suggestions never rewrite source records.
-          </Note>
-        </div>
-      </DocSection>
-      <DocSection title="Where to inspect it">
-        <Paragraph>
-          <Link to="/admin/ml?tab=playground" className="docs-inline-link">
-            ML Lab → Playground
-          </Link>{' '}
-          calls the staff predict route with editable sample JSON, and Anomalies charts the daily
-          platform metrics. The separate ML hub reports service readiness and its catalog. For a
-          release, verify the gateway&apos;s <InlineCode>/readyz</InlineCode> and the changed Pad
-          and résumé endpoints in the target environment.
-        </Paragraph>
-      </DocSection>
-    </>
-  );
-}
-
-function AiFeatures() {
-  return (
-    <>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Note icon={Sparkles} title="Hosted generation">
-          AI Coach and creator tools call a configured provider only after an explicit action. Their
-          model can differ by account, environment, or request.
-        </Note>
-        <Note icon={Layers3} title="Self-owned insight models">
-          The 20 Pad predictors run from promoted local artifacts in linearml-pad. They do not send
-          inference to a hosted language model.
-        </Note>
-        <Note icon={Database} title="Embedding spaces">
-          ERP, News, and Go content vectors use distinct spaces. Equal vector lengths do not make
-          two spaces compatible.
-        </Note>
-      </div>
-      <DocSection title="Where hosted AI is used" eyebrow="Product paths">
-        <div className="overflow-x-auto rounded-xl border border-edge">
-          <table className="w-full min-w-[650px] text-left text-xs">
-            <thead className="bg-panel2 text-ink3">
-              <tr>
-                <th className="p-3">Surface</th>
-                <th className="p-3">Request and model</th>
-                <th className="p-3">Boundary and fallback</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-edge bg-panel text-ink2">
-              <tr>
-                <td className="p-3 font-semibold text-ink">Learning AI Coach</td>
-                <td className="p-3">
-                  A learner action calls <InlineCode>POST /api/learning/ai</InlineCode>. The Go
-                  gateway binds the account’s active provider and model, or the server-configured
-                  fallback provider.
-                </td>
-                <td className="p-3">
-                  Consent, publication, entitlement, grounding, budget, and server policy are
-                  checked. Provider failure or unsafe output yields deterministic guidance.
-                </td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">YouTube & Articles Studio</td>
-                <td className="p-3">
-                  Admin generation chooses a configured model. The server default is{' '}
-                  <InlineCode>gpt-4o</InlineCode>; its model menu includes{' '}
-                  <InlineCode>gpt-4o-mini</InlineCode> and <InlineCode>o3-mini</InlineCode>.
-                </td>
-                <td className="p-3">
-                  The admin handler applies spend guards and returns structured generation or a
-                  draft fallback. A spent ceiling returns a clear refusal.
-                </td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Résumé admin preview</td>
-                <td className="p-3">
-                  The résumé service can use its configured chat client to tailor interview
-                  questions to résumé and job context.
-                </td>
-                <td className="p-3">
-                  Admin-tier API access is required. If generation is unavailable, a deterministic
-                  question template remains available.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs leading-5 text-ink3">
-          These are code defaults and supported choices, not a claim about the model currently
-          configured in a deployment. The active provider/model is resolved at request time.
-        </p>
-      </DocSection>
-      <DocSection title="AI Coach request path">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={LockKeyhole} title="Ground before generation">
-            The API checks the signed-in learner and entitled published item. Compact, mode-specific
-            context and server-owned instructions limit the provider prompt.
-          </Note>
-          <Note icon={BookOpenCheck} title="Reuse valid guidance">
-            Saved answers are keyed to content and policy versions, mode, prompt, hint, provider,
-            and model. A valid replay avoids another provider call; refresh is metered.
-          </Note>
-          <Note icon={ShieldCheck} title="Keep learning authoritative">
-            Responses cannot publish content, certify mastery, or grade high-stakes work. A
-            solution-leaking answer is rejected before delivery.
-          </Note>
-        </div>
-        <div className="mt-4">
-          <Paragraph>
-            The panel itself makes no cloud request. The learner’s optional note is transmitted only
-            on an action. Shared reuse is limited to static guidance; personalized and
-            bring-your-own-key responses remain account scoped. History read and delete routes
-            manage saved answers.
-          </Paragraph>
-        </div>
-      </DocSection>
-      <DocSection title="Embedding spaces must stay separate" eyebrow="Vector contracts">
-        <div className="overflow-x-auto rounded-xl border border-edge">
-          <table className="w-full min-w-[610px] text-left text-xs">
-            <thead className="bg-panel2 text-ink3">
-              <tr>
-                <th className="p-3">Consumer</th>
-                <th className="p-3">Engine</th>
-                <th className="p-3">Space</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-edge bg-panel text-ink2">
-              <tr>
-                <td className="p-3 font-semibold text-ink">ERP search and résumé matching</td>
-                <td className="p-3">English MiniLM-L6</td>
-                <td className="p-3">384 dimensions · ERP space in linear-erp/ml</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">News embeddings</td>
-                <td className="p-3">Deterministic hash vectors</td>
-                <td className="p-3">384 dimensions · distinct News space</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Go content/résumé vectors</td>
-                <td className="p-3">OpenAI text-embedding-3-small by default</td>
-                <td className="p-3">1536 dimensions for the default · separate index</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs leading-5 text-ink3">
-          The Go embedding model can be configured. Stored vectors carry a model tag so a model
-          change can rebuild them. Missing embeddings leave the semantic layer unavailable and
-          deterministic matching can continue. Pad has no embedding space; its text embedding and
-          echoes capabilities are retired. Silent MiniLM-to-hash substitution is disabled by default
-          in the shared ML core.
-        </p>
-      </DocSection>
-    </>
-  );
-}
-
-function SystemMap({ jump }: { jump: (id: DocId) => void }) {
-  return (
-    <>
-      <Paragraph>
-        The deployed learning hub is a React/Vite app. It talks to the Go Pad API through
-        same-origin
-        <InlineCode> /api</InlineCode>. PostgreSQL owns durable learning and account state. Realtime
-        boards, catalog media, code execution, and ML helpers have separate runtimes and explicit
-        boundaries.
-      </Paragraph>
-      <FlowDiagram kind="system" />
-      <DocSection title="Component index" eyebrow="Topology">
-        <SystemIndex jump={jump} />
-      </DocSection>
-      <DocSection title="Frontend boundary">
-        <Paragraph>
-          The Learn app enforces downward-only layers from design and pure domain logic up through
-          platform clients, state, and shell slices. Its admin console is a lazy route with its own
-          router and access guard. A new learner screen belongs in a declared shell slice, while
-          pure rules and HTTP clients stay below it. The canonical layer map is in
-          <InlineCode> docs/ARCHITECTURE.md</InlineCode>.
-        </Paragraph>
-      </DocSection>
-    </>
-  );
-}
-
-function LearningPractice() {
-  return (
-    <>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Note icon={BookOpenText} title="Published learning catalog">
-          Courses, topics, lessons, problems, checkpoints, and solutions are authored from source
-          and admin tools, then served through entitlement-aware APIs. Publishing state determines
-          what a learner or search crawler can read.
-        </Note>
-        <Note icon={Sparkles} title="Memory and visual teaching">
-          Memory Rooms, scene artwork, doodle explainers, animation replays, and Type Along cues
-          attach to published problems. Assets and reference code follow the same access verdict as
-          their parent content.
-        </Note>
-        <Note icon={Code2} title="Practice and verification">
-          The Run workspace builds language harnesses and uses a browser worker or the trusted
-          runner. A process exit is separate from the backend challenge, judge, and verified solve
-          proof that persists progress.
-        </Note>
-        <Note icon={Workflow} title="Shared boards and studios">
-          Interview and study boards share Yjs transport, session access, and a mode-aware canvas.
-          Articles, Rooms, and Animation Hub are separate creator surfaces with their own publishing
-          rules; Video Creatives moved out of Learn to Linear Video.
-        </Note>
-      </div>
-      <DocSection title="One learner journey" eyebrow="Data flow">
-        <ol className="grid gap-3 md:grid-cols-4">
-          {[
-            ['Discover', 'A published catalog item and its access tier reach the client.'],
-            ['Practice', 'The learner reads, animates, recalls, and runs a solution.'],
-            ['Verify', 'The server checks the challenge and judge proof before recording a solve.'],
-            ['Resume', 'Progress, reviews, and enrollment return from account-scoped APIs.'],
-          ].map(([title, body], index) => (
-            <li key={title} className="rounded-xl border border-edge bg-panel p-4">
-              <span className="font-mono text-xs font-bold docs-accent-text">0{index + 1}</span>
-              <h3 className="mt-2 text-sm font-semibold text-ink">{title}</h3>
-              <p className="mt-1 text-xs leading-5 text-ink2">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </DocSection>
-      <DocSection title="Other clients">
-        <Paragraph>
-          The native learning app uses the same Pad API and published content contract, but native
-          navigation, lists, and authentication are implemented in the separate{' '}
-          <InlineCode>linear-mobile</InlineCode> repository (unified Learn + ERP app). The Chrome
-          capture extension is a separate build artifact: it can receive a user-selected Studio
-          script through a same-origin handoff and keeps local copies for its overlay and
-          teleprompter. The extension does not receive the Studio session cookie.
-        </Paragraph>
-      </DocSection>
-    </>
-  );
-}
-
-function PlatformData() {
-  return (
-    <>
-      <DocSection title="What owns the truth" eyebrow="State and authorization">
-        <div className="overflow-x-auto rounded-xl border border-edge">
-          <table className="w-full min-w-[600px] text-left text-xs">
-            <thead className="bg-panel2 text-ink3">
-              <tr>
-                <th className="p-3">Concern</th>
-                <th className="p-3">System of record</th>
-                <th className="p-3">Key boundary</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-edge bg-panel text-ink2">
-              <tr>
-                <td className="p-3 font-semibold text-ink">Accounts, progress, catalog, billing</td>
-                <td className="p-3">Pad API + PostgreSQL</td>
-                <td className="p-3">Server-side session, entitlement, and publication checks</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Live boards</td>
-                <td className="p-3">Yjs document + PostgreSQL persistence</td>
-                <td className="p-3">Session admission and relay authorization</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Guest and local preferences</td>
-                <td className="p-3">Client storage</td>
-                <td className="p-3">Account-scoped reconciliation after sign-in</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold text-ink">Jobs, résumé, employer records</td>
-                <td className="p-3">Separate Jobs API + database</td>
-                <td className="p-3">Service-owned API, not the Pad catalog</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </DocSection>
-      <DocSection title="Three different decisions">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Note icon={Activity} title="Feature flag">
-            Opens or drains a surface for everyone. Defined in the Learn flag catalog, mirrored to
-            Go, stored in PostgreSQL, and changed through Admin Feature Flags.
-          </Note>
-          <Note icon={LockKeyhole} title="Entitlement">
-            Decides whether one account can use a paid feature or see gated content. The server’s
-            billing and catalog rules are authoritative.
-          </Note>
-          <Note icon={GitBranch} title="Experiment">
-            Selects a visitor variant through PostHog. It does not grant access or substitute for a
-            release flag.
-          </Note>
-        </div>
-      </DocSection>
-      <DocSection title="Changes and operator controls">
-        <Paragraph>
-          <InlineCode>backend/db/migrations/</InlineCode> is the single canonical migration tree
-          embedded directly into the Go backend. <InlineCode>scripts/migrate-db.sh</InlineCode>
-          applies reviewed migrations and idempotent seeds. The in-app admin console reuses the
-          learner session; the platform owner can grant scoped module access to other company
-          admins. Writes are checked at the Go handler and audited. Billing, revenue, and raw
-          database operations have stricter owner boundaries. Feedback suggestions from ML remain
-          advisory until an operator uses the normal update or merge workflow.
-        </Paragraph>
-      </DocSection>
-    </>
-  );
-}
-
-function DeliveryOperations() {
-  return (
-    <>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Note icon={Braces} title="Build artifact">
-          The Learn build checks TypeScript, generated inputs, runner support, browser output, and
-          paid-content boundaries. Animation packages ship inside the Learn bundle.
-        </Note>
-        <Note icon={Database} title="Migration and seed">
-          The Pad API starts with canonical migrations and controlled seeds. A release changing
-          either takes and verifies a database restore point first.
-        </Note>
-        <Note icon={CheckCircle2} title="Release evidence">
-          Unit checks are only one part. Build, migration/seed, deployed health, public browser
-          smoke, and authenticated persistence are separate release proofs where applicable.
-        </Note>
-      </div>
-      <DocSection title="Deployment shape" eyebrow="Operations">
-        <Paragraph>
-          Learn, Pad API, and Hocuspocus deploy as separate services from this repository.
-          Development is validated before production. The Learn hub serves its Vite artifact,
-          proxies same-origin API and runner paths, and includes the animation packages. Pad ML
-          artifacts are baked into a separate inference image; training is an offline step. The
-          production procedure and exact commands live in the linked build, deployment, and release
-          guides.
-        </Paragraph>
-      </DocSection>
-      <DocSection title="Where to start when something fails">
-        <div className="grid gap-3 md:grid-cols-2">
-          <Note icon={Server} title="Route or API unavailable">
-            Check the service’s health and readiness, then the matching backend handler and
-            environment configuration. A model’s unavailable result is expected when no eligible
-            artifact exists.
-          </Note>
-          <Note icon={Database} title="Data or access mismatch">
-            Check migration and seed state, published content, the authenticated profile, module
-            grant, entitlement, and feature flag before treating the client view as the source of
-            truth.
-          </Note>
-        </div>
-      </DocSection>
-    </>
-  );
-}
-
-function DocBody({ id, jump }: { id: DocId; jump: (id: DocId) => void }) {
+function DocBody({ id, jump }: { id: DocId; jump: (id: DocId) => void }): ReactNode {
   switch (id) {
     case 'ml':
       return <MlOverview jump={jump} />;
@@ -826,8 +62,8 @@ export function DocsWorkbench() {
   const group = activePage.group === 'Machine learning' ? 'ml' : 'app';
   const chapterPages = DOC_PAGES.filter((page) => page.group === activePage.group);
   const groupTabs: readonly AdminTabOption<'ml' | 'app'>[] = [
-    { id: 'ml', label: 'Machine learning', icon: Sparkles },
-    { id: 'app', label: 'Application', icon: Layers3 },
+    { id: 'ml', label: 'Machine learning', icon: SparklesIcon },
+    { id: 'app', label: 'Application', icon: Layers3Icon },
   ];
   const chapterTabs: readonly AdminTabOption<DocId>[] = chapterPages.map((page) => ({
     id: page.id,
@@ -865,66 +101,38 @@ export function DocsWorkbench() {
     setQuery('');
   };
 
-  const term = query.trim().toLowerCase();
-  const matchingPages = term
-    ? DOC_PAGES.filter((page) =>
-        [page.title, page.description, page.keywords].join(' ').toLowerCase().includes(term),
-      )
-    : DOC_PAGES;
-  const matchingModels = term
-    ? ML_MODULES.filter((module) =>
-        [
-          module.id,
-          module.label,
-          module.summary,
-          HELPER_DETAILS[module.id]?.method,
-          HELPER_DETAILS[module.id]?.input,
-          HELPER_DETAILS[module.id]?.consumer,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(term),
-      )
-    : [];
-  const matchingComponents = term
-    ? SYSTEM_COMPONENTS.filter((component) =>
-        [component.title, component.summary, component.implementation, component.contract]
-          .join(' ')
-          .toLowerCase()
-          .includes(term),
-      )
-    : [];
-
   return (
     <div className="admin-workbench-shell bg-bg" data-admin-workbench="docs">
       <ModuleHeader
-        icon={BookOpenText}
+        icon={BookOpenTextIcon}
         title="Docs"
         subtitle="The implementation handbook"
         accent="#38bdf8"
         actions={
           <>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSearchOpen(true)}
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Search
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => setSourcesOpen(true)}
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              <GitBranchIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Sources
             </button>
             <Link
               to="/admin/ml?tab=models"
               className="docs-header-link inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs font-medium text-ink2 hover:text-ink"
             >
-              <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+              <ActivityIcon className="h-3.5 w-3.5" aria-hidden="true" />
               ML Lab
             </Link>
           </>
@@ -939,7 +147,7 @@ export function DocsWorkbench() {
             value={group}
             onValueChange={(next) => jump(next === 'ml' ? 'ml' : 'system')}
           />
-          <ChevronRight
+          <ChevronRightIcon
             className="hidden h-3.5 w-3.5 shrink-0 text-ink3 sm:block"
             aria-hidden="true"
           />
@@ -984,7 +192,7 @@ export function DocsWorkbench() {
                   </p>
                 </div>
                 <div className="docs-hero__mark" aria-hidden="true">
-                  <BookOpenText />
+                  <BookOpenTextIcon />
                 </div>
               </header>
               <div className="mt-6">
@@ -996,11 +204,12 @@ export function DocsWorkbench() {
               >
                 {previousPage ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => jump(previousPage.id)}
                     className="docs-text-link"
                   >
-                    <ChevronRight className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+                    <ChevronRightIcon className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
                     {previousPage.title}
                   </button>
                 ) : (
@@ -1008,12 +217,13 @@ export function DocsWorkbench() {
                 )}
                 {nextPage ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => jump(nextPage.id)}
                     className="docs-text-link"
                   >
                     {nextPage.title}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 ) : null}
               </nav>
@@ -1021,104 +231,17 @@ export function DocsWorkbench() {
           </main>
         </div>
       </div>
-      <Dialog
+      <DocsSearchDialog
         open={searchOpen}
+        query={query}
+        onQueryChange={setQuery}
         onClose={() => setSearchOpen(false)}
-        icon={Search}
-        title="Search Docs"
-        description="Find a chapter, model, or system component."
-        accent="#38bdf8"
-        width="max-w-2xl"
-      >
-        <label className="block">
-          <span className="sr-only">Search documentation</span>
-          <input
-            autoFocus
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search implementation details"
-            className="w-full rounded-lg border border-edge bg-bg px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink3 focus:border-sky-400"
-          />
-        </label>
-        <div className="mt-4 space-y-4" aria-live="polite">
-          {matchingPages.length > 0 ? (
-            <section aria-label="Matching chapters">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.15em] text-ink3">
-                Chapters
-              </p>
-              <div className="space-y-1">
-                {matchingPages.map((page) => (
-                  <button
-                    key={page.id}
-                    type="button"
-                    onClick={() => openSearchResult(page.id)}
-                    className="docs-search-result"
-                  >
-                    <span className="text-xs font-semibold text-ink">{page.title}</span>
-                    <span className="block text-[11px] leading-4 text-ink3">
-                      {page.description}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
-          {matchingModels.length > 0 ? (
-            <section aria-label="Matching Pad helpers">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.15em] text-ink3">
-                Pad helpers
-              </p>
-              <div className="space-y-1">
-                {matchingModels.map((module) => (
-                  <button
-                    key={module.id}
-                    type="button"
-                    onClick={() => openSearchResult('models', { kind: 'model', id: module.id })}
-                    className="docs-search-result"
-                  >
-                    <span className="text-xs font-semibold text-ink">{module.label}</span>
-                    <span className="block text-[11px] leading-4 text-ink3">{module.summary}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
-          {matchingComponents.length > 0 ? (
-            <section aria-label="Matching components">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.15em] text-ink3">
-                Components
-              </p>
-              <div className="space-y-1">
-                {matchingComponents.map((component) => (
-                  <button
-                    key={component.id}
-                    type="button"
-                    onClick={() =>
-                      openSearchResult('system', { kind: 'component', id: component.id })
-                    }
-                    className="docs-search-result"
-                  >
-                    <span className="text-xs font-semibold text-ink">{component.title}</span>
-                    <span className="block text-[11px] leading-4 text-ink3">
-                      {component.summary}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
-          {matchingPages.length + matchingModels.length + matchingComponents.length === 0 ? (
-            <p role="status" className="rounded-lg bg-panel2 p-4 text-sm text-ink3">
-              No matching documentation.
-            </p>
-          ) : null}
-        </div>
-      </Dialog>
+        onSelect={openSearchResult}
+      />
       <Dialog
         open={sourcesOpen}
         onClose={() => setSourcesOpen(false)}
-        icon={BookOpenCheck}
+        icon={BookOpenCheckIcon}
         title={activePage.title + ' sources'}
         description="Canonical guides and owning code for this chapter."
         accent="#38bdf8"

@@ -40,7 +40,7 @@ func TestPutProgressStoresRetiredTwinUnderCanonicalItem(t *testing.T) {
 	store := &runEvidenceStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
 	gate := &recordingProblemGate{}
-	h.SetProblemGate(gate)
+	h.problemGate = gate
 
 	req := httptest.NewRequest(http.MethodPut, "/api/progress", strings.NewReader(`{
 		"problems": [

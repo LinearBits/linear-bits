@@ -4,6 +4,8 @@
  * the Tools view, the rail's panel and each tool's own buttons.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ToolResults } from '../toolkit/toolkitResults';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
 import { pushNotesToBoard, type PushNoteDetail } from './boardPushEvents';
@@ -11,9 +13,9 @@ import { getRailSnapshot } from './railSnapshot';
 
 const FEEDBACK_MS = 2400;
 
-export function boardPushMessage(added: number, requested: number): string {
+export function boardPushMessage(added: number, requested: number, runtime?: AppRuntime): string {
   if (added > 0) return added === 1 ? 'Added 1 card' : `Added ${added} cards`;
-  const rail = getRailSnapshot();
+  const rail = getRailSnapshot(runtime);
   if (rail.present && rail.canEdit === false) return 'This board is view only';
   return requested === 1 ? 'Open the board to add this' : 'Open the board to add these';
 }
@@ -40,6 +42,7 @@ export interface BoardPush {
 }
 
 export function useBoardPush(): BoardPush {
+  const runtime = useAppRuntime();
   const [state, setState] = useState<{ message: string; landed: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -60,10 +63,10 @@ export function useBoardPush(): BoardPush {
   const push = useCallback(
     (notes: readonly PushNoteDetail[]) => {
       const added = pushNotesToBoard(notes);
-      show(boardPushMessage(added, notes.length), added > 0);
+      show(boardPushMessage(added, notes.length, runtime), added > 0);
       return added;
     },
-    [show],
+    [runtime, show],
   );
   return { feedback: state?.message ?? null, landed: !!state?.landed, push, say };
 }

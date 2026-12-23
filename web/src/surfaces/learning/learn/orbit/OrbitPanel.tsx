@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, LogIn } from 'lucide-react';
+import { ArrowLeftIcon, LogInIcon } from 'lucide-react';
 import { SkeletonText } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -88,7 +88,7 @@ export function OrbitPanel({
       <div className={cn('orb-panel', className)} data-variant={variant}>
         <p className="orb-notice orb-notice--bad" role="alert">
           {orbitCopy.unavailable}
-          <button type="button" className="orb-notice__action" onClick={orbit.reload}>
+          <button tabIndex={0} type="button" className="orb-notice__action" onClick={orbit.reload}>
             {orbitCopy.retry}
           </button>
         </p>
@@ -127,6 +127,7 @@ export function OrbitPanel({
             />
             {total > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="orb-react__people"
                 aria-pressed={view === 'people'}
@@ -143,7 +144,12 @@ export function OrbitPanel({
       {orbit.writeError ? (
         <p className="orb-notice orb-notice--bad orb-panel__error" role="alert">
           {orbit.writeError}
-          <button type="button" className="orb-notice__action" onClick={orbit.dismissError}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="orb-notice__action"
+            onClick={orbit.dismissError}
+          >
             {orbitCopy.dismiss}
           </button>
         </p>
@@ -193,13 +199,13 @@ export function OrbitPanel({
       {!orbit.signedIn ? (
         <div className="orb-join">
           <span className="orb-join__icon" aria-hidden>
-            <LogIn />
+            <LogInIcon />
           </span>
           <p className="orb-join__text">
             <strong>{orbitCopy.joinTitle}</strong>
             <span>{orbitCopy.joinBody(reactions)}</span>
           </p>
-          <button type="button" className="orb-join__action" onClick={signIn}>
+          <button tabIndex={0} type="button" className="orb-join__action" onClick={signIn}>
             {orbitCopy.signIn}
           </button>
         </div>
@@ -253,8 +259,8 @@ function OrbitPeople({
 
   return (
     <section className="orb-people" aria-label={orbitCopy.peopleTitle}>
-      <button type="button" className="orb-people__back" onClick={onBack}>
-        <ArrowLeft aria-hidden />
+      <button tabIndex={0} type="button" className="orb-people__back" onClick={onBack}>
+        <ArrowLeftIcon aria-hidden />
         {orbitCopy.peopleBack}
       </button>
       <div ref={stageRef} className="orb-people__stage">

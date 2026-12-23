@@ -13,7 +13,7 @@ function Harness({ handleKey }: { handleKey: (key: string) => boolean }) {
   return (
     <div>
       <input data-testid="field" />
-      <button type="button" data-testid="control" />
+      <button tabIndex={0} type="button" data-testid="control" />
       <div data-testid="board" />
     </div>
   );

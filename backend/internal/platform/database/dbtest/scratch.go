@@ -3,10 +3,10 @@ package dbtest
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -14,7 +14,7 @@ import (
 // ScratchConfig creates an empty PostgreSQL database for a test and schedules its removal.
 func ScratchConfig(t *testing.T, prefix string) *pgxpool.Config {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
+	dsn := config.String("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL not set")
 	}

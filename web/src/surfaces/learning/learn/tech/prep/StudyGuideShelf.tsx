@@ -47,6 +47,7 @@ export function StudyGuideShelf({
         {shown.map(({ skill, guide, counts, started }) => (
           <li key={skill.id}>
             <button
+              tabIndex={0}
               type="button"
               aria-label={`${skill.name} study guide`}
               onClick={() => onOpen(skill.id)}
@@ -68,6 +69,7 @@ export function StudyGuideShelf({
       </ul>
       {guides.length > SHORT_LIST ? (
         <button
+          tabIndex={0}
           type="button"
           className="topic-link"
           aria-expanded={expanded}

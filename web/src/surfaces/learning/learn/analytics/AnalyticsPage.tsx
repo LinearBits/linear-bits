@@ -1,5 +1,12 @@
-import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { BarChart3, Award, Download, Layers, ArrowRight, Activity } from 'lucide-react';
+import { Suspense, lazy, useCallback, useId, useMemo, useState } from 'react';
+import {
+  BarChart3Icon,
+  AwardIcon,
+  DownloadIcon,
+  LayersIcon,
+  ArrowRightIcon,
+  ActivityIcon,
+} from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { computeCanonicalReadiness } from '@/domain/learn/readinessScore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -17,7 +24,11 @@ import { schedulableSrsCards } from '@/store/study/reviewCatalog';
 import { useMinuteTick } from '@/store/study';
 import { continueReviewSession, startReviewSession } from '@/store/study/reviewSession';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { getStreakFreezes, type StreakFreezeSummary } from '@/platform/api/learningMistakeApi';
+import { type StreakFreezeSummary } from '@/platform/api/learningMistakeApi';
+import {
+  refreshStreakFreezeSummary,
+  useStreakFreezeSummary,
+} from '@/platform/api/queries/streakFreezeQueries';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useMemorizationEntitlement } from '@/surfaces/learning/learn/premium/useMemorizationEntitlement';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
@@ -42,9 +53,9 @@ const AnalyticsPulse = lazy(() =>
   import('./AnalyticsPulseSection').then((m) => ({ default: m.AnalyticsPulseSection })),
 );
 
-const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Layers }[] = [
-  { id: 'suite', label: 'Deep Visualizers', icon: Layers },
-  { id: 'pulse', label: 'Ecosystem Pulse', icon: Activity },
+const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof LayersIcon }[] = [
+  { id: 'suite', label: 'Deep Visualizers', icon: LayersIcon },
+  { id: 'pulse', label: 'Ecosystem Pulse', icon: ActivityIcon },
 ];
 
 export function AnalyticsPage() {
@@ -60,30 +71,14 @@ export function AnalyticsPage() {
   const auth = useAuthOptional();
   const ownerId = auth?.userId ?? '';
   const streakOwner = ownerId ? `${ownerId}:${auth?.identityEpoch ?? 0}` : '';
-  const [streakFreezes, setStreakFreezes] = useState<{
+  const [activatedFreeze, setActivatedFreeze] = useState<{
     owner: string;
-    dates: string[];
-    summary: StreakFreezeSummary | null;
+    summary: StreakFreezeSummary;
   } | null>(null);
-  useEffect(() => {
-    if (!streakOwner) return;
-    let active = true;
-    void getStreakFreezes()
-      .then((result) => {
-        if (!active) return;
-        setStreakFreezes({
-          owner: streakOwner,
-          dates: result.ok ? (result.data?.freezes ?? []) : [],
-          summary: result.ok ? (result.data ?? null) : null,
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [streakOwner]);
-  const freezeDates = streakFreezes?.owner === streakOwner ? streakFreezes.dates : undefined;
-  const freezeSummary = streakFreezes?.owner === streakOwner ? streakFreezes.summary : null;
+  const queriedFreezeSummary = useStreakFreezeSummary(Boolean(streakOwner));
+  const freezeSummary =
+    activatedFreeze?.owner === streakOwner ? activatedFreeze.summary : queriedFreezeSummary;
+  const freezeDates = freezeSummary?.freezes;
   const memorization = useMemorizationEntitlement();
   const personalization = usePersonalizationAccess();
   // Same gate as useDashboardAggregates: no review number exists until the
@@ -165,7 +160,7 @@ export function AnalyticsPage() {
     <div className="analytics-page bg-studio" data-testid="analytics-page">
       <WorkspacePageHeader
         containerSize="large"
-        icon={<BarChart3 className="h-4 w-4" aria-hidden />}
+        icon={<BarChart3Icon className="h-4 w-4" aria-hidden />}
         title="Learning Analytics & Mastery"
         subtitle="Track your study activity, review progress and credentials."
         tabsLabel="Analytics Surface Views"
@@ -186,21 +181,23 @@ export function AnalyticsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {scratchEnabled ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={enterScratch}
                 className="flex items-center gap-1.5 rounded-lg border border-edge bg-panel/70 px-3 py-1.5 text-xs font-medium text-ink2 hover:bg-edge/60 hover:text-ink transition-colors"
               >
                 <span>My Scratch Pad</span>
-                <ArrowRight className="h-3.5 w-3.5 text-ink3" />
+                <ArrowRightIcon className="h-3.5 w-3.5 text-ink3" />
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               onClick={enterPlans}
               className="flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/25 transition-colors"
             >
               <span>Practice Queue</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRightIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         }
@@ -265,11 +262,8 @@ export function AnalyticsPage() {
               <StreakFreezeShieldCard
                 initialSummary={freezeSummary}
                 onFreezeActivated={(summary) => {
-                  setStreakFreezes({
-                    owner: streakOwner,
-                    dates: summary.freezes ?? [],
-                    summary,
-                  });
+                  setActivatedFreeze({ owner: streakOwner, summary });
+                  refreshStreakFreezeSummary();
                   void refreshLearningStreak().catch(() => undefined);
                 }}
               />
@@ -316,6 +310,7 @@ export function AnalyticsPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         data-testid="export-readiness-report-btn"
                         onClick={() => {
@@ -344,16 +339,17 @@ export function AnalyticsPage() {
                         }}
                         className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                       >
-                        <Download className="h-3.5 w-3.5" aria-hidden />
+                        <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
                         Export Readiness Report (.md)
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         data-testid="open-verified-credentials-tab-btn"
                         onClick={() => enterLearn('certifications')}
                         className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-accent-bg px-2.5 py-1.5 font-semibold text-accent transition-colors hover:border-accent"
                       >
-                        <Award className="h-3.5 w-3.5" aria-hidden />
+                        <AwardIcon className="h-3.5 w-3.5" aria-hidden />
                         Verified Portfolio &amp; Diplomas
                       </button>
                     </div>
@@ -374,6 +370,7 @@ export function AnalyticsPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       const rows = Object.entries(activeDays)
@@ -390,10 +387,11 @@ export function AnalyticsPage() {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
-                    <Download className="h-3.5 w-3.5" aria-hidden />
+                    <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
                     Export Study Log CSV
                   </button>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => {
                       const payload = {
@@ -416,7 +414,7 @@ export function AnalyticsPage() {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
-                    <Download className="h-3.5 w-3.5" aria-hidden />
+                    <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
                     Export JSON
                   </button>
                 </div>

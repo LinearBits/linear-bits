@@ -1,17 +1,17 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  ChevronDown,
-  HardDrive,
-  LayoutGrid,
-  List,
-  Search,
-  Star,
-  Swords,
-  Trophy,
-  X,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  HardDriveIcon,
+  LayoutGridIcon,
+  ListIcon,
+  SearchIcon,
+  StarIcon,
+  SwordsIcon,
+  TrophyIcon,
+  XIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { Tooltip } from '@linearbits/design/components';
@@ -142,6 +142,7 @@ function DojoGameCard({
 
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={handleClick}
       style={{ '--card-c1': game.c1 } as CSSProperties}
@@ -164,7 +165,7 @@ function DojoGameCard({
         ) : stats.mastered ? (
           <Tooltip label="Mastered" className="mt-0.5 shrink-0">
             <span className="text-good" aria-label="Mastered">
-              <Check className="h-4 w-4" aria-hidden />
+              <CheckIcon className="h-4 w-4" aria-hidden />
             </span>
           </Tooltip>
         ) : null}
@@ -179,7 +180,7 @@ function DojoGameCard({
             {stats.completed}/{stats.total} levels
           </span>
           <span className="flex items-center gap-1">
-            <Star
+            <StarIcon
               className={cn('h-3 w-3', stats.stars > 0 ? 'fill-current text-warn' : 'text-ink3')}
               aria-hidden
             />
@@ -241,7 +242,7 @@ export function DojoHubBrowser() {
 
   const searchBox = (
     <label className="relative block">
-      <Search
+      <SearchIcon
         className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
         aria-hidden
       />
@@ -294,7 +295,7 @@ export function DojoHubBrowser() {
           <div>
             <div className="mb-1 flex items-center justify-between text-2xs tabular-nums text-ink3">
               <span className="flex items-center gap-1">
-                <Star className="h-3 w-3 fill-current text-warn" aria-hidden />
+                <StarIcon className="h-3 w-3 fill-current text-warn" aria-hidden />
                 Stars
               </span>
               <span>
@@ -306,7 +307,7 @@ export function DojoHubBrowser() {
           <div>
             <div className="mb-1 flex items-center justify-between text-2xs tabular-nums text-ink3">
               <span className="flex items-center gap-1">
-                <Swords className="h-3 w-3 text-accent" aria-hidden />
+                <SwordsIcon className="h-3 w-3 text-accent" aria-hidden />
                 Mastered
               </span>
               <span>
@@ -361,28 +362,31 @@ export function DojoHubBrowser() {
             </p>
             {filtered && visible.length > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={clearFilters}
                 className="flex h-11 shrink-0 items-center gap-1 rounded-lg border border-edge px-3 text-xs font-medium text-ink2 hover:bg-panel2 hover:text-ink"
               >
-                <X className="h-3 w-3" aria-hidden />
+                <XIcon className="h-3 w-3" aria-hidden />
                 Clear filters
               </button>
             ) : null}
             <div className="dojo-hub__layout" role="group" aria-label="Dojo layout">
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'grid'}
                 onClick={() => setLayout('grid')}
               >
-                <LayoutGrid size={15} aria-hidden /> Grid
+                <LayoutGridIcon size={15} aria-hidden /> Grid
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'list'}
                 onClick={() => setLayout('list')}
               >
-                <List size={15} aria-hidden /> List
+                <ListIcon size={15} aria-hidden /> List
               </button>
             </div>
           </div>
@@ -394,7 +398,7 @@ export function DojoHubBrowser() {
           >
             <details open={!mobile} className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                <HardDrive className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
+                <HardDriveIcon className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
                 <span>
                   {progressHome === 'account'
                     ? 'Synced to your LinearBits account'
@@ -402,7 +406,7 @@ export function DojoHubBrowser() {
                       ? 'Kept on this device'
                       : 'Saved on this device'}
                 </span>
-                <ChevronDown
+                <ChevronDownIcon
                   className="ml-auto h-4 w-4 shrink-0 group-open:rotate-180"
                   aria-hidden
                 />
@@ -416,7 +420,7 @@ export function DojoHubBrowser() {
                 Use Settings to export or import a JSON backup.
               </p>
               <div className="flex items-start gap-2 border-t border-edge/60 py-2">
-                <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-ink3" aria-hidden />
+                <BookOpenIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink3" aria-hidden />
                 <p>
                   See what to review next on your{' '}
                   <a
@@ -448,6 +452,7 @@ export function DojoHubBrowser() {
                 </div>
               </div>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   playDojoClick();
@@ -456,12 +461,12 @@ export function DojoHubBrowser() {
                 className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-contrast transition hover:opacity-90"
               >
                 Play
-                <ArrowRight className="h-4 w-4" aria-hidden />
+                <ArrowRightIcon className="h-4 w-4" aria-hidden />
               </button>
             </div>
           ) : !filtered && games.length > 0 && viewportStats.masteredCount === games.length ? (
             <div className="dojo-hub__spotlight flex items-center gap-3.5">
-              <Trophy className="h-5 w-5 shrink-0 text-good" aria-hidden />
+              <TrophyIcon className="h-5 w-5 shrink-0 text-good" aria-hidden />
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-ink">Every dojo mastered</h2>
                 <p className="text-xs text-ink2">Replay any game to finish it in fewer moves.</p>
@@ -488,6 +493,7 @@ export function DojoHubBrowser() {
               <div>
                 <p className="text-sm font-medium text-ink2">No dojos match these filters.</p>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={clearFilters}
                   className="mt-3 min-h-11 rounded-lg border border-edge px-3 py-1.5 text-xs font-medium text-ink2 hover:bg-panel2 hover:text-ink"

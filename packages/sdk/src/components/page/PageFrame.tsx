@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Info } from 'lucide-react';
+import { InfoIcon } from 'lucide-react';
 import { useModuleScreen } from '../screen';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { cn, focusRing } from './base';
@@ -43,6 +43,7 @@ function DefaultPageFrame({
         titleAccessory={
           description && (
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={showLedes}
               aria-label={showLedes ? 'Hide page description' : 'Show page description'}
@@ -53,7 +54,7 @@ function DefaultPageFrame({
                 'grid size-5 shrink-0 place-items-center self-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink pointer-coarse:size-11',
               )}
             >
-              <Info aria-hidden="true" className="size-3.5" />
+              <InfoIcon aria-hidden="true" className="size-3.5" />
             </button>
           )
         }

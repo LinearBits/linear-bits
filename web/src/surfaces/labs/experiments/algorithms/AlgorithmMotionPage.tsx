@@ -7,7 +7,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
 } from '@xyflow/react';
-import { Focus, Play } from 'lucide-react';
+import { FocusIcon, PlayIcon } from 'lucide-react';
 import { AlgorithmCardNode, type AlgorithmFlowNode } from './components/AlgorithmCardNode';
 import './AlgorithmMotionPage.css';
 import '../experiments-chrome.css';
@@ -123,14 +123,14 @@ function AlgorithmMotionFlow({ onBack }: AlgorithmMotionPageProps) {
             ]}
             trailing={
               <span>
-                <Play size={11} /> 5 simulations
+                <PlayIcon size={11} /> 5 simulations
               </span>
             }
           />
         </Panel>
         <Panel position="bottom-center" className="nodrag">
           <span className="experiments-chrome-caption">
-            <Focus size={12} /> Play each card or step frame by frame
+            <FocusIcon size={12} /> Play each card or step frame by frame
           </span>
         </Panel>
         <Controls position="bottom-right" showInteractive={false} />

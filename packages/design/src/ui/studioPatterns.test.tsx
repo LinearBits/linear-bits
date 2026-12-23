@@ -80,7 +80,13 @@ describe('Studio UI patterns', () => {
   it('renders PageBreadcrumbs, PageNav, PageContainer, and horizontal PageSplitSection', () => {
     render(
       <div>
-        <PageBreadcrumbs actions={<button type="button">Save</button>}>
+        <PageBreadcrumbs
+          actions={
+            <button tabIndex={0} type="button">
+              Save
+            </button>
+          }
+        >
           <PageBreadcrumbsItem>Settings</PageBreadcrumbsItem>
           <PageBreadcrumbsSeparator />
           <PageBreadcrumbsItem current>Workspace</PageBreadcrumbsItem>
@@ -171,7 +177,9 @@ describe('Studio UI patterns', () => {
           </FormItemLayout>
         </FormCardContent>
         <FormCardFooter dirty>
-          <button type="button">Save</button>
+          <button tabIndex={0} type="button">
+            Save
+          </button>
         </FormCardFooter>
       </FormCard>,
     );
@@ -331,7 +339,9 @@ describe('Studio UI patterns', () => {
           helpHref="#help"
         />
         <EmptyStatePresentational title="Create your first pipeline" description="Automate checks.">
-          <button type="button">New pipeline</button>
+          <button tabIndex={0} type="button">
+            New pipeline
+          </button>
         </EmptyStatePresentational>
         <KeyboardShortcut keys={['Meta', 'K']} variant="keycaps" />
         <InfoTooltip label="About quota">Daily quota resets at UTC midnight.</InfoTooltip>
@@ -361,7 +371,9 @@ describe('Studio UI patterns', () => {
               </PageHeaderDescription>
             </PageHeaderSummary>
             <PageHeaderAside>
-              <button type="button">Reset</button>
+              <button tabIndex={0} type="button">
+                Reset
+              </button>
             </PageHeaderAside>
           </PageHeaderMeta>
         </StudioPageHeader>
@@ -418,7 +430,11 @@ describe('Studio UI patterns', () => {
           open
           onClose={onClose}
           title="Edit Policy"
-          footer={<button type="button">Save</button>}
+          footer={
+            <button tabIndex={0} type="button">
+              Save
+            </button>
+          }
         >
           <div>Policy body</div>
         </SidePanel>

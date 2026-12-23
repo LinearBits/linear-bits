@@ -13,13 +13,13 @@ import (
 // stops the answer key being walked never applied.
 func TestGuestGradeCooldownIgnoresTheSourcePort(t *testing.T) {
 	h := NewHandler(&gradeTestStore{}, gradeTestAuth{})
-	h.SetEntitlementEngine(freeLearningTestEngine())
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{key: &CheckpointGradeKey{
+	h.applyEntitlementEngine(freeLearningTestEngine())
+	h.checkpointKeys = gradeTestKeys{key: &CheckpointGradeKey{
 		ID:                      "cp-1",
 		PassPct:                 100,
 		QuestionIDs:             []string{"q1"},
 		CorrectChoiceByQuestion: map[string]string{"q1": "a"},
-	}})
+	}}
 	grade := func(remoteAddr string) int {
 		req := httptest.NewRequest(http.MethodPost, "/api/learning/grade-checkpoint",
 			strings.NewReader(`{"checkpointId":"cp-1","answers":{"q1":"b"}}`))

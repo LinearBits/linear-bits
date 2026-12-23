@@ -127,6 +127,7 @@ function OpenUpgrade({ initialCycle }: { initialCycle?: 'week' | 'month' | 'year
   const upgrade = useOptionalPremiumUpgrade();
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={() =>
         upgrade?.open({

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { BrainCircuit, ChevronDown } from 'lucide-react';
+import { BrainCircuitIcon, ChevronDownIcon } from 'lucide-react';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import type { AnchoredPopoverAlign } from '@linearbits/shared/ui/useAnchoredPopover';
@@ -116,6 +116,7 @@ export function AiCoachPopover({
   return (
     <>
       <button
+        tabIndex={0}
         ref={anchorRef}
         type="button"
         className={cn('ai-coach-launcher', triggerClassName)}
@@ -128,10 +129,10 @@ export function AiCoachPopover({
         }}
       >
         <span className="ai-coach-launcher__mark" aria-hidden="true">
-          <BrainCircuit />
+          <BrainCircuitIcon />
         </span>
         Ask AI Coach
-        <ChevronDown className="ai-coach-launcher__caret" aria-hidden="true" />
+        <ChevronDownIcon className="ai-coach-launcher__caret" aria-hidden="true" />
       </button>
       {mounted && typeof document !== 'undefined'
         ? createPortal(

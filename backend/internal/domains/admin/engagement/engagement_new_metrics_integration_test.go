@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -29,8 +29,8 @@ func TestEngagementEligibilityAndSessionsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
 	// Free and Pro both include scheduling (migration 20261218022800), so a plan
 	// without it stands in for the accounts eligibility must leave out.
 	const lockedPlan = "engagement-no-scheduling"
@@ -43,7 +43,7 @@ insert into public.plan_catalog (id,name,features) values ($1,'No scheduling','{
 			t.Error(err)
 		}
 	})
-	lockedID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	lockedID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour)}
 	var eventIDs []string
@@ -69,7 +69,7 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 		defer done()
 		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id::text=any($1::text[])`, eventIDs)
 	}()
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	out := engagementReport{}
 	if err := h.queryEngagementFeatureEligibility(ctx, w, &out); err != nil {
 		t.Fatal(err)
@@ -134,8 +134,8 @@ func TestGuestOnboardingAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	guestID := dbtest.EngagementProfile(t, ctx, pool, "free", true)
-	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}}
+	guestID := profiletest.EngagementProfile(t, ctx, pool, "free", true)
+	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}, ports: testOwnershipPorts(pool)}
 	var sessionID string
 	if err := pool.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&sessionID); err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestEngagementReportAuthorizationAndJSONAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	request := httptest.NewRequest(http.MethodGet, "/api/admin/engagement?period=weekly", nil)
 	for _, check := range []struct {
 		modules map[string]string
@@ -214,7 +214,7 @@ func TestEngagementReportAuthorizationAndJSONAgainstPostgres(t *testing.T) {
 	} {
 		h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{
 			profileID: profileID, adminRole: "admin", adminModules: check.modules,
-		}}
+		}, ports: testOwnershipPorts(pool)}
 		response := httptest.NewRecorder()
 		h.handleEngagementReport(response, request)
 		if response.Code != check.want {
@@ -245,8 +245,8 @@ func TestSchedulingCountsDueAndReturningBookingsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := dbtest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
 	var eventTypeID string
 	if err := pool.QueryRow(ctx, `insert into crm_ops.calendly_event_types (public_token) values (gen_random_uuid()::text) returning id::text`).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
@@ -277,7 +277,7 @@ values ('calendly',$1::uuid,$2::uuid,gen_random_uuid()::text,$3,$4,$5,$6,$7)`,
 			t.Fatal(err)
 		}
 	}
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	got, err := h.queryEngagementScheduling(ctx, w)
 	if err != nil {
 		t.Fatal(err)
@@ -301,7 +301,7 @@ func TestPatternCatalogFallbackAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := dbtest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour), PreviousFrom: start.Add(-time.Hour), PreviousTo: start, Pattern: "two-pointers"}
 	var eventID string
@@ -317,7 +317,7 @@ returning id::text`, profileID, start.Add(time.Minute)).Scan(&eventID); err != n
 		defer done()
 		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id=$1::uuid`, eventID)
 	}()
-	h := &Handler{db: database.NewDB(pool)}
+	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	report, err := h.queryEngagementReport(ctx, w)
 	if err != nil {
 		t.Fatal(err)

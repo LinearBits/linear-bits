@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Brain, Calendar } from 'lucide-react';
+import { BrainIcon, CalendarIcon } from 'lucide-react';
 import type { SrsData } from '@/store/persistence';
 import { useMinuteTick } from '@/store/study';
 import { computeRetentionCurve } from './analyticsData';
@@ -63,7 +63,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
     <div className="da-card" role="region" aria-label="Memory Retention Forecast">
       <div className="da-head">
         <span className="da-title">
-          <Brain size={16} className="text-accent" aria-hidden="true" />
+          <BrainIcon size={16} className="text-accent" aria-hidden="true" />
           Memory Retention Curve
         </span>
         {stabilityScore !== null && (
@@ -125,7 +125,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
       <div className="da-retention-meta pt-1 border-t border-edge">
         {srs ? (
           <div className="flex items-center gap-2">
-            <Calendar size={13} className="text-ink3" aria-hidden="true" />
+            <CalendarIcon size={13} className="text-ink3" aria-hidden="true" />
             <span>
               <strong>{dueToday}</strong> due today · <strong>{dueThisWeek}</strong> this week
             </span>
@@ -134,6 +134,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
 
         {onOpenReviews ? (
           <button
+            tabIndex={0}
             type="button"
             className="text-xs text-accent hover:underline font-medium underline-offset-2"
             onClick={onOpenReviews}

@@ -1,4 +1,5 @@
 import '@/components/shared/canvas-console.css';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   lazy,
   Suspense,
@@ -132,9 +133,11 @@ function useCanvasParam(): string | null {
 }
 
 function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
+  const runtime = useAppRuntime();
   const collab = useCanvasCollab();
   const openingStudyBoard = useRef(
-    peekPendingStudyBoardRequest() !== null || peekResumeRequest()?.purpose === 'study',
+    peekPendingStudyBoardRequest(runtime) !== null ||
+      peekResumeRequest(runtime)?.purpose === 'study',
   ).current;
   const studyBoard = collab.session.boardPurpose === 'study' || openingStudyBoard;
   useCollabSurfaceRegistration({
@@ -150,7 +153,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
   // for it, under the problem's canonical id (an old alias opens the same canvas).
   const canvasEntry = useCatalogItem(canvasParam ?? '');
   const canvasItemId = canvasParam
-    ? (canvasEntry?.id ?? (isLiveCatalogReady() ? canvasParam : null))
+    ? (canvasEntry?.id ?? (isLiveCatalogReady(runtime) ? canvasParam : null))
     : null;
   // Whose canvas it is: each account has its own (null while sign-in settles).
   const auth = useAuthOptional();
@@ -166,7 +169,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
         ? canvasOwner && canvasItemId
           ? {
               itemId: canvasItemId,
-              doc: getProblemCanvasDoc(canvasItemId, canvasOwner),
+              doc: getProblemCanvasDoc(canvasItemId, canvasOwner, runtime),
               key: problemCanvasLayerKey(canvasItemId, canvasOwner),
               pending: false,
             }
@@ -177,7 +180,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
               pending: true,
             }
         : null,
-    [canvasParam, canvasItemId, canvasOwner, pendingCanvasDoc],
+    [canvasParam, canvasItemId, canvasOwner, pendingCanvasDoc, runtime],
   );
   // The study canvas runs like a study board: no interviewer tools or controls.
   const studyLike = studyBoard || !!problemCanvas;
@@ -238,7 +241,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
         host,
       });
     }
-    return trackRoomBoard(yjsDoc);
+    return trackRoomBoard(yjsDoc, runtime);
     // The policy is read once, when the room is seeded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collab.isHost, yjsDoc, yjsSynced, studyLike, problemCanvas]);
@@ -262,8 +265,8 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     };
     yjsDoc.on('update', mirror);
     const roomLayerKey = collab.room ? privateLayerKey(collab.room) : null;
-    const roomPrivate = roomLayerKey ? privateLayerDoc(roomLayerKey) : null;
-    const canvasPrivate = roomLayerKey ? privateLayerDoc(problemCanvas.key) : null;
+    const roomPrivate = roomLayerKey ? privateLayerDoc(roomLayerKey, runtime) : null;
+    const canvasPrivate = roomLayerKey ? privateLayerDoc(problemCanvas.key, runtime) : null;
     if (roomLayerKey) {
       copyPrivateLayer(problemCanvas.key, roomLayerKey);
       copyPrivateLayer(roomLayerKey, problemCanvas.key);
@@ -278,7 +281,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
       // The room's own data (a study brief, the discussion, guests' names) stays the room's.
       keepProblemCanvasBoard(problemCanvas.doc);
     };
-  }, [problemCanvas, collab.isHost, collab.room, yjsDoc, yjsSynced]);
+  }, [problemCanvas, collab.isHost, collab.room, runtime, yjsDoc, yjsSynced]);
   // Requests for an interviewer tool (readiness gaps, debrief) open the board.
   useEffect(() => {
     const toBoard = () => handleBoardViewChange('ideas');
@@ -365,15 +368,15 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
   }, [resetUndo]);
   const resetCanvas = useCallback(() => {
     if (!problemCanvas || problemCanvas.pending) return;
-    const privateDoc = privateLayerDoc(problemCanvas.key);
+    const privateDoc = privateLayerDoc(problemCanvas.key, runtime);
     setResetUndo(snapshotProblemCanvas(problemCanvas.doc, privateDoc));
     resetProblemCanvas(problemCanvas.doc, Date.now(), privateDoc);
-  }, [problemCanvas]);
+  }, [problemCanvas, runtime]);
   const undoReset = useCallback(() => {
     if (!problemCanvas || problemCanvas.pending || !resetUndo) return;
-    restoreProblemCanvas(problemCanvas.doc, resetUndo, privateLayerDoc(problemCanvas.key));
+    restoreProblemCanvas(problemCanvas.doc, resetUndo, privateLayerDoc(problemCanvas.key, runtime));
     setResetUndo(null);
-  }, [problemCanvas, resetUndo]);
+  }, [problemCanvas, resetUndo, runtime]);
   const restoreHistory = useCallback(
     (update: string) => {
       if (!problemCanvas || problemCanvas.pending || inRoom || roomLink) return;

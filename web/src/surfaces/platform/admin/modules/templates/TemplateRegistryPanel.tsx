@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import { Eye, FileCode2, ListFilter, MoreHorizontal, Search } from 'lucide-react';
+import {
+  EyeIcon,
+  FileCode2Icon,
+  ListFilterIcon,
+  MoreHorizontalIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console';
@@ -130,7 +136,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
         <div className="flex min-w-0 gap-1.5">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search templates</span>
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
               aria-hidden="true"
             />
@@ -144,6 +150,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
             />
           </label>
           <button
+            tabIndex={0}
             ref={filterButtonRef}
             type="button"
             className={cn(btnCls, 'shrink-0 justify-center')}
@@ -151,7 +158,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            <ListFilter className="h-3.5 w-3.5" aria-hidden="true" />
+            <ListFilterIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Filters
             {activeFilterCount > 0 ? (
               <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
@@ -177,6 +184,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
                   <button
                     key={option.value}
                     type="button"
+                    tabIndex={0}
                     {...(index === 0 ? { 'data-popover-autofocus': true } : {})}
                     aria-pressed={model.filter.kind === option.value}
                     onClick={() => model.patchFilter({ kind: option.value })}
@@ -241,10 +249,15 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
               </select>
             </label>
             <div className="flex justify-end gap-1.5 border-t border-edge pt-2.5">
-              <button type="button" className={btnCls} onClick={model.clearFilters}>
+              <button tabIndex={0} type="button" className={btnCls} onClick={model.clearFilters}>
                 Clear
               </button>
-              <button type="button" className={primaryBtnCls} onClick={() => setFiltersOpen(false)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className={primaryBtnCls}
+                onClick={() => setFiltersOpen(false)}
+              >
                 Done
               </button>
             </div>
@@ -270,6 +283,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
               Showing {model.visible.length} of {model.rows.length}
             </span>
             <button
+              tabIndex={0}
               type="button"
               className={cn(
                 consoleChrome.ctrlTiny,
@@ -303,6 +317,7 @@ export function RegistryPanel({ model }: { model: TemplatesModel }) {
             </span>
             {model.filterActive ? (
               <button
+                tabIndex={0}
                 type="button"
                 className={btnCls}
                 // This button unmounts the moment it works, so focus would land
@@ -370,6 +385,7 @@ function RowSelectButton({
       type="button"
       aria-label={`Preview ${row.name}`}
       onClick={onSelect}
+      tabIndex={0}
       {...(selected ? { 'aria-current': 'page' as const } : {})}
       className="group block w-full min-w-0 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
     >
@@ -408,6 +424,7 @@ function TemplateRowMenu({
   return (
     <>
       <button
+        tabIndex={0}
         ref={triggerRef}
         type="button"
         className="inline-grid size-8 place-items-center rounded-lg border border-transparent text-ink3 outline-none transition hover:border-edge hover:bg-panel2 hover:text-ink focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
@@ -416,7 +433,7 @@ function TemplateRowMenu({
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
       >
-        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        <MoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
       </button>
       <Popover
         open={open}
@@ -426,17 +443,24 @@ function TemplateRowMenu({
         label={`Actions for ${row.name}`}
         className="w-48"
       >
-        <button type="button" role="menuitem" className={itemClass} onClick={() => run(onSelect)}>
-          <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        <button
+          tabIndex={0}
+          type="button"
+          role="menuitem"
+          className={itemClass}
+          onClick={() => run(onSelect)}
+        >
+          <EyeIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           View template
         </button>
         <button
+          tabIndex={0}
           type="button"
           role="menuitem"
           className={itemClass}
           onClick={() => run(() => guardedNavigate(editorPath))}
         >
-          <FileCode2 className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+          <FileCode2Icon className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
           Open editor
         </button>
       </Popover>

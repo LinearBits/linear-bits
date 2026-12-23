@@ -4,6 +4,8 @@ import { problemArcadeEngineForPlugin } from '@/content/dojo/problem-arcade/prob
 import type { ProblemArcadeEngineKind } from '@/content/dojo/problem-arcade/problemArcadeEngines';
 import { pluginIdFromProblemArcadeGameId } from '@/content/dojo/problem-arcade/problemArcadeId';
 import { buildRuntimeProblemDojoSeed } from '@/content/dojo/problem/buildRuntimeProblemDojoSeed';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content/types';
 import {
@@ -43,11 +45,11 @@ type ArcadeSpecStatus = 'loading' | 'ready' | 'missing' | 'failed';
  * or brief that did not load) is a failure the learner can retry. The seed
  * cache drops a rejected build, so a retry really loads again.
  */
-function arcadeSpecQuery(pluginId: string) {
+function arcadeSpecQuery(pluginId: string, runtime: AppRuntime) {
   return accountQuery(
     ['learning', 'problem-arcade-spec', pluginId],
     async () => {
-      const seed = await buildRuntimeProblemDojoSeed(pluginId);
+      const seed = await buildRuntimeProblemDojoSeed(pluginId, runtime);
       return seed ? problemArcadeSpecFromSeed(seed) : null;
     },
     { staleTime: Infinity },
@@ -59,7 +61,8 @@ function useArcadeSpec(pluginId: string): {
   status: ArcadeSpecStatus;
   retry: () => void;
 } {
-  const read = useAccountQuery(arcadeSpecQuery(pluginId));
+  const runtime = useAppRuntime();
+  const read = useAccountQuery(arcadeSpecQuery(pluginId, runtime));
   const { refetch } = read;
   const retry = useCallback(() => void refetch(), [refetch]);
   const status: ArcadeSpecStatus = read.isSuccess
@@ -83,6 +86,7 @@ function LoadedProblemArcadeDojo({
   kind: ProblemArcadeEngineKind;
   catalogItem: Item;
 }) {
+  const runtime = useAppRuntime();
   const dialogIdentity = useDojoDialogSelector((dialog) => dialog.identity);
   const { spec: seedSpec, status, retry } = useArcadeSpec(pluginId);
   const spec = useMemo(
@@ -106,8 +110,8 @@ function LoadedProblemArcadeDojo({
     if (dialogIdentity?.title === identity.title && dialogIdentity.concept === identity.concept) {
       return;
     }
-    setDojoDialogIdentity(identity);
-  }, [dialogIdentity, spec]);
+    setDojoDialogIdentity(identity, runtime);
+  }, [dialogIdentity, runtime, spec]);
 
   if (status === 'missing') return <ArcadeNotice>This problem has no game Dojo yet.</ArcadeNotice>;
   if (status === 'failed') {
@@ -118,6 +122,7 @@ function LoadedProblemArcadeDojo({
       >
         <p>This problem’s game could not load. Check your connection and try again.</p>
         <button
+          tabIndex={0}
           type="button"
           onClick={retry}
           className="rounded-lg border border-edge px-3 py-1.5 text-sm text-ink"
@@ -141,6 +146,7 @@ function LoadedProblemArcadeDojo({
 
 /** Host for `problem-arcade:<pluginId>` — one problem, its own keyboard game. */
 export function ProblemArcadeDojoPage() {
+  const runtime = useAppRuntime();
   const gameId = useDojoDialogSelector((dialog) => dialog.gameId);
   const { catalog, loading: catalogLoading } = useCatalog();
   const pluginId = gameId ? pluginIdFromProblemArcadeGameId(gameId) : null;
@@ -152,8 +158,8 @@ export function ProblemArcadeDojoPage() {
 
   useEffect(() => {
     if (catalogLoading || !gameId || !pluginId || !kind || catalogItem) return;
-    closeDojo();
-  }, [catalogItem, catalogLoading, gameId, kind, pluginId]);
+    closeDojo(runtime);
+  }, [catalogItem, catalogLoading, gameId, kind, pluginId, runtime]);
 
   if (catalogLoading) return <ArcadeNotice>Checking Game Dojo access…</ArcadeNotice>;
   if (!gameId || !pluginId || !kind || !catalogItem) {

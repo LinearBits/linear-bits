@@ -11,6 +11,8 @@
  * - A room that refuses (full, or an error) says so through `error`.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
   fetchNewRoomCode,
@@ -42,21 +44,37 @@ function rememberRoom(code: string | null): void {
 
 type Connect = (code: string, name: string, options: { capacity: number }) => void;
 
-let starting: Promise<boolean> | null = null;
-const startingListeners = new Set<() => void>();
-
-function setStarting(next: Promise<boolean> | null): void {
-  starting = next;
-  for (const listener of startingListeners) listener();
+interface ToolkitSessionStore {
+  starting: Promise<boolean> | null;
+  startingListeners: Set<() => void>;
+  joining: Set<string>;
+  goLiveOverride: (() => Promise<boolean>) | null;
 }
 
-function subscribeStarting(listener: () => void): () => void {
-  startingListeners.add(listener);
-  return () => startingListeners.delete(listener);
+const TOOLKIT_SESSION_TOKEN = createRuntimeToken<ToolkitSessionStore>('career/toolkit-session');
+
+function sessionStoreOf(runtime: AppRuntime): ToolkitSessionStore {
+  return runtime.get(TOOLKIT_SESSION_TOKEN, (rt) => {
+    const store: ToolkitSessionStore = {
+      starting: null,
+      startingListeners: new Set(),
+      joining: new Set(),
+      goLiveOverride: null,
+    };
+    rt.onAccountReset(() => {
+      store.starting = null;
+      store.joining.clear();
+      store.goLiveOverride = null;
+      for (const listener of store.startingListeners) listener();
+    });
+    return store;
+  });
 }
 
-/** Rooms some control is joining in this tick (a reload rejoin, the auto-live bridge). */
-const joining = new Set<string>();
+function setStarting(store: ToolkitSessionStore, next: Promise<boolean> | null): void {
+  store.starting = next;
+  for (const listener of store.startingListeners) listener();
+}
 
 /**
  * Claim joining `code` now: false when another control already did in this
@@ -66,20 +84,23 @@ const joining = new Set<string>();
  * tears the first socket down and re-runs the effect in the same tick, still
  * rejoins.
  */
-export function claimToolkitJoin(code: string): boolean {
+export function claimToolkitJoin(code: string, runtime?: AppRuntime): boolean {
+  if (!runtime) return true;
+  const { joining } = sessionStoreOf(runtime);
   if (joining.has(code)) return false;
   joining.add(code);
   queueMicrotask(() => joining.delete(code));
   return true;
 }
 
-function releaseToolkitJoin(code: string): void {
-  joining.delete(code);
+function releaseToolkitJoin(code: string, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  sessionStoreOf(runtime).joining.delete(code);
 }
 
 /** A room is being created for this tab right now. */
-export function isToolkitRoomStarting(): boolean {
-  return starting !== null;
+export function isToolkitRoomStarting(runtime?: AppRuntime): boolean {
+  return runtime ? sessionStoreOf(runtime).starting !== null : false;
 }
 
 /**
@@ -92,9 +113,11 @@ export function startToolkitRoom(
   connect: Connect,
   name: string,
   canConnect?: () => boolean,
+  runtime?: AppRuntime,
 ): Promise<boolean> {
-  if (starting)
-    return starting.then(
+  const store = runtime ? sessionStoreOf(runtime) : null;
+  if (store?.starting)
+    return store.starting.then(
       () => false,
       () => false,
     );
@@ -103,11 +126,13 @@ export function startToolkitRoom(
     connect(code, name, { capacity: TOOLKIT_CAPACITY });
     return true;
   });
-  setStarting(run);
-  const done = () => {
-    if (starting === run) setStarting(null);
-  };
-  void run.then(done, done);
+  if (store) {
+    setStarting(store, run);
+    const done = () => {
+      if (store.starting === run) setStarting(store, null);
+    };
+    void run.then(done, done);
+  }
   return run;
 }
 
@@ -116,12 +141,15 @@ export function startToolkitRoom(
  * canvas): "Go live" on any tool starts that session instead of a bare
  * toolkit room, and the toolkit follows it (BoardToolkitAutoLive).
  */
-let goLiveOverride: (() => Promise<boolean>) | null = null;
-
-export function setToolkitGoLiveOverride(start: () => Promise<boolean>): () => void {
-  goLiveOverride = start;
+export function setToolkitGoLiveOverride(
+  start: () => Promise<boolean>,
+  runtime?: AppRuntime,
+): () => void {
+  if (!runtime) return () => {};
+  const store = sessionStoreOf(runtime);
+  store.goLiveOverride = start;
   return () => {
-    if (goLiveOverride === start) goLiveOverride = null;
+    if (store.goLiveOverride === start) store.goLiveOverride = null;
   };
 }
 
@@ -167,13 +195,21 @@ export function useToolkitSession({
     writePlayerName(accountName.slice(0, 24));
   }, [accountName]);
 
+  const runtime = useAppRuntime();
   const live = status === 'open' && room != null;
   // A room code on its way counts as connecting, so Join waits for it.
-  const roomStarting = useSyncExternalStore(
-    subscribeStarting,
-    isToolkitRoomStarting,
-    isToolkitRoomStarting,
+  const subscribeStarting = useCallback(
+    (listener: () => void) => {
+      const { startingListeners } = sessionStoreOf(runtime);
+      startingListeners.add(listener);
+      return () => {
+        startingListeners.delete(listener);
+      };
+    },
+    [runtime],
   );
+  const readStarting = useCallback(() => isToolkitRoomStarting(runtime), [runtime]);
+  const roomStarting = useSyncExternalStore(subscribeStarting, readStarting, () => false);
   const connecting = status === 'connecting' || roomStarting;
   const name = typed || fallbackName.trim().slice(0, 24);
   // Connecting to (or in) a room: a room code fetched meanwhile must not pull
@@ -195,13 +231,13 @@ export function useToolkitSession({
     const code = normalizeRoomCode(rejoin);
     const playerName = readPlayerName();
     if (code.length < 4 || readRememberedRoom() !== code || !playerName) return;
-    if (!claimToolkitJoin(code)) return;
+    if (!claimToolkitJoin(code, runtime)) return;
     busy.current = true;
     connect(code, playerName, { capacity: TOOLKIT_CAPACITY });
     // React's dev double-mount runs this cleanup (and the provider's, which
     // drops the socket) before the second pass in the same tick: let it rejoin.
-    return () => releaseToolkitJoin(code);
-  }, [status, connect, rejoin]);
+    return () => releaseToolkitJoin(code, runtime);
+  }, [status, connect, rejoin, runtime]);
 
   const setName = useCallback((value: string) => {
     const next = value.slice(0, 24);
@@ -210,13 +246,14 @@ export function useToolkitSession({
   }, []);
 
   const start = useCallback(async () => {
-    if (goLiveOverride && !live) return goLiveOverride();
+    const override = sessionStoreOf(runtime).goLiveOverride;
+    if (override && !live) return override();
     const clean = name.trim();
     if (!clean || !connect || connecting || live) return false;
     setCreateError(null);
     writePlayerName(clean);
     try {
-      return await startToolkitRoom(connect, clean, canConnect);
+      return await startToolkitRoom(connect, clean, canConnect, runtime);
     } catch (caught) {
       setCreateError(
         caught instanceof Error && !(caught instanceof TypeError) && caught.message
@@ -225,7 +262,7 @@ export function useToolkitSession({
       );
       return false;
     }
-  }, [name, connect, connecting, live, canConnect]);
+  }, [name, connect, connecting, live, canConnect, runtime]);
 
   const join = useCallback(
     (raw: string) => {

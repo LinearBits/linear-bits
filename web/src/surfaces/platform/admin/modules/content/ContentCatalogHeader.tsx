@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { LayoutDashboard, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { LayoutDashboardIcon, PlusIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { Popover } from '@admin/shell/overlays';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
@@ -24,7 +24,7 @@ export function ContentCatalogHeader({ model }: { model: ContentAdminModel }) {
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-edge px-3 py-2">
         <label className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-48">
           <span className="sr-only">Search catalog</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
+          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
           <input
             className={cn(inputCls, 'pl-8')}
             value={query}
@@ -34,6 +34,7 @@ export function ContentCatalogHeader({ model }: { model: ContentAdminModel }) {
         </label>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5">
           <button
+            tabIndex={0}
             ref={filtersButtonRef}
             type="button"
             className={cn(
@@ -45,7 +46,7 @@ export function ContentCatalogHeader({ model }: { model: ContentAdminModel }) {
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+            <SlidersHorizontalIcon className="h-3.5 w-3.5" /> Filters
             {/* Archived rows show by default; the badge marks the one deviation. */}
             {!showArchived ? (
               <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
@@ -56,17 +57,18 @@ export function ContentCatalogHeader({ model }: { model: ContentAdminModel }) {
           {/* Refresh lives once, in the studio header, and reloads every panel. */}
           {selection ? (
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               title="Close the editor and show catalog counts and creation tools"
               onClick={requestClearSelection}
             >
-              <LayoutDashboard className="h-3.5 w-3.5" /> Overview
+              <LayoutDashboardIcon className="h-3.5 w-3.5" /> Overview
             </button>
           ) : null}
           {canCreateContent ? (
-            <button type="button" className={btnCls} onClick={addCourse}>
-              <Plus className="h-3.5 w-3.5" /> Course
+            <button tabIndex={0} type="button" className={btnCls} onClick={addCourse}>
+              <PlusIcon className="h-3.5 w-3.5" /> Course
             </button>
           ) : null}
         </div>
@@ -96,6 +98,7 @@ export function ContentCatalogHeader({ model }: { model: ContentAdminModel }) {
           </label>
           <div className="flex justify-end border-t border-edge pt-2">
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               onClick={() => {

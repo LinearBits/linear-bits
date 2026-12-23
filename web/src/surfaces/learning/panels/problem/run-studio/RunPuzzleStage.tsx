@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { usePuzzleFit } from '@linearbits/code-puzzle/hooks/puzzleFitScale';
-import { Boxes, Puzzle, TextCursorInput } from 'lucide-react';
+import { BoxesIcon, PuzzleIcon, TextCursorInputIcon } from 'lucide-react';
 import { ReassemblePane } from '@linearbits/code-puzzle/ReassemblePane';
 import { setCodePuzzleHighlighter } from '@linearbits/code-puzzle/codeRenderer';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
@@ -24,15 +24,16 @@ import { useAssembleMode } from '@/surfaces/learning/learn/studio/components/ass
 import { SourceEmptyState } from '@/surfaces/learning/learn/studio/components/CodeStudioSourceNotice';
 import { useIsPracticeBlocked } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillStage';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadReassembleProgress, saveReassembleProgress } from '@/store/user-prefs';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { PUZZLE_DRILLS, type RunPuzzleDrill } from './runPuzzleDrills';
 import { codeVariantIdentity } from '@/surfaces/learning/panels/shared/codeVariants';
 
-const DRILL_ICON: Record<RunPuzzleDrill, typeof Boxes> = {
-  blocks: Boxes,
-  blanks: TextCursorInput,
-  parsons: Puzzle,
+const DRILL_ICON: Record<RunPuzzleDrill, typeof BoxesIcon> = {
+  blocks: BoxesIcon,
+  blanks: TextCursorInputIcon,
+  parsons: PuzzleIcon,
 };
 
 function PuzzlePaneHead({
@@ -40,7 +41,7 @@ function PuzzlePaneHead({
   title,
   note,
 }: {
-  icon: typeof Boxes;
+  icon: typeof BoxesIcon;
   title: string;
   note: string;
 }) {
@@ -62,6 +63,7 @@ function PuzzlePaneHead({
  * puzzle on the Run stage must not move the learner's place in the spine.
  */
 function StructureDrill({ onSolved }: { onSolved: () => void }) {
+  const runtime = useAppRuntime();
   const { canSave } = usePersonalizationAccess();
   const { active, code } = useCodeStudioContent();
   const variantKey = code ? codeVariantIdentity(code, active) : `variant-${active}`;
@@ -71,8 +73,8 @@ function StructureDrill({ onSolved }: { onSolved: () => void }) {
   // so storage is re-read exactly when a fresh pane could consume it.
   const saved = useMemo(() => {
     void reassembleKey;
-    return loadReassembleProgress(item.id, variantKey, canSave);
-  }, [item.id, variantKey, reassembleKey, canSave]);
+    return loadReassembleProgress(item.id, variantKey, canSave, runtime);
+  }, [item.id, variantKey, reassembleKey, canSave, runtime]);
   if (!pieces) return null;
   return (
     <ReassemblePane
@@ -83,7 +85,13 @@ function StructureDrill({ onSolved }: { onSolved: () => void }) {
       lang={code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE}
       onComplete={onSolved}
       onProgress={(placedIds, trayIds, mistakes) =>
-        saveReassembleProgress(item.id, variantKey, { placedIds, trayIds, mistakes }, canSave)
+        saveReassembleProgress(
+          item.id,
+          variantKey,
+          { placedIds, trayIds, mistakes },
+          canSave,
+          runtime,
+        )
       }
       {...(saved
         ? {
@@ -151,7 +159,7 @@ export function RunPuzzleStage({
     return (
       <div className="tal-run__puzzle tal-run__puzzle--empty grid min-h-0 flex-1 place-items-center p-6">
         <SourceEmptyState
-          icon={<Puzzle className="h-4 w-4" />}
+          icon={<PuzzleIcon className="h-4 w-4" />}
           title="Nothing to assemble"
           hint="This problem has no source to break into pieces."
         />
@@ -244,7 +252,7 @@ export function RunPuzzleStage({
           {drill === 'blocks' ? (
             <div className="tal-run__puzzle-split">
               <section className="tal-run__puzzle-pane" aria-label="Blocks drill">
-                <PuzzlePaneHead icon={Boxes} title="Blocks" note="Source order" />
+                <PuzzlePaneHead icon={BoxesIcon} title="Blocks" note="Source order" />
                 <BlocksMode />
               </section>
               <section className="tal-run__puzzle-pane" aria-label="Rush drill">

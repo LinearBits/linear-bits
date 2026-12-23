@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, Loader2 } from 'lucide-react';
+import { Building2Icon, Loader2Icon } from 'lucide-react';
 import {
   Admonition,
   Button,
@@ -96,7 +96,7 @@ export function CompanyPlanPage() {
     <div className="h-full min-h-0 overflow-y-auto overscroll-contain bg-studio">
       <WorkspacePageHeader
         containerSize="default"
-        icon={<Building2 className="size-4" aria-hidden />}
+        icon={<Building2Icon className="size-4" aria-hidden />}
         title={page?.company_name || 'Company plan'}
         subtitle={
           page && managesCompany(page) ? 'Seats, people and billing for your company.' : undefined
@@ -105,7 +105,7 @@ export function CompanyPlanPage() {
       <PageContainer size="default" className="grid gap-6 py-6">
         {waiting === 'checkout' ? (
           <p role="status" className="flex items-center gap-2 text-sm text-ink2">
-            <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
+            <Loader2Icon className="size-4 animate-spin text-accent" aria-hidden />
             Payment received. Turning on your company plan…
           </p>
         ) : null}

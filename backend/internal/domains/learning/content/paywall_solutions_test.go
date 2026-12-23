@@ -39,7 +39,7 @@ func TestProCourseFailsClosedWhenTheCatalogIsUnreadable(t *testing.T) {
 				}},
 				itemIDsByProb: map[string][]string{"two-sum": {"p2"}},
 			}}, stubAuth{profile: tc.viewer})
-			h.SetEntitlementEngine(engine)
+			h.engine = engine
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			if got.Locked == tc.wantOpen {
 				t.Fatalf("locked=%v want %v (unlock=%+v)", got.Locked, !tc.wantOpen, got.Unlock)
@@ -138,9 +138,9 @@ func TestExtraSolutionsStripForUnentitledViewers(t *testing.T) {
 				},
 				SolutionViewRecorder: &fakeSolutionViews{},
 			}, tc.auth)
-			h.SetEntitlementEngine(extraSolutionsEngine(false))
-			h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"java"} })
-			h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+			h.engine = extraSolutionsEngine(false)
+			WithFreeSolutionLanguages(func(context.Context) []string { return []string{"java"} })(h)
+			h.freeSet = &stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}
 
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			if got.Locked {
@@ -198,8 +198,8 @@ func TestFreeLearningOpensAuthoredLanguagesAndAlternatesByDefault(t *testing.T) 
 				},
 				SolutionViewRecorder: &fakeSolutionViews{},
 			}, tc.auth)
-			h.SetEntitlementEngine(extraSolutionsEngine(true))
-			h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+			h.engine = extraSolutionsEngine(true)
+			h.freeSet = &stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			if len(got.Solutions) != tc.want || len(got.SolutionMeta) != tc.want {
 				t.Fatalf("solutions=%d meta=%d want=%d", len(got.Solutions), len(got.SolutionMeta), tc.want)
@@ -225,11 +225,11 @@ func TestFreeSolutionLanguagesFollowSiteConfig(t *testing.T) {
 		}},
 		itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
 	}, stubAuth{})
-	h.SetEntitlementEngine(extraSolutionsEngine(false))
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+	h.engine = extraSolutionsEngine(false)
+	h.freeSet = &stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}
 
 	// Site config names Go and Python as free.
-	h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"go", "python"} })
+	WithFreeSolutionLanguages(func(context.Context) []string { return []string{"go", "python"} })(h)
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	if len(got.Solutions) != 2 || len(got.SolutionMeta) != 2 {
@@ -289,8 +289,8 @@ func TestProCourseServesReadPreviewLikeAProProblem(t *testing.T) {
 				}},
 				itemIDsByProb: map[string][]string{"two-sum": {tc.placement}},
 			}, tc.auth)
-			h.SetEntitlementEngine(engine())
-			h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
+			h.engine = engine()
+			h.freeSet = &stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1}
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
 			if got.Locked != tc.wantLocked {
 				t.Fatalf("locked=%v want %v (unlock=%+v)", got.Locked, tc.wantLocked, got.Unlock)
@@ -332,15 +332,15 @@ func TestProCourseDecidesPerProblemAcrossPlacements(t *testing.T) {
 		problem:       &ContentProblem{ID: "two-sum", Narrative: "story"},
 		itemIDsByProb: map[string][]string{"two-sum": {"in-open", "in-pro"}},
 	}, stubAuth{profile: free})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true}},
 		[]entitlement.GrantRule{{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent}},
 		map[string]entitlement.EntitlementDef{
 			entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 			entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
 		},
-	))
-	h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"unrelated"}, tasteCount: 1})
+	)
+	h.freeSet = &stubFreeSet{active: true, ids: []string{"unrelated"}, tasteCount: 1}
 
 	items := catalogItemsByID(fetchCatalog(t, h))
 	for _, id := range []string{"in-open", "in-pro"} {
@@ -372,7 +372,7 @@ func TestProCourseProblemGrantOpensTheBatchProbe(t *testing.T) {
 		problem:       &ContentProblem{ID: "two-sum", Narrative: "story"},
 		itemIDsByProb: map[string][]string{"two-sum": {"in-pro"}, "three-sum": {"other"}},
 	}, stubAuth{profile: free})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true}},
 		[]entitlement.GrantRule{
 			{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
@@ -382,7 +382,7 @@ func TestProCourseProblemGrantOpensTheBatchProbe(t *testing.T) {
 			entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 			entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
 		},
-	))
+	)
 
 	if got := fetchProblem(t, h, "/api/content/problems/two-sum"); got.Locked {
 		t.Fatalf("the granted problem's page is locked: %+v", got.Unlock)

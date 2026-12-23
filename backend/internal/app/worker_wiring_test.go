@@ -187,8 +187,7 @@ func TestCoreModuleWorkersStandDownWithoutDependencies(t *testing.T) {
 func TestCoreModulesDeclareTheirWorkers(t *testing.T) {
 	t.Setenv("CREDENTIAL_ANCHORING_ENABLED", "1")
 	db := database.NewDB(nil)
-	collabHandler := collab.NewHandler(nil, nil)
-	collabHandler.SetRoomStore(collab.NewRoomStore(db))
+	collabHandler := collab.NewHandler(nil, nil, collab.WithRoomStore(collab.NewRoomStore(db)))
 	jobsHub := newInventoryJobsBridge()
 	var jobsWorkers []jobcontract.Worker
 	if jobsHub.rt != nil {

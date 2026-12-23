@@ -21,8 +21,7 @@ func TestProblemsLockedForProfileCheckedReportsAPlacementOutage(t *testing.T) {
 	for name, engine := range engines {
 		t.Run(name, func(t *testing.T) {
 			store := &failingPlacementsStore{stubStore: &stubStore{courses: freeLibraryCourses()}}
-			h := NewHandler(store, stubAuth{})
-			h.SetEntitlementEngine(engine)
+			h := NewHandler(store, stubAuth{}, WithEntitlementEngine(engine))
 
 			locked, err := h.ProblemsLockedForProfileChecked(t.Context(), viewer, []string{"pa", "pb"})
 			if !errors.Is(err, ErrProblemAccessUnavailable) {
@@ -55,8 +54,7 @@ func TestProblemsLockedForProfileCheckedMatchesTheGateWhenReadable(t *testing.T)
 	store := &stubStore{courses: freeLibraryCourses(), itemIDsByProb: map[string][]string{
 		"pa": {"free-a"}, "pp": {"plan-walled"},
 	}}
-	h := NewHandler(store, stubAuth{})
-	h.SetEntitlementEngine(freeLibraryEngine())
+	h := NewHandler(store, stubAuth{}, WithEntitlementEngine(freeLibraryEngine()))
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none"}
 	ids := []string{"pa", "pp", "missing"}
 	checked, err := h.ProblemsLockedForProfileChecked(t.Context(), viewer, ids)

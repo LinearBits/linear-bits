@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { IdeaNote } from './ideaBoardDocument';
 import {
   BOARD_TOOLS,
@@ -12,7 +14,11 @@ import {
 const card = (meta: Record<string, unknown>, kind = 'tool') =>
   ({ kind, meta }) as unknown as Pick<IdeaNote, 'kind' | 'meta'>;
 
-afterEach(() => setToolsOnBoard([]));
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+afterEach(() => setToolsOnBoard([], runtime));
 
 describe('tool cards', () => {
   it('only offers tools whose state the store shares as cards', () => {
@@ -46,8 +52,8 @@ describe('tool cards', () => {
   });
 
   it('tracks which tools are on the board', () => {
-    setToolsOnBoard([card({ tool: 'timer' }), card({ tool: 'x' }, 'idea')]);
-    expect(hasToolCard('timer')).toBe(true);
-    expect(hasToolCard('polls')).toBe(false);
+    setToolsOnBoard([card({ tool: 'timer' }), card({ tool: 'x' }, 'idea')], runtime);
+    expect(hasToolCard('timer', runtime)).toBe(true);
+    expect(hasToolCard('polls', runtime)).toBe(false);
   });
 });

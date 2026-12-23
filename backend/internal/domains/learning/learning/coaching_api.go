@@ -274,7 +274,7 @@ func (h *Handler) handleGetCoachingShares(w http.ResponseWriter, r *http.Request
 		h.writeCoachingError(w, r, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"shares": shares})
+	httputil.WriteJSON(w, http.StatusOK, coachingSharesResponse{Shares: shares})
 }
 
 func (h *Handler) handleGetEligibleEducators(w http.ResponseWriter, r *http.Request) {
@@ -300,7 +300,7 @@ func (h *Handler) handleGetEligibleEducators(w http.ResponseWriter, r *http.Requ
 			ID: share.EducatorID, DisplayName: share.EducatorName,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"educators": educators})
+	httputil.WriteJSON(w, http.StatusOK, coachingEducatorsResponse{Educators: educators})
 }
 
 func (h *Handler) handlePutCoachingShare(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +330,7 @@ func (h *Handler) handlePutCoachingShare(w http.ResponseWriter, r *http.Request)
 	if !valid {
 		return
 	}
-	sharing, err := store.SetCoachingShare(r.Context(), learner.ID, educatorID, scopes)
+	sharing, err := store.SaveCoachingShare(r.Context(), learner.ID, educatorID, scopes)
 	if err != nil {
 		h.writeCoachingError(w, r, err)
 		return
@@ -351,7 +351,7 @@ func (h *Handler) handleDeleteCoachingShare(w http.ResponseWriter, r *http.Reque
 	if !valid {
 		return
 	}
-	sharing, err := store.SetCoachingShare(r.Context(), learner.ID, educatorID, []string{})
+	sharing, err := store.SaveCoachingShare(r.Context(), learner.ID, educatorID, []string{})
 	if err != nil {
 		h.writeCoachingError(w, r, err)
 		return

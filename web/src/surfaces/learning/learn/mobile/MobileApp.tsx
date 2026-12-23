@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Layers3, Moon, Sparkles, Sun } from 'lucide-react';
+import { Layers3Icon, MoonIcon, SparklesIcon, SunIcon } from 'lucide-react';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { GlobalCodeLanguageSelect } from '@/shell/chrome/GlobalCodeLanguageSelect';
 import { InstallAppBanner } from './install/InstallAppBanner';
 import { usePwaInstall } from './install/usePwaInstall';
 import { topicForCategory, trackForCategory } from '@/content/browse';
-import { catalog, useLiveCatalog } from '@/content/catalogLive';
+import type { Catalog } from '@/content/catalog';
+import { useLiveCatalog } from '@/content/catalogLive';
 import { categoryIdFromBrowseTopic, type TrackId } from '@/content/taxonomy';
 import type { Topic } from '@/content/types';
 import type { PatternQuestSummary } from '@/content/patternQuests/fromApi';
@@ -44,23 +45,29 @@ interface DeckTarget {
 
 type QuestMode = { kind: 'picker' } | { kind: 'session'; topicId: string; sessionKey: number };
 
-function resolveTopic(parsed: ReturnType<typeof parseMobileHash>): Topic | undefined {
+function resolveTopic(
+  parsed: ReturnType<typeof parseMobileHash>,
+  liveCatalog: Catalog,
+): Topic | undefined {
   if (!parsed) return undefined;
-  if (parsed.categoryId) return topicForCategory(parsed.categoryId, catalog);
+  if (parsed.categoryId) return topicForCategory(parsed.categoryId, liveCatalog);
   if (parsed.topicId) {
     if (parsed.topicId.startsWith('browse-')) {
       const catId = categoryIdFromBrowseTopic(parsed.topicId);
-      return catId ? topicForCategory(catId, catalog) : undefined;
+      return catId ? topicForCategory(catId, liveCatalog) : undefined;
     }
-    return catalog.getTopic(parsed.topicId);
+    return liveCatalog.getTopic(parsed.topicId);
   }
   return undefined;
 }
 
-function targetFromParsed(parsed: ReturnType<typeof parseMobileHash>): DeckTarget | null {
+function targetFromParsed(
+  parsed: ReturnType<typeof parseMobileHash>,
+  liveCatalog: Catalog,
+): DeckTarget | null {
   if (parsed?.quest) return null;
   if (!parsed?.itemId && !parsed?.categoryId && !parsed?.topicId) return null;
-  const topic = resolveTopic(parsed);
+  const topic = resolveTopic(parsed, liveCatalog);
   if (!topic) return null;
   if (parsed.itemId) return { topic, startItemId: parsed.itemId };
   return { topic };
@@ -74,9 +81,9 @@ function questFromParsed(parsed: ReturnType<typeof parseMobileHash>): QuestMode 
   return { kind: 'picker' };
 }
 
-function targetFromHash(): DeckTarget | null {
+function targetFromHash(liveCatalog: Catalog): DeckTarget | null {
   if (typeof location === 'undefined') return null;
-  return targetFromParsed(parseMobileHash(location.hash, location.pathname));
+  return targetFromParsed(parseMobileHash(location.hash, location.pathname), liveCatalog);
 }
 
 function questFromHash(): QuestMode | null {
@@ -129,10 +136,10 @@ function MobileAppBody() {
   const [questMode, setQuestMode] = useState<QuestMode | null>(() => questFromHash());
   const [target, setTarget] = useState<DeckTarget | null>(() => {
     if (questFromHash()) return null;
-    const fromHash = targetFromHash();
+    const fromHash = targetFromHash(liveCatalog);
     if (fromHash) return fromHash;
     if (activeTopicId) {
-      const t = resolveTopic({ topicId: activeTopicId });
+      const t = resolveTopic({ topicId: activeTopicId }, liveCatalog);
       if (t) return { topic: t };
     }
     return null;
@@ -159,7 +166,7 @@ function MobileAppBody() {
     if (target || questMode) return;
     if (location.hash === exitedHashRef.current) return;
     const parsed = parseMobileHash(location.hash, location.pathname);
-    const resolved = targetFromParsed(parsed);
+    const resolved = targetFromParsed(parsed, liveCatalog);
     if (!resolved) return;
     const selection = selectionFromParsed(parsed);
     setActiveTrackId(selection.trackId);
@@ -199,7 +206,7 @@ function MobileAppBody() {
         return;
       }
       setQuestMode(null);
-      const fromHash = targetFromParsed(parsed);
+      const fromHash = targetFromParsed(parsed, liveCatalog);
       if (fromHash) {
         const selection = selectionFromParsed(parsed);
         setActiveTrackId(selection.trackId);
@@ -241,7 +248,7 @@ function MobileAppBody() {
       window.removeEventListener('popstate', syncFromHash);
       unsubscribe();
     };
-  }, [setActiveTopicId, setActiveTrackId, setActiveCategoryId]);
+  }, [liveCatalog, setActiveTopicId, setActiveTrackId, setActiveCategoryId]);
 
   // The hash deliberately carries NO item segment: the deck never rewrites the
   // URL as the learner advances, so a frozen `/item/X` would rewind a reload
@@ -331,7 +338,7 @@ function MobileAppBody() {
 
   const goTopic = (topicId: string) => {
     const catId = categoryIdFromBrowseTopic(topicId);
-    const t = catId ? topicForCategory(catId, catalog) : catalog.getTopic(topicId);
+    const t = catId ? topicForCategory(catId, liveCatalog) : liveCatalog.getTopic(topicId);
     if (t) {
       setQuestMode(null);
       setActiveTopicId(topicId);
@@ -355,15 +362,16 @@ function MobileAppBody() {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const ThemeBtn = (
     <button
+      tabIndex={0}
       type="button"
       aria-label={`Switch to ${nextTheme} theme`}
       onClick={() => setTheme(nextTheme)}
       className="mobile-header__control border border-edge"
     >
       {theme === 'dark' ? (
-        <Moon className="size-5" aria-hidden />
+        <MoonIcon className="size-5" aria-hidden />
       ) : (
-        <Sun className="size-5" aria-hidden />
+        <SunIcon className="size-5" aria-hidden />
       )}
     </button>
   );
@@ -380,9 +388,9 @@ function MobileAppBody() {
     <header className="z-10 flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-edge bg-[var(--surface-glass)] px-3 py-1 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
         {questMode ? (
-          <Sparkles className="size-5 shrink-0 text-accent" aria-hidden />
+          <SparklesIcon className="size-5 shrink-0 text-accent" aria-hidden />
         ) : (
-          <Layers3 className="size-5 shrink-0 text-accent" aria-hidden />
+          <Layers3Icon className="size-5 shrink-0 text-accent" aria-hidden />
         )}
         <span>{browseTitle}</span>
       </div>

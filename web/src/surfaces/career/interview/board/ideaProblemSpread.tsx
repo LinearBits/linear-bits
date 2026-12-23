@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
-  BookImage,
-  Code2,
-  DoorOpen,
-  Film,
-  Joystick,
-  NotebookPen,
-  PencilLine,
-  Shapes,
-  SquareCode,
+  BookImageIcon,
+  Code2Icon,
+  DoorOpenIcon,
+  FilmIcon,
+  JoystickIcon,
+  NotebookPenIcon,
+  PencilLineIcon,
+  ShapesIcon,
+  SquareCodeIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { Item } from '@/content/types';
@@ -30,15 +31,15 @@ import { scratchCardPreset } from './problemScratchCode';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 
 const SPREAD_ICON: Readonly<Record<ProblemSpreadPart, LucideIcon>> = {
-  animation: Film,
-  code: SquareCode,
-  solution: Code2,
-  scratch: NotebookPen,
-  similar: Shapes,
-  doodle: PencilLine,
-  room: DoorOpen,
-  scene: BookImage,
-  game: Joystick,
+  animation: FilmIcon,
+  code: SquareCodeIcon,
+  solution: Code2Icon,
+  scratch: NotebookPenIcon,
+  similar: ShapesIcon,
+  doodle: PencilLineIcon,
+  room: DoorOpenIcon,
+  scene: BookImageIcon,
+  game: JoystickIcon,
 };
 /** More parts than this and the row shows icons only (names stay in tooltips and labels). */
 const SPREAD_LABELLED_MAX = 4;
@@ -48,7 +49,11 @@ const SPREAD_LABELLED_MAX = 4;
  * learns it from the access hooks; the menu's action (built without hooks)
  * reads it here.
  */
-export const solutionAllowed = new Map<string, boolean>();
+const SOLUTION_ALLOWED_TOKEN = createRuntimeToken<Map<string, boolean>>(
+  'career/problem-solution-allowed',
+);
+export const solutionAllowedOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(SOLUTION_ALLOWED_TOKEN, () => new Map());
 
 /** The Studio workspace for a problem; null for a card not tied to the catalog. */
 export function problemStudioUrl(note: Pick<IdeaNote, 'referenceId'>): string | null {
@@ -334,6 +339,7 @@ export function SpreadRow({
         const label = `${on ? 'Show' : 'Add'} the ${PROBLEM_SPREAD_LABEL[part].toLowerCase()} card`;
         return (
           <button
+            tabIndex={0}
             key={part}
             type="button"
             className="idea-problem__spread-btn"

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Eye, History, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { EyeIcon, HistoryIcon, SparklesIcon } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import {
   captureProblemCanvasVersion,
@@ -45,7 +47,7 @@ export function ProblemCanvasHistory({
   saved: boolean;
   onRestore: (update: string) => void;
 }) {
-  const [state, setState] = useState<ProblemCanvasHistoryState | null>(null);
+  const runtime = useAppRuntime();
   const [open, setOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,16 +56,18 @@ export function ProblemCanvasHistory({
   const active = useRef<AbortController | null>(null);
   const upgrade = useOptionalPremiumUpgrade();
 
-  useEffect(() => {
-    const request = new AbortController();
-    active.current = request;
-    void fetchProblemCanvasHistory(itemId, request.signal).then((result) => {
-      if (result.ok && result.data && !request.signal.aborted) setState(result.data);
-    });
-    return () => {
-      active.current?.abort();
-    };
-  }, [itemId]);
+  const historyQuery = useQuery<ProblemCanvasHistoryState | null>(
+    {
+      queryKey: ['account', 'problem-canvas-history', itemId],
+      staleTime: 0,
+      queryFn: async ({ signal }) => {
+        const result = await fetchProblemCanvasHistory(itemId, signal);
+        return result.ok && result.data ? result.data : null;
+      },
+    },
+    runtime.queryClient,
+  );
+  const state = historyQuery.data ?? null;
 
   async function act(action: 'capture' | 'delete' | 'export' | 'restore', version = '') {
     if (busy) return;
@@ -100,7 +104,12 @@ export function ProblemCanvasHistory({
         return;
       }
       const refreshed = await fetchProblemCanvasHistory(itemId, signal);
-      if (refreshed.ok && refreshed.data && !signal.aborted) setState(refreshed.data);
+      if (refreshed.ok && refreshed.data && !signal.aborted) {
+        runtime.queryClient.setQueryData(
+          ['account', 'problem-canvas-history', itemId],
+          refreshed.data,
+        );
+      }
     } catch {
       if (!signal.aborted) setMessage('This version could not be opened.');
     } finally {
@@ -113,13 +122,14 @@ export function ProblemCanvasHistory({
   return (
     <div className="problem-canvas-bar__reset">
       <button
+        tabIndex={0}
         type="button"
         className="problem-canvas-bar__btn"
         aria-expanded={open}
         aria-label="Canvas version history"
         onClick={() => setOpen((value) => !value)}
       >
-        <History size={15} aria-hidden /> <span>History</span>
+        <HistoryIcon size={15} aria-hidden /> <span>History</span>
       </button>
       {open ? (
         <section
@@ -135,6 +145,7 @@ export function ProblemCanvasHistory({
           <strong>Canvas history</strong>
           {state.canCapture ? (
             <button
+              tabIndex={busy || !saved ? -1 : 0}
               type="button"
               className="problem-canvas-bar__btn"
               disabled={busy || !saved}
@@ -153,17 +164,19 @@ export function ProblemCanvasHistory({
               {state.available ? (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
+                    tabIndex={0}
                     type="button"
                     data-testid="canvas-history-preview-toggle"
                     aria-expanded={previewOpen}
                     onClick={() => setPreviewOpen((prev) => !prev)}
                     className="problem-canvas-bar__btn"
                   >
-                    <Eye size={13} aria-hidden />
+                    <EyeIcon size={13} aria-hidden />
                     <span>{previewOpen ? 'Hide preview' : 'Preview Cloud Checkpoints'}</span>
                   </button>
                   {upgrade ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       data-testid="canvas-history-upgrade-btn"
                       onClick={() =>
@@ -175,7 +188,7 @@ export function ProblemCanvasHistory({
                       }
                       className="problem-canvas-bar__btn"
                     >
-                      <Sparkles size={13} aria-hidden />
+                      <SparklesIcon size={13} aria-hidden />
                       <span>Unlock with Pro</span>
                     </button>
                   ) : null}
@@ -219,13 +232,14 @@ export function ProblemCanvasHistory({
                     {state.canCapture && restore === version.canvasUpdatedAt ? (
                       <>
                         <button
+                          tabIndex={busy ? -1 : 0}
                           type="button"
                           disabled={busy}
                           onClick={() => void act('restore', version.canvasUpdatedAt)}
                         >
                           Replace current canvas
                         </button>
-                        <button type="button" onClick={() => setRestore(null)}>
+                        <button tabIndex={0} type="button" onClick={() => setRestore(null)}>
                           Cancel
                         </button>
                       </>
@@ -233,6 +247,7 @@ export function ProblemCanvasHistory({
                       <>
                         {state.canCapture ? (
                           <button
+                            tabIndex={busy || !saved ? -1 : 0}
                             type="button"
                             disabled={busy || !saved}
                             onClick={() => setRestore(version.canvasUpdatedAt)}
@@ -241,6 +256,7 @@ export function ProblemCanvasHistory({
                           </button>
                         ) : null}
                         <button
+                          tabIndex={busy ? -1 : 0}
                           type="button"
                           disabled={busy}
                           onClick={() => void act('export', version.canvasUpdatedAt)}
@@ -248,6 +264,7 @@ export function ProblemCanvasHistory({
                           Export
                         </button>
                         <button
+                          tabIndex={busy ? -1 : 0}
                           type="button"
                           disabled={busy}
                           onClick={() => void act('delete', version.canvasUpdatedAt)}

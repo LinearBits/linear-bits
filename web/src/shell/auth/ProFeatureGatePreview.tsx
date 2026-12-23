@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Check } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { proCopy, proFacts, type ProFeature } from '@/lib/billing/proFeatures';
 
@@ -17,7 +17,7 @@ export function ProFeatureGatePreview({ feature }: { feature: ProFeature }) {
       <ul className="space-y-3">
         {feature.details.map((detail) => (
           <li key={detail.title} className="flex gap-2 text-[0.8125rem] leading-relaxed">
-            <Check className="mt-1 size-3.5 shrink-0 text-accent" aria-hidden />
+            <CheckIcon className="mt-1 size-3.5 shrink-0 text-accent" aria-hidden />
             <span>
               <span className="block font-medium text-ink">{detail.title}</span>
               <span className="block text-pretty text-ink2">{detail.body}</span>

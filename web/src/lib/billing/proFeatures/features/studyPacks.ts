@@ -1,11 +1,11 @@
-import { Printer } from 'lucide-react';
+import { PrinterIcon } from 'lucide-react';
 import { quota, sentence } from '../facts';
 import { defineProFeature } from '../types';
 
 export const studyPacks = defineProFeature({
   id: 'study-packs',
   group: 'practice',
-  icon: Printer,
+  icon: PrinterIcon,
   title: 'Printable study packs',
   tagline: 'Turn a practice plan into paper, or a PDF to read offline.',
   entitlement: { kind: 'flag', key: 'printable_packs' },

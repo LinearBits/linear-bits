@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"strings"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 type embeddingRequest struct {
@@ -27,7 +27,7 @@ type embeddingResponse struct {
 // EmbeddingModel reports the configured model name used by Embed so persisted
 // vectors remain traceable and can be rebuilt after a model change.
 func (c *Client) EmbeddingModel() string {
-	model := strings.TrimSpace(os.Getenv("OPENAI_EMBEDDING_MODEL"))
+	model := config.LoadOpenAI().EmbeddingModel
 	if model == "" {
 		model = defaultEmbeddingModel
 	}

@@ -134,7 +134,7 @@ func TestWaitingRoomCapsNewJoinRequests(t *testing.T) {
 		t.Fatalf("counts = %+v", counts)
 	}
 
-	if _, ok, err := repo.SetParticipantAdmission(ctx, session.ID, guests[1], AdmissionApproved); err != nil || !ok {
+	if _, ok, err := repo.UpdateParticipantAdmission(ctx, session.ID, guests[1], AdmissionApproved); err != nil || !ok {
 		t.Fatalf("approve: ok=%v err=%v", ok, err)
 	}
 	if p, err := repo.UpsertJoinRequest(ctx, session.ID, late, "Late"); err != nil || p == nil || p.AdmissionStatus != AdmissionPending {

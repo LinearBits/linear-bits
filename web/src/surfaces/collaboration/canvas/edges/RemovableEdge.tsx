@@ -22,7 +22,7 @@ import {
   type InternalNode,
   type ReactFlowState,
 } from '@xyflow/react';
-import { X } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useReducedMotion } from '@/lib/utils/useReducedMotion';
@@ -373,12 +373,13 @@ export function RemovableEdge({
             {active && !toolbarOpen && !editingLabel && (
               <Tooltip label="Remove connection">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="edge-delete"
                   onClick={onRemoveClick}
                   aria-label="Remove connection"
                 >
-                  <X size={11} strokeWidth={2.25} />
+                  <XIcon size={11} strokeWidth={2.25} />
                 </button>
               </Tooltip>
             )}

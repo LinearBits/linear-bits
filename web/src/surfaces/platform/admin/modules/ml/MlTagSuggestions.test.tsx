@@ -13,10 +13,10 @@ const BODY = ['Move two pointers inward from both ends of the sorted array.'];
 
 async function settle() {
   await act(async () => {
-    vi.advanceTimersByTime(900);
+    await vi.advanceTimersByTimeAsync(900);
   });
   await act(async () => {
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
   });
 }
 

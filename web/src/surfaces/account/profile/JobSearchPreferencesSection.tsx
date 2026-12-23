@@ -1,14 +1,14 @@
 import { useId } from 'react';
 import {
-  BadgeDollarSign,
-  Clock3,
-  FileCheck2,
-  Ghost,
-  LayoutGrid,
-  RadioTower,
-  RotateCcw,
-  Rows3,
-  SlidersHorizontal,
+  BadgeDollarSignIcon,
+  Clock3Icon,
+  FileCheck2Icon,
+  GhostIcon,
+  LayoutGridIcon,
+  RadioTowerIcon,
+  RotateCcwIcon,
+  Rows3Icon,
+  SlidersHorizontalIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -52,19 +52,19 @@ const SIGNALS: readonly {
   detail: string;
   icon: LucideIcon;
 }[] = [
-  { key: 'salary', label: 'Salary', detail: 'Disclosed pay ranges', icon: BadgeDollarSign },
+  { key: 'salary', label: 'Salary', detail: 'Disclosed pay ranges', icon: BadgeDollarSignIcon },
   {
     key: 'match',
     label: 'Résumé match',
     detail: 'Fit score when a résumé is active',
-    icon: FileCheck2,
+    icon: FileCheck2Icon,
   },
-  { key: 'freshness', label: 'Freshness', detail: 'Posting and update recency', icon: Clock3 },
+  { key: 'freshness', label: 'Freshness', detail: 'Posting and update recency', icon: Clock3Icon },
   {
     key: 'ghostRisk',
     label: 'Ghost risk',
     detail: 'Confidence the role is still open',
-    icon: Ghost,
+    icon: GhostIcon,
   },
 ];
 
@@ -92,7 +92,7 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
       <div className="pf-card">
         <CardHeader
-          icon={SlidersHorizontal}
+          icon={SlidersHorizontalIcon}
           title="Job board"
           titleId={`${ids}-title`}
           description={
@@ -102,6 +102,7 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
           }
           actions={
             <button
+              tabIndex={readOnly || !customized ? -1 : 0}
               type="button"
               onClick={resetJobSearchPrefs}
               disabled={readOnly || !customized}
@@ -110,7 +111,7 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
                 focusRing,
               )}
             >
-              <RotateCcw className="size-3.5" aria-hidden />
+              <RotateCcwIcon className="size-3.5" aria-hidden />
               Reset
             </button>
           }
@@ -122,11 +123,12 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
             <div className="pf-seg max-w-full flex-wrap">
               {(
                 [
-                  { id: 'list', label: 'List', Icon: Rows3 },
-                  { id: 'grid', label: 'Cards', Icon: LayoutGrid },
+                  { id: 'list', label: 'List', Icon: Rows3Icon },
+                  { id: 'grid', label: 'Cards', Icon: LayoutGridIcon },
                 ] as const
               ).map(({ id, label, Icon }) => (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   aria-pressed={view === id}
@@ -186,7 +188,7 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
 
       <fieldset disabled={readOnly} aria-labelledby={`${ids}-signals`} className="pf-card min-w-0">
         <CardHeader
-          icon={RadioTower}
+          icon={RadioTowerIcon}
           title="Signals on each posting"
           titleId={`${ids}-signals`}
           as="p"

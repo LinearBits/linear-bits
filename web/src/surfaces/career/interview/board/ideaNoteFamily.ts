@@ -6,7 +6,14 @@
  * document across, never just the plain `body` mirror (cut at 4000
  * characters). Text notes also choose their paper (lined by default).
  */
-import { Code2, FileText, HelpCircle, NotebookPen, Scale, type LucideIcon } from 'lucide-react';
+import {
+  Code2Icon,
+  FileTextIcon,
+  HelpCircleIcon,
+  NotebookPenIcon,
+  ScaleIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { BLOCK_TYPES, TEXT_BLOCK_TYPES } from '@linearbits/block-editor/constants';
 import {
   blocksFromJson,
@@ -42,16 +49,16 @@ export interface NoteType {
 
 /** Every note type, in picker order. */
 export const NOTE_TYPES: readonly NoteType[] = [
-  { kind: 'idea', label: 'Note', hint: 'Lined notepad for thoughts', icon: NotebookPen },
+  { kind: 'idea', label: 'Note', hint: 'Lined notepad for thoughts', icon: NotebookPenIcon },
   {
     kind: 'question',
     label: 'Question',
     hint: 'Ask it, then capture the answer',
-    icon: HelpCircle,
+    icon: HelpCircleIcon,
   },
-  { kind: 'decision', label: 'Decision', hint: 'Options, a choice and the why', icon: Scale },
-  { kind: 'doc', label: 'Document', hint: 'Headings, lists, checklists, code', icon: FileText },
-  { kind: 'code', label: 'Code', hint: 'Editor with run and complexity tools', icon: Code2 },
+  { kind: 'decision', label: 'Decision', hint: 'Options, a choice and the why', icon: ScaleIcon },
+  { kind: 'doc', label: 'Document', hint: 'Headings, lists, checklists, code', icon: FileTextIcon },
+  { kind: 'code', label: 'Code', hint: 'Editor with run and complexity tools', icon: Code2Icon },
 ];
 
 /** The kinds written as one Draft document: they share the text body and its paper. */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, FileCode2, Loader2, Printer } from 'lucide-react';
+import { CalendarDaysIcon, FileCode2Icon, Loader2Icon, PrinterIcon } from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import { useToast } from '@/shell/ToastProvider';
 import { cn } from '@/lib/utils/cn';
@@ -24,7 +24,7 @@ const PRINT_PACKS: readonly {
   label: string;
   hint: string;
   ariaLabel: string;
-  icon: typeof CalendarDays;
+  icon: typeof CalendarDaysIcon;
   tone: 'accent' | 'good';
 }[] = [
   {
@@ -32,7 +32,7 @@ const PRINT_PACKS: readonly {
     label: 'Study plan',
     hint: 'Sessions + checkboxes',
     ariaLabel: 'Print study plan',
-    icon: CalendarDays,
+    icon: CalendarDaysIcon,
     tone: 'accent',
   },
   {
@@ -40,7 +40,7 @@ const PRINT_PACKS: readonly {
     label: 'Problems',
     hint: 'Prompts + work space',
     ariaLabel: 'Print practice problems',
-    icon: Printer,
+    icon: PrinterIcon,
     tone: 'accent',
   },
   {
@@ -48,7 +48,7 @@ const PRINT_PACKS: readonly {
     label: 'Cheat sheet',
     hint: 'Patterns + reference',
     ariaLabel: 'Print solution cheat sheet',
-    icon: FileCode2,
+    icon: FileCode2Icon,
     tone: 'good',
   },
 ];
@@ -249,6 +249,7 @@ export function PlanPrintControls({
         const well = pack.tone === 'good' ? 'bg-good/10' : 'bg-accent/10';
         return (
           <button
+            tabIndex={disabled ? -1 : 0}
             key={pack.kind}
             type="button"
             disabled={disabled}
@@ -273,7 +274,7 @@ export function PlanPrintControls({
               )}
             >
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Icon className="h-3.5 w-3.5" />
               )}

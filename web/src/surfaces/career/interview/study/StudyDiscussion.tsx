@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { MessageCircle, Send, Trash2, X } from 'lucide-react';
+import { MessageCircleIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual, studyProblemTitlesSlice } from './studyBoardViews';
 import {
@@ -80,13 +80,18 @@ const Post = memo(function Post({
         <p>{post.text}</p>
         <div className="study-post__tools">
           {onReply ? (
-            <button type="button" className="study-post__reply" onClick={() => onReply(post.id)}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="study-post__reply"
+              onClick={() => onReply(post.id)}
+            >
               Reply
             </button>
           ) : null}
           {onRemove ? (
             <StudyConfirmRemove label="Remove discussion post" onConfirm={() => onRemove(post.id)}>
-              <Trash2 size={13} />
+              <Trash2Icon size={13} />
             </StudyConfirmRemove>
           ) : null}
           <div className="study-post__reactions" aria-label="Reactions">
@@ -94,6 +99,7 @@ const Post = memo(function Post({
               const row = tally.find((entry) => entry.emoji === emoji);
               return (
                 <button
+                  tabIndex={!canReact ? -1 : 0}
                   key={emoji}
                   type="button"
                   aria-pressed={row?.mine === true}
@@ -196,7 +202,7 @@ function StudyDiscussionView({
           <span>03 / Discussion</span>
           <h3>Think out loud</h3>
         </div>
-        <MessageCircle size={19} />
+        <MessageCircleIcon size={19} />
       </div>
       {board.problems.length ? (
         <label className="study-discussion__attach">
@@ -223,13 +229,14 @@ function StudyDiscussionView({
         <div className="study-discussion__filter">
           <span>Discussing {contextTitle || 'a problem'}</span>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onClearContext();
               setReplyTo(undefined);
             }}
           >
-            Show all <X size={13} />
+            Show all <XIcon size={13} />
           </button>
         </div>
       ) : null}
@@ -266,7 +273,7 @@ function StudyDiscussionView({
         </div>
       ) : (
         <StudyBoardEmpty
-          icon={MessageCircle}
+          icon={MessageCircleIcon}
           title="Keep the reasoning visible"
           body="Ask a question, compare approaches, or explain why a solution works."
         />
@@ -276,8 +283,13 @@ function StudyDiscussionView({
           {replyTarget ? (
             <div className="study-compose__context">
               <span>Replying to {replyTarget.author}</span>
-              <button type="button" onClick={() => setReplyTo(undefined)} aria-label="Cancel reply">
-                <X size={13} />
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => setReplyTo(undefined)}
+                aria-label="Cancel reply"
+              >
+                <XIcon size={13} />
               </button>
             </div>
           ) : null}
@@ -299,12 +311,13 @@ function StudyDiscussionView({
             }}
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={sendPost}
             disabled={!postText.trim()}
             aria-label={replyTarget ? 'Send reply' : 'Post discussion message'}
           >
-            <Send size={15} /> {replyTarget ? 'Reply' : 'Post'}{' '}
+            <SendIcon size={15} /> {replyTarget ? 'Reply' : 'Post'}{' '}
             <span aria-hidden>{SUBMIT_GLYPH}</span>
           </button>
         </div>

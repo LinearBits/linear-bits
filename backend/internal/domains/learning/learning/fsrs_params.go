@@ -19,11 +19,11 @@ func (h *Handler) handleGetFsrsParams(w http.ResponseWriter, r *http.Request) {
 	if !h.requireReleaseFeature(w, r, featureflags.Memorization) {
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"contractVersion": LearningContractVersion,
-		"policyVersion":   FsrsParamsPolicyVersion,
-		"w":               nil,
-		"scope":           "default",
-		"source":          "local-defaults",
+	httputil.WriteJSON(w, http.StatusOK, fsrsParamsResponse{
+		ContractVersion: LearningContractVersion,
+		PolicyVersion:   FsrsParamsPolicyVersion,
+		W:               nil,
+		Scope:           "default",
+		Source:          "local-defaults",
 	})
 }

@@ -191,6 +191,7 @@ export function PasteLanguageSuggestion({
       </span>
       <span role="status">Looks like {suggestion.label} — switch?</span>
       <button
+        tabIndex={0}
         type="button"
         className={actionClassName}
         aria-label={`Switch the language to ${suggestion.label}`}
@@ -199,6 +200,7 @@ export function PasteLanguageSuggestion({
         Switch
       </button>
       <button
+        tabIndex={0}
         type="button"
         className={actionClassName}
         aria-label="Dismiss the language suggestion"

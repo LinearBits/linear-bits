@@ -6,12 +6,12 @@ import (
 	"fmt"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/crypto"
 )
 
-func profileFromCreateGuestRow(row postgres.CreateGuestProfileRow) identitykit.Profile {
+func profileFromCreateGuestRow(row sqlcgen.CreateGuestProfileRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -21,7 +21,7 @@ func profileFromCreateGuestRow(row postgres.CreateGuestProfileRow) identitykit.P
 	)
 }
 
-func profileFromCreateEmailRow(row postgres.CreateEmailProfileRow) identitykit.Profile {
+func profileFromCreateEmailRow(row sqlcgen.CreateEmailProfileRow) identitykit.Profile {
 	return profileFromCommon(
 		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
 		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
@@ -56,10 +56,10 @@ func (r *Repository) GetProfileSettings(ctx context.Context, profileID string) (
 	return json.RawMessage(raw), nil
 }
 
-// SetProfileSettings replaces the settings blob for a profile.
+// SaveProfileSettings replaces the settings blob for a profile.
 // settings must be a valid JSON object.
 
-func (r *Repository) SetProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error {
+func (r *Repository) SaveProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error {
 	if len(settings) == 0 {
 		settings = json.RawMessage("{}")
 	}
@@ -151,7 +151,7 @@ func (r *Repository) GetOpenAIKeyForProfile(ctx context.Context, profileID strin
 	if err != nil {
 		return "", false, err
 	}
-	row, err := r.db.Q.GetProfileOpenAIKeyEnc(ctx, uid)
+	row, err := r.q.GetProfileOpenAIKeyEnc(ctx, uid)
 	if database.IsNoRows(err) {
 		return "", false, nil
 	}

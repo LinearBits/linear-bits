@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { Catalog } from './catalog';
 import type { Item, Topic } from './types';
 import {
@@ -430,24 +431,27 @@ describe('the curated free set', () => {
   });
 
   it('reads the module store when no set is passed', () => {
-    setCatalogFreeSet(set());
+    const runtime = createTestRuntime();
+    setCatalogFreeSet(set(), runtime);
     expect(catalogAccessVerdict(cat(), 'p2', freeAccount, 'static').practice).toBe(true);
-    expect(curatedFreeRank('p3')).toBe(1);
-    expect(curatedFreeRank('p2')).toBe(-1);
+    expect(curatedFreeRank('p3', undefined, runtime)).toBe(1);
+    expect(curatedFreeRank('p2', undefined, runtime)).toBe(-1);
   });
 
   it('rebuilds the rank index on every publish', () => {
-    setCatalogFreeSet(set());
-    setCatalogFreeSet(set({ itemIds: ['p4'] }));
+    const runtime = createTestRuntime();
+    setCatalogFreeSet(set(), runtime);
+    setCatalogFreeSet(set({ itemIds: ['p4'] }), runtime);
     // An admin edit must take effect without a reload: p4 in, p1 out.
-    expect(curatedFreeRank('p4')).toBe(0);
-    expect(curatedFreeRank('p1')).toBe(-1);
-    expect(getCatalogFreeSet().enabled).toBe(true);
+    expect(curatedFreeRank('p4', undefined, runtime)).toBe(0);
+    expect(curatedFreeRank('p1', undefined, runtime)).toBe(-1);
+    expect(getCatalogFreeSet(runtime).enabled).toBe(true);
   });
 
   it('normalizes an enabled-but-empty publish to off', () => {
-    setCatalogFreeSet(set({ itemIds: [] }));
-    expect(getCatalogFreeSet()).toEqual(NO_FREE_SET);
+    const runtime = createTestRuntime();
+    setCatalogFreeSet(set({ itemIds: [] }), runtime);
+    expect(getCatalogFreeSet(runtime)).toEqual(NO_FREE_SET);
   });
 });
 
@@ -620,8 +624,9 @@ describe('category free-access rules', () => {
   });
 
   it('publishes a rules-only policy through the module store', () => {
-    setCatalogFreeSet(shipped());
-    expect(getCatalogFreeSet().enabled).toBe(true);
+    const runtime = createTestRuntime();
+    setCatalogFreeSet(shipped(), runtime);
+    expect(getCatalogFreeSet(runtime).enabled).toBe(true);
     expect(catalogAccessVerdict(cat(), 'a2', freeAccount, 'static').practice).toBe(true);
   });
 
@@ -836,19 +841,19 @@ describe('accessRankComparator', () => {
 });
 
 describe('catalogFreeSetGeneration', () => {
-  afterEach(() => setCatalogFreeSet(NO_FREE_SET));
-
   it('advances when the published policy actually changes', () => {
-    const before = catalogFreeSetGeneration();
-    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 });
-    expect(catalogFreeSetGeneration()).toBeGreaterThan(before);
+    const runtime = createTestRuntime();
+    const before = catalogFreeSetGeneration(runtime);
+    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 }, runtime);
+    expect(catalogFreeSetGeneration(runtime)).toBeGreaterThan(before);
   });
 
   it('does not advance when the same policy is republished', () => {
-    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 });
-    const afterFirst = catalogFreeSetGeneration();
-    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 });
-    expect(catalogFreeSetGeneration()).toBe(afterFirst);
+    const runtime = createTestRuntime();
+    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 }, runtime);
+    const afterFirst = catalogFreeSetGeneration(runtime);
+    setCatalogFreeSet({ enabled: true, itemIds: ['p1'], guestTasteCount: 1 }, runtime);
+    expect(catalogFreeSetGeneration(runtime)).toBe(afterFirst);
   });
 });
 

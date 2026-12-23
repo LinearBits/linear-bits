@@ -4,7 +4,8 @@
  * buttons wide. (Board layout and export live on the board itself.)
  */
 import { useState } from 'react';
-import { Keyboard, MoreHorizontal, SlidersHorizontal } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { KeyboardIcon, MoreHorizontalIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -15,6 +16,7 @@ const CONSOLE_MENU_ROW =
   'flex w-full items-center gap-2 rounded-theme px-2 py-1.5 text-left text-ink2 transition-colors hover:bg-muted hover:text-ink';
 
 export function ConsoleMoreMenu() {
+  const runtime = useAppRuntime();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -22,6 +24,7 @@ export function ConsoleMoreMenu() {
     <div className="relative shrink-0">
       <Tooltip label="More — shortcuts, settings">
         <button
+          tabIndex={0}
           type="button"
           aria-label="More board options"
           aria-haspopup="dialog"
@@ -33,7 +36,7 @@ export function ConsoleMoreMenu() {
             open && 'bg-muted text-ink',
           )}
         >
-          <MoreHorizontal className="h-3.5 w-3.5" />
+          <MoreHorizontalIcon className="h-3.5 w-3.5" />
         </button>
       </Tooltip>
       <ConsolePopover
@@ -45,26 +48,28 @@ export function ConsoleMoreMenu() {
       >
         <div className="flex flex-col gap-0.5">
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               close();
-              toggleStudioOverlay('shortcuts');
+              toggleStudioOverlay('shortcuts', runtime);
             }}
             className={cn(CONSOLE_MENU_ROW, chromeText.sm)}
           >
-            <Keyboard className="h-3.5 w-3.5 text-muted-foreground" />
+            <KeyboardIcon className="h-3.5 w-3.5 text-muted-foreground" />
             Keyboard shortcuts
           </button>
           <button
+            tabIndex={0}
             type="button"
             data-testid="console-settings-trigger"
             onClick={() => {
               close();
-              toggleStudioOverlay('settings');
+              toggleStudioOverlay('settings', runtime);
             }}
             className={cn(CONSOLE_MENU_ROW, chromeText.sm)}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+            <SlidersHorizontalIcon className="h-3.5 w-3.5 text-muted-foreground" />
             Console settings
           </button>
         </div>

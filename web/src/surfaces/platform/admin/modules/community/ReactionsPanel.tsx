@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ExternalLink, MessagesSquare, Orbit, SmilePlus, X } from 'lucide-react';
+import {
+  ExternalLinkIcon,
+  MessagesSquareIcon,
+  OrbitIcon,
+  SmilePlusIcon,
+  XIcon,
+} from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -168,13 +174,13 @@ function ReactionActions({ row }: { row: ReactionRow }) {
     <>
       {commentable ? (
         <Link to={entityCommentsHref(row.entityType, row.entityId)} className={btnCls}>
-          <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
+          <MessagesSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Comments
         </Link>
       ) : null}
       {learnerHref ? (
         <a href={learnerHref} target="_blank" rel="noreferrer" className={btnCls}>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Open in app
         </a>
       ) : null}
@@ -264,7 +270,7 @@ export function ReactionsPanel({ reload, onRetry }: { reload: number; onRetry: (
       {
         id: 'orbit' as const,
         label: 'Orbit shells',
-        icon: Orbit,
+        icon: OrbitIcon,
         info: {
           summary:
             'Locks in, over the top and hard to picture: the three votes learners cast on problems, memory rooms, plans, topics, courses, scenes and articles.',
@@ -278,7 +284,7 @@ export function ReactionsPanel({ reload, onRetry }: { reload: number; onRetry: (
       {
         id: 'content',
         label: 'Content reactions',
-        icon: SmilePlus,
+        icon: SmilePlusIcon,
         info: {
           summary:
             'The same three reaction words cast on scenes, animations and games, tallied per entity.',
@@ -331,8 +337,14 @@ export function ReactionsPanel({ reload, onRetry }: { reload: number; onRetry: (
           <option value="total">Most reactions</option>
           <option value="recent">Most recent</option>
         </select>
-        <button type="button" className={btnCls} onClick={clearFilters} disabled={!hasFilters}>
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <button
+          tabIndex={!hasFilters ? -1 : 0}
+          type="button"
+          className={btnCls}
+          onClick={clearFilters}
+          disabled={!hasFilters}
+        >
+          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Clear
         </button>
       </div>
@@ -359,7 +371,7 @@ export function ReactionsPanel({ reload, onRetry }: { reload: number; onRetry: (
           detail={{
             title: (row) => `${entityLabel(row.entityType)} · ${row.entityId}`,
             subtitle: () => (view === 'orbit' ? 'Orbit shell reactions' : 'Content reactions'),
-            icon: view === 'orbit' ? Orbit : SmilePlus,
+            icon: view === 'orbit' ? OrbitIcon : SmilePlusIcon,
             badges: (row) => (
               <span className={consoleChrome.badge}>{row.total.toLocaleString()} total</span>
             ),

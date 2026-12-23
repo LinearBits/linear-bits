@@ -11,14 +11,14 @@ vi.mock('@/store/workspace', () => ({
 }));
 vi.mock('./tokenizers/TokenizerLabPage', () => ({
   TokenizerLabPage: ({ onBack }: { onBack: () => void }) => (
-    <button type="button" onClick={onBack}>
+    <button tabIndex={0} type="button" onClick={onBack}>
       Tokenizer lab
     </button>
   ),
 }));
 vi.mock('./algorithms/AlgorithmMotionPage', () => ({
   AlgorithmMotionPage: ({ onBack }: { onBack: () => void }) => (
-    <button type="button" onClick={onBack}>
+    <button tabIndex={0} type="button" onClick={onBack}>
       Algorithm lab
     </button>
   ),

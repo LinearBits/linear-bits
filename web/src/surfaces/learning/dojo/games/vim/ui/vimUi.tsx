@@ -55,6 +55,7 @@ export function VimBtn({
         variant === 'ghost' && 'vim-btn--ghost',
         className,
       )}
+      tabIndex={0}
       {...props}
     >
       {children}

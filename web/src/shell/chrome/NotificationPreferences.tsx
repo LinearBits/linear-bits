@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CheckIcon } from 'lucide-react';
+import { queryClient } from '@/platform/api/query/queryClient';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -9,32 +11,29 @@ import {
 } from '@/platform/api/notificationsApi';
 
 export function useNotificationPreferences(active: boolean) {
-  const [prefs, setPrefs] = useState<NotificationPreference[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [overridePrefs, setOverridePrefs] = useState<NotificationPreference[] | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
 
-  useEffect(() => {
-    if (!active || loaded) return;
-    const controller = new AbortController();
-    setFailed(false);
-    void fetchNotificationPreferences(controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        if (res.ok && res.data) {
-          setPrefs(res.data);
-          setLoaded(true);
-        } else {
-          setFailed(true);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [active, loaded, attempt]);
+  const prefsQuery = useQuery<NotificationPreference[]>(
+    {
+      queryKey: ['notifications', 'preferences', attempt],
+      queryFn: async ({ signal }) => {
+        const res = await fetchNotificationPreferences(signal);
+        if (!res.ok || !res.data) throw new Error('preferences-load-failed');
+        return res.data;
+      },
+      enabled: active,
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+    queryClient,
+  );
+
+  const prefs = overridePrefs ?? prefsQuery.data ?? [];
+  const loaded = overridePrefs !== null || prefsQuery.isSuccess;
+  const failed = !loaded && prefsQuery.isError;
 
   const isEnabled = (eventName: string) =>
     prefs.find((p) => p.workspace === 'all' && p.event === eventName && p.channel === 'in_app')
@@ -56,11 +55,12 @@ export function useNotificationPreferences(active: boolean) {
     if (res?.ok) {
       const isUpdatedPreference = (pref: NotificationPreference) =>
         pref.workspace === 'all' && pref.event === eventName && pref.channel === 'in_app';
-      setPrefs((previous) =>
-        res.data?.some(isUpdatedPreference)
+      setOverridePrefs((previous) => {
+        const current = previous ?? prefsQuery.data ?? [];
+        return res.data?.some(isUpdatedPreference)
           ? res.data
-          : [...previous.filter((pref) => !isUpdatedPreference(pref)), updated],
-      );
+          : [...current.filter((pref) => !isUpdatedPreference(pref)), updated];
+      });
     } else {
       setSaveError('Your preference couldn’t be saved. Try changing it again.');
     }
@@ -95,6 +95,7 @@ export function NotificationPreferences({
             Notification preferences couldn’t load.
           </p>
           <button
+            tabIndex={0}
             type="button"
             className="mt-2 min-h-11 rounded-lg border border-edge px-3 text-xs font-semibold text-ink transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
             onClick={() => {
@@ -130,6 +131,7 @@ export function NotificationPreferences({
                 </span>
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 role="switch"
                 aria-label={entry.label}
@@ -145,7 +147,7 @@ export function NotificationPreferences({
                 )}
               >
                 <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-panel text-accent shadow-xs">
-                  {enabled ? <Check className="size-2.5" aria-hidden="true" /> : null}
+                  {enabled ? <CheckIcon className="size-2.5" aria-hidden="true" /> : null}
                 </span>
               </button>
             </label>

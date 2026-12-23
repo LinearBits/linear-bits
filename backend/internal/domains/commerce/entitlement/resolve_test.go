@@ -165,8 +165,6 @@ func TestResolvePlanAndAddonSumming(t *testing.T) {
 	}, map[string]EntitlementDef{
 		entitlementkit.MeterJobApplies: {Key: entitlementkit.MeterJobApplies, Kind: "meter"},
 	})
-	eng := &Engine{Registry: reg}
-	eng.db = nil
 	// Simulate addon via manual resolve path: apply both plan and offer rules.
 	res := PlanOnlyResolve(reg, planPro, "active")
 	applyRules(context.Background(), reg, res, RuleSourceOffer, "extra_applies_100")

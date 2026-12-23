@@ -1,4 +1,5 @@
 import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { ResumeSkill, ResumeTerm } from '@/platform/api/resumesApi';
 import {
   canonicalSkill,
@@ -56,15 +57,15 @@ export interface NamedTerms {
 
 export function createTermFinder(
   { glossary, skills }: NamedTerms,
-  { titles = false }: { titles?: boolean } = {},
+  { titles = false, runtime }: { titles?: boolean; runtime?: AppRuntime } = {},
 ): TermFinder {
   const notes = new Map<string, ResumeTerm>();
   const patterns: { key: string; re: RegExp }[] = [];
   for (const entry of glossary ?? []) {
     const term = entry.term.trim();
-    if (!term || notes.has(skillDedupKey(term))) continue;
-    notes.set(skillDedupKey(term), entry);
-    if (!canonicalSkill(term)) patterns.push({ key: term, re: termPattern(term) });
+    if (!term || notes.has(skillDedupKey(term, runtime))) continue;
+    notes.set(skillDedupKey(term, runtime), entry);
+    if (!canonicalSkill(term, runtime)) patterns.push({ key: term, re: termPattern(term) });
   }
   // The vocabulary is wary of "React" or "Go" in running text. A résumé that
   // names one as a skill means it wherever it is written as a name.
@@ -73,15 +74,15 @@ export function createTermFinder(
     ...(skills ?? []).map((s) => s.name),
     ...(glossary ?? []).map((t) => t.term),
   ]) {
-    const key = canonicalSkill(name);
+    const key = canonicalSkill(name, runtime);
     if (key) named.set(name.trim(), { key, re: new RegExp(termPattern(name).source, 'g') });
   }
   return {
     titles,
-    note: (key) => notes.get(skillDedupKey(key)) ?? null,
+    note: (key) => notes.get(skillDedupKey(key, runtime)) ?? null,
     find: (text) => {
       if (!text) return [];
-      const spans = [...findEntitySpans(text)];
+      const spans = [...findEntitySpans(text, runtime)];
       for (const { key, re } of patterns) {
         for (const match of text.matchAll(re)) {
           spans.push({

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { HeartPulse } from 'lucide-react';
+import { HeartPulseIcon } from 'lucide-react';
 import { type SiteConfig } from '@linearbits/shared/api/usersApi';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -130,7 +130,7 @@ export function HealthPanel({
         <HealthGauge checks={checks} />
         <InfoButton
           label="About the health checks"
-          icon={HeartPulse}
+          icon={HeartPulseIcon}
           align="end"
           info={{
             title: 'Health checks',
@@ -165,7 +165,7 @@ export function HealthPanel({
       ) : error ? (
         <div className="flex flex-wrap items-center gap-2 text-bad" role="alert">
           <span>{error}</span>
-          <button type="button" className={btnCls} onClick={onRetry}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
             Retry
           </button>
         </div>

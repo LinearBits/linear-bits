@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Gauge, Loader2, RefreshCw, Save } from 'lucide-react';
+import {
+  BriefcaseBusinessIcon,
+  GaugeIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SaveIcon,
+} from 'lucide-react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { type Profile } from '@linearbits/shared/api/types';
 import {
   clearAdminUserBilling,
@@ -96,9 +103,6 @@ export function UserBillingPanel({
   const [cancelNote, setCancelNote] = useState('');
   const [loadedCancelPending, setLoadedCancelPending] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [billingError, setBillingError] = useState('');
   const [loadedBillingKey, setLoadedBillingKey] = useState('');
   // Bumped by re-sync, Clear comp, and Retry. A reload re-reads this panel's own
   // Stripe state instead of leaning on the parent to tear the panel down.
@@ -129,6 +133,7 @@ export function UserBillingPanel({
     setTokensOpen(false);
     setClearOpen(false);
     setSaveOpen(false);
+    setLoadedBillingKey('');
   }, [user.id]);
 
   const resync = async () => {
@@ -157,53 +162,46 @@ export function UserBillingPanel({
     }
   };
 
-  useEffect(() => {
-    let alive = true;
-    const initial = reloadNonce === 0;
-    // A reload keeps the form (and the payments panel below it) on screen; only
-    // the first read is allowed to replace them with a spinner.
-    if (initial) setLoading(true);
-    else setRefreshing(true);
-    setBillingError('');
-    void getAdminUserBillingResult(user.id)
-      .then((res) => {
-        if (!alive) return;
+  const billingQuery = useAccountQuery(
+    accountQuery(
+      ['admin', 'billing', 'user', user.id, reloadNonce],
+      async () => {
+        const res = await getAdminUserBillingResult(user.id);
         if (!res.ok) {
           // Never fall back to the profiles list row: those values look like a
           // loaded record, and saving them would clear the real renewal date.
-          setBillingError(res.error || 'Could not load billing');
-          return;
+          throw new Error(res.error || 'Could not load billing');
         }
-        const billing = res.data;
-        const nextPlan = billing?.plan_id ?? 'free';
-        const nextStatus = billing?.subscription_status ?? 'none';
-        const nextPeriod = billing?.current_period_end?.slice(0, 10) ?? '';
-        setPlanId(nextPlan);
-        setSubStatus(nextStatus);
-        setStripeCustomer(billing?.stripe_customer_id ?? '');
-        setStripeSub(billing?.stripe_subscription_id ?? '');
-        setCancelNote(scheduledCancellation(billing));
-        setLoadedCancelPending(
-          typeof billing?.cancel_at_period_end === 'boolean' || billing?.cancel_at
-            ? Boolean(billing?.cancel_at_period_end || billing?.cancel_at)
-            : null,
-        );
-        setPeriodEnd(nextPeriod);
-        setLoadedBillingKey(`${nextPlan}|${nextStatus}|${nextPeriod}`);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setBillingError(err instanceof Error ? err.message : 'Could not load billing');
-      })
-      .finally(() => {
-        if (!alive) return;
-        setLoading(false);
-        setRefreshing(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [reloadNonce, user.id]);
+        return res.data;
+      },
+      { staleTime: 0 },
+    ),
+  );
+  const loading = reloadNonce === 0 && billingQuery.isFetching;
+  const refreshing = reloadNonce > 0 && billingQuery.isFetching;
+  const billingError = billingQuery.error
+    ? billingQuery.error.message || 'Could not load billing'
+    : '';
+
+  useEffect(() => {
+    if (!billingQuery.data) return;
+    const billing = billingQuery.data;
+    const nextPlan = billing.plan_id ?? 'free';
+    const nextStatus = billing.subscription_status ?? 'none';
+    const nextPeriod = billing.current_period_end?.slice(0, 10) ?? '';
+    setPlanId(nextPlan);
+    setSubStatus(nextStatus);
+    setStripeCustomer(billing.stripe_customer_id ?? '');
+    setStripeSub(billing.stripe_subscription_id ?? '');
+    setCancelNote(scheduledCancellation(billing));
+    setLoadedCancelPending(
+      typeof billing.cancel_at_period_end === 'boolean' || billing.cancel_at
+        ? Boolean(billing.cancel_at_period_end || billing.cancel_at)
+        : null,
+    );
+    setPeriodEnd(nextPeriod);
+    setLoadedBillingKey(`${nextPlan}|${nextStatus}|${nextPeriod}`);
+  }, [billingQuery.data]);
 
   const currentBillingKey = `${planId}|${subStatus}|${periodEnd}`;
   // Read-only roles have no Save button, so a dirty marker (and the browser's
@@ -311,21 +309,23 @@ export function UserBillingPanel({
   const walletButtons = (
     <>
       <button
+        tabIndex={saving ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={saving}
         onClick={() => setCreditsOpen(true)}
       >
-        <BriefcaseBusiness className="h-3.5 w-3.5" />{' '}
+        <BriefcaseBusinessIcon className="h-3.5 w-3.5" />{' '}
         {canEditBilling ? 'Adjust Jobs credits' : 'Jobs credits'}
       </button>
       <button
+        tabIndex={saving ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={saving}
         onClick={() => setTokensOpen(true)}
       >
-        <Gauge className="h-3.5 w-3.5" /> Learn tokens
+        <GaugeIcon className="h-3.5 w-3.5" /> Learn tokens
       </button>
     </>
   );
@@ -403,6 +403,7 @@ export function UserBillingPanel({
         <div className="flex flex-wrap gap-1.5">
           {COMP_DURATION_MONTHS.map((months) => (
             <button
+              tabIndex={saving || !canEditBilling ? -1 : 0}
               key={months}
               type="button"
               className={btnCls}
@@ -428,6 +429,7 @@ export function UserBillingPanel({
       {canEditBilling ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <button
+            tabIndex={saving || !billingDirty || draftNeedsOwner ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={saving || !billingDirty || draftNeedsOwner}
@@ -435,14 +437,15 @@ export function UserBillingPanel({
             onClick={() => setSaveOpen(true)}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             Save billing
           </button>
           {billingDirty ? <UnsavedPill /> : null}
           <button
+            tabIndex={saving || stripeIsBilling ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={saving || stripeIsBilling}
@@ -463,13 +466,14 @@ export function UserBillingPanel({
               in the one case it exists for: a webhook that never landed, so
               nothing is on file to re-sync from. */}
           <button
+            tabIndex={resyncing || saving ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={resyncing || saving}
             onClick={() => void resync()}
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', resyncing && 'animate-spin')} /> Re-sync from
-            Stripe
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', resyncing && 'animate-spin')} /> Re-sync
+            from Stripe
           </button>
         </div>
       ) : (

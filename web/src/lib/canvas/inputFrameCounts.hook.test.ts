@@ -39,7 +39,7 @@ it('records the active sample once and counts only the remaining sample', async 
   expect(view.result.current.get('a')).toBe(1);
   expect(recordPluginFrames).toHaveBeenCalledTimes(1);
   expect(countPluginFrames).toHaveBeenCalledTimes(1);
-  expect(countPluginFrames).toHaveBeenCalledWith(plugin, 2);
+  expect(countPluginFrames).toHaveBeenCalledWith(plugin, 2, expect.anything());
 
   view.rerender({ preferredId: 'b' });
   await act(async () => {

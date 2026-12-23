@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  BrainCircuit,
-  Combine,
-  Flame,
-  GraduationCap,
-  Layers3,
-  Map,
-  MessageSquareText,
-  Puzzle,
-  RefreshCw,
+  BrainCircuitIcon,
+  CombineIcon,
+  FlameIcon,
+  GraduationCapIcon,
+  Layers3Icon,
+  MapIcon,
+  MessageSquareTextIcon,
+  PuzzleIcon,
+  RefreshCwIcon,
 } from 'lucide-react';
 import { problemContentIdForItem } from '@/content/catalog';
 import {
@@ -43,16 +45,16 @@ import { MemorizeArrayCanvases } from './MemorizeArrayCanvases';
 import './MemorizeArrayPage.css';
 
 const CANVAS_META = {
-  atlas: { label: 'Atlas', short: 'Atlas', Icon: Map },
-  flashcards: { label: 'Flashcards', short: 'Cards', Icon: Layers3 },
-  story: { label: 'Array City', short: 'Story', Icon: BrainCircuit },
-  forge: { label: 'Story Forge', short: 'Forge', Icon: Flame },
-  mnemonics: { label: 'Mnemonics', short: 'Hooks', Icon: MessageSquareText },
-  contrasts: { label: 'Contrasts', short: 'Compare', Icon: Combine },
-  rebuild: { label: 'Rebuild', short: 'Rebuild', Icon: Puzzle },
-  'teach-back': { label: 'Teach-back', short: 'Teach', Icon: GraduationCap },
-  review: { label: 'Review', short: 'Review', Icon: RefreshCw },
-} satisfies Record<MemorizeArrayCanvasId, { label: string; short: string; Icon: typeof Map }>;
+  atlas: { label: 'Atlas', short: 'Atlas', Icon: MapIcon },
+  flashcards: { label: 'Flashcards', short: 'Cards', Icon: Layers3Icon },
+  story: { label: 'Array City', short: 'Story', Icon: BrainCircuitIcon },
+  forge: { label: 'Story Forge', short: 'Forge', Icon: FlameIcon },
+  mnemonics: { label: 'Mnemonics', short: 'Hooks', Icon: MessageSquareTextIcon },
+  contrasts: { label: 'Contrasts', short: 'Compare', Icon: CombineIcon },
+  rebuild: { label: 'Rebuild', short: 'Rebuild', Icon: PuzzleIcon },
+  'teach-back': { label: 'Teach-back', short: 'Teach', Icon: GraduationCapIcon },
+  review: { label: 'Review', short: 'Review', Icon: RefreshCwIcon },
+} satisfies Record<MemorizeArrayCanvasId, { label: string; short: string; Icon: typeof MapIcon }>;
 
 type MemoryProblem = {
   memory: ArrayMemoryProblem;
@@ -99,6 +101,7 @@ export type MemorizeArrayPageProps = {
 };
 
 export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
+  const runtime = useAppRuntime();
   const { catalog } = useCatalog();
   const memoryState = useMemorizeArrayState();
   const srs = { cards: useSrsCards() };
@@ -114,8 +117,6 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
       : ARRAY_MEMORY_PROBLEM_IDS[0]!,
   );
   const [sessionIds, setSessionIds] = useState<ArrayMemoryProblemId[] | null>(null);
-  const [solution, setSolution] = useState<MemorizeArraySolution | null>(null);
-  const [solutionLoading, setSolutionLoading] = useState(false);
   const [solutionAttempt, setSolutionAttempt] = useState(0);
 
   const baseProblems = useMemo(
@@ -166,58 +167,46 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
     getContentBodyCacheEpoch,
     getContentBodyCacheEpoch,
   );
-  useEffect(() => {
-    if (!needsSolution || !solutionTarget) {
-      setSolution(null);
-      setSolutionLoading(false);
-      return;
-    }
-    let cancelled = false;
-    const runnerProblemId = solutionTarget.item?.id ?? solutionTarget.memory.id;
-    const pluginId = solutionTarget.item
-      ? problemContentIdForItem(solutionTarget.item)
-      : solutionTarget.memory.id;
-    setSolutionLoading(true);
-    setSolution(null);
-    void import('./memorizeArraySolution')
-      .then(
-        ({
+  const runnerProblemId = solutionTarget?.item?.id ?? solutionTarget?.memory.id ?? '';
+  const pluginId = solutionTarget?.item
+    ? problemContentIdForItem(solutionTarget.item)
+    : (solutionTarget?.memory.id ?? '');
+  const solutionQuery = useQuery<MemorizeArraySolution | null>(
+    {
+      queryKey: [
+        'memorize-array-solution',
+        runnerProblemId,
+        pluginId,
+        language,
+        cacheEpoch,
+        solutionAttempt,
+      ],
+      enabled: Boolean(needsSolution && solutionTarget),
+      staleTime: 0,
+      queryFn: async () => {
+        const {
           loadMemorizeArraySolution,
           prefetchMemorizeArraySolution,
           retryMemorizeArraySolution,
-        }) => {
-          const loader =
-            solutionAttempt > 0
-              ? retryMemorizeArraySolution(runnerProblemId, pluginId, language)
-              : loadMemorizeArraySolution(runnerProblemId, pluginId, language);
-          return loader.then((next) => {
-            if (cancelled) return;
-            setSolution(next);
-            setSolutionLoading(false);
-            const nextItem = nextProblemId ? catalog.getItem(nextProblemId) : undefined;
-            prefetchMemorizeArraySolution(
-              nextItem?.id ?? nextProblemId,
-              nextItem ? problemContentIdForItem(nextItem) : nextProblemId,
-              language,
-            );
-          });
-        },
-      )
-      .catch(() => {
-        if (!cancelled) setSolutionLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    cacheEpoch,
-    catalog,
-    language,
-    needsSolution,
-    nextProblemId,
-    solutionAttempt,
-    solutionTarget,
-  ]);
+        } = await import('./memorizeArraySolution');
+        const next = await (solutionAttempt > 0
+          ? retryMemorizeArraySolution(runtime, runnerProblemId, pluginId, language)
+          : loadMemorizeArraySolution(runtime, runnerProblemId, pluginId, language));
+        const nextItem = nextProblemId ? catalog.getItem(nextProblemId) : undefined;
+        prefetchMemorizeArraySolution(
+          nextItem?.id ?? nextProblemId,
+          nextItem ? problemContentIdForItem(nextItem) : nextProblemId,
+          language,
+        );
+        return next;
+      },
+    },
+    runtime.queryClient,
+  );
+  const solution = needsSolution && solutionTarget ? (solutionQuery.data ?? null) : null;
+  const solutionLoading = Boolean(
+    needsSolution && solutionTarget && solutionQuery.isFetching && !solutionQuery.data,
+  );
 
   const navigateCanvas = useCallback(
     (next: MemorizeArrayCanvasId) => {
@@ -251,7 +240,7 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
     <section className="memorize-array" data-testid="memorize-array-page">
       <header className="memorize-array__header">
         <div className="memorize-array__identity">
-          <button type="button" className="memorize-array__back" onClick={onBack}>
+          <button tabIndex={0} type="button" className="memorize-array__back" onClick={onBack}>
             Experiments
           </button>
           <span aria-hidden="true">/</span>
@@ -267,6 +256,7 @@ export function MemorizeArrayPage({ onBack }: MemorizeArrayPageProps) {
             const { label, short, Icon } = CANVAS_META[id];
             return (
               <button
+                tabIndex={0}
                 key={id}
                 type="button"
                 aria-current={canvas === id ? 'page' : undefined}

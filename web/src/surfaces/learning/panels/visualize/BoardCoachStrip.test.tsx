@@ -19,7 +19,9 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
     item: { id: 'two-sum', title: 'Two Sum', tags: ['hash-map'], summary: 'Find the pair.' },
   }),
   Btn: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
+    <button tabIndex={0} {...props}>
+      {children}
+    </button>
   ),
   Meter: () => null,
   nodeIconGlyph: '',

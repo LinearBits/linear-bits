@@ -1,6 +1,6 @@
 import { consoleChrome } from '@admin/shell/console';
 import { useMemo } from 'react';
-import { BookOpenCheck, Clock3, Target } from 'lucide-react';
+import { BookOpenCheckIcon, Clock3Icon, TargetIcon } from 'lucide-react';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
 import { cn } from '@admin/lib/cn';
 import { parseLessonBlocks } from './lesson-editor/lessonAdapter';
@@ -116,12 +116,12 @@ export function StudentItemPreview({
         {item.summary ? <p className="mt-1 text-xs leading-5 text-ink2">{item.summary}</p> : null}
         <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-ink3">
           <span className="inline-flex items-center gap-1">
-            <Clock3 className="h-3.5 w-3.5" />
+            <Clock3Icon className="h-3.5 w-3.5" />
             {item.estimatedMinutes ?? 0} min
           </span>
           {item.kind === 'quiz' ? (
             <span className="inline-flex items-center gap-1">
-              <BookOpenCheck className="h-3.5 w-3.5" />
+              <BookOpenCheckIcon className="h-3.5 w-3.5" />
               Pass at {item.passPct ?? 100}%
             </span>
           ) : null}
@@ -131,7 +131,7 @@ export function StudentItemPreview({
         {(item.learningObjectives?.length ?? 0) > 0 ? (
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <Target className="h-3.5 w-3.5 text-accent" />
+              <TargetIcon className="h-3.5 w-3.5 text-accent" />
               What you will learn
             </p>
             <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-ink2">

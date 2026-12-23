@@ -4,7 +4,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 
 const virtualizerState = vi.hoisted(() => ({ count: 0 }));
@@ -66,8 +65,6 @@ function Host() {
 }
 
 beforeEach(() => {
-  // The side panels reuse a settled catalog across mounts; start each test cold.
-  invalidateAdminCatalogPull();
   virtualizerState.count = 0;
   vi.mocked(pullAdminContentCatalog).mockResolvedValue([courseWith(3)]);
   vi.mocked(fetchFreeSet).mockResolvedValue({

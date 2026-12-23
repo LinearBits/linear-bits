@@ -1,4 +1,4 @@
-import { BookOpen, TriangleAlert } from 'lucide-react';
+import { BookOpenIcon, TriangleAlertIcon } from 'lucide-react';
 import {
   calibratedDifficulty,
   difficultyDrivers,
@@ -116,7 +116,7 @@ export function EditorialPanelBody() {
       <div className="reference-panel reference-panel--editorial editorial-panel nowheel nodrag flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         <DifficultyCalibration item={item} />
         <EmptyState
-          icon={<BookOpen className="h-5 w-5" />}
+          icon={<BookOpenIcon className="h-5 w-5" />}
           title="No editorial yet"
           hint="This problem has no written walkthrough. The Pattern and Hints tabs still apply."
         />
@@ -157,7 +157,7 @@ export function EditorialPanelBody() {
 
       <section className="editorial-panel__section editorial-panel__section--pitfalls">
         <h3>
-          <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
+          <TriangleAlertIcon className="h-3.5 w-3.5" aria-hidden />
           Pitfalls
         </h3>
         <ul>

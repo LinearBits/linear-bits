@@ -1,11 +1,11 @@
 import {
-  ArrowRight,
-  BookOpenText,
-  FlaskConical,
-  Gamepad2,
-  Medal,
-  Smartphone,
-  Users,
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  FlaskConicalIcon,
+  Gamepad2Icon,
+  MedalIcon,
+  SmartphoneIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
 import { useRevealOnScroll, useSpotlightGlow } from './useStudioMotion';
@@ -78,7 +78,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-violet)]">
-                  <FlaskConical className="size-3.5" aria-hidden="true" />
+                  <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
                   <span>Labs &amp; Experiments</span>
                 </span>
                 <span className="lb-tint-pill lb-tint-pill--violet font-mono text-[10px]">
@@ -111,7 +111,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
               <span>{viewer.canOpenExperiments ? 'Open Experiments Lab' : 'Open Mind Maps'}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
 
@@ -120,7 +120,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-sky)]">
-                  <BookOpenText className="size-3.5" aria-hidden="true" />
+                  <BookOpenTextIcon className="size-3.5" aria-hidden="true" />
                   <span>Full-Stack Tech Prep</span>
                 </span>
                 <span className="lb-tint-pill lb-tint-pill--sky font-mono text-[10px]">
@@ -153,7 +153,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
               <span>{viewer.canOpenTech ? 'Open Tech Prep Hub' : 'Open System Design'}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
 
@@ -162,7 +162,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-amber)]">
-                  <Gamepad2 className="size-3.5" aria-hidden="true" />
+                  <Gamepad2Icon className="size-3.5" aria-hidden="true" />
                   <span>Game Dojos &amp; Type-Along</span>
                 </span>
                 <span className="lb-tint-pill lb-tint-pill--amber font-mono text-[10px]">
@@ -195,7 +195,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
               <span>{viewer.canOpenDojo ? 'Enter Game Dojos' : 'Open Code Studio'}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
 
@@ -205,7 +205,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-emerald)]">
                   <span className="lb-tint-icon--emerald grid size-6 place-items-center rounded border">
-                    <Users className="size-3.5" aria-hidden="true" />
+                    <UsersIcon className="size-3.5" aria-hidden="true" />
                   </span>
                   <span>Mock Interviews &amp; Canvas</span>
                 </span>
@@ -241,7 +241,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>
                 {viewer.canOpenInterviews ? 'Open Interview Rooms' : 'Explore System Design'}
               </span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
 
@@ -251,7 +251,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-coral)]">
                   <span className="lb-tint-icon--coral grid size-6 place-items-center rounded border">
-                    <Medal className="size-3.5" aria-hidden="true" />
+                    <MedalIcon className="size-3.5" aria-hidden="true" />
                   </span>
                   <span>Analytics &amp; Credentials</span>
                 </span>
@@ -286,7 +286,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
               <span>View Credentials &amp; Mastery</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
 
@@ -296,7 +296,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-sky)]">
                   <span className="lb-tint-icon--sky grid size-6 place-items-center rounded border">
-                    <Smartphone className="size-3.5" aria-hidden="true" />
+                    <SmartphoneIcon className="size-3.5" aria-hidden="true" />
                   </span>
                   <span>Mobile Review Deck</span>
                 </span>
@@ -338,7 +338,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
               <span>{viewer.canOpenMobile ? 'Open Mobile Deck' : 'Browse Practice Plans'}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
             </LandingLink>
           </BentoSpotlightCard>
         </div>

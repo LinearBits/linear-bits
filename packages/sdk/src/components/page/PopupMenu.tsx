@@ -125,6 +125,7 @@ export function PopupMenu({
       }}
     >
       <button
+        tabIndex={0}
         ref={buttonRef}
         type="button"
         aria-label={text ? undefined : label}

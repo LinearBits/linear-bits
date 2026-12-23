@@ -48,7 +48,11 @@ describe('IdeaBoardPageTabs', () => {
         canEdit
         canDelete
         studyCanvas
-        trailing={<button type="button">View switch</button>}
+        trailing={
+          <button tabIndex={0} type="button">
+            View switch
+          </button>
+        }
         onSelect={vi.fn()}
         onAdd={vi.fn()}
         onRename={vi.fn()}

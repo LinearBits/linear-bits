@@ -218,7 +218,7 @@ func (h *Handler) handlePutProgress(w http.ResponseWriter, r *http.Request) {
 	if progressAdvanced(stored, merged) {
 		h.recordActivityDay(r.Context(), owner, ActivityAttempt)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"problems": merged, "rejected": rejected, "applied": applied})
+	httputil.WriteJSON(w, http.StatusOK, progressWriteResponse{Problems: merged, Rejected: rejected, Applied: applied})
 }
 
 func (h *Handler) handlePostAttempts(w http.ResponseWriter, r *http.Request) {
@@ -298,7 +298,7 @@ func (h *Handler) handlePostAttempts(w http.ResponseWriter, r *http.Request) {
 		// A wholly paywalled batch is nothing to record, but answering 402 makes
 		// the client drop it down an error path — accept the no-op instead.
 		if len(valid) == 0 {
-			httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "locked": lockedIDs, "rejected": rejected})
+			httputil.WriteJSON(w, http.StatusOK, attemptsLockedResponse{OK: true, Locked: lockedIDs, Rejected: rejected})
 			return
 		}
 	}
@@ -322,15 +322,15 @@ func (h *Handler) handlePostAttempts(w http.ResponseWriter, r *http.Request) {
 	if len(valid) > len(conflicted) {
 		h.recordActivityDay(r.Context(), owner, ActivityAttempt)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true,
+	httputil.WriteJSON(w, http.StatusOK, attemptsWriteResponse{
+		OK: true,
 		// Accepted and committed; these ids were not. The client can drop them
 		// either way — retrying an id that already exists cannot succeed.
-		"conflicted": conflicted,
+		Conflicted: conflicted,
 		// Paywalled and never inserted; the client must keep these queued.
-		"locked": lockedIDs,
+		Locked: lockedIDs,
 		// Malformed and never inserted; retrying cannot succeed.
-		"rejected": rejected,
+		Rejected: rejected,
 	})
 }
 

@@ -19,7 +19,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 type feedbackDigestSettings struct {
@@ -45,35 +44,6 @@ func (h *Handler) registerFeedbackDigestRoutes(mux httproute.Router) {
 	mux.HandleFunc("PUT /api/admin/engagement/feedback-digest", h.handlePutFeedbackDigest)
 }
 
-func (h *Handler) feedbackDigestSettings(ctx context.Context) (feedbackDigestSettings, error) {
-	var out feedbackDigestSettings
-	if h == nil || h.db == nil || h.db.Pool() == nil {
-		return out, fmt.Errorf("feedback digest store unavailable")
-	}
-	err := h.db.Pool().QueryRow(ctx, `
-select weekly_enabled, monthly_enabled, updated_at
-from crm_ops.admin_feedback_digest_settings where singleton=true`).Scan(
-		&out.WeeklyEnabled, &out.MonthlyEnabled, &out.UpdatedAt,
-	)
-	if err != nil {
-		return out, err
-	}
-	platform, err := h.loadPlatformReportConfig(ctx)
-	if err != nil {
-		return out, err
-	}
-	out.Recipients, out.SendTime, out.Timezone = platform.Recipients, platform.SendTime, platform.Timezone
-	out.MailAvailable = h.platformReportMail != nil && h.platformReportMail.Available() && h.automaticDeliveryEnabled() && feedbackDigestAppURL() != ""
-	out.LastStatus = "never"
-	err = h.db.Pool().QueryRow(ctx, `
-select status, sent_at from crm_ops.admin_feedback_digest_deliveries
-order by created_at desc, id desc limit 1`).Scan(&out.LastStatus, &out.LastSentAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, nil
-	}
-	return out, err
-}
-
 func (h *Handler) handleGetFeedbackDigest(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner); !ok {
 		return
@@ -96,10 +66,6 @@ func (h *Handler) handlePutFeedbackDigest(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.db == nil || h.db.Pool() == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "feedback digest unavailable")
-		return
-	}
 	var input feedbackDigestSettingsInput
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
 	decoder.DisallowUnknownFields()
@@ -111,43 +77,20 @@ func (h *Handler) handlePutFeedbackDigest(w http.ResponseWriter, r *http.Request
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid digest settings")
 		return
 	}
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
+	err := h.updateFeedbackDigestSettings(r.Context(), actor, r, *input.WeeklyEnabled, *input.MonthlyEnabled, *input.ExpectedAt)
+	if errors.Is(err, errFeedbackDigestUnavailable) {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "feedback digest unavailable")
 		return
 	}
-	defer tx.Rollback(r.Context())
-	var beforeWeekly, beforeMonthly bool
-	err = tx.QueryRow(r.Context(), `
-select weekly_enabled, monthly_enabled from crm_ops.admin_feedback_digest_settings where singleton=true`).Scan(&beforeWeekly, &beforeMonthly)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "feedback digest unavailable")
-		return
-	}
-	var updated time.Time
-	err = tx.QueryRow(r.Context(), `
-update crm_ops.admin_feedback_digest_settings
-set weekly_enabled=$1, monthly_enabled=$2, updated_at=now()
-where singleton=true and updated_at=$3
-returning updated_at`, *input.WeeklyEnabled, *input.MonthlyEnabled, *input.ExpectedAt).Scan(&updated)
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, errFeedbackDigestConflict) {
 		httputil.WriteErr(w, http.StatusConflict, "digest settings changed; refresh and retry")
 		return
 	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "digest settings update failed")
-		return
-	}
-	before, _ := json.Marshal(map[string]bool{"weeklyEnabled": beforeWeekly, "monthlyEnabled": beforeMonthly})
-	after, _ := json.Marshal(map[string]bool{"weeklyEnabled": *input.WeeklyEnabled, "monthlyEnabled": *input.MonthlyEnabled})
-	if err := audit.InsertEntry(r.Context(), tx, actor, r, auditEntry{
-		Action: auditConfig, Resource: "feedback_digest", RecordID: "schedule",
-		Summary: "Updated feedback digest schedule", Before: before, After: after,
-	}); err != nil {
+	if errors.Is(err, errFeedbackDigestAudit) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "digest settings audit failed")
 		return
 	}
-	if err := tx.Commit(r.Context()); err != nil {
+	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "digest settings update failed")
 		return
 	}
@@ -283,108 +226,20 @@ func feedbackDigestRecordURL(id string) string {
 	return base + "/admin/feedback?open=" + url.QueryEscape(id)
 }
 
-func (h *Handler) ensureFeedbackDigest(ctx context.Context, period digestPeriod, recipients []string) error {
-	uniqueRecipients := make([]string, 0, len(recipients))
-	seen := make(map[string]struct{}, len(recipients))
-	for _, r := range recipients {
-		normalized := strings.ToLower(strings.TrimSpace(r))
-		if normalized == "" {
-			continue
-		}
-		if _, ok := seen[normalized]; ok {
-			continue
-		}
-		seen[normalized] = struct{}{}
-		uniqueRecipients = append(uniqueRecipients, normalized)
-	}
-	recipients = uniqueRecipients
-	if len(recipients) == 0 {
-		return nil
-	}
-	var existing int
-	if err := h.db.Pool().QueryRow(ctx, `
-select count(distinct recipient)::int from crm_ops.admin_feedback_digest_deliveries
-where period=$1 and period_start=$2 and recipient=any($3::text[]) and status <> 'suppressed'`,
-		period.Kind, period.Start, recipients).Scan(&existing); err != nil {
-		return err
-	}
-	if existing == len(recipients) {
-		return nil
-	}
-	analysis, err := h.queryFeedbackAnalysis(ctx, engagementWindow{
-		From: period.Start, To: period.End,
-		PreviousFrom: period.Start.Add(-period.End.Sub(period.Start)), PreviousTo: period.Start,
-	})
-	if err != nil {
-		return err
-	}
-	subject, body := renderFeedbackDigest(period, analysis)
-	_, err = h.db.Pool().Exec(ctx, `
-insert into crm_ops.admin_feedback_digest_deliveries
-  (period, period_start, period_end, recipient, subject, body)
-select $1, $2, $3, recipient, $5, $6
-from unnest($4::text[]) as t(recipient)
-on conflict (period,period_start,recipient) do update
-  set status='queued', subject=excluded.subject, body=excluded.body,
-      next_attempt_at=now(), attempts=0, last_error='', updated_at=now()
-  where crm_ops.admin_feedback_digest_deliveries.status='suppressed'`,
-		period.Kind, period.Start, period.End, recipients, subject, body)
-	return err
-}
-
-type feedbackDigestDelivery struct {
-	ID         int64
-	Period     string
-	PeriodEnd  time.Time
-	Recipient  string
-	Subject    string
-	Body       string
-	LeaseToken string
-	Attempts   int
-}
-
-func (h *Handler) claimFeedbackDigest(ctx context.Context) (feedbackDigestDelivery, error) {
-	var d feedbackDigestDelivery
-	err := h.db.Pool().QueryRow(ctx, `
-with candidate as (
-  select id from crm_ops.admin_feedback_digest_deliveries
-  where attempts < 5 and next_attempt_at <= now()
-    and (status='queued' or (status='sending' and lease_until < now()))
-  order by next_attempt_at,id for update skip locked limit 1
-)
-update crm_ops.admin_feedback_digest_deliveries d
-set status='sending', attempts=d.attempts+1, lease_token=gen_random_uuid(),
-    lease_until=now()+interval '2 minutes', updated_at=now()
-from candidate c where d.id=c.id
-returning d.id,d.period,d.period_end,d.recipient,d.subject,d.body,d.lease_token::text,d.attempts`).Scan(
-		&d.ID, &d.Period, &d.PeriodEnd, &d.Recipient, &d.Subject, &d.Body, &d.LeaseToken, &d.Attempts,
-	)
-	return d, err
-}
-
 func (h *Handler) deliverFeedbackDigest(ctx context.Context, d feedbackDigestDelivery) error {
 	keySource := fmt.Sprintf("feedback-digest:%s:%s:%s", d.Period, d.PeriodEnd.Format(time.RFC3339), d.Recipient)
 	digest := sha256.Sum256([]byte(keySource))
 	key := "feedback-digest-" + hex.EncodeToString(digest[:])
 	providerID, sendErr := h.platformReportMail.SendPlatformReport(ctx, d.Recipient, d.Subject, d.Body, key)
 	if sendErr == nil {
-		_, err := h.db.Pool().Exec(ctx, `
-update crm_ops.admin_feedback_digest_deliveries
-set status='sent', provider_id=$3, sent_at=now(), lease_token=null, lease_until=null, updated_at=now()
-where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, providerID)
-		return err
+		return h.markFeedbackDigestSent(ctx, d.ID, d.LeaseToken, providerID)
 	}
 	status := "queued"
 	if d.Attempts >= 5 {
 		status = "failed"
 	}
 	backoffMinutes := 1 << min(d.Attempts, 5)
-	_, err := h.db.Pool().Exec(ctx, `
-update crm_ops.admin_feedback_digest_deliveries
-set status=$3, next_attempt_at=now()+($4::int * interval '1 minute'), last_error=$5,
-    lease_token=null, lease_until=null, updated_at=now()
-where id=$1 and lease_token=$2::uuid`, d.ID, d.LeaseToken, status, backoffMinutes, truncateDigestError(sendErr))
-	if err != nil {
+	if err := h.markFeedbackDigestRetry(ctx, d.ID, d.LeaseToken, status, backoffMinutes, truncateDigestError(sendErr)); err != nil {
 		return err
 	}
 	return sendErr
@@ -412,12 +267,7 @@ func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
 		}
 	}
 	settings.Recipients = normalizedRecipients
-	if _, err := h.db.Pool().Exec(ctx, `
-update crm_ops.admin_feedback_digest_deliveries
-set status='suppressed', lease_token=null, lease_until=null, updated_at=now()
-where status in ('queued','sending') and (
-  (period='weekly' and not $1) or (period='monthly' and not $2)
-  or not (lower(btrim(recipient))=any($3::text[])))`, settings.WeeklyEnabled, settings.MonthlyEnabled, settings.Recipients); err != nil {
+	if err := h.suppressFeedbackDigests(ctx, settings.WeeklyEnabled, settings.MonthlyEnabled, settings.Recipients); err != nil {
 		slog.Warn("admin: feedback digest suppression failed", "error", err)
 		return
 	}
@@ -437,7 +287,7 @@ where status in ('queued','sending') and (
 	}
 	for i := 0; i < 20; i++ {
 		delivery, err := h.claimFeedbackDigest(ctx)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, errFeedbackDigestEmpty) {
 			return
 		}
 		if err != nil {
@@ -451,7 +301,7 @@ where status in ('queued','sending') and (
 }
 
 func (h *Handler) RunFeedbackDigestWorker(ctx context.Context) {
-	if h == nil || h.db == nil || h.db.Pool() == nil {
+	if h == nil || !h.configured {
 		return
 	}
 	ticker := time.NewTicker(15 * time.Minute)

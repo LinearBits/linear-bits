@@ -79,8 +79,7 @@ func TestRecallDojoPublishedProblemOpensForGuestAfterMigration(t *testing.T) {
 			itemIDsByProb: map[string][]string{"canonical": {"placement"}}},
 		canonical: "canonical",
 	}
-	h := NewHandler(store, nil)
-	h.SetEntitlementEngine(freeLearningContentEngine())
+	h := NewHandler(store, nil, WithEntitlementEngine(freeLearningContentEngine()))
 	id, plugin, unlock, err := h.LoadPublishedRecallDojoProblem(context.Background(), nil, "placement")
 	if err != nil || id != "canonical" || plugin != "authored-plugin" || unlock != nil {
 		t.Fatalf("guest dojo id=%q plugin=%q unlock=%+v err=%v", id, plugin, unlock, err)

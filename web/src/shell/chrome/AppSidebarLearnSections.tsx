@@ -8,13 +8,14 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { useContentTracks, type BrowseTrack, type TrackId } from '@/content/taxonomy';
 import { microCodingCourseOrder } from '@/content/microCodingCourses';
 import { useAppSidebarPrefs } from '@/store/user-prefs/appSidebarPrefs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { readMapCourseId } from '@/lib/navigation/learnMapRoute';
@@ -135,6 +136,7 @@ function LearnSidebarSections({
     openProblem,
   } = useWorkspaceNavigation();
   const catalog = useLiveCatalog();
+  const runtime = useAppRuntime();
   const groupLabelId = useId();
   const tracksLabelId = useId();
 
@@ -149,13 +151,18 @@ function LearnSidebarSections({
   const problemContext = useMemo(
     () =>
       openItemId
-        ? resolveSidebarProblemContext(openItemId, catalog, {
-            trackId: activeTrackId,
-            categoryId: activeCategoryId,
-          })
+        ? resolveSidebarProblemContext(
+            openItemId,
+            catalog,
+            {
+              trackId: activeTrackId,
+              categoryId: activeCategoryId,
+            },
+            runtime,
+          )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeCategoryId, activeTrackId, catalog, openItemId, ...scopeDeps],
+    [activeCategoryId, activeTrackId, catalog, openItemId, runtime, ...scopeDeps],
   );
 
   const settledBrowseKey = useMemo(() => {
@@ -379,6 +386,7 @@ function SidebarSection({
           onClick={onToggle}
           aria-expanded={open}
           data-active={active ? 'true' : undefined}
+          tabIndex={0}
           {...(showRows ? { 'aria-controls': listId } : {})}
           className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors"
         >
@@ -394,7 +402,7 @@ function SidebarSection({
             </span>
           )}
           <span className="app-sidebar__group-caret grid shrink-0 place-items-center" aria-hidden>
-            <ChevronRight
+            <ChevronRightIcon
               className={cn('transition-transform', open && 'rotate-90')}
               strokeWidth={2.25}
             />

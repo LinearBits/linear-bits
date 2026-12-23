@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Library,
-  Lightbulb,
-  NotebookPen,
-  Plus,
-  Search,
-  Send,
-  Sparkles,
-  Trash2,
+  LibraryIcon,
+  LightbulbIcon,
+  NotebookPenIcon,
+  PlusIcon,
+  SearchIcon,
+  SendIcon,
+  SparklesIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -51,7 +51,7 @@ function LibrarySection({ onAdd }: { onAdd: (text: string, category: QuestionCat
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-1.5">
           <span className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -93,6 +93,7 @@ function LibrarySection({ onAdd }: { onAdd: (text: string, category: QuestionCat
                 </span>
                 <Tooltip label="Add to bank">
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Add "${q.text}" to bank`}
                     onClick={() => onAdd(q.text, q.category)}
@@ -101,7 +102,7 @@ function LibrarySection({ onAdd }: { onAdd: (text: string, category: QuestionCat
                       RADIUS_CTRL,
                     )}
                   >
-                    <Plus className="h-3 w-3" />
+                    <PlusIcon className="h-3 w-3" />
                   </button>
                 </Tooltip>
               </li>
@@ -154,7 +155,7 @@ function FollowUps({ question, providerId }: { question: InterviewQuestion; prov
           key={f.id}
           className={cn('flex items-start gap-1 text-muted-foreground', chromeText.xs)}
         >
-          <Sparkles className="mt-0.5 h-2.5 w-2.5 shrink-0 text-primary" />
+          <SparklesIcon className="mt-0.5 h-2.5 w-2.5 shrink-0 text-primary" />
           {f.text}
         </li>
       ))}
@@ -262,6 +263,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
           className="min-w-0 flex-1"
         />
         <button
+          tabIndex={0}
           type="button"
           onClick={add}
           disabled={!text.trim()}
@@ -272,7 +274,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
             chromeText.sm,
           )}
         >
-          <Plus className="h-3 w-3" /> Add
+          <PlusIcon className="h-3 w-3" /> Add
         </button>
       </div>
       {sendError ? (
@@ -288,7 +290,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
         <StudioEmpty
           title="No questions yet"
           description="Prepare questions here — from the library, résumé analysis, or by hand — then send them to the board one at a time. The candidate only sees what you send."
-          icon={Library}
+          icon={LibraryIcon}
         />
       ) : (
         <ul className="interview-questions__list flex flex-col gap-1">
@@ -315,6 +317,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
                   </span>
                   {noteThreadsEnabled && (notesByQuestion.get(q.id)?.length ?? 0) > 0 ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setOpenThread((id) => (id === q.id ? null : q.id))}
                       aria-expanded={openThread === q.id}
@@ -330,12 +333,13 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
                           : 'border-edge text-muted-foreground hover:text-ink',
                       )}
                     >
-                      <NotebookPen className="h-3 w-3" />
+                      <NotebookPenIcon className="h-3 w-3" />
                       {notesByQuestion.get(q.id)?.length}
                     </button>
                   ) : null}
                 </div>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => save(questions.filter((it) => it.id !== q.id))}
                   aria-label="Delete question"
@@ -345,7 +349,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
                     RADIUS_CTRL,
                   )}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2Icon className="h-3 w-3" />
                 </button>
               </div>
               <p
@@ -358,6 +362,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
               </p>
               <div className="flex items-center gap-1.5">
                 <button
+                  tabIndex={!canSend ? -1 : 0}
                   type="button"
                   onClick={() => send(q)}
                   disabled={!canSend}
@@ -368,11 +373,12 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
                     chromeText.sm,
                   )}
                 >
-                  <Send className="h-3 w-3" /> {q.asked ? 'Send again' : 'Send to board'}
+                  <SendIcon className="h-3 w-3" /> {q.asked ? 'Send again' : 'Send to board'}
                 </button>
                 {followUpsEnabled ? (
                   <Tooltip label="Follow-up ideas">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => setOpenFollowUps((id) => (id === q.id ? null : q.id))}
                       aria-expanded={openFollowUps === q.id}
@@ -383,7 +389,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
                         RADIUS_CTRL,
                       )}
                     >
-                      <Lightbulb className="h-3.5 w-3.5" />
+                      <LightbulbIcon className="h-3.5 w-3.5" />
                     </button>
                   </Tooltip>
                 ) : null}

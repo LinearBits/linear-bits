@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { ArrowLeft, Landmark, Loader2, Lock, MessageSquareText, Play, Users } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  LandmarkIcon,
+  Loader2Icon,
+  LockIcon,
+  MessageSquareTextIcon,
+  PlayIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
@@ -125,7 +133,7 @@ export function CompanyLoopPlaybookView({
     return (
       <div className="company-loop-shell">
         <div className="company-loop-status" role="status">
-          <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden />
+          <Loader2Icon className="h-4 w-4 animate-spin text-accent" aria-hidden />
           Loading interview loop playbook…
         </div>
       </div>
@@ -138,10 +146,15 @@ export function CompanyLoopPlaybookView({
         <div className="company-loop-status" role="alert">
           <p>Couldn&apos;t load the company interview loop playbook right now.</p>
           <div className="mt-3 flex gap-2">
-            <button type="button" className="company-loop-btn" onClick={controller.refetch}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="company-loop-btn"
+              onClick={controller.refetch}
+            >
               Retry
             </button>
-            <button type="button" className="company-loop-btn" onClick={onBack}>
+            <button tabIndex={0} type="button" className="company-loop-btn" onClick={onBack}>
               Back to Practice
             </button>
           </div>
@@ -155,8 +168,8 @@ export function CompanyLoopPlaybookView({
       <div className="company-loop-shell">
         <div className="company-loop-status">
           <p className="text-sm font-semibold text-ink">Company loop playbook not found.</p>
-          <button type="button" className="company-loop-btn mt-3" onClick={onBack}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+          <button tabIndex={0} type="button" className="company-loop-btn mt-3" onClick={onBack}>
+            <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
             Back to Practice
           </button>
         </div>
@@ -188,25 +201,27 @@ export function CompanyLoopPlaybookView({
             <div className="flex flex-wrap items-center gap-2">
               {companyTemplate ? (
                 <button
+                  tabIndex={busyTemplate ? -1 : 0}
                   type="button"
                   className="company-loop-primary-btn"
                   disabled={busyTemplate}
                   onClick={() => onUseTemplate(companyTemplate)}
                 >
                   {busyTemplate ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
                   ) : (
-                    <Play className="h-4 w-4" aria-hidden />
+                    <PlayIcon className="h-4 w-4" aria-hidden />
                   )}
                   Start {company.name} Coding Plan ({companyTemplate.problemCount})
                 </button>
               ) : null}
               <button
+                tabIndex={0}
                 type="button"
                 className="company-loop-btn"
                 onClick={() => useCollabBridgeStore.getState().openHub('overview')}
               >
-                <Users className="h-3.5 w-3.5" aria-hidden />
+                <UsersIcon className="h-3.5 w-3.5" aria-hidden />
                 Open Mock Interview Board
               </button>
             </div>
@@ -220,6 +235,7 @@ export function CompanyLoopPlaybookView({
               const active = pb.companyId === companyId;
               return (
                 <button
+                  tabIndex={0}
                   key={pb.companyId}
                   type="button"
                   aria-current={active ? 'page' : undefined}
@@ -270,7 +286,7 @@ export function CompanyLoopPlaybookView({
               >
                 <span className="company-loop-level-tab__top">
                   <span>{tab.label}</span>
-                  {proLevel ? <Lock className="h-3 w-3 text-ink3" aria-hidden /> : null}
+                  {proLevel ? <LockIcon className="h-3 w-3 text-ink3" aria-hidden /> : null}
                 </span>
                 <span className="company-loop-level-tab__sub">{tab.subtitle}</span>
               </button>
@@ -287,6 +303,7 @@ export function CompanyLoopPlaybookView({
             <div className="flex flex-wrap items-center gap-3">
               {levelSkillIds.length > 0 ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="font-medium text-accent hover:underline"
                   onClick={() =>
@@ -344,7 +361,7 @@ export function CompanyLoopPlaybookView({
         <section className="company-loop-notes" aria-labelledby="company-loop-notes-heading">
           <div className="flex items-center justify-between gap-2">
             <h2 id="company-loop-notes-heading" className="text-sm font-semibold text-ink">
-              <MessageSquareText className="mr-1.5 inline h-4 w-4 text-accent" aria-hidden />
+              <MessageSquareTextIcon className="mr-1.5 inline h-4 w-4 text-accent" aria-hidden />
               Your {company.name} loop notes
             </h2>
             <span className="text-xs text-ink3">{SAVE_LINES[controller.saveStatus]}</span>
@@ -418,7 +435,7 @@ export function CompanyLoopPlaybookView({
                   >
                     <div>
                       <span className="inline-flex items-center gap-1 text-xs text-ink3">
-                        <Landmark className="h-3 w-3" aria-hidden />
+                        <LandmarkIcon className="h-3 w-3" aria-hidden />
                         Guide: {room.guide} · {room.district}
                       </span>
                       <h4 className="mt-1 text-xs font-semibold text-ink">{room.title}</h4>

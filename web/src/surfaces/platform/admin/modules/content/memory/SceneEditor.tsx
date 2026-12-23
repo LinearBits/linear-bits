@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Loader2, Save, Upload, X } from 'lucide-react';
+import { ImageIcon as ImageIcon, Loader2Icon, SaveIcon, UploadIcon, XIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useDraft } from '@admin/lib/useDraft';
 import {
@@ -283,8 +283,14 @@ export function SceneEditor({
             Uploads are converted to WebP and stored once; any published image can be reused.
           </p>
         </div>
-        <button type="button" className={btnCls} aria-label="Close scene editor" onClick={onCancel}>
-          <X className="h-3.5 w-3.5" /> Close
+        <button
+          tabIndex={0}
+          type="button"
+          className={btnCls}
+          aria-label="Close scene editor"
+          onClick={onCancel}
+        >
+          <XIcon className="h-3.5 w-3.5" /> Close
         </button>
       </div>
 
@@ -399,6 +405,7 @@ export function SceneEditor({
               onChange={(event) => uploadFiles(event.target.files)}
             />
             <button
+              tabIndex={saving || uploading ? -1 : 0}
               type="button"
               className={cn(
                 btnCls,
@@ -432,9 +439,9 @@ export function SceneEditor({
               }}
             >
               {uploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Upload className="h-3.5 w-3.5" />
+                <UploadIcon className="h-3.5 w-3.5" />
               )}
               {uploading
                 ? upload.message
@@ -536,6 +543,7 @@ export function SceneEditor({
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
+                  tabIndex={resolvingConflict ? -1 : 0}
                   type="button"
                   className={btnCls}
                   disabled={resolvingConflict}
@@ -544,6 +552,7 @@ export function SceneEditor({
                   Reload theirs
                 </button>
                 <button
+                  tabIndex={resolvingConflict ? -1 : 0}
                   type="button"
                   className={dangerCls}
                   disabled={resolvingConflict}
@@ -555,15 +564,16 @@ export function SceneEditor({
             </div>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             className={cn(creating && draft.publish ? primaryBtnCls : btnCls, 'w-full')}
             disabled={saving || uploading || conflict !== null}
             onClick={() => void save()}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}
             {saveLabel}
           </button>

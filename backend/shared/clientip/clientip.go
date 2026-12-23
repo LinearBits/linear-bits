@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"os"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/shared/config"
@@ -32,11 +31,8 @@ func NewResolver(trustProxyHeaders, isProduction bool, edgeProxySecret string) R
 
 // ResolverFromEnv snapshots the current process environment into a Resolver.
 func ResolverFromEnv() Resolver {
-	return NewResolver(
-		config.Enabled("TRUST_PROXY_HEADERS"),
-		config.IsProduction(),
-		edgeProxySecret(),
-	)
+	cfg := config.LoadClientIP()
+	return NewResolver(cfg.TrustProxyHeaders, cfg.IsProduction, cfg.EdgeProxySecret)
 }
 
 func (res Resolver) trustedEdgeProxy(r *http.Request) bool {
@@ -184,7 +180,7 @@ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`)
 }()
 
 func edgeProxySecret() string {
-	return strings.TrimSpace(os.Getenv("EDGE_PROXY_SECRET"))
+	return config.LoadClientIP().EdgeProxySecret
 }
 
 func trustedEdgeProxy(r *http.Request) bool {

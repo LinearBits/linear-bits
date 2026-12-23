@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { StarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 export function StarRating({
@@ -19,7 +19,7 @@ export function StarRating({
       aria-label={`${stars} of 3 stars`}
     >
       {[0, 1, 2].map((i) => (
-        <Star
+        <StarIcon
           key={i}
           className={cn(
             'vim-star',

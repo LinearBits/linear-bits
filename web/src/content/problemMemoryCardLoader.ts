@@ -72,32 +72,22 @@ export const PROBLEM_MEMORY_CARD_PLUGIN_ALIASES: Readonly<Record<string, string>
   'prep-design-lru-cache': 'lru-cache-core',
 };
 
-let familyById: ReadonlyMap<string, ProblemMemoryCardFamily> | null = null;
-
-function familyFor(id: string): ProblemMemoryCardFamily | undefined {
-  if (!familyById) {
-    const index = new Map<string, ProblemMemoryCardFamily>();
-    for (const [family, ids] of Object.entries(PROBLEM_MEMORY_CARD_IDS)) {
-      for (const cardId of ids) index.set(cardId, family as ProblemMemoryCardFamily);
-    }
-    familyById = index;
+function buildFamilyById(): ReadonlyMap<string, ProblemMemoryCardFamily> {
+  const index = new Map<string, ProblemMemoryCardFamily>();
+  for (const [family, ids] of Object.entries(PROBLEM_MEMORY_CARD_IDS)) {
+    for (const cardId of ids) index.set(cardId, family as ProblemMemoryCardFamily);
   }
-  return familyById.get(id);
+  return index;
 }
 
-const familyLoads = new Map<ProblemMemoryCardFamily, Promise<CardTable>>();
+const FAMILY_BY_ID = buildFamilyById();
+
+function familyFor(id: string): ProblemMemoryCardFamily | undefined {
+  return FAMILY_BY_ID.get(id);
+}
 
 function loadFamily(family: ProblemMemoryCardFamily): Promise<CardTable> {
-  let pending = familyLoads.get(family);
-  if (!pending) {
-    pending = FAMILY_LOADERS[family]();
-    familyLoads.set(family, pending);
-    // A failed chunk load stays retryable.
-    pending.catch(() => {
-      if (familyLoads.get(family) === pending) familyLoads.delete(family);
-    });
-  }
-  return pending;
+  return FAMILY_LOADERS[family]();
 }
 
 /**

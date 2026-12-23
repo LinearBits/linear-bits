@@ -63,8 +63,7 @@ values
 
 	db := database.NewDB(pool)
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: tokenActorID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
-	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth)
-	handler.SetEntitlementEngine(entitlement.NewEngine(db))
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth, WithEntitlementEngine(entitlement.NewEngine(db)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   MEMORY_ROOM_DRILL_SCORES_KEY,
   bestDrillScore,
@@ -140,8 +141,11 @@ describe('drillScores', () => {
       }),
     );
 
-    expect(drillScoresFor('subsets').map((held) => held.at)).toEqual([1_000, 2_000, 3_000]);
-    expect(drillScoresFor('imp-26-subsets')).toBe(drillScoresFor('subsets'));
+    const runtime = createTestRuntime();
+    expect(drillScoresFor('subsets', runtime).map((held) => held.at)).toEqual([
+      1_000, 2_000, 3_000,
+    ]);
+    expect(drillScoresFor('imp-26-subsets', runtime)).toBe(drillScoresFor('subsets', runtime));
 
     recordDrillScore('imp-26-subsets', score({ at: 4_000 }));
     expect(renderHook(() => useDrillScores('subsets')).result.current).toHaveLength(4);

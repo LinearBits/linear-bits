@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -157,6 +158,15 @@ func checkpointQuestKind(itemID, authoredKind string) string {
 	return kind
 }
 
+type lockedCheckpointResponse struct {
+	ID        string                    `json:"id"`
+	CourseID  string                    `json:"courseId"`
+	Title     string                    `json:"title"`
+	Locked    bool                      `json:"locked"`
+	Unlock    entitlementkit.UnlockHint `json:"unlock"`
+	Questions []ContentQuestion         `json:"questions"`
+}
+
 func (h *Handler) handleContentCheckpoint(w http.ResponseWriter, r *http.Request) {
 	setPersonalizedContentCacheHeaders(w)
 	id := sanitizeID(r.PathValue("id"))
@@ -180,9 +190,9 @@ func (h *Handler) handleContentCheckpoint(w http.ResponseWriter, r *http.Request
 	viewer := h.profileOrNil(r)
 	h.gateItem(r.Context(), viewer, item)
 	if item.Locked {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"id": item.ID, "courseId": item.CourseID, "title": item.Title,
-			"locked": true, "unlock": item.Unlock, "questions": []any{},
+		httputil.WriteJSON(w, http.StatusOK, lockedCheckpointResponse{
+			ID: item.ID, CourseID: item.CourseID, Title: item.Title,
+			Locked: true, Unlock: item.Unlock, Questions: []ContentQuestion{},
 		})
 		return
 	}

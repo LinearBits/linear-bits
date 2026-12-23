@@ -40,7 +40,7 @@ func runTokenEngine(prices ...entitlement.TokenPrice) *entitlement.Engine {
 func runTokenMux(auth memoryRoomBookAuth, engine *entitlement.Engine, secret string) http.Handler {
 	h := NewHandler(nil, auth)
 	if engine != nil {
-		h.SetEntitlementEngine(engine)
+		h.applyEntitlementEngine(engine)
 	}
 	h.ConfigureRunnerSessionSecret(secret)
 	mux := http.NewServeMux()
@@ -264,8 +264,8 @@ func TestRunTokenRefusesLockedProProblemBeforeLegacyTokenSpend(t *testing.T) {
 	engine := runTokenEngine()
 	gate := &recordingGate{locked: map[string]bool{problemID: true}}
 	h := NewHandler(nil, freeAuth())
-	h.SetEntitlementEngine(engine)
-	h.SetProblemGate(gate)
+	h.applyEntitlementEngine(engine)
+	h.problemGate = gate
 	h.ConfigureRunnerSessionSecret(runTokenSecret)
 	mux := http.NewServeMux()
 	h.Register(mux)

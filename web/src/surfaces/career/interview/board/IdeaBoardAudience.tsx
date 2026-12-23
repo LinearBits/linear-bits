@@ -5,7 +5,7 @@
  * blank screen when the presenter blanks theirs.
  */
 import { useEffect } from 'react';
-import { Presentation } from 'lucide-react';
+import { PresentationIcon } from 'lucide-react';
 import { screenRect, type Viewport } from './ideaBoardCamera';
 import type { BoardAudience } from './useBoardAudience';
 import './idea-board-present.css';
@@ -67,7 +67,7 @@ export function IdeaBoardAudience({
       ) : null}
       <div className="idea-audience__banner nodrag" role="status">
         <span className="idea-audience__live" aria-hidden="true" />
-        <Presentation size={14} aria-hidden="true" />
+        <PresentationIcon size={14} aria-hidden="true" />
         <span className="idea-audience__who">
           <strong>{live.name}</strong> is presenting
         </span>
@@ -76,11 +76,11 @@ export function IdeaBoardAudience({
           {live.title ? ` · ${live.title}` : ''}
         </span>
         {following ? (
-          <button type="button" onClick={stop} title="Look around on your own (Esc)">
+          <button tabIndex={0} type="button" onClick={stop} title="Look around on your own (Esc)">
             Stop following
           </button>
         ) : (
-          <button type="button" data-primary="" onClick={follow}>
+          <button tabIndex={0} type="button" data-primary="" onClick={follow}>
             Follow
           </button>
         )}

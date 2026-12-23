@@ -2,7 +2,11 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 
 const mocks = vi.hoisted(() => {
   const engine = {
@@ -171,10 +175,15 @@ it('continues hydrating other stores when one engine throws', async () => {
   expect(healthy.hydrateReplace).toHaveBeenCalledOnce();
 });
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
 describe('useLearningSync sign-out isolation', () => {
   beforeEach(() => {
-    resetLearningSyncSessionForTests();
-    resetGuestMigrationGate();
+    runtime = createTestRuntime();
+    resetLearningSyncSessionForTests(runtime);
+    resetGuestMigrationGate(runtime);
     localStorage.clear();
     resetLearningStoragePrefsForTests();
     vi.clearAllMocks();
@@ -192,7 +201,7 @@ describe('useLearningSync sign-out isolation', () => {
 
   /** Guest → account, where hydrate bails (offline) before completing. */
   async function signInFromGuestWithoutHydrate(rerender: () => void): Promise<void> {
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
     await act(async () => {
       rerender();
@@ -203,7 +212,7 @@ describe('useLearningSync sign-out isolation', () => {
     // Offline after signing in from a guest session: hydrate bails before the
     // "was signed in" bookkeeping runs. The reset must still happen, or the next
     // account on this shared browser inherits — and pushes up — this one's data.
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     await signInFromGuestWithoutHydrate(rerender);
     expect(mocks.engine.reset).not.toHaveBeenCalled();
@@ -222,7 +231,7 @@ describe('useLearningSync sign-out isolation', () => {
     const historyKey = STORAGE_KEYS.RUN_HISTORY('account-a', 'two-sum', 0);
     const keepKey = STORAGE_KEYS.RUN_AUTOCOMPLETE;
 
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     await signInFromGuestWithoutHydrate(rerender);
     for (const key of [draftKey, independentKey, stdinKey, historyKey, keepKey]) {
@@ -242,7 +251,7 @@ describe('useLearningSync sign-out isolation', () => {
 
   it('clears the mock-assessment session and the active-plan pointer on sign-out', async () => {
     const mockKey = 'linear-pad:mock-assessment';
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     await signInFromGuestWithoutHydrate(rerender);
     localStorage.setItem(mockKey, '{"session":{}}');
@@ -263,7 +272,7 @@ describe('useLearningSync sign-out isolation', () => {
     const progressKey = STORAGE_KEYS.DOJO_PROGRESS('heaps');
     const themeKey = STORAGE_KEYS.DOJO_THEME;
 
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     await signInFromGuestWithoutHydrate(rerender);
     localStorage.setItem(progressKey, '{"levels":{"hp-01":{"completed":true}}}');
@@ -281,7 +290,7 @@ describe('useLearningSync sign-out isolation', () => {
   it('clears every account-only session before hydrating a different account', async () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce());
 
     const lessonKey = STORAGE_KEYS.LESSON_RUN_HISTORY('binary-search-reading', 'go');
@@ -307,7 +316,7 @@ describe('useLearningSync sign-out isolation', () => {
   it('clears account A before switching to B even when A never hydrated', async () => {
     mocks.arcadeConfigured.mockResolvedValue(false);
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await waitFor(() => expect(mocks.arcadeConfigured).toHaveBeenCalled());
     localStorage.setItem(STORAGE_KEYS.MEMORY_ROOM_NOTES, '{"body":"account A"}');
     localStorage.setItem(STORAGE_KEYS.INTERVIEW_STUDIO_PREP, '{"candidate":"Account A candidate"}');
@@ -327,7 +336,7 @@ describe('useLearningSync sign-out isolation', () => {
     localStorage.setItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP, '1');
     mocks.auth.mockReturnValue(SIGNED_IN_TWO);
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await waitFor(() => expect(mocks.engine.reset).toHaveBeenCalled());
 
     expect(mocks.engine.flush).not.toHaveBeenCalled();
@@ -367,7 +376,7 @@ describe('useLearningSync sign-out isolation', () => {
     // A guest without an anonymous session has userId === null, so the hook never
     // recorded a previous id; their events live in the queue's default scope.
     mocks.auth.mockReturnValue(SIGNED_OUT);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     await signInFromGuestWithoutHydrate(rerender);
@@ -382,10 +391,10 @@ describe('useLearningSync sign-out isolation', () => {
     // comes back already signed in and the only record of the guest session is
     // the pending flag, so it has to be resolved before the queue is scoped.
     sessionStorage.setItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE, '1');
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     expect(mocks.transferLearningEventQueue).toHaveBeenCalledWith('guest', 'user-1');
@@ -396,7 +405,7 @@ describe('useLearningSync sign-out isolation', () => {
   it('consumes the pending-migration flag on a sign-in it witnessed', async () => {
     // Left behind, the flag makes the next reload in this tab re-run the guest
     // migration path and resurrect items deleted on another device.
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     sessionStorage.setItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE, '1');
 
@@ -408,10 +417,10 @@ describe('useLearningSync sign-out isolation', () => {
   it('immediately reports a non-retryable guest import rejection', async () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.importGuestLearningState.mockResolvedValue({ ok: false, status: 413, retryable: false });
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
     rerender();
 
@@ -431,12 +440,12 @@ describe('useLearningSync sign-out isolation', () => {
     });
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.importGuestLearningState.mockResolvedValue({ ok: false, status: 500, retryable: true });
-    const { rerender } = renderHook(() => useLearningSync());
-    markGuestMigrationDone('user-1');
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
     rerender();
     await vi.waitFor(() => expect(mocks.engine.hydrate).toHaveBeenCalledOnce());
-    expect(isGuestMigrationRetryPending()).toBe(true);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(true);
     expect(mocks.toastPush).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -461,10 +470,10 @@ describe('useLearningSync sign-out isolation', () => {
       status: 409,
       code: 'guest_import_used',
     });
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
     rerender();
 
@@ -475,7 +484,7 @@ describe('useLearningSync sign-out isolation', () => {
       );
     });
     expect(mocks.toastPush).not.toHaveBeenCalledWith(expect.anything(), 'bad');
-    expect(isGuestMigrationRetryPending()).toBe(false);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(false);
   });
 
   it('retries a failed guest merge instead of waiting for a route change', async () => {
@@ -489,28 +498,28 @@ describe('useLearningSync sign-out isolation', () => {
     const flush = async (times = 10) => {
       for (let i = 0; i < times; i += 1) await vi.advanceTimersByTimeAsync(0);
     };
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await flush();
 
-    markGuestMigrationDone('user-1');
+    markGuestMigrationDone('user-1', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN);
     rerender();
     await vi.waitFor(() => expect(mocks.engine.hydrate).toHaveBeenCalledTimes(1));
     await flush();
-    expect(isGuestMigrationRetryPending()).toBe(true);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(true);
 
     await vi.advanceTimersByTimeAsync(5_000);
     await vi.waitFor(() => expect(mocks.engine.hydrate).toHaveBeenCalledTimes(2));
     await flush();
     expect(mocks.engine.hydrateReplace).not.toHaveBeenCalled();
     expect(mocks.resumeLearningEventFlush).toHaveBeenCalledOnce();
-    expect(isGuestMigrationRetryPending()).toBe(false);
+    expect(isGuestMigrationRetryPending(runtime)).toBe(false);
     expect(mocks.toastPush).not.toHaveBeenCalled();
   });
 
   it("carries the guest's queue, not the departed account's, into the next account", async () => {
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     mocks.auth.mockReturnValue(SIGNED_OUT);
@@ -520,7 +529,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.transferLearningEventQueue.mockClear();
     mocks.transferSuppressedMistakes.mockClear();
 
-    markGuestMigrationDone('user-2');
+    markGuestMigrationDone('user-2', runtime);
     mocks.auth.mockReturnValue(SIGNED_IN_TWO);
     await act(async () => {
       rerender();
@@ -534,7 +543,7 @@ describe('useLearningSync sign-out isolation', () => {
     const draftKey = STORAGE_KEYS.RUN_DRAFT('two-sum', 0);
     localStorage.setItem(draftKey, '"x"');
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     expect(mocks.engine.reset).not.toHaveBeenCalled();
@@ -561,7 +570,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.auth.mockReturnValue(SIGNED_IN);
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
 
     await waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce());
     expect(background.hydrateReplace).not.toHaveBeenCalled();
@@ -605,7 +614,7 @@ describe('useLearningSync sign-out isolation', () => {
       }
     };
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await flush();
     expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce();
 
@@ -654,7 +663,7 @@ describe('useLearningSync sign-out isolation', () => {
     const flush = async () => {
       for (let i = 0; i < 10; i += 1) await vi.advanceTimersByTimeAsync(0);
     };
-    const { unmount } = renderHook(() => useLearningSync());
+    const { unmount } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {
       await flush();
     });
@@ -691,7 +700,7 @@ describe('useLearningSync sign-out isolation', () => {
     const flush = async (times = 10) => {
       for (let i = 0; i < times; i += 1) await vi.advanceTimersByTimeAsync(0);
     };
-    const { unmount } = renderHook(() => useLearningSync());
+    const { unmount } = renderHook(() => useLearningSync(), { wrapper });
     await flush();
     // Spend the whole backoff budget: 5s, 10s, 20s, 40s, 60s, 60s.
     for (let i = 0; i < 6; i += 1) {
@@ -728,7 +737,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.engine.hydrateReplace.mockResolvedValueOnce(false);
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.auth.mockReturnValue(SIGNED_IN);
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await vi.waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
@@ -757,7 +766,7 @@ describe('useLearningSync sign-out isolation', () => {
       for (let i = 0; i < times; i += 1) await vi.advanceTimersByTimeAsync(0);
     };
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await flush();
     expect(mocks.engine.hydrateReplace).toHaveBeenCalledTimes(1);
     expect(mocks.toastPush).not.toHaveBeenCalled();
@@ -789,7 +798,7 @@ describe('useLearningSync sign-out isolation', () => {
     });
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await vi.waitFor(() => expect(mocks.resumeLearningEventFlush).toHaveBeenCalledOnce());
     mocks.auth.mockReturnValue(SIGNED_IN_TWO);
     mocks.engine.hydrateReplace.mockResolvedValue(false);
@@ -817,7 +826,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.engine.lane = 'marks';
     mocks.engine.hydrateReplace.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await vi.waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_000);
@@ -843,6 +852,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.auth.mockReturnValue(SIGNED_IN);
     mocks.arcadeConfigured.mockResolvedValue(true);
     const { rerender } = renderHook(({ enabled }) => useLearningSync({ enabled }), {
+      wrapper,
       initialProps: { enabled: true },
     });
     await waitFor(() => expect(mocks.setSyncActive).toHaveBeenLastCalledWith(true));
@@ -886,6 +896,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.auth.mockReturnValue(SIGNED_IN);
 
     const { rerender } = renderHook(({ enabled }) => useLearningSync({ enabled }), {
+      wrapper,
       initialProps: { enabled: true },
     });
     await waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledTimes(1));
@@ -922,7 +933,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.engines = [mocks.engine, progress];
     mocks.auth.mockReturnValue(SIGNED_IN);
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
 
     await waitFor(() => expect(mocks.engine.hydrateReplace).toHaveBeenCalledOnce());
     expect(progress.hydrateReplace).not.toHaveBeenCalled();
@@ -937,7 +948,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.engine.lane = 'marks';
     mocks.engines = [mocks.engine];
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     mocks.auth.mockReturnValue(SIGNED_IN);
@@ -971,7 +982,7 @@ describe('useLearningSync sign-out isolation', () => {
         }),
     );
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
 
     await waitFor(() => expect(mocks.replayOversizedUnloadFlushes).toHaveBeenCalledWith('marks'));
     expect(mocks.engine.hydrateReplace).not.toHaveBeenCalled();
@@ -993,7 +1004,7 @@ describe('useLearningSync sign-out isolation', () => {
       lane: undefined as 'marks' | undefined,
     };
     mocks.engines = [mocks.engine, progress];
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     mocks.auth.mockReturnValue(SIGNED_IN);
@@ -1002,7 +1013,7 @@ describe('useLearningSync sign-out isolation', () => {
     localStorage.setItem(STORAGE_KEYS.COMMAND_PALETTE_RECENTS, '["open:two-sum"]');
     localStorage.setItem(STORAGE_KEYS.LEARNER_NOTES, '{"two-sum":"mine"}');
 
-    requestAccountCleanup({ accountId: 'user-1' });
+    requestAccountCleanup({ accountId: 'user-1' }, runtime);
 
     expect(mocks.engine.flush).toHaveBeenCalledWith(true);
     expect(mocks.engine.reset).toHaveBeenCalled();
@@ -1023,28 +1034,28 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.engine.lane = 'marks';
     mocks.engines = [mocks.engine];
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     mocks.auth.mockReturnValue(SIGNED_IN);
     rerender();
     await waitFor(() => expect(mocks.setMarksSyncActive).toHaveBeenCalledWith(true));
 
-    requestAccountCleanup({ accountId: 'user-1', deferred: true });
+    requestAccountCleanup({ accountId: 'user-1', deferred: true }, runtime);
 
     expect(mocks.engine.flush).not.toHaveBeenCalled();
     expect(mocks.engine.reset).toHaveBeenCalled();
   });
 
   it('drops the signed-out account’s own event queue when the sync module ran the cleanup', async () => {
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     await signInFromGuestWithoutHydrate(rerender);
     localStorage.setItem(STORAGE_KEYS.LEARNING_EVENTS('user-1'), '{"events":[]}');
     localStorage.setItem(STORAGE_KEYS.LEARNING_EVENTS_QUARANTINE('user-1'), '{"events":[]}');
     localStorage.setItem(STORAGE_KEYS.LEARNING_EVENTS('user-2'), '{"events":[]}');
 
-    requestAccountCleanup({ accountId: 'user-1' });
+    requestAccountCleanup({ accountId: 'user-1' }, runtime);
 
     expect(localStorage.getItem(STORAGE_KEYS.LEARNING_EVENTS('user-1'))).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.LEARNING_EVENTS_QUARANTINE('user-1'))).toBeNull();
@@ -1054,14 +1065,14 @@ describe('useLearningSync sign-out isolation', () => {
   it('still wipes the whole account when Pro lapses and then signs out', async () => {
     mocks.premiumAllowed = true;
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     mocks.premiumAllowed = false;
     rerender();
     await act(async () => {});
 
-    requestAccountCleanup();
+    requestAccountCleanup(undefined, runtime);
 
     expect(mocks.clearTypeAlongRecords).toHaveBeenCalled();
     expect(mocks.engine.reset).toHaveBeenCalled();
@@ -1084,7 +1095,7 @@ describe('useLearningSync sign-out isolation', () => {
     setLearningStorageMode('user-1', 'device');
     mocks.auth.mockReturnValue(SIGNED_IN);
 
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
 
     await waitFor(() => expect(mocks.setMarksSyncActive).toHaveBeenCalledWith(true));
     expect(progress.hydrateReplace).not.toHaveBeenCalled();
@@ -1094,7 +1105,7 @@ describe('useLearningSync sign-out isolation', () => {
     expect(localStorage.getItem(STORAGE_KEYS.LOCAL_LEARNING_OWNER)).toBe('user-1');
 
     localStorage.setItem(STORAGE_KEYS.LEARNER_NOTES, '{"two-sum":"mine"}');
-    requestAccountCleanup({ accountId: 'user-1' });
+    requestAccountCleanup({ accountId: 'user-1' }, runtime);
 
     // Its only copy is set aside under the account, never wiped.
     expect(localStorage.getItem(STORAGE_KEYS.LEARNER_NOTES)).toBeNull();
@@ -1108,7 +1119,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.arcadeConfigured.mockResolvedValue(true);
     setLearningStorageMode('user-1', 'device');
     mocks.auth.mockReturnValue(SIGNED_IN);
-    const { rerender } = renderHook(() => useLearningSync());
+    const { rerender } = renderHook(() => useLearningSync(), { wrapper });
     await waitFor(() => expect(mocks.setMarksSyncActive).toHaveBeenCalledWith(true));
     expect(mocks.engine.hydrateReplace).not.toHaveBeenCalled();
     expect(mocks.engine.hydrate).not.toHaveBeenCalled();
@@ -1124,12 +1135,12 @@ describe('useLearningSync sign-out isolation', () => {
   it("sets a synced Pro account's device-only work aside on sign-out instead of wiping it", async () => {
     mocks.premiumAllowed = true;
     mocks.auth.mockReturnValue(SIGNED_IN);
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
     const historyKey = STORAGE_KEYS.RUN_HISTORY('user-1', 'two-sum', 0);
     localStorage.setItem(historyKey, '[{"ok":true}]');
 
-    requestAccountCleanup({ accountId: 'user-1' });
+    requestAccountCleanup({ accountId: 'user-1' }, runtime);
 
     expect(mocks.engine.reset).toHaveBeenCalled();
     expect(localStorage.getItem(historyKey)).toBeNull();
@@ -1140,7 +1151,7 @@ describe('useLearningSync sign-out isolation', () => {
     mocks.premiumAllowed = true;
     mocks.arcadeConfigured.mockResolvedValue(true);
     mocks.auth.mockReturnValue({ ...SIGNED_IN, impersonating: true });
-    renderHook(() => useLearningSync());
+    renderHook(() => useLearningSync(), { wrapper });
     await act(async () => {});
 
     expect(mocks.setSyncActive).toHaveBeenLastCalledWith(false);
@@ -1158,7 +1169,7 @@ describe('useLearningSync sign-out isolation', () => {
       mocks.premiumAllowed = false;
       mocks.arcadeConfigured.mockResolvedValue(true);
       mocks.auth.mockReturnValue(SIGNED_IN);
-      const view = renderHook(() => useLearningSync());
+      const view = renderHook(() => useLearningSync(), { wrapper });
       await act(async () => {});
       noteLocalLearningWrite();
       localStorage.setItem(STORAGE_KEYS.PROGRESS, PROGRESS);
@@ -1183,7 +1194,7 @@ describe('useLearningSync sign-out isolation', () => {
       });
 
       mocks.premiumAllowed = true;
-      markGuestMigrationDone('user-2');
+      markGuestMigrationDone('user-2', runtime);
       mocks.auth.mockReturnValue(SIGNED_IN_TWO);
       rerender();
 
@@ -1202,7 +1213,7 @@ describe('useLearningSync sign-out isolation', () => {
       });
 
       mocks.premiumAllowed = true;
-      markGuestMigrationDone('user-1');
+      markGuestMigrationDone('user-1', runtime);
       mocks.auth.mockReturnValue(SIGNED_IN);
       rerender();
 
@@ -1241,7 +1252,7 @@ describe('useLearningSync sign-out isolation', () => {
       localStorage.setItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP, '1');
       mocks.auth.mockReturnValue(SIGNED_OUT);
 
-      renderHook(() => useLearningSync());
+      renderHook(() => useLearningSync(), { wrapper });
       await act(async () => {});
 
       expect(localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP)).toBeNull();
@@ -1257,7 +1268,7 @@ describe('useLearningSync sign-out isolation', () => {
       localStorage.setItem(STORAGE_KEYS.PROGRESS, PROGRESS);
       mocks.auth.mockReturnValue(GUEST);
 
-      renderHook(() => useLearningSync());
+      renderHook(() => useLearningSync(), { wrapper });
       await act(async () => {});
 
       expect(mocks.engine.reset).toHaveBeenCalled();
@@ -1267,12 +1278,12 @@ describe('useLearningSync sign-out isolation', () => {
 
     it('is not tagged by a guest, so a guest’s own work still imports', async () => {
       mocks.arcadeConfigured.mockResolvedValue(true);
-      const { rerender } = renderHook(() => useLearningSync());
+      const { rerender } = renderHook(() => useLearningSync(), { wrapper });
       await act(async () => {});
       noteLocalLearningWrite();
       expect(localStorage.getItem(STORAGE_KEYS.LOCAL_LEARNING_OWNER)).toBeNull();
 
-      markGuestMigrationDone('user-2');
+      markGuestMigrationDone('user-2', runtime);
       mocks.auth.mockReturnValue(SIGNED_IN_TWO);
       rerender();
 

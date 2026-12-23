@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { ReceiptText } from 'lucide-react';
+import { ReceiptTextIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { consoleChrome } from '@admin/shell/console';
@@ -118,7 +118,7 @@ export function RefundsLedgerPanel({
 
   const detail = useMemo<AdminTableDetail<RefundLedgerRow>>(
     () => ({
-      icon: ReceiptText,
+      icon: ReceiptTextIcon,
       title: customerLabel,
       subtitle: (row) =>
         `${formatMoney(row.amount_cents, { currency: row.currency || 'usd' })} refund · ${stamp(row.created_at)}`,

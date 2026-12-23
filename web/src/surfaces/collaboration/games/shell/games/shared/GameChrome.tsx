@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
-import { playCue } from '../../../lib/utils/audio';
+import { usePlayCue } from '../../../lib/utils/audio';
 import { cn } from '../../../lib/utils/cn';
 import { TILE } from './chrome';
 
@@ -52,6 +52,7 @@ export function SummaryCue({
   winAt: number;
   reduced: boolean;
 }) {
+  const playCue = usePlayCue();
   const firedRef = useRef(false);
   useEffect(() => {
     if (firedRef.current) return;
@@ -65,6 +66,6 @@ export function SummaryCue({
       playCue('lose');
       hapticError();
     }
-  }, [ratio, winAt, reduced]);
+  }, [ratio, winAt, reduced, playCue]);
   return null;
 }

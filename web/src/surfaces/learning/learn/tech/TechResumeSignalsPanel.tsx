@@ -1,13 +1,13 @@
 import {
-  AlertTriangle,
-  Briefcase,
-  Check,
-  CheckCircle2,
-  Copy,
-  FileText,
-  SearchCheck,
-  Sparkles,
-  Tag,
+  AlertTriangleIcon,
+  BriefcaseIcon,
+  CheckIcon,
+  CheckCircle2Icon,
+  CopyIcon,
+  FileTextIcon,
+  SearchCheckIcon,
+  SparklesIcon,
+  TagIcon,
 } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { useTechCopy } from './TechSkillDrills';
@@ -50,7 +50,7 @@ export function TechResumeSignalsPanel({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-accent" aria-hidden />
+              <FileTextIcon className="h-4 w-4 text-accent" aria-hidden />
               <h3 className="m-0 text-xs font-semibold text-ink">Detected on your parsed resume</h3>
               <span className="tech-cmdk-badge is-accent">
                 {resumeMatch.declaredInSkills ? 'In Skills' : 'Mentioned in experience'}
@@ -61,6 +61,7 @@ export function TechResumeSignalsPanel({
             </div>
             {jobsEnabled ? (
               <button
+                tabIndex={0}
                 type="button"
                 className="tech-header-action"
                 onClick={() => onNavigate('/jobs/resumes')}
@@ -94,7 +95,7 @@ export function TechResumeSignalsPanel({
       <div className="tech-wb-section">
         <div className="tech-wb-section__head">
           <h3 className="tech-wb-section__title">
-            <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
+            <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
             Expertise Bar by Seniority
           </h3>
           <span className="tech-facet">{signals.canonicalCategory}</span>
@@ -112,7 +113,7 @@ export function TechResumeSignalsPanel({
                       key={sig}
                       className="flex items-start gap-1.5 text-xs leading-snug text-ink2"
                     >
-                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-good" aria-hidden />
+                      <CheckCircle2Icon className="mt-0.5 h-3 w-3 shrink-0 text-good" aria-hidden />
                       <span>{sig}</span>
                     </li>
                   ))}
@@ -127,7 +128,7 @@ export function TechResumeSignalsPanel({
         <section className="tech-wb-section">
           <div className="tech-wb-section__head">
             <h3 className="tech-wb-section__title">
-              <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden />
+              <CheckCircle2Icon className="h-3.5 w-3.5 text-good" aria-hidden />
               Strong Resume Bullet Patterns
             </h3>
           </div>
@@ -139,12 +140,13 @@ export function TechResumeSignalsPanel({
               >
                 <span>{pattern}</span>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => copy(pattern)}
                   className="tech-copy-code shrink-0"
                   aria-label="Copy bullet pattern"
                 >
-                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}
                 </button>
               </li>
             ))}
@@ -154,7 +156,7 @@ export function TechResumeSignalsPanel({
         <section className="tech-wb-section">
           <div className="tech-wb-section__head">
             <h3 className="tech-wb-section__title">
-              <AlertTriangle className="h-3.5 w-3.5 text-warn" aria-hidden />
+              <AlertTriangleIcon className="h-3.5 w-3.5 text-warn" aria-hidden />
               Weak / Red-Flag Phrasing
             </h3>
           </div>
@@ -175,7 +177,7 @@ export function TechResumeSignalsPanel({
         <section className="tech-wb-section">
           <div className="tech-wb-section__head">
             <h3 className="tech-wb-section__title">
-              <SearchCheck className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <SearchCheckIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
               How Interviewers Verify This Claim
             </h3>
           </div>
@@ -189,7 +191,7 @@ export function TechResumeSignalsPanel({
         <section className="tech-wb-section space-y-3">
           <div>
             <h3 className="tech-wb-section__title mb-2">
-              <Briefcase className="h-3.5 w-3.5 text-ink3" aria-hidden />
+              <BriefcaseIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
               Typical Roles
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -202,7 +204,7 @@ export function TechResumeSignalsPanel({
           </div>
           <div>
             <h3 className="tech-wb-section__title mb-2">
-              <Tag className="h-3.5 w-3.5 text-ink3" aria-hidden />
+              <TagIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
               ATS &amp; Parser Aliases
             </h3>
             <div className="flex flex-wrap gap-1.5">

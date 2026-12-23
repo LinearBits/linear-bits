@@ -1,3 +1,5 @@
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+
 /**
  * The public cipher-art manifest, loaded once and on demand.
  *
@@ -18,30 +20,48 @@ type CipherArtEntry = Readonly<{
 
 export type CipherArtManifest = Readonly<Record<string, CipherArtEntry>>;
 
-let pending: Promise<CipherArtManifest> | null = null;
-let loaded: CipherArtManifest | null = null;
+interface CipherArtState {
+  pending: Promise<CipherArtManifest> | null;
+  loaded: CipherArtManifest | null;
+}
 
-export function loadCipherArt(): Promise<CipherArtManifest> {
-  pending ??= import('@/content/_generated/memoryLanguageCipherArt').then(
-    (module) => {
-      loaded = module.MEMORY_LANGUAGE_CIPHER_ART;
-      return loaded;
+const CIPHER_ART_TOKEN = createRuntimeToken<CipherArtState>('content/cipherArt');
+
+function cipherArtStateFor(runtime: AppRuntime): CipherArtState {
+  return runtime.get(CIPHER_ART_TOKEN, () => ({ pending: null, loaded: null }));
+}
+
+function importCipherArtManifest(): Promise<CipherArtManifest> {
+  return import('@/content/_generated/memoryLanguageCipherArt').then(
+    (module) => module.MEMORY_LANGUAGE_CIPHER_ART,
+  );
+}
+
+export function loadCipherArt(runtime?: AppRuntime): Promise<CipherArtManifest> {
+  if (!runtime) return importCipherArtManifest();
+  const state = cipherArtStateFor(runtime);
+  state.pending ??= importCipherArtManifest().then(
+    (manifest) => {
+      state.loaded = manifest;
+      return manifest;
     },
     (error: unknown) => {
       // A failed chunk load is not the manifest's final answer; the next caller retries.
-      pending = null;
+      state.pending = null;
       throw error;
     },
   );
-  return pending;
+  return state.pending;
 }
 
 /** The manifest once it has resolved, so a remount paints art on its first frame. */
-export function cipherArtSnapshot(): CipherArtManifest | null {
-  return loaded;
+export function cipherArtSnapshot(runtime?: AppRuntime): CipherArtManifest | null {
+  return runtime ? cipherArtStateFor(runtime).loaded : null;
 }
 
-export function resetCipherArtForTests(): void {
-  pending = null;
-  loaded = null;
+export function resetCipherArtForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = cipherArtStateFor(runtime);
+  state.pending = null;
+  state.loaded = null;
 }

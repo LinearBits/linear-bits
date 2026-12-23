@@ -60,6 +60,7 @@ vi.mock('@linearbits/block-editor', () => ({
       <div>
         <output data-testid="blocks">{value}</output>
         <button
+          tabIndex={0}
           type="button"
           onClick={() =>
             onChange(
@@ -73,6 +74,7 @@ vi.mock('@linearbits/block-editor', () => ({
           Write blocks
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() =>
             onChange(
@@ -85,6 +87,7 @@ vi.mock('@linearbits/block-editor', () => ({
           Write too much
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={() =>
             onChange(

@@ -30,7 +30,9 @@ vi.mock('./shell/config/MaintenanceBanner', () => ({ MaintenanceBanner: () => nu
 vi.mock('./shell/chrome/AppHeader', () => ({
   AppHeader: () => (
     <header>
-      <button type="button">Explore</button>
+      <button tabIndex={0} type="button">
+        Explore
+      </button>
     </header>
   ),
 }));

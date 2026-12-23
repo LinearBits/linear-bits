@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { CheckIcon, CopyIcon, DownloadIcon } from 'lucide-react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import {
   generateProfileStreakSvg,
@@ -154,11 +154,17 @@ export function StreakBadgePage() {
               {markdownSnippet}
             </div>
             <div className="lb-badge-actions" role="group" aria-label="Badge actions">
-              <button type="button" onClick={handleDownload} className="lb-badge-btn-primary">
-                <Download className="size-4 shrink-0" aria-hidden />
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={handleDownload}
+                className="lb-badge-btn-primary"
+              >
+                <DownloadIcon className="size-4 shrink-0" aria-hidden />
                 Download SVG
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleCopy}
                 className="lb-badge-btn-secondary"
@@ -166,13 +172,14 @@ export function StreakBadgePage() {
                 aria-live="polite"
               >
                 {copied ? (
-                  <Check className="size-4 shrink-0" aria-hidden />
+                  <CheckIcon className="size-4 shrink-0" aria-hidden />
                 ) : (
-                  <Copy className="size-4 shrink-0" aria-hidden />
+                  <CopyIcon className="size-4 shrink-0" aria-hidden />
                 )}
                 {copied ? 'Copied to Clipboard!' : 'Copy README Markdown'}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setUsername('developer');

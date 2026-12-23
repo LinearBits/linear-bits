@@ -470,7 +470,7 @@ func (h *Handler) setPrepPlanArchived(w http.ResponseWriter, r *http.Request, ar
 	if !h.storeAvailable(w) {
 		return
 	}
-	at, ok, err := h.repo.SetPrepPlanArchived(ctx, id, p.ID, archived)
+	at, ok, err := h.repo.UpdatePrepPlanArchived(ctx, id, p.ID, archived)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "archive failed")
 		return

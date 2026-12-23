@@ -1,4 +1,12 @@
-import { Archive, BookMarked, Compass, Loader2, Lock, Play, Search } from 'lucide-react';
+import {
+  ArchiveIcon,
+  BookMarkedIcon,
+  CompassIcon,
+  Loader2Icon,
+  LockIcon,
+  PlayIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCatalog } from '@/content/catalogLive';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -221,6 +229,7 @@ export function PlansHub({
                   {null}
                 </FeaturePlanGate>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => updatePracticeView('practiceView', 'sets')}
                   className="text-sm font-medium text-accent underline"
@@ -252,7 +261,7 @@ export function PlansHub({
                       <h2 id="plans-queue-title">Your sessions</h2>
                     </div>
                     {queueBusy ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-ink3" />
+                      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" />
                     ) : queuePlans.length > 0 ? (
                       <span
                         className={cn('font-mono tabular-nums text-ink3', chromeText.xs)}
@@ -265,7 +274,7 @@ export function PlansHub({
                         )}
                       </span>
                     ) : (
-                      <BookMarked className="h-3.5 w-3.5 text-accent" />
+                      <BookMarkedIcon className="h-3.5 w-3.5 text-accent" />
                     )}
                   </div>
                   <div className="plans-hub__queue-body studio-surface-card__body">
@@ -286,6 +295,7 @@ export function PlansHub({
                                 The queue didn't load. Try again.
                               </p>
                               <button
+                                tabIndex={0}
                                 type="button"
                                 className="mt-2 rounded-lg border border-edge px-2.5 py-1 text-sm font-medium text-ink"
                                 onClick={onRetryLoad}
@@ -303,6 +313,7 @@ export function PlansHub({
                                 // The one start that needs no choosing, offered where a
                                 // newcomer's eye lands first: their empty queue.
                                 <button
+                                  tabIndex={0}
                                   type="button"
                                   onClick={() => onUseTemplate(freeTemplate)}
                                   disabled={
@@ -311,9 +322,9 @@ export function PlansHub({
                                   className="plans-hub__empty-cta"
                                 >
                                   {creatingTemplate === freeTemplate.id ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden />
                                   ) : (
-                                    <Play className="h-3.5 w-3.5" aria-hidden />
+                                    <PlayIcon className="h-3.5 w-3.5" aria-hidden />
                                   )}
                                   Start with the free set
                                 </button>
@@ -326,7 +337,7 @@ export function PlansHub({
                       <>
                         <div className="plans-hub__filters">
                           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-ink3 focus-within:border-accent">
-                            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <SearchIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                             <span className="sr-only">Find a session</span>
                             <input
                               type="search"
@@ -357,6 +368,7 @@ export function PlansHub({
                           </select>
                           {archivedPlans.length > 0 || showArchived ? (
                             <button
+                              tabIndex={0}
                               type="button"
                               aria-pressed={showArchived}
                               onClick={() => {
@@ -375,7 +387,7 @@ export function PlansHub({
                                 chromeText.xs,
                               )}
                             >
-                              <Archive className="h-3.5 w-3.5" aria-hidden />
+                              <ArchiveIcon className="h-3.5 w-3.5" aria-hidden />
                               Archived
                               <span className="font-mono tabular-nums">{archivedPlans.length}</span>
                             </button>
@@ -383,6 +395,7 @@ export function PlansHub({
                         </div>
                         {filtering ? (
                           <button
+                            tabIndex={0}
                             type="button"
                             className="plans-hub__reset"
                             onClick={() => {
@@ -426,6 +439,7 @@ export function PlansHub({
                             </div>
                             {matchingSessions.length > visibleSessionCount ? (
                               <button
+                                tabIndex={0}
                                 type="button"
                                 onClick={() =>
                                   setVisibleSessionCount((count) => count + SESSION_PREVIEW_COUNT)
@@ -441,6 +455,7 @@ export function PlansHub({
                             ) : null}
                             {visibleSessionCount > SESSION_PREVIEW_COUNT ? (
                               <button
+                                tabIndex={0}
                                 type="button"
                                 onClick={() => setVisibleSessionCount(SESSION_PREVIEW_COUNT)}
                                 className={cn(
@@ -508,11 +523,12 @@ export function PlansHub({
                 aside={
                   <div className="flex items-center gap-2">
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => navigateToAppUrl('/learn/map?view=roadmap')}
                       className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/8 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/15"
                     >
-                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                      <CompassIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       Skill Roadmap
                     </button>
                     {plansLocked ? (
@@ -520,7 +536,7 @@ export function PlansHub({
                         className="inline-flex items-center gap-1 rounded-full border border-edge bg-panel2 px-2 py-0.5 text-[length:var(--fs-2xs)] font-semibold text-ink2"
                         data-testid="default-sets-pro-badge"
                       >
-                        <Lock className="h-2.5 w-2.5 text-accent" aria-hidden />
+                        <LockIcon className="h-2.5 w-2.5 text-accent" aria-hidden />
                         Pro
                       </span>
                     ) : null}

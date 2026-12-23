@@ -83,8 +83,7 @@ func TestERPFlagOffEnforcesPolicyOnAllBridgeAndOuterRoutes(t *testing.T) {
 			ERPUserID: "u1", TenantID: "22222222-2222-2222-2222-222222222222", CompanyID: "c1", Host: "acme", StoreName: "Acme",
 		},
 	}
-	h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(true)})
-	h.SetFeatureGate(stubGate{featureflags.Erp: false, featureflags.ErpSelfServeWorkspaces: true})
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: false, featureflags.ErpSelfServeWorkspaces: true}))
 
 	apiMux := http.NewServeMux()
 	h.Register(apiMux)
@@ -126,8 +125,7 @@ func TestERPFlagOffEnforcesPolicyOnAllBridgeAndOuterRoutes(t *testing.T) {
 func TestProvisionErrorsSanitizeInternalFailures(t *testing.T) {
 	t.Run("typed 4xx client error forwards safe message", func(t *testing.T) {
 		rt := &stubRuntime{provisionErr: &erp.ClientError{Status: http.StatusConflict, Message: "workspace host is already taken"}}
-		h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(true)})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 
@@ -143,8 +141,7 @@ func TestProvisionErrorsSanitizeInternalFailures(t *testing.T) {
 
 	t.Run("raw internal DB error never leaks SQL details", func(t *testing.T) {
 		rt := &stubRuntime{provisionErr: errors.New(`pq: invalid input syntax for type uuid: "secret"`)}
-		h := NewHandler(rt, nil, stubSessions{profile: verifiedMember(true)})
-		h.SetFeatureGate(stubGate{featureflags.Erp: true})
+		h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
 		mux := http.NewServeMux()
 		h.Register(mux)
 

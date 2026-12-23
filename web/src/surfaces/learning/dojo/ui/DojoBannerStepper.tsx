@@ -1,5 +1,5 @@
 import { memo, type MouseEvent } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
 
@@ -78,6 +78,7 @@ export const DojoBannerStepper = memo(function DojoBannerStepper({
     >
       <div className="dojo-banner-stepper__controls">
         <button
+          tabIndex={!canUndo ? -1 : 0}
           type="button"
           onClick={handleUndo}
           disabled={!canUndo}
@@ -85,7 +86,7 @@ export const DojoBannerStepper = memo(function DojoBannerStepper({
           aria-label="Step back (ArrowLeft)"
           title="Step back (ArrowLeft)"
         >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+          <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden />
           <kbd className="dojo-banner-stepper__kbd">←</kbd>
         </button>
 
@@ -93,6 +94,7 @@ export const DojoBannerStepper = memo(function DojoBannerStepper({
           <div className="dojo-banner-stepper__dots" role="tablist" aria-label="Step phases">
             {steps.map((st, idx) => (
               <button
+                tabIndex={!onSelectStep ? -1 : 0}
                 key={st.id}
                 type="button"
                 role="tab"
@@ -124,6 +126,7 @@ export const DojoBannerStepper = memo(function DojoBannerStepper({
         )}
 
         <button
+          tabIndex={!canRedo ? -1 : 0}
           type="button"
           onClick={handleRedo}
           disabled={!canRedo}
@@ -132,18 +135,19 @@ export const DojoBannerStepper = memo(function DojoBannerStepper({
           title="Step forward (ArrowRight)"
         >
           <kbd className="dojo-banner-stepper__kbd">→</kbd>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden />
         </button>
 
         {onRestart ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={handleRestart}
             className="dojo-banner-stepper__btn dojo-banner-stepper__btn--restart"
             aria-label="Reset level (R)"
             title="Reset level (R)"
           >
-            <RotateCcw className="h-3 w-3" aria-hidden />
+            <RotateCcwIcon className="h-3 w-3" aria-hidden />
             <kbd className="dojo-banner-stepper__kbd">R</kbd>
           </button>
         ) : null}

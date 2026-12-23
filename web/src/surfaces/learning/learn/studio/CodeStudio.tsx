@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { Item } from '@/content/types';
 import type { EditorView } from '@codemirror/view';
-import { Check, Copy, RotateCcw } from 'lucide-react';
+import { CheckIcon, CopyIcon, RotateCcwIcon } from 'lucide-react';
 import { nodeIconGlyph, PanelHeaderMenu, useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import { ReassemblePane } from '@linearbits/code-puzzle/ReassemblePane';
 import { setCodePuzzleHighlighter } from '@linearbits/code-puzzle/codeRenderer';
@@ -30,6 +30,7 @@ import {
   useEditorPrefs,
 } from '@/store/user-prefs';
 import { problemSourceLookupId } from '@/lib/run/problemSourceAvailability';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { useProblemStreak } from '@/store/persistence';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -418,6 +419,7 @@ function CodeStudioState({
 }
 
 export function CodeStudioBody() {
+  const runtime = useAppRuntime();
   const { canSave: canSaveDefaults } = usePersonalizationAccess();
   const { reference, code, theme, active, sourceState, retrySource, solutionView } =
     useCodeStudioContent();
@@ -476,14 +478,18 @@ export function CodeStudioBody() {
       ? [
           {
             label: copied ? 'Copied reference' : 'Copy reference',
-            icon: copied ? <Check className={nodeIconGlyph} /> : <Copy className={nodeIconGlyph} />,
+            icon: copied ? (
+              <CheckIcon className={nodeIconGlyph} />
+            ) : (
+              <CopyIcon className={nodeIconGlyph} />
+            ),
             onClick: () => void copyRef(),
           },
           ...(!phaseLocked && hasReassemble
             ? [
                 {
                   label: 'Restart structure phase',
-                  icon: <RotateCcw className={nodeIconGlyph} />,
+                  icon: <RotateCcwIcon className={nodeIconGlyph} />,
                   onClick: resetReassemble,
                 },
               ]
@@ -532,6 +538,7 @@ export function CodeStudioBody() {
                   variantKey,
                   { placedIds, trayIds, mistakes },
                   canSaveDefaults,
+                  runtime,
                 )
               }
               {...(savedReassembleProgress

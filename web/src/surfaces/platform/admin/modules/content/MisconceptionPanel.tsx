@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, RefreshCw } from 'lucide-react';
+import { BrainIcon, RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { LoadingLine, btnCls } from '@admin/shell/forms/adminFormUi';
@@ -44,15 +44,16 @@ export function MisconceptionPanel({ itemId }: { itemId: string }) {
   return (
     <section className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3 text-left">
       <div className="mb-2 flex items-center gap-2">
-        <Brain className="h-4 w-4 text-accent" />
+        <BrainIcon className="h-4 w-4 text-accent" />
         <h3 className="text-sm font-semibold text-ink">Common misconceptions</h3>
         <button
+          tabIndex={0}
           type="button"
           className={cn(btnCls, 'ms-auto')}
           onClick={load}
           disabled={currentState.status === 'loading'}
         >
-          <RefreshCw
+          <RefreshCwIcon
             className={cn('h-3.5 w-3.5', currentState.status === 'loading' && 'animate-spin')}
           />
           Refresh

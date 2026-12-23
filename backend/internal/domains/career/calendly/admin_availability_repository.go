@@ -6,7 +6,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -17,8 +17,8 @@ func (r *Repository) GetAdminAvailability(ctx context.Context, ownerID string) (
 	if err != nil {
 		return nil, errAdminNotFound
 	}
-	var exists bool
-	if err := r.db.Pool().QueryRow(ctx, "select exists(select 1 from public.profiles where id=$1)", ownerUUID).Scan(&exists); err != nil {
+	exists, err := r.profileExists(ctx, r.db.Pool(), ownerUUID)
+	if err != nil {
 		return nil, err
 	}
 	if !exists {
@@ -43,12 +43,16 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))", ownerID); err != nil {
 		return nil, err
 	}
-	var ownerExists bool
-	if err := tx.QueryRow(ctx, "select exists(select 1 from public.profiles where id=$1)", ownerUUID).Scan(&ownerExists); err != nil {
+	ownerExists, err := r.profileExists(ctx, tx, ownerUUID)
+	if err != nil {
 		return nil, err
 	}
 	if !ownerExists {
 		return nil, errAdminNotFound
+	}
+	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
+	if err != nil {
+		return nil, err
 	}
 	before, err := availabilityWithTx(ctx, tx, ownerID)
 	if err != nil {
@@ -57,7 +61,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if expected != nil && !sameRuleSet(before.Rules, *expected) {
 		return nil, errAvailabilityChanged
 	}
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	if err := qtx.DeleteCalendlyRulesForOwner(ctx, ownerUUID); err != nil {
 		return nil, err
 	}
@@ -70,7 +74,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 			starts[i] = int32(rule.StartMinute)
 			ends[i] = int32(rule.EndMinute)
 		}
-		if err := qtx.InsertCalendlyRules(ctx, postgres.InsertCalendlyRulesParams{OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
+		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{TenantID: tenantID, OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
 			return nil, err
 		}
 	}
@@ -112,18 +116,23 @@ func (r *Repository) AdminUpsertOverride(ctx context.Context, actor *identitykit
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))", ownerID); err != nil {
 		return nil, err
 	}
-	var ownerExists bool
-	if err := tx.QueryRow(ctx, "select exists(select 1 from public.profiles where id=$1)", ownerUUID).Scan(&ownerExists); err != nil {
+	ownerExists, err := r.profileExists(ctx, tx, ownerUUID)
+	if err != nil {
 		return nil, err
 	}
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
+	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
+	if err != nil {
+		return nil, err
+	}
 	before, err := availabilityWithTx(ctx, tx, ownerID)
 	if err != nil {
 		return nil, err
 	}
-	row, err := r.db.Q.WithTx(tx).UpsertCalendlyOverride(ctx, postgres.UpsertCalendlyOverrideParams{
+	row, err := r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
+		TenantID: tenantID,
 		OwnerID: ownerUUID, OnDate: onDate, Available: override.Available,
 		StartMinute: nInt(override.StartMinute), EndMinute: nInt(override.EndMinute),
 	})
@@ -172,7 +181,7 @@ func (r *Repository) AdminDeleteOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
-	count, err := r.db.Q.WithTx(tx).DeleteCalendlyOverride(ctx, postgres.DeleteCalendlyOverrideParams{ID: overrideUUID, OwnerID: ownerUUID})
+	count, err := r.q.WithTx(tx).DeleteCalendlyOverride(ctx, sqlcgen.DeleteCalendlyOverrideParams{ID: overrideUUID, OwnerID: ownerUUID})
 	if err != nil {
 		return nil, err
 	}

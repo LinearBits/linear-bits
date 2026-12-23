@@ -11,7 +11,13 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { BookOpenText, Film, PencilLine, Puzzle, Waypoints } from 'lucide-react';
+import {
+  BookOpenTextIcon,
+  FilmIcon,
+  PencilLineIcon,
+  PuzzleIcon,
+  WaypointsIcon,
+} from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { getDojoGame } from '@/content/dojo/dojoRegistry';
@@ -95,6 +101,7 @@ function DoodleChipButton({
     <>
       <Tooltip label={label} side="bottom" disabled={open}>
         <button
+          tabIndex={0}
           type="button"
           className="nb-lesson-study__control"
           aria-label={label}
@@ -179,6 +186,7 @@ function SimilarChipButton({ ids, title }: { ids: readonly string[]; title: stri
     <div ref={hostRef} className="nb-lesson-study__similar">
       <Tooltip label="Similar lessons and problems" side="bottom" disabled={open}>
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className="nb-lesson-study__control"
@@ -190,7 +198,7 @@ function SimilarChipButton({ ids, title }: { ids: readonly string[]; title: stri
             setOpen((value) => !value);
           }}
         >
-          <Waypoints aria-hidden="true" />
+          <WaypointsIcon aria-hidden="true" />
         </button>
       </Tooltip>
       {open ? (
@@ -198,6 +206,7 @@ function SimilarChipButton({ ids, title }: { ids: readonly string[]; title: stri
           {entries.map((entry) => (
             <li key={entry.id}>
               <button
+                tabIndex={0}
                 type="button"
                 onClick={() => {
                   setOpen(false);
@@ -205,9 +214,9 @@ function SimilarChipButton({ ids, title }: { ids: readonly string[]; title: stri
                 }}
               >
                 {entry.kind === 'reading' ? (
-                  <BookOpenText aria-hidden="true" />
+                  <BookOpenTextIcon aria-hidden="true" />
                 ) : (
-                  <Puzzle aria-hidden="true" />
+                  <PuzzleIcon aria-hidden="true" />
                 )}
                 <span>{entry.title}</span>
               </button>
@@ -257,7 +266,7 @@ export function LessonStudyRow({
             spec={animation}
             autoPlay
             label={`Animate ${title}`}
-            icon={<Film aria-hidden="true" />}
+            icon={<FilmIcon aria-hidden="true" />}
           />
         </StudyChip>
       ) : null}
@@ -288,7 +297,7 @@ export function LessonStudyRow({
             spec={doodles}
             autoPlay={false}
             label={`Explain ${title} with doodles`}
-            icon={<PencilLine aria-hidden="true" />}
+            icon={<PencilLineIcon aria-hidden="true" />}
           />
         </StudyChip>
       ) : null}

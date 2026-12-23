@@ -9,6 +9,8 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { orbitEntityKey, type OrbitEntityType } from '@/lib/orbit/reactions';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { fetchOrbit, type OrbitSnapshot } from '@/platform';
 
@@ -38,14 +40,18 @@ const IDLE: OrbitEntry = Object.freeze({
   audience: -1,
 });
 
-const entries = new Map<string, OrbitEntry>();
-const listeners = new Map<string, Set<() => void>>();
-const inflight = new Map<string, { audience: number; gen: number; promise: Promise<void> }>();
-/**
- * Bumped by every published patch. A read that started before a local write
- * carries an older snapshot than the one on screen, so its answer is dropped.
- */
-const writeGen = new Map<string, number>();
+interface OrbitStoreState {
+  entries: Map<string, OrbitEntry>;
+  listeners: Map<string, Set<() => void>>;
+  inflight: Map<string, { audience: number; gen: number; promise: Promise<void> }>;
+  /**
+   * Bumped by every published patch. A read that started before a local write
+   * carries an older snapshot than the one on screen, so its answer is dropped.
+   */
+  writeGen: Map<string, number>;
+}
+
+const ORBIT_STORE_TOKEN = createRuntimeToken<OrbitStoreState>('learning/orbit-store');
 
 /**
  * Snapshots retained for entities nobody is looking at any more. OrbitButton
@@ -54,72 +60,95 @@ const writeGen = new Map<string, number>();
  */
 const ORBIT_CACHE_MAX = 64;
 
-function resetOrbitSessionCache(): void {
-  entries.clear();
-  inflight.clear();
-  writeGen.clear();
-  for (const set of listeners.values()) {
+function resetOrbitSessionCache(state: OrbitStoreState): void {
+  state.entries.clear();
+  state.inflight.clear();
+  state.writeGen.clear();
+  for (const set of state.listeners.values()) {
     set.forEach((listener) => listener());
   }
 }
 
-registerAccountSessionReset(resetOrbitSessionCache);
-
-function emit(key: string): void {
-  listeners.get(key)?.forEach((listener) => listener());
+function storeOf(runtime: AppRuntime): OrbitStoreState {
+  return runtime.get(ORBIT_STORE_TOKEN, (rt) => {
+    const state: OrbitStoreState = {
+      entries: new Map<string, OrbitEntry>(),
+      listeners: new Map<string, Set<() => void>>(),
+      inflight: new Map<string, { audience: number; gen: number; promise: Promise<void> }>(),
+      writeGen: new Map<string, number>(),
+    };
+    const reset = () => resetOrbitSessionCache(state);
+    registerAccountSessionReset(reset);
+    rt.onAccountReset(reset);
+    return state;
+  });
 }
 
-function evictIdleEntries(): void {
-  if (entries.size <= ORBIT_CACHE_MAX) return;
-  for (const key of entries.keys()) {
-    if (entries.size <= ORBIT_CACHE_MAX) return;
-    if (listeners.get(key)?.size || inflight.has(key)) continue;
-    entries.delete(key);
+function emit(state: OrbitStoreState, key: string): void {
+  state.listeners.get(key)?.forEach((listener) => listener());
+}
+
+function evictIdleEntries(state: OrbitStoreState): void {
+  if (state.entries.size <= ORBIT_CACHE_MAX) return;
+  for (const key of state.entries.keys()) {
+    if (state.entries.size <= ORBIT_CACHE_MAX) return;
+    if (state.listeners.get(key)?.size || state.inflight.has(key)) continue;
+    state.entries.delete(key);
   }
 }
 
-function setEntry(key: string, patch: Partial<OrbitEntry>): void {
+function setEntry(state: OrbitStoreState, key: string, patch: Partial<OrbitEntry>): void {
   // Delete-then-set keeps insertion order as recency, so eviction drops the
   // entity touched longest ago.
-  const next = { ...(entries.get(key) ?? IDLE), ...patch };
-  entries.delete(key);
-  entries.set(key, next);
-  evictIdleEntries();
-  emit(key);
+  const next = { ...(state.entries.get(key) ?? IDLE), ...patch };
+  state.entries.delete(key);
+  state.entries.set(key, next);
+  evictIdleEntries(state);
+  emit(state, key);
 }
 
-export function orbitEntry(entityType: OrbitEntityType, entityId: string): OrbitEntry {
-  return entries.get(orbitEntityKey(entityType, entityId)) ?? IDLE;
+export function orbitEntry(
+  runtime: AppRuntime,
+  entityType: OrbitEntityType,
+  entityId: string,
+): OrbitEntry {
+  return storeOf(runtime).entries.get(orbitEntityKey(entityType, entityId)) ?? IDLE;
 }
 
 export function subscribeOrbit(
+  runtime: AppRuntime,
   entityType: OrbitEntityType,
   entityId: string,
   listener: () => void,
 ): () => void {
+  const state = storeOf(runtime);
   const key = orbitEntityKey(entityType, entityId);
-  let set = listeners.get(key);
+  let set = state.listeners.get(key);
   if (!set) {
     set = new Set();
-    listeners.set(key, set);
+    state.listeners.set(key, set);
   }
   set.add(listener);
   return () => {
     set.delete(listener);
-    if (set.size === 0) listeners.delete(key);
+    if (set.size === 0) state.listeners.delete(key);
   };
 }
 
 const idleEntry = (): OrbitEntry => IDLE;
 
 export function useOrbitEntry(entityType: OrbitEntityType, entityId: string): OrbitEntry {
+  const runtime = useAppRuntime();
   // Stable per entity: a fresh subscribe function makes React unsubscribe and
   // resubscribe on every render, and this hook sits under every orbit trigger.
   const subscribe = useCallback(
-    (listener: () => void) => subscribeOrbit(entityType, entityId, listener),
-    [entityType, entityId],
+    (listener: () => void) => subscribeOrbit(runtime, entityType, entityId, listener),
+    [runtime, entityType, entityId],
   );
-  const snapshot = useCallback(() => orbitEntry(entityType, entityId), [entityType, entityId]);
+  const snapshot = useCallback(
+    () => orbitEntry(runtime, entityType, entityId),
+    [runtime, entityType, entityId],
+  );
   return useSyncExternalStore(subscribe, snapshot, idleEntry);
 }
 
@@ -130,20 +159,22 @@ export function useOrbitEntry(entityType: OrbitEntityType, entityId: string): Or
  * fails or the previous read is still in flight.
  */
 export function loadOrbit(
+  runtime: AppRuntime,
   entityType: OrbitEntityType,
   entityId: string,
   opts: { audience?: number; force?: boolean } = {},
 ): Promise<void> {
+  const state = storeOf(runtime);
   const key = orbitEntityKey(entityType, entityId);
   const audience = opts.audience ?? 0;
-  const current = entries.get(key) ?? IDLE;
+  const current = state.entries.get(key) ?? IDLE;
   const fresh =
     current.status === 'ready' &&
     current.audience === audience &&
     Date.now() - current.fetchedAt < ORBIT_FRESH_MS;
   if (fresh && !opts.force) return Promise.resolve();
-  const gen = writeGen.get(key) ?? 0;
-  const pending = inflight.get(key);
+  const gen = state.writeGen.get(key) ?? 0;
+  const pending = state.inflight.get(key);
   // A forced read after a write (e.g. reconciling a failed one) must not share
   // a read that started before it: that answer is dropped.
   if (pending?.audience === audience && (!opts.force || pending.gen === gen)) {
@@ -152,63 +183,73 @@ export function loadOrbit(
 
   const sameViewer = current.audience === audience;
   setEntry(
+    state,
     key,
     sameViewer
       ? { status: 'loading' }
       : { status: 'loading', snapshot: null, fetchedAt: 0, audience },
   );
-  const stillCurrent = () => (entries.get(key) ?? IDLE).audience === audience;
+  const stillCurrent = () => (state.entries.get(key) ?? IDLE).audience === audience;
   const request: Promise<void> = fetchOrbit(entityType, entityId)
     .then((result) => {
       if (!stillCurrent()) return;
-      if ((writeGen.get(key) ?? 0) !== gen) {
+      if ((state.writeGen.get(key) ?? 0) !== gen) {
         // Keep the patched snapshot; fetchedAt stays old so the next load re-reads.
-        if (inflight.get(key)?.promise === request) setEntry(key, { status: 'ready' });
+        if (state.inflight.get(key)?.promise === request) setEntry(state, key, { status: 'ready' });
         return;
       }
       if (result.ok && result.data) {
-        setEntry(key, { snapshot: result.data, status: 'ready', fetchedAt: Date.now(), audience });
+        setEntry(state, key, {
+          snapshot: result.data,
+          status: 'ready',
+          fetchedAt: Date.now(),
+          audience,
+        });
         return;
       }
       const status: OrbitStatus = !result.ok && result.status === 503 ? 'paused' : 'error';
-      setEntry(key, { status, audience });
+      setEntry(state, key, { status, audience });
     })
     .catch(() => {
       if (!stillCurrent()) return;
-      if ((writeGen.get(key) ?? 0) !== gen) {
-        if (inflight.get(key)?.promise === request) setEntry(key, { status: 'ready' });
+      if ((state.writeGen.get(key) ?? 0) !== gen) {
+        if (state.inflight.get(key)?.promise === request) setEntry(state, key, { status: 'ready' });
         return;
       }
-      setEntry(key, { status: 'error', audience });
+      setEntry(state, key, { status: 'error', audience });
     })
     .finally(() => {
-      if (inflight.get(key)?.promise === request) inflight.delete(key);
+      if (state.inflight.get(key)?.promise === request) state.inflight.delete(key);
     });
-  inflight.set(key, { audience, gen, promise: request });
+  state.inflight.set(key, { audience, gen, promise: request });
   return request;
 }
 
 /** Apply a local change to a cached snapshot (optimistic writes, appended pages). */
 export function patchOrbit(
+  runtime: AppRuntime,
   entityType: OrbitEntityType,
   entityId: string,
   update: (snapshot: OrbitSnapshot) => OrbitSnapshot,
   opts?: { audience?: number },
 ): void {
+  const state = storeOf(runtime);
   const key = orbitEntityKey(entityType, entityId);
-  const current = entries.get(key);
+  const current = state.entries.get(key);
   if (!current?.snapshot) return;
   if (opts?.audience !== undefined && current.audience !== opts.audience) return;
   const next = update(current.snapshot);
   // An updater that hands the same snapshot back has nothing to publish.
   if (next === current.snapshot) return;
-  writeGen.set(key, (writeGen.get(key) ?? 0) + 1);
-  setEntry(key, { snapshot: next });
+  state.writeGen.set(key, (state.writeGen.get(key) ?? 0) + 1);
+  setEntry(state, key, { snapshot: next });
 }
 
-export function resetOrbitStoreForTests(): void {
-  entries.clear();
-  listeners.clear();
-  inflight.clear();
-  writeGen.clear();
+export function resetOrbitStoreForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = storeOf(runtime);
+  state.entries.clear();
+  state.listeners.clear();
+  state.inflight.clear();
+  state.writeGen.clear();
 }

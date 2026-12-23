@@ -2,6 +2,7 @@
 
 import { apiUrl } from '@linearbits/shared/api';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const consent = vi.hoisted(() => ({ allowed: true }));
 vi.mock('@/lib/consent/consentStore', () => ({
@@ -9,8 +10,11 @@ vi.mock('@/lib/consent/consentStore', () => ({
   subscribeConsent: () => () => {},
 }));
 
+let runtime = createTestRuntime();
+
 beforeEach(() => {
   vi.resetModules();
+  runtime = createTestRuntime();
   consent.allowed = true;
   window.history.replaceState({}, '', '/learn/plans');
 });
@@ -28,8 +32,12 @@ it('shares one guest-session request and sends consented events after it succeed
   vi.stubGlobal('fetch', fetcher);
   const { recordEngagement } = await import('./engagement');
 
-  recordEngagement('plan_template_viewed', { section: 'plans', planId: 'free-practice' });
-  recordEngagement('room_opened', { section: 'memory_rooms', problemId: 'two-sum-sorted' });
+  recordEngagement('plan_template_viewed', { section: 'plans', planId: 'free-practice' }, runtime);
+  recordEngagement(
+    'room_opened',
+    { section: 'memory_rooms', problemId: 'two-sum-sorted' },
+    runtime,
+  );
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher).toHaveBeenCalledWith(apiUrl('/api/auth/guest'), {
     method: 'POST',
@@ -49,10 +57,10 @@ it('does not create a session without consent or from the admin console', async 
   vi.stubGlobal('fetch', fetcher);
   const { recordEngagement } = await import('./engagement');
   consent.allowed = false;
-  recordEngagement('screen_view');
+  recordEngagement('screen_view', {}, runtime);
   consent.allowed = true;
   window.history.replaceState({}, '', '/admin/analytics');
-  recordEngagement('screen_view');
+  recordEngagement('screen_view', {}, runtime);
   expect(fetcher).not.toHaveBeenCalled();
 });
 
@@ -67,7 +75,7 @@ it('restores an expired session and retries the same event once', async () => {
   });
   vi.stubGlobal('fetch', fetcher);
   const { recordEngagement } = await import('./engagement');
-  recordEngagement('problem_opened', { problemId: 'two-sum-sorted' });
+  recordEngagement('problem_opened', { problemId: 'two-sum-sorted' }, runtime);
   await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
   expect(fetcher.mock.calls.filter(([path]) => path === apiUrl('/api/auth/guest'))).toHaveLength(2);
   const events = fetcher.mock.calls.filter(([path]) => path === apiUrl('/api/engagement/events'));
@@ -88,11 +96,11 @@ it('pauses guest-session requests after a refusal instead of retrying per event'
     const guestCalls = () =>
       fetcher.mock.calls.filter(([path]) => path === apiUrl('/api/auth/guest')).length;
 
-    recordEngagement('screen_view');
+    recordEngagement('screen_view', {}, runtime);
     await vi.waitFor(() => expect(guestCalls()).toBe(1));
     await Promise.resolve();
-    recordEngagement('screen_view');
-    recordEngagement('editor_action');
+    recordEngagement('screen_view', {}, runtime);
+    recordEngagement('editor_action', {}, runtime);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(guestCalls()).toBe(1);
     expect(fetcher.mock.calls.some(([path]) => path === apiUrl('/api/engagement/events'))).toBe(
@@ -100,7 +108,7 @@ it('pauses guest-session requests after a refusal instead of retrying per event'
     );
 
     vi.setSystemTime(Date.now() + 61_000);
-    recordEngagement('screen_view');
+    recordEngagement('screen_view', {}, runtime);
     await vi.waitFor(() => expect(guestCalls()).toBe(2));
   } finally {
     vi.useRealTimers();
@@ -124,9 +132,13 @@ it('batches queued events to /api/engagement/events/batch and clears queue if co
   vi.stubGlobal('fetch', fetcher);
 
   const { recordEngagementBatched, flushEngagementBatch } = await import('./engagement');
-  recordEngagementBatched('paywall_view', { section: 'billing', feature: 'video_creatives' });
-  recordEngagementBatched('upgrade_dialog_view', { section: 'billing', action: 'wall' });
-  await flushEngagementBatch();
+  recordEngagementBatched(
+    'paywall_view',
+    { section: 'billing', feature: 'video_creatives' },
+    runtime,
+  );
+  recordEngagementBatched('upgrade_dialog_view', { section: 'billing', action: 'wall' }, runtime);
+  await flushEngagementBatch(runtime);
 
   const batchCalls = fetcher.mock.calls.filter(
     ([path]) => path === apiUrl('/api/engagement/events/batch'),
@@ -136,10 +148,10 @@ it('batches queued events to /api/engagement/events/batch and clears queue if co
   expect(parsed.events).toHaveLength(2);
   expect(parsed.events[0].name).toBe('paywall_view');
 
-  recordEngagementBatched('lock_view', { section: 'billing', feature: 'debug_trace' });
+  recordEngagementBatched('lock_view', { section: 'billing', feature: 'debug_trace' }, runtime);
   consent.allowed = false;
   (consentListener as (() => void) | null)?.();
-  await flushEngagementBatch();
+  await flushEngagementBatch(runtime);
   expect(
     fetcher.mock.calls.filter(([path]) => path === apiUrl('/api/engagement/events/batch')),
   ).toHaveLength(1);

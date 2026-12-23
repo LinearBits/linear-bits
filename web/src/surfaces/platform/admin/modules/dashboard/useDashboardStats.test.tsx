@@ -1,7 +1,8 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { cleanup, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -166,6 +167,8 @@ function flagSnapshotResult(store: { storeAvailable: boolean; storeDegraded?: bo
   };
 }
 
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { adminModules } from '@admin/shell/adminRegistry';
 import { invalidateSharedAdminBillingCatalog } from '@admin/modules/billing/billingCatalogApi';
 import { clearDashboardStatsCache, useDashboardStats } from './useDashboardStats';
@@ -192,10 +195,15 @@ function Probe({
 }
 
 describe('useDashboardStats', () => {
+  let runtime = createTestRuntime();
+  const render = (ui: ReactElement) =>
+    rtlRender(<RuntimeProvider runtime={runtime}>{ui}</RuntimeProvider>);
+
   beforeEach(() => {
+    runtime = createTestRuntime();
     vi.clearAllMocks();
-    clearDashboardStatsCache();
-    invalidateSharedAdminBillingCatalog();
+    clearDashboardStatsCache(runtime);
+    invalidateSharedAdminBillingCatalog(runtime);
     mocks.erpRuntimeState.mockResolvedValue({ state: 'running' });
     mocks.accessPolicy.mockResolvedValue({ ok: true, data: { admins: [] } });
     mocks.listComps.mockResolvedValue({ ok: true, data: { comps: [] } });
@@ -277,7 +285,7 @@ describe('useDashboardStats', () => {
     );
     unmount();
 
-    clearDashboardStatsCache();
+    clearDashboardStatsCache(runtime);
     mocks.erpRuntimeState.mockResolvedValue({ state: 'offline', reason: 'not-mounted' });
     render(<Probe moduleIds={['erp-platform']} allowGlobalMetrics />);
     await waitFor(() =>

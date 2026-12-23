@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LayoutTemplate, type LucideIcon } from 'lucide-react';
+import { LayoutTemplateIcon, type LucideIcon } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import type { AdminInfo } from '@admin/shell/InfoPopover';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
@@ -37,7 +37,7 @@ export function AdminConsoleBar({
   compact?: boolean;
   extra?: ReactNode;
 }) {
-  const HeaderIcon = icon ?? channels[0]?.icon ?? LayoutTemplate;
+  const HeaderIcon = icon ?? channels[0]?.icon ?? LayoutTemplateIcon;
   const pageAccent = accent ?? channels[0]?.accent ?? 'var(--accent)';
   const moduleInfo = useAdminModuleInfo();
   // With one view there is no tab strip to carry its eye, so the view's help

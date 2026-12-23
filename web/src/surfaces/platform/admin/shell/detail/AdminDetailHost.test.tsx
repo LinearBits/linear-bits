@@ -19,7 +19,16 @@ const rows: Row[] = [
 const columns: AdminColumn<Row>[] = [
   { id: 'email', header: 'Email', cell: (row) => row.email },
   { id: 'plan', header: 'Plan', cell: (row) => row.plan, hideBelow: 'xl' },
-  { id: 'menu', header: '', cell: () => <button type="button">Menu</button>, detail: false },
+  {
+    id: 'menu',
+    header: '',
+    cell: () => (
+      <button tabIndex={0} type="button">
+        Menu
+      </button>
+    ),
+    detail: false,
+  },
 ];
 
 function sidebar() {
@@ -63,7 +72,12 @@ describe('AdminDetailHost + AdminTable', () => {
           rowKey={(row) => row.id}
           detail={{
             actions: (row) => (
-              <button type="button" disabled={busy} onClick={() => setBusy(true)}>
+              <button
+                tabIndex={busy ? -1 : 0}
+                type="button"
+                disabled={busy}
+                onClick={() => setBusy(true)}
+              >
                 Restore {row.email}
               </button>
             ),
@@ -214,7 +228,7 @@ describe('AdminDetailHost + AdminTable', () => {
       const [shown, setShown] = useState(true);
       return (
         <AdminDetailHost resetKey="t">
-          <button type="button" onClick={() => setShown(false)}>
+          <button tabIndex={0} type="button" onClick={() => setShown(false)}>
             Hide table
           </button>
           {shown ? (
@@ -319,7 +333,11 @@ describe('AdminDetailHost + AdminTable', () => {
       const [shown, setShown] = useState(rows);
       return (
         <AdminDetailHost resetKey="t">
-          <button type="button" onClick={() => setShown(rows.filter((row) => row.id !== 'b'))}>
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={() => setShown(rows.filter((row) => row.id !== 'b'))}
+          >
             Revoke b
           </button>
           <AdminTable label="Accounts" rows={shown} columns={columns} rowKey={(row) => row.id} />

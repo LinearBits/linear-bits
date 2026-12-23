@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, ShieldX } from 'lucide-react';
+import { RotateCcwIcon, ShieldXIcon } from 'lucide-react';
 import {
   revokeCredential,
   rotateCredentialSlug,
@@ -78,7 +78,7 @@ export function CredentialControls({
         disabled={busy !== null}
         onClick={() => void rotate()}
       >
-        <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+        <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden />
         New share link
       </Button>
       <Button
@@ -89,7 +89,7 @@ export function CredentialControls({
         onClick={() => void revoke()}
         aria-live="polite"
       >
-        <ShieldX className="h-3.5 w-3.5" aria-hidden />
+        <ShieldXIcon className="h-3.5 w-3.5" aria-hidden />
         {confirming ? 'Confirm revoke' : 'Revoke'}
       </Button>
     </div>

@@ -1,5 +1,8 @@
+/** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Breadcrumb, ErrorEvent } from '@sentry/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 const init = vi.fn();
 const captureException = vi.fn();
@@ -17,7 +20,10 @@ async function loadModule(dsn: string | undefined) {
   return import('./reportError');
 }
 
+let runtime: AppRuntime;
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   init.mockClear();
   captureException.mockClear();
   setTag.mockClear();
@@ -27,6 +33,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  window.dispatchEvent(new Event('linearbits:first-party-sink-reset'));
 });
 
 describe('error monitoring without a DSN', () => {
@@ -49,8 +56,8 @@ describe('error monitoring without a DSN', () => {
     const observability = await loadModule(undefined);
     expect(observability.isErrorMonitoringEnabled()).toBe(false);
 
-    observability.initErrorMonitoring();
-    observability.reportError(new Error('boom'));
+    observability.initErrorMonitoring(undefined, runtime);
+    observability.reportError(new Error('boom'), undefined, runtime);
     await Promise.resolve();
     await Promise.resolve();
 
@@ -66,7 +73,7 @@ describe('error monitoring without a DSN', () => {
     ]) {
       const observability = await loadModule(dsn);
       expect(observability.isErrorMonitoringEnabled()).toBe(false);
-      observability.initErrorMonitoring();
+      observability.initErrorMonitoring(undefined, runtime);
     }
     await Promise.resolve();
     expect(init).not.toHaveBeenCalled();
@@ -78,7 +85,7 @@ describe('error monitoring with a DSN', () => {
     vi.stubEnv('VITE_BUILD_ID', 'deadbee');
     vi.stubEnv('VITE_RAILWAY_ENVIRONMENT_NAME', ' development ');
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.initErrorMonitoring();
+    observability.initErrorMonitoring(undefined, runtime);
     await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
 
     expect(init.mock.calls[0]?.[0]).toMatchObject({
@@ -93,7 +100,7 @@ describe('error monitoring with a DSN', () => {
   it('falls back to the Vite mode when Railway build metadata is absent', async () => {
     vi.stubEnv('VITE_RAILWAY_ENVIRONMENT_NAME', '');
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.initErrorMonitoring();
+    observability.initErrorMonitoring(undefined, runtime);
     await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
 
     expect(init.mock.calls[0]?.[0]).toMatchObject({ environment: import.meta.env.MODE });
@@ -104,7 +111,7 @@ describe('error monitoring with a DSN', () => {
     vi.stubEnv('VITE_RAILWAY_ENVIRONMENT_NAME', '');
     vi.stubEnv('PROD', true);
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.initErrorMonitoring();
+    observability.initErrorMonitoring(undefined, runtime);
     await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
 
     expect(init.mock.calls[0]?.[0]).toMatchObject({ environment: 'unknown' });
@@ -114,7 +121,7 @@ describe('error monitoring with a DSN', () => {
     const observability = await loadModule('https://key@sentry.example/42');
     // A boot crash fires before the dynamic import resolves; dropping it would
     // lose exactly the report worth having.
-    observability.reportError(new Error('boot failed'), { where: 'boot-boundary' });
+    observability.reportError(new Error('boot failed'), { where: 'boot-boundary' }, runtime);
     expect(captureException).not.toHaveBeenCalled();
 
     await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
@@ -123,31 +130,28 @@ describe('error monitoring with a DSN', () => {
   });
 
   it('holds the SDK back until the deferred moment', async () => {
-    vi.stubGlobal('window', new EventTarget());
     const observability = await loadModule('https://key@sentry.example/42');
     let start = () => {};
-    observability.initErrorMonitoring((load) => (start = load));
+    observability.initErrorMonitoring((load) => (start = load), runtime);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(init).not.toHaveBeenCalled();
     start();
     await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
-    vi.unstubAllGlobals();
+    observability.resetErrorMonitoringForTests(runtime);
   });
 
   it('loads the SDK at once for an uncaught error raised before then', async () => {
-    const page = new EventTarget();
-    vi.stubGlobal('window', page);
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.initErrorMonitoring(() => {});
+    observability.initErrorMonitoring(() => {}, runtime);
     const crash = () => Object.assign(new Event('error'), { error: new Error('early crash') });
-    page.dispatchEvent(crash());
+    window.dispatchEvent(crash());
     await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
     expect((captureException.mock.calls[0]?.[0] as Error).message).toBe('early crash');
     expect(setTag).toHaveBeenCalledWith('where', 'error');
-    page.dispatchEvent(crash());
+    window.dispatchEvent(crash());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(captureException).toHaveBeenCalledTimes(1);
-    vi.unstubAllGlobals();
+    observability.resetErrorMonitoringForTests(runtime);
   });
 
   it('retries a failed SDK load on the next report and flushes the backlog', async () => {
@@ -156,11 +160,11 @@ describe('error monitoring with a DSN', () => {
       throw new Error('chunk failed');
     });
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.reportError(new Error('first'));
+    observability.reportError(new Error('first'), undefined, runtime);
     await vi.waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1));
     expect(captureException).not.toHaveBeenCalled();
 
-    observability.reportError(new Error('second'));
+    observability.reportError(new Error('second'), undefined, runtime);
     await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(2));
     expect(captureException.mock.calls.map(([error]) => (error as Error).message)).toEqual([
       'first',
@@ -177,7 +181,7 @@ describe('error monitoring with a DSN', () => {
     try {
       const observability = await loadModule('https://key@sentry.example/42');
       for (let i = 0; i < 6; i += 1) {
-        observability.reportError(new Error(`report ${i}`));
+        observability.reportError(new Error(`report ${i}`), undefined, runtime);
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
       expect(init).toHaveBeenCalledTimes(3);
@@ -189,7 +193,7 @@ describe('error monitoring with a DSN', () => {
 
   it('wraps a non-Error throw so the report still has a message', async () => {
     const observability = await loadModule('https://key@sentry.example/42');
-    observability.reportError('plain string failure');
+    observability.reportError('plain string failure', undefined, runtime);
     await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
     expect((captureException.mock.calls[0]?.[0] as Error).message).toBe('plain string failure');
   });
@@ -201,7 +205,7 @@ describe('error monitoring with a DSN', () => {
       `${external.message}\n` +
       '    at https://static.cloudflareinsights.com/beacon.min.js/v123:1:234';
 
-    observability.reportError(external);
+    observability.reportError(external, undefined, runtime);
     await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
     expect(captureException).not.toHaveBeenCalled();
   });
@@ -220,6 +224,7 @@ describe('PII scrubbing', () => {
           detail: 'owner learner@example.com',
         },
       },
+      runtime,
     );
     await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
 
@@ -404,27 +409,30 @@ describe('prepareErrorEvent page budget', () => {
 
   it('reports each distinct failure once per page', async () => {
     const { prepareErrorEvent } = await loadModule(undefined);
-    expect(prepareErrorEvent(event('a is undefined'))).not.toBeNull();
-    expect(prepareErrorEvent(event('a is undefined'))).toBeNull();
-    expect(prepareErrorEvent(event('b is undefined'))).not.toBeNull();
+    expect(prepareErrorEvent(event('a is undefined'), runtime)).not.toBeNull();
+    expect(prepareErrorEvent(event('a is undefined'), runtime)).toBeNull();
+    expect(prepareErrorEvent(event('b is undefined'), runtime)).not.toBeNull();
   });
 
   it('stops at the page budget however many distinct failures follow', async () => {
     const { prepareErrorEvent } = await loadModule(undefined);
-    const sent = Array.from({ length: 25 }, (_, i) => prepareErrorEvent(event(`e${i}`))).filter(
-      Boolean,
-    );
+    const sent = Array.from({ length: 25 }, (_, i) =>
+      prepareErrorEvent(event(`e${i}`), runtime),
+    ).filter(Boolean);
     expect(sent).toHaveLength(10);
   });
 
   it('does not spend budget on filtered noise', async () => {
     const { prepareErrorEvent } = await loadModule(undefined);
     for (let i = 0; i < 20; i++) {
-      prepareErrorEvent({
-        exception: { values: [{ type: 'Error', value: 'ResizeObserver loop limit exceeded' }] },
-      } as ErrorEvent);
+      prepareErrorEvent(
+        {
+          exception: { values: [{ type: 'Error', value: 'ResizeObserver loop limit exceeded' }] },
+        } as ErrorEvent,
+        runtime,
+      );
     }
-    expect(prepareErrorEvent(event('real failure'))).not.toBeNull();
+    expect(prepareErrorEvent(event('real failure'), runtime)).not.toBeNull();
   });
 });
 

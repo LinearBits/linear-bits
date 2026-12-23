@@ -10,20 +10,20 @@ import { readFileAsDataUrl } from '../local';
 import { decodeHtmlEntities, escapeHtml, stripHtml } from '../serialize';
 import { UNTRUSTED_FRAME_SANDBOX, safeImageSrc, untrustedFrameSrc } from './embedFrame';
 import {
-  Image as ImageIcon,
-  Video,
-  Music,
-  Paperclip,
-  FileText,
-  FileJson,
-  Box,
-  Trash2,
-  Loader2,
-  Maximize,
-  Download,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
+  ImageIcon as ImageIcon,
+  VideoIcon,
+  MusicIcon,
+  PaperclipIcon,
+  FileTextIcon,
+  FileJsonIcon,
+  BoxIcon,
+  Trash2Icon,
+  Loader2Icon,
+  MaximizeIcon,
+  DownloadIcon,
+  AlignLeftIcon,
+  AlignCenterIcon,
+  AlignRightIcon,
 } from 'lucide-react';
 /**
  * A caption is block content, which every reader (articles, pages, plain text)
@@ -182,7 +182,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
         >
           {loading && (
             <div className="absolute inset-0 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-xl flex items-center justify-center z-10 border border-slate-200 dark:border-slate-700 shadow-md">
-              <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+              <Loader2Icon className="w-5 h-5 animate-spin text-blue-500" />
             </div>
           )}
           <img
@@ -199,33 +199,37 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
               {/* Image toolbar - Compact */}
               <div className="absolute top-2 end-2 flex gap-0.5 opacity-0 group-hover/image:opacity-100 focus-within:opacity-100 transition-all z-20 bg-white/95 dark:bg-slate-800/95 rounded-lg p-0.5 shadow-lg backdrop-blur-md">
                 <button
+                  tabIndex={0}
                   onClick={() => onUpdate({ props: { ...block.props, align: 'left' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'left' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Left"
                 >
-                  <AlignLeft className="w-3.5 h-3.5" />
+                  <AlignLeftIcon className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  tabIndex={0}
                   onClick={() => onUpdate({ props: { ...block.props, align: 'center' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'center' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Center"
                 >
-                  <AlignCenter className="w-3.5 h-3.5" />
+                  <AlignCenterIcon className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  tabIndex={0}
                   onClick={() => onUpdate({ props: { ...block.props, align: 'right' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'right' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Right"
                 >
-                  <AlignRight className="w-3.5 h-3.5" />
+                  <AlignRightIcon className="w-3.5 h-3.5" />
                 </button>
                 <div className="w-px bg-slate-200 dark:bg-slate-700 mx-0.5" />
                 <button
+                  tabIndex={0}
                   onClick={() => onUpdate({ props: { ...block.props, url: undefined } })}
                   className="p-1.5 rounded-md text-slate-500 hover:bg-red-100 hover:text-red-600 transition-all"
                   title="Remove"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2Icon className="w-3.5 h-3.5" />
                 </button>
               </div>
               {/* Resize handle - Enhanced */}
@@ -242,7 +246,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
                 onKeyDown={handleResizeKey}
                 title="Resize"
               >
-                <Maximize className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 transform rotate-90" />
+                <MaximizeIcon className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 transform rotate-90" />
               </div>
             </>
           )}
@@ -326,7 +330,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
     return (
       <div className="flex gap-3 my-3 p-4 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800/30 dark:to-slate-900/30 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 shadow-sm">
         <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 shadow-sm">
-          <Video className="w-5 h-5 text-slate-400" />
+          <VideoIcon className="w-5 h-5 text-slate-400" />
         </div>
         <div className="flex-1">
           <input
@@ -373,6 +377,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
       </div>
       <div className="absolute top-2 end-2 opacity-0 group-hover/video:opacity-100 transition-all">
         <button
+          tabIndex={0}
           type="button"
           aria-label="Remove video"
           onClick={() => {
@@ -381,7 +386,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
           }}
           className="p-1.5 bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-300 rounded-lg shadow-lg hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 backdrop-blur-md transition-all"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2Icon className="w-3.5 h-3.5" />
         </button>
       </div>
       <input
@@ -430,7 +435,7 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
     return (
       <div className="flex gap-3 my-3 p-4 bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 rounded-xl border-2 border-dashed border-violet-300 dark:border-violet-800 hover:border-violet-400 dark:hover:border-violet-600 transition-all cursor-pointer relative group shadow-sm">
         <div className="p-2.5 rounded-xl bg-violet-100 dark:bg-violet-900/30 shadow-sm">
-          <Music className="w-5 h-5 text-violet-500" />
+          <MusicIcon className="w-5 h-5 text-violet-500" />
         </div>
         <div className="flex-1">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -457,7 +462,7 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
     >
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white shadow-md">
-          <Music className="w-5 h-5" />
+          <MusicIcon className="w-5 h-5" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
@@ -466,12 +471,13 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <audio controls className="w-full h-7 mt-1.5" src={audioSrc} />
         </div>
         <button
+          tabIndex={0}
           type="button"
           aria-label="Remove audio"
           onClick={() => onUpdate({ props: {} })}
           className="p-1.5 opacity-0 group-hover/audio:opacity-100 transition-all hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg"
         >
-          <Trash2 className="w-3.5 h-3.5 text-red-500" />
+          <Trash2Icon className="w-3.5 h-3.5 text-red-500" />
         </button>
       </div>
     </div>
@@ -526,12 +532,12 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
   };
 
   const getFileIcon = (type: string | undefined): React.ElementType => {
-    if (type?.includes('pdf')) return FileText;
+    if (type?.includes('pdf')) return FileTextIcon;
     if (type?.includes('image')) return ImageIcon;
-    if (type?.includes('video')) return Video;
-    if (type?.includes('audio')) return Music;
-    if (type?.includes('zip') || type?.includes('rar')) return Box;
-    return FileJson;
+    if (type?.includes('video')) return VideoIcon;
+    if (type?.includes('audio')) return MusicIcon;
+    if (type?.includes('zip') || type?.includes('rar')) return BoxIcon;
+    return FileJsonIcon;
   };
 
   const FileIcon = getFileIcon(block.props?.type as string | undefined);
@@ -549,7 +555,7 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
     return (
       <div className="flex gap-3 my-3 p-4 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800/30 dark:to-slate-900/30 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 transition-all cursor-pointer relative group shadow-sm">
         <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-all group-hover:scale-105 shadow-sm">
-          <Paperclip className="w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+          <PaperclipIcon className="w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
         </div>
         <div className="flex-1">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -596,15 +602,16 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
             className="p-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-md text-blue-600 dark:text-blue-400 transition-all"
             title="Download"
           >
-            <Download className="w-4 h-4" />
+            <DownloadIcon className="w-4 h-4" />
           </a>
         ) : null}
         <button
+          tabIndex={0}
           onClick={() => onUpdate({ props: {} })}
           className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-md text-red-500 transition-all"
           title="Remove"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2Icon className="w-4 h-4" />
         </button>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { Info, RotateCcw } from 'lucide-react';
+import { InfoIcon, RotateCcwIcon } from 'lucide-react';
 import { overrideChangedAt } from '@admin/modules/flags/featureFlagsApi';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -85,15 +85,17 @@ export function FlagRow({
       ) : null}
       <div className="mt-2 flex gap-1.5">
         <button
+          tabIndex={0}
           type="button"
           className={btnCls}
           onClick={onOpenDetail}
           aria-label={`Open ${entry.label} details`}
           title="Dependencies, impact, and change history"
         >
-          <Info className="h-3 w-3" aria-hidden="true" /> Details
+          <InfoIcon className="h-3 w-3" aria-hidden="true" /> Details
         </button>
         <button
+          tabIndex={disabled || (!row.overridden && !row.staged) ? -1 : 0}
           type="button"
           className={btnCls}
           disabled={disabled || (!row.overridden && !row.staged)}
@@ -101,7 +103,7 @@ export function FlagRow({
           aria-label={`Reset ${entry.label} to default`}
           title={flagResetTitle(row)}
         >
-          <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
+          <RotateCcwIcon className="h-3 w-3" aria-hidden="true" /> Reset
         </button>
       </div>
     </article>

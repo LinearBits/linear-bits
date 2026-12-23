@@ -45,12 +45,12 @@ func (h *Handler) handleGetAdminAIProviders(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"platformFallbackEnabled": settings.PlatformFallbackEnabled,
-		"disabledProviders":       settings.DisabledProviders,
-		"updatedAt":               settings.UpdatedAt,
-		"catalog":                 aikit.AIProviderCatalog(),
-		"stats":                   stats,
+	httputil.WriteJSON(w, http.StatusOK, adminAIProvidersResponse{
+		PlatformFallbackEnabled: settings.PlatformFallbackEnabled,
+		DisabledProviders:       settings.DisabledProviders,
+		UpdatedAt:               settings.UpdatedAt,
+		Catalog:                 aikit.AIProviderCatalog(),
+		Stats:                   stats,
 	})
 }
 

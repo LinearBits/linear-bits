@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { cn } from './cn';
 
 export interface PageHeaderProps {
@@ -54,13 +54,14 @@ export function PageHeader({
     >
       {onBack ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onBack}
           aria-label={backLabel}
           title={backLabel}
           className="grid size-8 shrink-0 place-items-center rounded-lg border border-edge text-ink3 transition-colors hover:border-accent/40 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
         </button>
       ) : null}
 

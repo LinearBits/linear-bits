@@ -197,7 +197,7 @@ var memoryRoomOpenRoutes = map[string]memoryRoomReleaseRoute{
 			func(t *testing.T, s *memoryRoomReleaseStore) {
 				t.Helper()
 				if s.overrideStatuses != 1 {
-					t.Fatalf("SetMemoryRoomPublishStatus calls = %d, want 1", s.overrideStatuses)
+					t.Fatalf("UpdateMemoryRoomPublishStatus calls = %d, want 1", s.overrideStatuses)
 				}
 			}),
 	},
@@ -208,7 +208,7 @@ var memoryRoomOpenRoutes = map[string]memoryRoomReleaseRoute{
 			func(t *testing.T, s *memoryRoomReleaseStore) {
 				t.Helper()
 				if s.overrideDefaults != 1 {
-					t.Fatalf("SetDefaultMemoryRoom calls = %d, want 1", s.overrideDefaults)
+					t.Fatalf("SaveDefaultMemoryRoom calls = %d, want 1", s.overrideDefaults)
 				}
 			}),
 	},
@@ -442,7 +442,7 @@ func (s *memoryRoomReleaseStore) PutMemoryRoomOverrides(
 	return out, nil
 }
 
-func (s *memoryRoomReleaseStore) SetMemoryRoomPublishStatus(
+func (s *memoryRoomReleaseStore) UpdateMemoryRoomPublishStatus(
 	_ context.Context, itemID, roomID string, req memoryRoomStatusRequest, _ memoryRoomAuditContext,
 ) (memoryRoomOverrideRow, error) {
 	s.overrideStatuses++
@@ -452,7 +452,7 @@ func (s *memoryRoomReleaseStore) SetMemoryRoomPublishStatus(
 	}, nil
 }
 
-func (s *memoryRoomReleaseStore) SetDefaultMemoryRoom(
+func (s *memoryRoomReleaseStore) SaveDefaultMemoryRoom(
 	_ context.Context, itemID, roomID string, _ int64, _ memoryRoomAuditContext,
 ) ([]memoryRoomOverrideRow, error) {
 	s.overrideDefaults++
@@ -515,8 +515,8 @@ func memoryRoomReleaseHandler(roomsOn bool) (*Handler, *memoryRoomReleaseStore) 
 		AdminRole: identitykit.RoleAdmin, AdminModules: map[string]string{identitykit.ModuleContent: identitykit.GrantManage},
 		PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: roomsOn})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{{
+	h.flags = featureflags.StaticGate{featureflags.MemoryRooms: roomsOn}
+	h.applyEntitlementEngine(entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{{
 		SourceKind: entitlement.RuleSourcePlan, SourceID: "pro",
 		EntitlementKey: entitlementkit.FlagProblemScenes,
 	}}, map[string]entitlement.EntitlementDef{
@@ -666,9 +666,9 @@ func TestMemoryRoomSurfaceStaysIndependentOfTheScenesFlag(t *testing.T) {
 		}
 		t.Run(pattern, func(t *testing.T) {
 			h, store := memoryRoomReleaseHandler(true)
-			h.SetFeatureGate(featureflags.StaticGate{
+			h.flags = featureflags.StaticGate{
 				featureflags.Scenes: false, featureflags.MemoryRooms: true,
-			})
+			}
 			rec := callMemoryRoomRoute(h, pattern)
 			if isMemoryRoomReleaseRefusal(rec) {
 				t.Fatalf("%s closed on a Scene Book takedown; memory rooms are an "+

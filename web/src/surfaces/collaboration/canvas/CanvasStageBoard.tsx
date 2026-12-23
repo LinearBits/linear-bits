@@ -1,5 +1,5 @@
 import { memo, type PointerEventHandler, type ReactNode, type RefObject } from 'react';
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { GuestNameGate } from '@/surfaces/career/interview';
@@ -64,9 +64,10 @@ function CanvasStageLockOverlay({ onUnlock }: { onUnlock: () => void }) {
           role="status"
           className="pointer-events-auto flex items-center gap-2 rounded-full border border-border-overlay bg-overlay px-3 py-1.5 shadow-theme-md"
         >
-          <Lock className="h-3.5 w-3.5 text-ink3" aria-hidden />
+          <LockIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
           <span className={cn('font-medium text-ink2', chromeText.xs)}>Canvas locked</span>
           <button
+            tabIndex={0}
             type="button"
             onClick={onUnlock}
             className="rounded-full bg-accent px-2.5 py-0.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
@@ -146,6 +147,7 @@ function CanvasStageEmptyState({
         </p>
         {canRestoreStarters && (
           <button
+            tabIndex={0}
             type="button"
             onClick={onRestoreStarters}
             className="pointer-events-auto rounded-full bg-accent px-3 py-1 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)]"

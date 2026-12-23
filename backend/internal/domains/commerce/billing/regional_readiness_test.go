@@ -53,7 +53,7 @@ func readinessHandler(plans []entitlement.Plan) *Handler {
 	cfg.StripePortalConfigurationStandard = "bpc_standard"
 	cfg.StripePortalConfigurationAccess = "bpc_access"
 	h := NewHandler(noopBillingStore{}, nil, cfg)
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+	WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 	return h
 }
 

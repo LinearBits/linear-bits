@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { Btn } from '@linearbits/sdk/ui';
 import { PageFrame } from '@linearbits/sdk/ui';
 import { LoadFailed } from '@linearbits/sdk/ui';
@@ -146,7 +146,7 @@ export function ArcadeView() {
 
   return (
     <PageFrame
-      icon={Gamepad2}
+      icon={Gamepad2Icon}
       title={pageTitle}
       fill
       actions={

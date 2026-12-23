@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import type { BlockComponentProps } from '../types';
 
 /**
@@ -25,6 +25,7 @@ export const ColumnsBlock = ({ block, onUpdate }: BlockComponentProps) => {
     <div className="my-3" contentEditable={false}>
       <div className="flex items-center gap-2 mb-2">
         <button
+          tabIndex={0}
           onClick={() => {
             const newCols = Math.max(1, columns - 1);
             onUpdate({
@@ -42,6 +43,7 @@ export const ColumnsBlock = ({ block, onUpdate }: BlockComponentProps) => {
           {columns} columns
         </span>
         <button
+          tabIndex={0}
           onClick={() => {
             const newCols = Math.min(6, columns + 1);
             onUpdate({
@@ -144,23 +146,25 @@ export const TabsBlock = ({ block, onUpdate }: BlockComponentProps) => {
             </div>
             {tabs.length > 1 && (
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Remove tab ${i + 1}`}
                 onClick={() => removeTab(i)}
                 className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2Icon className="w-3 h-3" />
               </button>
             )}
           </div>
         ))}
         <button
+          tabIndex={0}
           type="button"
           aria-label="Add tab"
           onClick={addTab}
           className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-all"
         >
-          <Plus className="w-4 h-4" />
+          <PlusIcon className="w-4 h-4" />
         </button>
       </div>
       <div className="p-4 bg-white dark:bg-slate-900/50">
@@ -228,6 +232,7 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
             onClick={() => toggleItem(i)}
           >
             <button
+              tabIndex={0}
               type="button"
               aria-expanded={openItems.includes(i)}
               aria-label={`${openItems.includes(i) ? 'Collapse' : 'Expand'} section ${i + 1}`}
@@ -238,9 +243,9 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
               }}
             >
               {openItems.includes(i) ? (
-                <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <ChevronDownIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <ChevronRightIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               )}
             </button>
             <input
@@ -252,6 +257,7 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
             />
             {items.length > 1 && (
               <button
+                tabIndex={0}
                 type="button"
                 aria-label={`Remove section ${i + 1}`}
                 onClick={(e) => {
@@ -260,7 +266,7 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 }}
                 className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2Icon className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -277,10 +283,11 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
       ))}
       <button
+        tabIndex={0}
         onClick={addItem}
         className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 w-full transition-all"
       >
-        <Plus className="w-4 h-4" />
+        <PlusIcon className="w-4 h-4" />
         Add Section
       </button>
     </div>

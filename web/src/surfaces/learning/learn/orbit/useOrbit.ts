@@ -8,6 +8,7 @@
  * a silent no-op and never a Guest-XXXX electron.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { OrbitEntityType, OrbitReaction } from '@/lib/orbit/reactions';
 import {
   clearOrbitReaction,
@@ -94,6 +95,7 @@ function withOwnElectron(
 }
 
 export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbitResult {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const authReady = auth?.loading !== true;
   const signedIn = Boolean(auth?.userId) && auth?.isAnonymous === false;
@@ -115,8 +117,8 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
 
   useEffect(() => {
     if (!authReady) return;
-    void loadOrbit(entityType, entityId, { audience });
-  }, [authReady, entityType, entityId, audience]);
+    void loadOrbit(runtime, entityType, entityId, { audience });
+  }, [runtime, authReady, entityType, entityId, audience]);
 
   // A write error or busy lock describes one entity/viewer's orbit; a host that
   // re-points the hook at another problem or signs out must not keep it locked.
@@ -138,8 +140,8 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
   );
 
   const reload = useCallback(() => {
-    void loadOrbit(entityType, entityId, { audience, force: true });
-  }, [entityType, entityId, audience]);
+    void loadOrbit(runtime, entityType, entityId, { audience, force: true });
+  }, [runtime, entityType, entityId, audience]);
 
   /** Resolve a real account or open the sign-in sheet. */
   const ensureAccount = useCallback(async (): Promise<boolean> => {
@@ -177,6 +179,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       const next: OrbitReaction | null = current === reaction ? null : reaction;
       setWriteError(null);
       patchOrbit(
+        runtime,
         entityType,
         entityId,
         (snapshot) =>
@@ -201,6 +204,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
         // second identical patch re-ran the atom layout and re-rendered every
         // electron slot for nothing.
         patchOrbit(
+          runtime,
           entityType,
           entityId,
           (snapshot) =>
@@ -212,13 +216,14 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
         return;
       }
       if (moved) {
-        if (orbitEntry(entityType, entityId).audience === audience) reload();
+        if (orbitEntry(runtime, entityType, entityId).audience === audience) reload();
         return;
       }
       failed(result.ok ? 0 : result.status, orbitCopy.reactionFailed);
       reload();
     },
     [
+      runtime,
       setBusy,
       ensureAccount,
       viewer,
@@ -255,6 +260,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       }
       const { comment, levels, mine } = result.data;
       patchOrbit(
+        runtime,
         entityType,
         entityId,
         (snapshot) => {
@@ -275,7 +281,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       );
       return moved ? null : comment.id;
     },
-    [setBusy, ensureAccount, viewer, entityType, entityId, audience, failed],
+    [runtime, setBusy, ensureAccount, viewer, entityType, entityId, audience, failed],
   );
 
   const editComment = useCallback(
@@ -299,6 +305,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       }
       const edited = result.data.comment;
       patchOrbit(
+        runtime,
         entityType,
         entityId,
         (snapshot) => ({
@@ -316,7 +323,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       );
       return !moved;
     },
-    [setBusy, ensureAccount, entityType, entityId, audience, failed],
+    [runtime, setBusy, ensureAccount, entityType, entityId, audience, failed],
   );
 
   const deleteComment = useCallback(
@@ -339,6 +346,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
         return false;
       }
       patchOrbit(
+        runtime,
         entityType,
         entityId,
         (snapshot) => ({
@@ -353,7 +361,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       );
       return !moved;
     },
-    [setBusy, ensureAccount, entityType, entityId, audience, failed],
+    [runtime, setBusy, ensureAccount, entityType, entityId, audience, failed],
   );
 
   const loadMore = useCallback(async () => {
@@ -373,6 +381,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
     }
     const page = result.data;
     patchOrbit(
+      runtime,
       entityType,
       entityId,
       (current) => {
@@ -387,7 +396,7 @@ export function useOrbit(entityType: OrbitEntityType, entityId: string): UseOrbi
       },
       { audience },
     );
-  }, [setBusy, entry.snapshot, entityType, entityId, audience, failed]);
+  }, [runtime, setBusy, entry.snapshot, entityType, entityId, audience, failed]);
 
   const dismissError = useCallback(() => setWriteError(null), []);
 

@@ -57,13 +57,13 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
       onExploreRooms: () => void;
     }) => (
       <div data-testid="hub-bible-view" data-chapter={activeChapterId ?? ''}>
-        <button type="button" onClick={() => onOpenChapter('search-and-order')}>
+        <button tabIndex={0} type="button" onClick={() => onOpenChapter('search-and-order')}>
           Open Chapter 2
         </button>
-        <button type="button" onClick={() => onOpenGrammarSpec?.()}>
+        <button tabIndex={0} type="button" onClick={() => onOpenGrammarSpec?.()}>
           Open Grammar Spec
         </button>
-        <button type="button" onClick={onExploreRooms}>
+        <button tabIndex={0} type="button" onClick={onExploreRooms}>
           Go to Rooms
         </button>
       </div>
@@ -73,7 +73,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
       open ? (
         <div data-testid="hub-grammar-drawer">
-          <button type="button" onClick={onClose}>
+          <button tabIndex={0} type="button" onClick={onClose}>
             Close Spec
           </button>
         </div>
@@ -88,7 +88,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
       onGoFoyer?: () => void;
     }) => (
       <div data-testid="hub-rooms-view" data-slug={requestedRoomSlug ?? ''}>
-        <button type="button" onClick={onGoFoyer}>
+        <button tabIndex={0} type="button" onClick={onGoFoyer}>
           Foyer
         </button>
       </div>
@@ -105,7 +105,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     },
     CityWorldStage: ({ onExit }: { onExit: () => void }) => (
       <div data-testid="hub-city-stage">
-        <button type="button" onClick={onExit}>
+        <button tabIndex={0} type="button" onClick={onExit}>
           Exit City
         </button>
       </div>
@@ -127,7 +127,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
     completedScenesForPalace: () => 1,
     PalaceWorldStage: ({ worldId, onExit }: { worldId: string; onExit: () => void }) => (
       <div data-testid="hub-palace-stage" data-world={worldId}>
-        <button type="button" onClick={onExit}>
+        <button tabIndex={0} type="button" onClick={onExit}>
           Exit Palace
         </button>
       </div>
@@ -154,7 +154,7 @@ vi.mock('@/surfaces/learning/rooms-studio/RoomsStudioContent', () => ({
     onExitWorld?: () => void;
   }) => (
     <div data-testid="hub-studio-stage" data-world={forcedWorldId ?? ''}>
-      <button type="button" onClick={onExitWorld}>
+      <button tabIndex={0} type="button" onClick={onExitWorld}>
         Exit Studio
       </button>
     </div>

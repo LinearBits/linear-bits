@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Brain, Eye, EyeOff, GitFork, Sparkles } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BrainIcon,
+  EyeIcon,
+  EyeOffIcon,
+  GitForkIcon,
+  SparklesIcon,
+} from 'lucide-react';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { mindMapDioramaImage } from '@/lib/memory/memoryDioramaCatalog';
 import { countLabel } from '@/lib/utils/plural';
@@ -85,11 +93,12 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge bg-panel px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectMap(undefined)}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
             >
-              <ArrowLeft size={14} aria-hidden="true" />
+              <ArrowLeftIcon size={14} aria-hidden="true" />
               <span>All Mind Maps</span>
             </button>
             <span className="grid size-7 shrink-0 place-items-center rounded-md border border-edge bg-studio text-accent">
@@ -105,41 +114,45 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
 
           <div className="flex flex-wrap items-center gap-2">
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={recallMode}
               onClick={() => setRecallMode((v) => !v)}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2 aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-accent"
             >
               {recallMode ? (
-                <EyeOff size={14} aria-hidden="true" />
+                <EyeOffIcon size={14} aria-hidden="true" />
               ) : (
-                <Eye size={14} aria-hidden="true" />
+                <EyeIcon size={14} aria-hidden="true" />
               )}
               <span>Recall mode</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
             >
-              <GitFork size={14} aria-hidden="true" />
+              <GitForkIcon size={14} aria-hidden="true" />
               <span>Pattern Flowchart</span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectMap(prevTab.id)}
               aria-label={`Previous: ${prevTab.title}`}
               className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
             >
-              <ArrowLeft size={13} aria-hidden="true" />
+              <ArrowLeftIcon size={13} aria-hidden="true" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onSelectMap(nextTab.id)}
               aria-label={`Next: ${nextTab.title}`}
               className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
             >
-              <ArrowRight size={13} aria-hidden="true" />
+              <ArrowRightIcon size={13} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -158,7 +171,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
             </div>
           </div>
           <p className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3">
-            <Brain size={14} aria-hidden="true" />
+            <BrainIcon size={14} aria-hidden="true" />
             <span>
               {recallMode
                 ? 'Recall each branch from memory, then snap it into the core.'
@@ -179,6 +192,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
           aria-label="Filter by track"
         >
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={groupFilter === 'all'}
             onClick={() => setGroupFilter('all')}
@@ -190,6 +204,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
             const count = MIND_MAP_ATLAS_TABS.filter((t) => t.groupId === group.id).length;
             return (
               <button
+                tabIndex={0}
                 key={group.id}
                 type="button"
                 aria-pressed={groupFilter === group.id}
@@ -214,11 +229,12 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
             className="h-8 min-w-0 flex-1 rounded-md border border-edge bg-studio px-2.5 text-xs text-ink placeholder:text-ink-3 sm:w-56 sm:flex-none"
           />
           <button
+            tabIndex={0}
             type="button"
             onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
           >
-            <GitFork size={14} aria-hidden="true" />
+            <GitForkIcon size={14} aria-hidden="true" />
             <span>Pattern Flowchart</span>
           </button>
         </div>
@@ -228,6 +244,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
         <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-edge bg-panel p-10 text-center text-sm text-ink-2">
           <p>No mind maps match “{query}”.</p>
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               setQuery('');
@@ -250,6 +267,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
             return (
               <li key={tab.id}>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => onSelectMap(tab.id)}
                   className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
@@ -283,7 +301,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
                       <p className="line-clamp-2 text-xs text-ink-3">{tab.summary}</p>
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
-                      <Sparkles size={12} aria-hidden="true" />
+                      <SparklesIcon size={12} aria-hidden="true" />
                       Open jigsaw board
                     </span>
                   </div>

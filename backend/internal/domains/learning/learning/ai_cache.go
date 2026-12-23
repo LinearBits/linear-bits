@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -109,9 +108,11 @@ func learningAIPolicyHashFor(base string, policies map[string]string) [32]byte {
 	return sha256.Sum256(encoded)
 }
 
-var learningAIPolicyHash = sync.OnceValue(func() [32]byte {
-	return learningAIPolicyHashFor(learningAIBaseSystemPolicy, learningAIModePolicies)
-})
+var learningAIPolicyHashValue = learningAIPolicyHashFor(learningAIBaseSystemPolicy, learningAIModePolicies)
+
+func learningAIPolicyHash() [32]byte {
+	return learningAIPolicyHashValue
+}
 
 func learningAIReplyMetadataFor(
 	req LearningAIRequest,

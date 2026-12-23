@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { LockIcon } from 'lucide-react';
 import { resolveLanguageMeta } from '@/lib/editor/languageCatalog';
 import { planDisplayName } from '@/platform';
 import {
@@ -52,6 +52,7 @@ export function ProSolutionLanguageGate({
 
   return (
     <button
+      tabIndex={!resolved ? -1 : 0}
       type="button"
       className={[
         'inline-flex shrink-0 items-center gap-1 rounded-md border border-edge bg-panel2 px-2 py-1 text-[length:var(--fs-xs)] font-semibold text-accent',
@@ -63,7 +64,7 @@ export function ProSolutionLanguageGate({
       disabled={!resolved}
       onClick={() => requestAccess(label)}
     >
-      <Lock className="h-3 w-3" aria-hidden />
+      <LockIcon className="h-3 w-3" aria-hidden />
       {resolved ? label : 'Checking plan…'}
     </button>
   );

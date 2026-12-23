@@ -4,7 +4,7 @@
  * the right of the mode tabs.
  */
 import type { CSSProperties } from 'react';
-import { ChartNoAxesColumn, ChevronDown } from 'lucide-react';
+import { ChartNoAxesColumnIcon, ChevronDownIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { completionPercent } from '@/lib/utils/completionPercent';
@@ -73,6 +73,7 @@ export function TypeAlongHudRail({
         <ProgressRing pct={pct} />
         <Tooltip label={expanded ? 'Hide live stats' : 'Show live stats'} side="right">
           <button
+            tabIndex={0}
             type="button"
             className={cn('tal-hud-rail__toggle', expanded && 'tal-hud-rail__toggle--on')}
             aria-expanded={expanded}
@@ -80,9 +81,9 @@ export function TypeAlongHudRail({
             onClick={() => patchPrefs({ hudRailExpanded: !expanded })}
             onPointerDownCapture={(e) => e.stopPropagation()}
           >
-            <ChartNoAxesColumn className="h-3.5 w-3.5" aria-hidden />
+            <ChartNoAxesColumnIcon className="h-3.5 w-3.5" aria-hidden />
             <span className="tal-hud-rail__toggle-label">Stats</span>
-            <ChevronDown
+            <ChevronDownIcon
               className={cn(
                 'tal-hud-rail__toggle-chevron h-3 w-3',
                 expanded && 'tal-hud-rail__toggle-chevron--open',

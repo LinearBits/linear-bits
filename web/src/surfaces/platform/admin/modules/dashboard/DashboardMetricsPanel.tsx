@@ -1,16 +1,16 @@
 import {
-  BadgeCheck,
-  Ban,
-  CalendarCheck,
-  CreditCard,
-  FileText,
-  Filter,
-  Play,
-  Puzzle,
-  ShoppingCart,
-  UserPlus,
-  Users,
-  Zap,
+  BadgeCheckIcon,
+  BanIcon,
+  CalendarCheckIcon,
+  CreditCardIcon,
+  FileTextIcon,
+  FilterIcon,
+  PlayIcon,
+  PuzzleIcon,
+  ShoppingCartIcon,
+  UserPlusIcon,
+  UsersIcon,
+  ZapIcon,
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -58,7 +58,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
           label="Users"
           value={users.total.toLocaleString()}
           sub={`+${users.new7d} this week`}
-          icon={Users}
+          icon={UsersIcon}
           tone="accent"
           to="/admin/users"
           info={{
@@ -79,7 +79,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
               ? `${revenue.trialing} trialing · ${revenue.comped} comped`
               : 'Customer ops unavailable'
           }
-          icon={CreditCard}
+          icon={CreditCardIcon}
           tone="good"
           to="/admin/billing"
           {...(revenue ? ratio(revenue.payingActive, users.total, 'Share of users paying') : {})}
@@ -97,7 +97,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
           label="Active problems"
           value={content.problems.toLocaleString()}
           sub={`${content.courses} active courses`}
-          icon={Puzzle}
+          icon={PuzzleIcon}
           tone="info"
           to="/admin/content"
           info={{
@@ -110,7 +110,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
           label="Pages"
           value={pages.total.toLocaleString()}
           sub={`${pages.published} published`}
-          icon={FileText}
+          icon={FileTextIcon}
           tone="neutral"
           to="/admin/pages"
           {...ratio(pages.published, pages.total, 'Pages published')}
@@ -125,7 +125,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
           label="Signups · 14d"
           value={metrics.signupsAvailable ? signupTotal.toLocaleString() : '—'}
           sub={`${users.new7d} this week · ${users.prev7d} the week before`}
-          icon={UserPlus}
+          icon={UserPlusIcon}
           tone="good"
           {...(pct != null
             ? {
@@ -175,7 +175,7 @@ function PaidFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
   return (
     <MetricSection
       title={`Paid funnel · ${funnel.windowDays}d`}
-      icon={Filter}
+      icon={FilterIcon}
       data-testid="paid-funnel"
       aria-label="Paid funnel"
       info={{
@@ -210,13 +210,13 @@ function PaidFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Signups"
           value={funnel.signups.toLocaleString()}
           sub={`last ${funnel.windowDays} days`}
-          icon={UserPlus}
+          icon={UserPlusIcon}
         />
         <StatCard
           label="Activated"
           value={funnel.activated.toLocaleString()}
           sub={`of signups${shareOf(funnel.activated, funnel.signups)}`}
-          icon={Zap}
+          icon={ZapIcon}
           tone="info"
           {...ratio(funnel.activated, funnel.signups, 'Activated of signups')}
         />
@@ -224,7 +224,7 @@ function PaidFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Hit the limit"
           value={funnel.hitLimit.toLocaleString()}
           sub={`of activated${shareOf(funnel.hitLimit, funnel.activated)}`}
-          icon={Ban}
+          icon={BanIcon}
           tone="warn"
           {...ratio(funnel.hitLimit, funnel.activated, 'Hit the limit of activated')}
         />
@@ -232,7 +232,7 @@ function PaidFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Reached checkout"
           value={funnel.checkoutStarted.toLocaleString()}
           sub={`of signups${shareOf(funnel.checkoutStarted, funnel.signups)}`}
-          icon={ShoppingCart}
+          icon={ShoppingCartIcon}
           tone="accent"
           {...ratio(funnel.checkoutStarted, funnel.signups, 'Reached checkout of signups')}
         />
@@ -240,7 +240,7 @@ function PaidFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Paid"
           value={funnel.purchased.toLocaleString()}
           sub={`of checkouts${shareOf(funnel.purchased, funnel.checkoutStarted)}`}
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           {...ratio(funnel.purchased, funnel.checkoutStarted, 'Paid of checkouts')}
         />
@@ -290,7 +290,7 @@ function RunQuotaFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
   return (
     <MetricSection
       title={`Daily runs · ${quota.dayRef}`}
-      icon={Play}
+      icon={PlayIcon}
       data-testid="run-quota-funnel"
       aria-label="Daily runs"
       info={{
@@ -315,7 +315,7 @@ function RunQuotaFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Ran code today"
           value={quota.ranToday.toLocaleString()}
           sub={`of ${quota.members.toLocaleString()} members${shareOf(quota.ranToday, quota.members)} · ${quota.runsToday.toLocaleString()} runs`}
-          icon={Play}
+          icon={PlayIcon}
           tone="accent"
           {...ratio(quota.ranToday, quota.members, 'Members who ran code today')}
         />
@@ -323,7 +323,7 @@ function RunQuotaFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Hit the limit"
           value={quota.hitLimit.toLocaleString()}
           sub={`of today's runners${shareOf(quota.hitLimit, quota.ranToday)}`}
-          icon={Ban}
+          icon={BanIcon}
           tone="warn"
           {...ratio(quota.hitLimit, quota.ranToday, "Today's runners at the limit")}
         />
@@ -331,7 +331,7 @@ function RunQuotaFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Ran this week"
           value={quota.ran7d.toLocaleString()}
           sub={`of ${quota.members.toLocaleString()} members${shareOf(quota.ran7d, quota.members)}`}
-          icon={CalendarCheck}
+          icon={CalendarCheckIcon}
           tone="info"
           {...ratio(quota.ran7d, quota.members, 'Members who ran this week')}
         />
@@ -339,7 +339,7 @@ function RunQuotaFunnelPanel({ metrics }: { metrics: AdminMetrics }) {
           label="Runners → paid"
           value={quota.converted7d.toLocaleString()}
           sub={`of this week's runners${shareOf(quota.converted7d, quota.ran7d)}`}
-          icon={BadgeCheck}
+          icon={BadgeCheckIcon}
           tone="good"
           {...ratio(quota.converted7d, quota.ran7d, "This week's runners who paid")}
         />

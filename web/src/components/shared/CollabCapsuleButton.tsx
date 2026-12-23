@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Clock, Compass, Lock, MessageSquare, Share2, Users } from 'lucide-react';
+import {
+  ClockIcon,
+  CompassIcon,
+  LockIcon,
+  MessageSquareIcon,
+  Share2Icon,
+  UsersIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 function PeerInitials({ name }: { name: string }) {
@@ -103,6 +110,7 @@ export function CollabCapsuleButton({
   if (!summary.isCollaborating && !summary.isConnecting) {
     return (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onOpenHub('overview')}
         data-testid="collab-capsule-idle"
@@ -114,7 +122,7 @@ export function CollabCapsuleButton({
           className,
         )}
       >
-        <Users className="size-3.5 shrink-0" aria-hidden />
+        <UsersIcon className="size-3.5 shrink-0" aria-hidden />
         {compact && variant === 'header' ? null : (
           <span>{variant === 'toolbar' ? 'Collaborate' : 'Collab'}</span>
         )}
@@ -154,6 +162,7 @@ export function CollabCapsuleButton({
       )}
     >
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onOpenHub('room')}
         className="inline-flex items-center gap-1.5 rounded-full px-1 py-0.5 text-left hover:bg-panel/60"
@@ -181,10 +190,12 @@ export function CollabCapsuleButton({
           aria-hidden
         />
         <span className="font-semibold text-ink">{statusLabel}</span>
-        {summary.locked ? <Lock className="size-3 text-warn" aria-label="Board locked" /> : null}
+        {summary.locked ? (
+          <LockIcon className="size-3 text-warn" aria-label="Board locked" />
+        ) : null}
         {countdown ? (
           <span className="inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums text-ink2">
-            <Clock className="size-3" aria-hidden />
+            <ClockIcon className="size-3" aria-hidden />
             {countdown}
           </span>
         ) : null}
@@ -197,6 +208,7 @@ export function CollabCapsuleButton({
             const locLabel = peer.location?.title ? ` · on ${peer.location.title}` : '';
             return (
               <button
+                tabIndex={0}
                 key={peer.id}
                 type="button"
                 onClick={() => onToggleFollow(peer.id)}
@@ -215,6 +227,7 @@ export function CollabCapsuleButton({
           })}
           {overflowCount > 0 ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => onOpenHub('people')}
               className="-ml-1 inline-flex size-5 items-center justify-center rounded-full border border-panel bg-panel2 text-[9px] font-bold text-ink2"
@@ -228,31 +241,34 @@ export function CollabCapsuleButton({
 
       {peerElsewhere?.location ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onNavigate(peerElsewhere.location!.url)}
           className="inline-flex h-5 items-center gap-1 rounded-full bg-accentbg px-1.5 text-[11px] font-semibold text-accent hover:brightness-105"
           title={`${peerElsewhere.name} is on ${peerElsewhere.location.title} · Jump there`}
         >
-          <Compass className="size-3 shrink-0" aria-hidden />
+          <CompassIcon className="size-3 shrink-0" aria-hidden />
           {compact ? null : <span className="max-w-[84px] truncate">Jump</span>}
         </button>
       ) : null}
 
       {unreadChat > 0 ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onOpenHub('chat')}
           className="inline-flex h-5 items-center gap-0.5 rounded-full bg-accentbg px-1.5 text-[11px] font-bold tabular-nums text-accent"
           title={`${unreadChat} unread chat message${unreadChat === 1 ? '' : 's'}`}
           aria-label={`${unreadChat} unread messages`}
         >
-          <MessageSquare className="size-3" aria-hidden />
+          <MessageSquareIcon className="size-3" aria-hidden />
           {unreadChat}
         </button>
       ) : null}
 
       {!compact && summary.openCommentCount > 0 && variant === 'toolbar' ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onOpenHub('comments')}
           className="inline-flex h-5 items-center gap-0.5 rounded-full bg-panel2 px-1.5 text-[11px] font-semibold tabular-nums text-ink2 hover:text-ink"
@@ -263,13 +279,14 @@ export function CollabCapsuleButton({
       ) : null}
 
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onOpenHub('room')}
         className="inline-flex size-5 items-center justify-center rounded-full text-ink2 hover:bg-panel2 hover:text-ink"
         title="Share, chat & tools (⌘⇧L)"
         aria-label="Open collaboration tools"
       >
-        <Share2 className="size-3" aria-hidden />
+        <Share2Icon className="size-3" aria-hidden />
       </button>
     </div>
   );

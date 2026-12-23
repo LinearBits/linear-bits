@@ -8,17 +8,19 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Code2, ExternalLink } from 'lucide-react';
+import { ChevronDownIcon, Code2Icon, ExternalLinkIcon } from 'lucide-react';
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { useCatalogItem } from '@/content/catalogStore';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { runnerSnippetSupported } from '@/lib/run/runnerSnippetSupport';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -26,6 +28,7 @@ import { useLockedAccessPrompt } from '@/surfaces/learning/learn/premium/useLock
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { warmRunStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { snippetScratchRequest } from './snippetScratch';
 
@@ -66,12 +69,26 @@ export function SnippetRunLauncher({
   onOpenRunPage,
   className,
 }: SnippetRunLauncherProps) {
+  const runtime = useAppRuntime();
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuFocusEdgeRef = useRef<'first' | 'last'>('first');
   const isMobile = useIsMobile();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [snippetSupported, setSupported] = useState(false);
+  // Uncertified fragments (including unmarked Go snippets that need stdin or
+  // have no entrypoint) stay unsupported — the label becomes "Open Run
+  // workspace" when a canonical problem exists, never a fake local runner.
+  const supportQuery = useMemo(
+    () =>
+      accountQuery<boolean>(
+        ['learning', 'snippet-run-supported', itemId, lang, code],
+        () => runnerSnippetSupported({ itemId, code, language: lang }).catch(() => false),
+        { staleTime: Infinity },
+      ),
+    [code, itemId, lang],
+  );
+  const supportResult = useAccountQuery(supportQuery);
+  const snippetSupported = supportResult.data === true;
   // Edit & Run happens in Quick Scratch; with it off a certified snippet falls
   // back to the Run page like an uncertified one.
   const scratchEnabled = useFeatureFlag('scratch');
@@ -119,45 +136,26 @@ export function SnippetRunLauncher({
     gap: 6,
   });
 
-  // Uncertified fragments (including unmarked Go snippets that need stdin or
-  // have no entrypoint) stay unsupported — the label becomes "Open Run
-  // workspace" when a canonical problem exists, never a fake local runner.
-  useEffect(() => {
-    let active = true;
-    setSupported(false);
-    void runnerSnippetSupported({
-      itemId,
-      code,
-      language: lang,
-    })
-      .then((allowed) => {
-        if (active) setSupported(allowed);
-      })
-      .catch(() => {
-        if (active) setSupported(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [code, itemId, lang]);
-
   useEffect(() => {
     setMenuOpen(false);
   }, [supported, isMobile, code, itemId, lang]);
 
   const openScratch = useCallback(() => {
-    openQuickScratch({
-      snippet: snippetScratchRequest({
-        code,
-        lang,
-        itemId,
-        gateItemId: gateTarget,
-        gateItemTitle: gateItem?.title,
-        run: runConfig,
-        onProblem: Boolean(onOpenRunPage),
-      }),
-    });
-  }, [code, gateItem?.title, gateTarget, itemId, lang, onOpenRunPage, runConfig]);
+    openQuickScratch(
+      {
+        snippet: snippetScratchRequest({
+          code,
+          lang,
+          itemId,
+          gateItemId: gateTarget,
+          gateItemTitle: gateItem?.title,
+          run: runConfig,
+          onProblem: Boolean(onOpenRunPage),
+        }),
+      },
+      runtime,
+    );
+  }, [code, gateItem?.title, gateTarget, itemId, lang, onOpenRunPage, runConfig, runtime]);
 
   const onTriggerClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -264,6 +262,7 @@ export function SnippetRunLauncher({
     <>
       {visible ? (
         <button
+          tabIndex={0}
           ref={triggerRef}
           type="button"
           className={cn(
@@ -276,8 +275,8 @@ export function SnippetRunLauncher({
             isMobile && 'snippet-run-float--compact h-6 px-2',
             className,
           )}
-          onPointerEnter={onOpenRunPage ? warmRunStage : undefined}
-          onFocus={onOpenRunPage ? warmRunStage : undefined}
+          onPointerEnter={onOpenRunPage ? () => warmRunStage(runtime) : undefined}
+          onFocus={onOpenRunPage ? () => warmRunStage(runtime) : undefined}
           onPointerDown={(event) => {
             event.stopPropagation();
           }}
@@ -296,9 +295,9 @@ export function SnippetRunLauncher({
         >
           <ProLockGlyph locked={triggerLocked}>
             {supported ? (
-              <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <Code2Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             ) : (
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             )}
           </ProLockGlyph>
           {supported
@@ -312,7 +311,7 @@ export function SnippetRunLauncher({
             <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span>
           ) : null}
           {withMenu ? (
-            <ChevronDown
+            <ChevronDownIcon
               className={cn('h-3 w-3 shrink-0 transition-transform', menuOpen && 'rotate-180')}
               aria-hidden
             />
@@ -334,12 +333,13 @@ export function SnippetRunLauncher({
               onKeyDown={onMenuKeyDown}
             >
               <button
+                tabIndex={0}
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM_CLASS}
                 onClick={openScratchFromMenu}
               >
-                <Code2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <Code2Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">Edit &amp; run in Scratch</span>
                   <span className="text-[0.65rem] leading-tight text-ink3">
@@ -348,12 +348,13 @@ export function SnippetRunLauncher({
                 </span>
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM_CLASS}
                 onClick={openRunPageFromMenu}
               >
-                <ExternalLink className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <ExternalLinkIcon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">Open Run workspace</span>
                   <span className="text-[0.65rem] leading-tight text-ink3">

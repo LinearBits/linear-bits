@@ -1,12 +1,9 @@
 package reminders
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -19,8 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type engagementEmailPreferences struct {
@@ -34,16 +29,6 @@ type engagementEmailInput struct {
 	ProductUpdates  *bool  `json:"productUpdates"`
 	ProgressSummary *bool  `json:"progressSummary"`
 	Timezone        string `json:"timezone"`
-}
-
-type EngagementEmailHandler struct {
-	pool              *pgxpool.Pool
-	auth              Authenticator
-	progressAvailable bool
-}
-
-func NewEngagementEmailHandler(pool *pgxpool.Pool, auth Authenticator, progressAvailable bool) *EngagementEmailHandler {
-	return &EngagementEmailHandler{pool: pool, auth: auth, progressAvailable: progressAvailable}
 }
 
 func (h *EngagementEmailHandler) Register(mux httproute.Router) {
@@ -90,28 +75,12 @@ func (h *EngagementEmailHandler) learner(w http.ResponseWriter, r *http.Request)
 	return p
 }
 
-func (h *EngagementEmailHandler) get(ctx context.Context, profileID string) (engagementEmailPreferences, error) {
-	// No row: the zone stays empty so the client fills in (and saves) the
-	// browser's own. Answering "UTC" here put a learner who opted in from that
-	// form on UTC, and the Monday summary landed at the wrong local hour.
-	out := engagementEmailPreferences{ProgressAvailable: h.progressAvailable}
-	err := h.pool.QueryRow(ctx, `
-select product_updates, progress_summary, btrim(timezone)
-from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
-		&out.ProductUpdates, &out.ProgressSummary, &out.Timezone,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, nil
-	}
-	return out, err
-}
-
 func (h *EngagementEmailHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 	p := h.learner(w, r)
 	if p == nil {
 		return
 	}
-	if h.pool == nil {
+	if !h.hasStore() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
@@ -181,7 +150,7 @@ func (h *EngagementEmailHandler) handlePut(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if h.pool == nil {
+	if !h.hasStore() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
@@ -218,60 +187,7 @@ func (h *EngagementEmailHandler) handlePut(w http.ResponseWriter, r *http.Reques
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
-	tx, err := h.pool.Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-		return
-	}
-	defer tx.Rollback(r.Context())
-	_, err = tx.Exec(r.Context(), `
-insert into public.learning_engagement_email_preferences
-  (profile_id, product_updates, progress_summary, timezone, unsubscribe_token)
-values ($1::uuid,false,false,'UTC',$2)
-on conflict (profile_id) do nothing`, p.ID, token)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-		return
-	}
-	var beforeUpdates, beforeProgress bool
-	err = tx.QueryRow(r.Context(), `
-select product_updates, progress_summary from public.learning_engagement_email_preferences
-where profile_id=$1::uuid for update`, p.ID).Scan(&beforeUpdates, &beforeProgress)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-		return
-	}
-	_, err = tx.Exec(r.Context(), `
-update public.learning_engagement_email_preferences
-set product_updates=$2, progress_summary=$3, timezone=coalesce(nullif($4, ''), timezone), updated_at=now()
-where profile_id=$1::uuid`, p.ID, *in.ProductUpdates, *in.ProgressSummary, in.Timezone)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-		return
-	}
-	for _, change := range []struct {
-		category string
-		before   bool
-		after    bool
-	}{
-		{"product_updates", beforeUpdates, *in.ProductUpdates},
-		{"progress_summary", beforeProgress, *in.ProgressSummary},
-	} {
-		if change.before == change.after {
-			continue
-		}
-		if _, err = tx.Exec(r.Context(), `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
-values ($1::uuid,$2,$3,'profile')`, p.ID, change.category, change.after); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-			return
-		}
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
-		return
-	}
-	out, err := h.get(r.Context(), p.ID)
+	out, err := h.save(r.Context(), p.ID, *in.ProductUpdates, *in.ProgressSummary, in.Timezone, token)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
@@ -280,84 +196,10 @@ values ($1::uuid,$2,$3,'profile')`, p.ID, change.category, change.after); err !=
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h *EngagementEmailHandler) optOutByToken(ctx context.Context, token string) (bool, error) {
-	if h == nil || h.pool == nil {
-		return false, fmt.Errorf("email preferences unavailable")
-	}
-	tx, err := h.pool.Begin(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer tx.Rollback(ctx)
-	var profileID string
-	var updates, progress bool
-	err = tx.QueryRow(ctx, `
-select profile_id::text, product_updates, progress_summary
-from public.learning_engagement_email_preferences
-where unsubscribe_token=$1 for update`, token).Scan(&profileID, &updates, &progress)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if !updates && !progress {
-		return false, nil
-	}
-	_, err = tx.Exec(ctx, `
-update public.learning_engagement_email_preferences
-set product_updates=false, progress_summary=false, updated_at=now()
-where profile_id=$1::uuid`, profileID)
-	if err != nil {
-		return false, err
-	}
-	for _, change := range []struct {
-		category string
-		wasOn    bool
-	}{
-		{"product_updates", updates},
-		{"progress_summary", progress},
-	} {
-		if !change.wasOn {
-			continue
-		}
-		if _, err = tx.Exec(ctx, `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
-values ($1::uuid,$2,false,'unsubscribe')`, profileID, change.category); err != nil {
-			return false, err
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
 func engagementUnsubscribeURL(token string) string {
 	base := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
 	if base == "" {
 		return ""
 	}
 	return base + notificationemail.EngagementUnsubscribePath + "?token=" + url.QueryEscape(token)
-}
-
-func learningEngagementPreference(ctx context.Context, db notificationemail.DBTX, profileID, event string) (notificationemail.Preference, error) {
-	preference := notificationemail.Preference{Event: event, Cadence: "off", Timezone: "UTC"}
-	var updates, progress bool
-	err := db.QueryRow(ctx, `
-select product_updates, progress_summary, timezone
-from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
-		&updates, &progress, &preference.Timezone,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return preference, nil
-	}
-	if err != nil {
-		return preference, err
-	}
-	preference.Enabled = (event == notificationemail.EventProductUpdates && updates) || (event == notificationemail.EventProgressSummary && progress)
-	if preference.Enabled {
-		preference.Cadence = "immediate"
-	}
-	return preference, nil
 }

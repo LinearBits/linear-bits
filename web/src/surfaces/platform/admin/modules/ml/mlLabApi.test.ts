@@ -9,6 +9,7 @@ vi.mock('@linearbits/shared/api/client', async () => ({
   platformFetchStatus: mocks.platformFetchStatus,
 }));
 
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   anomalyResult,
   fetchFeedbackDuplicates,
@@ -25,10 +26,13 @@ function ok(data: unknown) {
   return { ok: true as const, status: 200, data };
 }
 
+let runtime = createTestRuntime();
+
 afterEach(() => {
   vi.clearAllMocks();
-  resetMlLabCache();
-  resetFeedbackMlCache();
+  resetMlLabCache(runtime);
+  resetFeedbackMlCache(runtime);
+  runtime = createTestRuntime();
 });
 
 describe('ML Lab staff fetchers', () => {
@@ -187,15 +191,19 @@ describe('ML Lab helpers', () => {
 describe('integration reads', () => {
   it('caches a prediction per payload', async () => {
     mocks.platformFetchStatus.mockResolvedValue(ok({ available: true, result: { label: 'x' } }));
-    await expect(quietPredict('sentiment', { text: 'a' })).resolves.toEqual({ label: 'x' });
-    await expect(quietPredict('sentiment', { text: 'a' })).resolves.toEqual({ label: 'x' });
+    await expect(quietPredict(runtime, 'sentiment', { text: 'a' })).resolves.toEqual({
+      label: 'x',
+    });
+    await expect(quietPredict(runtime, 'sentiment', { text: 'a' })).resolves.toEqual({
+      label: 'x',
+    });
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
   });
 
   it('goes quiet after an unavailable answer instead of retrying per call', async () => {
     mocks.platformFetchStatus.mockResolvedValueOnce({ ok: false, status: 403, error: 'forbidden' });
-    await expect(quietPredict('sentiment', { text: 'a' })).resolves.toBeNull();
-    await expect(quietPredict('feedback_triage', { text: 'b' })).resolves.toBeNull();
+    await expect(quietPredict(runtime, 'sentiment', { text: 'a' })).resolves.toBeNull();
+    await expect(quietPredict(runtime, 'feedback_triage', { text: 'b' })).resolves.toBeNull();
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
   });
 
@@ -205,9 +213,15 @@ describe('integration reads', () => {
         ? ok({ available: false, reason: 'model not trained yet' })
         : ok({ available: true, result: { label: 'x' } }),
     );
-    await expect(quietPredict('item_analysis', { question_ids: ['a'] })).resolves.toBeNull();
-    await expect(quietPredict('item_analysis', { question_ids: ['b'] })).resolves.toBeNull();
-    await expect(quietPredict('sentiment', { text: 'a' })).resolves.toEqual({ label: 'x' });
+    await expect(
+      quietPredict(runtime, 'item_analysis', { question_ids: ['a'] }),
+    ).resolves.toBeNull();
+    await expect(
+      quietPredict(runtime, 'item_analysis', { question_ids: ['b'] }),
+    ).resolves.toBeNull();
+    await expect(quietPredict(runtime, 'sentiment', { text: 'a' })).resolves.toEqual({
+      label: 'x',
+    });
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(2);
   });
 });
@@ -237,8 +251,8 @@ describe('feedback inbox suggestions', () => {
       { id: 'fb-3', updatedAt: 't1' },
     ];
     const [all, one] = await Promise.all([
-      fetchFeedbackTriage(page),
-      fetchFeedbackTriage([{ id: 'fb-1', updatedAt: 't1' }]),
+      fetchFeedbackTriage(page, runtime),
+      fetchFeedbackTriage([{ id: 'fb-1', updatedAt: 't1' }], runtime),
     ]);
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
     expect(mocks.platformFetchStatus).toHaveBeenCalledWith('/api/admin/feedback/ml/triage', {
@@ -258,7 +272,7 @@ describe('feedback inbox suggestions', () => {
     expect(one.get('fb-1')?.priority).toBe('p1');
 
     // A new version of one report asks for that report only.
-    await fetchFeedbackTriage([...page.slice(1), { id: 'fb-1', updatedAt: 't2' }]);
+    await fetchFeedbackTriage([...page.slice(1), { id: 'fb-1', updatedAt: 't2' }], runtime);
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(2);
     expect(mocks.platformFetchStatus.mock.calls[1]![1].body).toBe(
       JSON.stringify({ ids: ['fb-1'] }),
@@ -267,14 +281,14 @@ describe('feedback inbox suggestions', () => {
 
   it('backs off after an unavailable answer and asks again later', async () => {
     mocks.platformFetchStatus.mockResolvedValueOnce(ok({ available: false, reason: 'off' }));
-    await expect(fetchFeedbackTriage([{ id: 'fb-1' }])).resolves.toEqual(new Map());
-    await expect(fetchFeedbackTriage([{ id: 'fb-2' }])).resolves.toEqual(new Map());
+    await expect(fetchFeedbackTriage([{ id: 'fb-1' }], runtime)).resolves.toEqual(new Map());
+    await expect(fetchFeedbackTriage([{ id: 'fb-2' }], runtime)).resolves.toEqual(new Map());
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
 
-    resetFeedbackMlCache();
+    resetFeedbackMlCache(runtime);
     mocks.platformFetchStatus.mockResolvedValueOnce({ ok: false, status: 403, error: 'forbidden' });
-    await expect(fetchFeedbackTriage([{ id: 'fb-1' }])).resolves.toEqual(new Map());
-    await fetchFeedbackTriage([{ id: 'fb-1' }]);
+    await expect(fetchFeedbackTriage([{ id: 'fb-1' }], runtime)).resolves.toEqual(new Map());
+    await fetchFeedbackTriage([{ id: 'fb-1' }], runtime);
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(2);
   });
 
@@ -297,7 +311,7 @@ describe('feedback inbox suggestions', () => {
       }),
     );
     const report = { id: 'fb 1', updatedAt: 't1' };
-    await expect(fetchFeedbackDuplicates(report)).resolves.toEqual([
+    await expect(fetchFeedbackDuplicates(report, runtime)).resolves.toEqual([
       {
         id: 'fb-0',
         reference: 'FB-ORIG',
@@ -307,7 +321,7 @@ describe('feedback inbox suggestions', () => {
         similarity: 0.82,
       },
     ]);
-    await fetchFeedbackDuplicates(report);
+    await fetchFeedbackDuplicates(report, runtime);
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
     expect(mocks.platformFetchStatus).toHaveBeenCalledWith(
       '/api/admin/feedback/fb%201/possible-duplicates',
@@ -316,8 +330,8 @@ describe('feedback inbox suggestions', () => {
 
   it('answers null for duplicates when the model is unavailable, then stays quiet', async () => {
     mocks.platformFetchStatus.mockResolvedValue(ok({ available: false, reason: 'off' }));
-    await expect(fetchFeedbackDuplicates({ id: 'fb-1' })).resolves.toBeNull();
-    await expect(fetchFeedbackDuplicates({ id: 'fb-2' })).resolves.toBeNull();
+    await expect(fetchFeedbackDuplicates({ id: 'fb-1' }, runtime)).resolves.toBeNull();
+    await expect(fetchFeedbackDuplicates({ id: 'fb-2' }, runtime)).resolves.toBeNull();
     expect(mocks.platformFetchStatus).toHaveBeenCalledTimes(1);
   });
 });

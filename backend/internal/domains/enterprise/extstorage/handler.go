@@ -155,7 +155,11 @@ func (h *Handler) handleKeys(w http.ResponseWriter, r *http.Request) {
 		keys = []string{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"keys": keys})
+	httputil.WriteJSON(w, http.StatusOK, keysResponse{Keys: keys})
+}
+
+type keysResponse struct {
+	Keys []string `json:"keys"`
 }
 
 func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {

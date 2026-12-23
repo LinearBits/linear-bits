@@ -117,7 +117,7 @@ func newMemoryScenePreferenceTestMux(
 			IsAnonymous: anonymous,
 		},
 	})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -498,7 +498,7 @@ func TestMemoryScenePreferencesRejectsColonProblemIDAndUnknownSceneTargets(t *te
 	h := NewHandler(store, coachingTestAuth{
 		profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"},
 	})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -562,7 +562,7 @@ func TestMemoryScenePreferencesBatchesSceneTargetLookups(t *testing.T) {
 	h := NewHandler(store, coachingTestAuth{
 		profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"},
 	})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -628,7 +628,7 @@ func TestMemoryScenePreferencesBatchesFrontScenePluginLookups(t *testing.T) {
 	h := NewHandler(store, coachingTestAuth{
 		profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"},
 	})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 

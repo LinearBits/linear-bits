@@ -1,5 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { BookOpenText, Brain, GraduationCap, LibraryBig, UserRound } from 'lucide-react';
+import {
+  BookOpenTextIcon,
+  BrainIcon,
+  GraduationCapIcon,
+  LibraryBigIcon,
+  UserRoundIcon,
+} from 'lucide-react';
 import { canOpenAdminConsole, canOpenYouTubeStudio } from '@/lib/adminAccess';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
@@ -131,7 +137,7 @@ export function useNavItems(): NavRegistry {
         primary.push({
           id: 'my-learning',
           label: 'My Learning',
-          icon: UserRound,
+          icon: UserRoundIcon,
           tier: 'core',
           active: navActive('my-learning', settled),
           onSelect: navSelect('my-learning', enterLearn),
@@ -149,7 +155,7 @@ export function useNavItems(): NavRegistry {
           id: 'course-map',
           label: 'Courses',
           description: 'Every course, its topics and your progress',
-          icon: GraduationCap,
+          icon: GraduationCapIcon,
           active: coursesActive,
           sameAsParent: true,
           onSelect: openCourses,
@@ -170,7 +176,7 @@ export function useNavItems(): NavRegistry {
           id: 'tech',
           label: 'Full-Stack Hub',
           description: 'System patterns, production incidents & drills',
-          icon: BookOpenText,
+          icon: BookOpenTextIcon,
           active: navActive('tech', route === 'tech'),
           onSelect: navSelect('tech', () => enterTech()),
         });
@@ -178,7 +184,7 @@ export function useNavItems(): NavRegistry {
       primary.push({
         id: 'courses',
         label: 'Courses',
-        icon: LibraryBig,
+        icon: LibraryBigIcon,
         tier: 'core',
         active: coursesActive,
         activeArea: coursesMenu.some((entry) => !entry.sameAsParent && entry.active),
@@ -193,7 +199,7 @@ export function useNavItems(): NavRegistry {
           id: 'memory',
           label: 'Memory',
           description: 'Grammar, walkable rooms, 2D/3D worlds & active recall',
-          icon: Brain,
+          icon: BrainIcon,
           skin: 'memory',
           tier: 'core',
           active: navActive('memory', route === 'learn-memory'),

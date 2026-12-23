@@ -1,6 +1,12 @@
 import { memo, useEffect, useRef, type KeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, ArrowRight, ArrowUp, ExternalLink, Loader2 } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+} from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -90,7 +96,7 @@ function DataTableView({
   if (loading && rows.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2
+        <Loader2Icon
           className="h-5 w-5 animate-spin text-ink3"
           role="status"
           aria-label="Loading rows"
@@ -107,7 +113,7 @@ function DataTableView({
         <p className="font-semibold">Rows could not be loaded</p>
         <p className="break-words">{error}</p>
         {onRetry ? (
-          <button type="button" className={btnCls} onClick={onRetry}>
+          <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
             Retry loading rows
           </button>
         ) : null}
@@ -122,6 +128,7 @@ function DataTableView({
         <p>{filtered ? 'No rows match this search or filter.' : 'No rows.'}</p>
         {filtered && onClearFilters ? (
           <button
+            tabIndex={0}
             type="button"
             className="text-xs font-semibold text-accent transition hover:underline"
             onClick={onClearFilters}
@@ -181,6 +188,7 @@ function DataTableView({
                   aria-sort={active ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}
                 >
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => onSort(f.name)}
                     className={cn(
@@ -192,9 +200,9 @@ function DataTableView({
                     <span className="text-[10px]">{fieldLabel(f.name)}</span>
                     {active ? (
                       order === 'asc' ? (
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUpIcon className="h-3 w-3" />
                       ) : (
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDownIcon className="h-3 w-3" />
                       )
                     ) : null}
                   </button>
@@ -283,6 +291,7 @@ function DataTableView({
                     >
                       {isRef ? (
                         <button
+                          tabIndex={0}
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -292,7 +301,7 @@ function DataTableView({
                           title={`Open ${f.ref} ${String(value)}`}
                         >
                           {formatCell(f, value)}
-                          <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          <ExternalLinkIcon className="h-2.5 w-2.5 shrink-0" />
                         </button>
                       ) : (
                         formatCell(f, value)
@@ -308,6 +317,7 @@ function DataTableView({
                     onClick={(event) => event.stopPropagation()}
                   >
                     <button
+                      tabIndex={isOpening ? -1 : 0}
                       type="button"
                       className="inline-grid size-7 place-items-center rounded-lg border border-transparent text-ink3 outline-none transition hover:border-edge hover:bg-panel2 hover:text-accent focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
                       aria-label={`${isOpening ? 'Opening' : 'Open'} ${singularLabel(meta.label).toLowerCase()} ${key}`}
@@ -318,9 +328,9 @@ function DataTableView({
                       }}
                     >
                       {isOpening ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </td>

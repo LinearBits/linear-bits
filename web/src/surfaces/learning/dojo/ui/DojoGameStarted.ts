@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { markDojoGameStarted } from '@/store/dojo/dojoDialogStore';
 
 /**
@@ -7,6 +8,7 @@ import { markDojoGameStarted } from '@/store/dojo/dojoDialogStore';
  * catalog access), so a walled open records nothing.
  */
 export function DojoGameStarted({ gameId }: { gameId: string }): null {
-  useEffect(() => markDojoGameStarted(gameId), [gameId]);
+  const runtime = useAppRuntime();
+  useEffect(() => markDojoGameStarted(gameId, runtime), [gameId, runtime]);
   return null;
 }

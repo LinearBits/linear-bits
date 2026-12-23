@@ -32,7 +32,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -255,9 +255,14 @@ function EnlargedPlaceholder({
       role="note"
       aria-label={`${label} is open in a larger view`}
     >
-      <Maximize2 className="enlargeable__placeholder-icon" aria-hidden />
+      <Maximize2Icon className="enlargeable__placeholder-icon" aria-hidden />
       <span>Open in a larger view</span>
-      <button type="button" className="enlargeable__placeholder-action" onClick={onRestore}>
+      <button
+        tabIndex={0}
+        type="button"
+        className="enlargeable__placeholder-action"
+        onClick={onRestore}
+      >
         Bring it back
       </button>
     </div>
@@ -280,10 +285,11 @@ export function EnlargeToggle({
   const ctx = useContext(EnlargeableContext);
   if (!ctx) return null;
   const label = ctx.enlarged ? restoreLabel : enlargeLabel;
-  const Icon = ctx.enlarged ? Minimize2 : Maximize2;
+  const Icon = ctx.enlarged ? Minimize2Icon : Maximize2Icon;
   return (
     <Tooltip label={ctx.enlarged ? `${restoreLabel} (Esc)` : enlargeLabel}>
       <button
+        tabIndex={0}
         type="button"
         className={cn('enlarge-toggle', className)}
         aria-label={label}

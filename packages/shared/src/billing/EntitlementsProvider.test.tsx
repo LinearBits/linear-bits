@@ -95,10 +95,10 @@ function Probe({ wantCatalog = false }: { wantCatalog?: boolean }) {
       <span data-testid="catalog-state">
         {fullCatalog ? 'ready' : !catalogAttempted ? 'idle' : loading ? 'loading' : 'failed'}
       </span>
-      <button type="button" onClick={() => void refresh()}>
+      <button tabIndex={0} type="button" onClick={() => void refresh()}>
         Refresh entitlements
       </button>
-      <button type="button" onClick={() => void refreshCatalog()}>
+      <button tabIndex={0} type="button" onClick={() => void refreshCatalog()}>
         Refresh catalog
       </button>
     </div>

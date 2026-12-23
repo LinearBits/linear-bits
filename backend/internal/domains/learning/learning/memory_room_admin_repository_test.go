@@ -224,7 +224,7 @@ delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1
 
 	// …then send it to the review desk. The pin has to go with it: the table's
 	// default_is_published check would reject the row otherwise.
-	held, err := repo.SetMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
+	held, err := repo.UpdateMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
 		PublishStatus:   memoryRoomInReview,
 		StatusNote:      strPtr("  check the beam reads as a pointer  "),
 		Reason:          audit.Reason,
@@ -244,13 +244,13 @@ delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1
 	}
 
 	// A stale expectedVersion must not overwrite the review desk's decision.
-	if _, err := repo.SetMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
+	if _, err := repo.UpdateMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
 		PublishStatus: memoryRoomPublished, Reason: "ship it", ExpectedVersion: rows[0].Version,
 	}, audit); !errors.Is(err, errMemoryRoomOverrideConflict) {
 		t.Fatalf("stale transition error=%v, want conflict", err)
 	}
 
-	live, err := repo.SetMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
+	live, err := repo.UpdateMemoryRoomPublishStatus(ctx, itemID, "problem", memoryRoomStatusRequest{
 		PublishStatus: memoryRoomPublished, Reason: "beam reads fine", ExpectedVersion: held.Version,
 	}, audit)
 	if err != nil {

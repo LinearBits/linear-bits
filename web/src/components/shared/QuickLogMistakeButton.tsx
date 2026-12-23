@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookX, Check } from 'lucide-react';
+import { BookXIcon, CheckIcon } from 'lucide-react';
 
 export type MistakeSourceKind = 'problem' | 'mock_interview' | 'pattern_quest' | 'quiz';
 
@@ -81,7 +81,7 @@ export function QuickLogMistakeButton({
   if (saved) {
     return (
       <span className="inline-flex items-center gap-1 text-xs font-medium text-good">
-        <Check className="h-3.5 w-3.5" aria-hidden />
+        <CheckIcon className="h-3.5 w-3.5" aria-hidden />
         Logged to Mistake Journal
       </span>
     );
@@ -89,8 +89,8 @@ export function QuickLogMistakeButton({
 
   return (
     <div className="relative inline-flex flex-col items-start">
-      <button type="button" onClick={() => setOpen((v) => !v)} className={className}>
-        <BookX className="h-3.5 w-3.5" aria-hidden />
+      <button tabIndex={0} type="button" onClick={() => setOpen((v) => !v)} className={className}>
+        <BookXIcon className="h-3.5 w-3.5" aria-hidden />
         {label}
       </button>
       {open ? (
@@ -127,10 +127,16 @@ export function QuickLogMistakeButton({
             </p>
           ) : null}
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setOpen(false)} className="px-2 py-1 text-ink3">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => setOpen(false)}
+              className="px-2 py-1 text-ink3"
+            >
               Cancel
             </button>
             <button
+              tabIndex={saving ? -1 : 0}
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}

@@ -3,7 +3,7 @@
  * one-click Copy (with 2.5s feedback & optional hover-reveal), password-manager-safe
  * secret Reveal toggle, and trailing inline actions.
  */
-import { Check, Copy, Eye, EyeOff } from 'lucide-react';
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
@@ -139,6 +139,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
         <div className="flex shrink-0 items-center gap-1 pe-1">
           {reveal ? (
             <button
+              tabIndex={disabled ? -1 : 0}
               type="button"
               disabled={disabled}
               aria-pressed={revealed}
@@ -150,15 +151,16 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
               )}
             >
               {revealed ? (
-                <EyeOff className="size-3" aria-hidden="true" />
+                <EyeOffIcon className="size-3" aria-hidden="true" />
               ) : (
-                <Eye className="size-3" aria-hidden="true" />
+                <EyeIcon className="size-3" aria-hidden="true" />
               )}
               <span>{revealed ? 'Hide' : 'Reveal'}</span>
             </button>
           ) : null}
           {copy && !isMasked ? (
             <button
+              tabIndex={disabled ? -1 : 0}
               type="button"
               disabled={disabled}
               aria-label={copied ? 'Copied' : 'Copy value'}
@@ -172,9 +174,9 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
               )}
             >
               {copied ? (
-                <Check className="size-3 text-good" aria-hidden="true" />
+                <CheckIcon className="size-3 text-good" aria-hidden="true" />
               ) : (
-                <Copy className="size-3 text-ink3" aria-hidden="true" />
+                <CopyIcon className="size-3 text-ink3" aria-hidden="true" />
               )}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, MailCheck } from 'lucide-react';
+import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, MailCheckIcon } from 'lucide-react';
 import { platformAuthRequest } from '@linearbits/shared';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -146,18 +146,19 @@ export function ActivateAccountPage() {
     <AccountRouteFrame>
       {state.kind === 'working' ? (
         <div className="space-y-3" role="status">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
+          <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Activating your account…</h1>
         </div>
       ) : state.kind === 'done' ? (
         <div className="space-y-3">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
+          <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">You&rsquo;re all set</h1>
           <p className="text-sm text-ink3">
             <strong className="text-ink">{state.email}</strong> is confirmed. Your account is fully
             active.
           </p>
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast"
@@ -167,7 +168,7 @@ export function ActivateAccountPage() {
         </div>
       ) : state.kind === 'failed' ? (
         <div className="space-y-3">
-          <AlertCircle className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
+          <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {state.cause === 'client' ? (
               <>That link didn&rsquo;t work</>
@@ -185,15 +186,16 @@ export function ActivateAccountPage() {
               </p>
             ) : (
               <button
+                tabIndex={resending ? -1 : 0}
                 type="button"
                 disabled={resending}
                 onClick={() => void resend()}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast disabled:opacity-60"
               >
                 {resending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <MailCheck className="h-4 w-4" aria-hidden="true" />
+                  <MailCheckIcon className="h-4 w-4" aria-hidden="true" />
                 )}
                 Email me a new link
               </button>
@@ -206,6 +208,7 @@ export function ActivateAccountPage() {
             </p>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm text-ink3 hover:text-accent"
@@ -215,10 +218,11 @@ export function ActivateAccountPage() {
         </div>
       ) : alreadyVerified ? (
         <div className="space-y-3">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
+          <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">Already activated</h1>
           <p className="text-sm text-ink3">This account&rsquo;s email is confirmed.</p>
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast"
@@ -228,7 +232,7 @@ export function ActivateAccountPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          <MailCheck className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
+          <MailCheckIcon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Check your inbox</h1>
           <p className="text-sm text-ink3">
             Open the activation link we emailed you. It expires 48 hours after it was sent.
@@ -238,17 +242,21 @@ export function ActivateAccountPage() {
               <p className="text-sm text-good">Sent — check your inbox.</p>
             ) : (
               <button
+                tabIndex={resending ? -1 : 0}
                 type="button"
                 disabled={resending}
                 onClick={() => void resend()}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-edge px-4 text-sm font-semibold text-ink2 hover:border-accent/50 hover:text-accent disabled:opacity-60"
               >
-                {resending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                {resending ? (
+                  <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
                 Send it again
               </button>
             )
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             onClick={goHome}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm text-ink3 hover:text-accent"

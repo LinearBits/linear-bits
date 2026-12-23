@@ -24,22 +24,7 @@ type FieldBlob = {
   compactKeywords: string;
 };
 
-/**
- * The blob is a pure function of the document, but it was rebuilt for every doc
- * on every call — four `toLowerCase`s, a join, a template concat and three
- * `compactSearchText` regex passes over the full concatenated text, across
- * ~450-600 indexed docs, inside a `useMemo` keyed on the raw query. That is
- * thousands of allocations and regex passes per keystroke, in a render body.
- *
- * A WeakMap keyed on the document is the right lifetime: documents are rebuilt
- * only when the catalog generation changes (see `getClientSearchIndex`), and
- * entries die with the index they belong to.
- */
-const blobCache = new WeakMap<SearchDocument, FieldBlob>();
-
 function fieldBlob(doc: SearchDocument): FieldBlob {
-  const cached = blobCache.get(doc);
-  if (cached) return cached;
   const title = doc.title.toLowerCase();
   const subtitle = (doc.subtitle ?? '').toLowerCase();
   const id = doc.id.toLowerCase();
@@ -50,7 +35,7 @@ function fieldBlob(doc: SearchDocument): FieldBlob {
   const compactId = compactSearchText(id);
   const compactKeywords = keywords ? compactSearchText(keywords) : '';
   const compactText = `${compactTitle}${compactSubtitle}${compactId}${compactKeywords}`;
-  const blob: FieldBlob = {
+  return {
     title,
     subtitle,
     id,
@@ -61,30 +46,15 @@ function fieldBlob(doc: SearchDocument): FieldBlob {
     compactTitle,
     compactKeywords,
   };
-  blobCache.set(doc, blob);
-  return blob;
 }
 
-/** Cached lowercase+compacted title, for callers that rank on exact title hits. */
+/** Lowercase+compacted title, for callers that rank on exact title hits. */
 export function compactDocumentTitle(doc: SearchDocument): string {
   return fieldBlob(doc).compactTitle;
 }
 
-/**
- * Terms are compacted once per query, not once per document. Callers score a
- * whole index against one `terms` array (`searchClient`, `searchBrowse`, both
- * palettes), so the same one to three regex passes were being repeated across
- * every one of ~450-600 documents on every keystroke. The array identity a
- * caller loops with is exactly the right key and dies with the query.
- */
-const compactTermsCache = new WeakMap<string[], string[]>();
-
 function compactTerms(terms: string[]): string[] {
-  const cached = compactTermsCache.get(terms);
-  if (cached) return cached;
-  const compacted = terms.map(compactSearchText);
-  compactTermsCache.set(terms, compacted);
-  return compacted;
+  return terms.map(compactSearchText);
 }
 
 /**
@@ -160,20 +130,10 @@ export function documentMatchesFacets(doc: SearchDocument, facets?: SearchFacets
 
 type ParsedQuery = { terms: string[]; compacted: string[] };
 
-// The sidebar tree calls this once per track, category and item on every
-// keystroke, so the query was re-trimmed, re-split and re-compacted a few
-// hundred times per key. One query is live at a time; remember its parse.
-let lastQuery = '';
-let lastParsed: ParsedQuery | null = null;
-
 function parsedQuery(query: string): ParsedQuery | null {
-  if (lastParsed && query === lastQuery) return lastParsed;
   const needle = query.trim().toLowerCase();
   const terms = needle ? parseSearchTerms(needle) : [];
-  const parsed = terms.length > 0 ? { terms, compacted: terms.map(compactSearchText) } : null;
-  lastQuery = query;
-  lastParsed = parsed;
-  return parsed;
+  return terms.length > 0 ? { terms, compacted: terms.map(compactSearchText) } : null;
 }
 
 /** Case-insensitive substring match across fields. */

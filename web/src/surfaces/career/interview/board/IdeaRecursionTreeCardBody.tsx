@@ -6,7 +6,16 @@
  * frame being inspected is this viewer's own and never leaves the browser.
  */
 import { memo, useMemo, useState, type KeyboardEvent } from 'react';
-import { Layers, Minus, Network, Plus, Scissors, Sparkles, X, Zap } from 'lucide-react';
+import {
+  LayersIcon,
+  MinusIcon,
+  NetworkIcon,
+  PlusIcon,
+  ScissorsIcon,
+  SparklesIcon,
+  XIcon,
+  ZapIcon,
+} from 'lucide-react';
 import { AlgoButton, AlgoFar, AlgoSelect, commitMeta } from './ideaAlgorithmKit';
 import type { IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
@@ -175,7 +184,7 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
   if (far) {
     return (
       <AlgoFar
-        icon={Network}
+        icon={NetworkIcon}
         title={`${def.fn}(${n}) = ${tree.root.val}`}
         detail={`${tree.calls} calls · ${memoMode ? 'memoized' : 'pure recursion'}`}
       />
@@ -200,7 +209,7 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
         />
         <div className="idea-algo__row" role="group" aria-label="Input N">
           <AlgoButton
-            icon={Minus}
+            icon={MinusIcon}
             label="Decrease N"
             disabled={!canEdit || n <= MIN_N}
             onClick={() => set({ depthN: n - 1 })}
@@ -209,14 +218,14 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
             N={n}
           </span>
           <AlgoButton
-            icon={Plus}
+            icon={PlusIcon}
             label="Increase N"
             disabled={!canEdit || n >= MAX_N}
             onClick={() => set({ depthN: n + 1 })}
           />
         </div>
         <AlgoButton
-          icon={memoMode ? Scissors : Layers}
+          icon={memoMode ? ScissorsIcon : LayersIcon}
           pressed={memoMode}
           disabled={!canEdit}
           onClick={() => set({ memoMode: !memoMode })}
@@ -241,7 +250,7 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
           </span>
         ) : tree.pruned > 0 ? (
           <span className="idea-algo__chip" data-tone="good">
-            <Zap size={10} aria-hidden /> {tree.pruned}% pruned
+            <ZapIcon size={10} aria-hidden /> {tree.pruned}% pruned
           </span>
         ) : null}
       </p>
@@ -295,7 +304,7 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
 
         {selected ? (
           <div className="idea-rec__frame" role="status">
-            <Sparkles size={11} aria-hidden className="idea-algo__ink" />
+            <SparklesIcon size={11} aria-hidden className="idea-algo__ink" />
             <b className="idea-algo__mono">{selected.name}</b>
             <span className="idea-algo__mono">returns {selected.val}</span>
             {selected.cached ? (
@@ -303,7 +312,7 @@ const IdeaRecursionTreeCardBody = memo(function IdeaRecursionTreeCardBody({
                 O(1) memo hit
               </span>
             ) : null}
-            <AlgoButton icon={X} label="Close frame" onClick={() => setSelectedId(null)} />
+            <AlgoButton icon={XIcon} label="Close frame" onClick={() => setSelectedId(null)} />
           </div>
         ) : null}
       </div>
@@ -350,7 +359,7 @@ function IdeaRecursionTreeSettings({ note, board }: IdeaNodeBodyProps) {
 export const RECURSION_TREE_NODE: IdeaNodeKindModule = {
   kind: 'recursion-tree',
   label: 'Recursion tree',
-  icon: Network,
+  icon: NetworkIcon,
   size: { width: 440, height: 350 },
   minSize: { width: 340, height: 260 },
   Body: IdeaRecursionTreeCardBody,
@@ -367,7 +376,7 @@ export const RECURSION_TREE_NODE: IdeaNodeKindModule = {
       {
         id: 'recursion-memo',
         label: memoMode ? 'Show pure recursion' : 'Memoize calls',
-        icon: Scissors,
+        icon: ScissorsIcon,
         group: 'edit',
         active: memoMode,
         disabled: !board.canEdit,

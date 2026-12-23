@@ -9,8 +9,12 @@ vi.mock('@/store/workspace', () => ({
 vi.mock('./TransportBarCore', () => ({
   TransportBar: () => (
     <div>
-      <button type="button">Play</button>
-      <button type="button">Step</button>
+      <button tabIndex={0} type="button">
+        Play
+      </button>
+      <button tabIndex={0} type="button">
+        Step
+      </button>
     </div>
   ),
 }));

@@ -196,7 +196,7 @@ func (g *recordingGate) ProblemsLockedForProfile(
 func TestProblemLockedEvaluatesAnonymousCallers(t *testing.T) {
 	gate := &recordingGate{locked: map[string]bool{"premium-problem": true}}
 	h := &Handler{}
-	h.SetProblemGate(gate)
+	h.problemGate = gate
 
 	if !h.problemLocked(context.Background(), nil, "premium-problem") {
 		t.Fatal("anonymous caller was not locked out of a locked problem")
@@ -216,7 +216,7 @@ func TestProblemLockedEvaluatesAnonymousCallers(t *testing.T) {
 func TestProblemLockedEvaluatesSignedInCallers(t *testing.T) {
 	gate := &recordingGate{locked: map[string]bool{"premium-problem": true}}
 	h := &Handler{}
-	h.SetProblemGate(gate)
+	h.problemGate = gate
 
 	p := &identitykit.Profile{ID: "learner-1"}
 	if !h.problemLocked(context.Background(), p, "premium-problem") {
@@ -245,7 +245,7 @@ func TestProblemLockedFailsClosedWithoutAGateForAnonymousCallers(t *testing.T) {
 func TestAccessibleReviewCardsMapMemoryHouseToItsCuratedProblem(t *testing.T) {
 	gate := &recordingGate{locked: map[string]bool{memoryHouseTwoPointersAccessItem: false}}
 	h := &Handler{}
-	h.SetProblemGate(gate)
+	h.problemGate = gate
 	cards, err := h.accessibleReviewCards(context.Background(), &identitykit.Profile{ID: "free"}, []ReviewCardDTO{{
 		ProblemID: memoryHouseProblemPrefix + "two-pointers",
 	}})
@@ -263,7 +263,7 @@ func TestAccessibleReviewCardsMapMemoryHouseToItsCuratedProblem(t *testing.T) {
 func TestAccessibleProgressMapsMemoryHouseToItsCuratedProblem(t *testing.T) {
 	gate := &recordingGate{locked: map[string]bool{memoryHouseTwoPointersAccessItem: false}}
 	h := &Handler{}
-	h.SetProblemGate(gate)
+	h.problemGate = gate
 	rows, err := h.accessibleProgress(context.Background(), &identitykit.Profile{ID: "free"}, []ProblemProgressDTO{{
 		ProblemID: memoryHouseProblemPrefix + "two-pointers",
 	}})

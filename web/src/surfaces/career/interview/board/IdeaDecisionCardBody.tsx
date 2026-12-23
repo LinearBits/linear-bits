@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { CheckIcon } from 'lucide-react';
 import { IdeaRichInlineEditor } from './IdeaRichInlineEditor';
 import { typedStartFor } from './ideaTypedStart';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
@@ -18,10 +19,11 @@ import {
 import { TextFrame, TextPreview } from './IdeaTextViews';
 
 function DecisionOptionsEditor(props: IdeaNodeBodyProps) {
+  const runtime = useAppRuntime();
   const { note, board, setEditing } = props;
   // Seeded once on mount; later remote edits don't yank the caret. The options
   // take the first focus, so a typed first key (type-to-edit) lands here.
-  const [typed] = useState(() => typedStartFor(note.id));
+  const [typed] = useState(() => typedStartFor(note.id, runtime));
   const [draft, setDraft] = useState(() =>
     (decisionOptions(note).join('\n') + typed).slice(0, OPTIONS_TEXT_LIMIT),
   );
@@ -156,7 +158,7 @@ function DecisionBodyContent(props: IdeaNodeBodyProps) {
                   choose(option);
                 }}
               >
-                {choice === option ? <Check size={11} aria-hidden /> : <span aria-hidden />}
+                {choice === option ? <CheckIcon size={11} aria-hidden /> : <span aria-hidden />}
                 {option}
               </div>
             </li>

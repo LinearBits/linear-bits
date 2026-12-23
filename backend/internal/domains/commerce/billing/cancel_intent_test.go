@@ -66,7 +66,7 @@ func (s *cancelIntentFake) RecordCheckoutStart(_ context.Context, profileID, pla
 
 func cancelIntentMux(store Store, p *identitykit.Profile, coupon string) http.Handler {
 	h := NewHandler(store, addonTestAuth{p: p}, config.Config{StripeSecretKey: "sk_test"})
-	h.SetSaveOfferCoupon(coupon)
+	WithSaveOfferCoupon(coupon)(h)
 	mux := http.NewServeMux()
 	h.registerCancelIntentRoutes(mux)
 	return mux
@@ -237,7 +237,7 @@ type cancelIntentCancellationSpy struct {
 	cancelCalls []string
 }
 
-func (s *cancelIntentCancellationSpy) SetSubscriptionCancellation(_ context.Context, profileID, subscriptionID string, atPeriodEnd bool, _ *time.Time) error {
+func (s *cancelIntentCancellationSpy) SaveSubscriptionCancellation(_ context.Context, profileID, subscriptionID string, atPeriodEnd bool, _ *time.Time) error {
 	s.cancelCalls = append(s.cancelCalls, fmt.Sprintf("%s|%s|%v", profileID, subscriptionID, atPeriodEnd))
 	return nil
 }
@@ -267,7 +267,7 @@ func TestCancelIntentSaveOfferClearsLocalCancellationAndInvalidatesAuthCache(t *
 	store := &cancelIntentCancellationSpy{cancelIntentFake: cancelIntentFake{subscriptionID: "sub_1", interval: "month"}}
 	auth := &cancelIntentAuthSpy{p: &identitykit.Profile{ID: "p1"}}
 	h := NewHandler(store, auth, config.Config{StripeSecretKey: "sk_test"})
-	h.SetSaveOfferCoupon("SAVE50")
+	WithSaveOfferCoupon("SAVE50")(h)
 
 	mux := http.NewServeMux()
 	h.registerCancelIntentRoutes(mux)
@@ -276,7 +276,7 @@ func TestCancelIntentSaveOfferClearsLocalCancellationAndInvalidatesAuthCache(t *
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	if len(store.cancelCalls) != 1 || store.cancelCalls[0] != "p1|sub_1|false" {
-		t.Fatalf("SetSubscriptionCancellation calls = %v, want [p1|sub_1|false]", store.cancelCalls)
+		t.Fatalf("SaveSubscriptionCancellation calls = %v, want [p1|sub_1|false]", store.cancelCalls)
 	}
 	if len(auth.profileIDs) != 1 || auth.profileIDs[0] != "p1" {
 		t.Fatalf("invalidated profile IDs = %v, want [p1]", auth.profileIDs)
@@ -295,7 +295,7 @@ func (s *concurrentSaveOfferFake) SaveOfferDiscountTaken(context.Context, string
 	return s.discountTaken, nil
 }
 
-func (s *concurrentSaveOfferFake) SetSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, periodEnd *time.Time) error {
+func (s *concurrentSaveOfferFake) SaveSubscriptionCancellation(ctx context.Context, profileID, subscriptionID string, atPeriodEnd bool, periodEnd *time.Time) error {
 	if s.onBeforePersist != nil {
 		s.onBeforePersist(ctx)
 	}
@@ -304,7 +304,7 @@ func (s *concurrentSaveOfferFake) SetSubscriptionCancellation(ctx context.Contex
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.cancelIntentCancellationSpy.SetSubscriptionCancellation(ctx, profileID, subscriptionID, atPeriodEnd, periodEnd)
+	return s.cancelIntentCancellationSpy.SaveSubscriptionCancellation(ctx, profileID, subscriptionID, atPeriodEnd, periodEnd)
 }
 
 func (s *concurrentSaveOfferFake) RecordCancelIntent(ctx context.Context, profileID, subscriptionID, planID, reason, note, offer string) error {
@@ -342,8 +342,8 @@ func TestCancelIntentDiscountHonorsFreezeSerializesConcurrentClaimsAndPersistsAf
 		},
 	}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "p1"}}, config.Config{StripeSecretKey: "sk_test"})
-	h.SetSaveOfferCoupon("SAVE50")
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: false})
+	WithSaveOfferCoupon("SAVE50")(h)
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: false})(h)
 	mux := http.NewServeMux()
 	h.registerCancelIntentRoutes(mux)
 
@@ -356,7 +356,7 @@ func TestCancelIntentDiscountHonorsFreezeSerializesConcurrentClaimsAndPersistsAf
 		t.Fatalf("frozen plain cancellation status=%d body=%s", plain.Code, plain.Body.String())
 	}
 
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Billing: true})
+	WithFeatureGate(featureflags.StaticGate{featureflags.Billing: true})(h)
 
 	var wg sync.WaitGroup
 	codes := make([]int, 2)
@@ -482,7 +482,7 @@ func TestCancelIntentAtomicClaimSetsIdempotencyKeyAndReleasesOnStripeError(t *te
 		},
 	}
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "p1"}}, config.Config{StripeSecretKey: "sk_test"})
-	h.SetSaveOfferCoupon("SAVE50")
+	WithSaveOfferCoupon("SAVE50")(h)
 	mux := http.NewServeMux()
 	h.registerCancelIntentRoutes(mux)
 

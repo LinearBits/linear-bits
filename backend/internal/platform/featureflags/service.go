@@ -155,7 +155,7 @@ func NewService(pool *pgxpool.Pool) *Service {
 	return service
 }
 
-func (s *Service) SetCapability(key Key, available bool) {
+func (s *Service) UpdateCapability(key Key, available bool) {
 	if s == nil {
 		return
 	}

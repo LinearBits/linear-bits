@@ -31,6 +31,8 @@ import {
   suspendDojoProgressSync,
 } from './dojoProgressSync';
 import { clearDojoProgress, getDojoProgressStore } from './dojoProgress';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { DOJO_GAMES } from '@/content/dojo/dojoRegistry';
 import { dojoLevelIdsFor } from '@/content/dojo/dojoLevelIds';
 import { AUTHORED_PROBLEM_DOJO_PLUGIN_IDS } from '@/content/dojo/problem/_generated/problemDojoPluginIds';
@@ -56,7 +58,7 @@ function bodyBytes(rows: readonly ProblemProgressRow[]): number {
 }
 
 /** Completes one level in enough games that their rows pass several batches. */
-function completeManyGames(): string[] {
+function completeManyGames(runtime: AppRuntime): string[] {
   const gameIds = [
     ...DOJO_GAMES.map((game) => game.id),
     ...AUTHORED_PROBLEM_DOJO_PLUGIN_IDS.filter(hasProblemArcadeGame)
@@ -67,22 +69,25 @@ function completeManyGames(): string[] {
   for (const gameId of gameIds) {
     const levelId = dojoLevelIdsFor(gameId)[0];
     if (!levelId) continue;
-    getDojoProgressStore(gameId).markLevelComplete(levelId, 3, 3);
+    getDojoProgressStore(gameId, runtime).markLevelComplete(levelId, 3, 3);
     played.push(gameId);
   }
   return played;
 }
 
+let runtime: AppRuntime;
+
 beforeEach(() => {
+  runtime = createAppRuntime();
   localStorage.clear();
-  clearDojoProgress();
-  resetDojoProgressSync();
+  clearDojoProgress(runtime);
+  resetDojoProgressSync(runtime);
   platform.pullProgress.mockReset().mockResolvedValue({ ok: true, status: 200, data: [] });
   platform.pushProgress.mockReset().mockResolvedValue(OK);
 });
 
 afterEach(() => {
-  resetDojoProgressSync();
+  resetDojoProgressSync(runtime);
 });
 
 describe('chunkRowsForKeepalive', () => {
@@ -113,13 +118,13 @@ describe('chunkRowsForKeepalive', () => {
 
 describe('dojo page-hide flush', () => {
   it('sends a pending set larger than one keepalive body in batches under the cap', async () => {
-    await enableDojoProgressSync('u1');
-    suspendDojoProgressSync();
-    const played = completeManyGames();
+    await enableDojoProgressSync('u1', runtime);
+    suspendDojoProgressSync(runtime);
+    const played = completeManyGames(runtime);
     expect(platform.pushProgress).not.toHaveBeenCalled();
 
     // Re-enabling for the hydrated account flushes the games queued meanwhile.
-    await enableDojoProgressSync('u1');
+    await enableDojoProgressSync('u1', runtime);
 
     await vi.waitFor(() => expect(platform.pushProgress.mock.calls.length).toBeGreaterThan(1));
     const calls = pushCalls();
@@ -133,19 +138,19 @@ describe('dojo page-hide flush', () => {
   });
 
   it('re-queues only the batch the browser refused', async () => {
-    await enableDojoProgressSync('u1');
-    suspendDojoProgressSync();
-    completeManyGames();
+    await enableDojoProgressSync('u1', runtime);
+    suspendDojoProgressSync(runtime);
+    completeManyGames(runtime);
     platform.pushProgress.mockResolvedValueOnce({ ok: false, retryable: true, status: 0 });
 
-    await enableDojoProgressSync('u1');
+    await enableDojoProgressSync('u1', runtime);
     await vi.waitFor(() => expect(platform.pushProgress.mock.calls.length).toBeGreaterThan(1));
     const refused = pushCalls()[0]!.rows.map((r) => r.problemId);
     const firstFlushCalls = platform.pushProgress.mock.calls.length;
     // Let the first flush read its results and re-queue the refused batch.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    flushDojoProgressSync();
+    flushDojoProgressSync(runtime);
 
     await vi.waitFor(() =>
       expect(platform.pushProgress.mock.calls.length).toBe(firstFlushCalls + 1),

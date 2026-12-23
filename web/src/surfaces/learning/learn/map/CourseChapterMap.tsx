@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Check, ChevronRight, CircleCheck, CodeXml, RotateCcw } from 'lucide-react';
+import {
+  BookOpenIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CircleCheckIcon,
+  CodeXmlIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { isRequiredCurriculumItem } from '@/content/courseCompletion';
 import type { Course } from '@/content/types';
 import type { GraphInputs, MapCardData, MapCardFlowNode } from '@/domain/learn/mapTypes';
@@ -14,7 +21,7 @@ import { MATERIAL_META } from '@/surfaces/learning/learn/courses/courseVisuals';
 import { buildCourseGraph } from './courseGraph';
 import { CourseChapterDrawer, type ChapterDrawerModel } from './CourseChapterDrawer';
 
-const MATERIAL_ICON = { learn: BookOpen, practice: CodeXml, check: CircleCheck };
+const MATERIAL_ICON = { learn: BookOpenIcon, practice: CodeXmlIcon, check: CircleCheckIcon };
 
 interface PathNodeModel {
   readonly id: string;
@@ -208,6 +215,7 @@ export function CourseChapterMap({
     return (
       <li key={node.id}>
         <button
+          tabIndex={0}
           type="button"
           data-testid={`chapter-node-${node.id}`}
           aria-pressed={isSelected}
@@ -221,9 +229,9 @@ export function CourseChapterMap({
         >
           <span className="atlas-node__badge" aria-hidden="true">
             {node.state === 'done' ? (
-              <Check size={14} />
+              <CheckIcon size={14} />
             ) : node.state === 'review' ? (
-              <RotateCcw size={13} />
+              <RotateCcwIcon size={13} />
             ) : (
               String(node.index).padStart(2, '0')
             )}
@@ -263,7 +271,7 @@ export function CourseChapterMap({
                 </span>
               </span>
             ) : null}
-            <ChevronRight size={15} className="atlas-node__chevron" aria-hidden="true" />
+            <ChevronRightIcon size={15} className="atlas-node__chevron" aria-hidden="true" />
           </span>
         </button>
       </li>

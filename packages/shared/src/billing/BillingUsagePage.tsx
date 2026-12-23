@@ -354,7 +354,7 @@ export function BillingUsagePage({
             <div />
           )}
           {onBack ? (
-            <button type="button" style={billingButton()} onClick={onBack}>
+            <button tabIndex={0} type="button" style={billingButton()} onClick={onBack}>
               Back to profile
             </button>
           ) : null}
@@ -380,7 +380,7 @@ export function BillingUsagePage({
           <p style={{ margin: '4px 0 8px', fontSize: 13, opacity: 0.85 }}>
             Your plan and usage may be out of date. Please try again.
           </p>
-          <button type="button" style={billingButton()} onClick={() => void refresh()}>
+          <button tabIndex={0} type="button" style={billingButton()} onClick={() => void refresh()}>
             Try again
           </button>
         </div>
@@ -418,6 +418,7 @@ export function BillingUsagePage({
             </div>
             {me?.portal_available ? (
               <button
+                tabIndex={portalBusy || !billingEnabled ? -1 : 0}
                 type="button"
                 disabled={portalBusy || !billingEnabled}
                 style={billingButton(portalBusy || !billingEnabled)}
@@ -498,6 +499,7 @@ export function BillingUsagePage({
                 </select>
                 {ledgerRows.length > 0 ? (
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() =>
                       downloadCsvFile(
@@ -539,6 +541,7 @@ export function BillingUsagePage({
                   Usage history is unavailable for {meterLabel}.
                 </p>
                 <button
+                  tabIndex={0}
                   type="button"
                   style={billingButton()}
                   onClick={() => setLedgerAttempt((attempt) => attempt + 1)}
@@ -587,6 +590,7 @@ export function BillingUsagePage({
             )}
             {!loadingLedger && ledgerRows.length > 15 ? (
               <button
+                tabIndex={0}
                 type="button"
                 style={{ ...billingButton(), marginTop: 10 }}
                 aria-expanded={ledgerExpanded}
@@ -649,6 +653,7 @@ export function BillingUsagePage({
                     {offer?.title ?? addon.offer_id} ×{addon.quantity}
                   </span>
                   <button
+                    tabIndex={removingCurrent ? -1 : 0}
                     type="button"
                     disabled={removingCurrent}
                     style={billingButton(removingCurrent)}
@@ -704,6 +709,7 @@ export function BillingUsagePage({
             >
               {(['all', 'paid', 'refunded'] as const).map((statusFilter) => (
                 <button
+                  tabIndex={0}
                   key={statusFilter}
                   type="button"
                   aria-pressed={purchaseFilter === statusFilter}
@@ -727,6 +733,7 @@ export function BillingUsagePage({
                 </button>
               ))}
               <button
+                tabIndex={0}
                 type="button"
                 data-testid="export-purchases-csv"
                 disabled={filteredPurchases.length === 0}
@@ -766,7 +773,12 @@ export function BillingUsagePage({
         ) : purchasesError ? (
           <p role="alert" style={{ opacity: 0.85 }}>
             Couldn’t load purchase history.{' '}
-            <button type="button" style={billingButton()} onClick={() => void loadPurchases()}>
+            <button
+              tabIndex={0}
+              type="button"
+              style={billingButton()}
+              onClick={() => void loadPurchases()}
+            >
               Try again
             </button>
           </p>
@@ -786,6 +798,7 @@ export function BillingUsagePage({
             </p>
             {purchases.length > 0 ? (
               <button
+                tabIndex={0}
                 type="button"
                 style={billingButton()}
                 onClick={() => setPurchaseFilter('all')}

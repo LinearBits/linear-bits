@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/sync/errgroup"
 )
@@ -142,7 +142,7 @@ func (r *Repository) loadProblem(ctx context.Context, id string, admin, includeS
 }
 
 func (r *Repository) loadAdminProblemHeader(ctx context.Context, problemID string, updatedAt *time.Time) (*ContentProblem, error) {
-	row, err := r.db.Q.AdminContentProblemByID(ctx, problemID)
+	row, err := r.q.AdminContentProblemByID(ctx, problemID)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -171,7 +171,7 @@ func (r *Repository) loadAdminProblemHeader(ctx context.Context, problemID strin
 }
 
 func (r *Repository) loadPublicProblemStatementHeader(ctx context.Context, problemID string) (*ContentProblem, error) {
-	row, err := r.db.Q.ContentProblemStatementByID(ctx, problemID)
+	row, err := r.q.ContentProblemStatementByID(ctx, problemID)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -191,7 +191,7 @@ func (r *Repository) loadPublicProblemStatementHeader(ctx context.Context, probl
 }
 
 func (r *Repository) loadPublicProblemHeader(ctx context.Context, problemID string) (*ContentProblem, error) {
-	row, err := r.db.Q.ContentProblemByID(ctx, problemID)
+	row, err := r.q.ContentProblemByID(ctx, problemID)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
@@ -222,14 +222,14 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 	var (
 		tags      []string
 		anims     []ProblemAnimation
-		sols      []postgres.ContentProblemSolutionsRow
+		sols      []sqlcgen.ContentProblemSolutionsRow
 		questions []qSrc
-		choices   []postgres.QuizChoice
+		choices   []sqlcgen.QuizChoice
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		var err error
-		tags, err = r.db.Q.ContentProblemTags(gctx, problemID)
+		tags, err = r.q.ContentProblemTags(gctx, problemID)
 		return err
 	})
 	g.Go(func() error {
@@ -240,13 +240,13 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 	if includeSecrets {
 		g.Go(func() error {
 			var err error
-			sols, err = r.db.Q.ContentProblemSolutions(gctx, problemID)
+			sols, err = r.q.ContentProblemSolutions(gctx, problemID)
 			return err
 		})
 		g.Go(func() error {
 			pid := pgtype.Text{String: problemID, Valid: true}
 			if admin {
-				aq, err := r.db.Q.AdminContentProblemQuizQuestions(gctx, pid)
+				aq, err := r.q.AdminContentProblemQuizQuestions(gctx, pid)
 				if err != nil {
 					return err
 				}
@@ -258,7 +258,7 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 				}
 				return nil
 			}
-			qq, err := r.db.Q.ContentProblemQuizQuestions(gctx, pid)
+			qq, err := r.q.ContentProblemQuizQuestions(gctx, pid)
 			if err != nil {
 				return err
 			}
@@ -274,9 +274,9 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 			pid := pgtype.Text{String: problemID, Valid: true}
 			var err error
 			if admin {
-				choices, err = r.db.Q.AdminContentProblemQuizChoices(gctx, pid)
+				choices, err = r.q.AdminContentProblemQuizChoices(gctx, pid)
 			} else {
-				choices, err = r.db.Q.ContentProblemQuizChoices(gctx, pid)
+				choices, err = r.q.ContentProblemQuizChoices(gctx, pid)
 			}
 			return err
 		})
@@ -343,7 +343,7 @@ func (r *Repository) ArchiveProblem(ctx context.Context, id string) (bool, error
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 
 	n, err := qtx.ArchiveProblem(ctx, id)
 	if err != nil {
@@ -387,24 +387,24 @@ select count(*)::int from restored`, id).Scan(&restored)
 
 func (r *Repository) DeleteProblem(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.DeleteProblem(ctx, id)
+	n, err := r.q.DeleteProblem(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) ArchiveQuestion(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.ArchiveQuizQuestion(ctx, id)
+	n, err := r.q.ArchiveQuizQuestion(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) UnarchiveQuestion(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.UnarchiveQuizQuestion(ctx, id)
+	n, err := r.q.UnarchiveQuizQuestion(ctx, id)
 	return n > 0, err
 }
 
 func (r *Repository) DeleteQuestion(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
-	n, err := r.db.Q.DeleteQuizQuestion(ctx, id)
+	n, err := r.q.DeleteQuizQuestion(ctx, id)
 	return n > 0, err
 }

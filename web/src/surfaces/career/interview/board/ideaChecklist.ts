@@ -63,18 +63,9 @@ function legacyOnly(list: readonly RawBlock[]): boolean {
 
 type ChecklistNote = Pick<IdeaNote, 'blocksJson' | 'body'> & Partial<Pick<IdeaNote, 'rich'>>;
 
-/**
- * Board notes keep their object until they change, and a card asks for its
- * checklist several times a render (body, badge, menu): parse each note once.
- */
-const parsed = new WeakMap<ChecklistNote, Checklist>();
-
+/** Parse a note's checklist items from Draft raw content, block JSON, or markdown lines. */
 export function checklistOf(note: ChecklistNote): Checklist {
-  const known = parsed.get(note);
-  if (known) return known;
-  const list = readChecklist(note);
-  parsed.set(note, list);
-  return list;
+  return readChecklist(note);
 }
 
 function readChecklist(note: ChecklistNote): Checklist {

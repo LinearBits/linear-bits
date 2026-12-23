@@ -2,10 +2,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
-import { catalog } from '@/content';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
-import { staticCatalog } from '@/content/staticCatalog';
+import { staticCatalog as catalog } from '@/content/staticCatalog';
+import { createElement, type ReactNode } from 'react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { clearPluginFrameCache, recordPluginFrames } from '@/lib/canvas/pluginRecordCache';
 import { prefetchContentProblemBrief } from '@/platform/api/contentBodyCache';
 import {
@@ -42,10 +45,15 @@ vi.mock('@/platform/session/authContext', () => ({
   useAuthOptional: () => auth,
 }));
 
+let runtime: AppRuntime;
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(RuntimeProvider, { runtime, children });
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   auth.loading = false;
   loadPluginRegistryMock.mockReset();
-  setLiveCatalog(staticCatalog, 'static');
+  setLiveCatalog(catalog, 'static', runtime);
   const plugins = new Map<string, object>();
   useWorkspacePluginMock.mockImplementation((pluginId: string | undefined, enabled: boolean) => {
     if (!pluginId || !enabled) return { plugin: null, pluginLoading: false, pluginError: null };
@@ -71,21 +79,21 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  clearPluginFrameCache();
+  clearPluginFrameCache(runtime);
 });
 
 describe('resolveWorkspaceRuntimeItem', () => {
   it('returns the requested catalog item when it exists', () => {
     const item = catalog.items.find((candidate) => candidate.pluginId) ?? catalog.items[0]!;
-    expect(resolveWorkspaceRuntimeItem(item.id)).toBe(item);
+    expect(resolveWorkspaceRuntimeItem(item.id, true, catalog)).toBe(item);
   });
 
   it('does not substitute unrelated catalog content for an unresolved deep link', () => {
-    expect(resolveWorkspaceRuntimeItem('__missing__')).toBeUndefined();
+    expect(resolveWorkspaceRuntimeItem('__missing__', true, catalog)).toBeUndefined();
   });
 
   it('uses a harmless catalog item once an unresolved link returns to browsing', () => {
-    expect(resolveWorkspaceRuntimeItem('__missing__', false)).toBe(catalog.items[0]);
+    expect(resolveWorkspaceRuntimeItem('__missing__', false, catalog)).toBe(catalog.items[0]);
   });
 });
 
@@ -119,7 +127,7 @@ describe('useWorkspaceRuntime variant resolution', () => {
     const item = catalog.items.find(
       (candidate) => candidate.kind === 'problem' && candidate.pluginId,
     )!;
-    renderHook(() => useWorkspaceRuntime(item.id));
+    renderHook(() => useWorkspaceRuntime(item.id), { wrapper });
     expect(prefetchContentProblemBrief).toHaveBeenCalledWith(
       problemContentIdForItem(item),
       item.id,
@@ -132,7 +140,7 @@ describe('useWorkspaceRuntime variant resolution', () => {
     const item = catalog.items.find(
       (candidate) => candidate.kind === 'problem' && candidate.pluginId,
     )!;
-    const view = renderHook(() => useWorkspaceRuntime(item.id));
+    const view = renderHook(() => useWorkspaceRuntime(item.id), { wrapper });
     expect(prefetchContentProblemBrief).not.toHaveBeenCalled();
 
     auth.loading = false;
@@ -141,13 +149,14 @@ describe('useWorkspaceRuntime variant resolution', () => {
   });
 
   it('does not load the animation registry for an unresolved workspace', () => {
-    renderHook(() => useWorkspaceRuntime('__missing__'));
+    renderHook(() => useWorkspaceRuntime('__missing__'), { wrapper });
     expect(loadPluginRegistryMock).not.toHaveBeenCalled();
   });
 
   it('keeps an empty player sequence stable while the runtime is disabled', () => {
-    const { result, rerender } = renderHook(() =>
-      useWorkspaceRuntime('__missing__', undefined, false),
+    const { result, rerender } = renderHook(
+      () => useWorkspaceRuntime('__missing__', undefined, false),
+      { wrapper },
     );
     const emptyFrames = result.current.frames;
     rerender();
@@ -159,25 +168,26 @@ describe('useWorkspaceRuntime variant resolution', () => {
     const item = catalog.items.find((candidate) => candidate.pluginId === 'binary-search')!;
     const { result, rerender, unmount } = renderHook(
       ({ focused }) => useWorkspaceRuntime(item.id, undefined, focused),
-      { initialProps: { focused: true } },
+      { initialProps: { focused: true }, wrapper },
     );
 
     await waitFor(() => expect(result.current.frames).toHaveLength(1));
     const plugin = result.current.plugin!;
     const record = vi.spyOn(plugin, 'record');
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).not.toHaveBeenCalled();
 
     rerender({ focused: false });
     expect(result.current.frames).toHaveLength(0);
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).toHaveBeenCalledTimes(1);
 
     rerender({ focused: true });
     await waitFor(() => expect(result.current.frames).toHaveLength(1));
     unmount();
-    recordPluginFrames(plugin, 1);
+    recordPluginFrames(plugin, 1, runtime);
     expect(record).toHaveBeenCalledTimes(2);
+    clearPluginFrameCache(runtime);
   });
 
   it('keeps a deep-linked animation in the share URL while its lookup resolves', async () => {
@@ -185,7 +195,7 @@ describe('useWorkspaceRuntime variant resolution', () => {
     useWorkspaceUrlStateMock.mockClear();
     const { rerender } = renderHook(
       ({ animationId }) => useWorkspaceRuntime(item.id, animationId),
-      { initialProps: { animationId: 'binary-search-recursive' } },
+      { initialProps: { animationId: 'binary-search-recursive' }, wrapper },
     );
     expect(useWorkspaceUrlStateMock.mock.calls[0]?.[2]).toBe('binary-search-recursive');
     await waitFor(() =>
@@ -206,7 +216,7 @@ describe('useWorkspaceRuntime variant resolution', () => {
     )!;
     const { rerender } = renderHook(
       ({ itemId, animationId }) => useWorkspaceRuntime(itemId, animationId),
-      { initialProps: { itemId: item.id, animationId: 'binary-search-recursive' } },
+      { initialProps: { itemId: item.id, animationId: 'binary-search-recursive' }, wrapper },
     );
 
     await waitFor(() =>

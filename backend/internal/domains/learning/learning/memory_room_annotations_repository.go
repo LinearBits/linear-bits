@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -31,7 +31,7 @@ func decodeMemoryRoomPlacements(raw []byte) []memoryRoomPlacement {
 	return placements
 }
 
-func memoryRoomAnnotationRowFromDB(row postgres.MemoryRoomAnnotation) memoryRoomAnnotationRow {
+func memoryRoomAnnotationRowFromDB(row sqlcgen.MemoryRoomAnnotation) memoryRoomAnnotationRow {
 	out := memoryRoomAnnotationRow{
 		ItemID: row.ItemID, RoomID: row.RoomID, AssetKey: row.AssetKey,
 		Placements:  decodeMemoryRoomPlacements(row.Placements),
@@ -59,10 +59,7 @@ func memoryRoomAnnotationRowFromDB(row postgres.MemoryRoomAnnotation) memoryRoom
 func (r *Repository) ListMemoryRoomAnnotations(
 	ctx context.Context,
 ) ([]memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomAnnotationStoreUnavailable()
-	}
-	rows, err := r.db.Q.ListMemoryRoomAnnotations(ctx)
+	rows, err := r.q.ListMemoryRoomAnnotations(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -78,10 +75,7 @@ func (r *Repository) ListMemoryRoomAnnotations(
 func (r *Repository) ListAllMemoryRoomAnnotations(
 	ctx context.Context,
 ) ([]memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomAnnotationStoreUnavailable()
-	}
-	rows, err := r.db.Q.ListAllMemoryRoomAnnotations(ctx)
+	rows, err := r.q.ListAllMemoryRoomAnnotations(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -121,9 +115,6 @@ func (r *Repository) PutMemoryRoomAnnotation(
 	req memoryRoomAnnotationWrite,
 	audit memoryRoomAuditContext,
 ) (memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memoryRoomAnnotationRow{}, errMemoryRoomAnnotationStoreUnavailable()
-	}
 	placements := req.Placements
 	if placements == nil {
 		placements = []memoryRoomPlacement{}
@@ -141,15 +132,15 @@ func (r *Repository) PutMemoryRoomAnnotation(
 	if err := lockMemoryRoomAnnotationRoom(ctx, tx, itemID, roomID); err != nil {
 		return memoryRoomAnnotationRow{}, err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 
 	existingRows, err := q.ListMemoryRoomAnnotationsForRoomForUpdate(
-		ctx, postgres.ListMemoryRoomAnnotationsForRoomForUpdateParams{ItemID: itemID, RoomID: roomID},
+		ctx, sqlcgen.ListMemoryRoomAnnotationsForRoomForUpdateParams{ItemID: itemID, RoomID: roomID},
 	)
 	if err != nil {
 		return memoryRoomAnnotationRow{}, err
 	}
-	var existing postgres.MemoryRoomAnnotation
+	var existing sqlcgen.MemoryRoomAnnotation
 	hasRow := false
 	for _, row := range existingRows {
 		if row.AssetKey == req.AssetKey {
@@ -179,7 +170,7 @@ func (r *Repository) PutMemoryRoomAnnotation(
 		before = append(before, memoryRoomAnnotationRowFromDB(existing))
 	}
 
-	saved, err := q.UpsertMemoryRoomAnnotation(ctx, postgres.UpsertMemoryRoomAnnotationParams{
+	saved, err := q.UpsertMemoryRoomAnnotation(ctx, sqlcgen.UpsertMemoryRoomAnnotationParams{
 		ItemID: itemID, RoomID: roomID, AssetKey: req.AssetKey,
 		Placements: placementsJSON, SpecGrammar: req.SpecGrammar,
 		PlateAligned:       req.PlateAligned,
@@ -212,9 +203,6 @@ func (r *Repository) DeleteMemoryRoomAnnotations(
 	roomID string,
 	audit memoryRoomAuditContext,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errMemoryRoomAnnotationStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return err
@@ -223,15 +211,15 @@ func (r *Repository) DeleteMemoryRoomAnnotations(
 	if err := lockMemoryRoomAnnotationRoom(ctx, tx, itemID, roomID); err != nil {
 		return err
 	}
-	q := postgres.New(tx)
+	q := sqlcgen.New(tx)
 	existingRows, err := q.ListMemoryRoomAnnotationsForRoomForUpdate(
-		ctx, postgres.ListMemoryRoomAnnotationsForRoomForUpdateParams{ItemID: itemID, RoomID: roomID},
+		ctx, sqlcgen.ListMemoryRoomAnnotationsForRoomForUpdateParams{ItemID: itemID, RoomID: roomID},
 	)
 	if err != nil {
 		return err
 	}
 	if err := q.DeleteMemoryRoomAnnotationsForRoom(
-		ctx, postgres.DeleteMemoryRoomAnnotationsForRoomParams{ItemID: itemID, RoomID: roomID},
+		ctx, sqlcgen.DeleteMemoryRoomAnnotationsForRoomParams{ItemID: itemID, RoomID: roomID},
 	); err != nil {
 		return err
 	}
@@ -309,19 +297,11 @@ func insertMemoryRoomAnnotationAudit(
 	// record_id is the item, matching the memory_rooms resource: filtering the
 	// audit log by an item then shows its publication transitions and its dot
 	// placements together. The room is in the summary and in both payloads.
-	_, err = tx.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values
-  (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   $4, 'memory_room_annotations', $5, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)`,
-		audit.ActorProfileID, sceneNullIfEmpty(audit.ActorEmail), sceneNullIfEmpty(audit.ActorRole),
-		action, itemID, summary,
-		string(beforeJSON), string(afterJSON),
-		sceneNullIfEmpty(audit.IP), sceneNullIfEmpty(audit.UserAgent), sceneNullIfEmpty(audit.RequestID),
+	return insertLearningAuditTx(ctx, tx,
+		audit.ActorProfileID, audit.ActorEmail, audit.ActorRole,
+		audit.IP, audit.UserAgent, audit.RequestID,
+		action, "memory_room_annotations", itemID, summary, beforeJSON, afterJSON,
 	)
-	return err
 }
 
 var _ MemoryRoomAnnotationStore = (*Repository)(nil)

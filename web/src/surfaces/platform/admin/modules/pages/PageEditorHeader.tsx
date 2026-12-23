@@ -1,13 +1,13 @@
 import {
-  Copy,
-  ExternalLink,
-  EyeOff,
-  Globe,
-  ListTree,
-  Loader2,
-  PanelRightOpen,
-  Save,
-  Trash2,
+  CopyIcon,
+  ExternalLinkIcon,
+  EyeOffIcon,
+  GlobeIcon,
+  ListTreeIcon,
+  Loader2Icon,
+  PanelRightOpenIcon,
+  SaveIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
@@ -106,7 +106,7 @@ export function PageEditorHeader({
               role="status"
               aria-live="polite"
             >
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               {deleting
                 ? 'Deleting…'
                 : publishing
@@ -128,11 +128,17 @@ export function PageEditorHeader({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" className={cn(btnCls, 'xl:hidden')} onClick={onJumpToBlocks}>
-          <ListTree className="h-3.5 w-3.5" aria-hidden="true" /> Edit blocks
+        <button
+          tabIndex={0}
+          type="button"
+          className={cn(btnCls, 'xl:hidden')}
+          onClick={onJumpToBlocks}
+        >
+          <ListTreeIcon className="h-3.5 w-3.5" aria-hidden="true" /> Edit blocks
         </button>
         {hasDetailHost ? (
           <button
+            tabIndex={0}
             type="button"
             className={iconBtnCls}
             aria-label="Details"
@@ -140,11 +146,12 @@ export function PageEditorHeader({
             title="Open this page's record in the details sidebar"
             onClick={onOpenDetails}
           >
-            <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <PanelRightOpenIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         ) : null}
         {canCreatePage ? (
           <button
+            tabIndex={interactionBusy || hasPendingChanges ? -1 : 0}
             type="button"
             className={iconBtnCls}
             aria-label="Duplicate page"
@@ -153,14 +160,15 @@ export function PageEditorHeader({
             onClick={onDuplicate}
           >
             {creating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Copy className="h-3.5 w-3.5" />
+              <CopyIcon className="h-3.5 w-3.5" />
             )}
           </button>
         ) : null}
         {canDeletePage ? (
           <button
+            tabIndex={interactionBusy ? -1 : 0}
             type="button"
             className={cn(dangerCls, 'min-h-11 min-w-11 justify-center px-2 sm:min-h-8 sm:min-w-8')}
             aria-label="Delete page"
@@ -169,9 +177,9 @@ export function PageEditorHeader({
             onClick={onRequestDelete}
           >
             {deleting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2Icon className="h-3.5 w-3.5" />
             )}
           </button>
         ) : null}
@@ -187,12 +195,13 @@ export function PageEditorHeader({
             rel="noreferrer"
             aria-label="View live page"
           >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> View live
+            <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" /> View live
           </a>
         ) : null}
         {canEditPage ? (
           draft.published ? (
             <button
+              tabIndex={interactionBusy || isDirty || !blockDataValid ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={interactionBusy || isDirty || !blockDataValid}
@@ -206,14 +215,15 @@ export function PageEditorHeader({
               onClick={onRequestUnpublish}
             >
               {unpublishing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <EyeOffIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Unpublish
             </button>
           ) : (
             <button
+              tabIndex={interactionBusy || isDirty || !blockDataValid || !metadataValid ? -1 : 0}
               type="button"
               className={btnCls}
               disabled={interactionBusy || isDirty || !blockDataValid || !metadataValid}
@@ -229,9 +239,9 @@ export function PageEditorHeader({
               onClick={onRequestPublish}
             >
               {publishing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <GlobeIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Publish
             </button>
@@ -239,15 +249,16 @@ export function PageEditorHeader({
         ) : null}
         {canEditPage ? (
           <button
+            tabIndex={editorReadOnly || !isDirty || !blockDataValid || !metadataValid ? -1 : 0}
             type="button"
             className={primaryBtnCls}
             disabled={editorReadOnly || !isDirty || !blockDataValid || !metadataValid}
             onClick={onSave}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <SaveIcon className="h-3.5 w-3.5" />
             )}{' '}
             Save
           </button>

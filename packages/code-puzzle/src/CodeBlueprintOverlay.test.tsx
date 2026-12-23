@@ -11,7 +11,7 @@ const PIECES: CodePiece[] = [{ id: 'a', code: 'first', role: 'body' }];
 function Harness({ open }: { open: boolean }) {
   return (
     <>
-      <button type="button" data-testid="trigger">
+      <button tabIndex={0} type="button" data-testid="trigger">
         Show blueprint (B)
       </button>
       {open && <CodeBlueprintOverlay pieces={PIECES} lang="go" onClose={() => {}} />}

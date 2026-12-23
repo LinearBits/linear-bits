@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2, ChevronRight, Circle } from 'lucide-react';
+import { CheckCircle2Icon, ChevronRightIcon, CircleIcon } from 'lucide-react';
 import { DataStructureCabinGalleryButtonSlot } from '@/components/shared/surfaceSlots';
 import { MicroCodingLogoMark } from '@/content/microCodingLogos';
 import { chromeText } from '@/shell/chromeUi';
@@ -61,14 +61,20 @@ export function LessonClassicView({
           <nav className="lesson-breadcrumb" aria-label="Breadcrumb">
             <ol className="lesson-breadcrumb__list">
               <li className="lesson-breadcrumb__item">
-                <button type="button" onClick={backToBrowse} className="lesson-breadcrumb__link">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={backToBrowse}
+                  className="lesson-breadcrumb__link"
+                >
                   Library
                 </button>
               </li>
               {course ? (
                 <li className="lesson-breadcrumb__item">
-                  <ChevronRight aria-hidden="true" />
+                  <ChevronRightIcon aria-hidden="true" />
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => enterCourseMap(course.id)}
                     className="lesson-breadcrumb__link"
@@ -79,7 +85,7 @@ export function LessonClassicView({
               ) : null}
               {topicTitle ? (
                 <li className="lesson-breadcrumb__item">
-                  <ChevronRight aria-hidden="true" />
+                  <ChevronRightIcon aria-hidden="true" />
                   <span className="lesson-breadcrumb__current" aria-current="page">
                     {topicTitle}
                   </span>
@@ -92,6 +98,7 @@ export function LessonClassicView({
               <DataStructureCabinGalleryButtonSlot variant="lesson" sceneId={memorySceneId} />
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               onClick={onToggleComplete}
               aria-pressed={done || typeAlongPending}
@@ -101,7 +108,7 @@ export function LessonClassicView({
                 done && 'lesson-topbar__complete--done',
               )}
             >
-              {done ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />}
+              {done ? <CheckCircle2Icon aria-hidden="true" /> : <CircleIcon aria-hidden="true" />}
               <span>
                 {done
                   ? 'Lesson complete'

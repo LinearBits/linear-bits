@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { PlugZap, RefreshCw } from 'lucide-react';
+import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
@@ -127,12 +127,12 @@ export function GrowthUnavailable({
 }) {
   return (
     <div className={cn(consoleChrome.empty, 'gap-2 py-8')} role="status">
-      <PlugZap className="h-5 w-5 text-ink3" aria-hidden="true" />
+      <PlugZapIcon className="h-5 w-5 text-ink3" aria-hidden="true" />
       <p className="text-sm font-semibold text-ink">{what}: not installed on this server yet</p>
       <p className="max-w-md text-[11px] leading-4 text-ink3">{detail}</p>
       {onRetry ? (
-        <button type="button" className={btnCls} onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Check again
+        <button tabIndex={0} type="button" className={btnCls} onClick={onRetry}>
+          <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Check again
         </button>
       ) : null}
     </div>
@@ -164,6 +164,7 @@ export function PeriodSwitch({
     >
       {PERIOD_OPTIONS.map((days) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={days}
           type="button"
           aria-pressed={value === days}

@@ -85,12 +85,13 @@ func supportOperator() *identitykit.Profile {
 	return &identitykit.Profile{ID: "33333333-3333-4333-8333-333333333333", AdminRole: identitykit.RoleSupport}
 }
 
-func newMLHandler(store Store, pad MLPredictor, who *identitykit.Profile) *Handler {
-	h := NewHandler(store, stubAuth{p: who}, &capturingNotifier{})
+func newMLHandler(store Store, pad MLPredictor, who *identitykit.Profile, opts ...HandlerOption) *Handler {
+	allOpts := make([]HandlerOption, 0, len(opts)+1)
 	if pad != nil {
-		h.SetMLPredictor(pad)
+		allOpts = append(allOpts, WithMLPredictor(pad))
 	}
-	return h
+	allOpts = append(allOpts, opts...)
+	return NewHandler(store, stubAuth{p: who}, &capturingNotifier{}, allOpts...)
 }
 
 func postTriage(t *testing.T, h *Handler, ids ...string) (*httptest.ResponseRecorder, map[string]any) {
@@ -131,8 +132,9 @@ func TestMLTriageUsesLLMAndNeverCallsPythonML(t *testing.T) {
 
 	store := twoReports()
 	pad := newFakePad()
-	h := newMLHandler(store, pad, supportOperator())
-	h.SetAIProvider(feedbackTriageProfiles{}, resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini"))
+	h := newMLHandler(store, pad, supportOperator(),
+		WithAIProvider(feedbackTriageProfiles{}, resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini")),
+	)
 
 	rr, body := postTriage(t, h, mlReportA, mlReportB, mlReportC, "not-a-uuid")
 	if rr.Code != http.StatusOK || body["available"] != true {
@@ -347,7 +349,7 @@ func TestMLTriageConcurrentCacheInitAndProviderSwap(t *testing.T) {
 	t.Cleanup(llm.Close)
 	t.Setenv("OPENAI_BASE_URL", llm.URL)
 
-	// Zero-value triage cache exercised concurrently with SetAIProvider.
+	// Zero-value triage cache exercised concurrently with WithAIProvider.
 	h := &Handler{repo: twoReports(), auth: stubAuth{p: supportOperator()}, notifier: &capturingNotifier{}}
 	client := resumeopenai.NewServerClientWithModel("platform-key", "gpt-4o-mini")
 	docs := []MLText{{ID: mlReportA, Subject: "Crash", Message: "App crashes on open"}}
@@ -357,7 +359,7 @@ func TestMLTriageConcurrentCacheInitAndProviderSwap(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			h.SetAIProvider(feedbackTriageProfiles{}, client)
+			WithAIProvider(feedbackTriageProfiles{}, client)(h)
 			rows, _ := h.suggestTriageWithLLM(context.Background(), client, docs)
 			if len(rows) != 1 {
 				t.Errorf("expected 1 triage row, got %d", len(rows))

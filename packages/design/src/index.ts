@@ -498,10 +498,26 @@ export {
 } from './ui/ResourceList';
 export { SortDropdown, type SortDropdownOption, type SortDropdownProps } from './ui/SortDropdown';
 export { TextLink, type TextLinkProps } from './ui/TextLink';
-export * from './tokens';
-export * from './easing';
-export * from './nodeScale';
-export * from './sidebarMetrics';
-export * from './canvasMetrics';
-export * from './vizText';
-export * from './components/index';
+export {
+  CANVAS_MARGIN,
+  FIT_VIEW_DURATION_MS,
+  MIN_VIEWPORT_HEIGHT,
+  NODE_UI_SCALE,
+  NODE_W,
+  VIZ_EASE,
+  VIZ_FLIP_EASE,
+  vizPad,
+  vizText,
+} from './tokens';
+export { VIZ_MORPH_MS } from './easing';
+export { NODE_MAX_W, NODE_MIN_W, clampNodeWidth } from './nodeScale';
+export { BOTTOM_RAIL_H, SIDEBAR_RAIL_W, SIDEBAR_W, SIDEBAR_WIDE_W } from './sidebarMetrics';
+export { HANDLE_DOT_CLASS, RESIZE_HANDLE_CLASS, RESIZE_LINE_CLASS } from './canvasMetrics';
+export {
+  DialogChunkFallback,
+  DifficultyChip,
+  MlBadge,
+  Pill,
+  ProLockBadge,
+  Tooltip,
+} from './components/index';

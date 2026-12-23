@@ -19,7 +19,7 @@ type failingRouteStore struct {
 	err error
 }
 
-func (s *failingRouteStore) SetAIFeatureRoutesForProfile(context.Context, string, map[string]aikit.AIFeatureRoute) error {
+func (s *failingRouteStore) SaveAIFeatureRoutesForProfile(context.Context, string, map[string]aikit.AIFeatureRoute) error {
 	return s.err
 }
 

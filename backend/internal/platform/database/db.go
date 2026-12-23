@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5"
@@ -92,13 +91,15 @@ const (
 	SessionPoolMaxIdle = 10
 )
 
-// DB wraps a Postgres pool and generated queries.
+// DB wraps a Postgres pool.
 type DB struct {
 	pool *pgxpool.Pool
-	Q    *postgres.Queries
 
 	pinOnce  sync.Once
 	pinSlots chan struct{}
+
+	seedChecksums seedChecksumCache
+	seedProbes    SeedProbes
 
 	// bypass is the RLS bypass pool (RLS_BYPASS_DATABASE_URL); see BypassPool.
 	bypass       *pgxpool.Pool
@@ -110,7 +111,7 @@ type DB struct {
 
 // NewDB constructs a DB handle from an existing pool.
 func NewDB(pool *pgxpool.Pool) *DB {
-	return &DB{pool: pool, Q: postgres.New(pool)}
+	return &DB{pool: pool}
 }
 
 // pinBudget is how many callers may hold a pooled connection across work that
@@ -160,6 +161,21 @@ func (d *DB) Pool() *pgxpool.Pool {
 	return d.pool
 }
 
+// OpenOption configures optional host callbacks passed to Open.
+type OpenOption func(*openOptions)
+
+type openOptions struct {
+	seedProbes SeedProbes
+}
+
+// WithSeedProbes supplies owning-domain seed row-count and live inventory
+// probes so platform/database avoids cross-owner SQL.
+func WithSeedProbes(probes SeedProbes) OpenOption {
+	return func(o *openOptions) {
+		o.seedProbes = probes
+	}
+}
+
 // Open connects to Postgres when cfg.URL is set, and returns nil without it.
 //
 // The order is the contract: the main pool is pinged, then the RLS bypass pool
@@ -167,7 +183,13 @@ func (d *DB) Pool() *pgxpool.Pool {
 // all BEFORE anything is migrated, so a refusal leaves the database as it was.
 // Migrations and seeds then run on the owner pool when cfg.OwnerURL names a
 // different role, which is granted DML to both runtime roles afterwards.
-func Open(ctx context.Context, cfg config.Database) (*DB, error) {
+func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, error) {
+	var options openOptions
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&options)
+		}
+	}
 	url := strings.TrimSpace(cfg.URL)
 	if url == "" {
 		return nil, nil
@@ -251,7 +273,7 @@ func Open(ctx context.Context, cfg config.Database) (*DB, error) {
 		if err := erpcontract.RunPostMigrate(ctx, lifecyclePool); err != nil {
 			return nil, fmt.Errorf("erp suite schemas: %w", err)
 		}
-		result, err := SeedAchievementsWithResult(ctx, lifecyclePool)
+		result, err := SeedAchievementsWithResult(ctx, lifecyclePool, options.seedProbes)
 		if err != nil {
 			return nil, err
 		}
@@ -268,14 +290,14 @@ func Open(ctx context.Context, cfg config.Database) (*DB, error) {
 		}
 	}
 	if cfg.RunContentSeed {
-		result, err := SeedContentWithResult(ctx, lifecyclePool)
+		result, err := SeedContentWithResult(ctx, lifecyclePool, options.seedProbes)
 		if err != nil {
 			return nil, err
 		}
 		slog.Info("database: learning content seed complete", "status", result.Status, "rows", result.RowCount)
 	}
 	if cfg.RunJobtraceSeed {
-		result, err := SeedJobtraceCompaniesWithResult(ctx, lifecyclePool)
+		result, err := SeedJobtraceCompaniesWithResult(ctx, lifecyclePool, options.seedProbes)
 		if err != nil {
 			return nil, err
 		}
@@ -297,6 +319,7 @@ func Open(ctx context.Context, cfg config.Database) (*DB, error) {
 		"sessionPoolMaxOpen", SessionPoolMaxOpen, "rlsBypassPool", bypass != nil)
 	d := NewDB(pool)
 	d.bypass = bypass
+	d.seedProbes = options.seedProbes
 	opened = true
 	return d, nil
 }

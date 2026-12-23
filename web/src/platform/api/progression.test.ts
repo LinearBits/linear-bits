@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   resetSessionSignalForTests,
   subscribeSessionUnauthorized,
@@ -129,14 +130,15 @@ describe('fetchDailyChallenge', () => {
   });
 
   it('shares one in-flight GET across overlapping callers', async () => {
+    const runtime = createTestRuntime();
     let resolve!: (value: Response) => void;
     fetchMock.mockReturnValue(
       new Promise<Response>((done) => {
         resolve = done;
       }),
     );
-    const first = fetchDailyChallenge();
-    const second = fetchDailyChallenge();
+    const first = fetchDailyChallenge(runtime);
+    const second = fetchDailyChallenge(runtime);
     resolve(jsonResponse({ date: '2026-07-09', itemId: 'two-sum' }));
     await Promise.all([first, second]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -376,6 +378,12 @@ describe('recomputeRewards', () => {
 });
 
 describe('signed-in hint speculation', () => {
+  let runtime = createTestRuntime();
+  beforeEach(() => {
+    runtime = createTestRuntime();
+    resetProgressionRequestFlightsForTests(runtime);
+  });
+
   const serve = () =>
     fetchMock.mockImplementation((url: string) => {
       const path = new URL(url, 'http://localhost').pathname;
@@ -389,7 +397,7 @@ describe('signed-in hint speculation', () => {
 
   /** Let the speculative GETs settle and park before `/me` answers. */
   async function speculateAndSettle() {
-    speculateProgressionReads();
+    speculateProgressionReads(runtime);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
@@ -398,53 +406,53 @@ describe('signed-in hint speculation', () => {
     serve();
     await speculateAndSettle();
 
-    setProgressionRequestAudience('user:member', { confirmsSpeculation: true });
-    await expect(fetchDailyChallenge()).resolves.toMatchObject({ itemId: 'hint-daily' });
-    await expect(fetchRewards()).resolves.toMatchObject({ xp: 120 });
+    setProgressionRequestAudience('user:member', { confirmsSpeculation: true }, runtime);
+    await expect(fetchDailyChallenge(runtime)).resolves.toMatchObject({ itemId: 'hint-daily' });
+    await expect(fetchRewards(runtime)).resolves.toMatchObject({ xp: 120 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     // One hand-off each: the next read asks the server again.
-    await fetchDailyChallenge();
-    await fetchRewards();
+    await fetchDailyChallenge(runtime);
+    await fetchRewards(runtime);
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it('does not repeat the GETs when speculation runs twice before /me', async () => {
     serve();
     await speculateAndSettle();
-    speculateProgressionReads();
+    speculateProgressionReads(runtime);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('discards the boot answers for a replaced session or a guest', async () => {
     for (const confirm of [
-      () => setProgressionRequestAudience('user:member'),
-      () => setProgressionRequestAudience('guest:visitor'),
+      () => setProgressionRequestAudience('user:member', undefined, runtime),
+      () => setProgressionRequestAudience('guest:visitor', undefined, runtime),
     ]) {
       fetchMock.mockReset();
-      resetProgressionRequestFlightsForTests();
+      resetProgressionRequestFlightsForTests(runtime);
       serve();
       await speculateAndSettle();
       confirm();
-      await fetchDailyChallenge();
-      await fetchRewards();
+      await fetchDailyChallenge(runtime);
+      await fetchRewards(runtime);
       expect(fetchMock).toHaveBeenCalledTimes(4);
     }
   });
 
   it('discards them once any earlier audience was published', async () => {
     serve();
-    setProgressionRequestAudience('anon');
-    speculateProgressionReads();
+    setProgressionRequestAudience('anon', undefined, runtime);
+    speculateProgressionReads(runtime);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    resetProgressionRequestFlightsForTests();
+    resetProgressionRequestFlightsForTests(runtime);
     await speculateAndSettle();
     // A different account signed in first (sign-in path), then a confirming /me.
-    setProgressionRequestAudience('user:other');
-    setProgressionRequestAudience('user:member', { confirmsSpeculation: true });
-    await fetchDailyChallenge();
-    await fetchRewards();
+    setProgressionRequestAudience('user:other', undefined, runtime);
+    setProgressionRequestAudience('user:member', { confirmsSpeculation: true }, runtime);
+    await fetchDailyChallenge(runtime);
+    await fetchRewards(runtime);
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
@@ -459,9 +467,9 @@ describe('signed-in hint speculation', () => {
       }
       return Promise.resolve(jsonResponse({ xp: 120, level: 2, achievements: [] }));
     });
-    speculateProgressionReads();
-    setProgressionRequestAudience('user:member', { confirmsSpeculation: true });
-    const daily = fetchDailyChallenge();
+    speculateProgressionReads(runtime);
+    setProgressionRequestAudience('user:member', { confirmsSpeculation: true }, runtime);
+    const daily = fetchDailyChallenge(runtime);
     resolveDaily(jsonResponse({ date: '2026-07-09', itemId: 'hint-daily', history: [] }));
     await expect(daily).resolves.toMatchObject({ itemId: 'hint-daily' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -473,8 +481,8 @@ describe('signed-in hint speculation', () => {
     const now = Date.now();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 10_001);
     try {
-      setProgressionRequestAudience('user:member', { confirmsSpeculation: true });
-      await fetchDailyChallenge();
+      setProgressionRequestAudience('user:member', { confirmsSpeculation: true }, runtime);
+      await fetchDailyChallenge(runtime);
       expect(fetchMock).toHaveBeenCalledTimes(3);
     } finally {
       clock.mockRestore();

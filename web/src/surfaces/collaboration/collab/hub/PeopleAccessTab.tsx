@@ -1,5 +1,14 @@
 import { useId, useState } from 'react';
-import { Compass, Eye, EyeOff, Lock, Play, ShieldCheck, Unlock, Users } from 'lucide-react';
+import {
+  CompassIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+  PlayIcon,
+  ShieldCheckIcon,
+  UnlockIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import type { BoardShareSettings } from '@/lib/session/types';
 import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
@@ -154,7 +163,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                 collab.broadcastSummon?.(next);
               }}
             >
-              <Users size={13} aria-hidden />
+              <UsersIcon size={13} aria-hidden />
               {hostFollow ? 'Release follow me' : 'Pull everyone to me'}
             </button>
           ) : null}
@@ -221,7 +230,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                             onCloseHub();
                           }}
                         >
-                          <Compass size={12} aria-hidden />
+                          <CompassIcon size={12} aria-hidden />
                           Jump
                         </button>
                       ) : null}
@@ -265,7 +274,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                 disabled={lockBusy}
                 onClick={() => void toggleLock()}
               >
-                {locked ? <Unlock size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
+                {locked ? <UnlockIcon size={13} aria-hidden /> : <LockIcon size={13} aria-hidden />}
                 {locked ? 'Unlock board' : 'Lock board'}
               </button>
               <button
@@ -276,7 +285,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                 aria-pressed={hostFrameFollow}
                 onClick={() => collab.setHostFrameFollow(!hostFrameFollow)}
               >
-                <Play size={13} aria-hidden />
+                <PlayIcon size={13} aria-hidden />
                 {hostFrameFollow ? 'Playback sync on' : 'Sync playback'}
               </button>
             </div>
@@ -369,7 +378,11 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                     }
                     onClick={() => toggleHiddenTool(t.id)}
                   >
-                    {hidden ? <EyeOff size={12} aria-hidden /> : <Eye size={12} aria-hidden />}
+                    {hidden ? (
+                      <EyeOffIcon size={12} aria-hidden />
+                    ) : (
+                      <EyeIcon size={12} aria-hidden />
+                    )}
                     {t.label}
                   </button>
                 );
@@ -381,7 +394,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
 
       <div className="collab-hub__card">
         <div className="flex items-start gap-2 text-xs text-ink2">
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
+          <ShieldCheckIcon size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
           <div>
             <strong className="text-ink">Enforcement:</strong> Board locks and interview access are
             server- and relay-enforced; scorecards, private cards, and comment-only rules are

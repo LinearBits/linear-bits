@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, Copy, Link as LinkIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, LinkIcon as LinkIcon } from 'lucide-react';
 import { getArcadeStrings, type GameLocale } from '../locale';
 import { useGamesNav } from '../../lib/navigation/GamesNav';
 import { TouchButton } from '../ui/gamesUi';
@@ -59,9 +59,9 @@ export function ShareRoom({
         size="md"
         icon={
           copied ? (
-            <Check aria-hidden="true" className="h-4 w-4 text-good" />
+            <CheckIcon aria-hidden="true" className="h-4 w-4 text-good" />
           ) : (
-            <Copy aria-hidden="true" className="h-4 w-4" />
+            <CopyIcon aria-hidden="true" className="h-4 w-4" />
           )
         }
         aria-live="polite"

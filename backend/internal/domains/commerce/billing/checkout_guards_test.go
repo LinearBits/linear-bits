@@ -171,7 +171,7 @@ type customerConflictStore struct {
 	setErr error
 }
 
-func (s *customerConflictStore) SetStripeCustomerID(context.Context, string, string) error {
+func (s *customerConflictStore) SaveStripeCustomerID(context.Context, string, string) error {
 	if s.setErr != nil {
 		return s.setErr
 	}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Search } from 'lucide-react';
+import { DownloadIcon, SearchIcon } from 'lucide-react';
 import type { FetchResult } from '@linearbits/shared/api/client';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
 import { recordConsoleExport, type ConsoleExportSurface } from '@admin/lib/exportAudit';
@@ -80,6 +80,7 @@ export function ExportCsvButton({
 }) {
   return (
     <button
+      tabIndex={busy || disabled ? -1 : 0}
       type="button"
       className={cn(btnCls, 'min-h-8')}
       disabled={busy || disabled}
@@ -87,7 +88,7 @@ export function ExportCsvButton({
       aria-label={label}
       title={label}
     >
-      <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
+      <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
     </button>
   );
 }
@@ -232,8 +233,8 @@ export function SearchBox({
         }}
         className={cn(inputCls, 'min-h-8')}
       />
-      <button type="submit" className={btnCls} aria-label="Search">
-        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+      <button tabIndex={0} type="submit" className={btnCls} aria-label="Search">
+        <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </form>
   );

@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { type BillingCycle } from './PlanCard';
 import {
   CYCLE_LABELS,
@@ -45,7 +45,7 @@ export function CycleSavingsBanner({
       className="flex flex-wrap items-center justify-between gap-2 min-w-0 rounded-lg border border-edge bg-panel2/60 px-4 py-2.5 text-xs tabular-nums text-ink2 [overflow-wrap:anywhere]"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+        <SparklesIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
         <span>
           <strong className="text-ink">{CYCLE_LABELS[activeCycle]}</strong>
           {activePrice !== undefined

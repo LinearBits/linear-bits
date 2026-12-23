@@ -168,7 +168,7 @@ func (h *Handler) handleListSources(w http.ResponseWriter, r *http.Request) {
 		return specs[i].Label < specs[j].Label
 	})
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"sources": specs})
+	httputil.WriteJSON(w, http.StatusOK, notificationSourcesResponse{Sources: specs})
 }
 
 func (h *Handler) signedIn(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
@@ -275,9 +275,9 @@ func (h *Handler) handleMarkRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":          true,
-		"unreadCount": unread,
+	httputil.WriteJSON(w, http.StatusOK, markReadResponse{
+		OK:          true,
+		UnreadCount: unread,
 	})
 }
 
@@ -309,10 +309,10 @@ func (h *Handler) handleMarkAllRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":          true,
-		"updated":     updated,
-		"unreadCount": unread,
+	httputil.WriteJSON(w, http.StatusOK, markAllReadResponse{
+		OK:          true,
+		Updated:     updated,
+		UnreadCount: unread,
 	})
 }
 
@@ -330,7 +330,7 @@ func (h *Handler) handleListPreferences(w http.ResponseWriter, r *http.Request) 
 		prefs = []Preference{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"preferences": prefs})
+	httputil.WriteJSON(w, http.StatusOK, preferencesResponse{Preferences: prefs})
 }
 
 func (h *Handler) handleUpsertPreferences(w http.ResponseWriter, r *http.Request) {
@@ -388,5 +388,24 @@ func (h *Handler) handleUpsertPreferences(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"preferences": saved})
+	httputil.WriteJSON(w, http.StatusOK, preferencesResponse{Preferences: saved})
+}
+
+type notificationSourcesResponse struct {
+	Sources []extcontract.NotificationSourceSpec `json:"sources"`
+}
+
+type markReadResponse struct {
+	OK          bool `json:"ok"`
+	UnreadCount int  `json:"unreadCount"`
+}
+
+type markAllReadResponse struct {
+	OK          bool `json:"ok"`
+	Updated     int  `json:"updated"`
+	UnreadCount int  `json:"unreadCount"`
+}
+
+type preferencesResponse struct {
+	Preferences []Preference `json:"preferences"`
 }

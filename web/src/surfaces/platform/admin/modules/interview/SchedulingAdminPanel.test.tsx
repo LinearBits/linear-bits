@@ -2,7 +2,26 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -148,7 +167,11 @@ describe('SchedulingAdminPanel', () => {
     });
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
+  });
 
   it('requires a reason and confirms a booking cancellation', async () => {
     render(<SchedulingAdminPanel />);
@@ -254,7 +277,7 @@ describe('SchedulingAdminPanel', () => {
     expect(
       (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
     ).toBe('');
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('keeps a saved reschedule visible when the follow-up reload is stale', async () => {
@@ -310,7 +333,7 @@ describe('SchedulingAdminPanel', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Saved reschedule response/ })).toBeNull();
     expect(screen.getByText('1 bookings')).toBeTruthy();
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('advances the high-water floor when the reload has a genuinely newer booking', async () => {
@@ -379,7 +402,7 @@ describe('SchedulingAdminPanel', () => {
     expect(
       (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
     ).toBe('');
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     const newerRow = screen.getByRole('button', { name: /Newer server booking/ }).closest('tr');
     expect(within(newerRow as HTMLTableRowElement).getByText('confirmed')).toBeTruthy();
     expect(screen.getByText('1 bookings')).toBeTruthy();
@@ -620,7 +643,7 @@ describe('SchedulingAdminPanel', () => {
     expect(
       (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
     ).toBe('');
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(vi.mocked(listAdminBookings)).toHaveBeenCalledTimes(4));
@@ -640,7 +663,7 @@ describe('SchedulingAdminPanel', () => {
       savedLocalStart,
     );
     expect(screen.getByText('1 bookings')).toBeTruthy();
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('recovers action controls without waiting for a hung superseded reload', async () => {
@@ -689,7 +712,7 @@ describe('SchedulingAdminPanel', () => {
 
     await waitFor(() => expect(vi.mocked(listAdminBookings)).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Superseded action response')).toBeTruthy();
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } });
     expect(await screen.findByRole('button', { name: /Superseding request result/ })).toBeTruthy();
     expect(vi.mocked(listAdminBookings)).toHaveBeenCalledTimes(3);
@@ -778,7 +801,7 @@ describe('SchedulingAdminPanel', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Architecture review/ }));
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Move the second interview' },
     });
@@ -811,7 +834,7 @@ describe('SchedulingAdminPanel', () => {
     expect((screen.getByLabelText('New start time') as HTMLInputElement).value).toBe(
       firstLocalStart,
     );
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('removes a terminal action from Confirmed and fixes the total when reload fails', async () => {
@@ -837,7 +860,7 @@ describe('SchedulingAdminPanel', () => {
     // a disabled button opens nothing — wait for it the way the first test does,
     // or a slow machine loses the dialog and the failure reads as a missing one.
     await waitFor(() => {
-      expect(hasAdminUnsavedChanges()).toBe(true);
+      expect(hasAdminUnsavedChanges(testRuntime)).toBe(true);
       expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(
         false,
       );
@@ -852,7 +875,7 @@ describe('SchedulingAdminPanel', () => {
     expect(screen.getByText('No bookings match these filters.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
     expect(vi.mocked(listAdminBookings).mock.calls.at(-1)?.[0].status).toBe('confirmed');
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('steps back a page when cancelling empties the last one', async () => {
@@ -928,7 +951,7 @@ describe('SchedulingAdminPanel', () => {
     expect(screen.queryByRole('button', { name: /System design interview/ })).toBeNull();
     expect(screen.getByText('No bookings match these filters.')).toBeTruthy();
     expect(vi.mocked(listAdminBookings).mock.calls.at(-1)?.[0].status).toBe('confirmed');
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   it('keeps the booking list visible when a refresh fails, and retries it', async () => {
@@ -1114,10 +1137,10 @@ describe('SchedulingAdminPanel', () => {
     render(<SchedulingAdminPanel />);
     await screen.findByRole('button', { name: /Architecture review/ });
 
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     const reason = screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement;
     fireEvent.change(reason, { target: { value: 'Wrong interview slot' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: /Architecture review/ }));
     const dialog = await screen.findByRole('dialog', {
@@ -1130,7 +1153,7 @@ describe('SchedulingAdminPanel', () => {
       expect(
         (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
       ).toBe('');
-      expect(hasAdminUnsavedChanges()).toBe(false);
+      expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
     });
   });
 
@@ -1141,7 +1164,7 @@ describe('SchedulingAdminPanel', () => {
     await waitFor(() => expect(startsAt.value).not.toBe(''));
 
     fireEvent.change(startsAt, { target: { value: '' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
 
     expect(
@@ -1156,7 +1179,7 @@ describe('SchedulingAdminPanel', () => {
     });
     render(<SchedulingAdminPanel />);
     const secondBookingButton = await screen.findByRole('button', { name: /Architecture review/ });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     dirtyStateObserver.mockClear();
 
     fireEvent.click(secondBookingButton);
@@ -1175,7 +1198,7 @@ describe('SchedulingAdminPanel', () => {
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Needs a lifecycle update' },
     });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
     fireEvent.click(screen.getByRole('tab', { name: 'Event types' }));
     const dialog = await screen.findByRole('dialog', {
@@ -1198,7 +1221,7 @@ describe('SchedulingAdminPanel', () => {
     await screen.findByRole('button', { name: /System design interview/ });
     const reason = screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement;
     fireEvent.change(reason, { target: { value: 'Keep this reason' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     const callsBeforeRefresh = vi.mocked(listAdminBookings).mock.calls.length;
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
@@ -1216,7 +1239,7 @@ describe('SchedulingAdminPanel', () => {
     await waitFor(() => expect(reason.value).toBe(''));
 
     fireEvent.change(reason, { target: { value: 'Do not lose this filter draft' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     const statusFilter = screen.getByLabelText('Status') as HTMLSelectElement;
     fireEvent.change(statusFilter, { target: { value: 'completed' } });
     dialog = await screen.findByRole('dialog', { name: 'Discard draft and reload bookings?' });

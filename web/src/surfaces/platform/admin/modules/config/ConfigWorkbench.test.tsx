@@ -1,7 +1,25 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+let testRuntime = createTestRuntime();
+function render(ui: ReactElement) {
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+    ),
+  });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAdminSiteConfig,
@@ -184,6 +202,8 @@ describe('ConfigWorkbench', () => {
 
   afterEach(() => {
     cleanup();
+    testRuntime.dispose();
+    testRuntime = createTestRuntime();
     vi.clearAllMocks();
   });
 
@@ -643,11 +663,11 @@ describe('ConfigWorkbench', () => {
     expect(saveButton.getAttribute('title')).toContain('Hero slug does not resolve');
     // Nothing publishable is pending, but the typed slug is still a draft that
     // leaving would lose without a word.
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
     // Back to the stored value: nothing to lose, so no prompt.
     fireEvent.change(slugInput, { target: { value: 'help' } });
-    await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+    await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
   describe('save conflicts', () => {
@@ -1040,7 +1060,7 @@ describe('ConfigWorkbench', () => {
         </ToastProvider>,
       );
       await screen.findByLabelText(/Banner message/);
-      await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(false));
+      await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
       fireEvent.change(screen.getByLabelText(/Banner message/), {
         target: { value: 'Draft announcement' },
       });
@@ -1048,7 +1068,7 @@ describe('ConfigWorkbench', () => {
         target: { value: 'http://example.com' },
       });
       // Held out of the patch as invalid, yet still typed text.
-      await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+      await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
 
       fireEvent.click(screen.getByLabelText('Show maintenance banner'));
       fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
@@ -1056,7 +1076,7 @@ describe('ConfigWorkbench', () => {
       publish();
       expect(await screen.findByText('Configuration saved')).toBeTruthy();
       // The maintenance change is stored; the held-back banner draft is not.
-      await waitFor(() => expect(hasAdminUnsavedChanges()).toBe(true));
+      await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     });
 
     it('keeps an invalid section out of the save and names why', async () => {

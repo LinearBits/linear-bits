@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CalendarX, Check, Globe, MessagesSquare, TriangleAlert } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  CalendarXIcon,
+  CheckIcon,
+  GlobeIcon,
+  MessagesSquareIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { decodeRoutePart, pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { Button } from '@/components/shared/formControls';
@@ -233,7 +240,7 @@ function BookFlow({ token }: { token: string }) {
   if (event === 'error') {
     return (
       <BookingNotice
-        icon={<TriangleAlert />}
+        icon={<TriangleAlertIcon />}
         title="Couldn’t load this booking page"
         body="Something went wrong loading this link. Check your connection and try again."
         action={
@@ -254,7 +261,7 @@ function BookFlow({ token }: { token: string }) {
   if (!event) {
     return (
       <BookingNotice
-        icon={<CalendarX />}
+        icon={<CalendarXIcon />}
         title="This link is unavailable"
         body="The scheduling link may have been disabled or no longer exists."
       />
@@ -271,7 +278,7 @@ function BookFlow({ token }: { token: string }) {
         aria-live="polite"
       >
         <span className="grid h-12 w-12 place-items-center rounded-full bg-good text-good-foreground">
-          <Check className="h-6 w-6" />
+          <CheckIcon className="h-6 w-6" />
         </span>
         <h1
           ref={confirmationHeadingRef}
@@ -294,7 +301,7 @@ function BookFlow({ token }: { token: string }) {
         {event.kind === 'interview' ? (
           <div className="rounded-lg border border-accent/20 bg-accentbg/30 p-3 text-left text-xs">
             <p className="flex items-center gap-1.5 font-semibold studio-accent-ink">
-              <MessagesSquare className="h-3.5 w-3.5" /> Technical Interview Studio
+              <MessagesSquareIcon className="h-3.5 w-3.5" /> Technical Interview Studio
             </p>
             <p className="mt-1 text-ink2">
               Your session includes an interactive coding canvas and memory room. A direct launch
@@ -392,7 +399,7 @@ function BookFlow({ token }: { token: string }) {
           />
         )}
         <p className="mt-4 flex items-center gap-1.5 text-xs text-ink3">
-          <Globe aria-hidden className="h-3 w-3" /> Times shown in {displayTz}
+          <GlobeIcon aria-hidden className="h-3 w-3" /> Times shown in {displayTz}
         </p>
       </div>
 
@@ -404,6 +411,7 @@ function BookFlow({ token }: { token: string }) {
           }}
         >
           <button
+            tabIndex={0}
             type="button"
             onClick={() => setPicked(null)}
             className={cn(
@@ -411,7 +419,7 @@ function BookFlow({ token }: { token: string }) {
               BOOKING_ACTION_HEIGHT,
             )}
           >
-            <ArrowLeft aria-hidden className="h-3.5 w-3.5" /> Pick another time
+            <ArrowLeftIcon aria-hidden className="h-3.5 w-3.5" /> Pick another time
           </button>
           <h2
             ref={detailsHeadingRef}
@@ -516,7 +524,7 @@ export function PublicBookingPage() {
     <PublicBookingFrame managing={parsed?.mode === 'manage'}>
       {!parsed ? (
         <BookingNotice
-          icon={<CalendarX />}
+          icon={<CalendarXIcon />}
           title="Invalid link"
           body="This scheduling link doesn't look right."
         />

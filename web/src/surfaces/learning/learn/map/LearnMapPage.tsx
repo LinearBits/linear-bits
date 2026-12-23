@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useCatalog } from '@/content/catalogLive';
 import { publicAppUrl } from '@linearbits/shared/api/config';
@@ -32,6 +33,7 @@ import {
   type MapRootView,
 } from '@/lib/navigation/learnMapRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { DataStructureTopicIntroDialog } from '@/surfaces/learning/learn/data-structures/DataStructureTopicIntroDialog';
@@ -53,7 +55,7 @@ import {
   summarizeTrack,
   topicsByTrack,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
-import { Compass } from 'lucide-react';
+import { CompassIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { CourseAtlas } from './CourseAtlas';
 
@@ -98,7 +100,6 @@ const EMPTY_GRAPH: MapGraph = { nodes: [], edges: [], beaconNodeId: null };
 const ATLAS_DEPTH = 'learnMapAtlasDepth';
 /** History marker: this topic entry was opened from its course page. */
 const PARENT_COURSE = 'learnMapParentCourse';
-let loadedDevLabs: readonly AtlasLabDef[] | null = null;
 
 /**
  * The Labs territories, loaded only for the enabled dev atlas. `labsCourse` maps the data
@@ -106,28 +107,27 @@ let loadedDevLabs: readonly AtlasLabDef[] | null = null;
  * in the production map; `import.meta.env.DEV` folds to false there and drops
  * this `import()` with them. Keep the guard and the import together.
  */
-function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
-  const [labs, setLabs] = useState(() => loadedDevLabs ?? NO_LABS);
-  useEffect(() => {
-    if (!import.meta.env.DEV || !enabled) return;
-    if (loadedDevLabs) {
-      setLabs(loadedDevLabs);
-      return;
-    }
-    let cancelled = false;
-    void import('./labsCourse')
-      .then((module) => {
-        loadedDevLabs = module.LABS;
-        if (!cancelled) setLabs(module.LABS);
-      })
+const devAtlasLabsQuery = accountQuery<readonly AtlasLabDef[]>(
+  ['learning', 'dev-atlas-labs'],
+  async () => {
+    if (!import.meta.env.DEV) return NO_LABS;
+    try {
+      const module = await import('./labsCourse');
+      return module.LABS;
+    } catch {
       // A dev-only chunk that fails to load leaves the atlas without Labs, not
       // an unhandled rejection.
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-  return enabled ? labs : NO_LABS;
+      return NO_LABS;
+    }
+  },
+  { staleTime: Infinity },
+);
+
+function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
+  const result = useAccountQuery(devAtlasLabsQuery, {
+    enabled: import.meta.env.DEV && enabled,
+  });
+  return enabled ? (result.data ?? NO_LABS) : NO_LABS;
 }
 
 /**
@@ -135,6 +135,7 @@ function useDevAtlasLabs(enabled: boolean): readonly AtlasLabDef[] {
  * (the syllabus) at /learn/map/{courseId}. Opening an item goes to the studio.
  */
 export function LearnMapPage() {
+  const runtime = useAppRuntime();
   const { catalog, source, loading, error, refresh } = useCatalog();
   const { health } = useBackendStatus();
   const inputs = useMapGraphInputs();
@@ -153,7 +154,7 @@ export function LearnMapPage() {
   const [rootView, setRootView] = useState<MapRootView>(readMapRootView);
   const tracks = useContentTracks();
   const { categories } = useLiveTaxonomy();
-  const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled());
+  const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled(runtime));
   const course = typeof courseId === 'string' ? catalog.getCourse(courseId) : undefined;
   // Learner-facing, a browse track is the course and catalog courses are its
   // topics. Only a track with two or more topics gets a course page; a
@@ -464,6 +465,7 @@ export function LearnMapPage() {
           </p>
           {retryCourse ? (
             <button
+              tabIndex={0}
               type="button"
               className="text-sm font-semibold text-accent underline"
               onClick={() => void refresh()}
@@ -501,7 +503,7 @@ export function LearnMapPage() {
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
         <WorkspacePageHeader
           containerSize="full"
-          icon={<Compass className="h-4 w-4" aria-hidden />}
+          icon={<CompassIcon className="h-4 w-4" aria-hidden />}
           title="Courses"
           subtitle={atlasSubtitle}
         />
@@ -510,7 +512,7 @@ export function LearnMapPage() {
             courses={catalog.courses}
             inputs={inputs}
             initialView={rootView}
-            labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
+            labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
             onViewChange={selectRootView}
             onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
             onOpenItem={onOpenItem}

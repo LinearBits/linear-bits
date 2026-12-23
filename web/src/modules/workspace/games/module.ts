@@ -1,4 +1,4 @@
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2Icon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 /**
@@ -14,11 +14,11 @@ export default defineModule({
   title: 'Games',
   description:
     'Multiplayer party games, board classics, and a shared timer in live rooms with cursors, chat, and leaderboards.',
-  icon: Gamepad2,
+  icon: Gamepad2Icon,
   category: 'Workspace',
   order: 90,
   scope: 'both',
   featureFlag: 'games',
   backendModules: [],
-  pages: [{ path: '', href: '/games', title: 'Games', icon: Gamepad2, featureFlag: 'games' }],
+  pages: [{ path: '', href: '/games', title: 'Games', icon: Gamepad2Icon, featureFlag: 'games' }],
 });

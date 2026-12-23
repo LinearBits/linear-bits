@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Background, BackgroundVariant, Panel, ReactFlow, ReactFlowProvider } from '@xyflow/react';
-import { Focus } from 'lucide-react';
+import { FocusIcon } from 'lucide-react';
 import { ExperimentsChromeStrip } from '../ExperimentsChromeStrip';
 import '../experiments-chrome.css';
 import {
@@ -56,7 +56,7 @@ function DesignProblemsFlow({ onBack }: DesignProblemsPageProps) {
         </Panel>
         <Panel position="bottom-center" className="nodrag">
           <span className="experiments-chrome-caption">
-            <Focus size={12} /> Drag the atlas · scroll to zoom · run any study
+            <FocusIcon size={12} /> Drag the atlas · scroll to zoom · run any study
           </span>
         </Panel>
       </ReactFlow>

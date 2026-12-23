@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Pin, PinOff } from 'lucide-react';
+import { ArrowLeftIcon, PinIcon, PinOffIcon } from 'lucide-react';
 import type { CollabToolkitPanelProps } from '@/store/collab';
 import { useCollabBridgeStore } from '@/store/collab';
 import {
@@ -31,6 +31,7 @@ function PinToRailAction({ tool, onDone }: { tool: ToolkitToolId; onDone?: () =>
   if (!railAvailable) return null;
   return (
     <button
+      tabIndex={0}
       type="button"
       className="collab-hub__btn-ghost"
       onClick={(event) => {
@@ -40,7 +41,7 @@ function PinToRailAction({ tool, onDone }: { tool: ToolkitToolId; onDone?: () =>
       }}
       title={pinned ? 'Unpin or open on board rail' : 'Pin tool to board rail'}
     >
-      {pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}
+      {pinned ? <PinOffIcon size={13} aria-hidden /> : <PinIcon size={13} aria-hidden />}
       {pinned ? 'On rail' : 'Pin to rail'}
     </button>
   );
@@ -58,11 +59,12 @@ function CollabToolkitHubPanelInner({ onCloseHub }: CollabToolkitPanelProps) {
       <div className="collab-hub__toolkit-active">
         <div className="collab-hub__toolkit-bar">
           <button
+            tabIndex={0}
             type="button"
             className="collab-hub__btn-ghost"
             onClick={() => setSelectedTool(null)}
           >
-            <ArrowLeft size={14} aria-hidden /> All tools
+            <ArrowLeftIcon size={14} aria-hidden /> All tools
           </button>
           <span className="collab-hub__toolkit-title">
             <ActiveIcon size={14} aria-hidden style={{ color: activeConfig.accent }} />

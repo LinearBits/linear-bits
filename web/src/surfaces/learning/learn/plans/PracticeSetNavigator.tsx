@@ -2,15 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import {
-  ArrowRight,
-  CheckCircle2,
-  Circle,
-  CircleDot,
-  ListChecks,
-  Lock,
-  LogOut,
-  Shuffle,
-  Undo2,
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CircleDotIcon,
+  ListChecksIcon,
+  LockIcon,
+  LogOutIcon,
+  ShuffleIcon,
+  Undo2Icon,
 } from 'lucide-react';
 import { useCatalog } from '@/content/catalogLive';
 import { DifficultyChip, Meter } from '@linearbits/design/components';
@@ -245,6 +245,7 @@ export function PracticeSetNavigator({
         ) : null}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
+            tabIndex={!planLoaded && !session.todoOnly ? -1 : 0}
             type="button"
             aria-pressed={Boolean(session.todoOnly)}
             // Turning it off never needs the plan; turning it on needs its ticks.
@@ -259,10 +260,11 @@ export function PracticeSetNavigator({
             onClick={() => setPracticeTodoOnly(!session.todoOnly)}
             className={toggleButton(Boolean(session.todoOnly))}
           >
-            <ListChecks className="h-3 w-3" aria-hidden />
+            <ListChecksIcon className="h-3 w-3" aria-hidden />
             Skip done
           </button>
           <button
+            tabIndex={!planLoaded ? -1 : 0}
             type="button"
             aria-pressed={Boolean(session.shuffled)}
             // The plan's own order is only known while the plan is loaded.
@@ -278,14 +280,15 @@ export function PracticeSetNavigator({
             className={toggleButton(Boolean(session.shuffled))}
           >
             {session.shuffled ? (
-              <Undo2 className="h-3 w-3" aria-hidden />
+              <Undo2Icon className="h-3 w-3" aria-hidden />
             ) : (
-              <Shuffle className="h-3 w-3" aria-hidden />
+              <ShuffleIcon className="h-3 w-3" aria-hidden />
             )}
             {session.shuffled ? 'Plan order' : 'Shuffle'}
           </button>
           {completed ? (
             <button
+              tabIndex={!nextTodo ? -1 : 0}
               type="button"
               disabled={!nextTodo}
               onClick={() => nextTodo && onOpen(nextTodo.id)}
@@ -296,7 +299,7 @@ export function PracticeSetNavigator({
               )}
             >
               Next to do
-              <ArrowRight className="h-3 w-3" aria-hidden />
+              <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </button>
           ) : null}
         </div>
@@ -310,7 +313,7 @@ export function PracticeSetNavigator({
       >
         {rows.map((row, position) => {
           const current = row.id === activeItemId;
-          const Icon = row.done ? CheckCircle2 : current ? CircleDot : Circle;
+          const Icon = row.done ? CheckCircle2Icon : current ? CircleDotIcon : CircleIcon;
           return (
             <li key={row.id} role="none">
               <button
@@ -352,7 +355,9 @@ export function PracticeSetNavigator({
                 >
                   {row.title}
                 </span>
-                {row.locked ? <Lock aria-hidden className="h-3 w-3 shrink-0 text-ink3" /> : null}
+                {row.locked ? (
+                  <LockIcon aria-hidden className="h-3 w-3 shrink-0 text-ink3" />
+                ) : null}
                 {row.difficulty ? (
                   <DifficultyChip difficulty={row.difficulty} className="shrink-0" />
                 ) : null}
@@ -365,6 +370,7 @@ export function PracticeSetNavigator({
       <div className="flex shrink-0 items-center gap-2 border-t border-edge px-3 py-2">
         {session.planId ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               onClose({ restoreFocus: false });
@@ -380,6 +386,7 @@ export function PracticeSetNavigator({
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={() => {
             clearGalleryPagerSession();
@@ -391,7 +398,7 @@ export function PracticeSetNavigator({
             chromeText.xs,
           )}
         >
-          <LogOut className="h-3 w-3" aria-hidden />
+          <LogOutIcon className="h-3 w-3" aria-hidden />
           Leave set
         </button>
       </div>

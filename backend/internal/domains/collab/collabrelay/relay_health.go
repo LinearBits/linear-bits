@@ -325,7 +325,7 @@ func relayEnvAllowed(key string) bool {
 // port: the API's PORT must not be inherited or the child binds the public port.
 func childEnv(apiPort, relayPort string) []string {
 	keep := make(map[string]string)
-	for _, entry := range os.Environ() {
+	for _, entry := range config.Environ() {
 		key, val, ok := strings.Cut(entry, "=")
 		if !ok || !relayEnvAllowed(key) {
 			continue

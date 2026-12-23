@@ -1,20 +1,20 @@
 import type { ComponentProps, CSSProperties } from 'react';
 import {
-  CircleDot,
-  Eraser,
-  EyeOff,
-  Focus,
-  Highlighter,
-  Maximize2,
-  Minimize2,
-  MousePointer2,
-  Redo2,
-  Scan,
-  Undo2,
-  Video,
-  X,
-  ZoomIn,
-  ZoomOut,
+  CircleDotIcon,
+  EraserIcon,
+  EyeOffIcon,
+  FocusIcon,
+  HighlighterIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  MousePointer2Icon,
+  Redo2Icon,
+  ScanIcon,
+  Undo2Icon,
+  VideoIcon,
+  XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
 } from 'lucide-react';
 import { HIGHLIGHT_COLORS, HIGHLIGHT_COLOR_NAMES } from '../useRecordingToolsRemote';
 import { RecordingDeckTabs } from './RecordingDeckTabs';
@@ -66,13 +66,14 @@ export function RecordingHudPanel({
   if (!open) {
     return showLauncher ? (
       <button
+        tabIndex={0}
         type="button"
         className="recording-tools-launcher recording-tools-hud"
         onClick={onOpen}
         aria-label="Open recording tools"
         title="Recording tools · Alt+Shift+R"
       >
-        <Video size={17} />
+        <VideoIcon size={17} />
         <span>Record tools</span>
       </button>
     ) : null;
@@ -95,28 +96,31 @@ export function RecordingHudPanel({
           </span>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={onToggleCompact}
           aria-label={compactHud ? 'Expand tools deck' : 'Compact mini-pill mode'}
           title={compactHud ? 'Expand 5-tab Studio Deck' : 'Collapse to compact mini-pill'}
         >
-          {compactHud ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
+          {compactHud ? <Maximize2Icon size={14} /> : <Minimize2Icon size={14} />}
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onHideHud}
           aria-label="Hide recording controls"
           title="Hide controls · Alt+Shift+R"
         >
-          <EyeOff size={16} />
+          <EyeOffIcon size={16} />
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           aria-label="Close recording tools"
           title="Close and clear"
         >
-          <X size={16} />
+          <XIcon size={16} />
         </button>
       </div>
 
@@ -124,15 +128,16 @@ export function RecordingHudPanel({
       <div className="recording-tools-actions">
         {(
           [
-            ['pointer', MousePointer2, 'Interact'],
-            ['laser', CircleDot, 'Laser'],
-            ['highlight', Highlighter, 'Highlight'],
-            ['erase', Eraser, 'Erase'],
-            ['zoom', ZoomIn, 'Zoom region'],
-            ['spotlight', Focus, 'Spotlight'],
+            ['pointer', MousePointer2Icon, 'Interact'],
+            ['laser', CircleDotIcon, 'Laser'],
+            ['highlight', HighlighterIcon, 'Highlight'],
+            ['erase', EraserIcon, 'Erase'],
+            ['zoom', ZoomInIcon, 'Zoom region'],
+            ['spotlight', FocusIcon, 'Spotlight'],
           ] as const
         ).map(([name, Icon, label]) => (
           <button
+            tabIndex={0}
             key={name}
             type="button"
             className={deckProps.tool === name ? 'is-active' : ''}
@@ -154,6 +159,7 @@ export function RecordingHudPanel({
         <div className="recording-tools-colors" role="group" aria-label="Highlight color">
           {HIGHLIGHT_COLORS.map((option, index) => (
             <button
+              tabIndex={0}
               key={option}
               type="button"
               className={color === option ? 'is-active' : ''}
@@ -165,40 +171,44 @@ export function RecordingHudPanel({
           ))}
         </div>
         <button
+          tabIndex={!canUndo ? -1 : 0}
           type="button"
           onClick={onUndo}
           disabled={!canUndo}
           title="Undo last action · Ctrl/⌘+Z or Alt+Shift+U"
           aria-label="Undo last action"
         >
-          <Undo2 size={15} /> Undo
+          <Undo2Icon size={15} /> Undo
         </button>
         <button
+          tabIndex={!canRedo ? -1 : 0}
           type="button"
           onClick={onRedo}
           disabled={!canRedo}
           title="Redo last action · Ctrl/⌘+Shift+Z or Alt+Shift+Y"
           aria-label="Redo last action"
         >
-          <Redo2 size={15} /> Redo
+          <Redo2Icon size={15} /> Redo
         </button>
         {deckProps.zoom ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => deckProps.runCommand({ type: 'reset-zoom' })}
             aria-label="Reset zoom"
           >
-            <ZoomOut size={15} /> Reset zoom
+            <ZoomOutIcon size={15} /> Reset zoom
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={onClear}
           disabled={totalMarks === 0 && !hasSpotlight && !deckProps.zoom}
           title="Clear highlights, spotlight, and zoom"
           aria-label="Clear recording marks"
         >
-          <Scan size={15} /> Clear
+          <ScanIcon size={15} /> Clear
         </button>
       </div>
       {!compactHud ? (

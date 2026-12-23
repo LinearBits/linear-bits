@@ -20,6 +20,7 @@ export function ReactionBar({
     <div className={cn('reaction-bar flex items-center gap-0.5', className)}>
       {reactions.map((emoji) => (
         <button
+          tabIndex={0}
           key={emoji}
           type="button"
           onClick={() => onPick(emoji)}

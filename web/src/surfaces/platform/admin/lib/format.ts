@@ -1,9 +1,6 @@
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { currencyExponent, minorToMajor } from '@/lib/utils/currencyMinorUnits';
 
-const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
 /** What `Date.prototype.toLocaleString()` resolves to when given no options. */
 const LOCALE_DATE_TIME: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -20,24 +17,18 @@ export const READABLE_DATE_TIME: Intl.DateTimeFormatOptions = {
 };
 
 /**
- * The runtime-locale formatter for `options`, built once per distinct options.
+ * The runtime-locale formatter for `options`.
  * Throws the way the constructor does (an invalid `timeZone`).
  */
 export function dateTimeFormat(
   options: Intl.DateTimeFormatOptions = LOCALE_DATE_TIME,
 ): Intl.DateTimeFormat {
-  const key = JSON.stringify(options);
-  let format = dateTimeFormats.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat(undefined, options);
-    dateTimeFormats.set(key, format);
-  }
-  return format;
+  return new Intl.DateTimeFormat(undefined, options);
 }
 
 /**
- * `new Date(iso).toLocaleString()` — or the given options — without building a
- * formatter per call. An unparseable value reads 'Invalid Date', as before.
+ * Formats an ISO timestamp with `toLocaleString()` semantics (or the given
+ * options). An unparseable value reads 'Invalid Date', as before.
  */
 export function formatDateTime(iso: string, options?: Intl.DateTimeFormatOptions): string {
   const date = new Date(iso);
@@ -46,13 +37,7 @@ export function formatDateTime(iso: string, options?: Intl.DateTimeFormatOptions
 }
 
 function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = JSON.stringify(options);
-  let format = numberFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat(undefined, options);
-    numberFormats.set(key, format);
-  }
-  return format;
+  return new Intl.NumberFormat(undefined, options);
 }
 
 export type MoneyOptions = {

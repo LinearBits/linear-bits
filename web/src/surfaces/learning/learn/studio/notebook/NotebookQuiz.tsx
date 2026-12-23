@@ -94,6 +94,7 @@ function QuizRail({
         const reachable = i <= frontier;
         return (
           <button
+            tabIndex={!reachable ? -1 : 0}
             key={i}
             type="button"
             className="nb-quiz-rail__step"
@@ -164,6 +165,7 @@ function QuizScoreSheet({
             {missed.map((questionIndex) => (
               <li key={questionIndex}>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="nb-quiz-score__row"
                   data-mark="miss"
@@ -188,18 +190,18 @@ function QuizScoreSheet({
       {saveOffer ? (
         <p className="nb-quiz-score__clean">
           This result lasts for this visit.{' '}
-          <button type="button" className="underline" onClick={saveOffer.onClick}>
+          <button tabIndex={0} type="button" className="underline" onClick={saveOffer.onClick}>
             {saveOffer.label}
           </button>
         </p>
       ) : null}
 
       <div className="nb-quiz-actions nb-quiz-actions--score">
-        <button className="nb-quiz-tab" onClick={onRetry} type="button">
+        <button tabIndex={0} className="nb-quiz-tab" onClick={onRetry} type="button">
           <span className="nb-quiz-tab__face">Run it again</span>
         </button>
         {onClose ? (
-          <button className="nb-quiz-ghost" onClick={onClose} type="button">
+          <button tabIndex={0} className="nb-quiz-ghost" onClick={onClose} type="button">
             Back to the lesson
           </button>
         ) : null}
@@ -430,6 +432,7 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
                       : 'dim';
                 return (
                   <button
+                    tabIndex={0}
                     key={choiceIndex}
                     role="radio"
                     aria-checked={isSelected}
@@ -481,6 +484,7 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
         <footer className="nb-quiz-footer">
           <div className="nb-quiz-actions">
             <button
+              tabIndex={0}
               className="nb-quiz-ghost"
               disabled={index === 0 || missedHere}
               onClick={() => goTo(index - 1)}
@@ -489,11 +493,12 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
               Back
             </button>
             {missedHere ? (
-              <button className="nb-quiz-tab" onClick={startOver} type="button">
+              <button tabIndex={0} className="nb-quiz-tab" onClick={startOver} type="button">
                 <span className="nb-quiz-tab__face">Back to question 1</span>
               </button>
             ) : isLast ? (
               <button
+                tabIndex={0}
                 className="nb-quiz-tab"
                 disabled={answeredCount < total}
                 onClick={() => setShowScore(true)}
@@ -503,6 +508,7 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
               </button>
             ) : (
               <button
+                tabIndex={!revealed ? -1 : 0}
                 className="nb-quiz-tab"
                 disabled={!revealed}
                 onClick={() => goTo(index + 1)}

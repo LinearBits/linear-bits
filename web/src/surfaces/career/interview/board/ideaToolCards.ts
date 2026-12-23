@@ -4,7 +4,9 @@
  * view and the pinned HUD are one state. Tools now open as rail pins; cards
  * on older boards are moved onto the rail.
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { BOARD_TOOLS, toolkitTool, type ToolkitToolConfig } from '../toolkit/toolkitCatalog';
 import type { IdeaNote, IdeaNotePreset } from './ideaBoardDocument';
 import { isToolkitRoomCode } from './railSnapshot';
@@ -29,12 +31,27 @@ export function toolCardPreset(tool: ToolkitToolConfig): IdeaNotePreset {
 
 export { BOARD_TOOLS };
 
-// Which tools have a card on the board now, so "open the timer" can go to the
-// card instead of switching to the Tools view — and the live toolkit session
-// a card advertises, so people on the board can be brought into it.
-let onBoard: ReadonlySet<string> = new Set();
-let advertised: AdvertisedToolkitSession | null = null;
-const listeners = new Set<() => void>();
+const EMPTY_TOOLS: ReadonlySet<string> = new Set<string>([]);
+
+interface ToolCardsStore {
+  onBoard: ReadonlySet<string>;
+  advertised: AdvertisedToolkitSession | null;
+  listeners: Set<() => void>;
+}
+
+const TOOL_CARDS_TOKEN = createRuntimeToken<ToolCardsStore>('career/idea-tool-cards');
+
+function storeOf(runtime: AppRuntime): ToolCardsStore {
+  return runtime.get(TOOL_CARDS_TOKEN, (rt) => {
+    const store: ToolCardsStore = { onBoard: EMPTY_TOOLS, advertised: null, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.onBoard = EMPTY_TOOLS;
+      store.advertised = null;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
 
 /** A live toolkit session a tool card on this board points at. */
 export interface AdvertisedToolkitSession {
@@ -61,37 +78,59 @@ function advertisedOn(
   return null;
 }
 
-export function setToolsOnBoard(notes: readonly Pick<IdeaNote, 'kind' | 'meta'>[]): void {
+export function setToolsOnBoard(
+  notes: readonly Pick<IdeaNote, 'kind' | 'meta'>[],
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const store = storeOf(runtime);
   const next = new Set(
     notes.filter((note) => note.kind === 'tool').map((note) => toolCardOf(note).id),
   );
   const nextAd = advertisedOn(notes);
-  const sameTools = next.size === onBoard.size && [...next].every((id) => onBoard.has(id));
-  const sameAd = nextAd?.code === advertised?.code && nextAd?.by === advertised?.by;
+  const sameTools =
+    next.size === store.onBoard.size && [...next].every((id) => store.onBoard.has(id));
+  const sameAd = nextAd?.code === store.advertised?.code && nextAd?.by === store.advertised?.by;
   if (sameTools && sameAd) return;
-  if (!sameTools) onBoard = next;
-  if (!sameAd) advertised = nextAd;
-  for (const listener of listeners) listener();
+  if (!sameTools) store.onBoard = next;
+  if (!sameAd) store.advertised = nextAd;
+  for (const listener of store.listeners) listener();
 }
 
-export function hasToolCard(tool: string): boolean {
-  return onBoard.has(tool);
+export function hasToolCard(tool: string, runtime?: AppRuntime): boolean {
+  return runtime ? storeOf(runtime).onBoard.has(tool) : false;
 }
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const snapshot = () => onBoard;
-const advertisedSnapshot = () => advertised;
 
 /** The tools with a card on the board (re-renders when that changes). */
 export function useToolsOnBoard(): ReadonlySet<string> {
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).onBoard, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => EMPTY_TOOLS);
 }
 
 /** The live toolkit session a card on this board advertises, if any. */
 export function useAdvertisedToolkitSession(): AdvertisedToolkitSession | null {
-  return useSyncExternalStore(subscribe, advertisedSnapshot, advertisedSnapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = storeOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => storeOf(runtime).advertised, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => null);
 }

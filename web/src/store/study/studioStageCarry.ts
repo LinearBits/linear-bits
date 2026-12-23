@@ -1,4 +1,5 @@
 import { resolvePanelKind } from '@/core/panelAliases';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { readShareFromUrl, writeShareToUrl } from '@/store/navigation';
 import { getStudioSpineApi } from './studioSpineStore';
 
@@ -10,31 +11,48 @@ import { getStudioSpineApi } from './studioSpineStore';
  * the freshly mounted canvas seeds from it. {@link clearCarryUnlessArmed} drops
  * leftovers on non-sequential opens (browse/search/map).
  */
-let carriedStage: string | null = null;
-let carryArmed = false;
-
-export function setCarriedStage(stage: string | null): void {
-  carriedStage = stage;
-  if (stage == null) carryArmed = false;
+interface StudioStageCarryState {
+  carriedStage: string | null;
+  carryArmed: boolean;
 }
 
-export function getCarriedStage(): string | null {
-  return carriedStage;
+const STUDIO_STAGE_CARRY_TOKEN = createRuntimeToken<StudioStageCarryState>(
+  'store/study/studioStageCarry',
+);
+
+function stateOf(runtime: AppRuntime): StudioStageCarryState {
+  return runtime.get(STUDIO_STAGE_CARRY_TOKEN, (rt) => {
+    const state: StudioStageCarryState = { carriedStage: null, carryArmed: false };
+    rt.onAccountReset(() => {
+      state.carriedStage = null;
+      state.carryArmed = false;
+    });
+    return state;
+  });
+}
+
+export function setCarriedStage(stage: string | null, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  state.carriedStage = stage;
+  if (stage == null) state.carryArmed = false;
+}
+
+export function getCarriedStage(runtime?: AppRuntime): string | null {
+  return runtime ? stateOf(runtime).carriedStage : null;
 }
 
 /** Arm the next problem open to seed from this stage. */
-export function armStageCarry(stage: string | null): void {
-  carriedStage = stage;
-  carryArmed = true;
+export function armStageCarry(stage: string | null, runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  state.carriedStage = stage;
+  state.carryArmed = true;
 }
 
-/**
- * Drop leftover carry unless this open was preceded by {@link armStageCarry}
- * in the same navigation turn. Keeps an armed stage for the canvas to seed.
- */
 /** Stash the stage the canvas is currently showing, for the next problem to seed. */
-export function carryCurrentStage(): void {
-  armStageCarry(getStudioSpineApi()?.activeNodeId ?? null);
+export function carryCurrentStage(runtime?: AppRuntime): void {
+  armStageCarry(getStudioSpineApi()?.activeNodeId ?? null, runtime);
 }
 
 /** Collapse Structure/Recall/Practice alias tabs onto their canonical stage. */
@@ -69,11 +87,16 @@ export function writeStudioStageShare(stage: string, opts?: { replace?: boolean 
   writeShareToUrl(next, opts ?? { replace: false });
 }
 
-/** Test hook */
-export function clearCarryUnlessArmed(): void {
-  if (carryArmed) {
-    carryArmed = false;
+/**
+ * Drop leftover carry unless this open was preceded by {@link armStageCarry}
+ * in the same navigation turn. Keeps an armed stage for the canvas to seed.
+ */
+export function clearCarryUnlessArmed(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const state = stateOf(runtime);
+  if (state.carryArmed) {
+    state.carryArmed = false;
     return;
   }
-  carriedStage = null;
+  state.carriedStage = null;
 }

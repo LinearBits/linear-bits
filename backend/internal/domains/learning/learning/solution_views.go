@@ -23,14 +23,19 @@ func (r *Repository) RecordSolutionView(ctx context.Context, profileID, problemI
 	if problemID == "" && itemID == "" {
 		return errors.New("solution view needs a problem or item id")
 	}
+	if r.catalog == nil {
+		return errors.New("learning catalog port not configured")
+	}
+	ids, err := r.catalog.ProblemItemIDsByRef(ctx, problemID, itemID)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
 	_, err = r.db.Pool().Exec(ctx, `
 insert into public.problem_progress (profile_id, problem_id, solution_viewed_at, updated_at)
-select $1, i.id, now(), now()
-from public.items i
-where i.kind = 'problem'
-  and (i.id = $3 or coalesce(nullif(i.problem_id, ''), i.id) = $2)
+select $1, id, now(), now()
+from unnest($2::text[]) as u(id)
 on conflict (profile_id, problem_id) do update
 set solution_viewed_at = now(), updated_at = now()
-where public.problem_progress.solution_viewed_at is null`, uid, problemID, itemID)
+where public.problem_progress.solution_viewed_at is null`, uid, ids)
 	return err
 }

@@ -221,14 +221,14 @@ func privateNoStore(w http.ResponseWriter) {
 }
 
 func writeMLUnavailable(w http.ResponseWriter, reason string) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false, "reason": reason})
+	httputil.WriteJSON(w, http.StatusOK, mlUnavailableResponse{Available: false, Reason: reason})
 }
 
 func writeMLResult(w http.ResponseWriter, module string, result json.RawMessage) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true,
-		"module":    module,
-		"result":    result,
+	httputil.WriteJSON(w, http.StatusOK, mlResultResponse{
+		Available: true,
+		Module:    module,
+		Result:    result,
 	})
 }
 

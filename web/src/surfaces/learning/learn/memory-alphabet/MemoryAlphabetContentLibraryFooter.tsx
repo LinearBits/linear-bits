@@ -1,4 +1,4 @@
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRightIcon, SearchIcon } from 'lucide-react';
 import type { StudioText } from './memoryAlphabetContentModel';
 
 interface MemoryAlphabetContentLibraryFooterProps {
@@ -29,24 +29,26 @@ export function MemoryAlphabetContentLibraryFooter({
     <>
       {empty ? (
         <div className="mas-empty">
-          <Search aria-hidden />
+          <SearchIcon aria-hidden />
           <p>{t.empty}</p>
-          <button className="mas-button" onClick={onClearSearch}>
+          <button tabIndex={0} className="mas-button" onClick={onClearSearch}>
             {t.clearSearch}
           </button>
         </div>
       ) : null}
       <div className="mas-library-footer">
         <button
+          tabIndex={nextDisabled ? -1 : 0}
           type="button"
           className="mas-text-button"
           onClick={onNextEmpty}
           disabled={nextDisabled}
         >
           {t.next}
-          <ArrowRight aria-hidden="true" />
+          <ArrowRightIcon aria-hidden="true" />
         </button>
         <button
+          tabIndex={resetDisabled ? -1 : 0}
           className="mas-text-button"
           disabled={resetDisabled}
           onClick={() => onConfirmResetChange(true)}
@@ -60,10 +62,10 @@ export function MemoryAlphabetContentLibraryFooter({
             <strong>{t.resetConfirm}</strong>
             <p>{t.resetDetail}</p>
           </div>
-          <button className="mas-button" onClick={() => onConfirmResetChange(false)}>
+          <button tabIndex={0} className="mas-button" onClick={() => onConfirmResetChange(false)}>
             {t.cancel}
           </button>
-          <button className="mas-button" onClick={onReset}>
+          <button tabIndex={0} className="mas-button" onClick={onReset}>
             {t.confirm}
           </button>
         </div>

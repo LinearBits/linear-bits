@@ -21,7 +21,7 @@ function Harness() {
   return (
     <>
       <output data-testid="state">{JSON.stringify({ levelId, complete })}</output>
-      <button type="button" onClick={() => selectLevel('basic-01')}>
+      <button tabIndex={0} type="button" onClick={() => selectLevel('basic-01')}>
         level one
       </button>
     </>

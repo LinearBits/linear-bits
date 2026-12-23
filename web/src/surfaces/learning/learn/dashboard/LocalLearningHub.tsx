@@ -1,13 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import {
-  AlarmClock,
-  ArrowRight,
-  BookOpen,
-  Compass,
-  GraduationCap,
-  Layers,
-  ListChecks,
-  Terminal,
+  AlarmClockIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CompassIcon,
+  GraduationCapIcon,
+  LayersIcon,
+  ListChecksIcon,
+  TerminalIcon,
 } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { isProOnlyProblem } from '@/content/catalogLock';
@@ -36,25 +36,25 @@ const STUDENT_PATH_LINKS = [
     id: 'courses',
     label: 'Courses',
     desc: 'Structured syllabus from fundamentals',
-    icon: GraduationCap,
+    icon: GraduationCapIcon,
   },
   {
     id: 'problems',
     label: 'Problems',
     desc: 'Filterable catalog with runnable editor',
-    icon: Layers,
+    icon: LayersIcon,
   },
   {
     id: 'practice',
     label: 'Practice',
     desc: 'Guided sets, schedules, and timed mocks',
-    icon: ListChecks,
+    icon: ListChecksIcon,
   },
   {
     id: 'tech',
     label: 'Full-Stack Hub',
     desc: 'System design, theory Q&A, and incidents',
-    icon: BookOpen,
+    icon: BookOpenIcon,
   },
 ] as const;
 
@@ -177,6 +177,7 @@ export function LocalLearningHub() {
         actions={
           <div className="learn-local__goal" role="group" aria-label="Primary learning goal">
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={goal === 'student'}
               onClick={() => selectGoal('student')}
@@ -185,6 +186,7 @@ export function LocalLearningHub() {
               CS fundamentals
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={goal === 'interview'}
               onClick={() => selectGoal('interview')}
@@ -216,31 +218,34 @@ export function LocalLearningHub() {
                   ) : null}
                 </div>
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={() => nav.openProblem(recommendedItem.id)}
                   className="learn-local__cta"
                 >
                   <span>Start practicing</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </button>
               </div>
               {plansEnabled ? (
                 <div className="learn-local__hero-links">
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => nav.navigateToAppUrl('/learn/plans?practiceView=sessions')}
                     className="learn-local__sublink"
                   >
-                    <AlarmClock className="size-3.5" aria-hidden="true" />
+                    <AlarmClockIcon className="size-3.5" aria-hidden="true" />
                     <span>Timed mock assessment</span>
                   </button>
                   {memoryEnabled ? (
                     <button
+                      tabIndex={0}
                       type="button"
                       onClick={() => nav.enterMemory()}
                       className="learn-local__sublink"
                     >
-                      <Compass className="size-3.5" aria-hidden="true" />
+                      <CompassIcon className="size-3.5" aria-hidden="true" />
                       <span>Memory System</span>
                     </button>
                   ) : null}
@@ -258,7 +263,12 @@ export function LocalLearningHub() {
           <section className="learn-local__section" aria-labelledby="local-paths-title">
             <div className="learn-local__section-head">
               <h2 id="local-paths-title">Explore paths</h2>
-              <button type="button" onClick={() => nav.enterCourseMap()} className="lw-inline-link">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => nav.enterCourseMap()}
+                className="lw-inline-link"
+              >
                 All courses
               </button>
             </div>
@@ -269,6 +279,7 @@ export function LocalLearningHub() {
                 return true;
               }).map(({ id, label, desc, icon: Icon }) => (
                 <button
+                  tabIndex={0}
                   key={id}
                   type="button"
                   onClick={() => openPath(id)}
@@ -299,6 +310,7 @@ export function LocalLearningHub() {
               {courseRows.map((row) => (
                 <li key={row.id}>
                   <button
+                    tabIndex={0}
                     type="button"
                     onClick={() => nav.enterCourseMap(row.id)}
                     className="learn-local__course-btn"
@@ -319,7 +331,7 @@ export function LocalLearningHub() {
           )}
 
           <p className="learn-local__hint">
-            <Terminal className="mt-0.5 size-3.5 shrink-0 text-ink3" aria-hidden="true" />
+            <TerminalIcon className="mt-0.5 size-3.5 shrink-0 text-ink3" aria-hidden="true" />
             <span>Want a quick warm-up first? Expand the binary search sandbox below.</span>
           </p>
         </aside>

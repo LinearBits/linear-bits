@@ -119,7 +119,12 @@ function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () 
           {read.problem}
         </p>
       ) : null}
-      <button type="submit" className={primaryBtnCls} disabled={!next || !changed}>
+      <button
+        tabIndex={!next || !changed ? -1 : 0}
+        type="submit"
+        className={primaryBtnCls}
+        disabled={!next || !changed}
+      >
         Save {heading.toLowerCase()} price
       </button>
       <ConfirmDialog

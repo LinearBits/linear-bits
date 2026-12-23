@@ -132,12 +132,7 @@ func TestRetentionConfigRefusesADangerouslyShortWindow(t *testing.T) {
 	}
 }
 
-// A nil sweeper is what NewYjsSweeper returns without a database, and main calls
-// Run unconditionally.
-func TestSweeperWithoutADatabaseIsANoOp(t *testing.T) {
-	NewYjsSweeper(nil).Run(context.Background())
-
-	if _, err := (*YjsStore)(nil).DeleteDocumentsIdleSince(context.Background(), fixedNow(), 10); err == nil {
-		t.Fatal("a store with no database reported a successful delete")
-	}
+// A nil sweeper is safe to call Run on (e.g. when a caller holds an optional pointer).
+func TestNilSweeperRunIsANoOp(t *testing.T) {
+	(*YjsSweeper)(nil).Run(context.Background())
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gauge, Loader2 } from 'lucide-react';
+import { GaugeIcon, Loader2Icon } from 'lucide-react';
 import { runEngineFor } from '@/lib/run';
 import {
   buildPerfLabProgram,
@@ -202,15 +202,16 @@ export function PerformanceLab({
     >
       <div className="flex flex-wrap items-center gap-2">
         <button
+          tabIndex={0}
           type="button"
           className={cn(CTRL_BTN, nodeText['2xs'])}
           onClick={() => void measure()}
           disabled={state.kind === 'running'}
         >
           {state.kind === 'running' ? (
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden />
           ) : (
-            <Gauge className="h-3 w-3" aria-hidden />
+            <GaugeIcon className="h-3 w-3" aria-hidden />
           )}
           {state.kind === 'done' ? 'Measure again' : 'Measure growth'}
         </button>

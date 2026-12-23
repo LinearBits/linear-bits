@@ -54,7 +54,7 @@ func (f *fakeRoomStore) Ban(_ context.Context, code, profileID string) error {
 	return nil
 }
 
-func (f *fakeRoomStore) SetLocked(_ context.Context, code, owner string, locked bool) error {
+func (f *fakeRoomStore) UpdateLocked(_ context.Context, code, owner string, locked bool) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.room != nil && code == f.code && f.room.Owner == owner {
@@ -63,7 +63,7 @@ func (f *fakeRoomStore) SetLocked(_ context.Context, code, owner string, locked 
 	return nil
 }
 
-func (f *fakeRoomStore) SetClosed(_ context.Context, code, owner string, closed bool) (bool, error) {
+func (f *fakeRoomStore) UpdateClosed(_ context.Context, code, owner string, closed bool) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.room == nil || code != f.code || f.room.Owner != owner {
@@ -75,7 +75,7 @@ func (f *fakeRoomStore) SetClosed(_ context.Context, code, owner string, closed 
 
 func boardHandler(caller string, rooms *fakeRooms, store *fakeRoomStore) *Handler {
 	h := freeformHandler(caller, rooms)
-	h.SetRoomStore(store)
+	WithRoomStore(store)(h)
 	return h
 }
 
@@ -116,7 +116,7 @@ func TestMintToken_InterviewGuestMayNotWriteTheGraph(t *testing.T) {
 	if c := mintClaims(t, guest, guestBody); strings.Join(c.Deny, ",") != "edges,meta,nodes" {
 		t.Fatalf("interview guest with no live room: deny=%v", c.Deny)
 	}
-	guest.SetRoomAccess(&fakeRooms{code: code, host: ownerID, state: movableEnvelope})
+	WithRoomAccess(&fakeRooms{code: code, host: ownerID, state: movableEnvelope})(guest)
 	if c := mintClaims(t, guest, guestBody); len(c.Deny) != 0 {
 		t.Fatalf("interview guest allowed to move panels: deny=%v", c.Deny)
 	}
@@ -241,8 +241,8 @@ func TestOwnerClosesAndReopensTheBoard(t *testing.T) {
 	call := func(caller, action string) *httptest.ResponseRecorder {
 		h := boardHandler(caller, nil, store)
 		closer := &recordingCloser{}
-		h.SetRoomCloser(closer)
-		h.SetRelayRevokeURL(func() string { return relay.URL + "/revoke" })
+		WithRoomCloser(closer)(h)
+		WithRelayRevokeURL(func() string { return relay.URL + "/revoke" })(h)
 		mux := http.NewServeMux()
 		h.Register(mux)
 		rec := httptest.NewRecorder()
@@ -368,7 +368,7 @@ func TestRoomLifecycleNormalizesRoomCode(t *testing.T) {
 	store := &fakeRoomStore{code: canon, room: &Room{Owner: ownerID}}
 	closer := &recordingCloser{}
 	h := boardHandler(ownerID, nil, store)
-	h.SetRoomCloser(closer)
+	WithRoomCloser(closer)(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

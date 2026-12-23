@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Lock, Phone } from 'lucide-react';
+import { LockIcon, PhoneIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { authStrings as s } from '../strings';
 import type { AuthTab, LoginMethod } from '../authValidation';
@@ -52,8 +52,8 @@ export function LoginMethodList({
   onSwitch: (method: LoginMethod) => void;
 }) {
   const items = [
-    ['password', Lock, s.passwordMethod],
-    ['phone', Phone, s.phoneMethod],
+    ['password', LockIcon, s.passwordMethod],
+    ['phone', PhoneIcon, s.phoneMethod],
   ] as const;
   return (
     <div

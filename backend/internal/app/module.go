@@ -193,10 +193,12 @@ type moduleRegistration struct {
 // defaultModuleCategory is the catalog group of a module that names none.
 const defaultModuleCategory = "General"
 
-var (
-	moduleRegistryMu sync.RWMutex
-	moduleRegistry   = map[string]moduleRegistration{}
-)
+type extensionModuleRegistry struct {
+	mu      sync.RWMutex
+	entries map[string]moduleRegistration
+}
+
+var moduleRegistry = extensionModuleRegistry{entries: map[string]moduleRegistration{}}
 
 // moduleNamePattern keeps every module name usable as one URL path segment.
 var moduleNamePattern = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$`)
@@ -346,12 +348,12 @@ func RegisterModule(spec ModuleSpec) {
 			flagKey = featureflags.Key(strings.TrimSpace(string(spec.FlagDef.Key)))
 		}
 	}
-	moduleRegistryMu.Lock()
-	defer moduleRegistryMu.Unlock()
-	if _, exists := moduleRegistry[name]; exists {
+	moduleRegistry.mu.Lock()
+	defer moduleRegistry.mu.Unlock()
+	if _, exists := moduleRegistry.entries[name]; exists {
 		panic(fmt.Sprintf("app.RegisterModule(%q): duplicate module registration", name))
 	}
-	moduleRegistry[name] = moduleRegistration{
+	moduleRegistry.entries[name] = moduleRegistration{
 		name:     name,
 		category: category,
 		flag:     flagKey,
@@ -361,23 +363,23 @@ func RegisterModule(spec ModuleSpec) {
 }
 
 func registeredModuleFactories() []moduleRegistration {
-	moduleRegistryMu.RLock()
-	defer moduleRegistryMu.RUnlock()
-	names := make([]string, 0, len(moduleRegistry))
-	for name := range moduleRegistry {
+	moduleRegistry.mu.RLock()
+	defer moduleRegistry.mu.RUnlock()
+	names := make([]string, 0, len(moduleRegistry.entries))
+	for name := range moduleRegistry.entries {
 		names = append(names, name)
 	}
 	sort.Strings(names)
 	out := make([]moduleRegistration, 0, len(names))
 	for _, name := range names {
-		out = append(out, moduleRegistry[name])
+		out = append(out, moduleRegistry.entries[name])
 	}
 	return out
 }
 
 func registeredModule(name string) (moduleRegistration, bool) {
-	moduleRegistryMu.RLock()
-	defer moduleRegistryMu.RUnlock()
-	reg, ok := moduleRegistry[name]
+	moduleRegistry.mu.RLock()
+	defer moduleRegistry.mu.RUnlock()
+	reg, ok := moduleRegistry.entries[name]
 	return reg, ok
 }

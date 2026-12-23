@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Bot, KeyRound, ShieldCheck, Terminal } from 'lucide-react';
+import { BotIcon, KeyRoundIcon, ShieldCheckIcon, TerminalIcon } from 'lucide-react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { appOrigin } from '@/lib/env';
 import { breadcrumbNode, webPageNode } from '@/lib/seo';
@@ -196,7 +196,7 @@ export function McpLandingPage() {
                 href="/profile#integrations"
                 className="inline-flex items-center gap-1.5 text-ink underline-offset-4 hover:underline"
               >
-                <KeyRound className="size-3.5" aria-hidden />
+                <KeyRoundIcon className="size-3.5" aria-hidden />
                 Manage connections and tokens
               </a>
               <a
@@ -205,7 +205,7 @@ export function McpLandingPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-ink underline-offset-4 hover:underline"
               >
-                <Terminal className="size-3.5" aria-hidden />
+                <TerminalIcon className="size-3.5" aria-hidden />
                 Setup guide on GitHub
               </a>
             </div>
@@ -224,7 +224,7 @@ export function McpLandingPage() {
                   key={request}
                   className="flex items-start gap-2 rounded-lg border border-border-default bg-surface-75 p-3"
                 >
-                  <Bot className="mt-0.5 size-4 shrink-0 text-foreground-light" aria-hidden />
+                  <BotIcon className="mt-0.5 size-4 shrink-0 text-foreground-light" aria-hidden />
                   {request}
                 </li>
               ))}
@@ -338,7 +338,7 @@ export function McpLandingPage() {
             className="flex flex-col gap-3 rounded-xl border border-border-default bg-surface-100 p-6 shadow-theme-sm"
           >
             <div className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-good" aria-hidden />
+              <ShieldCheckIcon className="size-5 text-good" aria-hidden />
               <h2 id="mcp-security-heading" className="text-lg font-semibold text-ink">
                 Security, privacy & machine-readable discovery
               </h2>

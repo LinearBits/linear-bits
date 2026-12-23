@@ -7,7 +7,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Loader2Icon, XIcon } from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { INPUT_CLS } from '@linearbits/design/ui/formControls';
@@ -296,6 +296,7 @@ export function EntityRefPicker({
       />
       {value && !open && !required && !disabled && (
         <button
+          tabIndex={0}
           type="button"
           aria-label={`Clear ${accessibleName.toLowerCase()}`}
           className={cn(
@@ -309,7 +310,7 @@ export function EntityRefPicker({
             inputRef.current?.focus();
           }}
         >
-          <X aria-hidden="true" className="size-3.5" />
+          <XIcon aria-hidden="true" className="size-3.5" />
         </button>
       )}
       {open && (
@@ -326,7 +327,7 @@ export function EntityRefPicker({
               className={cn(chromeText.xs, 'flex items-center gap-2 px-3 py-2 text-ink3')}
             >
               {loading && (
-                <Loader2
+                <Loader2Icon
                   aria-hidden="true"
                   className="size-3.5 animate-spin motion-reduce:animate-none"
                 />

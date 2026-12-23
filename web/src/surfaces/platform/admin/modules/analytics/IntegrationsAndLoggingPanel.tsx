@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { platformAuthRequest, platformFetchStatus } from '@linearbits/shared/api/client';
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Download,
-  Plus,
-  RefreshCw,
-  Trash2,
+  ActivityIcon,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  DownloadIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import {
   patchAnalyticsProviderConfig,
   type AnalyticsProviderKey,
 } from '@/lib/analytics/runtimeConfig';
 import { getTelemetrySnapshot, subscribeTelemetryLog } from '@/lib/analytics/telemetryLog';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
 import { cn } from '@admin/lib/cn';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -59,13 +60,15 @@ type IntegrationsPayload = {
 };
 
 export function IntegrationsAndLoggingPanel() {
+  const runtime = useAppRuntime();
   const { toast } = useToast();
   const canManage = useAdminModulePermission('analytics', 'manage');
-  const clientTelemetry = useSyncExternalStore(
-    subscribeTelemetryLog,
-    getTelemetrySnapshot,
-    getTelemetrySnapshot,
+  const subscribeTelemetry = useCallback(
+    (listener: () => void) => subscribeTelemetryLog(listener, runtime),
+    [runtime],
   );
+  const getTelemetry = useCallback(() => getTelemetrySnapshot(runtime), [runtime]);
+  const clientTelemetry = useSyncExternalStore(subscribeTelemetry, getTelemetry, getTelemetry);
   const [data, setData] = useState<IntegrationsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -154,7 +157,7 @@ export function IntegrationsAndLoggingPanel() {
         return;
       }
       if (res.data) {
-        patchAnalyticsProviderConfig(p.provider as AnalyticsProviderKey, res.data);
+        patchAnalyticsProviderConfig(p.provider as AnalyticsProviderKey, res.data, runtime);
       }
       toast(`${p.display_name} updated.`, 'good');
       void load();
@@ -234,6 +237,7 @@ export function IntegrationsAndLoggingPanel() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            tabIndex={exporting || !data?.recent_logs?.length ? -1 : 0}
             type="button"
             className={btnCls}
             disabled={exporting || !data?.recent_logs?.length}
@@ -260,10 +264,16 @@ export function IntegrationsAndLoggingPanel() {
                 .finally(() => setExporting(false));
             }}
           >
-            <Download className="h-3.5 w-3.5" /> Export Logs CSV
+            <DownloadIcon className="h-3.5 w-3.5" /> Export Logs CSV
           </button>
-          <button type="button" className={btnCls} disabled={loading} onClick={() => void load()}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+          <button
+            tabIndex={loading ? -1 : 0}
+            type="button"
+            className={btnCls}
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
           </button>
         </div>
       </div>
@@ -284,7 +294,7 @@ export function IntegrationsAndLoggingPanel() {
             className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-xs text-ink"
           >
             <span className="flex items-center gap-2 font-medium">
-              <AlertTriangle className="h-4 w-4 text-warn shrink-0" />
+              <AlertTriangleIcon className="h-4 w-4 text-warn shrink-0" />
               {triggeredRules.length} telemetry alert{triggeredRules.length === 1 ? '' : 's'}{' '}
               triggered: {triggeredRules.map((r) => r.title).join(' · ')}
             </span>
@@ -340,6 +350,7 @@ export function IntegrationsAndLoggingPanel() {
               {canManage ? (
                 <div className="flex items-center gap-1.5">
                   <button
+                    tabIndex={savingProvider === p.provider ? -1 : 0}
                     type="button"
                     disabled={savingProvider === p.provider}
                     onClick={() => void toggleProvider(p, { debug_mode: !p.debug_mode })}
@@ -348,6 +359,7 @@ export function IntegrationsAndLoggingPanel() {
                     {p.debug_mode ? 'Debug: ON' : 'Debug: OFF'}
                   </button>
                   <button
+                    tabIndex={savingProvider === p.provider ? -1 : 0}
                     type="button"
                     disabled={savingProvider === p.provider}
                     onClick={() => void toggleProvider(p, { enabled: !p.enabled })}
@@ -367,7 +379,7 @@ export function IntegrationsAndLoggingPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-xs font-semibold text-ink flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-accent" />
+              <ActivityIcon className="h-3.5 w-3.5 text-accent" />
               Live Client Telemetry &amp; Consent Mode v2 Inspector
             </h4>
             <p className="text-[11px] text-ink3">
@@ -414,9 +426,9 @@ export function IntegrationsAndLoggingPanel() {
             >
               <div className="flex items-center gap-2">
                 {rule.triggered ? (
-                  <AlertTriangle className="h-4 w-4 text-warn shrink-0" />
+                  <AlertTriangleIcon className="h-4 w-4 text-warn shrink-0" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 text-good shrink-0" />
+                  <CheckCircle2Icon className="h-4 w-4 text-good shrink-0" />
                 )}
                 <div>
                   <p className="font-medium text-ink">
@@ -440,13 +452,14 @@ export function IntegrationsAndLoggingPanel() {
                 </span>
                 {canManage ? (
                   <button
+                    tabIndex={removingRuleId === rule.id ? -1 : 0}
                     type="button"
                     aria-label={`Delete alert ${rule.rule_key}`}
                     disabled={removingRuleId === rule.id}
                     onClick={() => void removeAlertRule(rule.id)}
                     className="rounded p-1 text-ink3 hover:text-bad disabled:opacity-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2Icon className="h-3.5 w-3.5" />
                   </button>
                 ) : null}
               </div>
@@ -500,8 +513,13 @@ export function IntegrationsAndLoggingPanel() {
               value={newThreshold}
               onChange={(e) => setNewThreshold(e.target.value)}
             />
-            <button type="submit" disabled={addingRule} className={primaryBtnCls}>
-              <Plus className="h-3.5 w-3.5" /> {addingRule ? 'Adding…' : 'Add rule'}
+            <button
+              tabIndex={addingRule ? -1 : 0}
+              type="submit"
+              disabled={addingRule}
+              className={primaryBtnCls}
+            >
+              <PlusIcon className="h-3.5 w-3.5" /> {addingRule ? 'Adding…' : 'Add rule'}
             </button>
           </form>
         ) : null}

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ArrowDown, ArrowUp, Plus, Star, Trash2 } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import type { ApiProblemAnimation } from '@linearbits/shared/api/types';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
@@ -95,8 +95,8 @@ export function AnimationsEditor({ problemId, animations, onChange }: Animations
     <div className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface)_50%,transparent)] p-3">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-semibold text-ink">Animation variants ({animations.length})</h4>
-        <button type="button" className={btnCls} onClick={add}>
-          <Plus className="h-3.5 w-3.5" /> Variant
+        <button tabIndex={0} type="button" className={btnCls} onClick={add}>
+          <PlusIcon className="h-3.5 w-3.5" /> Variant
         </button>
       </div>
 
@@ -136,6 +136,7 @@ export function AnimationsEditor({ problemId, animations, onChange }: Animations
                 />
               </Field>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(
                   btnCls,
@@ -147,33 +148,36 @@ export function AnimationsEditor({ problemId, animations, onChange }: Animations
                 aria-label="Mark default variant"
                 aria-pressed={Boolean(a.isDefault)}
               >
-                <Star className={cn('h-3.5 w-3.5', a.isDefault && 'fill-current')} />
+                <StarIcon className={cn('h-3.5 w-3.5', a.isDefault && 'fill-current')} />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'self-end')}
                 onClick={() => move(idx, -1)}
                 disabled={idx === 0}
                 aria-label="Move up"
               >
-                <ArrowUp className="h-3.5 w-3.5" />
+                <ArrowUpIcon className="h-3.5 w-3.5" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(btnCls, 'self-end')}
                 onClick={() => move(idx, 1)}
                 disabled={idx === animations.length - 1}
                 aria-label="Move down"
               >
-                <ArrowDown className="h-3.5 w-3.5" />
+                <ArrowDownIcon className="h-3.5 w-3.5" />
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className={cn(dangerCls, 'self-end')}
                 onClick={() => remove(idx)}
                 aria-label="Remove variant"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2Icon className="h-3.5 w-3.5" />
               </button>
             </li>
           );

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Waypoints } from 'lucide-react';
+import { ArrowUpRightIcon, WaypointsIcon } from 'lucide-react';
 import { useSimilarProblems } from '@/content/similarProblems';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { cn } from '@/lib/utils/cn';
@@ -23,7 +23,7 @@ export function SimilarPanelBody() {
   if (neighbours.length === 0) {
     return (
       <EmptyState
-        icon={<Waypoints className="h-5 w-5" />}
+        icon={<WaypointsIcon className="h-5 w-5" />}
         title="No related problems yet"
         hint="Nothing in this catalog is linked to this problem by pattern, tags or solution shape."
       />
@@ -40,6 +40,7 @@ export function SimilarPanelBody() {
         {neighbours.map((neighbour) => (
           <li key={neighbour.itemId}>
             <button
+              tabIndex={0}
               type="button"
               className="similar-panel__row"
               onClick={() => openProblem(neighbour.itemId)}
@@ -49,7 +50,7 @@ export function SimilarPanelBody() {
                 <span className={cn('similar-panel__title min-w-0 flex-1', nodeTextWrap)}>
                   {neighbour.title}
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+                <ArrowUpRightIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               </span>
               <span className="similar-panel__chips">
                 <Chip>{neighbour.relationLabel}</Chip>

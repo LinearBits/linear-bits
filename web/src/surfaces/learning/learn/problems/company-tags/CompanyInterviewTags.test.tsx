@@ -52,7 +52,7 @@ describe('CompanyInterviewTags', () => {
   it('keeps an entire card actionable without nesting interactive controls', () => {
     const onOpen = vi.fn();
     const { container } = render(
-      <button type="button" onClick={onOpen}>
+      <button tabIndex={0} type="button" onClick={onOpen}>
         Two Sum
         <CompanyInterviewTags problem="two-sum" maxVisible={2} compact />
       </button>,

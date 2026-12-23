@@ -108,7 +108,7 @@ describe('InkReveal', () => {
       const [n, setN] = useState(0);
       return (
         <div>
-          <button type="button" onClick={() => setN((v) => v + 1)}>
+          <button tabIndex={0} type="button" onClick={() => setN((v) => v + 1)}>
             bump {n}
           </button>
           <InkReveal>

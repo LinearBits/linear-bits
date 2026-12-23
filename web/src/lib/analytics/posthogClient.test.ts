@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PostHog } from 'posthog-js';
 
 import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import {
   capturePostHogEvent,
   captureExperimentExposure,
@@ -18,6 +19,8 @@ import {
   setAnalyticsSurface,
   setPostHogTestRuntime,
 } from './posthogClient';
+
+let runtime = createTestRuntime();
 
 const TEST_CONFIG = {
   assetHost: 'https://eu-assets.i.posthog.com',
@@ -53,19 +56,20 @@ async function settle(): Promise<void> {
 
 describe('PostHog consent boundary', () => {
   beforeEach(() => {
-    resetProductAnalyticsForTests();
+    runtime = createTestRuntime();
+    resetProductAnalyticsForTests(runtime);
     delete (window as unknown as Record<string, unknown>).__lpConsent;
-    resetConsentForTests();
+    resetConsentForTests(runtime);
   });
 
   it('does not load before consent and drops pre-consent events', async () => {
     const fake = makeClient();
     const load = vi.fn(async () => fake);
-    setPostHogTestRuntime(TEST_CONFIG, load);
-    initProductAnalytics();
+    setPostHogTestRuntime(TEST_CONFIG, load, runtime);
+    initProductAnalytics(runtime);
 
-    capturePostHogEvent('sign_up', { method: 'password' });
-    setConsent(false);
+    capturePostHogEvent('sign_up', { method: 'password' }, runtime);
+    setConsent(false, runtime);
     await settle();
 
     expect(load).not.toHaveBeenCalled();
@@ -81,12 +85,12 @@ describe('PostHog consent boundary', () => {
           finishLoad = resolve;
         }),
     );
-    setPostHogTestRuntime(TEST_CONFIG, load);
-    initProductAnalytics();
-    capturePostHogEvent('sign_up', { method: 'password' });
+    setPostHogTestRuntime(TEST_CONFIG, load, runtime);
+    initProductAnalytics(runtime);
+    capturePostHogEvent('sign_up', { method: 'password' }, runtime);
 
-    setConsent(true);
-    capturePostHogEvent('first_run', { language: 'go' });
+    setConsent(true, runtime);
+    capturePostHogEvent('first_run', { language: 'go' }, runtime);
     finishLoad(fake);
     await settle();
 
@@ -103,11 +107,12 @@ describe('PostHog consent boundary', () => {
         new Promise<PostHog>((resolve) => {
           finishLoad = resolve;
         }),
+      runtime,
     );
-    initProductAnalytics();
-    setConsent(true);
-    capturePostHogEvent('first_run', { language: 'java' });
-    setConsent(false);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
+    capturePostHogEvent('first_run', { language: 'java' }, runtime);
+    setConsent(false, runtime);
     finishLoad(fake);
     await settle();
 
@@ -128,13 +133,13 @@ describe('PostHog consent boundary', () => {
           }),
       )
       .mockResolvedValueOnce(activeClient);
-    setPostHogTestRuntime(TEST_CONFIG, load);
-    initProductAnalytics();
+    setPostHogTestRuntime(TEST_CONFIG, load, runtime);
+    initProductAnalytics(runtime);
 
-    setConsent(true);
-    setConsent(false);
-    setConsent(true);
-    capturePostHogEvent('first_run', { language: 'go' });
+    setConsent(true, runtime);
+    setConsent(false, runtime);
+    setConsent(true, runtime);
+    capturePostHogEvent('first_run', { language: 'go' }, runtime);
     finishStaleLoad(staleClient);
     await settle();
     await settle();
@@ -147,9 +152,9 @@ describe('PostHog consent boundary', () => {
 
   it('uses conservative capture and replay defaults', async () => {
     const fake = makeClient();
-    setPostHogTestRuntime(TEST_CONFIG, async () => fake);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => fake, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
 
     const config = vi.mocked(fake.init).mock.calls[0]?.[1];
@@ -231,14 +236,14 @@ describe('PostHog consent boundary', () => {
 
   it('resets capture, identity, replay, and queued work on withdrawal', async () => {
     const fake = makeClient();
-    setPostHogTestRuntime(TEST_CONFIG, async () => fake);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => fake, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
-    setAnalyticsSurface('learning_dashboard', true);
+    setAnalyticsSurface('learning_dashboard', true, runtime);
 
-    setConsent(false);
-    capturePostHogEvent('problem_solved', { language: 'python' });
+    setConsent(false, runtime);
+    capturePostHogEvent('problem_solved', { language: 'python' }, runtime);
 
     expect(fake.stopSessionRecording).toHaveBeenCalled();
     expect(fake.reset).toHaveBeenCalledWith(true);
@@ -253,83 +258,102 @@ describe('PostHog consent boundary', () => {
 
 describe('PostHog identity, replay, and flags', () => {
   beforeEach(() => {
-    resetProductAnalyticsForTests();
+    runtime = createTestRuntime();
+    resetProductAnalyticsForTests(runtime);
     delete (window as unknown as Record<string, unknown>).__lpConsent;
-    resetConsentForTests();
+    resetConsentForTests(runtime);
   });
 
   it('identifies only registered accounts with approved properties and resets transitions', async () => {
     const fake = makeClient();
-    setPostHogTestRuntime(TEST_CONFIG, async () => fake);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => fake, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: true,
-      plan: 'free',
-      profileId: 'guest-profile',
-    });
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: true,
+        plan: 'free',
+        profileId: 'guest-profile',
+      },
+      runtime,
+    );
     expect(fake.identify).not.toHaveBeenCalled();
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'free',
-      profileId: null,
-    });
-    capturePostHogEvent('first_run', { language: 'go' });
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'free',
+        profileId: null,
+      },
+      runtime,
+    );
+    capturePostHogEvent('first_run', { language: 'go' }, runtime);
     expect(fake.identify).not.toHaveBeenCalled();
     expect(fake.capture).not.toHaveBeenCalled();
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'pro',
-      profileId: 'profile-123',
-    });
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'pro',
+        profileId: 'profile-123',
+      },
+      runtime,
+    );
     expect(fake.identify).toHaveBeenLastCalledWith('profile-123', {
       account_type: 'learner',
       plan: 'pro',
     });
 
     const resetsBeforePlanChange = vi.mocked(fake.reset).mock.calls.length;
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'starter',
-      profileId: 'profile-123',
-    });
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'starter',
+        profileId: 'profile-123',
+      },
+      runtime,
+    );
     expect(fake.reset).toHaveBeenCalledTimes(resetsBeforePlanChange);
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: true,
-      isAnonymous: false,
-      plan: 'pro',
-      profileId: 'profile-impersonated',
-    });
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: true,
+        isAnonymous: false,
+        plan: 'pro',
+        profileId: 'profile-impersonated',
+      },
+      runtime,
+    );
     expect(fake.reset).toHaveBeenCalledWith(true);
     expect(fake.opt_out_capturing).toHaveBeenCalled();
   });
 
   it('applies the stable profile identity before the first flag reload', async () => {
     const fake = makeClient();
-    setPostHogTestRuntime(TEST_CONFIG, async () => fake);
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'pro',
-      profileId: 'profile-before-flags',
-    });
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => fake, runtime);
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'pro',
+        profileId: 'profile-before-flags',
+      },
+      runtime,
+    );
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
 
     expect(vi.mocked(fake.identify).mock.invocationCallOrder[0]!).toBeLessThan(
@@ -339,25 +363,25 @@ describe('PostHog identity, replay, and flags', () => {
 
   it('starts replay only on approved semantic surfaces', async () => {
     const fake = makeClient();
-    setPostHogTestRuntime(TEST_CONFIG, async () => fake);
-    setAnalyticsSurface('learning_dashboard', true);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => fake, runtime);
+    setAnalyticsSurface('learning_dashboard', true, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
     expect(fake.startSessionRecording).toHaveBeenCalled();
 
-    setAnalyticsSurface('learning_problem', false);
+    setAnalyticsSurface('learning_problem', false, runtime);
     expect(fake.stopSessionRecording).toHaveBeenCalled();
   });
 
   it('exposes known experiment variants and falls back to control for unknown values', async () => {
     const focusedClient = makeClient('focused');
-    setPostHogTestRuntime(TEST_CONFIG, async () => focusedClient);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => focusedClient, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
 
-    await expect(resolveExperimentVariant('dashboard-primary-cta-copy')).resolves.toEqual({
+    await expect(resolveExperimentVariant('dashboard-primary-cta-copy', runtime)).resolves.toEqual({
       assigned: true,
       variant: 'focused',
     });
@@ -370,20 +394,20 @@ describe('PostHog identity, replay, and flags', () => {
       expect.objectContaining({ send_event: true }),
     );
 
-    captureExperimentExposure('dashboard-primary-cta-copy', 'focused');
+    captureExperimentExposure('dashboard-primary-cta-copy', 'focused', runtime);
     expect(focusedClient.getFeatureFlag).toHaveBeenCalledWith('dashboard-primary-cta-copy', {
       fresh: true,
       send_event: true,
     });
 
-    resetProductAnalyticsForTests();
-    resetConsentForTests();
+    resetProductAnalyticsForTests(runtime);
+    resetConsentForTests(runtime);
     const unknownClient = makeClient('unexpected');
-    setPostHogTestRuntime(TEST_CONFIG, async () => unknownClient);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => unknownClient, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
-    await expect(resolveExperimentVariant('dashboard-primary-cta-copy')).resolves.toEqual({
+    await expect(resolveExperimentVariant('dashboard-primary-cta-copy', runtime)).resolves.toEqual({
       assigned: false,
       variant: 'control',
     });
@@ -391,12 +415,12 @@ describe('PostHog identity, replay, and flags', () => {
 
   it('treats a failed flag request as control without an exposure', async () => {
     const failedClient = makeClient('focused', true);
-    setPostHogTestRuntime(TEST_CONFIG, async () => failedClient);
-    initProductAnalytics();
-    setConsent(true);
+    setPostHogTestRuntime(TEST_CONFIG, async () => failedClient, runtime);
+    initProductAnalytics(runtime);
+    setConsent(true, runtime);
     await settle();
 
-    await expect(resolveExperimentVariant('dashboard-primary-cta-copy')).resolves.toEqual({
+    await expect(resolveExperimentVariant('dashboard-primary-cta-copy', runtime)).resolves.toEqual({
       assigned: false,
       variant: 'control',
     });
@@ -404,67 +428,76 @@ describe('PostHog identity, replay, and flags', () => {
   });
 
   it('invalidates experiment state when the effective account changes', () => {
-    const initialVersion = getExperimentContextVersion();
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: true,
-      plan: 'free',
-      profileId: 'guest-profile',
-    });
-    expect(getExperimentContextVersion()).toBe(initialVersion + 1);
+    const initialVersion = getExperimentContextVersion(runtime);
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: true,
+        plan: 'free',
+        profileId: 'guest-profile',
+      },
+      runtime,
+    );
+    expect(getExperimentContextVersion(runtime)).toBe(initialVersion + 1);
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'pro',
-      profileId: 'profile-1',
-    });
-    expect(getExperimentContextVersion()).toBe(initialVersion + 2);
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'pro',
+        profileId: 'profile-1',
+      },
+      runtime,
+    );
+    expect(getExperimentContextVersion(runtime)).toBe(initialVersion + 2);
 
-    setAnalyticsIdentity({
-      accountType: 'learner',
-      impersonating: false,
-      isAnonymous: false,
-      plan: 'starter',
-      profileId: 'profile-2',
-    });
-    expect(getExperimentContextVersion()).toBe(initialVersion + 3);
+    setAnalyticsIdentity(
+      {
+        accountType: 'learner',
+        impersonating: false,
+        isAnonymous: false,
+        plan: 'starter',
+        profileId: 'profile-2',
+      },
+      runtime,
+    );
+    expect(getExperimentContextVersion(runtime)).toBe(initialVersion + 3);
   });
 
   it('remembers an assigned arm only after consent and forgets it on withdrawal', async () => {
-    rememberExperimentVariant('landing-hero-copy', 'category-first');
-    expect(peekExperimentVariant('landing-hero-copy')).toBeNull();
+    rememberExperimentVariant('landing-hero-copy', 'category-first', runtime);
+    expect(peekExperimentVariant('landing-hero-copy', runtime)).toBeNull();
 
-    setConsent(true);
-    rememberExperimentVariant('landing-hero-copy', 'category-first');
-    expect(peekExperimentVariant('landing-hero-copy')).toBe('category-first');
+    setConsent(true, runtime);
+    rememberExperimentVariant('landing-hero-copy', 'category-first', runtime);
+    expect(peekExperimentVariant('landing-hero-copy', runtime)).toBe('category-first');
     expect(localStorage.getItem(experimentStickyStorageKey('landing-hero-copy'))).toBe(
       'category-first',
     );
 
-    setPostHogTestRuntime(TEST_CONFIG, async () => makeClient());
-    initProductAnalytics();
-    setConsent(false);
-    expect(peekExperimentVariant('landing-hero-copy')).toBeNull();
+    setPostHogTestRuntime(TEST_CONFIG, async () => makeClient(), runtime);
+    initProductAnalytics(runtime);
+    setConsent(false, runtime);
+    expect(peekExperimentVariant('landing-hero-copy', runtime)).toBeNull();
     expect(localStorage.getItem(experimentStickyStorageKey('landing-hero-copy'))).toBeNull();
   });
 
   it('ignores a stored value that is not a known arm', () => {
-    setConsent(true);
+    setConsent(true, runtime);
     localStorage.setItem(experimentStickyStorageKey('landing-hero-copy'), 'unexpected');
-    expect(peekExperimentVariant('landing-hero-copy')).toBeNull();
+    expect(peekExperimentVariant('landing-hero-copy', runtime)).toBeNull();
   });
 
   it('falls back to control when the SDK cannot load before the deadline', async () => {
     vi.useFakeTimers();
     try {
-      setPostHogTestRuntime(TEST_CONFIG, () => new Promise<PostHog>(() => undefined));
-      initProductAnalytics();
-      setConsent(true);
+      setPostHogTestRuntime(TEST_CONFIG, () => new Promise<PostHog>(() => undefined), runtime);
+      initProductAnalytics(runtime);
+      setConsent(true, runtime);
 
-      const variant = resolveExperimentVariant('dashboard-primary-cta-copy');
+      const variant = resolveExperimentVariant('dashboard-primary-cta-copy', runtime);
       await vi.advanceTimersByTimeAsync(1_500);
       await expect(variant).resolves.toEqual({ assigned: false, variant: 'control' });
     } finally {

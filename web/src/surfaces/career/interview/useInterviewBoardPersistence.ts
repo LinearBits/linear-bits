@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import {
   useCanvasSubDocsOptional,
@@ -51,8 +53,18 @@ const whiteboardOf = (docs: Readonly<Record<string, SubDocSnapshot>>) =>
  * the stored canvas as read back: without it, a first save this tab makes (no
  * room-board copy written yet) started from nothing.
  */
-const canvasWithScene = (sessionId: string, payload: WhiteboardPayload, seed?: unknown) =>
-  composeSessionCanvas(sessionId, { appState: undefined, files: undefined, ...payload }, seed);
+const canvasWithScene = (
+  sessionId: string,
+  payload: WhiteboardPayload,
+  seed?: unknown,
+  runtime?: AppRuntime,
+) =>
+  composeSessionCanvas(
+    sessionId,
+    { appState: undefined, files: undefined, ...payload },
+    seed,
+    runtime,
+  );
 
 /**
  * Host-only: debounce-persist the interview whiteboard into the durable session
@@ -63,6 +75,7 @@ const canvasWithScene = (sessionId: string, payload: WhiteboardPayload, seed?: u
  * Call once inside the canvas.
  */
 export function useInterviewBoardPersistence(): void {
+  const runtime = useAppRuntime();
   const { isHost, isCollaborating, session, subDocs } = useCanvasCollab();
   const subDocsStore = useCanvasSubDocsOptional();
   // The whiteboard's snapshot only, so a keystroke in a notes or code panel does
@@ -177,7 +190,7 @@ export function useInterviewBoardPersistence(): void {
       // Out of retries: the board has stopped persisting and nothing else in the
       // console would say so — the host would end the interview on a stale scene.
       if (retries.current >= MAX_RETRIES) {
-        markBoardSaveError(WHITEBOARD_NOT_SAVED);
+        markBoardSaveError(WHITEBOARD_NOT_SAVED, runtime);
         // The banner blames the connection, but a 413/400 on an oversized scene
         // never recovers and is not the learner's network. platformClient
         // reports the individual 5xx/network attempts; this reports the distinct
@@ -203,9 +216,9 @@ export function useInterviewBoardPersistence(): void {
     };
     const seed = getCanvas();
     const send = () =>
-      saveInterviewSessionPatch(id, { canvas: canvasWithScene(id, payload, seed) }, opts);
+      saveInterviewSessionPatch(id, { canvas: canvasWithScene(id, payload, seed, runtime) }, opts);
     return (
-      (final ? send() : queueInterviewCanvasSave(id, send))
+      (final ? send() : queueInterviewCanvasSave(id, send, runtime))
         .then((result) => {
           if (result.ok) {
             retries.current = 0;
@@ -213,7 +226,9 @@ export function useInterviewBoardPersistence(): void {
             // Board-only: lastSavedAt stays owned by the session provider, whose
             // notes/rubric batch may still be unsaved while the board went through.
             // Only this board's warning: the shared board's copy uses the same slot.
-            if (getStudioState().boardSaveError === WHITEBOARD_NOT_SAVED) clearBoardSaveError();
+            if (getStudioState(runtime).boardSaveError === WHITEBOARD_NOT_SAVED) {
+              clearBoardSaveError(runtime);
+            }
             return;
           }
           onFailure(result.status);
@@ -278,8 +293,13 @@ export function useInterviewBoardPersistence(): void {
       const owed = owedOnRebind.current;
       owedOnRebind.current = null;
       if (owed)
-        void queueInterviewCanvasSave(owed.id, () =>
-          saveInterviewSessionPatch(owed.id, { canvas: canvasWithScene(owed.id, owed.payload) }),
+        void queueInterviewCanvasSave(
+          owed.id,
+          () =>
+            saveInterviewSessionPatch(owed.id, {
+              canvas: canvasWithScene(owed.id, owed.payload, undefined, runtime),
+            }),
+          runtime,
         )
           .then((result) => {
             // One shot by design, so a rejection here loses the outgoing board
@@ -298,7 +318,7 @@ export function useInterviewBoardPersistence(): void {
             return undefined;
           });
     };
-  }, [active, sessionId, rev, hasBoard]);
+  }, [active, sessionId, rev, hasBoard, runtime]);
 
   // Flush on unmount / when the session ends (active flips false).
   useEffect(() => {
@@ -309,8 +329,8 @@ export function useInterviewBoardPersistence(): void {
   // The end flow flushes through here before it reads the stored canvas.
   useEffect(() => {
     if (!active || !sessionId) return;
-    return registerInterviewBoardFlush(() => flushRef.current(), sessionId);
-  }, [active, sessionId]);
+    return registerInterviewBoardFlush(() => flushRef.current(), sessionId, runtime);
+  }, [active, runtime, sessionId]);
 
   // A 3 s debounce dies with the tab: a closed window or a backgrounded phone
   // lost the last strokes. keepalive lets the PATCH outlive the page when the

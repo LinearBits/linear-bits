@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { IdeaAppEntityPeekHost, openAppEntityPeek } from './IdeaAppEntityPeek';
 import type { AppEntityAccess } from './appEntities/appEntityAccess';
 
@@ -31,18 +33,28 @@ afterEach(cleanup);
 
 describe('IdeaAppEntityPeek', () => {
   it('shows a non-admin only the label and lock of an admin-preview article', () => {
+    const runtime = createTestRuntime();
     state.access = { read: false, reason: 'admin' };
-    render(<IdeaAppEntityPeekHost />);
-    act(() => openAppEntityPeek('n1', 'article', 'heap-hotel'));
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaAppEntityPeekHost />
+      </RuntimeProvider>,
+    );
+    act(() => openAppEntityPeek('n1', 'article', 'heap-hotel', { runtime }));
     const sheet = screen.getByTestId('idea-app-peek');
     expect(sheet.textContent).toMatch(/admin preview/);
     expect(sheet.textContent).not.toMatch(/Heap Hotel|Part 3|12 min read|Draft dek/);
   });
 
   it('shows an admin the whole article', () => {
+    const runtime = createTestRuntime();
     state.access = { read: true, reason: null };
-    render(<IdeaAppEntityPeekHost />);
-    act(() => openAppEntityPeek('n1', 'article', 'heap-hotel'));
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <IdeaAppEntityPeekHost />
+      </RuntimeProvider>,
+    );
+    act(() => openAppEntityPeek('n1', 'article', 'heap-hotel', { runtime }));
     const sheet = screen.getByTestId('idea-app-peek');
     expect(sheet.textContent).toMatch(/Unreleased: The Heap Hotel/);
     expect(sheet.textContent).toMatch(/Part 3/);

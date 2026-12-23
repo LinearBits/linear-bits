@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Radio, Send } from 'lucide-react';
+import { ArrowDownIcon, RadioIcon, SendIcon } from 'lucide-react';
 import { ReactionBar } from '@/components/chat';
 import { ProfileImage } from '@linearbits/design/ui/ProfileImage';
 import { useCollabBridgeStore } from '@/store/collab';
@@ -69,8 +69,13 @@ export function ChatFeedTab() {
           Start or join a live room to message everyone in the session with @mentions and live
           reactions.
         </p>
-        <button type="button" className="collab-hub__btn-primary" onClick={() => setHubTab('room')}>
-          <Radio size={13} aria-hidden />
+        <button
+          tabIndex={0}
+          type="button"
+          className="collab-hub__btn-primary"
+          onClick={() => setHubTab('room')}
+        >
+          <RadioIcon size={13} aria-hidden />
           Go to Room &amp; share
         </button>
       </div>
@@ -159,11 +164,12 @@ export function ChatFeedTab() {
 
         {readingHistory && messages.length > 0 ? (
           <button
+            tabIndex={0}
             type="button"
             className="collab-hub__btn-ghost self-center"
             onClick={() => setReadThrough(undefined)}
           >
-            <ArrowDown size={13} aria-hidden />
+            <ArrowDownIcon size={13} aria-hidden />
             Jump to latest {unread > 0 ? `(${unread} new)` : ''}
           </button>
         ) : null}
@@ -173,6 +179,7 @@ export function ChatFeedTab() {
             <div className="collab-hub__mention-menu" role="listbox" aria-label="Mention teammate">
               {mention.matches.map((p, i) => (
                 <button
+                  tabIndex={0}
                   key={p.id}
                   type="button"
                   role="option"
@@ -209,13 +216,14 @@ export function ChatFeedTab() {
               className="collab-hub__input flex-1"
             />
             <button
+              tabIndex={0}
               type="button"
               className="collab-hub__btn-primary"
               disabled={!draft.trim()}
               onClick={submit}
               aria-label="Send message"
             >
-              <Send size={13} aria-hidden />
+              <SendIcon size={13} aria-hidden />
             </button>
           </div>
         </div>

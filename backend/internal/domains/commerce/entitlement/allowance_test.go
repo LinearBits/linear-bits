@@ -241,7 +241,7 @@ func TestZeroAllowanceSpendsPurchasedCreditPostgres(t *testing.T) {
 // CountAllowance turned that into allowed: a Free host could open boards past
 // the cap while the database blipped.
 func TestCountAllowanceFailsClosedWhenTheCatalogCannotLoad(t *testing.T) {
-	e := &Engine{Registry: NewRegistry(nil), resolveCache: map[string]resolveCacheEntry{}}
+	e := NewUnavailableEngine()
 	_, allowed, _, err := e.CountAllowance(context.Background(), entitlementkit.ResolveOptions{ProfileID: "p", PlanID: "free"}, entitlementkit.MeterInterviewBoards, 99)
 	if allowed || !errors.Is(err, ErrAllowanceUnavailable) {
 		t.Fatalf("allowed=%v err=%v, want refusal with ErrAllowanceUnavailable", allowed, err)

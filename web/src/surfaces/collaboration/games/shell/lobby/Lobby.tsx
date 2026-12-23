@@ -1,6 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Eye, Gamepad2, KeyRound, Loader2, Wrench } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  Gamepad2Icon,
+  KeyRoundIcon,
+  Loader2Icon,
+  WrenchIcon,
+} from 'lucide-react';
 import { PageStack } from '@linearbits/sdk/ui';
 import { announce, focusRing } from '@linearbits/sdk/ui';
 import { copyText } from '@/platform/clipboard';
@@ -145,6 +154,7 @@ export function Lobby({
     <PageStack tight className="game-lobby-shell mx-auto w-full max-w-md p-4 sm:p-5">
       {onBack ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={onBack}
           className={cn(
@@ -152,7 +162,7 @@ export function Lobby({
             '-mb-0.5 inline-flex min-h-11 w-fit items-center gap-1 rounded-md text-xs font-semibold text-ink3 transition hover:text-ink motion-reduce:transition-none',
           )}
         >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <ArrowLeftIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
           {t.landing.back}
         </button>
       ) : null}
@@ -162,7 +172,7 @@ export function Lobby({
           aria-hidden="true"
           className="grid size-11 shrink-0 place-items-center rounded-lg border border-[var(--eg-brand-line)] bg-[var(--eg-brand-soft)] text-[var(--eg-brand-ink)]"
         >
-          {isTool ? <Wrench className="size-5" /> : <Gamepad2 className="size-5" />}
+          {isTool ? <WrenchIcon className="size-5" /> : <Gamepad2Icon className="size-5" />}
         </span>
         <div className="min-w-0 break-words">
           <span className="block text-xs font-medium text-ink3">
@@ -210,6 +220,7 @@ export function Lobby({
             >
               {CAPACITIES.map((c) => (
                 <button
+                  tabIndex={0}
                   key={c}
                   type="button"
                   onClick={() => setCapacity(c)}
@@ -238,6 +249,7 @@ export function Lobby({
 
           <div className="flex items-center gap-2 rounded-xl border border-edge bg-panel/55 px-2.5 py-1.5 shadow-sm">
             <button
+              tabIndex={!nameOk || busy ? -1 : 0}
               type="button"
               onClick={() => void hostPersonalRoom()}
               disabled={!nameOk || busy}
@@ -246,7 +258,7 @@ export function Lobby({
                 'flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-lg text-start disabled:opacity-50',
               )}
             >
-              <KeyRound
+              <KeyRoundIcon
                 aria-hidden="true"
                 className="h-4 w-4 shrink-0 text-[var(--eg-brand-ink)]"
               />
@@ -259,6 +271,7 @@ export function Lobby({
               </span>
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void copyPersonalCode()}
               aria-label={t.lobby.copyCode}
@@ -269,9 +282,9 @@ export function Lobby({
               )}
             >
               {copiedCode ? (
-                <Check aria-hidden="true" className="h-3.5 w-3.5 text-good" />
+                <CheckIcon aria-hidden="true" className="h-3.5 w-3.5 text-good" />
               ) : (
-                <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+                <CopyIcon aria-hidden="true" className="h-3.5 w-3.5" />
               )}
             </button>
           </div>
@@ -316,7 +329,7 @@ export function Lobby({
             <TouchButton
               variant="ghost"
               size="lg"
-              icon={<Eye aria-hidden="true" className="h-4 w-4" />}
+              icon={<EyeIcon aria-hidden="true" className="h-4 w-4" />}
               disabled={!joinReady || busy}
               onClick={() => void joinRoom(true)}
             >
@@ -335,6 +348,7 @@ export function Lobby({
 
       {connecting ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={disconnect}
           className={cn(
@@ -342,7 +356,7 @@ export function Lobby({
             'mx-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold text-ink3 transition hover:text-ink motion-reduce:transition-none',
           )}
         >
-          <Loader2
+          <Loader2Icon
             aria-hidden="true"
             className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
           />{' '}
@@ -364,6 +378,7 @@ function SegTab({
 }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       onClick={onClick}
       aria-pressed={active}

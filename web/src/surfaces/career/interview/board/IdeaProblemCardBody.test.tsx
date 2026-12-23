@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PROBLEM_NODE } from './IdeaProblemCardBody';
 import { STUDIO_ACTION_IDS } from './ideaBoardViewer';
@@ -659,7 +660,8 @@ describe('PROBLEM_NODE features', () => {
       { itemId: 'three-sum', title: '3Sum', relationLabel: 'Same pattern' },
     ]);
     const addLinkedMany = vi.fn(() => ['a', 'b']);
-    const { action, env } = setup({ env: { addLinkedMany } });
+    const runtime = createTestRuntime();
+    const { action, env } = setup({ env: { addLinkedMany, runtime } });
     action('similar').run();
     action('similar').run();
     await vi.waitFor(() => expect(env.notify).toHaveBeenCalled());

@@ -177,7 +177,7 @@ describe('useTabIndicator', () => {
       seen.push({ visible: ind.visible, animate: ind.animate });
       return (
         <div ref={ref}>
-          <button type="button" data-indicator-key="grid">
+          <button tabIndex={0} type="button" data-indicator-key="grid">
             g
           </button>
         </div>

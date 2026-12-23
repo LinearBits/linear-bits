@@ -1,4 +1,10 @@
-import { CalendarClock, Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
+import {
+  CalendarClockIcon,
+  CheckIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+} from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
@@ -40,7 +46,7 @@ export function ProfileSchedulingSection() {
         role="status"
         className="flex items-center gap-2.5 rounded-2xl border border-edge/80 bg-[var(--surface-glass,var(--panel))] px-4 py-3.5 text-sm text-ink3 shadow-theme-sm [-webkit-backdrop-filter:blur(12px)] backdrop-blur-sm"
       >
-        <Loader2 className="h-4 w-4 animate-spin text-accent" />
+        <Loader2Icon className="h-4 w-4 animate-spin text-accent" />
         Loading your booking links…
       </div>
     );
@@ -103,7 +109,7 @@ export function ProfileSchedulingSection() {
           className="mt-3 active:scale-95 touch-manipulation transition-transform"
           onClick={openScheduling}
         >
-          <CalendarClock className="h-3.5 w-3.5" /> Open scheduling
+          <CalendarClockIcon className="h-3.5 w-3.5" /> Open scheduling
         </Button>
       </div>
     );
@@ -125,7 +131,7 @@ export function ProfileSchedulingSection() {
           className="mt-3 active:scale-95 touch-manipulation transition-transform"
           onClick={openScheduling}
         >
-          <CalendarClock className="h-3.5 w-3.5" /> Set up scheduling
+          <CalendarClockIcon className="h-3.5 w-3.5" /> Set up scheduling
         </Button>
       </div>
     );
@@ -161,9 +167,9 @@ export function ProfileSchedulingSection() {
                 className="active:scale-95 touch-manipulation transition-transform"
               >
                 {copiedId === et.id ? (
-                  <Check className="h-3.5 w-3.5" />
+                  <CheckIcon className="h-3.5 w-3.5" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <CopyIcon className="h-3.5 w-3.5" />
                 )}
                 {copiedId === et.id ? 'Copied' : 'Copy'}
               </Button>
@@ -179,7 +185,7 @@ export function ProfileSchedulingSection() {
                   rel="noreferrer"
                   aria-label={`Open ${et.title} booking page`}
                 >
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLinkIcon className="h-4 w-4" />
                 </a>
               </Button>
             </div>
@@ -192,7 +198,7 @@ export function ProfileSchedulingSection() {
         onClick={openScheduling}
         className="active:scale-95 touch-manipulation transition-transform"
       >
-        <CalendarClock className="h-3.5 w-3.5" /> Manage scheduling
+        <CalendarClockIcon className="h-3.5 w-3.5" /> Manage scheduling
       </Button>
     </div>
   );

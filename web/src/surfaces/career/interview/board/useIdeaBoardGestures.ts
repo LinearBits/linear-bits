@@ -9,28 +9,17 @@ import {
   useCallback,
   useEffect,
   useRef,
-  useState,
   type Dispatch,
   type MutableRefObject,
   type PointerEvent,
   type RefObject,
   type SetStateAction,
 } from 'react';
-import { countLabel } from '@/lib/utils/plural';
+import { type IdeaLinkStyle, type IdeaNote, type IdeaSection } from './ideaBoardDocument';
 import {
-  sectionAtPoint,
-  type IdeaLinkStyle,
-  type IdeaNote,
-  type IdeaSection,
-} from './ideaBoardDocument';
-import {
-  boundsOf,
   distanceToPolyline,
   nearestRect,
-  normalizeRect,
   pointInRect,
-  rectInPolygon,
-  rectsOverlap,
   type Point,
   type Rect,
 } from './ideaBoardGeometry';
@@ -38,144 +27,29 @@ import type { RenderedLink } from './IdeaBoardLinkLayer';
 import type { useIdeaBoardDragSnap } from './useIdeaBoardDragSnap';
 import type { BoardDensity } from './ideaBoardAppearance';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
-import { batchBoardWrites } from './ideaBoardPresets';
 import { isLocked } from './ideaBoardNavigation';
-import { displayNoteSize, nodeKind } from './ideaNodeKinds';
+import { nodeKind } from './ideaNodeKinds';
 import {
-  NOTE_W,
-  NOTE_H,
-  SECTION_W,
-  SECTION_H,
-  CONNECT_RADIUS,
   AUTO_PAN_EDGE,
   AUTO_PAN_SPEED,
-  DRAG_THRESHOLD,
+  CONNECT_RADIUS,
   NOTHING_ERASED,
-  MOVES_ITEMS,
-  hitSectionsOf,
   noteSize,
-  type Gesture,
   type Draft,
-  type ConnectionDraft,
+  type Gesture,
   type Marquee,
   type Selection,
   type Viewport,
 } from './ideaBoardSurfaceModel';
+import {
+  EMPTY_PENDING,
+  type IdeaBoardGestureState,
+  type PendingFrame,
+} from './useIdeaBoardGestureState';
+import { commitIdeaBoardGestureUp } from './ideaBoardGestureCompletion';
+import { runIdeaBoardGestureMove } from './ideaBoardGestureMove';
 
-type ScalePatch = { x: number; y: number; width?: number; height?: number };
-
-type PendingFrame = {
-  hits: string[] | null;
-  marquee: boolean;
-  trail: Point[] | null;
-  erasing: boolean;
-  pan: { x: number; y: number } | null;
-  connection: { gesture: Gesture; world: Point } | null;
-};
-
-const EMPTY_PENDING: PendingFrame = {
-  hits: null,
-  marquee: false,
-  trail: null,
-  erasing: false,
-  pan: null,
-  connection: null,
-};
-
-function computeScaledSelection(gesture: Gesture, dx: number, dy: number): Map<string, ScalePatch> {
-  const { x: origX, y: origY, width: origW = 100, height: origH = 100, handle = 'se' } = gesture;
-  let newX = handle.includes('w') ? origX + dx : origX;
-  let newY = handle.includes('n') ? origY + dy : origY;
-  let newW = handle.includes('e') ? origW + dx : handle.includes('w') ? origW - dx : origW;
-  let newH = handle.includes('s') ? origH + dy : handle.includes('n') ? origH - dy : origH;
-  if (newW < 80) {
-    if (handle.includes('w')) newX -= 80 - newW;
-    newW = 80;
-  }
-  if (newH < 60) {
-    if (handle.includes('n')) newY -= 60 - newH;
-    newH = 60;
-  }
-  const scaleX = origW > 0 ? newW / origW : 1;
-  const scaleY = origH > 0 ? newH / origH : 1;
-  const draftMap = new Map<string, ScalePatch>();
-  for (const [id, init] of gesture.initialNotes?.entries() ?? []) {
-    draftMap.set(id, {
-      x: Math.round(newX + (init.x - origX) * scaleX),
-      y: Math.round(newY + (init.y - origY) * scaleY),
-      width: Math.max(init.minWidth, 80, Math.round(init.width * scaleX)),
-      height: Math.max(init.minHeight, 50, Math.round(init.height * scaleY)),
-    });
-  }
-  return draftMap;
-}
-
-/** What a gesture draws while it runs (state) and reads between frames (refs). */
-export function useIdeaBoardGestureState() {
-  const gestureRef = useRef<Gesture | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const draftRef = useRef<Draft | null>(null);
-  const frameRef = useRef<number | null>(null);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const suppressClickRef = useRef(false);
-  const [groupDraft, setGroupDraft] = useState<{ dx: number; dy: number } | null>(null);
-  const groupDraftRef = useRef<{ dx: number; dy: number } | null>(null);
-  const [selectionScaleDraft, setSelectionScaleDraft] = useState<Map<string, ScalePatch> | null>(
-    null,
-  );
-  const selectionScaleDraftRef = useRef<Map<string, ScalePatch> | null>(null);
-  const [marquee, setMarqueeState] = useState<Marquee | null>(null);
-  const marqueeRef = useRef<Marquee | null>(null);
-  const [connection, setConnectionState] = useState<ConnectionDraft | null>(null);
-  const connectionRef = useRef<ConnectionDraft | null>(null);
-  const [intersecting, setIntersecting] = useState<string[]>([]);
-  const [eraserTrail, setEraserTrail] = useState<Point[] | null>(null);
-  const [erasing, setErasingState] = useState<{ notes: string[]; links: string[] }>(NOTHING_ERASED);
-  const erasingRef = useRef(erasing);
-  const setMarquee = (next: Marquee | null) => {
-    marqueeRef.current = next;
-    setMarqueeState(next);
-  };
-  const setConnection = (next: ConnectionDraft | null) => {
-    connectionRef.current = next;
-    setConnectionState(next);
-  };
-  const setErasing = (next: { notes: string[]; links: string[] }) => {
-    erasingRef.current = next;
-    setErasingState(next);
-  };
-  return {
-    gestureRef,
-    draft,
-    setDraft,
-    draftRef,
-    frameRef,
-    dragging,
-    setDragging,
-    suppressClickRef,
-    groupDraft,
-    setGroupDraft,
-    groupDraftRef,
-    selectionScaleDraft,
-    setSelectionScaleDraft,
-    selectionScaleDraftRef,
-    marquee,
-    marqueeRef,
-    setMarquee,
-    connection,
-    connectionRef,
-    setConnection,
-    intersecting,
-    setIntersecting,
-    eraserTrail,
-    setEraserTrail,
-    erasing,
-    erasingRef,
-    setErasing,
-  };
-}
-
-type IdeaBoardGestureState = ReturnType<typeof useIdeaBoardGestureState>;
+export { useIdeaBoardGestureState } from './useIdeaBoardGestureState';
 
 /** What the gesture engine reads or does, as of this render. */
 export interface IdeaBoardGesturesContext {
@@ -223,9 +97,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
   const s = ctx.state;
   const { gestureRef, draftRef, frameRef } = s;
 
-  // ---- gestures: one pointer, window-tracked, committed once on release ----
-
-  // What a move changed, drawn together once per frame (one board render).
   const pendingRef = useRef<PendingFrame>({ ...EMPTY_PENDING });
 
   const applyConnectionUpdate = (gesture: Gesture, world: Point) => {
@@ -290,12 +161,9 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     pendingRef.current.marquee = true;
     scheduleFrame();
   };
-  /** The eraser's trail as last drawn, extended between frames. */
   const trailRef = useRef<Point[]>([]);
 
   const updateConnection = (gesture: Gesture, world: Point) => {
-    // Commit the first preview immediately when the drag crosses threshold so
-    // the wire appears on frame 0; coalesce subsequent high-rate moves to 1/frame.
     if (!s.connectionRef.current) {
       pendingRef.current.connection = null;
       applyConnectionUpdate(gesture, world);
@@ -305,8 +173,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     scheduleFrame();
   };
 
-  // Locked card ids, rebuilt only when the notes array changes, so an eraser
-  // move never scans every note per card.
   const lockedIdsRef = useRef<{ notes: readonly IdeaNote[]; ids: Set<string> } | null>(null);
   const lockedIds = () => {
     const current = boardRef.current.notes;
@@ -326,13 +192,7 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     const linkIds = new Set(previous.links);
     const locked = lockedIds();
     for (const [id, rect] of rects)
-      if (
-        !notes.has(id) &&
-        pointInRect(world, rect, radius) &&
-        // A locked card stays put under the eraser, as it does under Delete.
-        !locked.has(id)
-      )
-        notes.add(id);
+      if (!notes.has(id) && pointInRect(world, rect, radius) && !locked.has(id)) notes.add(id);
     for (const { link, geo } of links)
       if (distanceToPolyline(world, geo.points) <= radius) linkIds.add(link.id);
     if (notes.size !== previous.notes.length || linkIds.size !== previous.links.length) {
@@ -344,78 +204,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     scheduleFrame();
   };
 
-  /** Whether a pointer released over open board (not over chrome or a dialog). */
-  const releasedOnBoard = (clientX: number, clientY: number) => {
-    const el =
-      typeof document.elementFromPoint === 'function'
-        ? document.elementFromPoint(clientX, clientY)
-        : null;
-    if (!el) return true;
-    if (!stageRef.current?.contains(el)) return false;
-    return !el.closest(
-      '.idea-board__floating-toolbar, .idea-board__floating-actions, .idea-board__drawer, .idea-minimap, .idea-menu, .idea-link-toolbar, .idea-board__selection-bar, [role="dialog"]',
-    );
-  };
-
-  const finishConnection = (gesture: Gesture, event: globalThis.PointerEvent) => {
-    const released = s.connectionRef.current;
-    s.setConnection(null);
-    if (!gesture.started || !released || event.type === 'pointercancel') return;
-    const current = boardRef.current;
-    const fixed = gesture.fixedId!;
-    if (released.targetId) {
-      if (!released.valid) return;
-      current.checkpoint();
-      if (gesture.kind === 'link')
-        current.addLink(fixed, released.targetId, ctx.linkDefaultsRef.current);
-      else current.reconnectLink(gesture.id!, gesture.end!, released.targetId);
-      return;
-    }
-    if (!releasedOnBoard(event.clientX, event.clientY)) return;
-    if (gesture.kind === 'reconnect') {
-      // Dropped on empty canvas: the connection goes (undo brings it back).
-      current.checkpoint();
-      current.removeLink(gesture.id!);
-      ctx.setSelectedLink(null);
-      return;
-    }
-    // Dropped on empty canvas: pick what to create there, already linked (Strudel Flow).
-    ctx.openConnectRadial(fixed, released.point, event.clientX, event.clientY);
-  };
-
-  const finishMarquee = (gesture: Gesture, event: globalThis.PointerEvent) => {
-    const shape = s.marqueeRef.current;
-    s.setMarquee(null);
-    if (!gesture.started || !shape || event.type === 'pointercancel') return;
-    const cards = ctx.shownList();
-    let hits =
-      shape.kind === 'rect'
-        ? cards
-            .filter((card) =>
-              rectsOverlap(
-                card.rect,
-                normalizeRect(shape.points[0]!, shape.points[shape.points.length - 1]!),
-              ),
-            )
-            .map((card) => card.id)
-        : cards.filter((card) => rectInPolygon(card.rect, shape.points)).map((card) => card.id);
-    if (event.shiftKey) hits = [...new Set([...ctx.selectedNoteIds(), ...hits])];
-    ctx.selectNotes(hits);
-  };
-
-  const finishEraser = (cancelled: boolean) => {
-    const hit = s.erasingRef.current;
-    s.setErasing(NOTHING_ERASED);
-    s.setEraserTrail(null);
-    if (cancelled || (!hit.notes.length && !hit.links.length)) return;
-    boardRef.current.checkpoint();
-    boardRef.current.removeItems({ notes: hit.notes, links: hit.links });
-  };
-
-  /**
-   * Which frame a dragged card would join, shown on the frame itself. Set on the
-   * DOM, not in state, so a drag frame never re-renders the board for it.
-   */
   const dropSectionRef = useRef<string | null>(null);
   const markDropSection = (id: string | null) => {
     if (dropSectionRef.current === id) return;
@@ -431,9 +219,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     dropSectionRef.current = id;
   };
 
-  // Edge auto-pan: a drag near the stage edge scrolls the board and keeps the
-  // dragged thing under the pointer. Cache stage bounds per gesture (refreshed
-  // on resize) so 240–1000 Hz pointermoves never force layout per event.
   const stageRectRef = useRef<DOMRect | null>(null);
   const refreshStageRect = useCallback(() => {
     stageRectRef.current = stageRef.current?.getBoundingClientRect() ?? null;
@@ -489,7 +274,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     const next = { ...view, x: view.x + pan.vx, y: view.y + pan.vy };
     viewportRef.current = next;
     setViewport(next);
-    // Shift the press origin with the board so world positions stay under the pointer.
     gesture.clientX += pan.vx;
     gesture.clientY += pan.vy;
     if (gesture.kind === 'pan') return;
@@ -501,153 +285,31 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
   const handleWindowMove = (event: globalThis.PointerEvent) => {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    let dx = event.clientX - gesture.clientX;
-    let dy = event.clientY - gesture.clientY;
-    if (!gesture.started) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      gesture.started = true;
-      if (MOVES_ITEMS.has(gesture.kind)) s.setDragging(gesture.id ?? null);
-    }
-    event.preventDefault();
-    lastMoveRef.current = event;
-    // Near the stage edge the board scrolls under the drag (not while panning).
-    if (gesture.kind !== 'pan') updateAutoPan(event);
-    // Shift locks a move to its main axis.
-    let lock: 'x' | 'y' | null = null;
-    if (
-      event.shiftKey &&
-      (gesture.kind === 'note' || gesture.kind === 'section' || gesture.kind === 'group')
-    ) {
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        dy = 0;
-        lock = 'y';
-      } else {
-        dx = 0;
-        lock = 'x';
-      }
-    }
-    if (gesture.kind === 'pan') {
-      pendingRef.current.pan = { x: gesture.x + dx, y: gesture.y + dy };
-      scheduleFrame();
-      return;
-    }
-    if (gesture.kind === 'note' || gesture.kind === 'section' || gesture.kind === 'group')
-      markPageDrop(pageTabAt(event.clientX, event.clientY));
-    const zoom = viewportRef.current.zoom;
-    switch (gesture.kind) {
-      case 'marquee':
-        scheduleMarquee({
-          kind: 'rect',
-          points: [gesture.origin!, gestureToWorld(event.clientX, event.clientY)],
-        });
-        return;
-      case 'lasso': {
-        const world = gestureToWorld(event.clientX, event.clientY);
-        const points = s.marqueeRef.current?.points ?? [gesture.origin!];
-        const last = points[points.length - 1]!;
-        if (Math.hypot(last.x - world.x, last.y - world.y) >= 4 / zoom)
-          scheduleMarquee({ kind: 'lasso', points: [...points, world] });
-        return;
-      }
-      case 'eraser':
-        eraseAt(gestureToWorld(event.clientX, event.clientY));
-        return;
-      case 'link':
-      case 'reconnect':
-        updateConnection(gesture, gestureToWorld(event.clientX, event.clientY));
-        return;
-      case 'group': {
-        const ids = multiRef.current;
-        const chosen = new Set(ids);
-        const start = boundsOf(
-          boardRef.current.notes
-            .filter((note) => chosen.has(note.id))
-            .map((note) => ({ x: note.x, y: note.y, ...displayNoteSize(note, ctx.density) })),
-        );
-        const at = start
-          ? dragSnap.move({ ...start, x: start.x + dx / zoom, y: start.y + dy / zoom }, ids, {
-              free: event.altKey,
-              lock,
-              kind: 'group',
-            })
-          : null;
-        scheduleGroup(
-          start && at
-            ? { dx: at.x - start.x, dy: at.y - start.y }
-            : { dx: dx / zoom, dy: dy / zoom },
-        );
-        return;
-      }
-      case 'resize':
-      case 'resize-note': {
-        const section = gesture.kind === 'resize';
-        const resized = boardRef.current.notes.find((item) => item.id === gesture.id);
-        const min = section
-          ? { width: 340, height: 280 }
-          : nodeKind(resized?.kind ?? 'idea').minSize;
-        const members = section
-          ? boardRef.current.notes
-              .filter((note) => note.sectionId === gesture.id)
-              .map((note) => note.id)
-          : [];
-        const size = dragSnap.resize(
-          {
-            x: gesture.x,
-            y: gesture.y,
-            width: (gesture.width ?? (section ? SECTION_W : NOTE_W)) + dx / zoom,
-            height: (gesture.height ?? (section ? SECTION_H : NOTE_H)) + dy / zoom,
-          },
-          [gesture.id!, ...members],
-          { free: event.altKey, min, kind: section ? 'section' : 'note' },
-        );
-        scheduleDraft({ id: gesture.id!, x: gesture.x, y: gesture.y, ...size });
-        return;
-      }
-      case 'resize-selection': {
-        s.selectionScaleDraftRef.current = computeScaledSelection(
-          gesture,
-          (event.clientX - gesture.clientX) / zoom,
-          (event.clientY - gesture.clientY) / zoom,
-        );
-        scheduleFrame();
-        return;
-      }
-      default:
-        break;
-    }
-    let x = gesture.x + dx / zoom;
-    let y = gesture.y + dy / zoom;
-    if (gesture.kind === 'note') {
-      const rects = ctx.geomRef.current.shownRects;
-      const own = rects.get(gesture.id!);
-      const size = own
-        ? { width: own.width, height: own.height }
-        : { width: NOTE_W, height: NOTE_H };
-      // Guides, equal gaps, grid, inside a section; Alt drags freely.
-      ({ x, y } = dragSnap.move({ x, y, ...size }, [gesture.id!], {
-        free: event.altKey,
-        lock,
-        kind: 'note',
-      }));
-      const box = { x, y, ...size };
-      markDropSection(sectionAtPoint(ctx.hitSections, x + size.width / 2, y + size.height / 2));
-      const hits: string[] = [];
-      for (const [id, rect] of rects)
-        if (id !== gesture.id && rectsOverlap(box, rect)) hits.push(id);
-      pendingRef.current.hits = hits;
-    } else if (gesture.kind === 'section') {
-      const frame = ctx.hitSections.find((item) => item.id === gesture.id);
-      const members = boardRef.current.notes
-        .filter((note) => note.sectionId === gesture.id)
-        .map((note) => note.id);
-      if (frame)
-        ({ x, y } = dragSnap.move(
-          { x, y, width: frame.width, height: frame.height },
-          [gesture.id!, ...members],
-          { free: event.altKey, lock, kind: 'section' },
-        ));
-    }
-    scheduleDraft({ id: gesture.id!, x, y });
+    runIdeaBoardGestureMove({
+      event,
+      gesture,
+      s,
+      pendingRef,
+      boardRef,
+      viewportRef,
+      multiRef,
+      geomRef: ctx.geomRef,
+      dragSnap,
+      density: ctx.density,
+      hitSections: ctx.hitSections,
+      lastMoveRef,
+      updateAutoPan,
+      gestureToWorld,
+      pageTabAt,
+      markPageDrop,
+      markDropSection,
+      eraseAt,
+      updateConnection,
+      scheduleFrame,
+      scheduleDraft,
+      scheduleGroup,
+      scheduleMarquee,
+    });
   };
 
   const unbindWindow = useCallback(
@@ -687,7 +349,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     s.setIntersecting((prev) => (prev.length ? [] : prev));
   };
 
-  /** Esc mid-gesture: drop the half-drawn link, marquee or eraser stroke. */
   const abortGesture = () => {
     if (!gestureRef.current) return false;
     detachGesture();
@@ -699,10 +360,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     return true;
   };
 
-  /**
-   * The page tab under the pointer while dragging cards, if any. Hit-tests only
-   * over the tab strip, so a drag across a big board skips elementFromPoint.
-   */
   const tabStripRef = useRef<Element | null>(null);
   const pageTabAt = (clientX: number, clientY: number): HTMLElement | null => {
     if (!tabStripRef.current?.isConnected)
@@ -730,176 +387,36 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
   const handleWindowUp = (event: globalThis.PointerEvent) => {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    const { pan: pendingPan, connection: pendingConn } = pendingRef.current;
+    const pending = pendingRef.current;
     detachGesture();
-    if (pendingPan) setViewport((view) => ({ ...view, x: pendingPan.x, y: pendingPan.y }));
-    if (pendingConn) applyConnectionUpdate(pendingConn.gesture, pendingConn.world);
-    const settled = draftRef.current;
-    const groupMove = s.groupDraftRef.current;
-    const cancelled = event.type === 'pointercancel';
-    if (gesture.started && gesture.kind !== 'pan') {
-      // The click that follows a drag must not open editors or re-select.
-      s.suppressClickRef.current = true;
-      setTimeout(() => (s.suppressClickRef.current = false), 0);
-    }
-    // Cards dropped on a page tab move to that page.
-    const dropTab =
-      gesture.kind === 'note' || gesture.kind === 'section' || gesture.kind === 'group'
-        ? pageTabAt(event.clientX, event.clientY)
-        : null;
-    markPageDrop(null);
-    if (!cancelled && gesture.started && dropTab && gesture.id) {
-      const page = dropTab.dataset.pageDrop!;
-      const current = boardRef.current;
-      if (page !== current.activePage) {
-        const items: { notes?: string[]; sections?: string[] } =
-          gesture.kind === 'group'
-            ? { notes: multiRef.current, sections: ctx.multiSectionsRef.current }
-            : gesture.kind === 'section'
-              ? { sections: [gesture.id] }
-              : { notes: [gesture.id] };
-        // Locked cards stay on this page, picked or carried by a section.
-        const stayed = current.notes.filter(
-          (note) =>
-            isLocked(note) &&
-            (!!items.notes?.includes(note.id) ||
-              (!!note.sectionId && !!items.sections?.includes(note.sectionId))),
-        ).length;
-        current.checkpoint();
-        const moved = current.moveToPage(items, page);
-        const title = current.pages.find((entry) => entry.id === page)?.title ?? 'that page';
-        if (moved)
-          ctx.notify(
-            stayed
-              ? `Moved ${countLabel(moved, 'item')} to ${title}; ${countLabel(stayed, 'locked card')} ${stayed === 1 ? 'stays' : 'stay'} until unlocked`
-              : `Moved ${countLabel(moved, 'item')} to ${title}`,
-          );
-        else if (stayed)
-          ctx.notify(stayed === 1 ? 'Unlock the card to move it' : 'Unlock the cards to move them');
-        if (moved) {
-          ctx.setSelectedId(null);
-          ctx.setMulti([]);
-          ctx.setMultiSections([]);
-        }
-        resetTransient();
-        return;
-      }
-    }
-    if (gesture.kind === 'marquee' || gesture.kind === 'lasso') finishMarquee(gesture, event);
-    else if (gesture.kind === 'eraser') finishEraser(cancelled);
-    else if (gesture.kind === 'link' || gesture.kind === 'reconnect')
-      finishConnection(gesture, event);
-    else if (gesture.kind === 'group') {
-      if (!cancelled && gesture.started && groupMove) {
-        const current = boardRef.current;
-        const dx = Math.round(groupMove.dx);
-        const dy = Math.round(groupMove.dy);
-        const carried = new Set(ctx.multiSectionsRef.current);
-        if (!carried.size) {
-          ctx.commitMoves(
-            new Map(
-              multiRef.current.flatMap((id) => {
-                const note = current.notes.find((item) => item.id === id);
-                return note ? [[id, { x: note.x + dx, y: note.y + dy }] as const] : [];
-              }),
-            ),
-          );
-        } else {
-          // Sections move with their cards (hidden members too); loose cards land
-          // by hit-testing against where the sections end up.
-          const hits = hitSectionsOf(
-            current.sections.map((section) =>
-              carried.has(section.id)
-                ? { ...section, x: section.x + dx, y: section.y + dy }
-                : section,
-            ),
-          );
-          current.checkpoint();
-          for (const id of carried) {
-            const section = current.sections.find((item) => item.id === id);
-            if (section) current.updateSection(id, { x: section.x + dx, y: section.y + dy });
-          }
-          current.moveNotes(
-            multiRef.current.flatMap((id) => {
-              const note = current.notes.find((item) => item.id === id);
-              if (!note || (note.sectionId && carried.has(note.sectionId))) return [];
-              const size = noteSize(note);
-              const x = note.x + dx;
-              const y = note.y + dy;
-              return [
-                {
-                  id,
-                  x,
-                  y,
-                  sectionId: sectionAtPoint(hits, x + size.width / 2, y + size.height / 2),
-                },
-              ];
-            }),
-          );
-        }
-      }
-    } else if (gesture.kind === 'resize-selection') {
-      const scaleMap = s.selectionScaleDraftRef.current;
-      if (!cancelled && scaleMap && scaleMap.size) {
-        const current = boardRef.current;
-        current.checkpoint();
-        // Sections keep their size: a scaled card belongs to the frame it now
-        // sits in (or none), never to one it left.
-        const hits = hitSectionsOf(current.sections);
-        // Sizes in one transaction per document and places in one move: a
-        // write per card re-read the whole board once per card.
-        batchBoardWrites(current, () => {
-          for (const [id, patch] of scaleMap)
-            current.updateNote(id, { width: patch.width, height: patch.height });
-        });
-        current.moveNotes(
-          [...scaleMap].map(([id, patch]) => ({
-            id,
-            x: patch.x,
-            y: patch.y,
-            sectionId: sectionAtPoint(
-              hits,
-              patch.x + (patch.width ?? NOTE_W) / 2,
-              patch.y + (patch.height ?? NOTE_H) / 2,
-            ),
-          })),
-        );
-      }
-      s.selectionScaleDraftRef.current = null;
-      s.setSelectionScaleDraft(null);
-    } else if (!cancelled && gesture.started && settled && gesture.id === settled.id) {
-      const current = boardRef.current;
-      current.checkpoint();
-      if (gesture.kind === 'note') {
-        const note = current.notes.find((item) => item.id === settled.id);
-        const size = note ? noteSize(note) : { width: NOTE_W, height: NOTE_H };
-        current.updateNote(settled.id, {
-          x: Math.round(settled.x),
-          y: Math.round(settled.y),
-          sectionId: sectionAtPoint(
-            hitSectionsOf(current.sections),
-            settled.x + size.width / 2,
-            settled.y + size.height / 2,
-          ),
-        });
-      } else if (gesture.kind === 'section') {
-        current.updateSection(settled.id, { x: Math.round(settled.x), y: Math.round(settled.y) });
-      } else if (gesture.kind === 'resize') {
-        current.updateSection(settled.id, {
-          width: Math.round(settled.width ?? SECTION_W),
-          height: Math.round(settled.height ?? SECTION_H),
-        });
-      } else if (gesture.kind === 'resize-note') {
-        current.updateNote(settled.id, {
-          width: Math.round(settled.width ?? NOTE_W),
-          height: Math.round(settled.height ?? NOTE_H),
-        });
-      }
-    }
-    resetTransient();
+    commitIdeaBoardGestureUp({
+      gesture,
+      event,
+      pending,
+      s,
+      boardRef,
+      stageRef,
+      multiRef,
+      multiSectionsRef: ctx.multiSectionsRef,
+      linkDefaultsRef: ctx.linkDefaultsRef,
+      shownList: ctx.shownList,
+      selectedNoteIds: ctx.selectedNoteIds,
+      selectNotes: ctx.selectNotes,
+      setSelectedId: ctx.setSelectedId,
+      setMulti: ctx.setMulti,
+      setMultiSections: ctx.setMultiSections,
+      setSelectedLink: ctx.setSelectedLink,
+      setViewport,
+      commitMoves: ctx.commitMoves,
+      notify: ctx.notify,
+      openConnectRadial: ctx.openConnectRadial,
+      applyConnectionUpdate,
+      pageTabAt,
+      markPageDrop,
+      resetTransient,
+    });
   };
 
-  // Window listeners are stable; they call the latest render's handlers.
   const moveHandlerRef = useRef(handleWindowMove);
   moveHandlerRef.current = handleWindowMove;
   const upHandlerRef = useRef(handleWindowUp);
@@ -938,22 +455,17 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     let kind = requested;
     let details = extra;
     const world = toWorld(event.clientX, event.clientY);
-    // Space / Hand: every press pans the canvas.
     if (ctx.panMode && kind !== 'pan') {
       beginGesture(event, 'pan', undefined, viewportRef.current.x, viewportRef.current.y);
       return;
     }
-    // Laser mode takes precedence: freeform ephemeral pointer trail
     if (ctx.laserMode && kind !== 'pan') return;
-    // Lasso and eraser tools take any press on the board.
     if (ctx.lassoMode && kind !== 'lasso' && kind !== 'pan')
       return startTool(event, 'lasso', world);
     if (ctx.eraserMode && kind !== 'eraser' && kind !== 'pan')
       return startTool(event, 'eraser', world);
     const edits = kind !== 'pan' && kind !== 'marquee' && kind !== 'lasso';
     if (edits && !ctx.board.canEdit) return;
-    // Connect mode (easy connect): the whole card is a handle — a press drags
-    // out a link, a click still picks link ends.
     if (ctx.connectMode && kind === 'note' && id) {
       kind = 'link';
       details = { ...details, fixedId: id, origin: world };
@@ -997,7 +509,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     origin: Point,
   ): void => beginGesture(event, tool, undefined, 0, 0, undefined, undefined, { origin });
 
-  /** Press on empty board: pan, or marquee with Shift, or the active lasso / eraser tool. */
   const beginStageGesture = (event: PointerEvent<HTMLElement>) => {
     if (ctx.laserMode) return;
     const world = toWorld(event.clientX, event.clientY);
@@ -1019,9 +530,6 @@ export function useIdeaBoardGestures(ctx: IdeaBoardGesturesContext) {
     handle: 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'w' | 'e',
   ) => {
     const selectionBounds = ctx.selectionBounds();
-    // Dense views draw cards at a display size, not their own: scaling the
-    // stored sizes by a box measured on display sizes resized every card for
-    // everyone else. A group resizes at full size only, as a single card does.
     if (
       event.button !== 0 ||
       gestureRef.current ||

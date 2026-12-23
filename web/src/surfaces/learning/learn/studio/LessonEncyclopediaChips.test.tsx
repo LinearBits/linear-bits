@@ -4,6 +4,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { LessonEncyclopediaChips } from './LessonEncyclopediaChips';
 
 const navigateToAppUrl = vi.hoisted(() => vi.fn());
@@ -56,28 +58,36 @@ describe('LessonEncyclopediaChips', () => {
   });
 
   it('shows the inline Encyclopedia hover card when live skill data is loaded', async () => {
-    setLiveTechSkills({
-      skills: [
-        {
-          id: 'sql',
-          name: 'SQL',
-          kind: 'language',
-          categoryIds: ['database'],
-          summary: 'Structured query language for relational data.',
-          resumeSignals: {
-            canonicalCategory: 'Databases',
-            typicalRoles: ['Backend Engineer'],
-            expertiseLevels: [],
-            strongBulletPatterns: ['Cut reporting query time 6x with covering indexes'],
-            weakBulletFlags: [],
-            verificationHints: [],
-            atsAliases: [],
+    const runtime = createTestRuntime();
+    setLiveTechSkills(
+      {
+        skills: [
+          {
+            id: 'sql',
+            name: 'SQL',
+            kind: 'language',
+            categoryIds: ['database'],
+            summary: 'Structured query language for relational data.',
+            resumeSignals: {
+              canonicalCategory: 'Databases',
+              typicalRoles: ['Backend Engineer'],
+              expertiseLevels: [],
+              strongBulletPatterns: ['Cut reporting query time 6x with covering indexes'],
+              weakBulletFlags: [],
+              verificationHints: [],
+              atsAliases: [],
+            },
           },
-        },
-      ],
-      categories: [],
-    });
-    render(<LessonEncyclopediaChips lessonId="database-joins-and-anti-joins" />);
+        ],
+        categories: [],
+      },
+      runtime,
+    );
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <LessonEncyclopediaChips lessonId="database-joins-and-anti-joins" />
+      </RuntimeProvider>,
+    );
     const sql = await screen.findByRole('link', { name: 'SQL' });
     fireEvent.mouseEnter(sql);
     expect(screen.getByRole('tooltip').textContent).toContain(

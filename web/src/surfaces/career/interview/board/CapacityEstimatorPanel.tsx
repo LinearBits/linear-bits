@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, Pin } from 'lucide-react';
+import { CalculatorIcon, PinIcon } from 'lucide-react';
 import { useTransientValue } from '@/hooks/useTransientValue';
 import type { SystemNodeNoteTag } from '@/lib/session/systemDesignElement';
 import { DraftNumberInput } from './DraftNumberInput';
@@ -141,17 +141,18 @@ export const CapacityEstimatorPanel: React.FC<{
         }}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <Calculator size={13} aria-hidden />
+          <CalculatorIcon size={13} aria-hidden />
           <span>Back-of-the-Envelope Estimator</span>
         </span>
         {!readOnly && onPinCapacityCard ? (
           <button
+            tabIndex={0}
             type="button"
             className="idea-sketch__studio-btn"
             data-testid="sketch-pin-capacity-btn"
             onClick={handlePin}
           >
-            <Pin size={11} aria-hidden />
+            <PinIcon size={11} aria-hidden />
             <span>{pinned ? 'Pinned to Board!' : 'Pin Capacity Card to Board'}</span>
           </button>
         ) : null}

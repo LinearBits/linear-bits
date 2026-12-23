@@ -1,10 +1,14 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 const reportCrash = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/telemetry/crashReporter', () => ({ reportCrash }));
 
 import {
   getLastStorageWriteFailure,
+  installStorageWriteMonitor,
   onStorageWriteFailure,
   readStorageJson,
   readStorageText,
@@ -109,20 +113,24 @@ describe('storage', () => {
       } as Storage;
     }
 
+    let runtime: AppRuntime;
+
     beforeEach(() => {
-      resetStorageWriteFailuresForTests();
+      runtime = createTestRuntime();
+      resetStorageWriteFailuresForTests(runtime);
+      installStorageWriteMonitor(runtime);
       vi.stubGlobal('localStorage', quotaStorage());
       vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(() => {
-      resetStorageWriteFailuresForTests();
+      resetStorageWriteFailuresForTests(runtime, true);
     });
 
     it('does not throw and records the last failure', () => {
-      expect(getLastStorageWriteFailure()).toBeNull();
+      expect(getLastStorageWriteFailure(runtime)).toBeNull();
       expect(() => writeStorageText('linear-pad:progress', 'v')).not.toThrow();
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:progress',
         reason: 'quota',
       });
@@ -137,19 +145,20 @@ describe('storage', () => {
       } as Storage;
       vi.stubGlobal('localStorage', bad);
       writeStorageJson('linear-pad:notes:x', { a: 1 });
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:notes:x',
         reason: 'unknown',
       });
     });
 
     it('reports storage that is unavailable before a write as a security failure', () => {
-      vi.stubGlobal('window', {});
+      const dispatchEvent = window.dispatchEvent.bind(window);
+      vi.stubGlobal('window', { dispatchEvent });
       vi.stubGlobal('localStorage', undefined);
 
       writeStorageText('linear-pad:progress', 'v');
 
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:progress',
         reason: 'security',
       });
@@ -188,7 +197,7 @@ describe('storage', () => {
 
     it('notifies subscribers and honors unsubscribe', () => {
       const listener = vi.fn();
-      const unsubscribe = onStorageWriteFailure(listener);
+      const unsubscribe = onStorageWriteFailure(listener, runtime);
       writeStorageText('linear-pad:srs', 'v');
       expect(listener).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledWith({ key: 'linear-pad:srs', reason: 'quota' });
@@ -200,9 +209,9 @@ describe('storage', () => {
     it('keeps writes non-throwing when a listener throws', () => {
       onStorageWriteFailure(() => {
         throw new Error('listener boom');
-      });
+      }, runtime);
       expect(() => writeStorageText('linear-pad:activity', 'v')).not.toThrow();
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:activity',
         reason: 'quota',
       });
@@ -210,15 +219,15 @@ describe('storage', () => {
 
     it('clears the last failure and notifies subscribers once a write succeeds', () => {
       const listener = vi.fn();
-      onStorageWriteFailure(listener);
+      onStorageWriteFailure(listener, runtime);
       writeStorageText('linear-pad:progress', 'v');
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:progress',
         reason: 'quota',
       });
       vi.stubGlobal('localStorage', mockStorage());
       writeStorageText('linear-pad:progress', 'v2');
-      expect(getLastStorageWriteFailure()).toBeNull();
+      expect(getLastStorageWriteFailure(runtime)).toBeNull();
       expect(listener).toHaveBeenLastCalledWith(null);
     });
 
@@ -228,9 +237,9 @@ describe('storage', () => {
       writeStorageText(failureKey, 'unsaved');
       vi.stubGlobal('localStorage', mockStorage());
       writeStorageText(siblingKey, 'saved');
-      expect(getLastStorageWriteFailure()).toEqual({ key: failureKey, reason: 'quota' });
+      expect(getLastStorageWriteFailure(runtime)).toEqual({ key: failureKey, reason: 'quota' });
       writeStorageText(failureKey, 'recovered');
-      expect(getLastStorageWriteFailure()).toBeNull();
+      expect(getLastStorageWriteFailure(runtime)).toBeNull();
     });
 
     it('keeps a key-space failing when a different key-space writes successfully', () => {
@@ -244,7 +253,7 @@ describe('storage', () => {
       vi.stubGlobal('localStorage', healthy);
       writeStorageText('linear-pad:editor-prefs', 'v');
 
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:learner-drafts',
         reason: 'quota',
       });
@@ -252,19 +261,19 @@ describe('storage', () => {
 
     it('clears only the recovered key-space and keeps reporting the rest', () => {
       const listener = vi.fn();
-      onStorageWriteFailure(listener);
+      onStorageWriteFailure(listener, runtime);
       writeStorageText('linear-pad:learner-drafts', 'a');
       writeStorageText('linear-pad:progress', 'b');
       vi.stubGlobal('localStorage', mockStorage());
 
       writeStorageText('linear-pad:progress', 'b2');
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:learner-drafts',
         reason: 'quota',
       });
 
       writeStorageText('linear-pad:learner-drafts', 'a2');
-      expect(getLastStorageWriteFailure()).toBeNull();
+      expect(getLastStorageWriteFailure(runtime)).toBeNull();
       expect(listener).toHaveBeenLastCalledWith(null);
     });
 
@@ -279,7 +288,7 @@ describe('storage', () => {
 
     it('reports removal failures too', () => {
       removeStorageValue('linear-pad:drafts:one');
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:drafts:one',
         reason: 'quota',
       });
@@ -297,7 +306,7 @@ describe('storage', () => {
         }),
       );
 
-      resetStorageWriteFailuresForTests();
+      resetStorageWriteFailuresForTests(runtime);
       const failing = quotaStorage();
       const healthy = mockStorage();
       vi.stubGlobal('localStorage', failing);
@@ -305,7 +314,7 @@ describe('storage', () => {
       vi.stubGlobal('localStorage', healthy);
       writeStorageText('linear-pad:dojo:muted', '1');
 
-      expect(getLastStorageWriteFailure()).toEqual({
+      expect(getLastStorageWriteFailure(runtime)).toEqual({
         key: 'linear-pad:dojo:game:tmux',
         reason: 'quota',
       });

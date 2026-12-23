@@ -7,6 +7,7 @@
 import { analyticsAllowed } from '@/lib/consent/consentStore';
 import { isProviderDebugMode, shouldDispatchToProvider } from '@/lib/analytics/runtimeConfig';
 import { recordTelemetryEntry } from '@/lib/analytics/telemetryLog';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
 export type Ga4EcommerceEventName =
   'view_item_list' | 'select_item' | 'begin_checkout' | 'purchase';
@@ -35,25 +36,40 @@ type DataLayerWindow = Window & { dataLayer?: unknown[] };
 export function trackGa4Ecommerce(
   event: Ga4EcommerceEventName,
   payload: Ga4EcommercePayload,
+  runtime?: AppRuntime,
 ): void {
   if (typeof window === 'undefined') return;
-  if (!analyticsAllowed()) {
-    recordTelemetryEntry(event, 'dropped_no_consent', {
-      gtm: false,
-      ga4Ecommerce: false,
-      posthog: false,
-      firstParty: false,
-    });
+  if (!analyticsAllowed(runtime)) {
+    recordTelemetryEntry(
+      event,
+      'dropped_no_consent',
+      {
+        gtm: false,
+        ga4Ecommerce: false,
+        posthog: false,
+        firstParty: false,
+      },
+      {},
+      runtime,
+    );
     return;
   }
-  const ga4Allowed = shouldDispatchToProvider('ga4') && shouldDispatchToProvider('gtm');
+  const ga4Allowed =
+    shouldDispatchToProvider('ga4', undefined, runtime) &&
+    shouldDispatchToProvider('gtm', undefined, runtime);
   if (!ga4Allowed) {
-    recordTelemetryEntry(event, 'dropped_disabled', {
-      gtm: false,
-      ga4Ecommerce: false,
-      posthog: false,
-      firstParty: false,
-    });
+    recordTelemetryEntry(
+      event,
+      'dropped_disabled',
+      {
+        gtm: false,
+        ga4Ecommerce: false,
+        posthog: false,
+        firstParty: false,
+      },
+      {},
+      runtime,
+    );
     return;
   }
 
@@ -92,12 +108,15 @@ export function trackGa4Ecommerce(
       ga4Ecommerce: true,
       posthog: false,
       firstParty: false,
-      ...(isProviderDebugMode('ga4') || isProviderDebugMode('gtm') ? { debug: true } : {}),
+      ...(isProviderDebugMode('ga4', runtime) || isProviderDebugMode('gtm', runtime)
+        ? { debug: true }
+        : {}),
     },
     {
       currency,
       item_id: safeItems[0]?.item_id ?? 'plan',
       ...(payload.coupon ? { coupon: 'applied' } : {}),
     },
+    runtime,
   );
 }

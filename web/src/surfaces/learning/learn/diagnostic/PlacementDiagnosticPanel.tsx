@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Compass, X } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, CompassIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { fnv1a32 } from '@/lib/utils/fnv1a';
 import { shuffleSeeded } from '@/lib/quiz/shuffleSeeded';
@@ -159,19 +159,24 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       >
         <div className="placement__head">
           <h2 id={titleId}>
-            <Compass aria-hidden="true" />
+            <CompassIcon aria-hidden="true" />
             {DIAGNOSTIC_TITLE}
           </h2>
         </div>
         <p className="placement__lede">{DIAGNOSTIC_INVITE}</p>
         <div className="placement__actions">
-          <button type="button" className="placement__btn placement__btn--primary" onClick={start}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="placement__btn placement__btn--primary"
+            onClick={start}
+          >
             Start the check
           </button>
           {/* `skip` is terminal and there is no other way back to this panel, so
               the label may not imply the offer returns later. */}
-          <button type="button" className="placement__btn" onClick={skip}>
-            <X aria-hidden="true" className="h-3.5 w-3.5" /> No thanks
+          <button tabIndex={0} type="button" className="placement__btn" onClick={skip}>
+            <XIcon aria-hidden="true" className="h-3.5 w-3.5" /> No thanks
           </button>
         </div>
       </section>
@@ -192,7 +197,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       >
         <div className="placement__head">
           <h2 id={titleId}>
-            <Compass aria-hidden="true" />
+            <CompassIcon aria-hidden="true" />
             {DIAGNOSTIC_TITLE}
           </h2>
           <div className="flex items-center gap-2">
@@ -247,7 +252,12 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
           <ul className="placement__choices">
             {choiceOrder(question.id, question.choices.length, record.seed).map((index) => (
               <li key={question.choices[index]}>
-                <button type="button" className="placement__choice" onClick={() => answer(index)}>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="placement__choice"
+                  onClick={() => answer(index)}
+                >
                   {question.choices[index]}
                 </button>
               </li>
@@ -257,6 +267,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
         <div className="placement__actions">
           {answeredNow ? (
             <button
+              tabIndex={0}
               type="button"
               className="placement__btn placement__btn--primary"
               onClick={() => {
@@ -268,11 +279,11 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
               }}
             >
               {record.status === 'completed' ? 'See your result' : 'Next'}{' '}
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              <ArrowRightIcon aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           ) : null}
           {record.status === 'completed' ? null : (
-            <button type="button" className="placement__btn" onClick={skip}>
+            <button tabIndex={0} type="button" className="placement__btn" onClick={skip}>
               Skip the rest
             </button>
           )}
@@ -291,7 +302,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
     >
       <div className="placement__head">
         <h2 id={titleId}>
-          <Check aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
           {DIAGNOSTIC_TITLE} · done
         </h2>
         <p className="placement__progress">
@@ -328,6 +339,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
 
       <div className="mt-2 flex items-center justify-between">
         <button
+          tabIndex={0}
           type="button"
           className="text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => setShowBreakdown((v) => !v)}
@@ -368,17 +380,19 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       <div className="placement__actions">
         {start_ ? (
           <button
+            tabIndex={0}
             type="button"
             className="placement__btn placement__btn--primary"
             onClick={() => onOpenProblem(start_.item.id)}
           >
-            Start with {start_.item.title} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            Start with {start_.item.title}{' '}
+            <ArrowRightIcon aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         ) : null}
-        <button type="button" className="placement__btn" onClick={retake}>
+        <button tabIndex={0} type="button" className="placement__btn" onClick={retake}>
           Retake
         </button>
-        <button type="button" className="placement__btn" onClick={skip}>
+        <button tabIndex={0} type="button" className="placement__btn" onClick={skip}>
           Hide this
         </button>
       </div>

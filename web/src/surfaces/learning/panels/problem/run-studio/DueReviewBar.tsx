@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Rating } from 'ts-fsrs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
@@ -28,6 +29,7 @@ export function DueReviewBar({
   itemId: string;
   onRevealAnswer: () => void;
 }) {
+  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const ownerId = auth?.userId ?? '';
   const entitlement = useMemorizationEntitlement();
@@ -84,7 +86,7 @@ export function DueReviewBar({
       shownRef.current.ownerId === gradedOwnerId;
     setGrading(rating);
     setError(null);
-    const result = await gradeDueReviewRating(gradedItemId, rating);
+    const result = await gradeDueReviewRating(gradedItemId, rating, runtime);
     if (!result.ok) {
       if (!stillOnCard()) return;
       setError(
@@ -105,7 +107,7 @@ export function DueReviewBar({
     // The persisted run still moves past the graded card when the learner has
     // left it, so the next card's bar shows where they now are.
     const next = continueReviewSession(
-      schedulableSrsCards(srsSnapshot().cards, getLiveCatalog()),
+      schedulableSrsCards(srsSnapshot().cards, getLiveCatalog(runtime)),
       gradedOwnerId,
     );
     if (!stillOnCard()) return;
@@ -131,6 +133,7 @@ export function DueReviewBar({
       </strong>
       {!revealed ? (
         <button
+          tabIndex={0}
           type="button"
           className="rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-contrast"
           onClick={() => {
@@ -144,6 +147,7 @@ export function DueReviewBar({
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Grade recall">
           {GRADES.map((gradeOption) => (
             <button
+              tabIndex={0}
               key={gradeOption.label}
               type="button"
               className="rounded-md border border-edge bg-panel px-2.5 py-1.5 font-semibold hover:border-accent"
@@ -155,7 +159,7 @@ export function DueReviewBar({
           ))}
         </div>
       )}
-      {hasMemoryRoomSpecIdentity(itemId, getLiveCatalog().getItem(itemId)?.pluginId) ? (
+      {hasMemoryRoomSpecIdentity(itemId, getLiveCatalog(runtime).getItem(itemId)?.pluginId) ? (
         // The room and the problem share this FSRS card: a full rebuild in the
         // room grades the same review.
         <a

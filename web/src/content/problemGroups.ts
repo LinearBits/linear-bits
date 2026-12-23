@@ -799,14 +799,19 @@ export const PROBLEM_GROUPS: readonly ProblemGroup[] = [
 
 const GROUPS_BY_ID = new Map(PROBLEM_GROUPS.map((group) => [group.id, group]));
 
-const GROUP_ID_BY_ITEM = new Map<string, string>();
-for (const group of PROBLEM_GROUPS) {
-  for (const memberId of group.memberIds) {
-    GROUP_ID_BY_ITEM.set(memberId, group.id);
-    const canonical = canonicalItemId(memberId);
-    if (!GROUP_ID_BY_ITEM.has(canonical)) GROUP_ID_BY_ITEM.set(canonical, group.id);
+function buildGroupIdByItem(): ReadonlyMap<string, string> {
+  const byItem = new Map<string, string>();
+  for (const group of PROBLEM_GROUPS) {
+    for (const memberId of group.memberIds) {
+      byItem.set(memberId, group.id);
+      const canonical = canonicalItemId(memberId);
+      if (!byItem.has(canonical)) byItem.set(canonical, group.id);
+    }
   }
+  return byItem;
 }
+
+const GROUP_ID_BY_ITEM = buildGroupIdByItem();
 
 /** The id of the group containing the given item, if any. */
 export function groupIdForItem(itemId: string): string | undefined {

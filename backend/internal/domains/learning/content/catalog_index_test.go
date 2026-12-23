@@ -152,11 +152,11 @@ func indexTestCourses() []ContentCourse {
 // viewer exactly like the full body, and cached with the same headers.
 func TestCatalogIndexViewServesTheGatedProjection(t *testing.T) {
 	h := NewHandler(&stubStore{courses: indexTestCourses()}, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "problem", RefID: "pro-problem", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 	}, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
-	}))
+	})
 
 	full := serveCatalogPath(h, "/api/content/catalog", "")
 	index := serveCatalogPath(h, "/api/content/catalog?view=index", "")
@@ -278,13 +278,13 @@ func (a viewerAuth) ProfileFromRequest(context.Context, *http.Request) (*identit
 func TestCatalogIndexCacheNeverServesOneViewersGateToAnother(t *testing.T) {
 	var viewer *identitykit.Profile
 	h := NewHandler(&stubStore{courses: indexTestCourses()}, viewerAuth{viewer: &viewer})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine([]entitlement.Paywall{
+	h.engine = entitlement.NewMemoryEngine([]entitlement.Paywall{
 		{RefType: "problem", RefID: "pro-problem", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 	}, []entitlement.GrantRule{
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
 	}, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
-	}))
+	})
 	mux := http.NewServeMux()
 	h.Register(mux)
 	serve := func(ifNoneMatch string) *httptest.ResponseRecorder {

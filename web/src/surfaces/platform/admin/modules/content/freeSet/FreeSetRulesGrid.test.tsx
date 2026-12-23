@@ -4,7 +4,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { pullAdminContentCatalog } from '@linearbits/shared/api/contentApi';
-import { invalidateAdminCatalogPull } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { FreeSetRulesGrid } from './FreeSetRulesGrid';
 import { useFreeSetModel } from './useFreeSetModel';
@@ -58,8 +57,6 @@ function Host() {
 }
 
 beforeEach(() => {
-  // The side panels reuse a settled catalog across mounts; start each test cold.
-  invalidateAdminCatalogPull();
   vi.mocked(pullAdminContentCatalog).mockResolvedValue(catalog);
   vi.mocked(fetchFreeSet).mockResolvedValue({ ok: true, status: 200, data: policy } as never);
 });

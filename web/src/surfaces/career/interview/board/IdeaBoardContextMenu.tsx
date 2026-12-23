@@ -1,24 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowDownFromLine,
-  ArrowRightFromLine,
-  ArrowUpRight,
-  BoxSelect,
-  Check,
-  ClipboardPaste,
-  Crosshair,
-  DoorOpen,
-  Eraser,
-  Film,
-  Link2,
-  MoveRight,
-  Pencil,
-  Plus,
-  Settings2,
-  Shrink,
-  Trash2,
-  Unlink,
-  Waves,
+  ArrowDownFromLineIcon,
+  ArrowRightFromLineIcon,
+  ArrowUpRightIcon,
+  BoxSelectIcon,
+  CheckIcon,
+  ClipboardPasteIcon,
+  CrosshairIcon,
+  DoorOpenIcon,
+  EraserIcon,
+  FilmIcon,
+  Link2Icon,
+  MoveRightIcon,
+  PencilIcon,
+  PlusIcon,
+  Settings2Icon,
+  ShrinkIcon,
+  Trash2Icon,
+  UnlinkIcon,
+  WavesIcon,
 } from 'lucide-react';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { IDEA_COLOR_OPTIONS } from './IdeaNodeTopPanel';
@@ -120,6 +120,7 @@ function Swatches({
     <div className="idea-menu__swatches" role="group" aria-label={label}>
       {IDEA_COLOR_OPTIONS.map((c) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={c.id}
           type="button"
           className="idea-menu__swatch"
@@ -266,6 +267,7 @@ export function IdeaBoardContextMenu({
             const Icon = item.icon;
             return (
               <button
+                tabIndex={0}
                 key={id}
                 type="button"
                 className="idea-menu__quick-btn"
@@ -280,13 +282,14 @@ export function IdeaBoardContextMenu({
           })}
           {onAddAnimation ? (
             <button
+              tabIndex={!editAccess ? -1 : 0}
               type="button"
               className="idea-menu__quick-btn"
               disabled={!editAccess}
               title="A problem's animation replay"
               onClick={pick(() => onAddAnimation(point))}
             >
-              <Film size={14} aria-hidden />
+              <FilmIcon size={14} aria-hidden />
               <span>Replay</span>
             </button>
           ) : null}
@@ -303,14 +306,14 @@ export function IdeaBoardContextMenu({
 
         <div className="idea-menu__group" role="group">
           <MenuItem
-            icon={<DoorOpen size={14} />}
+            icon={<DoorOpenIcon size={14} />}
             label="Memory room"
             shortcut="M"
             disabled={!editAccess}
             onSelect={pick(() => onOpenLibrary('room'))}
           />
           <MenuItem
-            icon={<Settings2 size={14} />}
+            icon={<Settings2Icon size={14} />}
             label="Board settings"
             shortcut="⌘,"
             onSelect={pick(() => onOpenSettings())}
@@ -321,7 +324,7 @@ export function IdeaBoardContextMenu({
           <div className="idea-menu__group" role="group">
             {arrange.paste ? (
               <MenuItem
-                icon={<ClipboardPaste size={14} />}
+                icon={<ClipboardPasteIcon size={14} />}
                 label="Paste here"
                 shortcut="⌘V"
                 disabled={!editAccess}
@@ -329,32 +332,32 @@ export function IdeaBoardContextMenu({
               />
             ) : null}
             <MenuItem
-              icon={<BoxSelect size={14} />}
+              icon={<BoxSelectIcon size={14} />}
               label="Select all cards"
               shortcut="⌘A"
               onSelect={pick(arrange.selectAll)}
             />
             <MenuItem
-              icon={<ArrowRightFromLine size={14} />}
+              icon={<ArrowRightFromLineIcon size={14} />}
               label="Auto-layout left to right"
               disabled={!editAccess}
               onSelect={pick(() => arrange.autoLayout('LR'))}
             />
             <MenuItem
-              icon={<ArrowDownFromLine size={14} />}
+              icon={<ArrowDownFromLineIcon size={14} />}
               label="Auto-layout top to bottom"
               disabled={!editAccess}
               onSelect={pick(() => arrange.autoLayout('TB'))}
             />
             <MenuItem
-              icon={<Shrink size={14} />}
+              icon={<ShrinkIcon size={14} />}
               label="Spread overlapping cards"
               disabled={!editAccess}
               onSelect={pick(arrange.spread)}
             />
             {editAccess && emptySections.length ? (
               <MenuItem
-                icon={<Eraser size={14} />}
+                icon={<EraserIcon size={14} />}
                 label="Remove empty sections"
                 onSelect={pick(arrange.removeEmptySections)}
               />
@@ -363,7 +366,7 @@ export function IdeaBoardContextMenu({
               arrange.clear &&
               (board.notes.length > 0 || board.sections.length > 0) && (
                 <MenuItem
-                  icon={<Trash2 size={14} />}
+                  icon={<Trash2Icon size={14} />}
                   label="Clear board"
                   danger
                   onSelect={pick(arrange.clear)}
@@ -398,6 +401,7 @@ export function IdeaBoardContextMenu({
         <div className="idea-menu__segment" role="group" aria-label="Status">
           {(Object.keys(STATUS_LABEL) as IdeaStatus[]).map((status) => (
             <button
+              tabIndex={!canEditNote ? -1 : 0}
               key={status}
               type="button"
               aria-pressed={note.status === status}
@@ -414,7 +418,7 @@ export function IdeaBoardContextMenu({
         <IdeaNodeActionItems actions={actions} onDone={onClose} />
         <div className="idea-menu__group" role="group">
           <MenuItem
-            icon={<Link2 size={14} />}
+            icon={<Link2Icon size={14} />}
             label={
               pendingSource === note.id
                 ? 'Cancel connection'
@@ -426,19 +430,19 @@ export function IdeaBoardContextMenu({
             onSelect={pick(() => onConnect(note.id))}
           />
           <MenuItem
-            icon={<Crosshair size={14} />}
+            icon={<CrosshairIcon size={14} />}
             label="Center on card"
             onSelect={pick(() => onReveal(target))}
           />
           {url && !actions.some((action) => action.group === 'app') ? (
             <MenuItem
-              icon={<ArrowUpRight size={14} />}
+              icon={<ArrowUpRightIcon size={14} />}
               label={note.kind === 'room' ? 'Open memory room' : 'Open in studio'}
               onSelect={pick(() => window.open(url, '_blank', 'noopener,noreferrer'))}
             />
           ) : null}
           <MenuItem
-            icon={<Trash2 size={14} />}
+            icon={<Trash2Icon size={14} />}
             label={locked ? 'Delete (unlock first)' : 'Delete'}
             shortcut="⌫"
             danger
@@ -468,23 +472,23 @@ export function IdeaBoardContextMenu({
         />
         <div className="idea-menu__group" role="group">
           <MenuItem
-            icon={<Plus size={14} />}
+            icon={<PlusIcon size={14} />}
             label="Add note here"
             disabled={!canEdit}
             onSelect={pick(() => onAddNoteToSection(section))}
           />
           <MenuItem
-            icon={<Crosshair size={14} />}
+            icon={<CrosshairIcon size={14} />}
             label="Fit section in view"
             onSelect={pick(() => onReveal(target))}
           />
           <MenuItem
-            icon={<Settings2 size={14} />}
+            icon={<Settings2Icon size={14} />}
             label="Section settings"
             onSelect={pick(() => onOpenSettings(section))}
           />
           <MenuItem
-            icon={<Check size={14} />}
+            icon={<CheckIcon size={14} />}
             label="Mark all done"
             disabled={!editAccess || !members.length}
             onSelect={pick(() => {
@@ -500,7 +504,7 @@ export function IdeaBoardContextMenu({
         ) : null}
         <div className="idea-menu__group" role="group">
           <MenuItem
-            icon={<Trash2 size={14} />}
+            icon={<Trash2Icon size={14} />}
             label="Delete section"
             danger
             disabled={!editAccess}
@@ -518,13 +522,13 @@ export function IdeaBoardContextMenu({
     body = (
       <div className="idea-menu__group" role="group">
         <MenuItem
-          icon={<Pencil size={14} />}
+          icon={<PencilIcon size={14} />}
           label="Edit connection"
           disabled={!editAccess}
           onSelect={pick(() => onEditLink(link.id))}
         />
         <MenuItem
-          icon={<MoveRight size={14} />}
+          icon={<MoveRightIcon size={14} />}
           label="Reverse direction"
           disabled={!editAccess}
           onSelect={pick(() => {
@@ -533,7 +537,7 @@ export function IdeaBoardContextMenu({
           })}
         />
         <MenuItem
-          icon={<Waves size={14} />}
+          icon={<WavesIcon size={14} />}
           label={link.animated ? 'Stop flow animation' : 'Animate flow'}
           disabled={!editAccess}
           onSelect={pick(() => {
@@ -542,7 +546,7 @@ export function IdeaBoardContextMenu({
           })}
         />
         <MenuItem
-          icon={<Unlink size={14} />}
+          icon={<UnlinkIcon size={14} />}
           label="Remove connection"
           danger
           disabled={!editAccess}

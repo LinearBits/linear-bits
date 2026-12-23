@@ -19,6 +19,7 @@ export function DeviceTimeZoneAction({
   if (!zone || zone === value.trim()) return null;
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-controls={inputId}
       className="mt-1.5 rounded-sm text-start text-xs font-medium text-accent underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"

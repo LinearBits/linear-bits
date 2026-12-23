@@ -42,6 +42,19 @@ function fakeHost({
       setLocal: (key: string, value: unknown) => values.set(key, value),
       readCloud,
       writeCloud,
+      hydrate: <T,>(_key: string, applyRemote: (remote: T, accountId: string) => void) => {
+        let stopped = false;
+        void readCloud()
+          .then((saved) => {
+            if (!stopped && saved !== null && saved !== undefined) {
+              applyRemote(saved as T, 'ada');
+            }
+          })
+          .catch(() => undefined);
+        return () => {
+          stopped = true;
+        };
+      },
     },
   } as unknown as PlatformHost;
   const solve = (problemId: string) => solvedHandlers.forEach((handler) => handler({ problemId }));

@@ -1,10 +1,10 @@
-import { LifeBuoy } from 'lucide-react';
+import { LifeBuoyIcon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const prioritySupport = defineProFeature({
   id: 'priority-support',
   group: 'career',
-  icon: LifeBuoy,
+  icon: LifeBuoyIcon,
   title: 'Priority support',
   tagline: 'Your requests to the team are filed as high priority.',
   entitlement: { kind: 'flag', key: 'priority_support' },

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/database/postgres"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -29,7 +29,7 @@ func (r *Repository) CreateRunChallenge(ctx context.Context, in runChallengeReco
 		return runChallengeRecord{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	if err := qtx.LockRunChallengesForProfile(ctx, in.ProfileID); err != nil {
 		return runChallengeRecord{}, err
 	}
@@ -51,12 +51,12 @@ func (r *Repository) CreateRunChallenge(ctx context.Context, in runChallengeReco
 		return runChallengeRecord{}, err
 	}
 	now := in.IssuedAt.UTC()
-	if err := qtx.DeleteExpiredRunChallengesForProfile(ctx, postgres.DeleteExpiredRunChallengesForProfileParams{
+	if err := qtx.DeleteExpiredRunChallengesForProfile(ctx, sqlcgen.DeleteExpiredRunChallengesForProfileParams{
 		ProfileID: uid, NowAt: pgtype.Timestamptz{Time: now, Valid: true},
 	}); err != nil {
 		return runChallengeRecord{}, err
 	}
-	pending, err := qtx.CountPendingRunChallenges(ctx, postgres.CountPendingRunChallengesParams{
+	pending, err := qtx.CountPendingRunChallenges(ctx, sqlcgen.CountPendingRunChallengesParams{
 		ProfileID: uid, NowAt: pgtype.Timestamptz{Time: now, Valid: true},
 	})
 	if err != nil {
@@ -65,7 +65,7 @@ func (r *Repository) CreateRunChallenge(ctx context.Context, in runChallengeReco
 	if int(pending) >= maximum {
 		return runChallengeRecord{}, ErrRunChallengeCapacity
 	}
-	if err := qtx.InsertRunChallenge(ctx, postgres.InsertRunChallengeParams{
+	if err := qtx.InsertRunChallenge(ctx, sqlcgen.InsertRunChallengeParams{
 		NonceHash: in.NonceHash, ProfileID: uid, ProblemID: in.ProblemID,
 		ContentVersion: in.ContentVersion, PolicyVersion: in.PolicyVersion,
 		Language:  in.Language,
@@ -90,7 +90,7 @@ func (r *Repository) ConsumeRunChallenge(ctx context.Context, in acceptedRunResu
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	qtx := r.db.Q.WithTx(tx)
+	qtx := r.q.WithTx(tx)
 	stored, err := qtx.GetRunChallengeForUpdate(ctx, in.NonceHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrRunChallengeMissing
@@ -150,7 +150,7 @@ for update`, uid, in.ProblemID).Scan(
 	); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return false, err
 	}
-	if _, err := qtx.UpsertProblemProgress(ctx, postgres.UpsertProblemProgressParams{
+	if _, err := qtx.UpsertProblemProgress(ctx, sqlcgen.UpsertProblemProgressParams{
 		ProfileID: uid, ProblemID: in.ProblemID, Attempts: 1, Correct: 1,
 		Streak: streak, BestStreak: streak, Mastered: true, RunPassed: true,
 		RunPassedVersion: in.ContentVersion, RunPassedAt: passedAt, LastAttemptAt: passedAt,
@@ -163,7 +163,7 @@ for update`, uid, in.ProblemID).Scan(
 	}); err != nil {
 		return false, err
 	}
-	rows, err := qtx.ConsumeRunChallenge(ctx, postgres.ConsumeRunChallengeParams{
+	rows, err := qtx.ConsumeRunChallenge(ctx, sqlcgen.ConsumeRunChallengeParams{
 		ConsumedAt: passedAt, ResultJti: pgtype.Text{String: in.ResultJTI, Valid: true},
 		ResultTokenHash: in.ResultTokenHash, SourceHash: in.SourceHash,
 		NonceHash: in.NonceHash,

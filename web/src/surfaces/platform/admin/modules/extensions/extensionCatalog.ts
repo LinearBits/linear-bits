@@ -1,4 +1,11 @@
-import { Blocks, Boxes, Gauge, Layers, Server, ToggleRight } from 'lucide-react';
+import {
+  BlocksIcon,
+  BoxesIcon,
+  GaugeIcon,
+  LayersIcon,
+  ServerIcon,
+  ToggleRightIcon,
+} from 'lucide-react';
 import { ERP_SUITE_METADATA, normalizeErpSuiteId } from '@linearbits/sdk';
 import type { AdminTabOption } from '@admin/shell/AdminTabs';
 import type { AdminErpModuleStatus } from './extensionsAdminApi';
@@ -9,7 +16,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'overview',
     label: 'Overview',
-    icon: Gauge,
+    icon: GaugeIcon,
     info: {
       summary:
         'Unified catalog of Core modules, @linearbits/sdk platform modules, external course packs, ERP domain suites, /api/ext/* Go modules, and release switches.',
@@ -23,7 +30,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'core',
     label: 'Core Modules',
-    icon: Boxes,
+    icon: BoxesIcon,
     info: {
       summary:
         'Built-in platform modules that drop-in modules depend on, plus the Go core subsystems serving the API.',
@@ -36,7 +43,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'packs',
     label: 'Modules & Packs',
-    icon: Blocks,
+    icon: BlocksIcon,
     info: {
       summary:
         'In-tree @linearbits/sdk platform modules (src/modules/) and npm-installed @linearbits/sdk/plugin course packs.',
@@ -48,7 +55,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'erp',
     label: 'ERP Suites',
-    icon: Layers,
+    icon: LayersIcon,
     info: {
       summary:
         'Every embedded ERP backend domain module grouped by suite, with live runtime mount and health status.',
@@ -60,7 +67,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'backend',
     label: 'Backend Modules',
-    icon: Server,
+    icon: ServerIcon,
     info: {
       summary:
         'Every Go app.Module mounted under /api/ext/<name>/ with live HealthModule, WorkerModule, and PrivacyModule telemetry.',
@@ -72,7 +79,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
   {
     id: 'flags',
     label: 'Module Flags',
-    icon: ToggleRight,
+    icon: ToggleRightIcon,
     info: {
       summary:
         'Audited release switches for ext_* module flags stored in public.feature_flag_overrides.',

@@ -222,6 +222,7 @@ export function AlgoButton({
 }) {
   return (
     <button
+      tabIndex={disabled ? -1 : 0}
       type="button"
       className={cn('idea-algo__btn', !children && 'idea-algo__btn--icon')}
       data-tone={tone}
@@ -255,6 +256,7 @@ export function AlgoTabs<T extends string>({
     <div className="idea-algo__tabs" role="group" aria-label={label}>
       {options.map(({ value: option, label: text, icon: Icon }) => (
         <button
+          tabIndex={disabled ? -1 : 0}
           key={option}
           type="button"
           aria-pressed={value === option}

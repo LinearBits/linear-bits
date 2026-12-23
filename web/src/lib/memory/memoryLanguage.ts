@@ -5,6 +5,14 @@ import {
   type BigOCityGuideId,
 } from './bigOCityCastSummary';
 import { memoryRoomScene } from './memoryRoomScenes';
+import {
+  MEMORY_TOPIC_ALIASES,
+  MEMORY_TOPICS,
+  type MemoryTopicDef,
+  type MemoryTopicId,
+} from './memoryLanguageTopics';
+
+export type { MemoryTopicId };
 
 /**
  * The memory language, in one place: topic → guide → district → cue, and
@@ -14,21 +22,6 @@ import { memoryRoomScene } from './memoryRoomScenes';
  * one data structure each. The Big-O complexity classes are a transit overlay
  * (`BIG_O_LINES`): lines and stations that run across those districts, never
  * districts of their own.
- *
- * A topic earns its district one of two ways:
- *   - 'world'   — the district is built from that structure (Arrays → Array Avenue).
- *   - 'runs-on' — a technique with no world of its own lives in the world of the
- *                 structure it runs on (Two pointers walk a sorted array →
- *                 Array Avenue; DP fills a table of rows and columns →
- *                 Coordinate Square). `runsOn` names that structure, and every
- *                 page says the same thing because every page reads it here.
- *
- * Problem rooms are a different layer: the guide and objects a problem's own
- * painting draws (`/learn/memory-rooms#p/<id>`). Two Sum II is filed under the
- * Two pointers topic (Link · Array Avenue) but its room is Leo with a rod rack
- * and a brass caliper — copy about the topic names Link, copy about that room
- * names Leo. `memoryLanguage.test.ts` checks every problem entry against the
- * room data the memory room page renders.
  *
  * Boot-safe: imports only the cast summary and the hall-name table.
  */
@@ -73,319 +66,6 @@ export const BIG_O_LINES = [
 
 /* ───────────────────────────────── topics ───────────────────────────────── */
 
-type TopicDef = Readonly<{
-  label: string;
-  guideId: BigOCityGuideId;
-  via: 'world' | 'runs-on';
-  /** For 'runs-on': the structure the technique runs on, in a few words. */
-  runsOn?: string;
-  /** Hall in `memoryRoomScenes` that holds the technique, when there is one. */
-  sceneId?: string;
-  /** One line a learner can carry into the room. */
-  cue: string;
-  /** A problem whose room is the topic's showcase (must be in PROBLEM_ROOMS). */
-  featuredRoom?: string;
-}>;
-
-const TOPICS = {
-  // ── the 11 worlds ──
-  arrays: {
-    label: 'Arrays',
-    guideId: 'link',
-    via: 'world',
-    sceneId: 'array',
-    cue: 'Position is the address: scan the storefronts left to right.',
-  },
-  strings: {
-    label: 'Strings',
-    guideId: 'buffer',
-    via: 'world',
-    sceneId: 'string',
-    cue: 'Characters stay in sequence; a slice is a new sequence.',
-  },
-  'hash-maps': {
-    label: 'Hash maps',
-    guideId: 'leo',
-    via: 'world',
-    sceneId: 'hash-map',
-    cue: 'File each value in its labelled drawer; lookup is one reach.',
-  },
-  'linked-lists': {
-    label: 'Linked lists',
-    guideId: 'ness',
-    via: 'world',
-    sceneId: 'linked-list',
-    cue: 'Each node only knows the next one; rewire links, never indexes.',
-  },
-  stacks: {
-    label: 'Stacks',
-    guideId: 'tya',
-    via: 'world',
-    sceneId: 'stack',
-    cue: 'The newest block is the first one back out.',
-  },
-  queues: {
-    label: 'Queues',
-    guideId: 'quest',
-    via: 'world',
-    sceneId: 'queue',
-    cue: 'Arrivals leave in the order they came.',
-  },
-  graphs: {
-    label: 'Graphs',
-    guideId: 'dex',
-    via: 'world',
-    sceneId: 'graphs',
-    cue: 'Nodes and edges; mark what you visited so a cycle cannot trap you.',
-  },
-  trees: {
-    label: 'Trees',
-    guideId: 'bitty',
-    via: 'world',
-    sceneId: 'binary-search-tree',
-    cue: 'Every path grows from one root; combine the left and right answers.',
-  },
-  matrices: {
-    label: 'Matrices',
-    guideId: 'h',
-    via: 'world',
-    sceneId: 'matrix',
-    cue: 'Rows and columns are directions; walk the grid four ways.',
-  },
-  'bit-manipulation': {
-    label: 'Bit manipulation',
-    guideId: 'gigabyte',
-    via: 'world',
-    sceneId: 'bit-manipulation',
-    cue: 'Every number is a row of switches; masks flip exactly the ones you name.',
-  },
-  sets: {
-    label: 'Sets',
-    guideId: 'bruno',
-    via: 'world',
-    sceneId: 'set',
-    cue: 'Each form appears once; joining two groups keeps them unique.',
-  },
-
-  // ── techniques that run on a world ──
-  'stacks-queues': {
-    label: 'Stacks & queues',
-    guideId: 'tya',
-    via: 'runs-on',
-    runsOn: 'a stack or a queue',
-    sceneId: 'stack',
-    cue: 'Stack: newest out first. Queue: oldest out first.',
-  },
-  'two-pointers': {
-    label: 'Two pointers',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'a sorted array',
-    sceneId: 'two-pointers',
-    cue: 'Sorted order decides which pointer moves: too big, the right steps in.',
-    featuredRoom: 'two-sum-sorted',
-  },
-  'sliding-window': {
-    label: 'Sliding window',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'a contiguous run of an array or string',
-    sceneId: 'sliding-window',
-    cue: 'Grow the right edge until valid, shrink the left while it stays valid.',
-    featuredRoom: 'minimum-window-substring-core',
-  },
-  'prefix-sum': {
-    label: 'Prefix sums',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'running totals over an array',
-    sceneId: 'prefix-sum',
-    cue: 'Any range sum is one subtraction of two running totals.',
-    featuredRoom: 'prep-prefix-sum-subarray-sum-equals-k',
-  },
-  'binary-search': {
-    label: 'Binary search',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'a sorted array',
-    sceneId: 'binary-search',
-    cue: 'Test the middle, discard the half that cannot hold the answer.',
-  },
-  sorting: {
-    label: 'Sorting',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'an array put in order',
-    sceneId: 'sort-then-solve',
-    cue: 'Sort first, and the order answers the question for you.',
-  },
-  intervals: {
-    label: 'Intervals',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'start/end pairs sorted along an array',
-    sceneId: 'intervals',
-    cue: 'Sort by start; overlap only ever touches the last kept interval.',
-  },
-  greedy: {
-    label: 'Greedy',
-    guideId: 'link',
-    via: 'runs-on',
-    runsOn: 'a sorted array of choices',
-    sceneId: 'greedy',
-    cue: 'Take the best choice in reach and never revisit it.',
-  },
-  'monotonic-stack': {
-    label: 'Monotonic stack',
-    guideId: 'tya',
-    via: 'runs-on',
-    runsOn: 'a stack kept in order',
-    sceneId: 'monotonic-stack',
-    cue: 'Pop every block the newcomer outranks; each index enters and leaves once.',
-  },
-  recursion: {
-    label: 'Recursion',
-    guideId: 'tya',
-    via: 'runs-on',
-    runsOn: 'the call stack',
-    sceneId: 'divide-and-conquer',
-    cue: 'Each call waits on the stack until the smaller call returns.',
-  },
-  backtracking: {
-    label: 'Backtracking',
-    guideId: 'tya',
-    via: 'runs-on',
-    runsOn: 'the call stack: choose, explore, pop to undo',
-    sceneId: 'backtracking',
-    cue: 'Choose, explore, undo — and prune the moment a rule breaks.',
-  },
-  'fast-slow-pointers': {
-    label: 'Fast & slow pointers',
-    guideId: 'ness',
-    via: 'runs-on',
-    runsOn: 'a linked list',
-    sceneId: 'fast-slow-pointers',
-    cue: 'The fast walker gains one node per step; inside a loop it must catch up.',
-    featuredRoom: 'linked-list-cycle',
-  },
-  bfs: {
-    label: 'Breadth-first search',
-    guideId: 'dex',
-    via: 'runs-on',
-    runsOn: 'a graph, frontier by frontier',
-    sceneId: 'breadth-first-search',
-    cue: 'Finish every node at distance k before any node at k + 1.',
-    featuredRoom: 'prep-trees-level-order',
-  },
-  dfs: {
-    label: 'Depth-first search',
-    guideId: 'dex',
-    via: 'runs-on',
-    runsOn: 'a graph, one path at a time',
-    sceneId: 'depth-first-search',
-    cue: 'Follow one path to its end, then back up to the last fork.',
-  },
-  'topological-sort': {
-    label: 'Topological sort',
-    guideId: 'dex',
-    via: 'runs-on',
-    runsOn: 'a directed graph',
-    sceneId: 'topological-sort',
-    cue: 'Release only what has no unfinished prerequisite; a cycle never releases.',
-    featuredRoom: 'course-schedule',
-  },
-  'union-find': {
-    label: 'Union-find',
-    guideId: 'bruno',
-    via: 'runs-on',
-    runsOn: 'disjoint sets',
-    sceneId: 'union-find',
-    cue: 'Every group answers to one representative; union joins two representatives.',
-  },
-  heaps: {
-    label: 'Heaps',
-    guideId: 'gigabyte',
-    via: 'runs-on',
-    runsOn: 'a binary heap — a ridge with the top value on the summit',
-    sceneId: 'top-k',
-    cue: 'The best item sits on the summit; each push or pop climbs log n.',
-  },
-  'dynamic-programming': {
-    label: 'Dynamic programming',
-    guideId: 'h',
-    via: 'runs-on',
-    runsOn: 'a table of sub-answers, row by column',
-    sceneId: 'dynamic-programming',
-    cue: 'Fill each cell once from cells already filled; never solve it twice.',
-    featuredRoom: 'climbing-stairs',
-  },
-  tries: {
-    label: 'Tries',
-    guideId: 'leo',
-    via: 'runs-on',
-    runsOn: 'nested letter drawers (a child map per node)',
-    sceneId: 'trie',
-    cue: 'One drawer per letter, shared as far as two words agree.',
-  },
-  math: {
-    label: 'Math',
-    guideId: 'gigabyte',
-    via: 'runs-on',
-    runsOn: 'powers, digits and bits',
-    sceneId: 'math',
-    cue: 'Find the invariant in the numbers before you loop over them.',
-  },
-  design: {
-    label: 'Design',
-    guideId: 'leo',
-    via: 'runs-on',
-    runsOn: 'keyed stores — a map in front of the structure that keeps order',
-    sceneId: 'design',
-    cue: 'A map finds the entry in one reach; a second structure keeps its order.',
-    featuredRoom: 'lru-cache-core',
-  },
-  'streams-io': {
-    label: 'Streams',
-    guideId: 'quest',
-    via: 'runs-on',
-    runsOn: 'a queue of arrivals',
-    cue: 'Handle each arrival once, in order, keeping only what the answer needs.',
-  },
-} as const satisfies Record<string, TopicDef>;
-
-export type MemoryTopicId = keyof typeof TOPICS;
-
-/** Other spellings pages and course ids use for the same topic. */
-const TOPIC_ALIASES: Readonly<Record<string, MemoryTopicId>> = {
-  array: 'arrays',
-  string: 'strings',
-  'hash-map': 'hash-maps',
-  hashing: 'hash-maps',
-  'linked-list': 'linked-lists',
-  stack: 'stacks',
-  queue: 'queues',
-  graph: 'graphs',
-  tree: 'trees',
-  'binary-tree': 'trees',
-  matrix: 'matrices',
-  binary: 'bit-manipulation',
-  set: 'sets',
-  dp: 'dynamic-programming',
-  heap: 'heaps',
-  'top-k': 'heaps',
-  trie: 'tries',
-  mathematics: 'math',
-  'graph-bfs': 'bfs',
-  'bfs-dfs': 'bfs',
-  'bfs-graph': 'bfs',
-  'breadth-first-search': 'bfs',
-  'depth-first-search': 'dfs',
-  'sort-then-solve': 'sorting',
-  'merge-intervals': 'intervals',
-  'greedy-choice': 'greedy',
-  'cycle-detection': 'fast-slow-pointers',
-};
-
 export type MemoryTopic = Readonly<{
   id: MemoryTopicId;
   label: string;
@@ -401,7 +81,7 @@ export type MemoryTopic = Readonly<{
 }>;
 
 function topicFromDef(id: MemoryTopicId): MemoryTopic {
-  const def: TopicDef = TOPICS[id];
+  const def: MemoryTopicDef = MEMORY_TOPICS[id];
   const district = memoryDistrict(def.guideId);
   return {
     id,
@@ -417,12 +97,12 @@ function topicFromDef(id: MemoryTopicId): MemoryTopic {
   };
 }
 
-export const MEMORY_TOPIC_IDS = Object.keys(TOPICS) as MemoryTopicId[];
+export const MEMORY_TOPIC_IDS = Object.keys(MEMORY_TOPICS) as MemoryTopicId[];
 
 export function resolveTopicId(idOrAlias: string): MemoryTopicId | null {
   const key = idOrAlias.trim().toLowerCase();
-  if (Object.prototype.hasOwnProperty.call(TOPICS, key)) return key as MemoryTopicId;
-  return TOPIC_ALIASES[key] ?? null;
+  if (Object.prototype.hasOwnProperty.call(MEMORY_TOPICS, key)) return key as MemoryTopicId;
+  return MEMORY_TOPIC_ALIASES[key] ?? null;
 }
 
 export function memoryTopic(idOrAlias: string): MemoryTopic | null {

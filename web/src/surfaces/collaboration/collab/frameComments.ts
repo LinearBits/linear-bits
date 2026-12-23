@@ -84,11 +84,10 @@ function saveFrameComments(pluginId: string, sessionKey: string, comments: Frame
   }
 }
 
-let commentSeq = 0;
-
 function newFrameCommentId(): string {
-  commentSeq += 1;
-  return `fc-${Date.now().toString(36)}-${commentSeq.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `fc-${uuid.replace(/-/g, '')}`;
+  return `fc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function buildFrameComment(

@@ -78,12 +78,11 @@ func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Requ
 		ph := f.arg(likeContains(q))
 		f.add("(coalesce(u.external_id, '') ilike " + ph + ` escape '\'` +
 			" or coalesce(u.erp_invoice_number, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(t.name, '') ilike " + ph + ` escape '\'` +
 			" or u.entry_kind ilike " + ph + ` escape '\')`)
 	}
 
 	start, end := parsePagination(r)
-	out, totals, total, err := h.queryUnifiedRevenueLedger(r.Context(), f, start, end)
+	out, totals, total, err := h.queryUnifiedRevenueLedger(r.Context(), f, q, start, end)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "unified revenue ledger failed")
 		return

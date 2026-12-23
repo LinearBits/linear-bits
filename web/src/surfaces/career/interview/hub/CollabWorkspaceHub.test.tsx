@@ -269,7 +269,7 @@ describe('CollabOverviewPanel', () => {
       target: { value: 'Graphs Sprint' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Create board/ }));
-    expect(mockRequestStudyBoard).toHaveBeenCalledWith('Graphs Sprint');
+    expect(mockRequestStudyBoard).toHaveBeenCalledWith('Graphs Sprint', expect.anything());
     expect(mockEnterCanvas).toHaveBeenCalledTimes(1);
     expect(mockCloseHub).toHaveBeenCalledTimes(1);
   });

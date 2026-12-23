@@ -28,7 +28,7 @@ type memoryRoomAdminTestStore struct {
 	lastDefaultVersion int64
 }
 
-func (s *memoryRoomAdminTestStore) SetDefaultMemoryRoom(
+func (s *memoryRoomAdminTestStore) SaveDefaultMemoryRoom(
 	_ context.Context, itemID, roomID string, expectedVersion int64, audit memoryRoomAuditContext,
 ) ([]memoryRoomOverrideRow, error) {
 	s.defaultCalls++
@@ -95,7 +95,7 @@ func (s *memoryRoomAdminTestStore) DeleteMemoryRoomOverrides(
 	return nil
 }
 
-func (s *memoryRoomAdminTestStore) SetMemoryRoomPublishStatus(
+func (s *memoryRoomAdminTestStore) UpdateMemoryRoomPublishStatus(
 	_ context.Context,
 	itemID string,
 	roomID string,

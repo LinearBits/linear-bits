@@ -26,6 +26,7 @@ vi.mock('@/lib/run/verifiedLanguages', () => ({
     runnerSupport.loaded.has(problemId) ? variants : [],
 }));
 
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { clearContentBodyCaches } from '@/platform/api/contentBodyCache';
 import { loadMemorizeArraySolution, prefetchMemorizeArraySolution } from './memorizeArraySolution';
 
@@ -36,6 +37,7 @@ describe('memorizeArraySolution', () => {
   });
 
   it('uses only the gated API source and caches the load', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions.mockResolvedValue({
       ok: true,
       status: 200,
@@ -54,11 +56,13 @@ describe('memorizeArraySolution', () => {
     });
 
     const first = await loadMemorizeArraySolution(
+      runtime,
       'solution-live-test',
       'solution-live-test',
       'java',
     );
     const second = await loadMemorizeArraySolution(
+      runtime,
       'solution-live-test',
       'solution-live-test',
       'java',
@@ -72,9 +76,11 @@ describe('memorizeArraySolution', () => {
   });
 
   it('fails closed when gated content is offline', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions.mockResolvedValue({ ok: false, status: 503, error: 'offline' });
 
     const result = await loadMemorizeArraySolution(
+      runtime,
       'solution-offline-test',
       'solution-offline-test',
       'python',
@@ -86,6 +92,7 @@ describe('memorizeArraySolution', () => {
   });
 
   it('does not pin a failed read, so the next load tries again', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -104,6 +111,7 @@ describe('memorizeArraySolution', () => {
     });
 
     const failed = await loadMemorizeArraySolution(
+      runtime,
       'solution-retry-test',
       'solution-retry-test',
       'java',
@@ -111,6 +119,7 @@ describe('memorizeArraySolution', () => {
     expect(failed.source).toBe('unavailable');
 
     const recovered = await loadMemorizeArraySolution(
+      runtime,
       'solution-retry-test',
       'solution-retry-test',
       'java',
@@ -121,15 +130,17 @@ describe('memorizeArraySolution', () => {
   });
 
   it('retries an answered read without a usable solution', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions.mockResolvedValue({ ok: true, status: 200, data: null });
 
-    await loadMemorizeArraySolution('solution-empty-test', 'solution-empty-test', 'java');
-    await loadMemorizeArraySolution('solution-empty-test', 'solution-empty-test', 'java');
+    await loadMemorizeArraySolution(runtime, 'solution-empty-test', 'solution-empty-test', 'java');
+    await loadMemorizeArraySolution(runtime, 'solution-empty-test', 'solution-empty-test', 'java');
 
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
   it('releases older reference solutions after the recent-item limit', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions.mockResolvedValue({
       ok: true,
       status: 200,
@@ -148,16 +159,22 @@ describe('memorizeArraySolution', () => {
     });
 
     for (let index = 0; index < 17; index += 1) {
-      await loadMemorizeArraySolution(`cache-item-${index}`, `cache-item-${index}`, 'java');
+      await loadMemorizeArraySolution(
+        runtime,
+        `cache-item-${index}`,
+        `cache-item-${index}`,
+        'java',
+      );
     }
-    await loadMemorizeArraySolution('cache-item-16', 'cache-item-16', 'java');
+    await loadMemorizeArraySolution(runtime, 'cache-item-16', 'cache-item-16', 'java');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(17);
 
-    await loadMemorizeArraySolution('cache-item-0', 'cache-item-0', 'java');
+    await loadMemorizeArraySolution(runtime, 'cache-item-0', 'cache-item-0', 'java');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(18);
   });
 
   it('drops a cached solution when problem bodies are cleared', async () => {
+    const runtime = createTestRuntime();
     pullProblemSolutions
       .mockResolvedValueOnce({
         ok: true,
@@ -192,13 +209,23 @@ describe('memorizeArraySolution', () => {
         },
       });
 
-    const guest = await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
-    await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
+    const guest = await loadMemorizeArraySolution(
+      runtime,
+      'audience-drop',
+      'audience-drop',
+      'java',
+    );
+    await loadMemorizeArraySolution(runtime, 'audience-drop', 'audience-drop', 'java');
     expect(guest.code?.text).toContain('Guest');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
     clearContentBodyCaches();
-    const member = await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
+    const member = await loadMemorizeArraySolution(
+      runtime,
+      'audience-drop',
+      'audience-drop',
+      'java',
+    );
     expect(member.code?.text).toContain('Member');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });

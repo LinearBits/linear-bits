@@ -1,4 +1,4 @@
-import { EyeOff, Grid2x2, Layers, LayoutGrid, Search } from 'lucide-react';
+import { EyeOffIcon, Grid2x2Icon, LayersIcon, LayoutGridIcon, SearchIcon } from 'lucide-react';
 import type { MemoryAlphabetLanguage } from '@/store/user-prefs/memoryAlphabetPrefs';
 import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
 import { memoryAlphabetStrings } from './memoryAlphabetLocale';
@@ -47,10 +47,10 @@ export function MemoryAlphabetContentToolbar({
 }: MemoryAlphabetContentToolbarProps) {
   const toolsText = ALPHABET_TOOLS_TEXT[language];
   const boardModes = [
-    { id: 'atlas', label: toolsText.atlas, hint: toolsText.atlasHint, icon: LayoutGrid },
-    { id: 'chart', label: toolsText.chart, hint: toolsText.chartHint, icon: Grid2x2 },
-    { id: 'focus', label: toolsText.focus, hint: toolsText.focusHint, icon: Layers },
-    { id: 'recall', label: toolsText.recallBoard, hint: toolsText.recallHint, icon: EyeOff },
+    { id: 'atlas', label: toolsText.atlas, hint: toolsText.atlasHint, icon: LayoutGridIcon },
+    { id: 'chart', label: toolsText.chart, hint: toolsText.chartHint, icon: Grid2x2Icon },
+    { id: 'focus', label: toolsText.focus, hint: toolsText.focusHint, icon: LayersIcon },
+    { id: 'recall', label: toolsText.recallBoard, hint: toolsText.recallHint, icon: EyeOffIcon },
   ] as const;
   const filters = [
     { id: 'all', label: t.all },
@@ -91,7 +91,7 @@ export function MemoryAlphabetContentToolbar({
         ))}
       </div>
       <label className="mas-search">
-        <Search aria-hidden />
+        <SearchIcon aria-hidden />
         <input
           type="search"
           aria-label={t.search}
@@ -105,6 +105,7 @@ export function MemoryAlphabetContentToolbar({
       <div className="mas-filters" aria-label={t.library}>
         {filters.map((item) => (
           <button
+            tabIndex={0}
             key={item.id}
             aria-pressed={filter === item.id}
             onClick={() => onFilterChange(item.id)}

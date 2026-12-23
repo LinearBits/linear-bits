@@ -53,7 +53,7 @@ function FooterLink({
     );
   }
   return (
-    <button type="button" onClick={onClick} className="lp-footer__link">
+    <button tabIndex={0} type="button" onClick={onClick} className="lp-footer__link">
       {children}
     </button>
   );
@@ -454,7 +454,12 @@ export function LandingSiteFooter({
             </FooterGuideLink>
           </li>
           <li>
-            <button type="button" onClick={reopenConsent} className="lp-footer__link">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => reopenConsent()}
+              className="lp-footer__link"
+            >
               Cookie settings
             </button>
           </li>
@@ -472,11 +477,12 @@ export function LandingSiteFooter({
         <span className="lp-footer__signoff">{COMPANY.signOff}</span>
         <div className="flex items-center gap-4">
           {operator.authorName && (
-            <button type="button" onClick={onOpenAbout} className="lp-footer__link">
+            <button tabIndex={0} type="button" onClick={onOpenAbout} className="lp-footer__link">
               Built by {operator.authorName}
             </button>
           )}
           <button
+            tabIndex={0}
             type="button"
             onClick={(event) => scrollPageToTop(event.currentTarget)}
             className="lp-footer__link"

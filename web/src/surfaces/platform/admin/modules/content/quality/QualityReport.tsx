@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -71,12 +71,13 @@ export function ReportCard<T>({
           <InfoButton info={{ title, ...info }} label={`About ${title}`} icon={Icon} />
         ) : null}
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className={cn(btnCls, 'ms-auto')}
           onClick={onRefresh}
           disabled={loading}
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
           Refresh
         </button>
       </div>

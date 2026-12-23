@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useGameRoom } from '../net/useGameRoom';
 import { useRoomComms } from '../net/useRoomComms';
 
@@ -9,6 +9,7 @@ import { useRoomComms } from '../net/useRoomComms';
  * someone else, a pop for every new reaction.
  */
 export function RoomCommsSounds() {
+  const playCue = usePlayCue();
   const { self } = useGameRoom();
   const { messages, reactions } = useRoomComms();
   const heardMessages = useRef(new Set<string>());
@@ -18,13 +19,13 @@ export function RoomCommsSounds() {
     const fresh = messages.filter((m) => !heardMessages.current.has(m.id));
     heardMessages.current = new Set(messages.map((m) => m.id));
     if (fresh.some((m) => m.fromId !== self?.id)) playCue('message');
-  }, [messages, self?.id]);
+  }, [messages, playCue, self?.id]);
 
   useEffect(() => {
     const fresh = reactions.some((r) => !heardReactions.current.has(r.id));
     heardReactions.current = new Set(reactions.map((r) => r.id));
     if (fresh) playCue('reaction');
-  }, [reactions]);
+  }, [playCue, reactions]);
 
   return null;
 }

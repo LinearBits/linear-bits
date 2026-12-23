@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock, Sparkles } from 'lucide-react';
+import { AlertTriangleIcon, CheckCircle2Icon, ClockIcon, SparklesIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useProFeatureLink } from '@/hooks/useProFeatureLink';
 import { describeAllowance } from '@/lib/billing/planAllowances';
@@ -82,6 +82,7 @@ export function ProAllowanceHud({
         </div>
         {!isPro && (upgrade || onNavigatePricing) ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={() => {
               if (upgrade) {
@@ -92,7 +93,7 @@ export function ProAllowanceHud({
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 py-1.5 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground transition hover:bg-primary-solid-hover"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+            <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
             Upgrade for more
           </button>
         ) : null}
@@ -119,11 +120,11 @@ export function ProAllowanceHud({
                     {meter.label}
                   </span>
                   {meter.exhausted ? (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-bad" aria-hidden />
+                    <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0 text-bad" aria-hidden />
                   ) : highlightWarn ? (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+                    <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
                   ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
+                    <CheckCircle2Icon className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
                   )}
                 </div>
 
@@ -164,7 +165,7 @@ export function ProAllowanceHud({
                   )}
                   {reset ? (
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" aria-hidden />
+                      <ClockIcon className="h-3 w-3" aria-hidden />
                       {reset}
                     </span>
                   ) : null}

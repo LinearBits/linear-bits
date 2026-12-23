@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -29,7 +31,9 @@ import {
 import { useStudioField, useStudioLaunchDurationMinutes } from './studioStore';
 
 /** The shared countdown (its `endsAt`) whose "Time up" beat is already recorded. */
-let sharedTimeUpRecorded: number | null = null;
+const SHARED_TIME_UP_TOKEN = createRuntimeToken<{ endsAt: number | null }>(
+  'career/transport-shared-time-up',
+);
 /** How long a first click on Reset waits for the confirming second click. */
 const RESET_CONFIRM_MS = 4000;
 
@@ -141,13 +145,14 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
     candidateCount,
     candidateHasJoined: joinLatch.room === room ? joinLatch.joined : hasCandidateJoinedRoom(room),
   });
+  const runtime = useAppRuntime();
   const solo = useSoloTimer();
   const t = live ? pickTimer(shared, solo) : solo;
   const running = !!t.running;
   const expired = t === solo ? solo.expired : t.durationMs > 0 && !t.running && t.remainingMs === 0;
   const canControl = !live || collab.isHost;
 
-  useEffect(() => retainSoloTimer(), []);
+  useEffect(() => retainSoloTimer(runtime), [runtime]);
 
   // Lobby handoff — the first candidate join starts the armed clock, once per
   // room (latch), so a mid-interview reset never re-triggers it.
@@ -160,33 +165,33 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
     setJoinLatch({ room, joined: true });
     if (isTimerArmed(shared)) {
       resumeTimer();
-      recordEvent('session', 'Clock started — candidate joined');
+      recordEvent('session', 'Clock started — candidate joined', undefined, runtime);
     }
-  }, [live, isHost, room, candidateCount, shared, resumeTimer]);
+  }, [live, isHost, room, candidateCount, shared, resumeTimer, runtime]);
 
   useEffect(() => {
-    if (live) pauseSoloTimer();
-  }, [live]);
+    if (live) pauseSoloTimer(Date.now(), runtime);
+  }, [live, runtime]);
 
   useEffect(() => {
     if (hasSharedTimer) return;
-    configureSoloTimer(configuredDurationMs);
-  }, [configuredDurationMs, hasSharedTimer]);
+    configureSoloTimer(configuredDurationMs, runtime);
+  }, [configuredDurationMs, hasSharedTimer, runtime]);
 
   useEffect(() => {
     if (live || !solo.running || solo.endsAt == null) return;
     const ms = solo.endsAt - Date.now();
     if (ms <= 0) {
-      expireSoloTimer();
-      recordEvent('session', 'Time up');
+      expireSoloTimer(runtime);
+      recordEvent('session', 'Time up', undefined, runtime);
       return;
     }
     const id = window.setTimeout(() => {
-      expireSoloTimer();
-      recordEvent('session', 'Time up');
+      expireSoloTimer(runtime);
+      recordEvent('session', 'Time up', undefined, runtime);
     }, ms);
     return () => window.clearTimeout(id);
-  }, [live, solo.running, solo.endsAt]);
+  }, [live, runtime, solo.running, solo.endsAt]);
 
   // A live room's clock is not paused at 0:00 (the host may still be wrapping
   // up), but the host's timeline marks the moment it ran out, as practice does.
@@ -198,12 +203,13 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
     // Already out when this clock mounted (a reload): that beat is not now.
     if (ms <= 0) return;
     const id = window.setTimeout(() => {
-      if (sharedTimeUpRecorded === sharedEndsAt) return;
-      sharedTimeUpRecorded = sharedEndsAt;
-      recordEvent('session', 'Time up');
+      const state = runtime.get(SHARED_TIME_UP_TOKEN, () => ({ endsAt: null }));
+      if (state.endsAt === sharedEndsAt) return;
+      state.endsAt = sharedEndsAt;
+      recordEvent('session', 'Time up', undefined, runtime);
     }, ms);
     return () => window.clearTimeout(id);
-  }, [sharedRunning, sharedEndsAt]);
+  }, [runtime, sharedRunning, sharedEndsAt]);
 
   const toggle = () => {
     if (live) {
@@ -217,12 +223,17 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
         },
         configuredDurationMs,
       );
-      recordEvent('session', action === 'paused' ? 'Timer paused' : 'Timer running');
+      recordEvent(
+        'session',
+        action === 'paused' ? 'Timer paused' : 'Timer running',
+        undefined,
+        runtime,
+      );
       return;
     }
-    if (running) pauseSoloTimer();
-    else startSoloTimer();
-    recordEvent('session', running ? 'Timer paused' : 'Timer running');
+    if (running) pauseSoloTimer(Date.now(), runtime);
+    else startSoloTimer(Date.now(), runtime);
+    recordEvent('session', running ? 'Timer paused' : 'Timer running', undefined, runtime);
   };
 
   // Reset sits beside Play/Pause and puts the candidate's shared countdown back
@@ -251,7 +262,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
       collab.resetTimer();
       return;
     }
-    resetSoloTimer(configuredDurationMs);
+    resetSoloTimer(configuredDurationMs, runtime);
   };
 
   return (
@@ -265,6 +276,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
       {canControl && (
         <Tooltip label={running ? 'Pause the interview clock' : 'Start the interview clock'}>
           <button
+            tabIndex={0}
             type="button"
             aria-label={running ? 'Pause the interview clock' : 'Start the interview clock'}
             aria-pressed={running}
@@ -276,9 +288,9 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
             )}
           >
             {running ? (
-              <Pause className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+              <PauseIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
             ) : (
-              <Play className={cn(compact ? 'h-3.5 w-3.5' : 'h-4 w-4', 'ml-0.5')} />
+              <PlayIcon className={cn(compact ? 'h-3.5 w-3.5' : 'h-4 w-4', 'ml-0.5')} />
             )}
           </button>
         </Tooltip>
@@ -295,6 +307,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
       {canControl && (
         <Tooltip label={confirmReset ? 'Click again to reset for everyone' : 'Reset timer'}>
           <button
+            tabIndex={0}
             type="button"
             aria-label={confirmReset ? 'Confirm reset — the shared clock restarts' : 'Reset timer'}
             onClick={reset}
@@ -305,7 +318,7 @@ export function TransportClock({ compact = false }: { compact?: boolean }) {
                 : 'w-6 text-muted-foreground hover:bg-muted hover:text-ink',
             )}
           >
-            {confirmReset ? 'Reset?' : <RotateCcw className="h-3 w-3" />}
+            {confirmReset ? 'Reset?' : <RotateCcwIcon className="h-3 w-3" />}
           </button>
         </Tooltip>
       )}

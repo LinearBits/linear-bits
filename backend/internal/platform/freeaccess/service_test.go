@@ -241,7 +241,9 @@ func TestListCancelledContextKeepsPreviousSnapshot(t *testing.T) {
 	}
 	defer pool.Close()
 
-	s := NewService(pool)
+	s := NewService(pool, WithFreeSetLoader(func(context.Context) ([]string, error) {
+		return nil, context.Canceled
+	}))
 	loadedAt := time.Now().Add(-cacheTTL - time.Second)
 	s.list.Store(&cachedList{
 		ids: []string{"two-sum-sorted"}, rank: map[string]int{"two-sum-sorted": 0}, loadedAt: loadedAt,
@@ -271,7 +273,9 @@ func TestCancelledQueriesDoNotWarn(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
-	s := NewService(pool)
+	s := NewService(pool, WithFreeSetLoader(func(context.Context) ([]string, error) {
+		return nil, context.Canceled
+	}))
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
 	expired, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))

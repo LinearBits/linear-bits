@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ArrowLeft, Shapes } from 'lucide-react';
+import { ArrowLeftIcon, ShapesIcon } from 'lucide-react';
 import { pagePath, pathnameRest, pushAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
 import { useAppUrlSync } from '../useExperimentSubroute';
 import {
@@ -68,14 +68,14 @@ export function PatternPreviewsPage({ onBack }: PatternPreviewsPageProps) {
   return (
     <div className="pattern-previews-page">
       <header className="pattern-previews-page__masthead">
-        <button className="pattern-previews-page__back" type="button" onClick={onBack}>
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        <button tabIndex={0} className="pattern-previews-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
           All experiments
         </button>
         <div className="pattern-previews-page__title-row">
           <p className="pattern-previews-page__eyebrow">Landing art study</p>
           <h1>
-            <Shapes
+            <ShapesIcon
               className="mr-2 inline h-6 w-6 align-[-0.15em] text-[var(--accent)]"
               aria-hidden
             />
@@ -88,6 +88,7 @@ export function PatternPreviewsPage({ onBack }: PatternPreviewsPageProps) {
         </div>
         <nav className="pattern-previews-page__tabs" aria-label="Pattern preview canvases">
           <button
+            tabIndex={0}
             type="button"
             className="pattern-previews-page__tab"
             aria-current={route.mode === 'hub' ? 'page' : undefined}
@@ -97,6 +98,7 @@ export function PatternPreviewsPage({ onBack }: PatternPreviewsPageProps) {
           </button>
           {PATTERN_PREVIEWS.map((preview) => (
             <button
+              tabIndex={0}
               key={preview.id}
               type="button"
               className="pattern-previews-page__tab"
@@ -115,6 +117,7 @@ export function PatternPreviewsPage({ onBack }: PatternPreviewsPageProps) {
         <div className="pattern-previews-page__hub" data-testid="pattern-previews-hub">
           {PATTERN_PREVIEWS.map((preview) => (
             <button
+              tabIndex={0}
               key={preview.id}
               type="button"
               className="pattern-previews-page__card"
@@ -143,7 +146,12 @@ export function PatternPreviewsPage({ onBack }: PatternPreviewsPageProps) {
               <h2 id="pattern-preview-stage-title">{active!.title}</h2>
               <p>{active!.blurb}</p>
             </div>
-            <button type="button" className="pattern-previews-page__tab" onClick={openHub}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="pattern-previews-page__tab"
+              onClick={openHub}
+            >
               Back to hub
             </button>
           </div>

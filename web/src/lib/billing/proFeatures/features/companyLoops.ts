@@ -1,10 +1,10 @@
-import { Building2 } from 'lucide-react';
+import { Building2Icon } from 'lucide-react';
 import { defineProFeature } from '../types';
 
 export const companyLoops = defineProFeature({
   id: 'company-loops',
   group: 'practice',
-  icon: Building2,
+  icon: Building2Icon,
   title: 'Mid & Senior company loops',
   tagline: 'See each interview round, what it tests and where candidates get cut.',
   entitlement: { kind: 'flag', key: 'company_loops' },

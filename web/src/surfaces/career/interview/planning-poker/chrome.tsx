@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { closeAudioWhenIdle, getAudioContext } from '@/lib/utils/webAudio';
@@ -50,9 +50,10 @@ export function TouchButton({
         TOUCH_VARIANTS[variant],
         className,
       )}
+      tabIndex={disabled || busy ? -1 : 0}
       {...rest}
     >
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
+      {busy ? <Loader2Icon className="h-4 w-4 animate-spin" /> : icon}
       {children}
     </button>
   );
@@ -63,23 +64,18 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 const AUDIO_STORAGE_KEY = 'lp-poker-sound';
-let cachedAudioEnabled: boolean | null = null;
 
 export function isAudioEnabled(): boolean {
   if (typeof window === 'undefined') return false;
-  if (cachedAudioEnabled === null) {
-    try {
-      cachedAudioEnabled = localStorage.getItem(AUDIO_STORAGE_KEY) !== 'false';
-    } catch {
-      cachedAudioEnabled = true;
-    }
+  try {
+    return localStorage.getItem(AUDIO_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
   }
-  return cachedAudioEnabled;
 }
 
 export function setAudioEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return;
-  cachedAudioEnabled = enabled;
   try {
     localStorage.setItem(AUDIO_STORAGE_KEY, enabled ? 'true' : 'false');
   } catch {

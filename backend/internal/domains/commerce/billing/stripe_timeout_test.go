@@ -85,7 +85,7 @@ func TestCheckoutAndPortalStripeCallsAreBounded(t *testing.T) {
 		}},
 	}}
 	h := NewHandler(fakeHistoryStore{}, addonTestAuth{p: viewer}, checkoutEnabledConfig())
-	h.SetEngine(entitlement.NewMemoryEngineWithPlans(plans))
+	WithEngine(entitlement.NewMemoryEngineWithPlans(plans))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

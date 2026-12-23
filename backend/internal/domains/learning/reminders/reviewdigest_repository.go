@@ -19,10 +19,19 @@ var (
 // ReminderRepository is the Postgres access layer for the learning reminder
 // opt-in. The statements are hand-written rather than generated so they stay
 // readable next to the column checks in 138_learning_review_reminders.sql.
-type ReminderRepository struct{ db *database.DB }
+type ReminderRepository struct {
+	db       *database.DB
+	profiles ProfilePort
+}
 
-func NewReminderRepository(db *database.DB) *ReminderRepository {
-	return &ReminderRepository{db: db}
+func NewReminderRepository(db *database.DB, opts ...ReminderRepositoryOption) *ReminderRepository {
+	r := &ReminderRepository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
 }
 
 // Get returns the stored opt-in, or the closed default when no row exists.
@@ -36,9 +45,6 @@ func (r *ReminderRepository) Get(
 	// dashboard saved UTC, and their reminders landed at the wrong local hour.
 	// Saving still normalizes an empty zone to UTC (normalizeReminderPreferences).
 	preferences := ReminderPreferences{Cadence: "daily"}
-	if r == nil || r.db == nil {
-		return preferences, errors.New("reminder storage unavailable")
-	}
 	err := r.db.Pool().QueryRow(ctx, `
 		select opted_in, cadence,
 		  coalesce(nullif(btrim(timezone), ''), 'UTC'),
@@ -70,9 +76,6 @@ func (r *ReminderRepository) Save(
 	profileID string,
 	in ReminderPreferences,
 ) (ReminderPreferences, error) {
-	if r == nil || r.db == nil {
-		return in, errors.New("reminder storage unavailable")
-	}
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return in, err
@@ -82,9 +85,15 @@ func (r *ReminderRepository) Save(
 		return in, err
 	}
 	defer tx.Rollback(ctx)
-	var lockedID string
-	if err = tx.QueryRow(ctx, `select id::text from public.profiles where id=$1::uuid for update`, profileID).Scan(&lockedID); err != nil {
+	if r.profiles == nil {
+		return in, errors.New("reminder profile port not configured")
+	}
+	found, err := r.profiles.LockProfileIDTx(ctx, tx, profileID)
+	if err != nil {
 		return in, err
+	}
+	if !found {
+		return in, pgx.ErrNoRows
 	}
 	var previousOptedIn bool
 	previousErr := tx.QueryRow(ctx, `select opted_in from public.learning_reminder_preferences where profile_id=$1::uuid for update`, profileID).Scan(&previousOptedIn)
@@ -149,9 +158,6 @@ values ($1::uuid,'review_digest',$2,'profile')`, profileID, saved.OptedIn); err 
 // was actually switched off; the caller answers identically either way so the
 // route cannot be used to probe for valid tokens.
 func (r *ReminderRepository) OptOutByToken(ctx context.Context, token string) (bool, error) {
-	if r == nil || r.db == nil {
-		return false, errors.New("reminder storage unavailable")
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err

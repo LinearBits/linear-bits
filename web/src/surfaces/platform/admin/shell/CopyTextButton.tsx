@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 
@@ -25,9 +25,9 @@ export function CopyTextButton({
         onClick={() => void copy(text)}
       >
         {copied ? (
-          <Check className="h-3 w-3 text-good" aria-hidden="true" />
+          <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
         ) : (
-          <Copy className="h-3 w-3" aria-hidden="true" />
+          <CopyIcon className="h-3 w-3" aria-hidden="true" />
         )}
       </button>
     );
@@ -41,9 +41,9 @@ export function CopyTextButton({
       onClick={() => void copy(text)}
     >
       {copied ? (
-        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
       ) : (
-        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+        <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
       )}
       {copied ? 'Copied' : label}
     </button>

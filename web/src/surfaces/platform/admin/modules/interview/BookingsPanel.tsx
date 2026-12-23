@@ -1,23 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  CalendarClock,
-  CheckCircle2,
-  Download,
-  Loader2,
-  RefreshCw,
-  Search,
-  Video,
-  XCircle,
-} from 'lucide-react';
+import { DownloadIcon, Loader2Icon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
-import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
+import { AdminTable } from '@admin/shell/AdminTable';
 import { cn } from '@admin/lib/cn';
-import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,
-  dangerCls,
   ErrorRetry,
   Field,
   inputCls,
@@ -36,202 +25,29 @@ import {
 } from './schedulingApi';
 import {
   PAGE_SIZE,
-  ReadOnlyNote,
-  dateTimeLabel,
   filterFormStyle,
   splitGridStyle,
-  statusTone,
   toLocalInput,
   type DirtyPanelProps,
 } from './schedulingShared';
 import { BOOKING_CSV_COLUMNS, INTERVIEW_CSV_CAP, walkPages } from './interviewCsv';
+import {
+  BOOKING_ACTION_COPY,
+  LIFECYCLE_LOCKED_NOTE,
+  applyBookingToVisibleList,
+  bookingColumns,
+  bookingKey,
+  reconcileFetchedBookingFloors,
+  type BookingActionFloor,
+  type BookingListAction,
+  type BookingStartDraft,
+  type BookingStatusFilter,
+  type PendingBookingAction,
+} from './bookingsHelpers';
+import { BookingDetailPane } from './BookingDetailPane';
 
 /** The scheduling list route caps a page at 100 rows. */
 const BOOKING_CSV_CHUNK = 100;
-
-const bookingKey = (row: AdminBooking) => row.id;
-
-function bookingColumns(onSelect: (id: string) => void): readonly AdminColumn<AdminBooking>[] {
-  return [
-    {
-      id: 'event',
-      header: 'Event',
-      className: 'max-w-48',
-      // The table leaves a click on a control inside the row to that control,
-      // so the title selects on its own (mouse, Enter or Space).
-      cell: (row) => (
-        <>
-          <button
-            type="button"
-            className="w-full truncate text-left font-semibold text-ink"
-            onClick={() => onSelect(row.id)}
-          >
-            {row.eventTitle}
-          </button>
-          <span className="block truncate text-[10px] text-ink3">
-            {row.ownerName || row.ownerEmail || row.ownerProfileId}
-          </span>
-        </>
-      ),
-    },
-    {
-      id: 'invitee',
-      header: 'Invitee',
-      className: 'max-w-40 truncate',
-      cell: (row) => <span title={row.inviteeEmail}>{row.inviteeName || row.inviteeEmail}</span>,
-    },
-    {
-      id: 'starts',
-      header: 'Starts',
-      className: 'whitespace-nowrap',
-      cell: (row) => dateTimeLabel(row.startsAt),
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      cell: (row) => (
-        <span className={cn('rounded border px-1.5 py-0.5 text-[10px]', statusTone(row.status))}>
-          {row.status.replace('_', ' ')}
-        </span>
-      ),
-    },
-  ];
-}
-
-type BookingLifecycleAction = 'cancel' | 'complete' | 'no_show' | 'reschedule';
-
-type PendingBookingAction = {
-  booking: AdminBooking;
-  action: BookingLifecycleAction;
-};
-
-type BookingStartDraft = {
-  bookingId: string;
-  baseline: string;
-  value: string;
-};
-
-/**
- * Confirm copy per lifecycle action.
- *
- * The dialog used to interpolate the raw enum, so cancelling a customer's
- * interview rendered the title "cancel booking?" and a confirm button labelled
- * "cancel" — directly beside `ConfirmDialog`'s own dismiss button, which is
- * always labelled "Cancel". Typed on the full union so a new action cannot fall
- * back to its raw token.
- */
-const BOOKING_ACTION_COPY: Record<
-  BookingLifecycleAction,
-  { title: string; confirm: string; description: string }
-> = {
-  cancel: {
-    title: 'Cancel this booking?',
-    confirm: 'Cancel booking',
-    description:
-      'The invitee is emailed a cancellation notice and the slot is released. The booking is locked during the transition and the operation is audited.',
-  },
-  reschedule: {
-    title: 'Reschedule this booking?',
-    confirm: 'Reschedule booking',
-    description:
-      'The invitee is emailed the new time. The booking is locked during the transition and the operation is audited.',
-  },
-  complete: {
-    title: 'Mark this booking completed?',
-    confirm: 'Mark completed',
-    description:
-      'Completed is a terminal attendance outcome. The booking is locked during the transition and the operation is audited.',
-  },
-  no_show: {
-    title: 'Mark this booking a no show?',
-    confirm: 'Mark no show',
-    description:
-      'No show is a terminal attendance outcome. The booking is locked during the transition and the operation is audited.',
-  },
-};
-
-const LIFECYCLE_LOCKED_NOTE = 'Only confirmed bookings can change.';
-
-type BookingListAction =
-  | { kind: 'search'; query: string }
-  | { kind: 'status'; status: '' | AdminBookingStatus }
-  | { kind: 'page'; page: number }
-  | { kind: 'refresh' };
-
-type BookingStatusFilter = {
-  status: '' | AdminBookingStatus;
-};
-
-type BookingActionFloor = {
-  saved: AdminBooking;
-};
-
-function bookingMatchesStatusFilter(booking: AdminBooking, filter: BookingStatusFilter) {
-  return !filter.status || booking.status === filter.status;
-}
-
-function hasGenuinelyNewerBooking(candidate: AdminBooking, saved: AdminBooking) {
-  const candidateUpdatedAt = Date.parse(candidate.updatedAt);
-  const savedUpdatedAt = Date.parse(saved.updatedAt);
-  if (!Number.isFinite(candidateUpdatedAt)) return false;
-  return !Number.isFinite(savedUpdatedAt) || candidateUpdatedAt > savedUpdatedAt;
-}
-
-function mergeBookingActionLifecycle(fetched: AdminBooking, saved: AdminBooking): AdminBooking {
-  return {
-    ...fetched,
-    startsAt: saved.startsAt,
-    endsAt: saved.endsAt,
-    status: saved.status,
-    updatedAt: saved.updatedAt,
-  };
-}
-
-function applyBookingToVisibleList(
-  rows: AdminBooking[],
-  total: number,
-  booking: AdminBooking,
-  filter: BookingStatusFilter,
-) {
-  const index = rows.findIndex((row) => row.id === booking.id);
-  if (index < 0) return { rows, total };
-  if (!bookingMatchesStatusFilter(booking, filter)) {
-    return {
-      rows: rows.filter((row) => row.id !== booking.id),
-      total: Math.max(0, total - 1),
-    };
-  }
-  const nextRows = [...rows];
-  nextRows[index] = booking;
-  return { rows: nextRows, total };
-}
-
-/**
- * A reload that raced an action can still carry the pre-action row. Each saved
- * action leaves a floor; a fetched row only replaces it when the server stamps
- * it genuinely newer.
- */
-function reconcileFetchedBookingFloors(
-  rows: AdminBooking[],
-  total: number,
-  floors: ReadonlyMap<string, BookingActionFloor>,
-  filter: BookingStatusFilter,
-) {
-  let next = { rows, total };
-  const advancedFloors = new Map<string, BookingActionFloor>();
-  for (const [bookingId, floor] of floors) {
-    const fetched = next.rows.find((row) => row.id === bookingId);
-    if (!fetched) continue;
-    if (hasGenuinelyNewerBooking(fetched, floor.saved)) {
-      advancedFloors.set(bookingId, { saved: fetched });
-      continue;
-    }
-    const merged = mergeBookingActionLifecycle(fetched, floor.saved);
-    next = applyBookingToVisibleList(next.rows, next.total, merged, filter);
-    advancedFloors.set(bookingId, { saved: merged });
-  }
-  return { ...next, advancedFloors };
-}
 
 export function BookingsPanel({
   onDirtyChange,
@@ -536,14 +352,15 @@ export function BookingsPanel({
               <option value="canceled">canceled</option>
             </select>
           </Field>
-          <button type="submit" className={cn(btnCls, 'self-end')}>
-            <Search className="h-3.5 w-3.5" /> Search
+          <button tabIndex={0} type="submit" className={cn(btnCls, 'self-end')}>
+            <SearchIcon className="h-3.5 w-3.5" /> Search
           </button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] tabular-nums text-ink3">{total} bookings</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
+              tabIndex={0}
               type="button"
               className={btnCls}
               disabled={exporting || loading || total === 0}
@@ -551,19 +368,20 @@ export function BookingsPanel({
               onClick={() => void exportBookings()}
             >
               {exporting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Export CSV
             </button>
             <button
+              tabIndex={loading ? -1 : 0}
               type="button"
               className={btnCls}
               onClick={() => requestListAction({ kind: 'refresh' })}
               disabled={loading}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
             </button>
           </div>
         </div>
@@ -592,117 +410,28 @@ export function BookingsPanel({
           onPage={(next) => requestListAction({ kind: 'page', page: next })}
         />
       </section>
-      <section className="min-h-0 overflow-auto rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_30%,transparent)] p-3">
-        {!selected ? (
-          <p className={consoleChrome.empty}>Select a booking to manage its lifecycle.</p>
-        ) : (
-          <div className="space-y-3 text-xs">
-            <div>
-              <p className="text-sm font-semibold text-ink">{selected.eventTitle}</p>
-              <p className="text-[11px] text-ink3">
-                {selected.inviteeName} · {selected.inviteeEmail}
-              </p>
-            </div>
-            <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-1 rounded-lg border border-edge p-2 text-[11px]">
-              <dt className="text-ink3">Owner</dt>
-              <dd className="break-all text-ink2">
-                {selected.ownerName || selected.ownerEmail || selected.ownerProfileId}
-              </dd>
-              <dt className="text-ink3">Starts</dt>
-              <dd className="text-ink2">{dateTimeLabel(selected.startsAt)}</dd>
-              <dt className="text-ink3">Timezone</dt>
-              <dd className="text-ink2">{selected.inviteeTimezone}</dd>
-              <dt className="text-ink3">Updated</dt>
-              <dd className="text-ink2">{stampedTime(selected.updatedAt)}</dd>
-            </dl>
-            {selected.interviewSessionId && onOpenSession ? (
-              <button
-                type="button"
-                className={btnCls}
-                onClick={() => onOpenSession(selected.interviewSessionId)}
-              >
-                <Video className="h-3.5 w-3.5" /> Open interview session
-              </button>
-            ) : null}
-            {!canManage ? (
-              <ReadOnlyNote>change a booking</ReadOnlyNote>
-            ) : !lifecycleOpen ? (
-              <p className="text-[11px] text-ink3">{LIFECYCLE_LOCKED_NOTE}</p>
-            ) : null}
-            <Field
-              label="Operator reason"
-              required
-              hint="Saved in operation history with before and after values."
-            >
-              <textarea
-                className={cn(inputCls, 'min-h-16')}
-                value={reason}
-                maxLength={500}
-                disabled={busy || loading || !canManage}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="Why is this change needed?"
-              />
-            </Field>
-            <Field label="New start time" hint="Reschedule only; in your browser timezone.">
-              <input
-                className={inputCls}
-                type="datetime-local"
-                value={startsAt}
-                disabled={busy || loading || !canManage}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setStartsAtDraft(
-                    value === selectedStartsAt
-                      ? null
-                      : { bookingId: selected.id, baseline: selectedStartsAt, value },
-                  );
-                }}
-              />
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={btnCls}
-                disabled={lifecycleDisabled}
-                title={lifecycleTitle}
-                onClick={() => requestAction('reschedule')}
-              >
-                <CalendarClock className="h-3.5 w-3.5" /> Reschedule
-              </button>
-              <button
-                type="button"
-                className={btnCls}
-                disabled={lifecycleDisabled}
-                title={lifecycleTitle}
-                onClick={() => requestAction('complete')}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" /> Complete
-              </button>
-              <button
-                type="button"
-                className={btnCls}
-                disabled={lifecycleDisabled}
-                title={lifecycleTitle}
-                onClick={() => requestAction('no_show')}
-              >
-                No show
-              </button>
-              <button
-                type="button"
-                className={dangerCls}
-                disabled={lifecycleDisabled}
-                title={lifecycleTitle}
-                onClick={() => requestAction('cancel')}
-              >
-                <XCircle className="h-3.5 w-3.5" /> Cancel
-              </button>
-            </div>
-            <p className="text-[11px] text-ink3">
-              Cancel and reschedule notify the invitee; completed and no show are terminal.
-            </p>
-          </div>
-        )}
-      </section>
+      <BookingDetailPane
+        selected={selected}
+        canManage={canManage}
+        busy={busy}
+        loading={loading}
+        lifecycleOpen={lifecycleOpen}
+        lifecycleDisabled={lifecycleDisabled}
+        lifecycleTitle={lifecycleTitle}
+        reason={reason}
+        startsAt={startsAt}
+        onOpenSession={onOpenSession}
+        onReasonChange={setReason}
+        onStartsAtChange={(value) => {
+          if (!selected) return;
+          setStartsAtDraft(
+            value === selectedStartsAt
+              ? null
+              : { bookingId: selected.id, baseline: selectedStartsAt, value },
+          );
+        }}
+        onRequestAction={requestAction}
+      />
       <ConfirmDialog
         open={pending !== null}
         onClose={() => setPending(null)}

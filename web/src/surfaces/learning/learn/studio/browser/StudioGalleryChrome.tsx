@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { History, Search as SearchIcon, X } from 'lucide-react';
+import { HistoryIcon, SearchIcon as SearchIcon, XIcon } from 'lucide-react';
 import { searchBrowse } from '@/content/browse';
 import { canonicalItemId } from '@/content/catalog';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -275,6 +275,7 @@ export function StudioGalleryChrome({
           />
           {trimmed ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 onClearQuery();
@@ -284,7 +285,7 @@ export function StudioGalleryChrome({
               aria-label="Clear search"
               className="studio-gallery-search__clear"
             >
-              <X className="size-5" aria-hidden />
+              <XIcon className="size-5" aria-hidden />
             </button>
           ) : (
             <kbd className="studio-gallery-search__kbd" aria-hidden>
@@ -304,6 +305,7 @@ export function StudioGalleryChrome({
                     <p className="studio-gallery-typeahead__group">{TYPEAHEAD_GROUP[hit.kind]}</p>
                   ) : null}
                   <button
+                    tabIndex={0}
                     type="button"
                     role="option"
                     id={`${listId}-${index}`}
@@ -314,7 +316,7 @@ export function StudioGalleryChrome({
                   >
                     <span className="studio-gallery-typeahead__title">
                       {hit.kind === 'recent' ? (
-                        <History className="size-4 shrink-0" aria-hidden />
+                        <HistoryIcon className="size-4 shrink-0" aria-hidden />
                       ) : (
                         <KindMark kind={catalog.getItem(hit.id)?.kind} />
                       )}
@@ -345,6 +347,7 @@ export function StudioGalleryChrome({
           </span>
           {chips.map((chip, index) => (
             <button
+              tabIndex={0}
               key={chip.id}
               type="button"
               className="studio-gallery-chip"
@@ -357,11 +360,12 @@ export function StudioGalleryChrome({
               aria-label={`Remove ${chip.label} filter`}
             >
               {chip.label}
-              <X className="h-3 w-3" aria-hidden />
+              <XIcon className="h-3 w-3" aria-hidden />
             </button>
           ))}
           {chips.length >= 2 ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 if (onClearAllChips) {

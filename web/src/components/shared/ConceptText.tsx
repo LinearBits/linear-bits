@@ -1,4 +1,4 @@
-import { Brain } from 'lucide-react';
+import { BrainIcon } from 'lucide-react';
 import { measure } from '@linearbits/design/ui/typography';
 import type { ProblemPlugin } from '../../core/types';
 
@@ -97,7 +97,7 @@ export function ConceptText({ concept }: { concept: ReadConcept }) {
       {concept.memorize && (
         <div className="concept-text__remember rounded-xl border border-accentbg bg-accentbg/40 px-3 py-2.5">
           <div className="flex items-center gap-1.5 text-[length:var(--fs-xs)] font-semibold uppercase tracking-wide text-accent">
-            <Brain className="h-3.5 w-3.5" />
+            <BrainIcon className="h-3.5 w-3.5" />
             Remember
           </div>
           <p className="mt-1 text-[length:var(--fs-sm)] leading-relaxed text-ink2">

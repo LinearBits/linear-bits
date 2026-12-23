@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getStudioState } from '@/surfaces/career/interview/console/studioStore';
 import {
   clearRoomBoardSnapshot,
@@ -8,25 +9,24 @@ import {
 } from './localIdeaBoardDoc';
 
 /**
- * The room board the debrief shows once the host has left the room. Finishing
- * the debrief returns the host to their own board; leaving the page drops the
- * copy only when no debrief is open, so a host who steps away mid-debrief
- * comes back to the candidate's board, not the prep board.
+ * The room board the debrief shows once the host has left the room.
  */
 export function useDebriefRoomBoard(debriefMode: boolean, inRoom: boolean): Y.Doc | null {
-  const roomSnapshot = useSyncExternalStore(
-    subscribeRoomBoardSnapshot,
-    getRoomBoardSnapshot,
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeRoomBoardSnapshot(listener, runtime),
+    [runtime],
   );
+  const read = useCallback(() => getRoomBoardSnapshot(runtime), [runtime]);
+  const roomSnapshot = useSyncExternalStore(subscribe, read, () => null);
   useEffect(() => {
-    if (!debriefMode && !inRoom) clearRoomBoardSnapshot();
-  }, [debriefMode, inRoom]);
+    if (!debriefMode && !inRoom) clearRoomBoardSnapshot(runtime);
+  }, [debriefMode, inRoom, runtime]);
   useEffect(
     () => () => {
-      if (!getStudioState().debriefMode) clearRoomBoardSnapshot();
+      if (!getStudioState(runtime).debriefMode) clearRoomBoardSnapshot(runtime);
     },
-    [],
+    [runtime],
   );
   return debriefMode && !inRoom ? roomSnapshot : null;
 }

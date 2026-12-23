@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { Eye, LogOut, Trophy } from 'lucide-react';
+import { EyeIcon, LogOutIcon, TrophyIcon } from 'lucide-react';
 import { ConnectionDot } from '@linearbits/shared/ui';
 import { rescueFocus } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
@@ -82,12 +82,12 @@ export function ArcadeHeader({
       />
 
       <IconButton ref={profileRef} title={labels.profile} onClick={onOpenProfile}>
-        <Trophy aria-hidden="true" className="h-4 w-4" />
+        <TrophyIcon aria-hidden="true" className="h-4 w-4" />
       </IconButton>
 
       {live ? (
         <IconButton title={labels.leaveRoom} onClick={onDisconnect} danger>
-          <LogOut aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+          <LogOutIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
         </IconButton>
       ) : null}
     </div>
@@ -109,6 +109,7 @@ function IconButton({
 }) {
   return (
     <button
+      tabIndex={0}
       ref={ref}
       type="button"
       title={title}
@@ -172,7 +173,7 @@ function RoomPill({
         {spectators > 0 ? (
           <>
             <span>·</span>
-            <Eye className="h-3 w-3" />
+            <EyeIcon className="h-3 w-3" />
             {spectators}
           </>
         ) : null}

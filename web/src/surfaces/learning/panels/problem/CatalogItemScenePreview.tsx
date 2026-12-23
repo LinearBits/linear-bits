@@ -1,5 +1,5 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Images } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, ImagesIcon } from 'lucide-react';
 import { problemContentIdForItem } from '@/content/catalog';
 import type { Item } from '@/content/types';
 import { PLUGIN_META_SUMMARY } from '@/core/pluginMetaSummary';
@@ -114,7 +114,7 @@ export function CatalogItemScenePreview({ item }: { item: Item }) {
     <div className="cat-scene" data-testid="catalog-item-scene-preview">
       <div className="cat-scene__top">
         <span className="cat-scene__kicker">
-          <Images aria-hidden="true" />
+          <ImagesIcon aria-hidden="true" />
           Inside this problem
         </span>
         {total > 1 ? (
@@ -133,22 +133,24 @@ export function CatalogItemScenePreview({ item }: { item: Item }) {
             {total > 1 ? (
               <>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="cat-scene__nav cat-scene__nav--previous"
                   aria-label="Previous scene"
                   disabled={index === 0}
                   onClick={() => setPicked(Math.max(0, index - 1))}
                 >
-                  <ChevronLeft aria-hidden="true" />
+                  <ChevronLeftIcon aria-hidden="true" />
                 </button>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="cat-scene__nav cat-scene__nav--next"
                   aria-label="Next scene"
                   disabled={index === total - 1}
                   onClick={() => setPicked(Math.min(total - 1, index + 1))}
                 >
-                  <ChevronRight aria-hidden="true" />
+                  <ChevronRightIcon aria-hidden="true" />
                 </button>
               </>
             ) : null}

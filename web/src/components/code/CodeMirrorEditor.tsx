@@ -1,4 +1,5 @@
 import { useEffect, useRef, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Compartment,
   EditorState,
@@ -28,6 +29,8 @@ import {
 import { buildRecallFontTheme, type RecallLineHeight } from '@/lib/editor/recallEditorTheme';
 import { autoFormatExtension } from '@/lib/editor/autoFormat';
 import { isProgrammaticDraftSync, syncDraftToEditorView } from '@/lib/editor/syncDraftToEditorView';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { cn } from '@/lib/utils/cn';
 
 export interface CodeMirrorEditorProps {
@@ -189,11 +192,13 @@ const baseTheme = EditorView.theme({
   ...vimChromeStyles,
 });
 
-// One theme per distinct min-height: EditorView.theme mints a new StyleModule per
+// One theme per distinct min-height per runtime: EditorView.theme mints a new StyleModule per
 // call and style-mod keeps every mounted module, so a per-mount theme leaked rules.
-const minHeightThemes = new Map<string, Extension>();
+const MIN_HEIGHT_THEMES_TOKEN = createRuntimeToken<Map<string, Extension>>(
+  'CodeMirrorMinHeightThemes',
+);
 
-function minHeightTheme(minHeight: string): Extension {
+function minHeightTheme(minHeightThemes: Map<string, Extension>, minHeight: string): Extension {
   let theme = minHeightThemes.get(minHeight);
   if (!theme) {
     theme = EditorView.theme({
@@ -303,6 +308,21 @@ export function CodeMirrorEditor({
   const solutionCodeRef = useRef(solutionCode);
   solutionCodeRef.current = solutionCode;
 
+  const runtime = useAppRuntime();
+  const { data: loadedLang } = useQuery(
+    {
+      queryKey: ['codemirror-lang', lang],
+      queryFn: () =>
+        loadLanguageExtension(lang).catch(() => {
+          // Grammar chunk failed to load; the editor stays usable as plain text.
+          return null;
+        }),
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+    runtime.queryClient,
+  );
+
   useEffect(() => {
     if (!host.current) return;
     const isDark = darkRef.current ?? document.documentElement.classList.contains('dark');
@@ -353,7 +373,10 @@ export function CodeMirrorEditor({
               onSelectionLineRef.current(line.number, head - line.from + 1);
             }
           }),
-          minHeightTheme(safeMinHeight),
+          minHeightTheme(
+            runtime.get(MIN_HEIGHT_THEMES_TOKEN, () => new Map<string, Extension>()),
+            safeMinHeight,
+          ),
           baseTheme,
           themeComp.current.of(buildEditorTheme(isDark)),
         ],
@@ -361,23 +384,19 @@ export function CodeMirrorEditor({
     });
     viewRef.current = view;
     onViewRef.current?.(view);
-    let cancelled = false;
-    void loadLanguageExtension(lang)
-      .then((loaded) => {
-        if (cancelled || !loaded || viewRef.current !== view) return;
-        view.dispatch({ effects: langComp.current.reconfigure(loaded) });
-      })
-      .catch(() => {
-        // Grammar chunk failed to load; the editor stays usable as plain text.
-      });
     return () => {
-      cancelled = true;
       onViewRef.current?.(null);
       view.destroy();
       viewRef.current = null;
     };
     // Created once per lang/minHeight; other props applied live below.
-  }, [lang, minHeight]);
+  }, [lang, minHeight, runtime]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v || !loadedLang) return;
+    v.dispatch({ effects: langComp.current.reconfigure(loadedLang) });
+  }, [loadedLang, lang, minHeight]);
 
   useEffect(() => {
     const v = viewRef.current;

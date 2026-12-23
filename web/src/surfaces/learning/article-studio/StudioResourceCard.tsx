@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ExternalLink } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, ExternalLinkIcon } from 'lucide-react';
 import { isGithubResource, type FreeResource } from './freeResources';
 import { formatCount } from './format';
 import { isArchivedDocument } from './memberCreativeDocuments';
@@ -48,7 +48,7 @@ function StudioResourceCard({
         {safeUrl ? (
           <a href={safeUrl} target="_blank" rel="noopener noreferrer">
             {resource.name}
-            <ExternalLink size={12} aria-hidden="true" />
+            <ExternalLinkIcon size={12} aria-hidden="true" />
           </a>
         ) : (
           <span>{resource.name}</span>
@@ -69,11 +69,17 @@ function StudioResourceCard({
         ) : (
           <span />
         )}
-        <button type="button" className="yt-btn yt-btn-ghost yt-btn-sm" onClick={onEdit}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="yt-btn yt-btn-ghost yt-btn-sm"
+          onClick={onEdit}
+        >
           Edit
         </button>
         {canArchive ? (
           <button
+            tabIndex={archiving ? -1 : 0}
             type="button"
             className="yt-btn yt-btn-ghost yt-btn-sm"
             disabled={archiving}
@@ -84,15 +90,16 @@ function StudioResourceCard({
             data-testid={`archive-resource-${resource.id}`}
           >
             {archived ? (
-              <ArchiveRestore size={13} aria-hidden="true" />
+              <ArchiveRestoreIcon size={13} aria-hidden="true" />
             ) : (
-              <Archive size={13} aria-hidden="true" />
+              <ArchiveIcon size={13} aria-hidden="true" />
             )}
           </button>
         ) : null}
         {canRemove ? (
           confirmingRemove ? (
             <button
+              tabIndex={removing ? -1 : 0}
               type="button"
               className="yt-btn yt-btn-sm yt-library-remove"
               disabled={removing}
@@ -102,7 +109,12 @@ function StudioResourceCard({
               {removing ? 'Removing…' : 'Remove this link'}
             </button>
           ) : (
-            <button type="button" className="yt-btn yt-btn-ghost yt-btn-sm" onClick={onAskRemove}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="yt-btn yt-btn-ghost yt-btn-sm"
+              onClick={onAskRemove}
+            >
               Remove
             </button>
           )
@@ -147,7 +159,12 @@ export function StudioResourceShelves({
       <div className="yt-library-empty" role="status">
         <p>{emptyMessage}</p>
         {onShowAll ? (
-          <button type="button" className="yt-btn yt-btn-secondary yt-btn-sm" onClick={onShowAll}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="yt-btn yt-btn-secondary yt-btn-sm"
+            onClick={onShowAll}
+          >
             Show every link
           </button>
         ) : null}

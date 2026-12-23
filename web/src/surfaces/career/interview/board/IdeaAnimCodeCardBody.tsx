@@ -8,7 +8,7 @@
  * solutions never sees it.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Code2, EyeOff, Film, Link2, LogIn, Sparkles } from 'lucide-react';
+import { Code2Icon, EyeOffIcon, FilmIcon, Link2Icon, LogInIcon, SparklesIcon } from 'lucide-react';
 import { problemContentIdForItem } from '@/content/catalog';
 import { getLiveCatalog, useCatalogItem } from '@/content/catalogStore';
 import type { Item } from '@/content/types';
@@ -102,7 +102,7 @@ function CodeStage(props: CodeStageProps) {
     );
   }
   if (access.state !== 'open') {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-study__status idea-study__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -212,6 +212,7 @@ function CodeSource({
           <div className="idea-animcode__langs" role="group" aria-label="Source language">
             {languages.map((entry) => (
               <button
+                tabIndex={0}
                 key={entry}
                 type="button"
                 aria-pressed={entry === language}
@@ -237,6 +238,7 @@ function CodeSource({
         ) : null}
         <div className="idea-animcode__modes" role="group" aria-label="Code view">
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={view === 'typealong'}
             onClick={(event) => {
@@ -248,6 +250,7 @@ function CodeSource({
             Type-along
           </button>
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={view === 'replay'}
             onClick={(event) => {
@@ -260,7 +263,7 @@ function CodeSource({
         </div>
         {view === 'replay' ? (
           <span className="idea-animcode__follow" data-live={live ? '' : undefined}>
-            <Film size={11} aria-hidden />
+            <FilmIcon size={11} aria-hidden />
             {live ? `step ${live.index} / ${Math.max(0, live.total - 1)}` : 'Play the replay'}
           </span>
         ) : null}
@@ -319,7 +322,7 @@ function AnimCodeBody(props: IdeaNodeBodyProps) {
   }
   if (!animationId) return <p className="idea-study__status">This problem has no replay yet.</p>;
   if (!access.read) {
-    const Icon = access.reason === 'sign-in' ? LogIn : Sparkles;
+    const Icon = access.reason === 'sign-in' ? LogInIcon : SparklesIcon;
     return (
       <p className="idea-study__status idea-study__locked" data-lock={access.reason}>
         <Icon size={12} aria-hidden />
@@ -330,7 +333,7 @@ function AnimCodeBody(props: IdeaNodeBodyProps) {
   if (candidatePolicy(env).hideSolutions) {
     return (
       <p className="idea-study__status idea-study__locked" data-lock="host">
-        <EyeOff size={12} aria-hidden />
+        <EyeOffIcon size={12} aria-hidden />
         <span>The host hid solutions for this session.</span>
       </p>
     );
@@ -338,7 +341,7 @@ function AnimCodeBody(props: IdeaNodeBodyProps) {
   if (far || !onStage) {
     return (
       <p className="idea-study__status">
-        <Code2 size={12} aria-hidden /> {chosen?.variant ?? 'Reference'} code
+        <Code2Icon size={12} aria-hidden /> {chosen?.variant ?? 'Reference'} code
       </p>
     );
   }
@@ -366,7 +369,7 @@ function animCodeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActio
     {
       id: 'replay',
       label: followed ? 'Show the replay it follows' : 'Add the replay',
-      icon: Film,
+      icon: FilmIcon,
       group: 'create',
       primary: true,
       disabled: !ref || (!followed && (!board.canEdit || !hasReplay)),
@@ -385,7 +388,7 @@ function animCodeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActio
     {
       id: 'link-replay',
       label: 'Follow the problem’s replay',
-      icon: Link2,
+      icon: Link2Icon,
       group: 'edit',
       disabled: !board.canEdit || !followed,
       run: () => {
@@ -409,7 +412,7 @@ function animCodeActions({ note, board, env }: IdeaNodeBodyProps): IdeaNodeActio
 export const ANIM_CODE_NODE: IdeaNodeKindModule = {
   kind: 'anim-code',
   label: 'Animation code',
-  icon: Code2,
+  icon: Code2Icon,
   size: { width: 460, height: 380 },
   minSize: { width: 280, height: 200 },
   Body: AnimCodeBody,

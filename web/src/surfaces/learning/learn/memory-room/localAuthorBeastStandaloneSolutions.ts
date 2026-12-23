@@ -513,8 +513,6 @@ func countRangeSum(nums []int, lower, upper int) int {
   ],
 };
 
-const VARIANT_CACHE = new Map<string, readonly CodeVariant[]>();
-
 export function localAuthorBeastStandaloneSolutionSources(
   itemId: string,
 ): readonly SolutionCodeVariant[] {
@@ -522,11 +520,7 @@ export function localAuthorBeastStandaloneSolutionSources(
 }
 
 export function localAuthorBeastStandaloneSolutions(itemId: string): readonly CodeVariant[] {
-  const cached = VARIANT_CACHE.get(itemId);
-  if (cached) return cached;
   const solutions =
     STANDALONE_SOLUTIONS[itemId as StandaloneAuthorBeastItemId] ?? ([] as SolutionCodeVariant[]);
-  const variants = solutionCodeVariants(solutions);
-  if (variants.length > 0) VARIANT_CACHE.set(itemId, variants);
-  return variants;
+  return solutionCodeVariants(solutions);
 }

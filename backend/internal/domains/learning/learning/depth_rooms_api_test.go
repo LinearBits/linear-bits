@@ -24,8 +24,8 @@ func depthRoomsMux(auth memoryRoomBookAuth, rooms bool) *http.ServeMux {
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagDepthRooms},
 	}, defs)
 	h := NewHandler(nil, auth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: rooms})
-	h.SetEntitlementEngine(engine)
+	h.flags = featureflags.StaticGate{featureflags.MemoryRooms: rooms}
+	h.applyEntitlementEngine(engine)
 	m := http.NewServeMux()
 	h.Register(m)
 	return m
@@ -67,7 +67,7 @@ func TestDepthRoomsOpenOnlyForViewersWhoWalkEveryRoom(t *testing.T) {
 }
 
 func TestDepthRoomsAnswerAnAliasWithItsEntry(t *testing.T) {
-	book, err := loadDepthRoomBook()
+	book, err := parseDepthRoomBook(depthRoomsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,9 +125,9 @@ func TestDepthRoomsStayProEvenWithOpenLibraryAndOpenItemGate(t *testing.T) {
 
 	free := memoryRoomBookAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free"}}
 	hFree := NewHandler(nil, free)
-	hFree.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: true})
-	hFree.SetEntitlementEngine(engine)
-	hFree.SetMemoryRoomItemGate(stubDepthRoomItemGate{openID: "binary-search"})
+	hFree.flags = featureflags.StaticGate{featureflags.MemoryRooms: true}
+	hFree.applyEntitlementEngine(engine)
+	hFree.memoryRoomItems = stubDepthRoomItemGate{openID: "binary-search"}
 	mFree := http.NewServeMux()
 	hFree.Register(mFree)
 	if rec := requestDepthRooms(mFree, "binary-search"); rec.Code != http.StatusPaymentRequired {
@@ -136,9 +136,9 @@ func TestDepthRoomsStayProEvenWithOpenLibraryAndOpenItemGate(t *testing.T) {
 
 	guest := memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"}
 	hGuest := NewHandler(nil, guest)
-	hGuest.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: true})
-	hGuest.SetEntitlementEngine(engine)
-	hGuest.SetMemoryRoomItemGate(stubDepthRoomItemGate{openID: "binary-search"})
+	hGuest.flags = featureflags.StaticGate{featureflags.MemoryRooms: true}
+	hGuest.applyEntitlementEngine(engine)
+	hGuest.memoryRoomItems = stubDepthRoomItemGate{openID: "binary-search"}
 	mGuest := http.NewServeMux()
 	hGuest.Register(mGuest)
 	if rec := requestDepthRooms(mGuest, "binary-search"); rec.Code != http.StatusUnauthorized {

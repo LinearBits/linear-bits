@@ -61,6 +61,16 @@ func Classify(get Lookup) Environment {
 	return env
 }
 
+// Get returns the value of name from the process environment ("" when unset).
+func Get(name string) string { return os.Getenv(name) }
+
+// String returns name trimmed from the process environment.
+func String(name string) string { return strings.TrimSpace(os.Getenv(name)) }
+
+// Environ returns a copy of strings representing the process environment in
+// "key=value" form.
+func Environ() []string { return os.Environ() }
+
 // EnabledIn reports whether name is set to a truthy value (1 or true, in
 // lower, upper or title case) according to get.
 func EnabledIn(get Lookup, name string) bool {

@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Briefcase, Compass, Gamepad2, Library } from 'lucide-react';
+import { BriefcaseIcon, CompassIcon, Gamepad2Icon, LibraryIcon } from 'lucide-react';
 import { AppHeaderNav } from './AppHeaderNav';
 import headerNavCss from './appHeaderNav.css?raw';
 import type { NavItem } from './navItems';
@@ -9,7 +9,7 @@ import type { NavItem } from './navItems';
 const item = (id: string, label: string, overrides: Partial<NavItem> = {}): NavItem => ({
   id,
   label,
-  icon: Library,
+  icon: LibraryIcon,
   active: false,
   onSelect: vi.fn(),
   ...overrides,
@@ -37,14 +37,14 @@ describe('AppHeaderNav primary pills', () => {
           item('tools', 'More Tools', {
             tier: 'secondary',
             skin: 'tools',
-            icon: Compass,
-            menu: [item('dojo', 'Algorithm Arcade', { icon: Gamepad2 })],
+            icon: CompassIcon,
+            menu: [item('dojo', 'Algorithm Arcade', { icon: Gamepad2Icon })],
           }),
           item('jobs', 'Jobs', {
             tier: 'secondary',
             skin: 'jobs',
             badge: 'Career',
-            icon: Briefcase,
+            icon: BriefcaseIcon,
           }),
         ]}
         groups={[]}

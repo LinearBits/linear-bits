@@ -108,7 +108,7 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 	filter := strings.TrimSpace(r.URL.Query().Get("meter"))
 	ledgerFilter := strings.TrimSpace(r.URL.Query().Get("ledger_meter"))
 	surface := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("surface")))
-	meters := map[string]any{}
+	meters := map[string]map[string]int{}
 	meterMeta := map[string]any{}
 	standingLimits := map[string]int{}
 	selected := map[string]int{}
@@ -187,12 +187,12 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 		ledger = []entitlementkit.LedgerEntry{}
 	}
 	telemetry.EntitlementEvent(r.Context(), "billing_usage_read", "", ledgerMeter, "ok", "plan_id", res.EffectivePlan, "meters", len(meters))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"meters":          meters,
-		"meter_meta":      meterMeta,
-		"standing_limits": standingLimits,
-		"ledger_meter":    ledgerMeter,
-		"ledger":          ledger,
+	httputil.WriteJSON(w, http.StatusOK, billingUsageResponse{
+		Meters:         meters,
+		MeterMeta:      meterMeta,
+		StandingLimits: standingLimits,
+		LedgerMeter:    ledgerMeter,
+		Ledger:         ledger,
 	})
 }
 
@@ -212,7 +212,7 @@ func (h *Handler) handleBillingPurchases(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"purchases": purchases})
+	httputil.WriteJSON(w, http.StatusOK, billingPurchasesResponse{Purchases: purchases})
 }
 
 func setBillingPrivateNoStore(w http.ResponseWriter) {
@@ -270,8 +270,9 @@ func (h *Handler) handleAddAddon(w http.ResponseWriter, r *http.Request) {
 	if attachErr == nil && item != nil {
 		h.invalidateProfileAccess(p.ID)
 		telemetry.BillingEvent(r.Context(), "addon_attached", p.PlanID, "ok", "offer_id", item.OfferID, "quantity", item.Quantity)
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"offer_id": item.OfferID, "quantity": item.Quantity,
+		httputil.WriteJSON(w, http.StatusOK, addonAttachedResponse{
+			OfferID:  item.OfferID,
+			Quantity: item.Quantity,
 		})
 		return
 	}
@@ -308,7 +309,7 @@ func (h *Handler) handleAddAddon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	telemetry.BillingEvent(r.Context(), "offer_checkout_session_created", p.PlanID, "ok", "offer_id", body.OfferID, "quantity", body.Quantity)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"url": url, "session_id": sessionID})
+	httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{URL: url, SessionID: sessionID})
 }
 
 // handleRemoveAddon is deliberately NOT behind requireCheckoutEnabled. The

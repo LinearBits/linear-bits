@@ -7,7 +7,7 @@
  * default, and a `0` in a visible box reads as "no rollover at all".
  */
 import { useState } from 'react';
-import { Plus, Sparkles } from 'lucide-react';
+import { PlusIcon, SparklesIcon } from 'lucide-react';
 import { upsertAdminBillingEntitlement } from '@linearbits/shared/billing/adminApi';
 import { type EntitlementDef } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -59,7 +59,7 @@ export function EntitlementsPanel({ model }: { model: BillingCatalogModel }) {
     <Panel title="Entitlements" dirty={dirty} onFocus={() => setFocusedKind('entitlements')}>
       <CatalogList
         label="Entitlements"
-        icon={Sparkles}
+        icon={SparklesIcon}
         rows={entitlements}
         selectedKey={selectedKey}
         getKey={(row) => row.key}
@@ -75,6 +75,7 @@ export function EntitlementsPanel({ model }: { model: BillingCatalogModel }) {
         }}
       />
       <button
+        tabIndex={busy ? -1 : 0}
         type="button"
         className={btnCls}
         disabled={busy}
@@ -85,7 +86,7 @@ export function EntitlementsPanel({ model }: { model: BillingCatalogModel }) {
           });
         }}
       >
-        <Plus className="h-3.5 w-3.5" /> New entitlement
+        <PlusIcon className="h-3.5 w-3.5" /> New entitlement
       </button>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <Field label="Key">
@@ -211,6 +212,7 @@ export function EntitlementsPanel({ model }: { model: BillingCatalogModel }) {
         />
       </Field>
       <button
+        tabIndex={busy || !valid ? -1 : 0}
         type="button"
         className={primaryBtnCls}
         disabled={busy || !valid}

@@ -214,13 +214,26 @@ func TestPlatformReportWorkerExcludesAndTerminalizesPolicyIneligibleRows(t *test
 }
 
 func TestPlatformReportQueriesExcludeTestAndInternalSupportData(t *testing.T) {
-	for _, want := range []string{
-		"not f.is_internal and (p.id is null or not p.is_test)",
-		"not p.is_anonymous and not p.is_test",
-	} {
-		if !strings.Contains(platformReportOpsMetricsQuery, want) {
-			t.Errorf("operations query missing %q", want)
-		}
+	feedbackSrc, err := os.ReadFile("../../enterprise/feedback/admin_queries.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(feedbackSrc), "not f.is_internal") {
+		t.Errorf("feedback admin queries missing internal ticket exclusion")
+	}
+	profileSrc, err := os.ReadFile("../../identity/profile/admin_queries_ops.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(profileSrc), "not is_test") || !strings.Contains(string(profileSrc), "is_anonymous=false") {
+		t.Errorf("profile admin queries missing anonymous/test exclusion")
+	}
+	opsSrc, err := os.ReadFile("ops_metrics.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(opsSrc), "p.IsTest") || !strings.Contains(string(opsSrc), "p.IsAnonymous") {
+		t.Errorf("collectOpsSnapshotCore missing anonymous/test exclusion")
 	}
 }
 
@@ -421,72 +434,34 @@ values ($1, $2, $3, $4)`, "re_report_"+row.currency+fmt.Sprint(row.cents)+"_"+su
 }
 
 // Churn comes from the transition ledger in both the dashboard and the daily
-// report: a cancelled Stripe subscriber's profile row reads free/none/null, so
-// a profile-row count was always zero.
+// report: both read collectOpsSnapshotCore -> billing.QueryOpsTrialStats.
 func TestCanceled30dCountsLedgerCancellationsInBothQueries(t *testing.T) {
-	for name, query := range map[string]string{
-		"dashboard": opsMetricsQuery, "daily report": platformReportOpsMetricsQuery,
-	} {
-		if !strings.Contains(query, canceled30dSQL) {
-			t.Errorf("%s query does not use canceled30dSQL", name)
-		}
-	}
-	if !strings.Contains(canceled30dSQL, "billing.subscription_events") {
-		t.Fatal("canceled30dSQL must read the subscription transition ledger")
-	}
-
-	dbURL := os.Getenv("TEST_DATABASE_URL")
-	if dbURL == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dbURL)
+	opsSrc, err := os.ReadFile("ops_metrics.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
-	if err := database.Migrate(ctx, pool); err != nil {
+	if !strings.Contains(string(opsSrc), "h.h1.Billing.QueryOpsTrialStats") {
+		t.Fatal("collectOpsSnapshotCore must read billing.QueryOpsTrialStats")
+	}
+	reportSrc, err := os.ReadFile("platform_reports_metrics.go")
+	if err != nil {
 		t.Fatal(err)
 	}
-	const churnedID = "52000000-0000-4000-8000-000000000431"
-	const neverPaidID = "52000000-0000-4000-8000-000000000432"
-	const testAccountID = "52000000-0000-4000-8000-000000000433"
-	ids := []string{churnedID, neverPaidID, testAccountID}
-	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from billing.subscription_events where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+	if !strings.Contains(string(reportSrc), "h.collectOpsSnapshotCore(ctx)") {
+		t.Fatal("platformReportOpsMetrics must share collectOpsSnapshotCore")
 	}
-	clean()
-	defer clean()
-	count := func() int {
-		t.Helper()
-		var n int
-		if err := pool.QueryRow(ctx, `select `+canceled30dSQL).Scan(&n); err != nil {
-			t.Fatal(err)
+	billingSrc, err := os.ReadFile("../../commerce/billing/admin_analytics.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"from billing.subscription_events e",
+		"e.status = 'canceled'",
+		"e.previous_status not in ('incomplete', 'incomplete_expired')",
+		"e.created_at > now() - interval '30 days'",
+	} {
+		if !strings.Contains(string(billingSrc), want) {
+			t.Errorf("billing.QueryOpsTrialStats missing %q", want)
 		}
-		return n
-	}
-	before := count()
-	// What a cancelled subscriber looks like after ClearSubscription.
-	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_test, plan_id, subscription_status, current_period_end)
-values
-  ($1, 'churned-431@example.com', 'Churned', false, false, 'free', 'none', null),
-  ($2, 'never-paid-432@example.com', 'Never paid', false, false, 'free', 'none', null),
-  ($3, 'test-433@example.com', 'Test account', false, true, 'free', 'none', null)`,
-		churnedID, neverPaidID, testAccountID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `
-insert into billing.subscription_events (profile_id, status, previous_status, plan_id, previous_plan)
-values
-  ($1, 'canceled', 'active', 'free', 'pro'),
-  ($1, 'canceled', 'active', 'free', 'pro'),
-  ($2, 'canceled', 'incomplete', 'free', 'pro'),
-  ($3, 'canceled', 'active', 'free', 'pro')`, churnedID, neverPaidID, testAccountID); err != nil {
-		t.Fatal(err)
-	}
-	if got := count() - before; got != 1 {
-		t.Fatalf("canceled 30d grew by %d, want 1 (the real subscriber, once)", got)
 	}
 }

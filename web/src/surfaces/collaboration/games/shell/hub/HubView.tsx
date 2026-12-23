@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { announce } from '@linearbits/sdk/ui';
 import { PanelBoundary } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
-import { playCue } from '../../lib/utils/audio';
+import { usePlayCue } from '../../lib/utils/audio';
 import { useMediaQuery } from '../../lib/utils/useMediaQuery';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
@@ -54,6 +54,7 @@ interface HubViewProps {
 }
 
 export function HubView({ initialGameId, onInitialGameConsumed }: HubViewProps = {}) {
+  const playCue = usePlayCue();
   const { locale } = useGamesLocale();
   const t = useArcadeStrings();
   const { sharedState, publishState, role, isSpectator, playerCount, waiting, self } =
@@ -112,7 +113,7 @@ export function HubView({ initialGameId, onInitialGameConsumed }: HubViewProps =
         matchStartAt: undefined,
       }),
     );
-  }, [spinning, playerCount, locale, publishState, push, t]);
+  }, [spinning, playerCount, locale, playCue, publishState, push, t]);
 
   // ── Stage / suggest — the ONE action path shared by map, sidebar, deck. ──
   const activate = useCallback(
@@ -145,7 +146,18 @@ export function HubView({ initialGameId, onInitialGameConsumed }: HubViewProps =
         push(t.hub.youSuggested(localizedGameMeta(game, locale).title));
       }
     },
-    [isHost, isSpectator, playerCount, locale, sharedState, publishState, suggest, push, t],
+    [
+      isHost,
+      isSpectator,
+      playerCount,
+      locale,
+      sharedState,
+      publishState,
+      suggest,
+      push,
+      t,
+      playCue,
+    ],
   );
 
   // ── Gallery hand-off: stage the game this host opened from the front door. ──

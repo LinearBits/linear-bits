@@ -3,10 +3,6 @@ package profile
 import "github.com/LinearBits/linear-bits/internal/platform/privacy"
 
 var erasureDocumentRules = []privacy.ErasureRule{
-	{Table: "crm_ops.documents", Column: "author_profile_id", Action: privacy.ErasureScrub,
-		Reason: "Published knowledge and studio articles outlive their author; only the profile attribution is removed."},
-	{Table: "crm_ops.document_versions", Column: "author_profile_id", Action: privacy.ErasureScrub,
-		Reason: "Document revision history stays for operational continuity; only the profile attribution is removed."},
 	// The profiles row stays, anonymised, and still holds the personal room code,
 	// which is a capability: knowing it is enough to join and write in the
 	// owner's freeform room. The room's body is gone; a fresh code (the alphabet

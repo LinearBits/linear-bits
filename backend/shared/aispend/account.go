@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 // ErrAccountDailyCeiling is the answer once one account's priced spend for the
@@ -57,7 +57,7 @@ func NewAccountGuard(opts AccountGuardOptions) *AccountGuard {
 // the named variable. Unset or invalid is def; an explicit 0 turns the ceiling
 // off.
 func AccountDailyCeilingFromEnv(name string, def int64) int64 {
-	raw := strings.TrimSpace(os.Getenv(name))
+	raw := config.String(name)
 	if raw == "" {
 		return def
 	}

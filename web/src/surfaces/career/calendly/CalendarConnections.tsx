@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CalendarDays, CheckCircle2, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CalendarDaysIcon, CheckCircle2Icon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { relativeTime } from '@/lib/utils/relativeTime';
 import {
@@ -142,7 +142,7 @@ function ConnectionList({ identity }: { identity: string }) {
   if (!list && connections.isError) {
     return (
       <CalEmpty
-        icon={<TriangleAlert aria-hidden />}
+        icon={<TriangleAlertIcon aria-hidden />}
         title="Couldn’t load calendar settings"
         body="Check your connection and try again."
         action={
@@ -164,7 +164,7 @@ function ConnectionList({ identity }: { identity: string }) {
       {orphan ? <NoticeLine notice={returnNotice(returned.status, orphanName)} /> : null}
       {usable.length === 0 ? (
         <CalEmpty
-          icon={<CalendarDays aria-hidden />}
+          icon={<CalendarDaysIcon aria-hidden />}
           title="Calendar sync is unavailable"
           body={`${list.map((c) => c.name).join(', ') || 'No calendar'} is not set up on this server.`}
         />
@@ -312,12 +312,12 @@ function ConnectionCard({
         }
       >
         {connected && !needsReconnect ? (
-          <CalChip tone="good" icon={CheckCircle2}>
+          <CalChip tone="good" icon={CheckCircle2Icon}>
             Syncing
           </CalChip>
         ) : null}
         {needsReconnect ? (
-          <CalChip tone="warn" icon={TriangleAlert}>
+          <CalChip tone="warn" icon={TriangleAlertIcon}>
             Reconnect needed
           </CalChip>
         ) : null}
@@ -329,7 +329,7 @@ function ConnectionCard({
             loading={busy === 'connect'}
             disabled={!conn.available || saving}
           >
-            <CalendarDays aria-hidden className="h-3.5 w-3.5" />
+            <CalendarDaysIcon aria-hidden className="h-3.5 w-3.5" />
             Connect {name}
           </Button>
         ) : confirmDisconnect ? (
@@ -374,7 +374,7 @@ function ConnectionCard({
             loading={busy === 'connect'}
             disabled={!conn.available}
           >
-            <RefreshCw aria-hidden className="h-3.5 w-3.5" />
+            <RefreshCwIcon aria-hidden className="h-3.5 w-3.5" />
             Reconnect
           </Button>
         </CalCard>

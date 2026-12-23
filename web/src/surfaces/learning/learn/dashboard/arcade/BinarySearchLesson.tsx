@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronLeft, RotateCcw } from 'lucide-react';
+import { ArrowRightIcon, ChevronDownIcon, ChevronLeftIcon, RotateCcwIcon } from 'lucide-react';
 import './binary-search-lesson.css';
 
 const values = [2, 5, 8, 12, 16, 23, 31, 38, 44];
@@ -83,7 +83,7 @@ export function BinarySearchLesson({ onPractice }: { onPractice: () => void }) {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={14} aria-hidden="true" />
+              <ChevronDownIcon size={14} aria-hidden="true" />
             </span>
           </label>
         </header>
@@ -139,31 +139,34 @@ export function BinarySearchLesson({ onPractice }: { onPractice: () => void }) {
         </div>
         <div className="search-lesson__controls">
           <button
+            tabIndex={0}
             type="button"
             className="search-lesson__icon-btn"
             aria-label="Previous step"
             disabled={index === 0}
             onClick={() => setIndex(index - 1)}
           >
-            <ChevronLeft aria-hidden="true" size={16} />
+            <ChevronLeftIcon aria-hidden="true" size={16} />
           </button>
           {finished && (
             <button
+              tabIndex={0}
               type="button"
               className="search-lesson__icon-btn"
               aria-label="Restart lesson"
               onClick={() => setIndex(0)}
             >
-              <RotateCcw aria-hidden="true" size={15} />
+              <RotateCcwIcon aria-hidden="true" size={15} />
             </button>
           )}
           <button
+            tabIndex={0}
             type="button"
             className="search-lesson__next"
             onClick={finished ? onPractice : () => setIndex(index + 1)}
           >
             {finished ? 'Practice' : 'Next step'}
-            <ArrowRight aria-hidden="true" size={15} />
+            <ArrowRightIcon aria-hidden="true" size={15} />
           </button>
         </div>
       </footer>

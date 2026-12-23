@@ -16,8 +16,7 @@ import {
   type SearchHit,
 } from './index';
 import { resetClientSearchIndex, searchClient } from '@/content/search/clientIndex';
-
-setLiveCatalog(staticCatalog, 'static');
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 describe('parseSearchTerms', () => {
   it('splits and lowercases', () => {
@@ -69,18 +68,21 @@ describe('scoreDocument', () => {
 });
 
 describe('searchClient', () => {
+  const runtime = createTestRuntime();
+
   beforeEach(() => {
-    setLiveCatalog(authoringCatalog, 'static');
+    setLiveCatalog(authoringCatalog, 'static', runtime);
   });
 
   afterEach(() => {
-    setLiveCatalog(staticCatalog, 'static');
-    resetClientSearchIndex();
+    setLiveCatalog(staticCatalog, 'static', runtime);
+    resetClientSearchIndex(runtime);
   });
 
   it('finds Micro course lessons by the micro-coding keyword', () => {
-    resetClientSearchIndex();
+    resetClientSearchIndex(runtime);
     const hits = searchClient('micro-coding', {
+      runtime,
       kinds: ['course', 'problem'],
       limit: 40,
     });
@@ -105,7 +107,12 @@ describe('searchClient', () => {
     });
 
     expect(
-      searchClient('', { catalog: unopenedCatalog, kinds: ['action', 'panel', 'effect'], extra }),
+      searchClient('', {
+        runtime,
+        catalog: unopenedCatalog,
+        kinds: ['action', 'panel', 'effect'],
+        extra,
+      }),
     ).toEqual([{ ...extra[0], score: 1 }]);
   });
 
@@ -114,28 +121,27 @@ describe('searchClient', () => {
     ['Java (Micro)', 'java-micro-coding'],
     ['Python (Micro)', 'python-micro-coding'],
   ])('ranks the exact %s course first', (query, id) => {
-    resetClientSearchIndex();
-    expect(searchClient(query, { kinds: ['course'], limit: 3 })[0]?.id).toBe(id);
+    resetClientSearchIndex(runtime);
+    expect(searchClient(query, { runtime, kinds: ['course'], limit: 3 })[0]?.id).toBe(id);
   });
 
   it('breaks score ties by title and caps the list after ranking', () => {
-    resetClientSearchIndex();
+    resetClientSearchIndex(runtime);
     const extra: SearchDocument[] = [
       { kind: 'action', id: 'zz-beta', title: 'Zz beta' },
       { kind: 'action', id: 'zz-alfa', title: 'Zz alfa' },
     ];
-    expect(searchClient('zz', { kinds: ['action'], extra, limit: 1 }).map((h) => h.id)).toEqual([
-      'zz-alfa',
-    ]);
-    expect(searchClient('zz', { kinds: ['action'], extra, limit: 5 }).map((h) => h.id)).toEqual([
-      'zz-alfa',
-      'zz-beta',
-    ]);
+    expect(
+      searchClient('zz', { runtime, kinds: ['action'], extra, limit: 1 }).map((h) => h.id),
+    ).toEqual(['zz-alfa']);
+    expect(
+      searchClient('zz', { runtime, kinds: ['action'], extra, limit: 5 }).map((h) => h.id),
+    ).toEqual(['zz-alfa', 'zz-beta']);
   });
 
   it('finds problems by title', () => {
-    resetClientSearchIndex();
-    const hits = searchClient('two sum', { kinds: ['problem'], limit: 10 });
+    resetClientSearchIndex(runtime);
+    const hits = searchClient('two sum', { runtime, kinds: ['problem'], limit: 10 });
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.some((h) => h.title.toLowerCase().includes('two') || h.id.includes('two'))).toBe(
       true,
@@ -143,36 +149,39 @@ describe('searchClient', () => {
   });
 
   it('finds glossary terms', () => {
-    resetClientSearchIndex();
-    const hits = searchClient('invariant', { kinds: ['glossary'], limit: 5 });
+    resetClientSearchIndex(runtime);
+    const hits = searchClient('invariant', { runtime, kinds: ['glossary'], limit: 5 });
     expect(hits.some((h) => h.title.toLowerCase().includes('invariant'))).toBe(true);
   });
 
   it('indexes tech skills the knowledge base hydrates after the index was built', () => {
-    resetClientSearchIndex();
+    resetClientSearchIndex(runtime);
     const template = TECH_SKILLS[0]!;
     try {
       // The index is built and cached from the authored skills alone, as on a cold open.
-      expect(searchClient('Zzbrandnew', { kinds: ['skill'] })).toEqual([]);
-      expect(searchClient('zzrenamed', { kinds: ['skill'] })).toEqual([]);
+      expect(searchClient('Zzbrandnew', { runtime, kinds: ['skill'] })).toEqual([]);
+      expect(searchClient('zzrenamed', { runtime, kinds: ['skill'] })).toEqual([]);
 
       // /learn/tech then swaps in the API payload: a new skill and an edited alias.
-      setLiveTechSkills({
-        skills: [
-          { ...template, id: 'zz-brand-new-skill', name: 'Zzbrandnew Skill', aliases: [] },
-          { ...template, aliases: ['zzrenamed'] },
-        ],
-        categories: [],
-      });
+      setLiveTechSkills(
+        {
+          skills: [
+            { ...template, id: 'zz-brand-new-skill', name: 'Zzbrandnew Skill', aliases: [] },
+            { ...template, aliases: ['zzrenamed'] },
+          ],
+          categories: [],
+        },
+        runtime,
+      );
 
-      expect(searchClient('Zzbrandnew', { kinds: ['skill'] }).map((hit) => hit.id)).toEqual([
-        'zz-brand-new-skill',
-      ]);
-      expect(searchClient('zzrenamed', { kinds: ['skill'] }).map((hit) => hit.id)).toEqual([
-        template.id,
-      ]);
+      expect(
+        searchClient('Zzbrandnew', { runtime, kinds: ['skill'] }).map((hit) => hit.id),
+      ).toEqual(['zz-brand-new-skill']);
+      expect(searchClient('zzrenamed', { runtime, kinds: ['skill'] }).map((hit) => hit.id)).toEqual(
+        [template.id],
+      );
     } finally {
-      setLiveTechSkills(null);
+      setLiveTechSkills(null, runtime);
     }
   });
 });

@@ -7,7 +7,16 @@
  * a write that would pass the document's value limit is refused with a notice.
  */
 import { memo, useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, Circle, Copy, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  CheckIcon,
+  CheckCircle2Icon,
+  CircleIcon,
+  CopyIcon,
+  PencilIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { copyTextToClipboard } from '../interviewControls';
 import {
   AlgoButton,
@@ -17,237 +26,36 @@ import {
   AlgoSelect,
   commitJsonMeta,
   commitMeta,
-  readJsonListSafe,
-  rowsMissingFromList,
   useCopied,
 } from './ideaAlgorithmKit';
-import {
-  ideaRowFlagKey,
-  ideaRowValue,
-  isIdeaRowKey,
-  type IdeaNote,
-  type IdeaNoteMetaPatch,
-} from './ideaBoardDocument';
+import { ideaRowFlagKey, ideaRowValue, type IdeaNoteMetaPatch } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaNodeAction, IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import { SettingsRow } from './IdeaSettingsControls';
+import {
+  clearedAllTestTicks,
+  clearedTestTicks,
+  PRESET_TEST_CASES,
+  readTestCases,
+  storedTestCases,
+  TEST_CATEGORIES,
+  TEST_MAX_CASES,
+  testCoverage,
+  testRowJson,
+  testSuiteText,
+  type TestCaseItem,
+  type TestCategory,
+} from './ideaTestMatrixModel';
 
-type TestCategory = 'array' | 'string' | 'tree' | 'graph' | 'custom';
-
-interface TestCaseItem {
-  id: string;
-  category: TestCategory;
-  input: string;
-  expected: string;
-  reason: string;
-  checked: boolean;
-  /** The id is the case's own (stored, unique), not a stand-in for an old id-less case. */
-  stored?: boolean;
-}
-
-const PRESET_TEST_CASES: TestCaseItem[] = [
-  {
-    id: 'tc-empty',
-    category: 'array',
-    input: '[]',
-    expected: '0 / null / []',
-    reason: 'Zero-element boundary (empty collection)',
-    checked: true,
-  },
-  {
-    id: 'tc-single',
-    category: 'array',
-    input: '[42]',
-    expected: 'Base case return',
-    reason: 'Single element (cannot pair or step)',
-    checked: true,
-  },
-  {
-    id: 'tc-duplicates',
-    category: 'array',
-    input: '[2, 2, 2, 2]',
-    expected: 'Proper count / no infinite loop',
-    reason: 'Identical repeated elements',
-    checked: false,
-  },
-  {
-    id: 'tc-negatives',
-    category: 'array',
-    input: '[-10, -5, 0, 3, 8]',
-    expected: 'Signed arithmetic / absolute bounds',
-    reason: 'Negative values and zero crossing',
-    checked: false,
-  },
-  {
-    id: 'tc-overflow',
-    category: 'array',
-    input: '[2^31 - 1, 1]',
-    expected: 'Safe 64-bit or BigInt handling',
-    reason: 'Integer 32-bit overflow boundary',
-    checked: false,
-  },
-  {
-    id: 'tc-str-special',
-    category: 'string',
-    input: '"   A man, a plan... "',
-    expected: 'Sanitized alpha-numeric',
-    reason: 'Whitespace, punctuation, casing',
-    checked: false,
-  },
-  {
-    id: 'tc-tree-skewed',
-    category: 'tree',
-    input: '1 -> 2 -> 3 -> 4 (degenerate)',
-    expected: 'Stack overflow safe',
-    reason: 'Skewed tree degenerate O(N) recursion depth',
-    checked: false,
-  },
-  {
-    id: 'tc-graph-disconnect',
-    category: 'graph',
-    input: 'Nodes [0,1,2,3], Edges [[0,1]]',
-    expected: 'Check all connected components',
-    reason: 'Disconnected components & isolated vertices',
-    checked: false,
-  },
-];
-
-const CATEGORIES: readonly { value: TestCategory; label: string }[] = [
-  { value: 'array', label: 'Array' },
-  { value: 'string', label: 'String' },
-  { value: 'tree', label: 'Tree' },
-  { value: 'graph', label: 'Graph' },
-  { value: 'custom', label: 'Custom' },
-];
-
-const MAX_CASES = 60;
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-
-function readTestCases(note: IdeaNote): TestCaseItem[] {
-  const listed = readJsonListSafe<Record<string, unknown>>(
-    note.meta.testCases,
-    PRESET_TEST_CASES as unknown as Record<string, unknown>[],
-    (item) =>
-      item && typeof item === 'object' && !Array.isArray(item)
-        ? (item as Record<string, unknown>)
-        : null,
-  );
-  // A case added while someone else's add rewrote the list lives on in its row key.
-  const known = new Set(listed.map((item) => (typeof item.id === 'string' ? item.id : '')));
-  const raw = [
-    ...listed,
-    ...rowsMissingFromList<Record<string, unknown>>(note.meta, known, (value, id) =>
-      typeof value.input === 'string' ? { ...value, id } : null,
-    ),
-  ];
-  const taken = new Set<string>();
-  return raw.slice(0, MAX_CASES).map((item, index) => {
-    const own = typeof item.id === 'string' && item.id ? item.id : '';
-    const base = own || `tc-${index}`;
-    let id = base;
-    for (let copy = 2; taken.has(id); copy++) id = `${base}-${copy}`;
-    taken.add(id);
-    // Only a case's own id names its tick key: a stand-in shifts when a case goes.
-    const stored = !!own && id === own;
-    const row = rowData(note, stored ? id : null, item);
-    return {
-      id,
-      category:
-        row.category ??
-        (CATEGORIES.some((option) => option.value === item.category)
-          ? (item.category as TestCategory)
-          : 'custom'),
-      input: row.input ?? text(item.input),
-      expected: row.expected ?? text(item.expected),
-      reason: row.reason ?? text(item.reason),
-      checked: row.checked ?? item.checked === true,
-      stored,
-    };
-  });
-}
-
-/** A case's row data or tick from its own `row-<id>` key. */
-function rowData(
-  note: IdeaNote,
-  id: string | null,
-  item: Record<string, unknown>,
-): Partial<TestCaseItem> {
-  const key = id ? ideaRowFlagKey(id) : null;
-  const flag = key ? note.meta[key] : undefined;
-  if (typeof flag === 'boolean') {
-    return { checked: flag };
-  }
-  if (typeof flag === 'string') {
-    try {
-      const parsed = JSON.parse(flag);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return {
-          ...(typeof parsed.checked === 'boolean' ? { checked: parsed.checked } : {}),
-          ...(typeof parsed.input === 'string' ? { input: parsed.input } : {}),
-          ...(typeof parsed.expected === 'string' ? { expected: parsed.expected } : {}),
-          ...(typeof parsed.reason === 'string' ? { reason: parsed.reason } : {}),
-          ...(typeof parsed.category === 'string' &&
-          CATEGORIES.some((c) => c.value === parsed.category)
-            ? { category: parsed.category as TestCategory }
-            : {}),
-        };
-      }
-    } catch {
-      // Malformed stored state reads as unchecked.
-    }
-  }
-  return { checked: item.checked === true };
-}
-
-/** Clears the tick keys of `tests` (they go with their cases). */
-function clearedTicks(tests: readonly TestCaseItem[]): IdeaNoteMetaPatch {
-  const patch: IdeaNoteMetaPatch = {};
-  for (const test of tests) {
-    const key = test.stored ? ideaRowFlagKey(test.id) : null;
-    if (key) patch[key] = null;
-  }
-  return patch;
-}
-
-/** Clears every row key on the card (a fresh pass, new cases): leftovers would tick them again. */
-function clearedAllTicks(note: IdeaNote): IdeaNoteMetaPatch {
-  const patch: IdeaNoteMetaPatch = {};
-  for (const key of Object.keys(note.meta)) if (isIdeaRowKey(key)) patch[key] = null;
-  return patch;
-}
-
-/** The list as stored: without the reader's bookkeeping. */
-const storedCases = (tests: readonly TestCaseItem[]) =>
-  tests.map(({ stored: _stored, ...test }) => test);
-
-/** A case's whole value, as its row key holds it. */
-const rowJson = (test: Omit<TestCaseItem, 'id' | 'stored'>) =>
-  JSON.stringify({
-    checked: test.checked,
-    input: test.input,
-    expected: test.expected,
-    reason: test.reason,
-    category: test.category,
-  });
-
-function coverage(tests: readonly TestCaseItem[]) {
-  const passed = tests.filter((test) => test.checked).length;
-  return {
-    total: tests.length,
-    passed,
-    percent: tests.length ? Math.round((passed / tests.length) * 100) : 0,
-  };
-}
-
-function testSuiteText(tests: readonly TestCaseItem[]): string {
-  return tests
-    .map(
-      (test, index) =>
-        `// Test ${index + 1}: ${test.reason}\nexpect(solve(${test.input})).toEqual(${test.expected});`,
-    )
-    .join('\n\n');
-}
+const CATEGORIES = TEST_CATEGORIES;
+const MAX_CASES = TEST_MAX_CASES;
+const clearedTicks = clearedTestTicks;
+const clearedAllTicks = clearedAllTestTicks;
+const storedCases = storedTestCases;
+const rowJson = testRowJson;
+const coverage = testCoverage;
 
 interface Draft {
   reason: string;
@@ -259,10 +67,15 @@ interface Draft {
 const EMPTY_DRAFT: Draft = { reason: '', input: '', expected: '', category: 'custom' };
 
 /** Each mounted card's "new case" form opener, so the menu's Add edge case opens the same form. */
-const draftOpeners = new Map<string, () => void>();
+const DRAFT_OPENERS_TOKEN = createRuntimeToken<Map<string, () => void>>(
+  'career/test-matrix-draft-openers',
+);
+const draftOpenersOf = (runtime: AppRuntime | undefined) =>
+  runtime?.get(DRAFT_OPENERS_TOKEN, () => new Map());
 
 const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaNodeBodyProps) {
   const { note, board, env, editing, setEditing, far } = props;
+  const runtime = useAppRuntime();
   const tests = readTestCases(note);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [copied, copy] = useCopied();
@@ -275,12 +88,13 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
 
   useEffect(() => {
     const id = note.id;
+    const draftOpeners = draftOpenersOf(runtime)!;
     const open = () => setDraft((current) => current ?? EMPTY_DRAFT);
     draftOpeners.set(id, open);
     return () => {
       if (draftOpeners.get(id) === open) draftOpeners.delete(id);
     };
-  }, [note.id]);
+  }, [note.id, runtime]);
   useEffect(() => {
     if (drafting) reasonRef.current?.focus({ preventScroll: true });
   }, [drafting]);
@@ -288,7 +102,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
   if (far) {
     return (
       <AlgoFar
-        icon={ShieldCheck}
+        icon={ShieldCheckIcon}
         title={`${stats.percent}% covered`}
         detail={`${stats.passed} of ${stats.total} cases`}
       />
@@ -387,7 +201,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
         </span>
         <span className="idea-algo__row">
           <AlgoButton
-            icon={copied ? Check : Copy}
+            icon={copied ? CheckIcon : CopyIcon}
             disabled={!tests.length}
             onClick={() => copy(testSuiteText(tests))}
           >
@@ -395,7 +209,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
           </AlgoButton>
           {canEdit ? (
             <AlgoButton
-              icon={Pencil}
+              icon={PencilIcon}
               label={edit ? 'Done editing cases' : 'Edit cases'}
               pressed={edit}
               onClick={toggleEdit}
@@ -418,7 +232,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
         <AlgoEmpty
           action={
             canEdit && !draft ? (
-              <AlgoButton icon={Plus} onClick={() => setDraft(EMPTY_DRAFT)}>
+              <AlgoButton icon={PlusIcon} onClick={() => setDraft(EMPTY_DRAFT)}>
                 Add edge case
               </AlgoButton>
             ) : null
@@ -444,7 +258,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                   onChange={(category) => update(test.id, { category })}
                 />
                 <AlgoButton
-                  icon={Trash2}
+                  icon={Trash2Icon}
                   tone="bad"
                   label={`Delete case ${index + 1}`}
                   onClick={() =>
@@ -478,6 +292,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                 data-checked={test.checked || undefined}
               >
                 <button
+                  tabIndex={!canEdit ? -1 : 0}
                   type="button"
                   role="checkbox"
                   aria-checked={test.checked}
@@ -487,9 +302,9 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
                   onClick={() => tick(test)}
                 >
                   {test.checked ? (
-                    <CheckCircle2 size={14} aria-hidden />
+                    <CheckCircle2Icon size={14} aria-hidden />
                   ) : (
-                    <Circle size={14} aria-hidden />
+                    <CircleIcon size={14} aria-hidden />
                   )}
                 </button>
                 <div className="idea-tests__text">
@@ -579,7 +394,7 @@ const IdeaTestMatrixCardBody = memo(function IdeaTestMatrixCardBody(props: IdeaN
             </div>
           </form>
         ) : tests.length ? (
-          <AlgoButton icon={Plus} onClick={() => setDraft(EMPTY_DRAFT)}>
+          <AlgoButton icon={PlusIcon} onClick={() => setDraft(EMPTY_DRAFT)}>
             Add edge case
           </AlgoButton>
         ) : null
@@ -601,6 +416,7 @@ function IdeaTestMatrixSettings(props: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Untick all" hint="Start a fresh pass over the same cases">
         <button
+          tabIndex={0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled || stats.passed === 0}
@@ -618,6 +434,7 @@ function IdeaTestMatrixSettings(props: IdeaNodeBodyProps) {
       </SettingsRow>
       <SettingsRow label="Starter checklist" hint="Replace the cases with the edge-case presets">
         <button
+          tabIndex={disabled ? -1 : 0}
           type="button"
           className="idea-settings__btn"
           disabled={disabled}
@@ -641,7 +458,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
     {
       id: 'edit-cases',
       label: edit ? 'Done editing cases' : 'Edit cases',
-      icon: Pencil,
+      icon: PencilIcon,
       group: 'edit',
       primary: true,
       shortcut: 'Enter',
@@ -652,17 +469,17 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
     {
       id: 'add-case',
       label: 'Add edge case',
-      icon: Plus,
+      icon: PlusIcon,
       group: 'edit',
       primary: true,
       // The new case's form lives in the full body, not the zoomed-out summary.
       disabled: !canEdit || far,
-      run: () => draftOpeners.get(note.id)?.(),
+      run: () => draftOpenersOf(env.runtime)?.get(note.id)?.(),
     },
     {
       id: 'copy-suite',
       label: 'Copy test suite',
-      icon: Copy,
+      icon: CopyIcon,
       group: 'share',
       primary: true,
       disabled: !tests.length,
@@ -678,7 +495,7 @@ function testMatrixActions({ note, board, env, editing, setEditing, far }: IdeaN
 export const TEST_MATRIX_NODE: IdeaNodeKindModule = {
   kind: 'test-matrix',
   label: 'Test matrix',
-  icon: ShieldCheck,
+  icon: ShieldCheckIcon,
   size: { width: 440, height: 350 },
   minSize: { width: 340, height: 260 },
   Body: IdeaTestMatrixCardBody,

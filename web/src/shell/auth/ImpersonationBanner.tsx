@@ -30,6 +30,7 @@ export function ImpersonationBanner() {
       </span>
       {exitError ? <span className="text-bad">{exitError}</span> : null}
       <button
+        tabIndex={exiting ? -1 : 0}
         type="button"
         disabled={exiting}
         onClick={() => {

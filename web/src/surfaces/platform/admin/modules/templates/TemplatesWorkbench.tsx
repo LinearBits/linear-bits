@@ -1,4 +1,4 @@
-import { Layers, Loader2, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { LayersIcon, Loader2Icon, RefreshCwIcon, SendIcon, ShieldCheckIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { consoleChrome } from '@admin/shell/console';
@@ -64,7 +64,7 @@ export function TemplatesWorkbench() {
   return (
     <div className="admin-templates-page admin-workbench-shell bg-bg">
       <ModuleHeader
-        icon={Layers}
+        icon={LayersIcon}
         title="Templates"
         subtitle={TEMPLATES_SUBTITLE}
         meta={
@@ -74,15 +74,16 @@ export function TemplatesWorkbench() {
         }
         actions={
           <button
+            tabIndex={0}
             type="button"
             className={btnCls}
             onClick={() => void model.reload()}
             title="Re-read the registry from the API"
           >
             {model.loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Refresh
           </button>
@@ -158,7 +159,7 @@ export function TemplatesWorkbench() {
                 aria-label="Delivery"
                 className="min-w-0 rounded-xl border border-edge bg-panel p-3"
               >
-                <PanelHeading icon={Send} tone="accent" title="Delivery" info={DELIVERY_INFO} />
+                <PanelHeading icon={SendIcon} tone="accent" title="Delivery" info={DELIVERY_INFO} />
                 {model.loadError ? (
                   <LoadFailure model={model} announce />
                 ) : (
@@ -171,7 +172,7 @@ export function TemplatesWorkbench() {
                 className="min-w-0 rounded-xl border border-edge bg-panel p-3"
               >
                 <PanelHeading
-                  icon={ShieldCheck}
+                  icon={ShieldCheckIcon}
                   tone="good"
                   title="Registry health"
                   info={HEALTH_INFO}
@@ -196,7 +197,7 @@ function PanelHeading({
   title,
   info,
 }: {
-  icon: typeof Send;
+  icon: typeof SendIcon;
   tone: 'accent' | 'good';
   title: string;
   info?: AdminInfo;
@@ -223,8 +224,8 @@ function LoadFailure({ model, announce }: { model: TemplatesModel; announce: boo
       <p className="text-xs text-bad">Could not load the mail registry.</p>
       <p className="text-[11px] text-ink3">{model.loadError}</p>
       <p className="text-[11px] text-ink3">In-app templates are still listed in the registry.</p>
-      <button type="button" className={btnCls} onClick={() => void model.reload()}>
-        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+      <button tabIndex={0} type="button" className={btnCls} onClick={() => void model.reload()}>
+        <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden="true" />
         Try again
       </button>
     </div>

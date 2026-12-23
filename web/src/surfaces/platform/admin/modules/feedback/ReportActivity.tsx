@@ -7,7 +7,7 @@
  * the next time the operator looks.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { listFeedbackActivity } from '@linearbits/shared/feedback/adminFeedbackApi';
 import { type AdminFeedbackRecord, type FeedbackActivity } from '@linearbits/shared/feedback/types';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
@@ -103,7 +103,7 @@ export function ReportActivity({
                 >
                   <span className="font-semibold uppercase tracking-wider">{change.field}</span>
                   <ChangeValue value={change.from} />
-                  <ArrowRight className="h-3 w-3" aria-label="to" />
+                  <ArrowRightIcon className="h-3 w-3" aria-label="to" />
                   <ChangeValue value={change.to} />
                 </li>
               ))}

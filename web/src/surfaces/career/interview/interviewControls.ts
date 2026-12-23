@@ -5,6 +5,7 @@ import {
 } from '@/platform/api/interviewApi';
 import { copyText } from '@/platform/clipboard';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import type { SessionMeta } from '@/lib/session';
 import { flushInterviewBoard } from './boardFlushRegistry';
 
@@ -101,6 +102,7 @@ export async function endInterview(api: {
   publishInterviewEnded?: () => boolean;
   leaveSession: () => void;
   codeSnapshot?: unknown;
+  runtime?: AppRuntime;
 }): Promise<EndInterviewResult> {
   if (api.session.sessionId) {
     const id = api.session.sessionId;
@@ -108,7 +110,7 @@ export async function endInterview(api: {
       // Land the strokes still inside the autosave debounce first: the snapshot
       // below is written over the canvas as stored, and the server seals the
       // board once the session ends, so a later flush would be refused.
-      await flushInterviewBoard(id);
+      await flushInterviewBoard(id, api.runtime);
       if (api.codeSnapshot !== undefined) {
         await saveFinalInterviewCode(id, api.codeSnapshot);
       }

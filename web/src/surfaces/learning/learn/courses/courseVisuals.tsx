@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CircleCheckBig, type LucideIcon } from 'lucide-react';
+import { CircleCheckBigIcon, type LucideIcon } from 'lucide-react';
 import type { ItemKind } from '@/content/types';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { cn } from '@/lib/utils/cn';
@@ -23,7 +23,7 @@ export const MATERIAL_META: Record<
     one: 'checkpoint',
     many: 'checkpoints',
     verb: 'Take',
-    icon: CircleCheckBig,
+    icon: CircleCheckBigIcon,
   },
 };
 
@@ -164,6 +164,7 @@ export function SegmentedProgress({
         const name = `${String(index + 1).padStart(2, '0')} ${segment.title}, ${completionPercent(segment.value, 1)}% complete`;
         return onSelect ? (
           <button
+            tabIndex={0}
             key={segment.id}
             type="button"
             className="courses-path__segment"

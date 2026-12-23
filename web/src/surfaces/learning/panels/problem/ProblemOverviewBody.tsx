@@ -1,11 +1,12 @@
 import { useRef, type ReactNode } from 'react';
-import { Sparkles } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { LockedCodePreview } from '@/surfaces/learning/learn/premium/lockedCodePreview';
 import { usePracticeAllowed } from '@/surfaces/learning/learn/premium/practiceAccess';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { requestStudioStage } from '@/surfaces/learning/learn/studio/studioStageNav';
 import { ConceptText, conceptFromPlugin } from '@/components/shared/ConceptText';
 import { isTextOnlyCourse } from '@/lib/canvas/conceptCourse';
@@ -50,6 +51,7 @@ export function ProblemOverviewBody({ coach }: { coach?: ReactNode } = {}) {
 
 /** Text-only Overview: concept walkthrough as prose beside the syntax-colored sample code. */
 function ConceptReadOverview() {
+  const runtime = useAppRuntime();
   const { item, plugin } = useCanvasStatic();
   const { code: selectedCode, solutionView } = useCodeStudioContent();
   const practiceAllowed = usePracticeAllowed();
@@ -85,7 +87,7 @@ function ConceptReadOverview() {
                 <div className="concept-read-overview__tags flex flex-wrap gap-1.5">
                   {concept.pattern && (
                     <span className="concept-pattern-chip inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accentbg px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-accent">
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <SparklesIcon className="h-3.5 w-3.5" />
                       {concept.pattern}
                     </span>
                   )}
@@ -111,7 +113,7 @@ function ConceptReadOverview() {
                 fill
                 codeShape
                 className="min-h-0 flex-1"
-                onOpenRunPage={() => requestStudioStage('run')}
+                onOpenRunPage={() => requestStudioStage(runtime, 'run')}
               />
             </div>
           ) : practiceAllowed && solutionView?.needsConsent ? (
@@ -138,9 +140,10 @@ function ConceptReadOverview() {
 
 /** Learn Understand — Brief + Test Cases | Illustrate + Remember. */
 function AnimatedOverviewBody({ coach }: { coach?: ReactNode }) {
+  const runtime = useAppRuntime();
   const { item } = useCanvasStatic();
   const [appearance] = useBookAppearancePrefs();
-  const notebookSkin = isNotebookProblemSkinItem(item.id);
+  const notebookSkin = isNotebookProblemSkinItem(item.id, runtime);
   const pagesRef = useRef<HTMLDivElement>(null);
   const { flip, freezeSrc, clearTurn } = useBookPageTurn({
     itemId: item.id,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Code2, FileText } from 'lucide-react';
+import { ArrowRightIcon, Code2Icon, FileTextIcon } from 'lucide-react';
 import { ConceptText, type ReadConcept } from '@/components/shared/ConceptText';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
@@ -71,6 +71,7 @@ export function ReadCardView({
             data-noswipe
           >
             <button
+              tabIndex={0}
               type="button"
               role="tab"
               id="mobile-read-tab-concept"
@@ -80,10 +81,11 @@ export function ReadCardView({
               onClick={() => setTab('concept')}
               className="mobile-read-tab"
             >
-              <FileText className="h-3.5 w-3.5" />
+              <FileTextIcon className="h-3.5 w-3.5" />
               Concept
             </button>
             <button
+              tabIndex={0}
               type="button"
               role="tab"
               id="mobile-read-tab-code"
@@ -93,7 +95,7 @@ export function ReadCardView({
               onClick={() => setTab('code')}
               className="mobile-read-tab"
             >
-              <Code2 className="h-3.5 w-3.5" />
+              <Code2Icon className="h-3.5 w-3.5" />
               Code
             </button>
           </div>
@@ -151,7 +153,7 @@ export function ReadCardView({
       <div className="mt-2 flex shrink-0 flex-col gap-1.5 pb-1" data-noswipe>
         <DeckCta onClick={onContinue} background={tint} className="py-2.5">
           Continue
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRightIcon className="h-4 w-4" />
         </DeckCta>
         {onOpenStudio && <OpenStudioLink onClick={onOpenStudio} className="py-1" />}
       </div>

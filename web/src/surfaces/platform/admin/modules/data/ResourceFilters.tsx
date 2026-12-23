@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Filter, X } from 'lucide-react';
+import { FilterIcon, XIcon } from 'lucide-react';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import type { ResourceField, ResourceMeta } from './resourceApi';
@@ -125,11 +125,12 @@ export function FilterBar({
           />
         )}
         <button
+          tabIndex={0}
           type="submit"
           className={btnCls}
           disabled={!col || (op !== '_isnull' && value.trim() === '')}
         >
-          <Filter className="h-3 w-3" aria-hidden="true" /> Add filter
+          <FilterIcon className="h-3 w-3" aria-hidden="true" /> Add filter
         </button>
       </form>
       {filters.length > 0 ? (
@@ -143,17 +144,19 @@ export function FilterBar({
                 {filterLabel(f)}
               </span>
               <button
+                tabIndex={0}
                 type="button"
                 className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]"
                 onClick={() => onChange(filters.filter((x) => !(x.col === f.col && x.op === f.op)))}
                 aria-label={`Remove filter ${filterLabel(f)}`}
               >
-                <X className="h-3 w-3" aria-hidden="true" />
+                <XIcon className="h-3 w-3" aria-hidden="true" />
               </button>
             </span>
           ))}
           {filters.length > 1 ? (
             <button
+              tabIndex={0}
               type="button"
               className="text-[11px] text-ink3 transition hover:text-ink"
               onClick={() => onChange([])}
@@ -187,6 +190,7 @@ export function ColumnChooser({
           <p className="text-[11px] text-ink3">Primary keys always stay visible.</p>
         </div>
         <button
+          tabIndex={0}
           type="button"
           className="text-[11px] font-semibold text-accent disabled:opacity-50"
           disabled={hiddenCols.size === 0}

@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { PlusIcon, Trash2Icon, GripVerticalIcon } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/table';
 import type { Block } from '../types';
 import { generateBlockId } from '../utils';
@@ -104,12 +104,13 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
               />
               {columns.length > 1 && (
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-label={`Remove column ${column.title || ci + 1}`}
                   onClick={() => removeColumn(ci)}
                   className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2Icon className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -120,7 +121,7 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                   className="bg-white dark:bg-slate-900/60 rounded-lg p-3 shadow-md border border-slate-200/50 dark:border-slate-700/50 group hover:shadow-lg hover:border-blue-200 dark:hover:border-blue-800 transition-all"
                 >
                   <div className="flex items-start gap-2">
-                    <GripVertical className="w-4 h-4 text-slate-300 dark:text-slate-600 mt-0.5 cursor-grab hover:text-slate-500" />
+                    <GripVerticalIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mt-0.5 cursor-grab hover:text-slate-500" />
                     <input
                       className="flex-1 text-sm font-medium bg-transparent border-none focus:ring-0 text-slate-800 dark:text-slate-200 placeholder:text-slate-300 dark:placeholder:text-slate-600"
                       value={card.title}
@@ -128,31 +129,34 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                       placeholder="Card..."
                     />
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label={`Remove card ${card.title || cardi + 1}`}
                       onClick={() => removeCard(ci, cardi)}
                       className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2Icon className="w-3 h-3" />
                     </button>
                   </div>
                 </div>
               ))}
             </div>
             <button
+              tabIndex={0}
               onClick={() => addCard(ci)}
               className="w-full mt-3 p-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 rounded-xl flex items-center justify-center gap-1.5 transition-all"
             >
-              <Plus className="w-4 h-4" />
+              <PlusIcon className="w-4 h-4" />
               Add Card
             </button>
           </div>
         ))}
         <button
+          tabIndex={0}
           onClick={addColumn}
           className="w-72 h-40 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center gap-2.5 text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:border-blue-400 dark:hover:border-blue-600 transition-all shrink-0 shadow-sm"
         >
-          <Plus className="w-5 h-5" />
+          <PlusIcon className="w-5 h-5" />
           <span className="text-sm font-semibold">Add Column</span>
         </button>
       </div>
@@ -275,12 +279,13 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
                   />
                   {columns.length > 1 && (
                     <button
+                      tabIndex={0}
                       type="button"
                       aria-label={`Remove column ${col.name || i + 1}`}
                       onClick={() => removeColumn(i)}
                       className="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2Icon className="w-3 h-3" />
                     </button>
                   )}
                 </div>
@@ -288,12 +293,13 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
             ))}
             <TableHead className="p-3 border-b border-slate-200/50 dark:border-slate-700/50 w-10">
               <button
+                tabIndex={0}
                 type="button"
                 aria-label="Add column"
                 onClick={addColumn}
                 className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-all"
               >
-                <Plus className="w-4 h-4" />
+                <PlusIcon className="w-4 h-4" />
               </button>
             </TableHead>
           </TableRow>
@@ -321,12 +327,13 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
               <TableCell className="p-3 border-r border-slate-200/50 dark:border-slate-700/50 w-10">
                 {rows.length > 1 && (
                   <button
+                    tabIndex={0}
                     type="button"
                     aria-label={`Remove row ${ri + 1}`}
                     onClick={() => removeRow(ri)}
                     className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2Icon className="w-3 h-3" />
                   </button>
                 )}
               </TableCell>
@@ -335,10 +342,11 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
         </TableBody>
       </Table>
       <button
+        tabIndex={0}
         onClick={addRow}
         className="w-full p-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-center gap-1.5 transition-all border-t border-slate-200/50 dark:border-slate-700/50"
       >
-        <Plus className="w-4 h-4" />
+        <PlusIcon className="w-4 h-4" />
         Add Row
       </button>
     </div>
@@ -424,12 +432,13 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
           >
             {getInitials(avatar.name)}
             <button
+              tabIndex={0}
               type="button"
               aria-label={`Remove ${avatar.name}`}
               onClick={() => removeAvatar(i)}
               className="absolute -top-2 -end-2 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-sm"
             >
-              <Trash2 className="w-2 h-2 text-white" />
+              <Trash2Icon className="w-2 h-2 text-white" />
             </button>
           </div>
         ))}
@@ -439,12 +448,13 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
           </div>
         )}
         <button
+          tabIndex={0}
           type="button"
           aria-label="Add avatar"
           onClick={addAvatar}
           className="w-11 h-11 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-600 text-slate-400 flex items-center justify-center hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-500 dark:hover:text-blue-400 transition-all ms-2 hover:scale-105"
         >
-          <Plus className="w-5 h-5" />
+          <PlusIcon className="w-5 h-5" />
         </button>
       </div>
       {avatars.length > 0 && (

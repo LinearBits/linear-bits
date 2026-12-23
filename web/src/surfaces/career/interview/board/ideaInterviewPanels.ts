@@ -5,20 +5,22 @@
  * same interview session, so a card here and the old canvas pane share state.
  */
 import {
-  ClipboardCheck,
-  ClipboardList,
-  DoorOpen,
-  FileSearch,
-  FileText,
-  HelpCircle,
-  ListChecks,
-  ListOrdered,
-  History,
-  StickyNote,
-  Timer,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  DoorOpenIcon,
+  FileSearchIcon,
+  FileTextIcon,
+  HelpCircleIcon,
+  ListChecksIcon,
+  ListOrderedIcon,
+  HistoryIcon,
+  StickyNoteIcon,
+  TimerIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { FeatureKey } from '../console/consoleConfig';
 import {
   type IdeaBoardSnapshot,
@@ -64,7 +66,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'setup',
     label: 'Interview setup',
     description: 'Role, candidate, loop length and focus areas.',
-    icon: ClipboardList,
+    icon: ClipboardListIcon,
     color: 'lavender',
     phase: 'prep',
     bodyKind: 'prep-brief',
@@ -75,7 +77,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'plan',
     label: 'Interview plan',
     description: 'Run of show and the questions you mean to ask.',
-    icon: ListOrdered,
+    icon: ListOrderedIcon,
     color: 'lavender',
     phase: 'prep',
     bodyKind: 'prep-agenda',
@@ -86,7 +88,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'launch',
     label: 'Launch & room',
     description: 'Readiness check and Start; once live, invite, admit and room access.',
-    icon: DoorOpen,
+    icon: DoorOpenIcon,
     color: 'mint',
     phase: 'prep',
     bodyKind: 'prep-launch',
@@ -98,7 +100,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'brief',
     label: 'Agenda & clock',
     description: 'The live agenda with section timing.',
-    icon: Timer,
+    icon: TimerIcon,
     color: 'sky',
     phase: 'live',
     bodyKind: 'interview-brief',
@@ -109,7 +111,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'questions',
     label: 'Question bank',
     description: 'Search, ask and mark questions; follow-ups from answers.',
-    icon: HelpCircle,
+    icon: HelpCircleIcon,
     color: 'sky',
     phase: 'live',
     bodyKind: 'interview-questions',
@@ -120,7 +122,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'notes',
     label: 'Interviewer notes',
     description: 'Private, timestamped notes tied to each question.',
-    icon: StickyNote,
+    icon: StickyNoteIcon,
     color: 'sun',
     phase: 'live',
     bodyKind: 'interview-notes',
@@ -131,7 +133,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'resume',
     label: 'Résumé analysis',
     description: 'In the room: paste a résumé and job post to draft targeted questions.',
-    icon: FileSearch,
+    icon: FileSearchIcon,
     color: 'sky',
     phase: 'live',
     bodyKind: 'interview-resume',
@@ -142,7 +144,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'scorecard',
     label: 'Scorecard',
     description: 'Rate each criterion with comments; weighted total and recommendation.',
-    icon: ClipboardCheck,
+    icon: ClipboardCheckIcon,
     color: 'mint',
     phase: 'review',
     bodyKind: 'interview-scorecard',
@@ -153,7 +155,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'coverage',
     label: 'Coverage',
     description: 'Which planned questions were asked, by category.',
-    icon: ListChecks,
+    icon: ListChecksIcon,
     color: 'mint',
     phase: 'review',
     bodyKind: 'interview-coverage',
@@ -165,7 +167,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'recap',
     label: 'Recap',
     description: 'A debrief draft from scores, notes and coverage, ready to export.',
-    icon: FileText,
+    icon: FileTextIcon,
     color: 'amber',
     phase: 'review',
     bodyKind: 'interview-recap',
@@ -177,7 +179,7 @@ export const INTERVIEW_PANELS: readonly InterviewPanel[] = [
     id: 'timeline',
     label: 'Timeline',
     description: 'Beats, markers and saved audio takes from the session.',
-    icon: History,
+    icon: HistoryIcon,
     color: 'amber',
     phase: 'review',
     bodyKind: 'interview-timeline',
@@ -286,28 +288,52 @@ const TOOLKIT_TWIN_PANELS: Readonly<Record<string, InterviewPanelId>> = {
   questions: 'questions',
 };
 
-let dockPanels: ReadonlySet<InterviewPanelId> = new Set();
-const dockListeners = new Set<() => void>();
+interface DockPanelsStore {
+  panels: ReadonlySet<InterviewPanelId>;
+  listeners: Set<() => void>;
+}
+
+const EMPTY_DOCK_PANELS: ReadonlySet<InterviewPanelId> = new Set<InterviewPanelId>([]);
+const DOCK_PANELS_TOKEN = createRuntimeToken<DockPanelsStore>('career/idea-dock-panels');
+
+function dockPanelsStoreOf(runtime: AppRuntime): DockPanelsStore {
+  return runtime.get(DOCK_PANELS_TOKEN, (rt) => {
+    const store: DockPanelsStore = { panels: EMPTY_DOCK_PANELS, listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.panels = EMPTY_DOCK_PANELS;
+      for (const listener of store.listeners) listener();
+    });
+    return store;
+  });
+}
 
 /**
  * The mode dock says which interview panels it serves from the studio session
  * to this viewer now (none off an interview, or before one goes live).
  */
-export function publishDockPanels(panels: readonly InterviewPanelId[]): void {
-  if (panels.length === dockPanels.size && panels.every((panel) => dockPanels.has(panel))) return;
-  dockPanels = new Set(panels);
-  for (const listener of dockListeners) listener();
+export function publishDockPanels(panels: readonly InterviewPanelId[], runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = dockPanelsStoreOf(runtime);
+  if (panels.length === store.panels.size && panels.every((panel) => store.panels.has(panel)))
+    return;
+  store.panels = new Set(panels);
+  for (const listener of store.listeners) listener();
 }
-
-function subscribeDockPanels(listener: () => void): () => void {
-  dockListeners.add(listener);
-  return () => dockListeners.delete(listener);
-}
-
-const readDockPanels = () => dockPanels;
 
 export function useDockPanels(): ReadonlySet<InterviewPanelId> {
-  return useSyncExternalStore(subscribeDockPanels, readDockPanels, readDockPanels);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const { listeners } = dockPanelsStoreOf(runtime);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    [runtime],
+  );
+  const read = useCallback(() => dockPanelsStoreOf(runtime).panels, [runtime]);
+  return useSyncExternalStore(subscribe, read, () => EMPTY_DOCK_PANELS);
 }
 
 /**
@@ -318,10 +344,12 @@ export function useDockPanels(): ReadonlySet<InterviewPanelId> {
  */
 export function dockPanelForTool(
   tool: string | null | undefined,
-  panels: ReadonlySet<InterviewPanelId> = dockPanels,
+  panels?: ReadonlySet<InterviewPanelId>,
+  runtime?: AppRuntime,
 ): InterviewPanelId | null {
   const panel = tool ? TOOLKIT_TWIN_PANELS[tool] : undefined;
-  return panel && panels.has(panel) ? panel : null;
+  const active = panels ?? (runtime ? dockPanelsStoreOf(runtime).panels : EMPTY_DOCK_PANELS);
+  return panel && active.has(panel) ? panel : null;
 }
 
 /**

@@ -4,7 +4,7 @@
  * the dependency-free inbox, so a page that shows this button never carries
  * the board itself. Styled with the shared send-to-board look.
  */
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboardIcon } from 'lucide-react';
 import { addToIdeaBoard, type IdeaBoardEntityRef } from '@/lib/navigation/ideaBoardInbox';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -39,6 +39,7 @@ export function AddToBoardButton({
   const locked = boardPlan.locked;
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn(
         'add-to-board send-to-board__btn',
@@ -67,7 +68,7 @@ export function AddToBoardButton({
         else toast.push('Could not reach your board — check that storage is allowed', 'error');
       }}
     >
-      <LayoutDashboard size={15} aria-hidden />
+      <LayoutDashboardIcon size={15} aria-hidden />
       {compact ? null : <span>{label}</span>}
       {!compact && locked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
       {locked ? <ProLockBadge /> : null}

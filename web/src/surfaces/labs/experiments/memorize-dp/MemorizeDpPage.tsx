@@ -1,14 +1,14 @@
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  PenLine,
-  Plus,
-  Sparkles,
-  Trash2,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookOpenCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DatabaseIcon,
+  PenLineIcon,
+  PlusIcon,
+  SparklesIcon,
+  Trash2Icon,
 } from 'lucide-react';
 import { paddedIndex } from '../hub/PersonalMemoryCard';
 import {
@@ -37,6 +37,7 @@ import {
   type DpMemoryProblem,
 } from '@/lib/memory/memorizeDpData';
 import { DpMemorySceneSvg } from '@/surfaces/learning/learn/memory-scenes/DpMemorySceneSvg';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   addMemorizeDpNote,
   MAX_NOTES,
@@ -143,7 +144,7 @@ function ProblemCard({
           <h2>{problem.title}</h2>
           <p>{problem.recognitionCue}</p>
           <div className="dp-hub-card__signature">
-            <Database size={16} aria-hidden="true" />
+            <DatabaseIcon size={16} aria-hidden="true" />
             <div>
               <strong>State</strong>
               <span>{problem.state}</span>
@@ -214,7 +215,7 @@ function PersonalCard({
           </span>
           <p>Personal anchor</p>
         </div>
-        <PenLine size={21} aria-hidden="true" />
+        <PenLineIcon size={21} aria-hidden="true" />
       </header>
       <div className="dp-hub-card__note-visual" aria-hidden="true">
         <i />
@@ -232,8 +233,8 @@ function PersonalCard({
           Use this as a bridge: a phrase, a bug you once hit, or a visual that makes a whole family
           click.
         </p>
-        <button type="button" onClick={() => onRemove(card.note.id)}>
-          <Trash2 size={15} /> Remove card
+        <button tabIndex={0} type="button" onClick={() => onRemove(card.note.id)}>
+          <Trash2Icon size={15} /> Remove card
         </button>
       </footer>
     </article>
@@ -241,6 +242,7 @@ function PersonalCard({
 }
 
 export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
+  const runtime = useAppRuntime();
   const state = useMemorizeDpState();
   const [activeIndex, setActiveIndex] = useState(() => {
     const restoredDeck = buildDeck(state.notes);
@@ -289,8 +291,8 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
   }, [activeCard]);
 
   useEffect(() => {
-    if (activeCard) setMemorizeDpLastCard(activeCard.id);
-  }, [activeCard]);
+    if (activeCard) setMemorizeDpLastCard(runtime, activeCard.id);
+  }, [activeCard, runtime]);
 
   const move = useCallback(
     (offset: number) => {
@@ -339,7 +341,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
   const addNote = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const next = addMemorizeDpNote({ title, body });
+      const next = addMemorizeDpNote(runtime, { title, body });
       if (next.notes.length === state.notes.length) {
         if (state.notes.length >= MAX_NOTES) {
           setSaveMessage(
@@ -353,24 +355,27 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
       setBody('');
       setSaveMessage('Your DP memory card is now at the end of the deck.');
     },
-    [body, state.notes.length, title],
+    [body, runtime, state.notes.length, title],
   );
 
-  const removeNote = useCallback((noteId: string) => {
-    const next = removeMemorizeDpNote(noteId);
-    setActiveIndex((current) =>
-      Math.min(current, Math.max(0, DP_MEMORY_PROBLEMS.length + next.notes.length - 1)),
-    );
-    setSaveMessage('Personal DP memory card removed.');
-  }, []);
+  const removeNote = useCallback(
+    (noteId: string) => {
+      const next = removeMemorizeDpNote(runtime, noteId);
+      setActiveIndex((current) =>
+        Math.min(current, Math.max(0, DP_MEMORY_PROBLEMS.length + next.notes.length - 1)),
+      );
+      setSaveMessage('Personal DP memory card removed.');
+    },
+    [runtime],
+  );
 
   if (!activeCard) return null;
 
   return (
     <div className="memorize-dp-page" data-testid="memorize-dp-page">
       <header className="memorize-dp-page__masthead">
-        <button className="memorize-dp-page__back" type="button" onClick={onBack}>
-          <ArrowLeft size={16} /> All experiments
+        <button tabIndex={0} className="memorize-dp-page__back" type="button" onClick={onBack}>
+          <ArrowLeftIcon size={16} /> All experiments
         </button>
         <div className="memorize-dp-page__title-row">
           <div>
@@ -381,7 +386,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
             </span>
           </div>
           <div className="memorize-dp-page__signal">
-            <Sparkles size={17} aria-hidden="true" />
+            <SparklesIcon size={17} aria-hidden="true" />
             <span>16 canonical patterns · {state.notes.length} yours</span>
           </div>
         </div>
@@ -389,7 +394,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
 
       <section className="dp-primer" aria-label="Dynamic programming recall sequence">
         <div className="dp-primer__intro">
-          <BookOpenCheck size={20} aria-hidden="true" />
+          <BookOpenCheckIcon size={20} aria-hidden="true" />
           <div>
             <span>One rule for every card</span>
             <strong>State → transition → base → order</strong>
@@ -420,6 +425,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
           const active = activeCard.kind === 'problem' && activeCard.problem.family === family.id;
           return (
             <button
+              tabIndex={0}
               key={family.id}
               type="button"
               data-active={active || undefined}
@@ -462,18 +468,28 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
           />
         )}
         <div className="dp-memory-deck__controls">
-          <button type="button" aria-label="Previous DP memory card" onClick={() => move(-1)}>
-            <ChevronLeft size={19} />
+          <button
+            tabIndex={0}
+            type="button"
+            aria-label="Previous DP memory card"
+            onClick={() => move(-1)}
+          >
+            <ChevronLeftIcon size={19} />
           </button>
           <div className="dp-memory-deck__progress" aria-hidden="true">
             <span style={{ width: `${((activeIndex + 1) / deck.length) * 100}%` }} />
           </div>
-          <button type="button" aria-label="Next DP memory card" onClick={() => move(1)}>
-            <ChevronRight size={19} />
+          <button
+            tabIndex={0}
+            type="button"
+            aria-label="Next DP memory card"
+            onClick={() => move(1)}
+          >
+            <ChevronRightIcon size={19} />
           </button>
         </div>
         <p className="dp-memory-deck__gesture">
-          <ArrowLeft size={14} /> Swipe, tap, or use arrow keys <ArrowRight size={14} />
+          <ArrowLeftIcon size={14} /> Swipe, tap, or use arrow keys <ArrowRightIcon size={14} />
         </p>
       </section>
 
@@ -484,7 +500,7 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
 
       <form className="dp-memory-composer" onSubmit={addNote}>
         <div className="dp-memory-composer__heading">
-          <Plus size={21} aria-hidden="true" />
+          <PlusIcon size={21} aria-hidden="true" />
           <div>
             <p>Make the canvas yours</p>
             <h2>Add a personal DP card</h2>
@@ -516,8 +532,8 @@ export function MemorizeDpPage({ onBack }: MemorizeDpPageProps) {
         </div>
         <footer>
           <span aria-live="polite">{saveMessage}</span>
-          <button type="submit">
-            <Plus size={16} /> Add to my deck
+          <button tabIndex={0} type="submit">
+            <PlusIcon size={16} /> Add to my deck
           </button>
         </footer>
       </form>

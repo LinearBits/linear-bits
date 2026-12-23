@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   __resetRecorderForTests,
   __setAudioRecordingLimitsForTests,
@@ -56,7 +58,10 @@ class FakeMediaRecorder {
 const fakeTrack = { stop: vi.fn() };
 const fakeStream = { getTracks: () => [fakeTrack] } as unknown as MediaStream;
 
+let runtime: AppRuntime;
+
 beforeEach(() => {
+  runtime = createTestRuntime();
   FakeMediaRecorder.created = [];
   FakeMediaRecorder.deferStop = false;
   vi.stubGlobal('MediaRecorder', FakeMediaRecorder as unknown as typeof MediaRecorder);
@@ -75,9 +80,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  __resetRecorderForTests();
-  if (getRecording()) stopRecording();
-  clearTimeline();
+  __resetRecorderForTests(runtime);
+  if (getRecording(runtime)) stopRecording(runtime);
+  clearTimeline(undefined, runtime);
   vi.unstubAllGlobals();
 });
 
@@ -100,73 +105,73 @@ describe('audio recorder', () => {
   });
 
   it('records → pauses → resumes → stops into a downloadable take', async () => {
-    expect(await startAudioRecording()).toBe(true);
-    expect(getRecorderState().status).toBe('recording');
+    expect(await startAudioRecording(runtime)).toBe(true);
+    expect(getRecorderState(runtime).status).toBe('recording');
     // Starting audio also arms the beat timeline (one shared clock).
-    expect(getRecording()).toBe(true);
+    expect(getRecording(runtime)).toBe(true);
 
-    pauseAudioRecording();
-    expect(getRecorderState().status).toBe('paused');
-    resumeAudioRecording();
-    expect(getRecorderState().status).toBe('recording');
+    pauseAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('paused');
+    resumeAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('recording');
 
-    stopAudioRecording();
-    const s = getRecorderState();
+    stopAudioRecording(runtime);
+    const s = getRecorderState(runtime);
     expect(s.status).toBe('idle');
     expect(s.take?.url).toBe('blob:take');
     expect(s.take?.mimeType).toContain('audio/');
     expect(s.take?.blob).toBeInstanceOf(Blob);
     // Audio armed the beat timeline itself, so there is no offset.
     expect(s.take?.beatOffsetSec).toBe(0);
-    expect(getRecording()).toBe(false);
+    expect(getRecording(runtime)).toBe(false);
     expect(fakeTrack.stop).toHaveBeenCalled();
   });
 
   it('keeps the previous unsaved take if a new recorder fails to start', async () => {
-    expect(await startAudioRecording()).toBe(true);
-    stopAudioRecording();
-    const previous = getRecorderState().take;
+    expect(await startAudioRecording(runtime)).toBe(true);
+    stopAudioRecording(runtime);
+    const previous = getRecorderState(runtime).take;
     expect(previous).toBeTruthy();
     const start = vi.spyOn(FakeMediaRecorder.prototype, 'start').mockImplementationOnce(() => {
       throw new Error('Microphone became unavailable');
     });
     try {
-      expect(await startAudioRecording()).toBe(false);
-      expect(getRecorderState().take).toBe(previous);
-      expect(getRecorderState().error).toMatch(/could not start/);
+      expect(await startAudioRecording(runtime)).toBe(false);
+      expect(getRecorderState(runtime).take).toBe(previous);
+      expect(getRecorderState(runtime).error).toMatch(/could not start/);
     } finally {
       start.mockRestore();
     }
   });
 
   it('seals collected audio when native Stop throws', async () => {
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
     const recorder = FakeMediaRecorder.created[0]!;
     recorder.ondataavailable?.({ data: new Blob(['retained audio']) });
     vi.spyOn(recorder, 'stop').mockImplementation(() => {
       throw new Error('Recorder already stopping');
     });
-    stopAudioRecording();
-    expect(getRecorderState().status).toBe('idle');
-    expect(await getRecorderState().take?.blob.text()).toBe('retained audio');
+    stopAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('idle');
+    expect(await getRecorderState(runtime).take?.blob.text()).toBe('retained audio');
   });
 
   it('keeps the pending final audio when Stop is pressed twice', async () => {
     FakeMediaRecorder.deferStop = true;
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
     const recorder = FakeMediaRecorder.created[0]!;
-    stopAudioRecording();
-    stopAudioRecording();
+    stopAudioRecording(runtime);
+    stopAudioRecording(runtime);
     recorder.flushStop();
-    expect(getRecorderState().take?.sizeBytes).toBe(64);
+    expect(getRecorderState(runtime).take?.sizeBytes).toBe(64);
   });
 
   it('closes the beat timeline when the microphone stops itself', async () => {
-    expect(await startAudioRecording()).toBe(true);
-    expect(getRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
+    expect(getRecording(runtime)).toBe(true);
     FakeMediaRecorder.created[0]!.stop();
-    expect(getRecorderState().take?.sizeBytes).toBe(64);
-    expect(getRecording()).toBe(false);
+    expect(getRecorderState(runtime).take?.sizeBytes).toBe(64);
+    expect(getRecording(runtime)).toBe(false);
   });
 
   it('anchors the take to the beat timeline when beats started first', async () => {
@@ -174,15 +179,15 @@ describe('audio recorder', () => {
     let clock = 1000;
     nowSpy.mockImplementation(() => clock);
 
-    clearTimeline();
-    startRecording(); // beat timeline anchored at 1000ms
+    clearTimeline(undefined, runtime);
+    startRecording(runtime); // beat timeline anchored at 1000ms
     clock = 5400; // 4.4s later — audio joins an already-running beat clock
 
-    expect(await startAudioRecording()).toBe(true);
-    stopAudioRecording();
+    expect(await startAudioRecording(runtime)).toBe(true);
+    stopAudioRecording(runtime);
 
     // Beat at t maps to take position t − offset; offset is the beat second the mic joined.
-    expect(getRecorderState().take?.beatOffsetSec).toBe(4);
+    expect(getRecorderState(runtime).take?.beatOffsetSec).toBe(4);
     nowSpy.mockRestore();
   });
 
@@ -190,9 +195,9 @@ describe('audio recorder', () => {
     (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
       Object.assign(new Error('denied'), { name: 'NotAllowedError' }),
     );
-    expect(await startAudioRecording()).toBe(false);
-    expect(getRecorderState().status).toBe('idle');
-    expect(getRecorderState().error).toMatch(/blocked/i);
+    expect(await startAudioRecording(runtime)).toBe(false);
+    expect(getRecorderState(runtime).status).toBe('idle');
+    expect(getRecorderState(runtime).error).toMatch(/blocked/i);
   });
 
   it('stops a microphone that resolves after its route owner is disposed', async () => {
@@ -200,62 +205,62 @@ describe('audio recorder', () => {
     (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockReturnValueOnce(
       new Promise<MediaStream>((resolve) => (resolveMic = resolve)),
     );
-    const starting = startAudioRecording();
-    expect(getRecorderState().status).toBe('requesting');
-    disposeAudioRecorder();
+    const starting = startAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('requesting');
+    disposeAudioRecorder(runtime);
     resolveMic(fakeStream);
 
     await expect(starting).resolves.toBe(false);
     expect(fakeTrack.stop).toHaveBeenCalled();
     expect(FakeMediaRecorder.created).toHaveLength(0);
-    expect(getRecorderState().status).toBe('idle');
+    expect(getRecorderState(runtime).status).toBe('idle');
   });
 
   it('disposes active recorder and beat ownership without finalizing a transient take', async () => {
-    expect(await startAudioRecording()).toBe(true);
-    disposeAudioRecorder();
+    expect(await startAudioRecording(runtime)).toBe(true);
+    disposeAudioRecorder(runtime);
 
     expect(fakeTrack.stop).toHaveBeenCalled();
-    expect(getRecorderState().take).toBeNull();
-    expect(getRecorderState().status).toBe('idle');
-    expect(getRecording()).toBe(false);
+    expect(getRecorderState(runtime).take).toBeNull();
+    expect(getRecorderState(runtime).status).toBe('idle');
+    expect(getRecording(runtime)).toBe(false);
   });
 
   it('finalizes an in-flight stop when the owner disposes before the stop event lands', async () => {
     // Ending the interview stops the take and unmounts the transport in the
     // same tick; the recorder's stop event arrives after the cleanup.
     FakeMediaRecorder.deferStop = true;
-    expect(await startAudioRecording()).toBe(true);
-    stopAudioRecording();
-    expect(getRecorderState().status).toBe('recording');
+    expect(await startAudioRecording(runtime)).toBe(true);
+    stopAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('recording');
 
-    disposeAudioRecorder();
+    disposeAudioRecorder(runtime);
     FakeMediaRecorder.created[0]!.flushStop();
 
-    const s = getRecorderState();
+    const s = getRecorderState(runtime);
     expect(s.status).toBe('idle');
     expect(s.take?.sizeBytes).toBe(64);
     expect(s.take?.url).toBe('blob:take');
-    expect(getRecording()).toBe(false);
+    expect(getRecording(runtime)).toBe(false);
     expect(fakeTrack.stop).toHaveBeenCalled();
   });
 
   it('seals the captured audio and surfaces a description when the recorder errors mid-take', async () => {
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
     const fake = FakeMediaRecorder.created[0]!;
     fake.ondataavailable?.({ data: new Blob(['x'.repeat(16)], { type: 'audio/webm' }) });
 
     fake.onerror?.({ error: Object.assign(new Error('Device lost'), { name: 'UnknownError' }) });
 
-    const s = getRecorderState();
+    const s = getRecorderState(runtime);
     expect(s.status).toBe('idle');
     expect(s.error).toMatch(/microphone error \(Device lost\)/i);
     expect(s.take?.sizeBytes).toBe(16 + 64);
-    expect(getRecording()).toBe(false);
+    expect(getRecording(runtime)).toBe(false);
   });
 
   it('finalizes directly when the browser deactivated the recorder before the error event', async () => {
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
     const fake = FakeMediaRecorder.created[0]!;
     fake.ondataavailable?.({ data: new Blob(['x'.repeat(16)], { type: 'audio/webm' }) });
     fake.state = 'inactive';
@@ -264,25 +269,25 @@ describe('audio recorder', () => {
     // A trailing stop event for the same recorder must not wipe the sealed take.
     fake.onstop?.();
 
-    const s = getRecorderState();
+    const s = getRecorderState(runtime);
     expect(s.status).toBe('idle');
     expect(s.error).toMatch(/microphone error/i);
     expect(s.take?.sizeBytes).toBe(16);
   });
 
   it('stops at the live chunk-memory limit and keeps the bounded captured take', async () => {
-    __setAudioRecordingLimitsForTests({ bytes: 32 });
-    expect(await startAudioRecording()).toBe(true);
+    __setAudioRecordingLimitsForTests({ bytes: 32 }, runtime);
+    expect(await startAudioRecording(runtime)).toBe(true);
     FakeMediaRecorder.created[0]?.ondataavailable?.({
       data: new Blob(['x'.repeat(16)], { type: 'audio/webm' }),
     });
 
-    stopAudioRecording();
+    stopAudioRecording(runtime);
 
-    expect(getRecorderState().take?.sizeBytes).toBe(16);
-    expect(getRecorderState().status).toBe('idle');
-    expect(getRecorderState().error).toMatch(/memory limit/i);
-    expect(getRecording()).toBe(false);
+    expect(getRecorderState(runtime).take?.sizeBytes).toBe(16);
+    expect(getRecorderState(runtime).status).toBe('idle');
+    expect(getRecorderState(runtime).error).toMatch(/memory limit/i);
+    expect(getRecording(runtime)).toBe(false);
   });
 
   it('automatically stops at the captured-duration limit', async () => {
@@ -290,15 +295,15 @@ describe('audio recorder', () => {
     const nowSpy = vi.spyOn(performance, 'now');
     let clock = 0;
     nowSpy.mockImplementation(() => clock);
-    __setAudioRecordingLimitsForTests({ durationSec: 1 });
-    expect(await startAudioRecording()).toBe(true);
+    __setAudioRecordingLimitsForTests({ durationSec: 1 }, runtime);
+    expect(await startAudioRecording(runtime)).toBe(true);
 
     clock = 1000;
     await vi.advanceTimersByTimeAsync(500);
 
-    expect(getRecorderState().take?.sizeBytes).toBe(64);
-    expect(getRecorderState().error).toMatch(/duration limit/i);
-    expect(getRecording()).toBe(false);
+    expect(getRecorderState(runtime).take?.sizeBytes).toBe(64);
+    expect(getRecorderState(runtime).error).toMatch(/duration limit/i);
+    expect(getRecording(runtime)).toBe(false);
     nowSpy.mockRestore();
   });
 
@@ -307,34 +312,34 @@ describe('audio recorder', () => {
     const nowSpy = vi.spyOn(performance, 'now');
     let clock = 0;
     nowSpy.mockImplementation(() => clock);
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
 
     let notifications = 0;
     const unsubscribe = subscribeRecorder(() => {
       notifications += 1;
-    });
+    }, runtime);
 
     // Half a second in: the whole-second readout has not moved, so nothing that
     // reads this store — the timeline, the export panel, every tab sub-label —
     // has anything new to paint.
     clock = 500;
     await vi.advanceTimersByTimeAsync(500);
-    expect(getRecorderState().elapsedSec).toBe(0);
+    expect(getRecorderState(runtime).elapsedSec).toBe(0);
     expect(notifications).toBe(0);
 
     clock = 1000;
     await vi.advanceTimersByTimeAsync(500);
-    expect(getRecorderState().elapsedSec).toBe(1);
+    expect(getRecorderState(runtime).elapsedSec).toBe(1);
     expect(notifications).toBe(1);
 
     // Paused, the reading stays frozen without notifying subscribers.
-    pauseAudioRecording();
+    pauseAudioRecording(runtime);
     // Pausing banks the live segment; the reading must not also count it.
-    expect(getRecorderState().elapsedSec).toBe(1);
+    expect(getRecorderState(runtime).elapsedSec).toBe(1);
     const afterPause = notifications;
     clock = 5000;
     await vi.advanceTimersByTimeAsync(2000);
-    expect(getRecorderState().status).toBe('paused');
+    expect(getRecorderState(runtime).status).toBe('paused');
     expect(notifications).toBe(afterPause);
 
     unsubscribe();
@@ -363,21 +368,21 @@ describe('audio recorder', () => {
     }
     vi.stubGlobal('AudioContext', FakeAudioContext);
 
-    expect(await startAudioRecording()).toBe(true);
+    expect(await startAudioRecording(runtime)).toBe(true);
     expect(contexts).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(2);
 
-    pauseAudioRecording();
-    expect(getRecorderState().status).toBe('paused');
+    pauseAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('paused');
     expect(vi.getTimerCount()).toBe(0);
     expect(contexts[0]?.close).toHaveBeenCalledOnce();
 
-    resumeAudioRecording();
-    expect(getRecorderState().status).toBe('recording');
+    resumeAudioRecording(runtime);
+    expect(getRecorderState(runtime).status).toBe('recording');
     expect(contexts).toHaveLength(2);
     expect(vi.getTimerCount()).toBe(2);
 
-    stopAudioRecording();
+    stopAudioRecording(runtime);
     expect(vi.getTimerCount()).toBe(0);
     expect(contexts[1]?.close).toHaveBeenCalledOnce();
   });

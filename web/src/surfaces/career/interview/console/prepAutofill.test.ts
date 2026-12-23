@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
   applyJobTextToDraft,
   extractCompanyFromJobText,
@@ -26,9 +28,14 @@ Responsibilities include architecture reviews, mentoring, and cross-functional c
 Requirements: strong coding skills in Python or Golang, experience with Kafka and microservice
 infrastructure, and clear communication with stakeholders.`;
 
+let runtime: AppRuntime;
+beforeEach(() => {
+  runtime = createTestRuntime();
+});
+
 afterEach(() => {
   __resetPrepStoreForTests();
-  setSuggestedQuestions([]);
+  setSuggestedQuestions([], runtime);
 });
 
 describe('JD autofill', () => {
@@ -47,14 +54,14 @@ describe('JD autofill', () => {
   });
 
   it('applies to the draft, marks fields unconfirmed, and fills the suggestion tray', () => {
-    const result = applyJobTextToDraft(JD);
+    const result = applyJobTextToDraft(JD, runtime);
     expect(result.ok).toBe(true);
     expect(result.applied).toContain('role');
     expect(result.applied).toContain('company');
     expect(getPrepDraft().role).toBe('Senior Backend Engineer');
     expect(getPrepDraft().company).toBe('Analytical Engines');
     expect(getPrepUnconfirmed()).toContain('role');
-    expect(getSuggestedQuestions().length).toBeGreaterThan(0);
+    expect(getSuggestedQuestions(runtime).length).toBeGreaterThan(0);
   });
 
   it('returns ok:false with a reason when title and company stay empty', () => {

@@ -58,7 +58,7 @@ func TestMigratedPostgresProfileFirstLockOrder(t *testing.T) {
 		rekeyTx, record, rekeyBackendPID := beginProfileRekey(t, ctx, pool, store, Cursor{}, profileID)
 		liveResult := make(chan error, 1)
 		go func() {
-			liveResult <- repository.SetAIProviderForProfile(
+			liveResult <- repository.SaveAIProviderForProfile(
 				ctx,
 				profileID,
 				"openai",

@@ -31,10 +31,10 @@ func TestValidEmail(t *testing.T) {
 func TestApplyInboxProvisioningSkipsGuestsAndDoesNotPropagateErrors(t *testing.T) {
 	h := &Handler{}
 	called := ""
-	h.SetApplyInboxProvisioner(func(_ context.Context, profileID string) error {
+	WithApplyInboxProvisioner(func(_ context.Context, profileID string) error {
 		called = profileID
 		return errors.New("temporary database error")
-	})
+	})(h)
 
 	h.provisionApplyInbox(context.Background(), &identitykit.Profile{ID: "signed-in"})
 	if called != "signed-in" {

@@ -12,8 +12,7 @@ import (
 func TestPlansReleaseFlagBlocksReadsAndTemplateDiscovery(t *testing.T) {
 	h := NewHandler(&prepTestStore{}, prepTestAuth{profile: &identitykit.Profile{
 		ID: "owner-authenticated", IsAnonymous: false, IsAdmin: true,
-	}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Plans: false})
+	}}, WithFeatureGate(featureflags.StaticGate{featureflags.Plans: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

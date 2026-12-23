@@ -26,7 +26,7 @@ import (
 type Store interface {
 	GetByProfileID(ctx context.Context, profileID string) (*BillingState, error)
 	GetByStripeCustomerID(ctx context.Context, customerID string) (*BillingState, error)
-	SetStripeCustomerID(ctx context.Context, profileID, customerID string) error
+	SaveStripeCustomerID(ctx context.Context, profileID, customerID string) error
 	UpdateSubscription(ctx context.Context, profileID, planID, status, subscriptionID string, periodEnd *time.Time) error
 	ClearSubscription(ctx context.Context, profileID string) error
 	WebhookEventProcessed(ctx context.Context, eventID string) (bool, error)
@@ -74,6 +74,7 @@ type Handler struct {
 	// promos backs admin-minted trial codes (promo.go); nil answers every code as unknown.
 	promos       PromoCodes
 	jobsProgress JobsProgressSource // the Jobs half of the value summary; nil without Jobs
+	valueSummary ValueSummaryStore  // learning half of the value summary; wired by internal/app
 	// company runs the Enterprise plan; nil until NewCompanyPlans adds it.
 	company *CompanyPlans
 }
@@ -95,7 +96,7 @@ func (h *Handler) invalidateProfileAccess(profileID string) {
 }
 
 // NewHandler constructs a billing handler from config. Stripe is optional until env is set.
-func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *Handler {
+func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config, opts ...HandlerOption) *Handler {
 	if cfg.StripeSecretKey != "" {
 		// SDK pin is logged for ops; webhook verification ignores event API-version
 		// mismatch and re-fetches subscription objects at this version instead.
@@ -106,7 +107,7 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *
 		slog.Error("billing: regional Access pricing needs its own STRIPE_PORTAL_CONFIGURATION_ACCESS; " +
 			"Access-country Pro stays withheld until it is set")
 	}
-	return &Handler{
+	h := &Handler{
 		repo:                  repo,
 		auth:                  auth,
 		secret:                cfg.StripeSecretKey,
@@ -124,9 +125,13 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config) *
 		allowedOrigins:        append([]string{}, cfg.AllowedOrigins...),
 		saveOfferCoupon:       cfg.StripeSaveOfferCoupon,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
-
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
 
 // ErrBillingDisabled signals that the billing release flag is off.
 var ErrBillingDisabled = errors.New("billing checkout temporarily unavailable")
@@ -371,7 +376,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"url": url, "session_id": sessionID})
+		httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{URL: url, SessionID: sessionID})
 		return
 	}
 	planID := firstNonEmpty(body.PlanID, body.ID)
@@ -448,20 +453,20 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 	telemetry.BillingEvent(r.Context(), "checkout_session_created", normalizedPlanID, "ok",
 		"interval", normalizeInterval(body.Interval), "price_book", checkoutPriceBook, "ui_mode", body.UIMode)
 	if clientSecret != "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"client_secret": clientSecret,
-			"session_id":    sessionID,
+		httputil.WriteJSON(w, http.StatusOK, checkoutClientSecretResponse{
+			ClientSecret: clientSecret,
+			SessionID:    sessionID,
 		})
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"url":        url,
-		"session_id": sessionID,
+	httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{
+		URL:       url,
+		SessionID: sessionID,
 	})
 }
 
 func (h *Handler) handleCreditPacks(w http.ResponseWriter, r *http.Request) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"packs": []CreditPack{}})
+	httputil.WriteJSON(w, http.StatusOK, creditPacksResponse{Packs: []CreditPack{}})
 }
 
 func (h *Handler) handleCreditsCheckout(w http.ResponseWriter, r *http.Request) {
@@ -511,7 +516,7 @@ func (h *Handler) handlePortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	telemetry.BillingEvent(r.Context(), "billing_portal_opened", NormalizePlanID(p.PlanID), "ok")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"url": url})
+	httputil.WriteJSON(w, http.StatusOK, billingPortalResponse{URL: url})
 }
 
 func (h *Handler) requireSignedIn(r *http.Request) (*identitykit.Profile, int, string) {

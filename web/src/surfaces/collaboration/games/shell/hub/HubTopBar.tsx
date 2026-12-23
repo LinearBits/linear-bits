@@ -2,7 +2,7 @@
  * The floating controls along the top of the hub: the players stack (phones),
  * the invite toggle with its share panel, and the map's drag hint.
  */
-import { QrCode, X } from 'lucide-react';
+import { QrCodeIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { cn } from '../../lib/utils/cn';
 import { useArcadeStrings, type GameLocale } from '../locale';
@@ -40,6 +40,7 @@ export function HubTopBar({
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3">
         {showPlayersButton ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onShowPlayers}
             aria-label={t.hub.playersSheet}
@@ -61,6 +62,7 @@ export function HubTopBar({
         )}
         {room ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onToggleInvite}
             aria-expanded={showInvite}
@@ -72,9 +74,9 @@ export function HubTopBar({
             )}
           >
             {showInvite ? (
-              <X aria-hidden="true" className="h-4 w-4" />
+              <XIcon aria-hidden="true" className="h-4 w-4" />
             ) : (
-              <QrCode aria-hidden="true" className="h-4 w-4" />
+              <QrCodeIcon aria-hidden="true" className="h-4 w-4" />
             )}
             {showInvite ? t.hub.closeInvite : t.hub.invite}
           </button>

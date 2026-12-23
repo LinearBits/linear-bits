@@ -10,7 +10,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // techSkillIDPattern is the id a new skill or category may take: it becomes a
@@ -118,7 +117,7 @@ func (h *Handler) writeRepo(w http.ResponseWriter) (writeStore, bool) {
 
 // ensureSeeded materializes the embedded catalog before the first edit.
 func (h *Handler) ensureSeeded(store writeStore, r *http.Request) error {
-	embedded, err := loadEmbedded()
+	embedded, err := h.embeddedCatalog.load()
 	if err != nil {
 		return err
 	}
@@ -455,9 +454,8 @@ func cleanUniqueStrings(values []string, foldCase bool) []string {
 }
 
 func writeMutationError(w http.ResponseWriter, err error, fallback string) {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		switch pgErr.Code {
+	if code, ok := classifyMutationError(err); ok {
+		switch code {
 		case "23503":
 			httputil.WriteErr(w, http.StatusBadRequest, "unknown category or related skill")
 			return

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Search as SearchIcon, X } from 'lucide-react';
+import { SearchIcon as SearchIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { LibraryFilterGlyph, type LibraryGlyphId } from './LibraryFilterGlyph';
 
@@ -32,6 +32,7 @@ export function RailOption({
   const countId = useId();
   return (
     <button
+      tabIndex={0}
       type="button"
       className={cn('studio-gallery-rail__option', tone && `is-${tone}`)}
       data-empty={count === 0 ? 'true' : undefined}
@@ -104,12 +105,13 @@ export function RailFindBox({
       />
       {value ? (
         <button
+          tabIndex={0}
           type="button"
           onClick={() => onChange('')}
           aria-label={`Clear ${label.toLowerCase()}`}
           className="studio-gallery-rail__find-clear"
         >
-          <X className="h-3 w-3" aria-hidden />
+          <XIcon className="h-3 w-3" aria-hidden />
         </button>
       ) : null}
     </div>

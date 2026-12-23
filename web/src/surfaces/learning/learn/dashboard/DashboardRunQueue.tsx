@@ -1,12 +1,13 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  Flag,
-  GraduationCap,
-  Sparkles,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CheckIcon,
+  FlagIcon,
+  GraduationCapIcon,
+  SparklesIcon,
   type LucideProps,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
@@ -65,7 +66,11 @@ export interface RunQueueLeg {
 function LegIcon({ legId, kind }: { legId: string; kind: RunQueueLeg['kind'] }) {
   const BrandLogo = microCodingLogo(legId);
   if (BrandLogo) return <BrandLogo aria-hidden="true" />;
-  return kind === 'course' ? <GraduationCap aria-hidden="true" /> : <BookOpen aria-hidden="true" />;
+  return kind === 'course' ? (
+    <GraduationCapIcon aria-hidden="true" />
+  ) : (
+    <BookOpenIcon aria-hidden="true" />
+  );
 }
 
 /**
@@ -148,6 +153,7 @@ export function freePracticePriceDetail(sheet: TokenPriceSheet, problemCount: nu
 }
 
 function FreePracticeRow() {
+  const runtime = useAppRuntime();
   const entitlements = useOptionalEntitlements();
   const planUnconfirmed = entitlements?.meError === true;
   const freeSet = useFreeSetConfig();
@@ -169,7 +175,7 @@ function FreePracticeRow() {
   return (
     <li className="learn-runq__step learn-runq__step--waypoint" data-road="ahead">
       <span className="learn-runq__node learn-runq__node--waypoint" aria-hidden="true">
-        <Sparkles />
+        <SparklesIcon />
       </span>
       <div className="learn-runq__body">
         <p className="learn-runq__eyebrow">Free practice</p>
@@ -185,10 +191,11 @@ function FreePracticeRow() {
         </p>
       </div>
       <button
+        tabIndex={0}
         type="button"
         className="learn-runq__jump"
         onClick={() => {
-          requestFreePracticeStart();
+          requestFreePracticeStart(runtime);
           enterPlans();
         }}
       >
@@ -297,7 +304,7 @@ export function DashboardRunQueue({
             {...(active ? { 'aria-current': 'step' } : {})}
           >
             <span className="learn-runq__node" aria-hidden="true">
-              {state === 'done' ? <Check /> : <span>{index + 1}</span>}
+              {state === 'done' ? <CheckIcon /> : <span>{index + 1}</span>}
             </span>
             <div className="learn-runq__body">
               <div className="learn-runq__eyebrow">
@@ -326,20 +333,35 @@ export function DashboardRunQueue({
               {step.detail ? <p className="learn-runq__detail">{step.detail}</p> : null}
             </div>
             {active && step.cta ? (
-              <button type="button" className="learn-runq__start" onClick={step.cta.onClick}>
-                {step.cta.label} <ArrowRight aria-hidden="true" />
+              <button
+                tabIndex={0}
+                type="button"
+                className="learn-runq__start"
+                onClick={step.cta.onClick}
+              >
+                {step.cta.label} <ArrowRightIcon aria-hidden="true" />
               </button>
             ) : null}
             {!active && step.cta && state !== 'done' ? (
               // Not disabled when locked: a cta on a locked step IS the unlock
               // action (sign-in / upgrade); steps with nothing to open carry
               // cta: null and render no button at all.
-              <button type="button" className="learn-runq__jump" onClick={step.cta.onClick}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="learn-runq__jump"
+                onClick={step.cta.onClick}
+              >
                 {step.cta.label}
               </button>
             ) : null}
             {state === 'done' && step.cta ? (
-              <button type="button" className="learn-runq__jump" onClick={step.cta.onClick}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="learn-runq__jump"
+                onClick={step.cta.onClick}
+              >
                 Revisit
               </button>
             ) : null}
@@ -353,6 +375,7 @@ export function DashboardRunQueue({
             ···
           </span>
           <button
+            tabIndex={0}
             type="button"
             className="learn-runq__expand"
             aria-expanded={fullQueueOpen}
@@ -405,11 +428,17 @@ export function DashboardRunQueue({
           </div>
           <span className="learn-runq__leg-actions">
             {leg.onContinue ? (
-              <button type="button" className="learn-runq__jump" onClick={leg.onContinue}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="learn-runq__jump"
+                onClick={leg.onContinue}
+              >
                 Continue
               </button>
             ) : null}
             <button
+              tabIndex={0}
               type="button"
               className="learn-runq__jump learn-runq__jump--quiet"
               onClick={leg.onMap}
@@ -425,13 +454,18 @@ export function DashboardRunQueue({
       {waypoint && (!compact || fullQueueOpen) ? (
         <li className="learn-runq__step learn-runq__step--waypoint" data-road="ahead">
           <span className="learn-runq__node learn-runq__node--waypoint" aria-hidden="true">
-            <Flag />
+            <FlagIcon />
           </span>
           <div className="learn-runq__body">
             <p className="learn-runq__eyebrow">Coming up</p>
             <p className="learn-runq__detail">{waypoint.guidance}</p>
           </div>
-          <button type="button" className="learn-runq__jump" onClick={waypoint.onEnterPlans}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="learn-runq__jump"
+            onClick={waypoint.onEnterPlans}
+          >
             Open Practice
           </button>
         </li>
@@ -461,6 +495,7 @@ export function DashboardRunQueue({
               </p>
             </div>
             <button
+              tabIndex={0}
               type="button"
               className={
                 hasInterviewDate ? 'learn-runq__jump' : 'learn-runq__jump learn-runq__jump--primary'
@@ -508,12 +543,13 @@ export function DashboardRunQueue({
         </div>
         {canFilter ? (
           <button
+            tabIndex={0}
             type="button"
             aria-controls={RUN_QUEUE_ID}
             aria-pressed={hideDone}
             onClick={() => setHideDone((value) => !value)}
           >
-            <Check aria-hidden size={14} />
+            <CheckIcon aria-hidden size={14} />
             Hide completed
           </button>
         ) : null}

@@ -1,17 +1,14 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  FileSearch,
-  FileText,
-  Loader2,
-  Pin,
-  Plus,
-  Sparkles,
-  Target,
-  Upload,
+  FileSearchIcon,
+  FileTextIcon,
+  Loader2Icon,
+  SparklesIcon,
+  TargetIcon,
+  UploadIcon,
 } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import { cn } from '@/lib/utils/cn';
 import { canOpenResumeStudio } from '@/lib/adminAccess';
@@ -27,15 +24,16 @@ import {
 } from '@/surfaces/career/resume/lib/resumeStore';
 import type { ResumeMapping as StudioResumeMapping } from '@/lib/resume/types';
 import type { InterviewQuestion } from '@/platform/api/interviewApi';
-import { StudioEmpty, StudioSection } from '@/shell/studioPrimitives';
+import { StudioEmpty } from '@/shell/studioPrimitives';
 import { CandidateResumeSection } from './CandidateResumeSection';
+import { ResumeInsightsResults } from './ResumeInsightsResults';
 import { useStudioSessionActions, useStudioSessionData } from '../StudioSessionProvider';
 import { hostPanel } from '../hostPanel';
 import { newId } from '../interviewDomain';
 import { useConsoleConfig, useFeatureEnabled } from '../consoleConfig';
 import { getAnalysisProvider } from '../analysis/analysisProvider';
 import { toConsoleResumeMapping } from '../analysis/consoleResumeMapping';
-import type { AnalysisMatch, ExtractedQuestion, InsightItem } from '../analysis/types';
+import type { AnalysisMatch, ExtractedQuestion } from '../analysis/types';
 
 /**
  * The candidate résumé and JD analysed in one interview. The account's Resume
@@ -50,33 +48,57 @@ type CandidateResume = Partial<
   /** The full reading of an upload; the sample has none. */
   reading?: Pick<ReadResume, 'mapping' | 'unplaced'> | undefined;
 };
-const candidateResumes = new Map<string, CandidateResume>();
-const candidateListeners = new Set<() => void>();
-const subscribeCandidateResumes = (l: () => void) => {
-  candidateListeners.add(l);
-  return () => {
-    candidateListeners.delete(l);
-  };
-};
+interface CandidateResumeStore {
+  resumes: Map<string, CandidateResume>;
+  listeners: Set<() => void>;
+}
+
+const CANDIDATE_RESUME_TOKEN = createRuntimeToken<CandidateResumeStore>('career/candidate-resumes');
+
+function candidateResumeStoreOf(runtime: AppRuntime): CandidateResumeStore {
+  return runtime.get(CANDIDATE_RESUME_TOKEN, (rt) => {
+    const store: CandidateResumeStore = { resumes: new Map(), listeners: new Set() };
+    rt.onAccountReset(() => {
+      store.resumes.clear();
+      store.listeners.forEach((l) => l());
+    });
+    return store;
+  });
+}
 
 function useCandidateResume(key: string): [CandidateResume | null, (p: CandidateResume) => void] {
-  const value = useSyncExternalStore(
-    subscribeCandidateResumes,
-    () => candidateResumes.get(key) ?? null,
-    () => null,
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (l: () => void) => {
+      const { listeners } = candidateResumeStoreOf(runtime);
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    [runtime],
   );
+  const read = useCallback(
+    () => candidateResumeStoreOf(runtime).resumes.get(key) ?? null,
+    [key, runtime],
+  );
+  const value = useSyncExternalStore(subscribe, read, () => null);
   const update = useCallback(
     (partial: CandidateResume) => {
-      candidateResumes.set(key, { ...candidateResumes.get(key), ...partial });
-      candidateListeners.forEach((l) => l());
+      const store = candidateResumeStoreOf(runtime);
+      store.resumes.set(key, { ...store.resumes.get(key), ...partial });
+      store.listeners.forEach((l) => l());
     },
-    [key],
+    [key, runtime],
   );
   return [value, update];
 }
 
-export function resetCandidateResumesForTests(): void {
-  candidateResumes.clear();
+export function resetCandidateResumesForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const store = candidateResumeStoreOf(runtime);
+  store.resumes.clear();
+  store.listeners.forEach((l) => l());
 }
 
 export function computeResumeJdMatch(
@@ -129,43 +151,6 @@ export function computeResumeJdMatch(
   };
 }
 
-function InsightList({
-  title,
-  items,
-  icon: Icon,
-  tone,
-  empty,
-}: {
-  title: string;
-  items: InsightItem[];
-  icon: typeof Target;
-  tone: string;
-  empty?: string;
-}) {
-  if (items.length === 0 && !empty) return null;
-  return (
-    <StudioSection title={title} defaultOpen>
-      {items.length === 0 ? (
-        <p className={cn('text-muted-foreground', chromeText.xs)}>{empty}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {items.map((it) => (
-            <li key={it.id} className="flex items-start gap-1.5">
-              <Icon className={cn('mt-0.5 h-3 w-3 shrink-0', tone)} />
-              <span className="min-w-0">
-                <span className={cn('block font-medium text-ink', chromeText.sm)}>{it.label}</span>
-                <span className={cn('block text-muted-foreground', chromeText.xs)}>
-                  {it.detail}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </StudioSection>
-  );
-}
-
 /**
  * Résumé & Job-Description Intelligence — connects the Interview Console dock
  * directly to the candidate's saved Resume Studio profile (`/api/resume/*` +
@@ -193,7 +178,7 @@ function AdminResumeAnalysisBody() {
       <StudioEmpty
         title="JD insights are off"
         description="Turn it on in console settings to see suggested probes and questions."
-        icon={FileSearch}
+        icon={FileSearchIcon}
       />
     );
   }
@@ -361,7 +346,7 @@ function JobDescriptionInsightsContent() {
       >
         <div className="flex items-center justify-between gap-2">
           <span className={cn('flex items-center gap-1.5 font-semibold text-ink', chromeText.xs)}>
-            <FileText className="h-3.5 w-3.5 text-primary" />
+            <FileTextIcon className="h-3.5 w-3.5 text-primary" />
             <span>
               {activeResume
                 ? `${activeResume.contact?.name || 'Synced Resume'}${
@@ -383,6 +368,7 @@ function JobDescriptionInsightsContent() {
               }}
             />
             <button
+              tabIndex={uploading ? -1 : 0}
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
@@ -393,14 +379,15 @@ function JobDescriptionInsightsContent() {
               )}
             >
               {uploading ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2Icon className="h-3 w-3 animate-spin" />
               ) : (
-                <Upload className="h-3 w-3" />
+                <UploadIcon className="h-3 w-3" />
               )}
               <span>Upload</span>
             </button>
             {!activeResume && (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={handleLoadSampleResume}
                 className={cn(
@@ -409,7 +396,7 @@ function JobDescriptionInsightsContent() {
                   chromeText.xs,
                 )}
               >
-                <Sparkles className="h-3 w-3" />
+                <SparklesIcon className="h-3 w-3" />
                 <span>Sample</span>
               </button>
             )}
@@ -495,107 +482,17 @@ function JobDescriptionInsightsContent() {
         <StudioEmpty
           title="Paste a job description"
           description="Drop in a JD or load a résumé to see gaps to probe and suggested questions."
-          icon={Target}
+          icon={TargetIcon}
         />
       ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            {insights.summary ? (
-              <p className={cn('text-ink2 flex-1', chromeText.sm)}>{insights.summary}</p>
-            ) : (
-              <span />
-            )}
-            <button
-              type="button"
-              onClick={handlePinInsightsToBoard}
-              className={cn(
-                'inline-flex shrink-0 items-center gap-1 border border-edge bg-secondary px-2 py-1 font-medium text-ink2 hover:text-ink',
-                RADIUS_CTRL,
-                chromeText.xs,
-              )}
-            >
-              <Pin className="h-3 w-3 text-primary" />
-              <span>{pinnedNotice ? 'Pinned to board' : 'Pin brief'}</span>
-            </button>
-          </div>
-
-          <InsightList
-            title="Gaps to probe"
-            items={insights.gaps}
-            icon={AlertTriangle}
-            tone="text-warn"
-            empty="No obvious gaps surfaced from this JD."
-          />
-          <InsightList
-            title="Areas to probe"
-            items={insights.probes}
-            icon={Target}
-            tone="text-primary"
-          />
-          <InsightList
-            title="Highlights"
-            items={insights.highlights}
-            icon={Sparkles}
-            tone="text-muted-foreground"
-          />
-          <InsightList
-            title="Strengths to confirm"
-            items={insights.strengths}
-            icon={CheckCircle2}
-            tone="text-good"
-          />
-
-          {extractionEnabled && extracted.length > 0 ? (
-            <StudioSection title={`Generated questions (${extracted.length})`} defaultOpen>
-              <div className="mb-1.5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() =>
-                    addQuestions(extracted.map((q) => ({ text: q.text, category: q.category })))
-                  }
-                  className={cn(
-                    'inline-flex items-center gap-1 bg-primary px-2 py-1 font-medium text-primary-foreground',
-                    RADIUS_CTRL,
-                    chromeText.xs,
-                  )}
-                >
-                  <Plus className="h-3 w-3" /> Add all to bank
-                </button>
-              </div>
-              <ul className="flex flex-col gap-1">
-                {extracted.map((q) => (
-                  <li
-                    key={q.id}
-                    className={cn(
-                      'flex items-start gap-1.5 border border-edge bg-muted px-2 py-1',
-                      RADIUS_SHELL,
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className={cn('block text-ink', chromeText.sm)}>{q.text}</span>
-                      <span className={cn('block text-muted-foreground', chromeText.xs)}>
-                        {q.category} · {q.rationale}
-                      </span>
-                    </span>
-                    <Tooltip label="Add to bank">
-                      <button
-                        type="button"
-                        aria-label={`Add "${q.text}" to bank`}
-                        onClick={() => addQuestions([{ text: q.text, category: q.category }])}
-                        className={cn(
-                          'grid h-6 w-6 shrink-0 place-items-center border border-edge bg-secondary text-ink2 hover:text-ink',
-                          RADIUS_CTRL,
-                        )}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </Tooltip>
-                  </li>
-                ))}
-              </ul>
-            </StudioSection>
-          ) : null}
-        </>
+        <ResumeInsightsResults
+          insights={insights}
+          pinnedNotice={pinnedNotice}
+          extractionEnabled={extractionEnabled}
+          extracted={extracted}
+          onPinInsightsToBoard={handlePinInsightsToBoard}
+          onAddQuestions={addQuestions}
+        />
       )}
     </div>
   );

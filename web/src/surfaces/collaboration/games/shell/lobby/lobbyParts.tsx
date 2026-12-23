@@ -1,6 +1,6 @@
 /** The name field and error banner shared by the lobby and the open-game sheet. */
 import { useId } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircleIcon } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 
 const NAME_MAX = 24;
@@ -64,7 +64,7 @@ export function LobbyError({ message }: { message: string }) {
       role="alert"
       className="flex items-start gap-2 rounded-xl border border-bad/30 bg-badbg p-2.5 text-xs font-semibold text-bad shadow-sm"
     >
-      <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <AlertCircleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>
   );

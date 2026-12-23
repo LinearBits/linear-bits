@@ -7,7 +7,7 @@
  * region nodes read that same session by id.
  */
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { PanelRightOpen, X } from 'lucide-react';
+import { PanelRightOpenIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas';
@@ -151,13 +151,14 @@ function TypeAlongSessionCanvasReady({
             >
               <Tooltip label="Collapse echoes" side="left">
                 <button
+                  tabIndex={0}
                   type="button"
                   className="tal-canvas__guide-toggle"
                   aria-label="Collapse echoes"
                   onClick={() => patchPrefs({ guideOpen: false })}
                   onPointerDownCapture={(e) => e.stopPropagation()}
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden />
+                  <XIcon className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </Tooltip>
               {codeInsights.allowed ? (
@@ -166,6 +167,7 @@ function TypeAlongSessionCanvasReady({
                 <div className="p-3 text-sm text-ink3">
                   <p>Code echoes and connections are included with {codeInsights.planName}.</p>
                   <button
+                    tabIndex={0}
                     type="button"
                     className="mt-2 font-semibold text-accent underline"
                     onClick={codeInsights.requestAccess}
@@ -180,6 +182,7 @@ function TypeAlongSessionCanvasReady({
           {!prefs.zen && !guideVisible && (
             <Tooltip label="Show echoes" side="left">
               <button
+                tabIndex={0}
                 type="button"
                 className="tal-canvas__guide-reopen"
                 aria-label={`Show echoes${codeInsights.allowed ? '' : PRO_LOCK_SR_SUFFIX}`}
@@ -191,7 +194,7 @@ function TypeAlongSessionCanvasReady({
                 onPointerDownCapture={(e) => e.stopPropagation()}
               >
                 <ProLockGlyph locked={!codeInsights.allowed}>
-                  <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
+                  <PanelRightOpenIcon className="h-3.5 w-3.5" aria-hidden />
                 </ProLockGlyph>
                 <span>Echoes</span>
               </button>

@@ -2,6 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 const publicProblem = vi.hoisted(() => ({
   clear: vi.fn(),
   completeSignIn: vi.fn(),
@@ -30,8 +32,11 @@ function dataLayer(): unknown[] {
   return (window as DataLayerWindow).dataLayer ?? [];
 }
 
+let runtime: AppRuntime;
+
 describe('accountEntry', () => {
   beforeEach(() => {
+    runtime = createTestRuntime();
     window.sessionStorage.clear();
     window.localStorage.clear();
     (window as DataLayerWindow).dataLayer = [];
@@ -44,7 +49,7 @@ describe('accountEntry', () => {
 
   afterEach(() => {
     resetConsentForTests();
-    setReferralsEnabled(true);
+    setReferralsEnabled(true, runtime);
   });
 
   it('carries the provider across the redirect exactly once', () => {
@@ -114,30 +119,30 @@ describe('accountEntry', () => {
 
   it('holds a parked referral code while the referrals switch is off', async () => {
     window.localStorage.setItem(REFERRAL_STORAGE_KEY, 'ABCD2345');
-    setReferralsEnabled(false);
-    await expect(claimPendingReferral()).resolves.toBe(false);
+    setReferralsEnabled(false, runtime);
+    await expect(claimPendingReferral(runtime)).resolves.toBe(false);
     expect(referrals.claim).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(REFERRAL_STORAGE_KEY)).toBe('ABCD2345');
 
-    setReferralsEnabled(true);
+    setReferralsEnabled(true, runtime);
     referrals.claim.mockResolvedValue({ ok: true });
-    await expect(claimPendingReferral()).resolves.toBe(true);
+    await expect(claimPendingReferral(runtime)).resolves.toBe(true);
     expect(referrals.claim).toHaveBeenCalledWith('ABCD2345');
   });
 
   it('keeps the code through a server-side pause but drops it on a final 409', async () => {
     window.localStorage.setItem(REFERRAL_STORAGE_KEY, 'ABCD2345');
-    setReferralsEnabled(true);
+    setReferralsEnabled(true, runtime);
     referrals.claim.mockResolvedValue({
       ok: false,
       status: 409,
       error: 'The referral program is paused.',
     });
-    await expect(claimPendingReferral()).resolves.toBe(false);
+    await expect(claimPendingReferral(runtime)).resolves.toBe(false);
     expect(window.localStorage.getItem(REFERRAL_STORAGE_KEY)).toBe('ABCD2345');
 
     referrals.claim.mockResolvedValue({ ok: false, status: 409, error: 'already claimed' });
-    await expect(claimPendingReferral()).resolves.toBe(false);
+    await expect(claimPendingReferral(runtime)).resolves.toBe(false);
     expect(window.localStorage.getItem(REFERRAL_STORAGE_KEY)).toBeNull();
   });
 

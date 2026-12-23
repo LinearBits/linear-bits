@@ -1,7 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from './catalog';
 
-const bootCatalog: Catalog = {
+export const EMPTY_BOOT_CATALOG: Catalog = Object.freeze({
   courses: [],
   topics: [],
   items: [],
@@ -14,107 +16,130 @@ const bootCatalog: Catalog = {
   breadcrumb: () => ({}),
   adjacent: () => ({ total: 0 }),
   curriculumAdjacent: () => ({ total: 0 }),
-};
+});
 
-let liveCatalog: Catalog = bootCatalog;
-let liveCatalogSource: 'static' | 'api' = 'static';
-let liveCatalogReady = false;
-let catalogGeneration = 0;
-const listeners = new Set<() => void>();
-
-function notifySubscribers() {
-  for (const listener of listeners) listener();
+export interface CatalogStoreRecord {
+  catalog: Catalog;
+  source: 'static' | 'api';
+  ready: boolean;
+  generation: number;
+  readonly listeners: Set<() => void>;
 }
 
-/** Install the first catalog during lazy module evaluation without a synchronous React update. */
-export function initializeLiveCatalog(catalog: Catalog, source: 'static' | 'api' = 'static'): void {
-  if (liveCatalogReady) return;
-  liveCatalog = catalog;
-  liveCatalogSource = source;
-  liveCatalogReady = true;
-  const generation = ++catalogGeneration;
+export const CATALOG_STORE_TOKEN = createRuntimeToken<CatalogStoreRecord>('content/catalogStore');
+
+function recordOf(runtime: AppRuntime): CatalogStoreRecord {
+  return runtime.get(CATALOG_STORE_TOKEN, () => ({
+    catalog: EMPTY_BOOT_CATALOG,
+    source: 'static',
+    ready: false,
+    generation: 0,
+    listeners: new Set(),
+  }));
+}
+
+function notifySubscribers(record: CatalogStoreRecord): void {
+  for (const listener of [...record.listeners]) listener();
+}
+
+/** Install the first catalog on `runtime` without a synchronous React update. */
+export function initializeLiveCatalog(
+  catalog: Catalog,
+  source: 'static' | 'api' = 'static',
+  runtime?: AppRuntime,
+): void {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  if (record.ready) return;
+  record.catalog = catalog;
+  record.source = source;
+  record.ready = true;
+  const generation = ++record.generation;
   queueMicrotask(() => {
-    if (catalogGeneration === generation) notifySubscribers();
+    if (record.generation === generation) notifySubscribers(record);
   });
 }
 
 export function setLiveCatalog(
   catalog: Catalog,
-  source: 'static' | 'api' = liveCatalogSource,
+  source?: 'static' | 'api',
+  runtime?: AppRuntime,
 ): void {
-  if (liveCatalog === catalog && liveCatalogSource === source && liveCatalogReady) return;
-  liveCatalog = catalog;
-  liveCatalogSource = source;
-  liveCatalogReady = true;
-  catalogGeneration += 1;
-  notifySubscribers();
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  const nextSource = source ?? record.source;
+  if (record.catalog === catalog && record.source === nextSource && record.ready) return;
+  record.catalog = catalog;
+  record.source = nextSource;
+  record.ready = true;
+  record.generation += 1;
+  notifySubscribers(record);
 }
 
-export const catalog: Catalog = new Proxy({} as Catalog, {
-  get(_target, property, receiver) {
-    const value = Reflect.get(liveCatalog, property, receiver);
-    return typeof value === 'function' ? value.bind(liveCatalog) : value;
-  },
-  has(_target, property) {
-    return Reflect.has(liveCatalog, property);
-  },
-  ownKeys() {
-    return Reflect.ownKeys(liveCatalog);
-  },
-  getOwnPropertyDescriptor(_target, property) {
-    return Reflect.getOwnPropertyDescriptor(liveCatalog, property);
-  },
-});
-
-export function getLiveCatalog(): Catalog {
-  return liveCatalog;
+export function getLiveCatalog(runtime?: AppRuntime): Catalog {
+  return runtime ? recordOf(runtime).catalog : EMPTY_BOOT_CATALOG;
 }
 
 /**
- * The snapshot behind any catalog reference, for use as a cache key.
- *
- * The module `catalog` proxy keeps ONE identity for the app's lifetime while
- * its target is swapped when the API catalog lands. A WeakMap keyed on the
- * proxy therefore serves boot-catalog results forever — an empty topic grid
- * that never recovers once the real catalog arrives. Every Catalog-keyed
- * cache must key on this instead of the reference it was handed.
+ * Identity helper kept for callers that cache per-catalog snapshots.
+ * Because `catalogStore` no longer exposes a long-lived Proxy, every catalog
+ * reference is already its own snapshot key.
  */
 export function catalogCacheKey(ref: Catalog): Catalog {
-  return ref === catalog ? liveCatalog : ref;
+  return ref;
 }
 
-export function getLiveCatalogSource(): 'static' | 'api' {
-  return liveCatalogSource;
+export function getLiveCatalogSource(runtime?: AppRuntime): 'static' | 'api' {
+  return runtime ? recordOf(runtime).source : 'static';
 }
 
-export function isLiveCatalogReady(): boolean {
-  return liveCatalogReady;
+export function isLiveCatalogReady(runtime?: AppRuntime): boolean {
+  return runtime ? recordOf(runtime).ready : false;
 }
 
 /** @internal test-only — remount tests must not inherit a prior API catalog. */
-export function resetLiveCatalogForTests(): void {
-  liveCatalog = bootCatalog;
-  liveCatalogSource = 'static';
-  liveCatalogReady = false;
-  catalogGeneration = 0;
+export function resetLiveCatalogForTests(runtime?: AppRuntime): void {
+  if (!runtime) return;
+  const record = recordOf(runtime);
+  record.catalog = EMPTY_BOOT_CATALOG;
+  record.source = 'static';
+  record.ready = false;
+  record.generation = 0;
 }
 
-export function getCatalogGeneration(): number {
-  return catalogGeneration;
+export function getCatalogGeneration(runtime?: AppRuntime): number {
+  return runtime ? recordOf(runtime).generation : 0;
 }
 
-export function subscribeCatalog(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function subscribeCatalog(listener: () => void, runtime?: AppRuntime): () => void {
+  if (!runtime) return () => undefined;
+  const record = recordOf(runtime);
+  record.listeners.add(listener);
+  return () => {
+    record.listeners.delete(listener);
+  };
 }
 
 export function useLiveCatalog(): Catalog {
-  useSyncExternalStore(subscribeCatalog, getCatalogGeneration, getCatalogGeneration);
-  return getLiveCatalog();
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeCatalog(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(() => recordOf(runtime).catalog, [runtime]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 /** Granular selector for a single item by id. Only re-renders if that item's reference changes. */
 export function useCatalogItem(id: string): ReturnType<Catalog['getItem']> {
-  const getSnapshot = () => (id ? liveCatalog.getItem(id) : undefined);
-  return useSyncExternalStore(subscribeCatalog, getSnapshot, getSnapshot);
+  const runtime = useAppRuntime();
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeCatalog(listener, runtime),
+    [runtime],
+  );
+  const getSnapshot = useCallback(
+    () => (id ? recordOf(runtime).catalog.getItem(id) : undefined),
+    [id, runtime],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
