@@ -18,6 +18,7 @@ type workspaceDTO struct {
 type workspaceDirectoryDTO struct {
 	Workspaces             []workspaceDTO            `json:"workspaces"`
 	Invitations            []erp.WorkspaceInvitation `json:"invitations"`
+	DeletedWorkspaces      []erp.DeletedWorkspace    `json:"deletedWorkspaces,omitempty"`
 	CanCreateWorkspace     bool                      `json:"canCreateWorkspace"`
 	OwnedWorkspaceCount    int                       `json:"ownedWorkspaceCount,omitempty"`
 	MaxOwnedWorkspaces     int                       `json:"maxOwnedWorkspaces,omitempty"`
@@ -87,6 +88,13 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		invitations = invitationsForUnjoinedCompanies(workspaces, pending)
 	}
 
+	var deleted []erp.DeletedWorkspace
+	if recovery := h.recoveryPort(); recovery != nil && !impersonating {
+		if deleted, err = recovery.DeletedWorkspacesForProfile(r.Context(), p.ID, p.Email); err != nil {
+			slog.Warn("erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
+		}
+	}
+
 	canCreate := false
 	var quota erp.WorkspaceCreationQuota
 	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
@@ -101,6 +109,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, workspaceDirectoryDTO{
 		Workspaces:             out,
 		Invitations:            invitations,
+		DeletedWorkspaces:      deleted,
 		CanCreateWorkspace:     canCreate,
 		OwnedWorkspaceCount:    quota.Owned,
 		MaxOwnedWorkspaces:     quota.Limit,
@@ -205,6 +214,50 @@ func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Reques
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
 		"workspace": res,
 	})
+}
+
+type restoreWorkspaceInput struct {
+	TenantID string `json:"tenantId"`
+}
+
+// handleRestoreWorkspace brings back a workspace its owner deleted, until the
+// date the list gave. A support agent signed in as the owner cannot.
+func (h *Handler) handleRestoreWorkspace(w http.ResponseWriter, r *http.Request) {
+	if !h.requireRuntime(w, r) {
+		return
+	}
+	p, ok := h.requireVerifiedMember(w, r)
+	if !ok {
+		return
+	}
+	if h.sessions.IsImpersonating(r.Context()) {
+		httputil.WriteErr(w, http.StatusForbidden, "only the workspace owner can restore the workspace")
+		return
+	}
+	var input restoreWorkspaceInput
+	if !decodeStrictJSON(w, r, 4<<10, &input, "invalid restore request") {
+		return
+	}
+	recovery := h.recoveryPort()
+	if recovery == nil {
+		httputil.WriteErr(w, http.StatusNotFound, "this workspace can no longer be restored")
+		return
+	}
+	restored, err := recovery.RestoreWorkspaceForProfile(r.Context(), p.ID, p.Email, strings.TrimSpace(input.TenantID))
+	if err != nil {
+		var clientErr *erp.ClientError
+		switch {
+		case errors.Is(err, erp.ErrDeletedWorkspaceNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "this workspace can no longer be restored")
+		case errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500:
+			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to restore ERP workspace")
+		}
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, restored)
 }
 
 type acceptInvitationInput struct {

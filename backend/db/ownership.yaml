@@ -310,3 +310,5 @@ owners:
     - public.suite_fk_archive
     - public.tax_payments
     - public.vendor_items
+    - public.workspace_deletions
+    - public.workspace_exports
