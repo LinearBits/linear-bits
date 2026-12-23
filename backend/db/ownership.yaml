@@ -303,10 +303,13 @@ owners:
     - public.custom_field_definitions
     - public.customer_consents
     - public.delivered_goods_costs
+    - public.employee_changes
     - public.employee_documents
     - public.employee_loan_entries
     - public.employee_loans
     - public.employment_contracts
+    - public.final_settlement_lines
+    - public.final_settlements
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.import_rows

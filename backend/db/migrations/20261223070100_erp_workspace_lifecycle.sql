@@ -195,8 +195,8 @@ BEGIN
             END IF;
             RAISE EXCEPTION 'lines of a % journal cannot be deleted', st USING ERRCODE = '23514';
         END IF;
-        IF (NEW.journal_id, NEW.account_id, NEW.debit, NEW.credit, NEW.transaction_date, NEW.tenant_id, NEW.company_id)
-            IS DISTINCT FROM (OLD.journal_id, OLD.account_id, OLD.debit, OLD.credit, OLD.transaction_date, OLD.tenant_id, OLD.company_id) THEN
+        IF (NEW.journal_id, NEW.account_id, NEW.debit, NEW.credit, NEW.transaction_date, NEW.tenant_id, NEW.company_id, NEW.cost_center_id)
+            IS DISTINCT FROM (OLD.journal_id, OLD.account_id, OLD.debit, OLD.credit, OLD.transaction_date, OLD.tenant_id, OLD.company_id, OLD.cost_center_id) THEN
             RAISE EXCEPTION 'lines of a % journal cannot be changed', st USING ERRCODE = '23514';
         END IF;
     END IF;
