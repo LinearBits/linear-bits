@@ -297,11 +297,14 @@ owners:
     - public.batch_stock
     - public.card_settlement_lines
     - public.credit_refund_allocations
+    - public.customer_consents
     - public.fund_transfers
     - public.http_idempotency_keys
     - public.job_runs
     - public.opening_balances
     - public.pos_ephemeral_kv
+    - public.privacy_requests
+    - public.privacy_settings
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.stock_movement_batches
