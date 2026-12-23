@@ -37,8 +37,7 @@ func tokenUnlockCourses(problemID string) []ContentCourse {
 func TestTokenUnlockClearsTheCatalogCardGate(t *testing.T) {
 	useLegacyPositionalInDevelopment(t)
 
-	h := NewHandler(&stubStore{courses: tokenUnlockCourses("two-sum")}, freeSetFree)
-	h.SetEntitlementEngine(tokenUnlockEngine("two-sum"))
+	h := NewHandler(&stubStore{courses: tokenUnlockCourses("two-sum")}, freeSetFree, WithEntitlementEngine(tokenUnlockEngine("two-sum")))
 
 	items := catalogItemsByID(fetchCatalog(t, h))
 	if items["p2"].Locked {
@@ -61,7 +60,7 @@ func TestTokenUnlockClearsTheProblemEndpoint(t *testing.T) {
 		},
 		SolutionViewRecorder: &fakeSolutionViews{},
 	}, freeSetFree)
-	h.SetEntitlementEngine(tokenUnlockEngine("two-sum"))
+	h.engine = tokenUnlockEngine("two-sum")
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
 	if got.Locked {
@@ -86,7 +85,7 @@ func TestTokenUnlockClearsTheWritePathGate(t *testing.T) {
 		courses:       tokenUnlockCourses("two-sum"),
 		itemIDsByProb: map[string][]string{"two-sum": {"p2"}, "three-sum": {"p3"}},
 	}, freeSetFree)
-	h.SetEntitlementEngine(tokenUnlockEngine("two-sum"))
+	h.engine = tokenUnlockEngine("two-sum")
 
 	locked := h.ProblemsLockedForProfile(
 		context.Background(), freeSetFree.profile, []string{"two-sum", "three-sum"})

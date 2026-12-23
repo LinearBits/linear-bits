@@ -119,11 +119,6 @@ type Handler struct {
 	scribbleSpecs    scribbleSpecCache
 }
 
-// NewHandler constructs a content Handler. auth may be nil (reads still work; writes will 401).
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth, cache: resolveContentCache(repo)}
-}
-
 func requireAdmin(p *identitykit.Profile) (int, string) {
 	if p == nil || p.IsAnonymous {
 		return http.StatusUnauthorized, "sign in required"

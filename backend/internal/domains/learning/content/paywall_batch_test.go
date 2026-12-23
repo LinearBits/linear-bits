@@ -96,9 +96,9 @@ func TestProblemLockedForProfileFailsClosedWithoutEngine(t *testing.T) {
 
 func TestProblemsLockedForProfileUnlocksAdminBypass(t *testing.T) {
 	h := &Handler{repo: &stubStore{}}
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
+	h.engine = entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn: {Key: entitlementkit.FlagLearn, Kind: "flag"},
-	}))
+	})
 	batch := h.ProblemsLockedForProfile(context.Background(), &identitykit.Profile{
 		ID: "admin", IsAdmin: true,
 	}, []string{"two-sum"})
@@ -116,9 +116,9 @@ func TestProblemsLockedForProfile_BatchesPlacementLookup(t *testing.T) {
 		},
 	}}
 	h := &Handler{repo: store}
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
+	h.engine = entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn: {Key: entitlementkit.FlagLearn, Kind: "flag"},
-	}))
+	})
 
 	locked := h.ProblemsLockedForProfile(context.Background(), &identitykit.Profile{
 		ID: "11111111-1111-4111-8111-111111111111", PlanID: "free",
@@ -142,10 +142,10 @@ func TestProblemsLockedForProfile_BatchesPlacementLookup(t *testing.T) {
 
 func TestProblemsLockedForProfileRejectsMissingPublicPlacement(t *testing.T) {
 	h := &Handler{repo: &stubStore{itemIDsByProb: map[string][]string{}}}
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
+	h.engine = entitlement.NewMemoryEngine(nil, nil, map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagLearn:          {Key: entitlementkit.FlagLearn, Kind: "flag"},
 		entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
-	}))
+	})
 
 	locked := h.ProblemsLockedForProfile(context.Background(), &identitykit.Profile{
 		ID: "pro", PlanID: "pro", SubscriptionStatus: "active",
@@ -165,10 +165,10 @@ func TestItemsLockedForProfileIDs_UsesCatalogHierarchyAndFailsClosed(t *testing.
 		}}},
 	}
 	h := NewHandler(&stubStore{courses: courses}, stubAuth{})
-	h.SetEntitlementEngine(premiumMemoryEngine([]entitlement.Paywall{
+	h.engine = premiumMemoryEngine([]entitlement.Paywall{
 		{RefType: "course", RefID: "paid-course", RequiredEntitlement: entitlementkit.FlagPremiumContent},
 		{RefType: "topic", RefID: "paid-topic", RequiredEntitlement: entitlementkit.FlagPremiumContent},
-	}))
+	})
 
 	ids := []string{"course-item", "topic-item", "forged-item", " course-item"}
 	free := h.ItemsLockedForProfileIDs(context.Background(), &identitykit.Profile{ID: "free", PlanID: "free"}, ids)

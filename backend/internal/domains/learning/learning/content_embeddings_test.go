@@ -39,7 +39,7 @@ func (s *recordingNeedStore) PublishedEmbeddingIDs(
 	return out, nil
 }
 
-func (s *recordingNeedStore) SetItemEmbedding(context.Context, string, []float64, string) error {
+func (s *recordingNeedStore) SaveItemEmbedding(context.Context, string, []float64, string) error {
 	return nil
 }
 
@@ -193,7 +193,7 @@ func (s *drainingNeedStore) ListItemsNeedingEmbedding(
 	return append([]ItemEmbedSource(nil), s.pending[:min(limit, len(s.pending))]...), nil
 }
 
-func (s *drainingNeedStore) SetItemEmbedding(_ context.Context, id string, _ []float64, _ string) error {
+func (s *drainingNeedStore) SaveItemEmbedding(_ context.Context, id string, _ []float64, _ string) error {
 	if s.stuck[id] {
 		return errors.New("rejected")
 	}

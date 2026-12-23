@@ -76,7 +76,7 @@ func newContentReactionMux(store *contentReactionTestStore, id string, anonymous
 	h := NewHandler(store, coachingTestAuth{
 		profile: &identitykit.Profile{ID: id, IsAnonymous: anonymous},
 	})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: true})
+	h.flags = featureflags.StaticGate{featureflags.Learn: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -154,7 +154,7 @@ func TestContentReactionsGuestReadsAndSignedInToggles(t *testing.T) {
 	}
 
 	signedOut := NewHandler(store, contentReactionStatusAuth{code: http.StatusUnauthorized, msg: "unauthorized"})
-	signedOut.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: true})
+	signedOut.flags = featureflags.StaticGate{featureflags.Learn: true}
 	signedOutMux := http.NewServeMux()
 	signedOut.Register(signedOutMux)
 	signedOutGet := httptest.NewRecorder()
@@ -365,7 +365,7 @@ func TestContentReactionsRejectTargetsThatDoNotExist(t *testing.T) {
 		known:   map[string]bool{"two-sum": true, "binary-search-recursive": true, "front-only-problem": true},
 	}
 	h := NewHandler(store, coachingTestAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"}})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Learn: true})
+	h.flags = featureflags.StaticGate{featureflags.Learn: true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	put := func(entityType, entityID string) int {

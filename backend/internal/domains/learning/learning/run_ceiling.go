@@ -218,9 +218,6 @@ var errRunMintStoreUnavailable = errors.New("learning: run mint store unavailabl
 
 // RecordRunMint implements RunMintStore.
 func (s *PostgresRunMintStore) RecordRunMint(ctx context.Context, profileID string, day time.Time, perUserMax, globalMax int) (RunMintVerdict, error) {
-	if s == nil || s.db == nil || s.db.Pool() == nil {
-		return RunMintVerdict{}, errRunMintStoreUnavailable
-	}
 	dayString := day.UTC().Format("2006-01-02")
 	perUserMax, globalMax = unlimitedIfZero(perUserMax), unlimitedIfZero(globalMax)
 	// One round trip and one transaction. The lock is a statement of its own
@@ -251,9 +248,6 @@ func (s *PostgresRunMintStore) RecordRunMint(ctx context.Context, profileID stri
 
 // ReleaseRunMint implements RunMintStore.
 func (s *PostgresRunMintStore) ReleaseRunMint(ctx context.Context, profileID string, day time.Time) error {
-	if s == nil || s.db == nil || s.db.Pool() == nil {
-		return errRunMintStoreUnavailable
-	}
 	_, err := s.db.Pool().Exec(ctx, releaseRunMintQuery, profileID, day.UTC().Format("2006-01-02"))
 	return err
 }

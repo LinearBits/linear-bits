@@ -53,7 +53,7 @@ func (s *typeAlongCaptureStore) CompleteCourseIfEligible(
 func TestPutTypeAlongProgressStripsServerOwnedFields(t *testing.T) {
 	store := &typeAlongCaptureStore{}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"arrays-two-pointer-sorted": true})
+	h.memoryRoomItems = memoryRoomItemGateStub{"arrays-two-pointer-sorted": true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPut, "/api/typealong-progress", strings.NewReader(`{
@@ -85,7 +85,7 @@ func TestPutTypeAlongProgressStripsServerOwnedFields(t *testing.T) {
 func TestPutTypeAlongProgressCanonicalizesAsidePersistenceKeys(t *testing.T) {
 	store := &typeAlongCaptureStore{}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"dijkstra": true})
+	h.memoryRoomItems = memoryRoomItemGateStub{"dijkstra": true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPut, "/api/typealong-progress", strings.NewReader(
@@ -104,7 +104,7 @@ func TestPutTypeAlongProgressCanonicalizesAsidePersistenceKeys(t *testing.T) {
 func TestPutTypeAlongProgressSkipsInvalidItemIDs(t *testing.T) {
 	store := &typeAlongCaptureStore{}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"two-sum": true})
+	h.memoryRoomItems = memoryRoomItemGateStub{"two-sum": true}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPut, "/api/typealong-progress", strings.NewReader(
@@ -127,7 +127,7 @@ func TestPutTypeAlongProgressSkipsInvalidItemIDs(t *testing.T) {
 func TestPutTypeAlongProgressDropsLockedAndUnknownItems(t *testing.T) {
 	store := &typeAlongCaptureStore{}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-free"}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"two-sum-sorted": true, "premium-item": false})
+	h.memoryRoomItems = memoryRoomItemGateStub{"two-sum-sorted": true, "premium-item": false}
 	mux := http.NewServeMux()
 	h.Register(mux)
 	req := httptest.NewRequest(http.MethodPut, "/api/typealong-progress", strings.NewReader(
@@ -149,7 +149,7 @@ func TestGetTypeAlongProgressFiltersAccessBeforeApplyingRequestedLimit(t *testin
 		{ItemID: "free-item"},
 	}}
 	h := NewHandler(store, httpBoundaryAuth{profile: &identitykit.Profile{ID: "learner-free"}})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"premium-item": false, "free-item": true})
+	h.memoryRoomItems = memoryRoomItemGateStub{"premium-item": false, "free-item": true}
 	rec := httptest.NewRecorder()
 	h.handleGetTypeAlongProgress(rec, httptest.NewRequest(
 		http.MethodGet, "/api/typealong-progress?limit=1", nil,

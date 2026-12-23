@@ -184,7 +184,7 @@ func techPrepHandler(store Store, auth memoryRoomBookAuth) *Handler {
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagCompanyLoops},
 	}, defs)
 	h := NewHandler(store, auth)
-	h.SetEntitlementEngine(engine)
+	h.applyEntitlementEngine(engine)
 	return h
 }
 

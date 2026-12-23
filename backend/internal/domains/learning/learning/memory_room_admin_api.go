@@ -338,7 +338,7 @@ func (h *Handler) handleSetAdminMemoryRoomPublishStatus(w http.ResponseWriter, r
 	defer h.invalidatePublicMemoryRoomOverrideCache()
 	audit := memoryRoomAuditContextFor(actor, r)
 	audit.Reason = body.Reason
-	row, err := store.SetMemoryRoomPublishStatus(r.Context(), itemID, roomID, body, audit)
+	row, err := store.UpdateMemoryRoomPublishStatus(r.Context(), itemID, roomID, body, audit)
 	if errors.Is(err, errMemoryRoomOverrideConflict) {
 		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return

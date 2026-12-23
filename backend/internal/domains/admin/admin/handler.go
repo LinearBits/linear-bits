@@ -192,7 +192,7 @@ func (h *Handler) SetFeatureFlagService(flags *featureflags.Service) {
 		return
 	}
 	h.flags = flags
-	h.flags.SetCapability(featureflags.RunAttestation, h.runAttestationConfigured)
+	h.flags.UpdateCapability(featureflags.RunAttestation, h.runAttestationConfigured)
 }
 
 func (h *Handler) adminProfile(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {

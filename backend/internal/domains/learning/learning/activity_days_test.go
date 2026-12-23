@@ -62,7 +62,7 @@ func (m *memoryActivityDays) ListActivityDays(
 
 func activityMux(auth memoryRoomBookAuth, store ActivityDayStore) (http.Handler, *Handler) {
 	h := NewHandler(nil, auth)
-	h.SetActivityDayStore(store)
+	h.activityDays = store
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux, h
@@ -120,9 +120,9 @@ func TestRunTokenMintRecordsARunDayForFreeAndPro(t *testing.T) {
 	for _, auth := range []memoryRoomBookAuth{freeAuth(), proAuth()} {
 		store := newMemoryActivityDays()
 		h := NewHandler(nil, auth)
-		h.SetEntitlementEngine(quotaTestEngine(3))
-		h.SetRunQuotaMeter(newMemoryRunQuotaMeter())
-		h.SetActivityDayStore(store)
+		h.applyEntitlementEngine(quotaTestEngine(3))
+		h.runQuota = newMemoryRunQuotaMeter()
+		h.activityDays = store
 		h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 		mux := http.NewServeMux()
 		h.Register(mux)
@@ -145,9 +145,9 @@ func TestRunTokenMintRecordsARunDayForFreeAndPro(t *testing.T) {
 func TestRunTokenRefusalRecordsNoActivity(t *testing.T) {
 	store := newMemoryActivityDays()
 	h := NewHandler(nil, freeAuth())
-	h.SetEntitlementEngine(quotaTestEngine(0))
-	h.SetRunQuotaMeter(newMemoryRunQuotaMeter())
-	h.SetActivityDayStore(store)
+	h.applyEntitlementEngine(quotaTestEngine(0))
+	h.runQuota = newMemoryRunQuotaMeter()
+	h.activityDays = store
 	h.ConfigureRunnerSessionSecret("test-secret-0123456789")
 	mux := http.NewServeMux()
 	h.Register(mux)

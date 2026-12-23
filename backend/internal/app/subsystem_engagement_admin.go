@@ -61,6 +61,7 @@ type engagementAdminDeps struct {
 	entEngine       *entitlement.Engine
 	freeAccessSvc   *freeaccess.Service
 	contentHandler  *content.Handler
+	lateContent     *lateContentHooks
 	learningHandler *learning.Handler
 	learningRepo    *learning.Repository
 	padClient       *padml.Client
@@ -89,7 +90,9 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	platformHandler.SetFreeAccessService(deps.freeAccessSvc)
 	platformHandler.SetFreeLibraryFilter(deps.contentHandler)
 	platformHandler.SetCatalogCacheInvalidator(deps.contentHandler)
-	deps.contentHandler.SetFreeSolutionLanguages(platformHandler.FreeSolutionLanguages)
+	if deps.lateContent != nil {
+		deps.lateContent.freeSolutionLanguages = platformHandler.FreeSolutionLanguages
+	}
 	platformHandler.SetRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured())
 	platformHandler.SetMailStatus(deps.mailSvc)
 	platformHandler.SetPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc})
@@ -129,11 +132,11 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			}
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
-		reviewDigestWorker = reminders.NewReviewDigestWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
+		reviewDigestWorker = reminders.NewReviewDigestWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL(), reminders.WithWorkerFeatureGate(deps.flagService))
 		progressSummaryWorker = reminders.NewProgressSummaryWorker(deps.db.Pool(), deps.mailSvc.AppBaseURL())
 		reviewDigestWorker.ConfigureStudyTime(deps.padClient, deps.learningRepo)
 		reminderHandler = reminders.NewReminderHandler(
-			reminders.NewReminderRepository(deps.db), deps.authSvc,
+			reminders.NewReminderRepository(deps.db), deps.authSvc, reminders.WithFeatureGate(deps.flagService),
 		)
 	}
 	engagementEmailHandler := reminders.NewEngagementEmailHandler(
@@ -146,11 +149,13 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	backendErrors := clienterror.NewBackendReporter(clienterror.NewRepository(deps.db))
 	observability.SetErrorSink(backendErrors.Capture)
 
-	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool())
-	opsWorker.SetErrorCollectorHealth(backendErrors.Dropped)
-	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
-		opsWorker.SetAnomalySource(mlAnomalySource{scanner: scanner})
+	opsOpts := []opsalert.WorkerOption{
+		opsalert.WithErrorCollectorHealth(backendErrors.Dropped),
 	}
+	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
+		opsOpts = append(opsOpts, opsalert.WithAnomalySource(mlAnomalySource{scanner: scanner}))
+	}
+	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool(), opsOpts...)
 
 	return &engagementAdminBundle{
 		platformHandler:         platformHandler,

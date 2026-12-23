@@ -15,11 +15,6 @@ type MemoryRoomItemGate interface {
 	ItemsLockedForProfileIDs(ctx context.Context, p *identitykit.Profile, ids []string) map[string]bool
 }
 
-// SetMemoryRoomItemGate lets a room whose problem is free open without the
-// problem_scenes entitlement. Without it the room endpoint is Pro-only, which
-// left /learn/memory-rooms selling a feature no free account could sample.
-func (h *Handler) SetMemoryRoomItemGate(gate MemoryRoomItemGate) { h.memoryRoomItems = gate }
-
 // itemLockVerdicts resolves catalog access for item-bound learner state. It
 // fails closed for a missing gate and for ids omitted from the gate response.
 func (h *Handler) itemLockVerdicts(

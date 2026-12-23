@@ -37,8 +37,7 @@ func TestListPrepPlansUsesOneBulkSummaryRead(t *testing.T) {
 		},
 	} {
 		store := &prepSummaryStore{rows: rows}
-		handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-		handler.SetItemAccessGate(prepOpenItemGate{})
+		handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(prepOpenItemGate{}))
 		mux := http.NewServeMux()
 		handler.Register(mux)
 		rec := httptest.NewRecorder()
@@ -75,8 +74,7 @@ func TestListPrepPlansFullViewUsesOneBulkRead(t *testing.T) {
 		},
 		{ID: "empty-plan", Title: "Empty", Items: []PrepPlanItem{}},
 	}}
-	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	handler.SetItemAccessGate(lockedPrepGate{"paid": true})
+	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(lockedPrepGate{"paid": true}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()
@@ -104,8 +102,7 @@ func TestListPrepPlansFullViewUsesOneBulkRead(t *testing.T) {
 
 func TestListPrepPlansRejectsUnknownView(t *testing.T) {
 	store := &prepSummaryStore{}
-	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()
@@ -123,8 +120,7 @@ func TestListPrepPlansSummaryViewDoesNotHydrateFullPlans(t *testing.T) {
 		rows: []PrepPlanSummary{{ID: "p1", Title: "One", ItemIDs: []string{}}},
 		full: []PrepPlan{{ID: "should-not-read", Title: "Full"}},
 	}
-	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()
@@ -143,8 +139,7 @@ func TestListPrepPlansSummaryViewDoesNotHydrateFullPlans(t *testing.T) {
 
 func TestListPrepPlansFullViewEmptyAccount(t *testing.T) {
 	store := &prepSummaryStore{}
-	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}})
-	handler.SetItemAccessGate(prepOpenItemGate{})
+	handler := NewHandler(store, prepTestAuth{profile: &identitykit.Profile{ID: "owner", IsAdmin: true}}, WithItemAccessGate(prepOpenItemGate{}))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	rec := httptest.NewRecorder()

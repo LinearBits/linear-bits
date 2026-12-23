@@ -45,7 +45,7 @@ func realKeyHandler(t *testing.T, store Store) (*Handler, *CheckpointGradeKey) {
 	t.Helper()
 	bridge := ContentGradeKeyBridge{Loader: content.NewGradeKeyLoader(checkpointItemRepo{publishedQuizForGrading(authoredQuizBody)})}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetCheckpointGradeKeyLoader(bridge)
+	h.checkpointKeys = bridge
 	key, err := bridge.LoadPublishedGradeKey(context.Background(), entitledLearner("learner-1"), "cp-1")
 	if err != nil || key == nil {
 		t.Fatalf("grade key = %+v, %v", key, err)
@@ -247,7 +247,7 @@ func TestSeededCheckpointsCannotBePassedByPositionAtTheGrader(t *testing.T) {
 		}
 		newGrader := func() *Handler {
 			h := openEvidence(NewHandler(&gradeTestStore{}, gradeTestAuth{profile: entitledLearner("learner-1")}))
-			h.SetCheckpointGradeKeyLoader(bridge)
+			h.checkpointKeys = bridge
 			h.gradeCooldown = 0
 			return h
 		}

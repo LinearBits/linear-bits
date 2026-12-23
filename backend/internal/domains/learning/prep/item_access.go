@@ -14,8 +14,6 @@ type ItemAccessGate interface {
 	ItemsLockedForProfileIDs(ctx context.Context, p *identitykit.Profile, ids []string) map[string]bool
 }
 
-func (h *Handler) SetItemAccessGate(gate ItemAccessGate) { h.itemGate = gate }
-
 // checkedItemAccessGate is the optional half of ItemAccessGate that reports a
 // failed catalog read, satisfied by *content.Handler.
 type checkedItemAccessGate interface {

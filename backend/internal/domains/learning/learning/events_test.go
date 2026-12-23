@@ -31,7 +31,7 @@ func TestPublishLessonsAndCourseCompletedEvents(t *testing.T) {
 	})
 
 	h := &Handler{}
-	h.SetEventBus(bus)
+	h.events = bus
 
 	h.publishLessonsCompleted("prof-1", []insertedLessonRead{
 		{ItemID: "arrays-intro", CourseID: "arrays"},

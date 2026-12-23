@@ -18,8 +18,7 @@ import (
 // embedded tech_skills.json bootstrap catalog.
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	h := NewHandler(nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: true})
+	h := NewHandler(nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return httptest.NewServer(mux)
@@ -67,8 +66,7 @@ func TestCatalogServesEmbeddedFallback(t *testing.T) {
 }
 
 func TestTechFlagStopsPublicReads(t *testing.T) {
-	h := NewHandler(nil, nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: false})
+	h := NewHandler(nil, nil, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()
@@ -302,8 +300,7 @@ func newRoleTestServer(t *testing.T, store *adminTestStore, role string) *httpte
 
 func TestAdminCatalogWorksWhilePublicFlagIsOff(t *testing.T) {
 	store := &adminTestStore{catalog: &Catalog{Categories: []Category{}, Skills: []Skill{}}}
-	h := NewHandler(store, roleAuth{role: identitykit.RoleEditor})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: false})
+	h := NewHandler(store, roleAuth{role: identitykit.RoleEditor}, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 
@@ -460,8 +457,7 @@ func TestDeletesRequireContentDeleteRights(t *testing.T) {
 // default, and nothing else in the package would notice.
 func TestAdminWritesStayReachableWithTheTechFlagOff(t *testing.T) {
 	store := &adminTestStore{}
-	h := NewHandler(store, roleAuth{role: identitykit.RoleOwner})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Tech: false})
+	h := NewHandler(store, roleAuth{role: identitykit.RoleOwner}, WithFeatureGate(featureflags.StaticGate{featureflags.Tech: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

@@ -15,7 +15,7 @@ import (
 )
 
 type PublishingStore interface {
-	SetItemPublished(context.Context, string, bool) (*ContentItem, error)
+	UpdateItemPublished(context.Context, string, bool) (*ContentItem, error)
 	ListItemRevisions(context.Context, string, int) ([]ContentItemRevision, error)
 }
 
@@ -272,10 +272,10 @@ func (r *Repository) validatePublishInTx(ctx context.Context, tx pgx.Tx, id stri
 	return validateItemBindingsForPublish(ctx, tx, item)
 }
 
-// SetItemPublished validates and flips published_at in one transaction that
+// UpdateItemPublished validates and flips published_at in one transaction that
 // holds the item's row lock, so an edit landing between the check and the
 // write cannot publish an item the check never saw.
-func (r *Repository) SetItemPublished(
+func (r *Repository) UpdateItemPublished(
 	ctx context.Context,
 	id string,
 	published bool,
@@ -357,9 +357,9 @@ func (h *Handler) handleSetItemPublished(w http.ResponseWriter, r *http.Request,
 	var err error
 	_, audited := h.repo.(transactionalPublishAuditStore)
 	if auditedStore, ok := h.repo.(transactionalPublishAuditStore); ok {
-		item, err = auditedStore.SetItemPublishedWithAudit(r.Context(), actor, r, id, published)
+		item, err = auditedStore.UpdateItemPublishedWithAudit(r.Context(), actor, r, id, published)
 	} else {
-		item, err = store.SetItemPublished(r.Context(), id, published)
+		item, err = store.UpdateItemPublished(r.Context(), id, published)
 	}
 	if err != nil {
 		var validation *PublishValidationError

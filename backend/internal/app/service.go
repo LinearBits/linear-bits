@@ -218,6 +218,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	lateProfile := &lateProfileHooks{}
 	lateAuth := &lateAuthHooks{}
 	lateHub := &lateRoomHub{}
+	lateContent := &lateContentHooks{}
 	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateProfile, lateAuth)
 	if err != nil {
 		return nil, err
@@ -236,6 +237,8 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		events,
 		identity.profileRepo,
 		padClient,
+		flagService,
+		lateContent,
 		limitsReader,
 	)
 	if err != nil {
@@ -287,6 +290,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		entEngine:       identity.entEngine,
 		freeAccessSvc:   learnBundle.freeAccessSvc,
 		contentHandler:  learnBundle.contentHandler,
+		lateContent:     lateContent,
 		learningHandler: learnBundle.learningHandler,
 		learningRepo:    learnBundle.learningRepo,
 		padClient:       learnBundle.padClient,
@@ -319,11 +323,10 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		erpDetach = erpHandler.DetachPadProfile
 	}
 	engageBundle.platformHandler.SetAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach))
-	flagService.SetCapability(featureflags.Erp, erpHandler.Mounted())
-	flagService.SetCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
+	flagService.UpdateCapability(featureflags.Erp, erpHandler.Mounted())
+	flagService.UpdateCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
-	learnBundle.credentialHandler.SetEventBus(events)
 	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, search.NewRepository(db), identity.authSvc, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	var mcpContent interface {

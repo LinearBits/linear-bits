@@ -116,10 +116,12 @@ type ReviewDigestWorker struct {
 	cursor string
 }
 
-func (w *ReviewDigestWorker) SetFeatureGate(flags featureflags.Gate) {
-	if w != nil {
-		w.flags = flags
-	}
+// ReviewDigestOption configures optional dependencies on a ReviewDigestWorker.
+type ReviewDigestOption func(*ReviewDigestWorker)
+
+// WithWorkerFeatureGate wires the release flag gate for the review digest worker.
+func WithWorkerFeatureGate(flags featureflags.Gate) ReviewDigestOption {
+	return func(w *ReviewDigestWorker) { w.flags = flags }
 }
 
 func (w *ReviewDigestWorker) runPass(ctx context.Context) {
@@ -142,12 +144,18 @@ func (w *ReviewDigestWorker) runPass(ctx context.Context) {
 
 // NewReviewDigestWorker returns nil when the feature is switched off, matching
 // NewWorker: the caller's nil check is the only guard the start path needs.
-func NewReviewDigestWorker(pool *pgxpool.Pool, baseURL string) *ReviewDigestWorker {
+func NewReviewDigestWorker(pool *pgxpool.Pool, baseURL string, opts ...ReviewDigestOption) *ReviewDigestWorker {
 	cfg := reviewDigestConfigFromEnv(baseURL)
 	if pool == nil || !cfg.Enabled {
 		return nil
 	}
-	return &ReviewDigestWorker{store: &reviewDigestPostgresStore{pool: pool}, cfg: cfg}
+	w := &ReviewDigestWorker{store: &reviewDigestPostgresStore{pool: pool}, cfg: cfg}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(w)
+		}
+	}
+	return w
 }
 
 func (w *ReviewDigestWorker) Run(ctx context.Context) {

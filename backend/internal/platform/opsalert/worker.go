@@ -46,7 +46,7 @@ type Worker struct {
 	// the window the count really covers.
 	lastSwap time.Time
 
-	// The daily anomaly check (anomaly.go); off until SetAnomalySource.
+	// The daily anomaly check (anomaly.go); off unless AnomalySource is set.
 	anomalies      AnomalySource
 	anomalyLock    scanLocker
 	anomalyDone    string
@@ -56,14 +56,29 @@ type Worker struct {
 // WorkerOptions configures a Worker. Nil Counter skips the 5xx check; nil pool
 // skips the Stripe check; no probes skips probing.
 type WorkerOptions struct {
-	Notifier   *Notifier
-	Counter    Counter
-	Pool       *pgxpool.Pool
-	ProbeURLs  []string
-	Client     *http.Client
-	Thresholds Thresholds
-	Interval   time.Duration
-	Now        func() time.Time
+	Notifier             *Notifier
+	Counter              Counter
+	Pool                 *pgxpool.Pool
+	ProbeURLs            []string
+	Client               *http.Client
+	Thresholds           Thresholds
+	Interval             time.Duration
+	Now                  func() time.Time
+	ErrorCollectorHealth func() uint64
+	AnomalySource        AnomalySource
+}
+
+// WorkerOption configures optional Worker dependencies on NewWorkerFromEnv.
+type WorkerOption func(*WorkerOptions)
+
+// WithErrorCollectorHealth wires the per-replica dropped error report counter.
+func WithErrorCollectorHealth(dropped func() uint64) WorkerOption {
+	return func(o *WorkerOptions) { o.ErrorCollectorHealth = dropped }
+}
+
+// WithAnomalySource enables the daily metric anomaly check.
+func WithAnomalySource(source AnomalySource) WorkerOption {
+	return func(o *WorkerOptions) { o.AnomalySource = source }
 }
 
 const (
@@ -78,15 +93,17 @@ const (
 // NewWorker builds a worker.
 func NewWorker(opts WorkerOptions) *Worker {
 	w := &Worker{
-		notifier:   opts.Notifier,
-		counter:    opts.Counter,
-		client:     opts.Client,
-		thresholds: opts.Thresholds,
-		interval:   opts.Interval,
-		now:        opts.Now,
-		strikes:    map[string]int{},
-		fired:      map[string]bool{},
-		ledgerRead: map[string]bool{},
+		notifier:         opts.Notifier,
+		counter:          opts.Counter,
+		collectorDropped: opts.ErrorCollectorHealth,
+		anomalies:        opts.AnomalySource,
+		client:           opts.Client,
+		thresholds:       opts.Thresholds,
+		interval:         opts.Interval,
+		now:              opts.Now,
+		strikes:          map[string]int{},
+		fired:            map[string]bool{},
+		ledgerRead:       map[string]bool{},
 	}
 	if opts.Pool != nil {
 		w.backlog = pgWebhookBacklog{pool: opts.Pool}
@@ -121,14 +138,20 @@ func NewWorker(opts WorkerOptions) *Worker {
 
 // NewWorkerFromEnv reads OPS_ALERT_PROBE_URLS (comma-separated) and the
 // threshold overrides.
-func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool) *Worker {
-	return NewWorker(WorkerOptions{
+func NewWorkerFromEnv(notifier *Notifier, counter Counter, pool *pgxpool.Pool, extra ...WorkerOption) *Worker {
+	opts := WorkerOptions{
 		Notifier:   notifier,
 		Counter:    counter,
 		Pool:       pool,
 		ProbeURLs:  config.LoadOpsAlert().ProbeURLs,
 		Thresholds: ThresholdsFromEnv(),
-	})
+	}
+	for _, opt := range extra {
+		if opt != nil {
+			opt(&opts)
+		}
+	}
+	return NewWorker(opts)
 }
 
 // Run ticks until ctx ends. The first tick waits one interval so a deploy's

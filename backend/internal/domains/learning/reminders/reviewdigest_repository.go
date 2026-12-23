@@ -36,9 +36,6 @@ func (r *ReminderRepository) Get(
 	// dashboard saved UTC, and their reminders landed at the wrong local hour.
 	// Saving still normalizes an empty zone to UTC (normalizeReminderPreferences).
 	preferences := ReminderPreferences{Cadence: "daily"}
-	if r == nil || r.db == nil {
-		return preferences, errors.New("reminder storage unavailable")
-	}
 	err := r.db.Pool().QueryRow(ctx, `
 		select opted_in, cadence,
 		  coalesce(nullif(btrim(timezone), ''), 'UTC'),
@@ -70,9 +67,6 @@ func (r *ReminderRepository) Save(
 	profileID string,
 	in ReminderPreferences,
 ) (ReminderPreferences, error) {
-	if r == nil || r.db == nil {
-		return in, errors.New("reminder storage unavailable")
-	}
 	token, err := database.NewSessionToken()
 	if err != nil {
 		return in, err
@@ -149,9 +143,6 @@ values ($1::uuid,'review_digest',$2,'profile')`, profileID, saved.OptedIn); err 
 // was actually switched off; the caller answers identically either way so the
 // route cannot be used to probe for valid tokens.
 func (r *ReminderRepository) OptOutByToken(ctx context.Context, token string) (bool, error) {
-	if r == nil || r.db == nil {
-		return false, errors.New("reminder storage unavailable")
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err

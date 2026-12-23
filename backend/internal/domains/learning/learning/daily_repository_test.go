@@ -86,7 +86,7 @@ func TestDailyPoolAllowlistMatchesCatalogFallback(t *testing.T) {
 			setDailyRuntime(t, tc.environment)
 			r := &Repository{}
 			if tc.set != nil {
-				r.SetFreeSet(tc.set)
+				r.freeSet = tc.set
 			}
 			got, authoritative := r.dailyPoolAllowlist(context.Background())
 			if authoritative != tc.authoritative {
@@ -107,7 +107,7 @@ func TestDailyPoolAllowlistMatchesCatalogFallback(t *testing.T) {
 func TestFreeDailyPoolDoesNotReopenPositionalItemsForRuleOnlyPolicy(t *testing.T) {
 	setDailyRuntime(t, "development")
 	r := &Repository{}
-	r.SetFreeSet(stubFreeSet{active: true})
+	r.freeSet = stubFreeSet{active: true}
 	got, err := r.FreeDailyPool(context.Background(), 10)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestFreeDailyPoolDoesNotReopenPositionalItemsForRuleOnlyPolicy(t *testing.T
 func TestDailyPoolAllowlistPreservesAuthoredOrder(t *testing.T) {
 	ids := []string{"z-last", "a-first", "m-middle"}
 	r := &Repository{}
-	r.SetFreeSet(stubFreeSet{active: true, ids: ids})
+	r.freeSet = stubFreeSet{active: true, ids: ids}
 	got, _ := r.dailyPoolAllowlist(context.Background())
 	for i := range ids {
 		if got[i] != ids[i] {
@@ -269,7 +269,7 @@ insert into billing.paywalls (ref_type, ref_id, preview) values
 	if !containsDailyItem(positional, liveItemID) {
 		t.Fatalf("positional pool dropped live item because of stale sibling paywalls: %v", positional)
 	}
-	repository.SetFreeSet(stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}})
+	repository.freeSet = stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}}
 	curated, err := repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)
@@ -290,7 +290,7 @@ values ('item', $1, true)`, liveSiblingItemID); err != nil {
 		t.Fatal(err)
 	}
 
-	repository.SetFreeSet(nil)
+	repository.freeSet = nil
 	positional, err = repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)
@@ -298,7 +298,7 @@ values ('item', $1, true)`, liveSiblingItemID); err != nil {
 	if containsDailyItem(positional, liveItemID) {
 		t.Fatalf("positional pool included live item despite live sibling paywall: %v", positional)
 	}
-	repository.SetFreeSet(stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}})
+	repository.freeSet = stubFreeSet{active: true, ids: []string{liveItemID, liveItemID}}
 	curated, err = repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)

@@ -34,7 +34,7 @@ func (s *similarEmbedStore) PublishedEmbeddingIDs(_ context.Context, itemIDs []s
 	return out, nil
 }
 
-func (s *similarEmbedStore) SetItemEmbedding(context.Context, string, []float64, string) error {
+func (s *similarEmbedStore) SaveItemEmbedding(context.Context, string, []float64, string) error {
 	return nil
 }
 

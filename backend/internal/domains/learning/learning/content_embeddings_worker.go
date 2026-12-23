@@ -143,11 +143,11 @@ func embedPendingItems(ctx context.Context, store ContentEmbeddingStore, ai cont
 	}
 	var errs []error
 	if batch, ok := store.(itemEmbeddingBatchWriter); ok {
-		errs = batch.SetItemEmbeddings(ctx, writes, model)
+		errs = batch.SaveItemEmbeddings(ctx, writes, model)
 	} else {
 		errs = make([]error, len(writes))
 		for i, write := range writes {
-			errs[i] = store.SetItemEmbedding(ctx, write.ItemID, write.Embedding, model)
+			errs[i] = store.SaveItemEmbedding(ctx, write.ItemID, write.Embedding, model)
 		}
 	}
 	updated := 0

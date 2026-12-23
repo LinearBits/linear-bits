@@ -39,14 +39,28 @@ type Handler struct {
 	now   func() time.Time
 }
 
-func NewHandler(repo Store, auth Authenticator) *Handler {
-	return &Handler{repo: repo, auth: auth, now: time.Now}
+// HandlerOption configures optional dependencies on an orbit Handler.
+type HandlerOption func(*Handler)
+
+// WithFeatureGate wires the release flag gate for orbit routes.
+func WithFeatureGate(flags featureflags.Gate) HandlerOption {
+	return func(h *Handler) { h.flags = flags }
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// WithAuditExecutor turns on the admin audit trail for moderator deletes.
+func WithAuditExecutor(exec auditExecutor) HandlerOption {
+	return func(h *Handler) { h.audit = exec }
+}
 
-// SetAuditExecutor turns on the admin audit trail for moderator deletes.
-func (h *Handler) SetAuditExecutor(exec auditExecutor) { h.audit = exec }
+func NewHandler(repo Store, auth Authenticator, opts ...HandlerOption) *Handler {
+	h := &Handler{repo: repo, auth: auth, now: time.Now}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
+}
 
 // Register mounts the orbit routes.
 //

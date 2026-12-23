@@ -108,11 +108,11 @@ func (s *fakeStore) RotateSlug(context.Context, string, string, string) (*Creden
 	return nil, false, nil
 }
 
-func signedInHandler(t *testing.T, store Store) *Handler {
+func signedInHandler(t *testing.T, store Store, opts ...HandlerOption) *Handler {
 	t.Helper()
 	t.Setenv(issuanceQuiesceEnv, "")
 	auth := fakeAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"}}
-	h := NewHandler(store, auth)
+	h := NewHandler(store, auth, opts...)
 	h.signer = newTestSigner(t) // NewHandler's env-loaded signer may be nil in CI
 	return h
 }
@@ -520,7 +520,6 @@ func TestRevoke_NotFound(t *testing.T) {
 func TestRevokeByAttesterNotifiesTheHolder(t *testing.T) {
 	const holder = "22222222-2222-4222-8222-222222222222"
 	store := &fakeStore{revokeOK: true, revokeHolder: holder}
-	h := signedInHandler(t, store) // signed in as the attesting host
 	bus := domainevents.New(domainevents.Options{})
 	t.Cleanup(func() { bus.Close(time.Second) })
 	var got []domainevents.Event[domainevents.CredentialIssuedPayload]
@@ -530,7 +529,7 @@ func TestRevokeByAttesterNotifiesTheHolder(t *testing.T) {
 		got = append(got, e)
 		mu.Unlock()
 	})
-	h.SetEventBus(bus)
+	h := signedInHandler(t, store, WithEventBus(bus)) // signed in as the attesting host
 	if rec := do(h, "POST", "/api/credentials/cred-1/revoke", `{"reason":"mistake"}`); rec.Code != http.StatusOK {
 		t.Fatalf("revoke status=%d", rec.Code)
 	}

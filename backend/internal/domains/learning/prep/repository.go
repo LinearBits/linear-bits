@@ -14,19 +14,11 @@ import (
 type Repository struct{ db *database.DB }
 
 var (
-	errPrepRepositoryUnavailable = errors.New("prep repository unavailable")
-	errCompletedItemNotInPlan    = errors.New("completed item is not in plan")
-	errTooManyPrepPlanItems      = errors.New("too many plan items")
+	errCompletedItemNotInPlan = errors.New("completed item is not in plan")
+	errTooManyPrepPlanItems   = errors.New("too many plan items")
 )
 
 func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
-
-func (r *Repository) ready() bool {
-	if r == nil || r.db == nil || r.db.Q == nil || r.db.Pool() == nil {
-		return false
-	}
-	return true
-}
 
 func mergePrepPlanItems(
 	current []PrepPlanItem,
@@ -89,9 +81,6 @@ func (r *Repository) ListPrepPlans(ctx context.Context, ownerID string) ([]PrepP
 	if err != nil {
 		return nil, err
 	}
-	if !r.ready() {
-		return nil, errPrepRepositoryUnavailable
-	}
 	rows, err := r.db.Q.ListPrepPlanSummaries(ctx, uid)
 	if err != nil {
 		return nil, err
@@ -118,9 +107,6 @@ func (r *Repository) ListFullPrepPlans(ctx context.Context, ownerID string) ([]P
 	if err != nil {
 		return nil, err
 	}
-	if !r.ready() {
-		return nil, errPrepRepositoryUnavailable
-	}
 	rows, err := r.db.Q.ListFullPrepPlans(ctx, uid)
 	if err != nil {
 		return nil, err
@@ -139,9 +125,6 @@ func (r *Repository) ListFullPrepPlans(ctx context.Context, ownerID string) ([]P
 // ListPlanTemplates assembles the published template catalog from three bulk
 // queries (headers, item lists, resolved stats) — no per-template round trips.
 func (r *Repository) ListPlanTemplates(ctx context.Context) ([]PlanTemplate, error) {
-	if !r.ready() {
-		return nil, errPrepRepositoryUnavailable
-	}
 	rows, err := r.db.Q.ListPlanTemplates(ctx)
 	if err != nil {
 		return nil, err
@@ -210,9 +193,6 @@ func (r *Repository) CreatePrepPlan(
 	if err != nil {
 		return nil, err
 	}
-	if !r.ready() {
-		return nil, errPrepRepositoryUnavailable
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -265,9 +245,6 @@ func (r *Repository) GetPrepPlan(ctx context.Context, id, ownerID string) (*Prep
 	if err != nil {
 		return nil, err
 	}
-	if !r.ready() {
-		return nil, errPrepRepositoryUnavailable
-	}
 	header, err := r.db.Q.GetPrepPlanHeader(ctx, postgres.GetPrepPlanHeaderParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
@@ -301,9 +278,6 @@ func (r *Repository) UpdatePrepPlan(
 	ownerUUID, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, false, err
-	}
-	if !r.ready() {
-		return nil, false, errPrepRepositoryUnavailable
 	}
 
 	tx, err := r.db.Pool().Begin(ctx)
@@ -362,9 +336,6 @@ func (r *Repository) AppendPrepPlanItems(
 	ownerUUID, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, false, err
-	}
-	if !r.ready() {
-		return nil, false, errPrepRepositoryUnavailable
 	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -438,9 +409,6 @@ func (r *Repository) ApplyPrepPlanCompletion(
 	if err != nil {
 		return nil, false, err
 	}
-	if !r.ready() {
-		return nil, false, errPrepRepositoryUnavailable
-	}
 
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
@@ -501,9 +469,6 @@ func (r *Repository) DeletePrepPlan(ctx context.Context, id, ownerID string) (bo
 	if err != nil {
 		return false, err
 	}
-	if !r.ready() {
-		return false, errPrepRepositoryUnavailable
-	}
 	n, err := r.db.Q.DeletePrepPlan(ctx, postgres.DeletePrepPlanParams{
 		ID:             planID,
 		OwnerProfileID: ownerUUID,
@@ -514,10 +479,10 @@ func (r *Repository) DeletePrepPlan(ctx context.Context, id, ownerID string) (bo
 	return n > 0, nil
 }
 
-// SetPrepPlanArchived files a plan away or brings it back. It reports false
+// UpdatePrepPlanArchived files a plan away or brings it back. It reports false
 // when the plan does not exist or belongs to someone else. Archiving keeps
 // the first archived time and never touches updated_at.
-func (r *Repository) SetPrepPlanArchived(
+func (r *Repository) UpdatePrepPlanArchived(
 	ctx context.Context, id, ownerID string, archived bool,
 ) (*time.Time, bool, error) {
 	planID, ok := database.ResourceUUID(id)
@@ -527,9 +492,6 @@ func (r *Repository) SetPrepPlanArchived(
 	ownerUUID, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, false, err
-	}
-	if !r.ready() {
-		return nil, false, errPrepRepositoryUnavailable
 	}
 	at, err := r.db.Q.SetPrepPlanArchived(ctx, postgres.SetPrepPlanArchivedParams{
 		Archived:       archived,

@@ -447,9 +447,6 @@ type FreeSet interface {
 	ItemIDs(ctx context.Context) []string
 }
 
-// SetFreeSet installs the curated free set as the daily-challenge pool source.
-func (r *Repository) SetFreeSet(set FreeSet) { r.freeSet = set }
-
 // dailyPoolPerTopic is the per-topic allotment the daily pool draws from. It
 // MUST track the content package's free allotment or the daily dead-ends
 // every learner on a locked problem.

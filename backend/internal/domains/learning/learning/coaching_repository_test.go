@@ -332,16 +332,16 @@ values ('Revoking learner', false) returning id::text`).Scan(&learnerID); err !=
 			`delete from public.profiles where id = any($1::uuid[])`, []string{educatorID, learnerID})
 	}()
 	repository := NewRepository(database.NewDB(pool))
-	if _, err := repository.SetCoachingShare(ctx, learnerID, educatorID, []string{"assignments", "notes"}); err != nil {
+	if _, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{"assignments", "notes"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `update public.profiles set admin_role = null where id = $1`, educatorID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repository.SetCoachingShare(ctx, learnerID, educatorID, []string{"notes"}); !errors.Is(err, ErrEducatorNotEligible) {
+	if _, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{"notes"}); !errors.Is(err, ErrEducatorNotEligible) {
 		t.Fatalf("granting to a demoted educator: err = %v", err)
 	}
-	revoked, err := repository.SetCoachingShare(ctx, learnerID, educatorID, []string{})
+	revoked, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{})
 	if err != nil {
 		t.Fatalf("revoking a demoted educator's share: %v", err)
 	}

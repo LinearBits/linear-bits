@@ -176,7 +176,7 @@ type memorySceneStore interface {
 		items []memorySceneDisplayOrderItem,
 		audit memorySceneAuditContext,
 	) error
-	SetDefaultMemoryScene(
+	SaveDefaultMemoryScene(
 		ctx context.Context,
 		topicID string,
 		problemID string,

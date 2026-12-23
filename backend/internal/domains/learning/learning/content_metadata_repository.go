@@ -18,9 +18,6 @@ func (r *Repository) MemoryRoomOperatorMetadata(
 	ctx context.Context, itemID, roomID string,
 ) (operatorContentMetadata, error) {
 	meta := operatorContentMetadata{Kind: "memory-room", ItemID: itemID, RoomID: &roomID}
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return meta, errMemoryRoomOverrideStoreUnavailable()
-	}
 
 	var indexedAt, indexUpdatedAt time.Time
 	var sourceDigest string
@@ -89,9 +86,6 @@ func (r *Repository) IllustrationOperatorMetadata(
 	}
 	source := "catalog illustration"
 	meta.Source = &source
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return meta, errMemoryRoomOverrideStoreUnavailable()
-	}
 	assetSrc := src
 	if parsed, err := url.Parse(src); err == nil && parsed.Path != "" {
 		assetSrc = parsed.Path

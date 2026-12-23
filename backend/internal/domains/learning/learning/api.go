@@ -132,7 +132,7 @@ type pagedNoteStore interface {
 }
 
 type noteArchiveStore interface {
-	SetNoteArchived(ctx context.Context, ownerID, itemID, kind string, archived bool) (*time.Time, bool, error)
+	UpdateNoteArchived(ctx context.Context, ownerID, itemID, kind string, archived bool) (*time.Time, bool, error)
 }
 
 type pagedDraftStore interface {
@@ -227,10 +227,6 @@ type Handler struct {
 	notifications sync.WaitGroup
 }
 
-// SetFeatureGate installs the global operator kill-switch layer. Billing
-// entitlements remain a separate, additional check.
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
-
 func (h *Handler) requireReleaseFeature(w http.ResponseWriter, r *http.Request, key featureflags.Key) bool {
 	if featureflags.Enabled(r.Context(), h.flags, key) {
 		return true
@@ -240,15 +236,22 @@ func (h *Handler) requireReleaseFeature(w http.ResponseWriter, r *http.Request, 
 	return false
 }
 
-func NewHandler(repo Store, auth identitykit.Authenticator) *Handler {
-	gateway := NewSafeLearningAIGateway(nil, 20)
+func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOption) *Handler {
+	var gwOpts []AIGatewayOption
 	if safetyStore, ok := repo.(LearningAISafetyStore); ok {
-		gateway.SetSafetyStore(safetyStore)
+		gwOpts = append(gwOpts, WithSafetyStore(safetyStore))
 	}
-	return &Handler{
+	gateway := NewSafeLearningAIGateway(nil, 20, gwOpts...)
+	h := &Handler{
 		repo: repo, auth: auth, aiGateway: gateway,
 		gradeCooldown: gradeAttemptCooldown,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(h)
+		}
+	}
+	return h
 }
 
 func (h *Handler) ConfigureAI(
@@ -258,18 +261,20 @@ func (h *Handler) ConfigureAI(
 	dailyLimit int,
 ) {
 	h.aiGrounding = grounding
+	var gwOpts []AIGatewayOption
+	if safetyStore, ok := h.repo.(LearningAISafetyStore); ok {
+		gwOpts = append(gwOpts, WithSafetyStore(safetyStore))
+	}
 	h.aiGateway = NewSafeLearningAIGateway(
 		newConfiguredLearningAIProviderWithMCP(profiles, fallback, h.aiMCP),
 		dailyLimit,
+		gwOpts...,
 	)
-	if safetyStore, ok := h.repo.(LearningAISafetyStore); ok {
-		h.aiGateway.SetSafetyStore(safetyStore)
-	}
-	// This replaces the gateway SetEntitlementEngine wired its limit resolver and
+	// This replaces the gateway WithEntitlementEngine wired its limit resolver and
 	// meter spender onto, so re-apply them here. Without this, calling
-	// ConfigureAI after SetEntitlementEngine — which is the order internal/app
+	// ConfigureAI after WithEntitlementEngine — which is the order internal/app
 	// uses — left per-plan AI quota and ai_requests metering silently inert.
-	h.SetEntitlementEngine(h.engine)
+	h.applyEntitlementEngine(h.engine)
 }
 
 // ConfigureAIMCP attaches the host MCP bridge so AI Coach can consult internal

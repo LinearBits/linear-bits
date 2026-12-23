@@ -150,7 +150,7 @@ type ContentEmbeddingStore interface {
 	ListItemsNeedingEmbedding(ctx context.Context, limit int, activeModel string) ([]ItemEmbedSource, error)
 	ListItemsWithEmbeddings(ctx context.Context, limit int) ([]ItemEmbedded, error)
 	PublishedEmbeddingIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error)
-	SetItemEmbedding(ctx context.Context, itemID string, embedding []float64, model string) error
+	SaveItemEmbedding(ctx context.Context, itemID string, embedding []float64, model string) error
 	// WithEmbeddingWorkerLock runs fn only if this process wins a non-blocking
 	// advisory lock, so multiple replicas never redo (and re-pay AI provider
 	// cost for) the same embedding pass on the same deploy/restart. ran=false

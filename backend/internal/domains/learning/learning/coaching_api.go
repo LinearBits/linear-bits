@@ -330,7 +330,7 @@ func (h *Handler) handlePutCoachingShare(w http.ResponseWriter, r *http.Request)
 	if !valid {
 		return
 	}
-	sharing, err := store.SetCoachingShare(r.Context(), learner.ID, educatorID, scopes)
+	sharing, err := store.SaveCoachingShare(r.Context(), learner.ID, educatorID, scopes)
 	if err != nil {
 		h.writeCoachingError(w, r, err)
 		return
@@ -351,7 +351,7 @@ func (h *Handler) handleDeleteCoachingShare(w http.ResponseWriter, r *http.Reque
 	if !valid {
 		return
 	}
-	sharing, err := store.SetCoachingShare(r.Context(), learner.ID, educatorID, []string{})
+	sharing, err := store.SaveCoachingShare(r.Context(), learner.ID, educatorID, []string{})
 	if err != nil {
 		h.writeCoachingError(w, r, err)
 		return

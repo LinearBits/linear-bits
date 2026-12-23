@@ -266,7 +266,7 @@ func (h *Handler) setNoteArchived(w http.ResponseWriter, r *http.Request, archiv
 		httputil.WriteErr(w, http.StatusNotImplemented, "note archive unavailable")
 		return
 	}
-	at, found, err := store.SetNoteArchived(r.Context(), owner, itemID, kind, archived)
+	at, found, err := store.UpdateNoteArchived(r.Context(), owner, itemID, kind, archived)
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "archive failed")
 		return

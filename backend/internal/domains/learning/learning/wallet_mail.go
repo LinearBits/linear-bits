@@ -58,10 +58,6 @@ type WalletMailer interface {
 	SendNotification(ctx context.Context, to string, data WalletMail) error
 }
 
-// SetWalletMailer wires the wallet-empty notice. Called once during app
-// wiring, alongside SetEntitlementEngine.
-func (h *Handler) SetWalletMailer(m WalletMailer) { h.walletMailer = m }
-
 // WaitNotifications blocks until every wallet mail and activity day started so
 // far has been handed to the provider or written. Shutdown calls it under its drain budget.
 func (h *Handler) WaitNotifications() {

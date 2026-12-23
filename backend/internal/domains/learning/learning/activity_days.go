@@ -67,12 +67,6 @@ type ActivityDayStore interface {
 	ListActivityDays(ctx context.Context, profileID string, since time.Time, loc *time.Location) ([]time.Time, error)
 }
 
-// SetActivityDayStore wires the store; nil disables recording and the routes
-// answer 503.
-func (h *Handler) SetActivityDayStore(s ActivityDayStore) {
-	h.activityDays = s
-}
-
 // recordActivityDay is best-effort: a failed activity write must never fail
 // the learning write it rides on. Call it only after that write succeeded.
 func (h *Handler) recordActivityDay(ctx context.Context, profileID string, kind ActivityDayKind) {

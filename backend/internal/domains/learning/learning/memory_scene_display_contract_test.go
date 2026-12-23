@@ -151,7 +151,7 @@ func TestMemorySceneSetDefaultClearsPreviousDefaultAtomically(t *testing.T) {
 delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
-	if err := repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 0, audit); err != nil {
+	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 0, audit); err != nil {
 		t.Fatal(err)
 	}
 	state, err := repo.ListMemorySceneState(ctx)
@@ -176,11 +176,11 @@ delete from kernel.audit_logs where resource = 'memory_scene_display' and record
 	start := make(chan struct{})
 	go func() {
 		<-start
-		sceneAErrCh <- repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 1, audit)
+		sceneAErrCh <- repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 1, audit)
 	}()
 	go func() {
 		<-start
-		sceneBErrCh <- repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneB, 0, audit)
+		sceneBErrCh <- repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneB, 0, audit)
 	}()
 	close(start)
 	sceneAErr := <-sceneAErrCh
@@ -236,7 +236,7 @@ func TestMemorySceneReorderSurvivesAFrontIllustrationDefault(t *testing.T) {
 delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
-	if err := repo.SetDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, platformFrontSceneID, 0, audit); err != nil {
+	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, platformFrontSceneID, 0, audit); err != nil {
 		t.Fatal(err)
 	}
 	// The order a Content Studio reorder sends never names the front row.

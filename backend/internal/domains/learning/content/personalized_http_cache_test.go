@@ -20,8 +20,8 @@ func personalizedContentHandler(t *testing.T, auth stubAuth, item *ContentItem) 
 			"two-sum": {"p2"},
 		},
 	}, auth)
-	h.SetEntitlementEngine(premiumMemoryEngine(nil))
-	h.SetFreeSet(curatedSet())
+	h.engine = premiumMemoryEngine(nil)
+	h.freeSet = curatedSet()
 	return h
 }
 

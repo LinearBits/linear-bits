@@ -48,7 +48,13 @@ type Handler struct {
 	incidentAccess IncidentAccess
 }
 
-func (h *Handler) SetFeatureGate(flags featureflags.Gate) { h.flags = flags }
+// HandlerOption / Option configures an optional Handler dependency.
+type Option func(*Handler)
+
+// WithFeatureGate wires the release flag gate for public tech-skills reads.
+func WithFeatureGate(flags featureflags.Gate) Option {
+	return func(h *Handler) { h.flags = flags }
+}
 
 func (h *Handler) publicFeature(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -65,13 +71,12 @@ func (h *Handler) publicFeature(next http.HandlerFunc) http.HandlerFunc {
 func NewHandler(repo Store, auth identitykit.Authenticator, opts ...Option) *Handler {
 	h := &Handler{repo: repo, auth: auth}
 	for _, opt := range opts {
-		opt(h)
+		if opt != nil {
+			opt(h)
+		}
 	}
 	return h
 }
-
-// Option configures an optional Handler dependency.
-type Option func(*Handler)
 
 // Register mounts the read and admin routes.
 //

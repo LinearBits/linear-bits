@@ -27,7 +27,7 @@ func TestProCourseOfferRowOpensForItsBuyer(t *testing.T) {
 		problem:       &ContentProblem{ID: "two-sum", Narrative: "story"},
 		itemIDsByProb: map[string][]string{"two-sum": {"in-pro"}},
 	}, stubAuth{profile: free})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{
 			{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 			{RefType: "problem", RefID: "two-sum", RequiredOfferID: "two-sum-pack"},
@@ -37,7 +37,7 @@ func TestProCourseOfferRowOpensForItsBuyer(t *testing.T) {
 			entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 			entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
 		},
-	))
+	)
 	ctx := t.Context()
 	opts := resolveOpts(free)
 	res := h.resolveAccount(ctx, opts)
@@ -106,7 +106,7 @@ func TestLegacyItemOfferRowOpensAProCourseProblemForItsBuyer(t *testing.T) {
 		problem:       &ContentProblem{ID: "two-sum", Narrative: "story"},
 		itemIDsByProb: map[string][]string{"two-sum": {"in-pro", "in-pro-again"}},
 	}, stubAuth{profile: free})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{
 			{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 			{RefType: "item", RefID: "in-pro", RequiredOfferID: "legacy-pack"},
@@ -116,7 +116,7 @@ func TestLegacyItemOfferRowOpensAProCourseProblemForItsBuyer(t *testing.T) {
 			entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 			entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
 		},
-	))
+	)
 	ctx := t.Context()
 	placements := []string{"in-pro", "in-pro-again"}
 	card := func(id string) ContentItem {
@@ -193,7 +193,7 @@ func TestProblemPlanWalledForProfileNamesProCourseProblems(t *testing.T) {
 		courses:       courses,
 		itemIDsByProb: map[string][]string{"two-sum": {"in-pro"}, "three-sum": {"in-free"}},
 	}, stubAuth{profile: free})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{
 			{RefType: "course", RefID: "pro-course", RequiredEntitlement: entitlementkit.FlagPremiumContent, Preview: true},
 		},
@@ -201,7 +201,7 @@ func TestProblemPlanWalledForProfileNamesProCourseProblems(t *testing.T) {
 		map[string]entitlement.EntitlementDef{
 			entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 		},
-	))
+	)
 	ctx := t.Context()
 	if !h.ProblemPlanWalledForProfile(ctx, free, "two-sum") {
 		t.Fatal("a Pro-course problem must need a plan for a Free member")
@@ -230,7 +230,7 @@ func TestStandaloneProblemOfferRemainsLockedWithoutPurchaseAcrossPlansAndTokenGa
 		itemIDsByProb: map[string][]string{"two-sum": {"in-free"}},
 	}, stubAuth{profile: pro})
 	unlimited := entitlementkit.Unlimited
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(
+	h.engine = entitlement.NewMemoryEngine(
 		[]entitlement.Paywall{
 			{RefType: "problem", RefID: "two-sum", RequiredOfferID: "two-sum-pack"},
 		},
@@ -242,7 +242,7 @@ func TestStandaloneProblemOfferRemainsLockedWithoutPurchaseAcrossPlansAndTokenGa
 			entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
 			entitlementkit.MeterLearnTokens:   {Key: entitlementkit.MeterLearnTokens, Kind: "meter", Active: true},
 		},
-	))
+	)
 	ctx := t.Context()
 
 	for _, viewer := range []*identitykit.Profile{free, starter, pro} {

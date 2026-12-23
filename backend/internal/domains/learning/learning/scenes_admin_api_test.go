@@ -111,10 +111,10 @@ func (s *sceneAdminTestStore) ReorderMemorySceneDisplay(
 	return nil
 }
 
-// SetDefaultMemoryScene is likewise a simplified fake; the atomic
+// SaveDefaultMemoryScene is likewise a simplified fake; the atomic
 // clear-then-set behavior is covered against Postgres in
 // TestMemorySceneSetDefaultClearsPreviousDefaultAtomically.
-func (s *sceneAdminTestStore) SetDefaultMemoryScene(
+func (s *sceneAdminTestStore) SaveDefaultMemoryScene(
 	_ context.Context,
 	topicID string,
 	problemID string,

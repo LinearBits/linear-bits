@@ -23,8 +23,7 @@ var orbitRoutes = []struct{ method, path string }{
 }
 
 func TestOrbitFlagClosesEveryRoute(t *testing.T) {
-	h := NewHandler(newMemStore(), stubAuth{p: ada()})
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Orbit: false})
+	h := NewHandler(newMemStore(), stubAuth{p: ada()}, WithFeatureGate(featureflags.StaticGate{featureflags.Orbit: false}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	for _, route := range orbitRoutes {
@@ -42,8 +41,7 @@ func TestOrbitFlagClosesEveryRoute(t *testing.T) {
 }
 
 func TestOrbitFlagOnServesTheRead(t *testing.T) {
-	h := NewHandler(newMemStore(), nil)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Orbit: true})
+	h := NewHandler(newMemStore(), nil, WithFeatureGate(featureflags.StaticGate{featureflags.Orbit: true}))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

@@ -383,7 +383,7 @@ func (h *Handler) handleSetDefaultAdminMemoryScene(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusBadRequest, "reason must be at most 500 characters")
 		return
 	}
-	err = store.SetDefaultMemoryScene(
+	err = store.SaveDefaultMemoryScene(
 		r.Context(), catalogProblem.TopicID, problemID, sceneID, body.ExpectedVersion, audit,
 	)
 	if errors.Is(err, errMemorySceneDisplayConflict) {

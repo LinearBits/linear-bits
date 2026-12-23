@@ -28,7 +28,7 @@ type AssignmentInput struct {
 type CoachingStore interface {
 	ListEligibleEducators(context.Context, string, int) ([]CoachingPeer, error)
 	ListCoachingShares(context.Context, string) ([]LearnerSharing, error)
-	SetCoachingShare(context.Context, string, string, []string) (*LearnerSharing, error)
+	SaveCoachingShare(context.Context, string, string, []string) (*LearnerSharing, error)
 	ListLearnerAssignments(context.Context, string) ([]Assignment, error)
 	UpdateLearnerAssignmentStatus(context.Context, string, string, string) (*Assignment, error)
 	ListEducatorLearners(context.Context, string, int) ([]CoachingPeer, error)
@@ -41,7 +41,7 @@ type CoachingStore interface {
 }
 
 // eligibleEducatorSQL is the "can be granted a coaching share" predicate,
-// factored out so ListEligibleEducators and SetCoachingShare can never drift
+// factored out so ListEligibleEducators and SaveCoachingShare can never drift
 // on who counts as an eligible educator.
 const eligibleEducatorSQL = `is_anonymous = false and (is_admin = true or admin_role in ('admin', 'editor'))`
 
@@ -119,7 +119,7 @@ order by s.updated_at desc`, learner)
 	return out, rows.Err()
 }
 
-func (r *Repository) SetCoachingShare(
+func (r *Repository) SaveCoachingShare(
 	ctx context.Context,
 	learnerID, educatorID string,
 	scopes []string,

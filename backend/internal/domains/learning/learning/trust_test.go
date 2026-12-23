@@ -39,9 +39,9 @@ func (openLearningItemGate) ItemsLockedForProfileIDs(
 // openEvidence wires never-locked problem and item gates so unit tests can
 // exercise evidence writes under fail-closed nil-gate production behavior.
 func openEvidence(h *Handler) *Handler {
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
-	h.SetEntitlementEngine(memorizationTestEngine())
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
+	h.applyEntitlementEngine(memorizationTestEngine())
 	return h
 }
 
@@ -132,7 +132,7 @@ func (s *gradeTestStore) UpsertAssessments(
 
 func gradeCheckpointHandler(store Store) *Handler {
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{key: &CheckpointGradeKey{
+	h.checkpointKeys = gradeTestKeys{key: &CheckpointGradeKey{
 		ID:             "cp-1",
 		PassPct:        100,
 		ContentVersion: "version-1",
@@ -140,7 +140,7 @@ func gradeCheckpointHandler(store Store) *Handler {
 		CorrectChoiceByQuestion: map[string]string{
 			"q1": "a", "q2": "a", "q3": "a", "q4": "a",
 		},
-	}})
+	}}
 	return h
 }
 
@@ -165,7 +165,7 @@ func postGrade(t *testing.T, h *Handler, body string) gradeCheckpointResponse {
 
 func TestGradeCheckpointRejectsPaywalledCheckpoint(t *testing.T) {
 	h := NewHandler(&gradeTestStore{}, gradeTestAuth{profile: entitledLearner("learner-1")})
-	h.SetCheckpointGradeKeyLoader(gradeTestKeys{locked: true})
+	h.checkpointKeys = gradeTestKeys{locked: true}
 	req := httptest.NewRequest(
 		http.MethodPost,
 		"/api/learning/grade-checkpoint",
@@ -403,7 +403,7 @@ func (g lockedSyncGate) ProblemsLockedForProfile(
 func TestPutProgressSkipsLockedRowsInsteadOfRefusingTheBatch(t *testing.T) {
 	store := &runEvidenceStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	// The client mirrors its whole stats map, so one retroactively locked row
 	// must not 402 the rows the learner solved today.
@@ -428,7 +428,7 @@ func TestPutReviewsSkipsLockedCardsInsteadOfRefusingTheDeck(t *testing.T) {
 		stored: []ReviewCardDTO{{ProblemID: "premium-problem", Reps: 3}},
 	}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	req := httptest.NewRequest(http.MethodPut, "/api/reviews", strings.NewReader(`{
 		"cards":[
@@ -465,7 +465,7 @@ func TestPutReviewsSkipsLockedCardsInsteadOfRefusingTheDeck(t *testing.T) {
 func TestPutReviewsEchoesLockedCardsTheServerNeverStored(t *testing.T) {
 	store := &memoryNamespaceWriteStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	rec := httptest.NewRecorder()
 	h.handlePutReviews(rec, httptest.NewRequest(http.MethodPut, "/api/reviews", strings.NewReader(`{
@@ -497,7 +497,7 @@ func TestPutReviewsEchoesLockedCardsTheServerNeverStored(t *testing.T) {
 func TestPostAttemptsSkipsLockedRowsInsteadOfRefusingTheBatch(t *testing.T) {
 	store := &memoryNamespaceWriteStore{}
 	h := openEvidence(NewHandler(store, gradeTestAuth{profile: entitledLearner("learner-1")}))
-	h.SetProblemGate(lockedSyncGate{"premium-problem": true})
+	h.problemGate = lockedSyncGate{"premium-problem": true}
 
 	rec := httptest.NewRecorder()
 	h.handlePostAttempts(rec, httptest.NewRequest(http.MethodPost, "/api/progress/attempts", strings.NewReader(`{

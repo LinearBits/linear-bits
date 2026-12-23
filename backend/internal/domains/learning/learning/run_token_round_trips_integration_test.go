@@ -27,10 +27,10 @@ func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 	db := database.NewDB(pool)
 	repo := NewRepository(db)
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free"}})
-	h.SetEntitlementEngine(entitlement.NewEngine(db))
+	h.applyEntitlementEngine(entitlement.NewEngine(db))
 	h.ConfigureRunnerSessionSecret(runTokenSecret)
 	h.ConfigureRunCeiling(NewRunMintStore(db), 500, 5000)
-	h.SetActivityDayStore(repo)
+	h.activityDays = repo
 	mux := http.NewServeMux()
 	h.Register(mux)
 	n := 0
@@ -50,7 +50,7 @@ func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 		mint()
 		h.WaitNotifications()
 	}
-	h.SetActivityDayStore(nil)
+	h.activityDays = nil
 	if got := trips.During(mint); got != 3 {
 		t.Errorf("a mint made %d round trips before its answer, want 3", got)
 	}

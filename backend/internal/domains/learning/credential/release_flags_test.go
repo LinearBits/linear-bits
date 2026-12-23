@@ -256,9 +256,8 @@ func isReleaseRefusal(rec *httptest.ResponseRecorder) bool {
 func policyHandler(t *testing.T, store Store, gate featureflags.Gate) *Handler {
 	t.Helper()
 	t.Setenv(issuanceQuiesceEnv, "")
-	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"}})
+	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"}}, WithFeatureGate(gate))
 	h.signer = newTestSigner(t)
-	h.SetFeatureGate(gate)
 	return h
 }
 

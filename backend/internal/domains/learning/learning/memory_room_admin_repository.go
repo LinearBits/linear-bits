@@ -45,9 +45,6 @@ func memoryRoomOverrideRowFromDB(row postgres.MemoryRoomOverride) memoryRoomOver
 // simply projects a smaller JSON shape — there is only one "all overrides"
 // query, not a separate admin/public read path.
 func (r *Repository) ListMemoryRoomOverrides(ctx context.Context) ([]memoryRoomOverrideRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomOverrideStoreUnavailable()
-	}
 	rows, err := r.db.Q.ListMemoryRoomOverrides(ctx)
 	if err != nil {
 		return nil, err
@@ -84,9 +81,6 @@ func (r *Repository) PutMemoryRoomOverrides(
 	rooms []memoryRoomOverrideWrite,
 	audit memoryRoomAuditContext,
 ) ([]memoryRoomOverrideRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomOverrideStoreUnavailable()
-	}
 	// Also done by the handler before validation. Repeated here so the store
 	// holds its own invariant: a write that reached it another way must still
 	// carry a status, or the upsert would fail the table's
@@ -201,9 +195,6 @@ func (r *Repository) DeleteMemoryRoomOverrides(
 	expectedVersions map[string]int64,
 	audit memoryRoomAuditContext,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errMemoryRoomOverrideStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return err
@@ -281,21 +272,18 @@ values
 	return err
 }
 
-// SetMemoryRoomPublishStatus moves one room to a new publication state inside a
+// UpdateMemoryRoomPublishStatus moves one room to a new publication state inside a
 // single transaction: lock the item, check CAS against the room's current row
 // (0 means "no row yet", the state of every room that has never been touched),
 // clear the item's default pin when the room leaving `published` held it, then
 // upsert and write one audit entry named after the transition.
-func (r *Repository) SetMemoryRoomPublishStatus(
+func (r *Repository) UpdateMemoryRoomPublishStatus(
 	ctx context.Context,
 	itemID string,
 	roomID string,
 	req memoryRoomStatusRequest,
 	audit memoryRoomAuditContext,
 ) (memoryRoomOverrideRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memoryRoomOverrideRow{}, errMemoryRoomOverrideStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return memoryRoomOverrideRow{}, err

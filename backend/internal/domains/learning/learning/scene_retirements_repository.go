@@ -12,9 +12,6 @@ import (
 func (r *Repository) ListMemorySceneRetirements(
 	ctx context.Context,
 ) ([]memorySceneRetirement, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	rows, err := r.db.Pool().Query(ctx, `
 select topic_id, problem_id, scene_id, retired_at,
        retired_by_profile_id::text, retired_by_email
@@ -57,9 +54,6 @@ func (r *Repository) RetireMemoryScene(
 	sceneID string,
 	audit memorySceneAuditContext,
 ) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err
@@ -113,9 +107,6 @@ func (r *Repository) RestoreMemoryScene(
 	sceneID string,
 	audit memorySceneAuditContext,
 ) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return false, err

@@ -187,16 +187,6 @@ func (h *Handler) countDojoProgress(ctx context.Context, owner string) (int, err
 
 var _ dojoProgressCounter = (*Repository)(nil)
 
-// SetProblemGate makes the evidence-writing endpoints honour the same paywall
-// the read path applies.
-//
-// The read paths were already gated, but POST /api/learning/submissions and
-// POST /api/learning/run-challenges take a client-supplied problemId and wrote
-// solve evidence for it unconditionally — so a locked problem could still
-// accrue submissions, pass rates, XP and credentials, making the paywall a
-// suggestion rather than a gate.
-func (h *Handler) SetProblemGate(gate LearningProblemGate) { h.problemGate = gate }
-
 // problemLocked reports whether this caller may record evidence for a problem.
 //
 // A nil profile is an ANONYMOUS caller, and it is evaluated by the gate like any

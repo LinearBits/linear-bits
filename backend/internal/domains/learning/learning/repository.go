@@ -24,7 +24,15 @@ type Repository struct {
 	sceneBook   sceneBookCache
 }
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 func clamp01(v float64) float64 {
 	if math.IsNaN(v) || v < 0 {

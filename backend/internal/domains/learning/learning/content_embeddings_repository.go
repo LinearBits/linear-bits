@@ -137,7 +137,7 @@ update public.items
 set embedding = $2, embedding_model = $3, embedding_dimensions = $4, embedding_skipped_at = null
 where id = $1 and ($5::text = '' or xmin::text = $5)`
 
-func (r *Repository) SetItemEmbedding(ctx context.Context, itemID string, embedding []float64, model string) error {
+func (r *Repository) SaveItemEmbedding(ctx context.Context, itemID string, embedding []float64, model string) error {
 	return r.setItemEmbedding(ctx, itemEmbeddingWrite{ItemID: itemID, Embedding: embedding}, model)
 }
 
@@ -165,11 +165,11 @@ type itemEmbeddingWrite struct {
 // pass writes up to a page of vectors, and one round trip each was most of the
 // worker's database time. Errors are per write, in order.
 type itemEmbeddingBatchWriter interface {
-	SetItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error
+	SaveItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error
 }
 
-// SetItemEmbeddings pipelines SetItemEmbedding's update for every write.
-func (r *Repository) SetItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error {
+// SaveItemEmbeddings pipelines SaveItemEmbedding's update for every write.
+func (r *Repository) SaveItemEmbeddings(ctx context.Context, writes []itemEmbeddingWrite, model string) []error {
 	errs := make([]error, len(writes))
 	model = strings.TrimSpace(model)
 	batch := &pgx.Batch{}

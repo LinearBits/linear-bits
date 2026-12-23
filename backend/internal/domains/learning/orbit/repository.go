@@ -59,13 +59,22 @@ type Repository struct {
 	isBundledArticle func(slug string) bool
 }
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+// RepositoryOption configures optional collaborators on an orbit Repository.
+type RepositoryOption func(*Repository)
 
-// SetBundledArticleChecker wires the studio bundled-article check from app composition.
-func (r *Repository) SetBundledArticleChecker(fn func(slug string) bool) {
-	if r != nil {
-		r.isBundledArticle = fn
+// WithBundledArticleChecker wires the studio bundled-article check from app composition.
+func WithBundledArticleChecker(fn func(slug string) bool) RepositoryOption {
+	return func(r *Repository) { r.isBundledArticle = fn }
+}
+
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
 	}
+	return r
 }
 
 var _ Store = (*Repository)(nil)

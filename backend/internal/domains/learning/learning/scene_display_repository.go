@@ -25,9 +25,6 @@ func (r *Repository) ReorderMemorySceneDisplay(
 	items []memorySceneDisplayOrderItem,
 	audit memorySceneAuditContext,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return err
@@ -113,11 +110,11 @@ func (r *Repository) ReorderMemorySceneDisplay(
 	return tx.Commit(ctx)
 }
 
-// SetDefaultMemoryScene clears is_default on every other display row for the
+// SaveDefaultMemoryScene clears is_default on every other display row for the
 // problem and upserts the target scene's row to is_default=true, inside one
 // transaction — the atomic "only one default survives" guarantee, backstopped
 // by memory_scene_display_one_default_per_problem.
-func (r *Repository) SetDefaultMemoryScene(
+func (r *Repository) SaveDefaultMemoryScene(
 	ctx context.Context,
 	topicID string,
 	problemID string,
@@ -125,9 +122,6 @@ func (r *Repository) SetDefaultMemoryScene(
 	expectedVersion int64,
 	audit memorySceneAuditContext,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return err

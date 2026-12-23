@@ -63,8 +63,7 @@ func publicPreviewMux(store Store, auth identitykit.Authenticator) http.Handler 
 // publicPreviewTieredMux serves previews with a paywall registry, the only
 // state in which a room is ever shown.
 func publicPreviewTieredMux(store Store, paywalls ...entitlement.Paywall) http.Handler {
-	h := NewHandler(store, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(paywalls, nil, nil))
+	h := NewHandler(store, stubAuth{}, WithEntitlementEngine(entitlement.NewMemoryEngine(paywalls, nil, nil)))
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -432,7 +431,7 @@ func TestPublicProblemPreviewRoomsFailClosedWithoutTiers(t *testing.T) {
 	}
 
 	h := NewHandler(store, stubAuth{})
-	h.SetEntitlementEngine(entitlement.NewUnavailableEngine()) // registry with no database
+	h.engine = entitlement.NewUnavailableEngine() // registry with no database
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec = httptest.NewRecorder()

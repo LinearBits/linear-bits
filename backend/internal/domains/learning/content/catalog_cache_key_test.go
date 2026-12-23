@@ -45,15 +45,15 @@ func TestCatalogResponseTurnsOverWhenAContentGrantLands(t *testing.T) {
 		})
 	}
 
-	h.SetEntitlementEngine(engine())
+	h.engine = engine()
 	if !catalogItemsByID(fetchCatalog(t, h))["item-merge-sort"].Locked {
 		t.Fatal("premise: the Pro problem is locked before the unlock")
 	}
 
-	h.SetEntitlementEngine(engine(entitlement.GrantRule{
+	h.engine = engine(entitlement.GrantRule{
 		SourceKind: entitlement.RuleSourcePlan, SourceID: "free",
 		ContentRefType: entitlementkit.TokenTargetProblem, ContentRefID: problemID,
-	}))
+	})
 	if item := catalogItemsByID(fetchCatalog(t, h))["item-merge-sort"]; item.Locked {
 		t.Fatalf("catalog served the pre-unlock paint after the grant: %+v", item.Unlock)
 	}

@@ -105,8 +105,8 @@ func recallDojoTestSetup(t *testing.T) (*Handler, *recallDojoTestStore, *recallD
 	store := &recallDojoTestStore{}
 	loader := &recallDojoTestLoader{pluginID: ids[0]}
 	h := NewHandler(store, proAuth())
-	h.SetEntitlementEngine(tokensPricedEngine())
-	h.SetRecallDojoProblemLoader(loader)
+	h.applyEntitlementEngine(tokensPricedEngine())
+	h.recallDojoProblems = loader
 	return h, store, loader, definition
 }
 
@@ -176,8 +176,8 @@ func TestRecallDojoFreePracticeDoesNotSave(t *testing.T) {
 	_, store, loader, definition := recallDojoTestSetup(t)
 	for _, auth := range []memoryRoomBookAuth{guestAuth(), freeAuth()} {
 		h := NewHandler(store, auth)
-		h.SetEntitlementEngine(freeLearningTestEngine())
-		h.SetRecallDojoProblemLoader(loader)
+		h.applyEntitlementEngine(freeLearningTestEngine())
+		h.recallDojoProblems = loader
 		get := callRecallDojo(t, h, http.MethodGet, "", nil)
 		if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), `"levels":`) {
 			t.Fatalf("free dojo unavailable: %d %s", get.Code, get.Body.String())

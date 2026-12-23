@@ -116,14 +116,6 @@ func anomalyNumber(v float64) string {
 	return fmt.Sprintf("%.1f", v)
 }
 
-// SetAnomalySource enables the daily anomaly check. Call before Run.
-func (w *Worker) SetAnomalySource(source AnomalySource) {
-	if w == nil {
-		return
-	}
-	w.anomalies = source
-}
-
 // scanLocker runs fn while holding a cross-replica lock; ran is false when
 // another replica holds it.
 type scanLocker interface {

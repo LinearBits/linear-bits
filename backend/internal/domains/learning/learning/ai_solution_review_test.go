@@ -25,7 +25,7 @@ func solutionReviewMux(t *testing.T, provider *learningAIProviderStub) *http.Ser
 		LearningObjectives: []string{"Explain the complement invariant."},
 	})}
 	handler.aiGateway = NewSafeLearningAIGateway(provider, 20)
-	handler.SetAIItemGate(stubAIItemGate{locked: false})
+	handler.aiItemGate = stubAIItemGate{locked: false}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	return mux

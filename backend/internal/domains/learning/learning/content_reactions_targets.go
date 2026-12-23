@@ -139,9 +139,6 @@ func (r *Repository) MemorySceneReactionTarget(
 	ctx context.Context,
 	problemID, sceneID string,
 ) (created, retired bool, err error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, false, errorsSceneRetirementStoreUnavailable()
-	}
 	err = r.db.Pool().QueryRow(ctx, `
 select
   exists (
@@ -156,9 +153,6 @@ select
 }
 
 func (r *Repository) KnownProblemPlugin(ctx context.Context, id string) (bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return false, errorsSceneRetirementStoreUnavailable()
-	}
 	var known bool
 	err := r.db.Pool().QueryRow(ctx, `
 select exists (select 1 from public.problems where id = $1 or plugin_id = $1)
@@ -175,9 +169,6 @@ type problemPluginBatchLookup interface {
 }
 
 func (r *Repository) KnownProblemPlugins(ctx context.Context, ids []string) (map[string]bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	out := make(map[string]bool, len(ids))
 	if len(ids) == 0 {
 		return out, nil
@@ -225,9 +216,6 @@ func (r *Repository) MemorySceneReactionTargets(
 	ctx context.Context,
 	keys []sceneReactionTargetKey,
 ) (map[sceneReactionTargetKey]sceneReactionTargetVerdict, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	out := make(map[sceneReactionTargetKey]sceneReactionTargetVerdict, len(keys))
 	if len(keys) == 0 {
 		return out, nil

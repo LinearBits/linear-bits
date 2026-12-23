@@ -136,7 +136,7 @@ type MemoryRoomOverrideStore interface {
 		rooms []memoryRoomOverrideWrite,
 		audit memoryRoomAuditContext,
 	) ([]memoryRoomOverrideRow, error)
-	SetMemoryRoomPublishStatus(
+	UpdateMemoryRoomPublishStatus(
 		ctx context.Context,
 		itemID string,
 		roomID string,

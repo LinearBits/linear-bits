@@ -52,9 +52,6 @@ func adminCredentialSearchPattern(raw string) string {
 }
 
 func (r *Repository) AdminListCredentials(ctx context.Context, filter AdminCredentialFilter) ([]AdminCredential, int, error) {
-	if r == nil || r.db == nil {
-		return nil, 0, errors.New("database unavailable")
-	}
 	limit := filter.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50
@@ -116,9 +113,6 @@ func (r *Repository) AdminRevokeCredential(
 	actor *identitykit.Profile,
 	meta audit.RequestMeta,
 ) (*AdminCredential, error) {
-	if r == nil || r.db == nil {
-		return nil, errors.New("database unavailable")
-	}
 	uid, err := database.ParseUUID(id)
 	if err != nil {
 		return nil, err

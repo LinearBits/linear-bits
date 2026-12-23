@@ -52,8 +52,6 @@ func (w *Worker) checkErrorReports(ctx context.Context) {
 	}
 }
 
-func (w *Worker) SetErrorCollectorHealth(dropped func() uint64) { w.collectorDropped = dropped }
-
 func (w *Worker) checkErrorCollector(ctx context.Context) {
 	if w.collectorDropped == nil || w.notifier == nil {
 		return

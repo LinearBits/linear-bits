@@ -8,14 +8,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// SetDefaultMemoryRoom serializes default changes for one item and preserves
+// SaveDefaultMemoryRoom serializes default changes for one item and preserves
 // the selected room's publication status, note, and order.
-func (r *Repository) SetDefaultMemoryRoom(
+func (r *Repository) SaveDefaultMemoryRoom(
 	ctx context.Context, itemID, roomID string, expectedVersion int64, audit memoryRoomAuditContext,
 ) ([]memoryRoomOverrideRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomOverrideStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err

@@ -24,7 +24,7 @@ func (h *Handler) SetRunAttestationConfigured(ok bool) {
 	}
 	h.runAttestationConfigured = ok
 	if h.flags != nil {
-		h.flags.SetCapability(featureflags.RunAttestation, ok)
+		h.flags.UpdateCapability(featureflags.RunAttestation, ok)
 	}
 }
 

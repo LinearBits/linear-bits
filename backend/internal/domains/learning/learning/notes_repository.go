@@ -94,11 +94,11 @@ func (r *Repository) DeleteNote(ctx context.Context, ownerID, itemID, kind strin
 	return n > 0, nil
 }
 
-// SetNoteArchived files one of the owner's notes away from the library list or
+// UpdateNoteArchived files one of the owner's notes away from the library list or
 // brings it back. It reports false when no such note exists. Archiving keeps the
 // first archived time and never touches the body or updated_at, so it cannot
 // win or lose a last-write-wins race with an edit.
-func (r *Repository) SetNoteArchived(ctx context.Context, ownerID, itemID, kind string, archived bool) (*time.Time, bool, error) {
+func (r *Repository) UpdateNoteArchived(ctx context.Context, ownerID, itemID, kind string, archived bool) (*time.Time, bool, error) {
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, false, err

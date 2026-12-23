@@ -89,16 +89,24 @@ type GradeKeyLoader struct {
 	Gate ItemGate
 }
 
-func NewGradeKeyLoader(repo interface {
-	PublicContentItemByID(ctx context.Context, id string) (*ContentItem, error)
-}) *GradeKeyLoader {
-	return &GradeKeyLoader{Repo: repo}
+// GradeKeyOption configures optional dependencies on a GradeKeyLoader.
+type GradeKeyOption func(*GradeKeyLoader)
+
+// WithGradeKeyItemGate makes grading honour the same paywall the item read path applies.
+func WithGradeKeyItemGate(gate ItemGate) GradeKeyOption {
+	return func(l *GradeKeyLoader) {
+		l.Gate = gate
+	}
 }
 
-// SetItemGate makes grading honour the same paywall the item read path applies.
-func (l *GradeKeyLoader) SetItemGate(gate ItemGate) *GradeKeyLoader {
-	if l != nil {
-		l.Gate = gate
+func NewGradeKeyLoader(repo interface {
+	PublicContentItemByID(ctx context.Context, id string) (*ContentItem, error)
+}, opts ...GradeKeyOption) *GradeKeyLoader {
+	l := &GradeKeyLoader{Repo: repo}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(l)
+		}
 	}
 	return l
 }

@@ -97,8 +97,8 @@ func TestGuestImportRejectsInvalidPersistedFieldsBeforeWriting(t *testing.T) {
 func TestGuestImportClampsFutureClocks(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"notes":[{"itemId":"two-sum","kind":"note","body":"x","updatedAt":"2126-08-07T00:00:00Z"}]
 	}`))
@@ -146,9 +146,9 @@ func TestGuestImportRejectsOversizedRequestBeforeWriting(t *testing.T) {
 func TestGuestImportKeepsEverySectionWithoutMemorization(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
-	h.SetEntitlementEngine(memorizationTestEngine())
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
+	h.applyEntitlementEngine(memorizationTestEngine())
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"reviews":[{"problemId":"two-sum","due":"2026-01-01T00:00:00Z","intervalDays":1,"reps":1}],
 		"bookmarks":["three-sum"]
@@ -170,7 +170,7 @@ func TestGuestImportKeepsEverySectionWithoutMemorization(t *testing.T) {
 func TestGuestImportAdoptsMemoryLanguageProgressForFreeAccount(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
+	h.problemGate = openProblemGate{}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"memoryLanguage":{
 			"version":"v2.2",
@@ -214,8 +214,8 @@ func (g lockedProblemsGate) ProblemsLockedForProfile(
 func TestGuestImportDropsReviewsForLockedProblems(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(lockedProblemsGate{"three-sum": true})
-	h.SetEntitlementEngine(memorizationTestEngine())
+	h.problemGate = lockedProblemsGate{"three-sum": true}
+	h.applyEntitlementEngine(memorizationTestEngine())
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"reviews":[
 			{"problemId":"two-sum","due":"2026-01-01T00:00:00Z","intervalDays":1,"reps":1},
@@ -243,8 +243,8 @@ func TestGuestImportDropsReviewsForLockedProblems(t *testing.T) {
 func TestGuestImportFiltersLockedItemBoundContinuity(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(memoryRoomItemGateStub{"free-item": true, "premium-item": false})
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = memoryRoomItemGateStub{"free-item": true, "premium-item": false}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"notes":[{"itemId":"free-item","body":"ok"},{"itemId":"premium-item","body":"blocked"}],
 		"bookmarks":["free-item","premium-item"],
@@ -291,8 +291,8 @@ func (readableMarkGate) ItemsBarredForProfileIDs(
 func TestGuestImportKeepsMarksOnReadableLockedItems(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(readableMarkGate{memoryRoomItemGateStub{"free-item": true, "library-item": false}})
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = readableMarkGate{memoryRoomItemGateStub{"free-item": true, "library-item": false}}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"notes":[{"itemId":"library-item","body":"practice-locked"}],
 		"bookmarks":["free-item","library-item","barred-item"],
@@ -319,8 +319,8 @@ func TestGuestImportKeepsMarksOnReadableLockedItems(t *testing.T) {
 func TestGuestImportPassesResumeTimestampsToStorage(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"enrollments":[
 			{"courseId":"arrays","lastItemId":"lesson-2","updatedAt":"2026-10-01T00:00:00Z"},
@@ -376,8 +376,8 @@ func TestGuestImportRejectsOversizedMemoryCardsBeforeWriting(t *testing.T) {
 func TestGuestImportSkipsInvalidMemoryCardsAndChoices(t *testing.T) {
 	store := &guestImportCaptureStore{}
 	h := NewHandler(store, guestImportTestAuth{})
-	h.SetProblemGate(openProblemGate{})
-	h.SetMemoryRoomItemGate(openLearningItemGate{})
+	h.problemGate = openProblemGate{}
+	h.memoryRoomItems = openLearningItemGate{}
 	req := httptest.NewRequest(http.MethodPost, "/api/learning/guest-import", strings.NewReader(`{
 		"memoryCards":[
 			{"problemId":"two-sum","personal":{"title":"hook","body":"two pointers","updatedAt":"2026-01-01T00:00:00Z"}},

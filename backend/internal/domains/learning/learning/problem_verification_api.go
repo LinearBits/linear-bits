@@ -54,7 +54,7 @@ type problemVerificationRequest struct {
 type problemVerificationStore interface {
 	ListVerifiedProblems(context.Context) ([]publicProblemVerification, error)
 	ProblemVerification(context.Context, string) (problemVerificationRecord, error)
-	SetProblemVerification(context.Context, string, problemVerificationRequest, memoryRoomAuditContext) (problemVerificationRecord, error)
+	SaveProblemVerification(context.Context, string, problemVerificationRequest, memoryRoomAuditContext) (problemVerificationRecord, error)
 }
 
 func (h *Handler) registerProblemVerificationRoutes(mux httproute.Router) {
@@ -171,7 +171,7 @@ func (h *Handler) handlePutProblemVerification(w http.ResponseWriter, r *http.Re
 	if !ok {
 		return
 	}
-	record, err := store.SetProblemVerification(r.Context(), itemID, body, memoryRoomAuditContextFor(actor, r))
+	record, err := store.SaveProblemVerification(r.Context(), itemID, body, memoryRoomAuditContextFor(actor, r))
 	if errors.Is(err, errProblemVerificationConflict) {
 		httputil.WriteErr(w, http.StatusConflict, err.Error())
 		return

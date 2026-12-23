@@ -21,10 +21,6 @@ type RecallDojoProblemLoader interface {
 	LoadPublishedRecallDojoProblem(context.Context, *identitykit.Profile, string) (problemID, pluginID string, unlock *entitlementkit.UnlockHint, err error)
 }
 
-func (h *Handler) SetRecallDojoProblemLoader(loader RecallDojoProblemLoader) {
-	h.recallDojoProblems = loader
-}
-
 func (h *Handler) registerRecallDojoRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())
 	private := func(next http.HandlerFunc) http.HandlerFunc {

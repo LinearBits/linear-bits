@@ -72,8 +72,8 @@ type sceneTopicResponse struct {
 
 func sceneAllowanceMux(auth memoryRoomBookAuth, scenesOn bool) *http.ServeMux {
 	h := NewHandler(&sceneAdminTestStore{}, auth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: scenesOn})
-	h.SetEntitlementEngine(sceneAllowanceEngine())
+	h.flags = featureflags.StaticGate{featureflags.Scenes: scenesOn}
+	h.applyEntitlementEngine(sceneAllowanceEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 	return mux
@@ -209,8 +209,8 @@ func TestSceneTopicIndexHidesProblemsWithoutPublishedScenes(t *testing.T) {
 		})
 	}
 	h := NewHandler(store, sceneGuestAuth)
-	h.SetFeatureGate(featureflags.StaticGate{featureflags.Scenes: true})
-	h.SetEntitlementEngine(sceneAllowanceEngine())
+	h.flags = featureflags.StaticGate{featureflags.Scenes: true}
+	h.applyEntitlementEngine(sceneAllowanceEngine())
 	mux := http.NewServeMux()
 	h.Register(mux)
 

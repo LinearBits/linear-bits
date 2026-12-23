@@ -30,7 +30,7 @@ func TestSetDefaultMemoryRoomKeepsOnePublishedDefaultAndAudits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := repo.SetDefaultMemoryRoom(ctx, itemID, "problem-clearer", 1, audit)
+	rows, err := repo.SaveDefaultMemoryRoom(ctx, itemID, "problem-clearer", 1, audit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,10 +49,10 @@ func TestSetDefaultMemoryRoomKeepsOnePublishedDefaultAndAudits(t *testing.T) {
 	if defaults != 1 {
 		t.Fatalf("defaults=%d, rows=%+v", defaults, rows)
 	}
-	if _, err := repo.SetDefaultMemoryRoom(ctx, itemID, "problem-clearer", 1, audit); !errors.Is(err, errMemoryRoomOverrideConflict) {
+	if _, err := repo.SaveDefaultMemoryRoom(ctx, itemID, "problem-clearer", 1, audit); !errors.Is(err, errMemoryRoomOverrideConflict) {
 		t.Fatalf("stale target error=%v", err)
 	}
-	if _, err := repo.SetDefaultMemoryRoom(ctx, itemID, "problem-draft", 1, audit); !errors.Is(err, errMemoryRoomDefaultUnpublished) {
+	if _, err := repo.SaveDefaultMemoryRoom(ctx, itemID, "problem-draft", 1, audit); !errors.Is(err, errMemoryRoomDefaultUnpublished) {
 		t.Fatalf("unpublished target error=%v", err)
 	}
 	var audits int

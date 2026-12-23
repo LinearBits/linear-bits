@@ -7,10 +7,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 )
 
-// SetEventBus lets backend extension modules observe stored attempts and
-// verified runs. A nil bus publishes nothing.
-func (h *Handler) SetEventBus(bus *domainevents.Bus) { h.events = bus }
-
 // publishAttemptsRecorded announces the attempts that were committed, skipping
 // ids the store refused as conflicts.
 func (h *Handler) publishAttemptsRecorded(profileID string, stored []AttemptDTO, conflicted []string) {

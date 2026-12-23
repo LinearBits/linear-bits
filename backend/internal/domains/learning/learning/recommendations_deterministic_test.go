@@ -157,8 +157,8 @@ func recoHandler(store Store, pad PadMLClient) *Handler {
 	h := NewHandler(store, gradeTestAuth{profile: &identitykit.Profile{
 		ID: "00000000-0000-0000-0000-000000000002", PlanID: "pro", SubscriptionStatus: "active",
 	}})
-	h.SetProblemGate(openProblemGate{})
-	h.SetEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, nil))
+	h.problemGate = openProblemGate{}
+	h.applyEntitlementEngine(entitlement.NewMemoryEngine(nil, nil, nil))
 	if pad != nil {
 		h.ConfigurePadML(pad)
 	}

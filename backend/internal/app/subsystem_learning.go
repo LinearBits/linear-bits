@@ -21,6 +21,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
@@ -44,6 +45,13 @@ type learningContentBundle struct {
 	orbitHandler         *orbit.Handler
 }
 
+// lateContentHooks breaks the startup cycle between contentHandler (built in
+// openLearningAndContent) and platformHandler.FreeSolutionLanguages (built in
+// openEngagementAndAdmin).
+type lateContentHooks struct {
+	freeSolutionLanguages func(context.Context) []string
+}
+
 func openLearningAndContent(
 	ctx context.Context,
 	db *database.DB,
@@ -55,6 +63,8 @@ func openLearningAndContent(
 	events *domainevents.Bus,
 	profileRepo *profile.Repository,
 	padClient *padml.Client,
+	flagService *featureflags.Service,
+	lateContent *lateContentHooks,
 	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
 	gamesRepo := games.NewRepository(db)
@@ -74,18 +84,44 @@ func openLearningAndContent(
 		problemcanvas.WithMaxCanvases(func(ctx context.Context) int {
 			return limitsReader.Limits(ctx).ProblemCanvasMaxPerProfile
 		}),
+		problemcanvas.WithFeatureGate(flagService),
 	)
 	problemCanvasHandler.ConfigureVersionHistory(
 		entEngine,
 		cfg.StudyCanvasHistoryEnabled,
 	)
 
-	learningRepo := learning.NewRepository(db)
-	learningHandler := learning.NewHandler(learningRepo, authSvc)
-	learningHandler.SetEventBus(events)
-	learningHandler.SetEntitlementEngine(entEngine)
-	learningHandler.SetActivityDayStore(learningRepo)
-	learningHandler.SetWalletMailer(learningMailAdapter{svc: mailSvc})
+	freeAccessSvc := freeaccess.NewService(db.Pool())
+	learningRepo := learning.NewRepository(db, learning.WithFreeSet(freeAccessSvc))
+	contentHandler := content.NewHandler(
+		contentStore{Repository: contentRepo, solutionViews: learningRepo},
+		authSvc,
+		content.WithEntitlementEngine(entEngine),
+		content.WithFreeSet(freeAccessSvc),
+		content.WithFreeSolutionLanguages(func(ctx context.Context) []string {
+			if lateContent != nil && lateContent.freeSolutionLanguages != nil {
+				return lateContent.freeSolutionLanguages(ctx)
+			}
+			return nil
+		}),
+	)
+
+	learningHandler := learning.NewHandler(
+		learningRepo,
+		authSvc,
+		learning.WithFeatureGate(flagService),
+		learning.WithEventBus(events),
+		learning.WithEntitlementEngine(entEngine),
+		learning.WithActivityDayStore(learningRepo),
+		learning.WithWalletMailer(learningMailAdapter{svc: mailSvc}),
+		learning.WithCheckpointGradeKeyLoader(contentGradeKeyBridge{
+			Loader: content.NewGradeKeyLoader(contentRepo, content.WithGradeKeyItemGate(contentHandler)),
+		}),
+		learning.WithAIItemGate(contentHandler),
+		learning.WithProblemGate(contentHandler),
+		learning.WithRecallDojoProblemLoader(contentHandler),
+		learning.WithMemoryRoomItemGate(contentHandler),
+	)
 	learningHandler.ConfigureAI(contentRepo, profileRepo, meteredOpenAIClient(aiGuard, "learning-ai"), 20)
 	if !cfg.CodeRunnerDisabled {
 		if err := learningHandler.ConfigureRunAttestationV2(learning.RunAttestationV2Config{
@@ -110,36 +146,36 @@ func openLearningAndContent(
 
 	learningHandler.ConfigurePadML(padClient)
 
-	freeAccessSvc := freeaccess.NewService(db.Pool())
-	contentHandler := content.NewHandler(contentStore{Repository: contentRepo, solutionViews: learningRepo}, authSvc)
-	contentHandler.SetEntitlementEngine(entEngine)
-	contentHandler.SetFreeSet(freeAccessSvc)
+	prepHandler := prep.NewHandler(
+		prep.NewRepository(db),
+		authSvc,
+		prep.WithFeatureGate(flagService),
+		prep.WithItemAccessGate(contentHandler),
+		prep.WithSessionGenerator(NewSessionGenerator(db.Q, learningRepo)),
+	)
 
-	learningHandler.SetCheckpointGradeKeyLoader(contentGradeKeyBridge{
-		Loader: content.NewGradeKeyLoader(contentRepo).SetItemGate(contentHandler),
-	})
-	learningHandler.SetAIItemGate(contentHandler)
-	learningHandler.SetProblemGate(contentHandler)
-	learningHandler.SetRecallDojoProblemLoader(contentHandler)
-	learningHandler.SetMemoryRoomItemGate(contentHandler)
-	learningRepo.SetFreeSet(freeAccessSvc)
-
-	prepHandler := prep.NewHandler(prep.NewRepository(db), authSvc)
-	prepHandler.SetItemAccessGate(contentHandler)
-	prepHandler.SetSessionGenerator(NewSessionGenerator(db.Q, learningRepo))
-
-	credentialHandler := credential.NewHandler(credentialStore{Repository: credential.NewRepository(db), courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}}, authSvc)
-	certHandler := certifications.NewHandler()
+	credentialHandler := credential.NewHandler(
+		credentialStore{Repository: credential.NewRepository(db), courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}},
+		authSvc,
+		credential.WithFeatureGate(flagService),
+		credential.WithEventBus(events),
+	)
+	certHandler := certifications.NewHandler(
+		certifications.WithFeatureGate(flagService),
+		certifications.WithEntitlementEngine(entEngine),
+	)
 	certHandler.ConfigureClaim(authSvc, certEvidenceAdapter{repo: learningRepo}, certMinterAdapter{handler: credentialHandler})
-	certHandler.SetEntitlementEngine(entEngine)
 
-	orbitRepo := orbit.NewRepository(db)
-	orbitRepo.SetBundledArticleChecker(youtubestudio.IsStudioBundledArticle)
-	orbitHandler := orbit.NewHandler(orbitRepo, authSvc)
-	orbitHandler.SetAuditExecutor(db.Pool())
+	orbitRepo := orbit.NewRepository(db, orbit.WithBundledArticleChecker(youtubestudio.IsStudioBundledArticle))
+	orbitHandler := orbit.NewHandler(
+		orbitRepo,
+		authSvc,
+		orbit.WithFeatureGate(flagService),
+		orbit.WithAuditExecutor(db.Pool()),
+	)
 
 	return &learningContentBundle{
-		gamesHandler: games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
+		gamesHandler:         games.NewHandler(gamesRepo, authSvc, games.WithMatchLimits(func(ctx context.Context) (int, int) {
 			limits := limitsReader.Limits(ctx)
 			return limits.GamesMatchSubmitsPerHour, limits.GamesMatchResultsPerDay
 		})),
@@ -151,9 +187,14 @@ func openLearningAndContent(
 		learningRepo:         learningRepo,
 		learningHandler:      learningHandler,
 		padClient:            padClient,
-		techskillsHandler:    techskills.NewHandler(techskills.NewRepository(db), authSvc, techskills.WithIncidentAccess(incidentAnswerAccess(entEngine))),
-		credentialHandler:    credentialHandler,
-		certHandler:          certHandler,
-		orbitHandler:         orbitHandler,
+		techskillsHandler: techskills.NewHandler(
+			techskills.NewRepository(db),
+			authSvc,
+			techskills.WithFeatureGate(flagService),
+			techskills.WithIncidentAccess(incidentAnswerAccess(entEngine)),
+		),
+		credentialHandler: credentialHandler,
+		certHandler:       certHandler,
+		orbitHandler:      orbitHandler,
 	}, nil
 }

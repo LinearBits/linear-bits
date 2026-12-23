@@ -19,9 +19,6 @@ func (r *Repository) ListMemorySceneStateForTopic(ctx context.Context, topicID s
 }
 
 func (r *Repository) listMemorySceneState(ctx context.Context, topicID string) (memorySceneState, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneState{}, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().BeginTx(ctx, pgx.TxOptions{
 		IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly,
 	})
@@ -218,9 +215,6 @@ func (r *Repository) CreateMemoryScene(
 	published bool,
 	audit memorySceneAuditContext,
 ) (memorySceneOverride, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneOverride{}, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return memorySceneOverride{}, err
@@ -293,9 +287,6 @@ func (r *Repository) UpdateMemoryScene(
 	expectedVersion int64,
 	audit memorySceneAuditContext,
 ) (memorySceneOverride, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneOverride{}, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return memorySceneOverride{}, err

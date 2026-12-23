@@ -37,9 +37,6 @@ func (r *Repository) SaveMemorySceneImage(
 	img memorySceneImage,
 	audit memorySceneAuditContext,
 ) (memorySceneImage, bool, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneImage{}, false, errorsSceneRetirementStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return memorySceneImage{}, false, err
@@ -111,9 +108,6 @@ values
 func (r *Repository) GetMemorySceneImage(
 	ctx context.Context, sha256 string,
 ) (memorySceneImage, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneImage{}, errorsSceneRetirementStoreUnavailable()
-	}
 	var data []byte
 	img, err := scanMemorySceneImageMeta(r.db.Pool().QueryRow(ctx, `
 select `+memorySceneImageMetaColumns+`, data
@@ -132,9 +126,6 @@ where sha256 = $1`, sha256), &data)
 func (r *Repository) MemorySceneImageMeta(
 	ctx context.Context, sha256 string,
 ) (memorySceneImage, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memorySceneImage{}, errorsSceneRetirementStoreUnavailable()
-	}
 	img, err := scanMemorySceneImageMeta(r.db.Pool().QueryRow(ctx, `
 select `+memorySceneImageMetaColumns+`
 from public.memory_scene_images
@@ -148,9 +139,6 @@ where sha256 = $1`, sha256))
 func (r *Repository) ListMemorySceneImages(
 	ctx context.Context, limit int,
 ) ([]memorySceneImage, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errorsSceneRetirementStoreUnavailable()
-	}
 	rows, err := r.db.Pool().Query(ctx, `
 select `+memorySceneImageMetaColumns+`
 from public.memory_scene_images

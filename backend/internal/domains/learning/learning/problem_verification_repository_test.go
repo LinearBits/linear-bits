@@ -27,11 +27,11 @@ func TestProblemVerificationRepositoryKeepsReviewerAndAudits(t *testing.T) {
 	if err != nil || fresh.Verified || fresh.Version != 0 {
 		t.Fatalf("unreviewed record=%+v err=%v", fresh, err)
 	}
-	if _, err := repo.SetProblemVerification(ctx, itemID, problemVerificationRequest{Verified: &yes, ExpectedVersion: 1}, audit); !errors.Is(err, errProblemVerificationConflict) {
+	if _, err := repo.SaveProblemVerification(ctx, itemID, problemVerificationRequest{Verified: &yes, ExpectedVersion: 1}, audit); !errors.Is(err, errProblemVerificationConflict) {
 		t.Fatalf("first write with a guessed version: err=%v", err)
 	}
 
-	verified, err := repo.SetProblemVerification(ctx, itemID, problemVerificationRequest{
+	verified, err := repo.SaveProblemVerification(ctx, itemID, problemVerificationRequest{
 		Verified: &yes, Note: "statement and tests checked", ExpectedVersion: 0,
 	}, audit)
 	if err != nil {
@@ -49,10 +49,10 @@ func TestProblemVerificationRepositoryKeepsReviewerAndAudits(t *testing.T) {
 		t.Fatalf("public mirror misses %s", itemID)
 	}
 
-	if _, err := repo.SetProblemVerification(ctx, itemID, problemVerificationRequest{Verified: &no, ExpectedVersion: 0}, audit); !errors.Is(err, errProblemVerificationConflict) {
+	if _, err := repo.SaveProblemVerification(ctx, itemID, problemVerificationRequest{Verified: &no, ExpectedVersion: 0}, audit); !errors.Is(err, errProblemVerificationConflict) {
 		t.Fatalf("stale unverify: err=%v", err)
 	}
-	cleared, err := repo.SetProblemVerification(ctx, itemID, problemVerificationRequest{
+	cleared, err := repo.SaveProblemVerification(ctx, itemID, problemVerificationRequest{
 		Verified: &no, Note: "tests disagree with the statement", ExpectedVersion: 1,
 	}, audit)
 	if err != nil {

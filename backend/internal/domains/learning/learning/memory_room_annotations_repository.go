@@ -59,9 +59,6 @@ func memoryRoomAnnotationRowFromDB(row postgres.MemoryRoomAnnotation) memoryRoom
 func (r *Repository) ListMemoryRoomAnnotations(
 	ctx context.Context,
 ) ([]memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomAnnotationStoreUnavailable()
-	}
 	rows, err := r.db.Q.ListMemoryRoomAnnotations(ctx)
 	if err != nil {
 		return nil, err
@@ -78,9 +75,6 @@ func (r *Repository) ListMemoryRoomAnnotations(
 func (r *Repository) ListAllMemoryRoomAnnotations(
 	ctx context.Context,
 ) ([]memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return nil, errMemoryRoomAnnotationStoreUnavailable()
-	}
 	rows, err := r.db.Q.ListAllMemoryRoomAnnotations(ctx)
 	if err != nil {
 		return nil, err
@@ -121,9 +115,6 @@ func (r *Repository) PutMemoryRoomAnnotation(
 	req memoryRoomAnnotationWrite,
 	audit memoryRoomAuditContext,
 ) (memoryRoomAnnotationRow, error) {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return memoryRoomAnnotationRow{}, errMemoryRoomAnnotationStoreUnavailable()
-	}
 	placements := req.Placements
 	if placements == nil {
 		placements = []memoryRoomPlacement{}
@@ -212,9 +203,6 @@ func (r *Repository) DeleteMemoryRoomAnnotations(
 	roomID string,
 	audit memoryRoomAuditContext,
 ) error {
-	if r == nil || r.db == nil || r.db.Pool() == nil {
-		return errMemoryRoomAnnotationStoreUnavailable()
-	}
 	tx, err := r.db.Pool().Begin(ctx)
 	if err != nil {
 		return err
