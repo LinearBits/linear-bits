@@ -311,3 +311,4 @@ owners:
     - public.suite_fk_archive
     - public.tax_payments
     - public.vendor_items
+    - public.withholding_types
