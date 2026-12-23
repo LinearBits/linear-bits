@@ -61,7 +61,10 @@ describe('useSendToBoard', () => {
       undefined,
       expect.anything(),
     );
-    expect(mocks.setActiveCue).toHaveBeenCalledWith(expect.objectContaining({ text: 'Why?' }));
+    expect(mocks.setActiveCue).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Why?' }),
+      expect.anything(),
+    );
   });
 
   it('claims nothing when no board took the card', () => {

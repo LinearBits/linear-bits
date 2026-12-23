@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
@@ -87,5 +88,32 @@ describe('EngagementEmailPreferencesSection time zone', () => {
 
     expect(await screen.findByDisplayValue(BROWSER_ZONE)).toBeTruthy();
     expect(puts()).toHaveLength(0);
+  });
+
+  it('keeps an unsaved choice when the session refreshes, and shows a saved one on return', async () => {
+    let stored = preferences(BROWSER_ZONE);
+    platformFetchStatus.mockImplementation(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') stored = { ...stored, ...JSON.parse(String(init.body)) };
+      return { ok: true, status: 200, data: stored };
+    });
+    const updates = () =>
+      screen.getByRole('checkbox', { name: /Product updates/ }) as HTMLInputElement;
+    const view = render(<EngagementEmailPreferencesSection />);
+    await screen.findByDisplayValue(BROWSER_ZONE);
+    fireEvent.click(updates());
+    await act(async () => {
+      currentAppRuntime().refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(updates().checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save email preferences' }));
+    await screen.findByText('Email preferences saved.');
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    render(<EngagementEmailPreferencesSection />);
+    expect(screen.queryByRole('checkbox', { name: /Product updates/ })).toBeNull();
+    await screen.findByDisplayValue(BROWSER_ZONE);
+    expect(updates().checked).toBe(true);
   });
 });

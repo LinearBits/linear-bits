@@ -40,7 +40,7 @@ values ('Note archive owner', false) returning id::text`).Scan(&owner); err != n
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, owner)
 	}()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	t0 := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	if _, err := repo.UpsertNotes(ctx, owner, []NoteDTO{{ItemID: "two-sum", Kind: "note", Body: "v1", UpdatedAt: t0}}); err != nil {

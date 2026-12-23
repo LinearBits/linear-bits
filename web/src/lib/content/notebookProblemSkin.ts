@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Kill switch for the Big Fat Notebook problem-book skin. Mirrors the
@@ -17,8 +18,10 @@ function skinState(runtime: AppRuntime): NotebookProblemSkinState {
   return runtime.get(NOTEBOOK_PROBLEM_SKIN_TOKEN, () => ({ enabled: true }));
 }
 
-export function setNotebookProblemSkinEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setNotebookProblemSkinEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   skinState(runtime).enabled = enabled;
 }
 
@@ -29,7 +32,10 @@ export function setNotebookProblemSkinEnabled(enabled: boolean, runtime?: AppRun
  */
 export const NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS: ReadonlySet<string> = new Set<string>([]);
 
-export function isNotebookProblemSkinItem(itemId: string, runtime?: AppRuntime): boolean {
-  const enabled = runtime ? skinState(runtime).enabled : true;
+export function isNotebookProblemSkinItem(
+  itemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  const enabled = skinState(runtime).enabled;
   return enabled && itemId.trim().length > 0 && !NOTEBOOK_PROBLEM_SKIN_EXCLUDED_IDS.has(itemId);
 }

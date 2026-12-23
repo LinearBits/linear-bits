@@ -20,6 +20,7 @@ import {
 } from '@/hooks/accountCleanupGate';
 import { localLearningOwner } from '@/store/persistence/localLearningOwner';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const LOGOUT_FLUSH_TIMEOUT_MS = 10_000;
 
@@ -65,7 +66,7 @@ export async function flushAccountLocalState(): Promise<boolean> {
  */
 export function setAsideOtherAccountLearningState(
   viewer: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const owner = localLearningOwner();
   if (!owner || owner === viewer) return;
@@ -111,7 +112,7 @@ export function resetAccountLocalState(accountId?: string | null, keepUnsent?: b
 export function resetSyncedLocalState(
   accountId?: string | null,
   keepUnsent?: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (accountId?.trim()) {
     for (const engine of allSyncs()) engine.flushPersist?.();

@@ -25,6 +25,7 @@ type CatalogSource interface {
 	LoadTokenPricesAll(ctx context.Context) ([]TokenPrice, error)
 	EntitlementKind(ctx context.Context, q database.DBTX, key string) (string, bool, error)
 	EntitlementKinds(ctx context.Context, q database.DBTX, keys []string) (map[string]string, error)
+	OfferKind(ctx context.Context, q database.DBTX, offerID string) (string, bool, error)
 	AllTokenPriceActionKeys(ctx context.Context, q database.DBTX) ([]string, error)
 }
 

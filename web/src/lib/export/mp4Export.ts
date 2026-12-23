@@ -8,6 +8,7 @@
  */
 
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { MAX_EXPORT_PIXELS } from './gifSnapshot';
 
 interface Mp4CapabilityState {
@@ -19,15 +20,14 @@ const MP4_CAPABILITY_TOKEN = createRuntimeToken<Mp4CapabilityState>('mp4ExportCa
 const RECORDER_STOP_TIMEOUT_MS = 30_000;
 const FRAME_PAINT_TIMEOUT_MS = 10_000;
 
-function capabilityState(runtime?: AppRuntime): Mp4CapabilityState | null {
-  if (!runtime) return null;
+function capabilityState(runtime: AppRuntime = currentAppRuntime()): Mp4CapabilityState | null {
   return runtime.get(MP4_CAPABILITY_TOKEN, () => ({
     available: undefined,
     mimeType: undefined,
   }));
 }
 
-export function isMp4ExportAvailable(runtime?: AppRuntime): boolean {
+export function isMp4ExportAvailable(runtime: AppRuntime = currentAppRuntime()): boolean {
   const state = capabilityState(runtime);
   if (state?.available != null) return state.available;
   if (typeof window === 'undefined') return false;
@@ -44,7 +44,7 @@ export function isMp4ExportAvailable(runtime?: AppRuntime): boolean {
   return available;
 }
 
-function pickMimeType(runtime?: AppRuntime): string | null {
+function pickMimeType(runtime: AppRuntime = currentAppRuntime()): string | null {
   const state = capabilityState(runtime);
   if (state && state.mimeType !== undefined) return state.mimeType;
   const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
@@ -340,7 +340,7 @@ export function downloadMp4Blob(blob: Blob, filename: string): void {
 }
 
 /** @internal Vitest helper. */
-export function resetMp4AvailabilityForTests(runtime?: AppRuntime): void {
+export function resetMp4AvailabilityForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = capabilityState(runtime);
   if (!state) return;
   state.available = undefined;

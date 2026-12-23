@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { CatalogLockReason } from '@/content/catalogLock';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface PlanProblemAccessRequest {
@@ -27,7 +28,7 @@ const PLAN_PROBLEM_ACCESS_TOKEN = createRuntimeToken<PlanProblemAccessStore>(
 function accessStore(runtime: AppRuntime): PlanProblemAccessStore {
   return runtime.get(PLAN_PROBLEM_ACCESS_TOKEN, (rt) => {
     const store: PlanProblemAccessStore = { current: null, listeners: new Set() };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       store.current = null;
       emit(store);
     });

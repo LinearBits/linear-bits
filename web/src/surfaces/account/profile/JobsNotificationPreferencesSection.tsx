@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { Button } from '@/components/shared/formControls';
 import { Skeleton } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -143,7 +144,7 @@ export function JobsNotificationPreferencesSection({
     {
       queryKey: ['account', 'jobs-notification-preferences', audience],
       enabled: Boolean(accountId),
-      staleTime: 0,
+      ...LIVE_QUERY,
       queryFn: async ({ signal }) => {
         const result = await platformFetchStatus<{ preferences?: JobsNotificationPreference[] }>(
           PATH,

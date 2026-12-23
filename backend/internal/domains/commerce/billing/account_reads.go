@@ -11,7 +11,7 @@ import (
 )
 
 type batchedSubscriptionHistory interface {
-	PriorPlanSubscriptionRead(ctx context.Context, profileID string, prior *bool) database.Read
+	PriorPlanSubscriptionReads(ctx context.Context, profileID string, prior *bool) []database.Read
 }
 
 // accountReads is what /me reads about an account besides its billing state.
@@ -33,7 +33,7 @@ func (h *Handler) readAccount(
 	if history, batched := h.repo.(batchedSubscriptionHistory); batched && trialOffered(p, res.EffectivePlan) {
 		if _, known := h.subscribedOnFile(p, state); !known {
 			account.priorPlan = new(bool)
-			reads = append(reads, history.PriorPlanSubscriptionRead(ctx, p.ID, account.priorPlan))
+			reads = append(reads, history.PriorPlanSubscriptionReads(ctx, p.ID, account.priorPlan)...)
 		}
 	}
 	allowances, balances, err := h.engine.AccountBalances(

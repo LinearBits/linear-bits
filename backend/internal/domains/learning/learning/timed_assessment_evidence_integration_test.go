@@ -18,7 +18,7 @@ import (
 func TestAssessmentEvidenceIDsResolveAliasesBothWays(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID := "evidence-course-" + suffix
 	topicID := "evidence-topic-" + suffix

@@ -10,9 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -64,10 +63,10 @@ values ($1, 'learn', 'flag', 'Catalog sync test')`, key); err != nil {
 
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
-		}}, admin.WithEntitlementEngine(entitlement.NewEngine(db)))
+		}}, admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
 
 	put := func(t *testing.T, body string) {

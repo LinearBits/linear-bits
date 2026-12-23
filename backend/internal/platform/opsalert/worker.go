@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -22,8 +23,9 @@ type Counter interface {
 	Swap() (fiveXX, total int64)
 }
 
-// Worker runs the periodic checks: 5xx rate, probe URLs, Stripe backlog, and
-// (when an AnomalySource is set) the daily metric anomaly scan.
+// Worker runs the periodic checks: 5xx rate, probe URLs, Stripe backlog, what
+// has stopped in the ERP (when it is mounted), and (when an AnomalySource is
+// set) the daily metric anomaly scan.
 type Worker struct {
 	notifier             *Notifier
 	counter              Counter
@@ -45,6 +47,10 @@ type Worker struct {
 	// lastSwap is when checkFiveXX last drained the counter, so the page names
 	// the window the count really covers.
 	lastSwap time.Time
+
+	// The ERP checks (erp.go).
+	erp              erpcontract.OperationsPort
+	lastERPAuditLost int64
 
 	// The daily anomaly check (anomaly.go); off unless AnomalySource is set.
 	anomalies      AnomalySource
@@ -68,6 +74,8 @@ type WorkerOptions struct {
 	AnomalySource        AnomalySource
 	WebhookBacklog       WebhookBacklog
 	ErrorReportSource    ErrorReportSource
+	// ERP reports what has stopped in the mounted ERP; nil skips its checks.
+	ERP erpcontract.OperationsPort
 }
 
 // WorkerOption configures optional Worker dependencies on NewWorkerFromEnv.
@@ -86,6 +94,11 @@ func WithAnomalySource(source AnomalySource) WorkerOption {
 // WithWebhookBacklog wires the Stripe webhook backlog reader owned by billing.
 func WithWebhookBacklog(source WebhookBacklog) WorkerOption {
 	return func(o *WorkerOptions) { o.WebhookBacklog = source }
+}
+
+// WithERP adds the checks on the mounted ERP; nil, without one, skips them.
+func WithERP(erp erpcontract.OperationsPort) WorkerOption {
+	return func(o *WorkerOptions) { o.ERP = erp }
 }
 
 // WithErrorReportSource wires the recent error reports reader owned by admin/clienterror.
@@ -116,6 +129,7 @@ func NewWorker(opts WorkerOptions) *Worker {
 		strikes:          map[string]int{},
 		fired:            map[string]bool{},
 		ledgerRead:       map[string]bool{},
+		erp:              opts.ERP,
 	}
 	if opts.WebhookBacklog != nil {
 		w.backlog = opts.WebhookBacklog
@@ -197,6 +211,7 @@ func (w *Worker) Tick(ctx context.Context) {
 	w.checkStripeBacklog(ctx)
 	w.checkErrorReports(ctx)
 	w.checkErrorCollector(ctx)
+	w.checkERP(ctx)
 	w.checkAnomalies(ctx)
 }
 

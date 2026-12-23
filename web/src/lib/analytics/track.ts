@@ -44,6 +44,7 @@ import {
   sanitizeAnalyticsParams,
 } from '@/lib/analytics/trackSchema';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export {
   ANALYTICS_PATTERN_VALUES,
@@ -326,7 +327,7 @@ function firedOnceSet(runtime: AppRuntime): Set<AnalyticsEvent> {
 export function track(
   event: AnalyticsEvent,
   params: AnalyticsParams = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (typeof window === 'undefined') return;
   if (!analyticsAllowed(runtime)) {
@@ -393,7 +394,7 @@ export function track(
 export function trackOnce(
   event: AnalyticsEvent,
   params: AnalyticsParams = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!analyticsAllowed(runtime)) return;
   if (runtime) {
@@ -405,7 +406,6 @@ export function trackOnce(
 }
 
 /** Test-only: clears the once-per-load ledger. */
-export function resetAnalyticsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetAnalyticsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   firedOnceSet(runtime).clear();
 }

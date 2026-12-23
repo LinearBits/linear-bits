@@ -4,6 +4,7 @@ import {
   type MemoryRoomOverride,
 } from '@/lib/memory/memoryRoomOverrides';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 type Metadata = { version: number | null };
 type Saved = { overrides: MemoryRoomOverride[] };
@@ -12,7 +13,7 @@ export async function setPlatformDefaultMemoryRoom(
   itemId: string,
   roomId: string,
   reason: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
   const metadata = await platformFetchStatus<Metadata>(
     `/api/admin/content/metadata?${new URLSearchParams({ kind: 'memory-room', itemId, roomId })}`,

@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type LivePatternCard = {
   id: string;
@@ -29,9 +30,8 @@ function normalize(tag: string): string {
 /** Swap in authoritative API cards on `runtime`; null restores the authored offline catalog. */
 export function setLivePatterns(
   cards: ReadonlyArray<LivePatternCard> | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = patternsStateFor(runtime);
   if (cards == null) {
     state.byId = null;
@@ -56,7 +56,7 @@ export function setLivePatterns(
 }
 
 export function getLivePatternsById(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ReadonlyMap<string, LivePatternCard> | null {
-  return runtime ? patternsStateFor(runtime).byId : null;
+  return patternsStateFor(runtime).byId;
 }

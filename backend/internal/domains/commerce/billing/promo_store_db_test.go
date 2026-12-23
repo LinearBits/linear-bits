@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -50,7 +49,7 @@ values ('ITEST-336', 30, 1) returning id::text`).Scan(&promoID); err != nil {
 		t.Fatal(err)
 	}
 
-	store := NewPromoCodeStore(pool, WithPromoProfileStore(profile.NewBillingProfileStore()))
+	store := newOwnedPromoCodeStore(pool)
 	code, err := store.FindPromoCode(ctx, "itest-336")
 	if err != nil || code == nil || code.ID != promoID || code.TrialDays != 30 ||
 		len(code.PlanIDs) != 1 || code.PlanIDs[0] != "pro" || !code.NewCustomersOnly {

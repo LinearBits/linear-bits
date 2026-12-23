@@ -7,6 +7,7 @@
  */
 import * as Y from 'yjs';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   LOCAL_IDEA_BOARD_SAVE_EVENT,
   base64ToUint8Array,
@@ -157,12 +158,11 @@ function createProblemCanvasDocStore(runtime: AppRuntime): ProblemCanvasDocStore
 
   runtime.onAccountReset(() => {
     flushAll();
-    if (listening && typeof window !== 'undefined') {
-      window.removeEventListener('pagehide', flushAll);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      listening = false;
-    }
-    reset();
+    // A guest session created under an open canvas also lands here: a canvas on
+    // screen stays live, or every edit after this would be lost.
+    for (const key of [...docs.keys()]) if (!holds.has(key)) closeProblemCanvasDoc(key);
+    closed.clear();
+    lastSaveError = null;
   });
 
   return {
@@ -267,19 +267,22 @@ function storeOf(runtime: AppRuntime): ProblemCanvasDocStore {
 }
 
 /** Edits on this canvas the account has not taken yet. */
-export function problemCanvasUnsent(doc: Y.Doc, runtime?: AppRuntime): boolean {
-  return runtime ? storeOf(runtime).unsent(doc) : false;
+export function problemCanvasUnsent(
+  doc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  return storeOf(runtime).unsent(doc);
 }
 
-export function markProblemCanvasSent(doc: Y.Doc, runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).markSent(doc);
+export function markProblemCanvasSent(doc: Y.Doc, runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).markSent(doc);
 }
 
 /** A learner's study canvas for one problem: loaded from this browser once, then kept in memory. */
 export function getProblemCanvasDoc(
   itemId: string,
   owner: ProblemCanvasOwner,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Y.Doc {
   if (runtime) return storeOf(runtime).getDoc(itemId, owner);
   const doc = new Y.Doc();
@@ -295,8 +298,11 @@ export function getProblemCanvasDoc(
 }
 
 /** Hold a study canvas open while a screen shows it. */
-export function retainProblemCanvasDoc(doc: Y.Doc, runtime?: AppRuntime): () => void {
-  return runtime ? storeOf(runtime).retain(doc) : () => undefined;
+export function retainProblemCanvasDoc(
+  doc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return storeOf(runtime).retain(doc);
 }
 
 /** The whole canvas as one base64 Yjs update (what the account copy stores). */
@@ -460,7 +466,7 @@ export function restoreProblemCanvas(
 /** Write pending saves now and drop the in-memory canvases (tests). */
 export function resetProblemCanvasDocs(
   { clear = false }: { clear?: boolean } = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  runtime && storeOf(runtime).reset({ clear });
+  storeOf(runtime).reset({ clear });
 }

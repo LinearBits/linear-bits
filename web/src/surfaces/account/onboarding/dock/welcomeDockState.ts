@@ -10,6 +10,7 @@
  * on. Closing or finishing it is permanent until the next request.
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { readStorageJson, readStorageText, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { FREE_ROOM_ITEM_ID, hasWelcomeDockRequest } from '../freeRoom';
@@ -65,7 +66,7 @@ const WELCOME_DOCK_STATE_TOKEN = createRuntimeToken<WelcomeDockRuntimeState>(
 function dockRuntimeState(runtime: AppRuntime): WelcomeDockRuntimeState {
   return runtime.get(WELCOME_DOCK_STATE_TOKEN, (rt) => {
     const state: WelcomeDockRuntimeState = { visitState: null };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       state.visitState = null;
     });
     return state;

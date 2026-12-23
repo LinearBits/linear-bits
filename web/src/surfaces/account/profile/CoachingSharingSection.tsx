@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { EligibleEducator, LearnerSharingGrant, CoachingScope } from '@linearbits/shared';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -111,7 +112,7 @@ function CoachingSharingSectionBody() {
     {
       queryKey: ['account', 'coaching-sharing', audienceKey],
       enabled: !authLoading && Boolean(accountId && audienceKey),
-      staleTime: 0,
+      ...LIVE_QUERY,
       queryFn: async () => {
         const [nextEducators, nextShares] = await Promise.all([
           getEligibleEducators(),

@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createPortal } from 'react-dom';
 import { XIcon, type LucideIcon } from 'lucide-react';
@@ -43,7 +44,7 @@ function createEscapeStackService(runtime: AppRuntime): EscapeStackService {
       stack[stack.length - 1]!();
     },
   };
-  runtime.onAccountReset(() => {
+  onAccountDeparture(runtime, () => {
     stack.length = 0;
     if (service.bound) {
       document.removeEventListener('keydown', service.onDocEscape, true);

@@ -47,8 +47,8 @@ func (a learningCatalogAdapter) ItemVersionsAndCourses(ctx context.Context, item
 func (a learningCatalogAdapter) PublishedReadingIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error) {
 	return a.repo.PublishedReadingIDs(ctx, itemIDs)
 }
-func (a learningCatalogAdapter) PublishedReadingIDsAll(ctx context.Context) ([]string, error) {
-	return a.repo.PublishedReadingIDsAll(ctx)
+func (a learningCatalogAdapter) PublishedReadingIDsAll(ctx context.Context, q database.DBTX) ([]string, error) {
+	return a.repo.PublishedReadingIDsAll(ctx, q)
 }
 func (a learningCatalogAdapter) PublishedCatalogItemIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error) {
 	return a.repo.PublishedCatalogItemIDs(ctx, itemIDs)
@@ -89,8 +89,8 @@ func (a learningCatalogAdapter) PublishedProblemItemMap(ctx context.Context) (ma
 func (a learningCatalogAdapter) TypeAlongItemRequirements(ctx context.Context, itemIDs []string) (map[string]bool, error) {
 	return a.repo.TypeAlongItemRequirements(ctx, itemIDs)
 }
-func (a learningCatalogAdapter) CourseEvidenceCatalogItems(ctx context.Context, courseID string) ([]learning.CourseEvidenceItemMeta, error) {
-	rows, err := a.repo.CourseEvidenceCatalogItems(ctx, courseID)
+func (a learningCatalogAdapter) CourseEvidenceCatalogItems(ctx context.Context, q database.DBTX, courseID string) ([]learning.CourseEvidenceItemMeta, error) {
+	rows, err := a.repo.CourseEvidenceCatalogItems(ctx, q, courseID)
 	if err != nil {
 		return nil, err
 	}
@@ -104,11 +104,11 @@ func (a learningCatalogAdapter) CourseEvidenceCatalogItems(ctx context.Context, 
 	}
 	return out, nil
 }
-func (a learningCatalogAdapter) ItemToProblemMap(ctx context.Context, itemIDs []string) (map[string]string, error) {
-	return a.repo.ItemToProblemMap(ctx, itemIDs)
+func (a learningCatalogAdapter) ItemToProblemMap(ctx context.Context, q database.DBTX) (map[string]string, error) {
+	return a.repo.ItemToProblemMap(ctx, q)
 }
-func (a learningCatalogAdapter) RewardTopicProblemsList(ctx context.Context) ([]learning.RewardTopicProblemsMeta, error) {
-	rows, err := a.repo.RewardTopicProblemsList(ctx)
+func (a learningCatalogAdapter) RewardTopicProblemsList(ctx context.Context, q database.DBTX) ([]learning.RewardTopicProblemsMeta, error) {
+	rows, err := a.repo.RewardTopicProblemsList(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -124,8 +124,8 @@ func (a learningCatalogAdapter) RewardTopicProblemsList(ctx context.Context) ([]
 	}
 	return out, nil
 }
-func (a learningCatalogAdapter) DailyCandidatePool(ctx context.Context, useCurated bool, curated []string, perTopic, limit int) ([]learning.DailyPoolCandidate, error) {
-	rows, err := a.repo.DailyCandidatePool(ctx, useCurated, curated, perTopic, limit)
+func (a learningCatalogAdapter) DailyCandidatePool(ctx context.Context, useCurated bool, curated []string, perTopic int) ([]learning.DailyPoolCandidate, error) {
+	rows, err := a.repo.DailyCandidatePool(ctx, useCurated, curated, perTopic)
 	if err != nil {
 		return nil, err
 	}
@@ -190,8 +190,8 @@ type learningProfileAdapter struct{ repo *profile.Repository }
 func (a learningProfileAdapter) LockProfileIDTx(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 	return profile.LockProfileIDTx(ctx, tx, id)
 }
-func (a learningProfileAdapter) RewardBalance(ctx context.Context, id string) (int, int, error) {
-	bal, err := a.repo.ProfileRewardBalance(ctx, id)
+func (a learningProfileAdapter) RewardBalance(ctx context.Context, q database.DBTX, id string) (int, int, error) {
+	bal, err := a.repo.ProfileRewardBalance(ctx, q, id)
 	return bal.XP, bal.Level, err
 }
 func (a learningProfileAdapter) AddProfileXPTx(ctx context.Context, tx pgx.Tx, id string, delta int) error {
@@ -357,7 +357,8 @@ func (a orbitProfileAdapter) SummariesByIDs(ctx context.Context, ids []string) (
 	return out, nil
 }
 
-func orbitOwnershipOptions(db *database.DB, contentRepo *content.Repository, profileRepo *profile.Repository) []orbit.RepositoryOption {
+// OrbitOwnership gives orbit its access to the tables other domains own.
+func OrbitOwnership(db *database.DB, contentRepo *content.Repository, profileRepo *profile.Repository) []orbit.RepositoryOption {
 	return []orbit.RepositoryOption{
 		orbit.WithBundledArticleChecker(youtubestudio.IsStudioBundledArticle),
 		orbit.WithCatalogVisibilityChecker(contentRepo.CatalogEntityVisible),
@@ -507,7 +508,14 @@ func learningOwnershipOptions(db *database.DB, contentRepo *content.Repository, 
 	}
 }
 
-func credentialOwnershipOptions(
+// NewLearningRepository opens a learning repository on the server's owner ports
+// for callers that do not share openLearningAndContent's.
+func NewLearningRepository(db *database.DB) *learning.Repository {
+	return learning.NewRepository(db, learningOwnershipOptions(db, content.NewRepository(db), profile.NewRepository(db, nil))...)
+}
+
+// CredentialOwnership gives credential its access to the tables other domains own.
+func CredentialOwnership(
 	db *database.DB,
 	contentRepo *content.Repository,
 	learningRepo *learning.Repository,

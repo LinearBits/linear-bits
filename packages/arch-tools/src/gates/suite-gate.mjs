@@ -264,8 +264,7 @@ export function runSuiteArchGate(config, { argv = process.argv.slice(2), log = c
     result = evaluateSuiteArchGate(config);
   }
   const { boundary, cycles, size, frozen, serverState, files } = result;
-  const total =
-    boundary.length + cycles.length + size.length + frozen.length + serverState.length;
+  const total = boundary.length + cycles.length + size.length + frozen.length + serverState.length;
   if (total > 0) {
     log.error(`${config.name} arch check FAILED (${total} violation(s)):`);
     for (const msg of boundary) log.error(`  [boundary] ${msg}`);

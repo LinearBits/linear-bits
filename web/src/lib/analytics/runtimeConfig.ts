@@ -8,6 +8,7 @@
  */
 import { apiUrl } from '@linearbits/shared/api';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type AnalyticsProviderKey =
   'gtm' | 'ga4' | 'posthog' | 'first_party_engagement' | 'structured_logging';
@@ -119,7 +120,7 @@ function sanitizeConfig(
 
 export function applyAnalyticsRuntimeConfigPayload(
   payload: AnalyticsConfigPayload | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const providers = payload?.providers;
   if (!providers || !runtime) return;
@@ -138,9 +139,9 @@ export function applyAnalyticsRuntimeConfigPayload(
 export function patchAnalyticsProviderConfig(
   provider: AnalyticsProviderKey,
   raw: Partial<AnalyticsProviderRuntimeConfig> | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime || !raw || !Object.prototype.hasOwnProperty.call(DEFAULT_CONFIGS, provider)) return;
+  if (!raw || !Object.prototype.hasOwnProperty.call(DEFAULT_CONFIGS, provider)) return;
   const state = configState(runtime);
   state.activeConfigs = {
     ...state.activeConfigs,
@@ -151,10 +152,10 @@ export function patchAnalyticsProviderConfig(
 
 export async function loadAnalyticsRuntimeConfig(
   force = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<Record<AnalyticsProviderKey, AnalyticsProviderRuntimeConfig>> {
-  if (!runtime || typeof window === 'undefined' || typeof fetch !== 'function') {
-    return runtime ? configState(runtime).activeConfigs : cloneDefaults();
+  if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    return configState(runtime).activeConfigs;
   }
   const state = configState(runtime);
   if (!force && state.inflightFetch) return state.inflightFetch;
@@ -175,24 +176,29 @@ export async function loadAnalyticsRuntimeConfig(
 
 export function getAnalyticsProviderConfig(
   provider: AnalyticsProviderKey,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): AnalyticsProviderRuntimeConfig {
-  if (!runtime) return DEFAULT_CONFIGS[provider];
   return configState(runtime).activeConfigs[provider] ?? DEFAULT_CONFIGS[provider];
 }
 
-export function isProviderEnabled(provider: AnalyticsProviderKey, runtime?: AppRuntime): boolean {
+export function isProviderEnabled(
+  provider: AnalyticsProviderKey,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return getAnalyticsProviderConfig(provider, runtime).enabled;
 }
 
-export function isProviderDebugMode(provider: AnalyticsProviderKey, runtime?: AppRuntime): boolean {
+export function isProviderDebugMode(
+  provider: AnalyticsProviderKey,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return getAnalyticsProviderConfig(provider, runtime).debug_mode;
 }
 
 export function shouldDispatchToProvider(
   provider: AnalyticsProviderKey,
   roll: number = Math.random(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   const cfg = getAnalyticsProviderConfig(provider, runtime);
   if (!cfg.enabled || cfg.sample_rate <= 0) return false;
@@ -202,9 +208,8 @@ export function shouldDispatchToProvider(
 
 export function subscribeAnalyticsRuntimeConfig(
   listener: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const state = configState(runtime);
   state.listeners.add(listener);
   return () => {
@@ -214,9 +219,8 @@ export function subscribeAnalyticsRuntimeConfig(
 
 export function setAnalyticsRuntimeConfigForTests(
   overrides: Partial<Record<AnalyticsProviderKey, Partial<AnalyticsProviderRuntimeConfig>>>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = configState(runtime);
   const next = cloneDefaults();
   (Object.keys(DEFAULT_CONFIGS) as AnalyticsProviderKey[]).forEach((key) => {
@@ -228,8 +232,9 @@ export function setAnalyticsRuntimeConfigForTests(
   notifyListeners(state);
 }
 
-export function resetAnalyticsRuntimeConfigForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetAnalyticsRuntimeConfigForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = configState(runtime);
   state.activeConfigs = cloneDefaults();
   state.inflightFetch = null;

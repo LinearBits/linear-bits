@@ -1,6 +1,7 @@
 import { getTrackById, type TrackId } from '@/content/browse';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { parseMobileHash, isMobileHash } from '@/lib/navigation';
 
 export interface BrowseNavigationState {
@@ -17,7 +18,7 @@ export function initialBrowseFromHash(
   hash: string,
   sharedItem?: string | null,
   pathname?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): BrowseNavigationState {
   const itemId = sharedItem?.trim();
   if (itemId && getLiveCatalog(runtime).getItem(itemId)) {

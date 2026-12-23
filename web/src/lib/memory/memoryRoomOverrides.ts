@@ -5,6 +5,7 @@
  * `src/shell/config/loadMemoryRoomOverrides.ts`.
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { bumpMemoryRoomOverlays } from './memoryRoomOverlayStore';
 import {
   memoryRoomHiddenFromOverride,
@@ -87,9 +88,8 @@ function withItemRows(
 export function memoryRoomOverride(
   itemId: string,
   roomId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MemoryRoomOverride | undefined {
-  if (!runtime) return undefined;
   return overridesState(runtime).overridesByItem.get(itemId)?.get(roomId);
 }
 
@@ -101,9 +101,8 @@ export function memoryRoomOverride(
  */
 export function setMemoryRoomOverrides(
   rows: readonly MemoryRoomOverride[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = overridesState(runtime);
   let next = indexOverrides(rows);
   for (const [itemId, itemRows] of state.localItemRows) next = withItemRows(next, itemId, itemRows);
@@ -115,9 +114,8 @@ export function setMemoryRoomOverrides(
 export function replaceMemoryRoomOverridesForItem(
   itemId: string,
   rows: readonly MemoryRoomOverride[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = overridesState(runtime);
   state.localItemRows.set(itemId, rows);
   state.overridesByItem = withItemRows(state.overridesByItem, itemId, rows);
@@ -127,9 +125,8 @@ export function replaceMemoryRoomOverridesForItem(
 /** Re-seed the override map directly, bypassing the network. Test utility. */
 export function resetMemoryRoomOverridesForTests(
   overrides?: readonly MemoryRoomOverride[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = overridesState(runtime);
   state.localItemRows.clear();
   state.overridesByItem = indexOverrides(overrides ?? []);

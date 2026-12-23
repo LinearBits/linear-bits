@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * A signed-in catalog is `private, max-age=60`, and a Stripe return is a full
@@ -39,7 +40,10 @@ function storage(): Storage | null {
 }
 
 /** Call once at boot, before routing can rewrite the URL. */
-export function noteCheckoutReturn(search?: string, runtime?: AppRuntime): void {
+export function noteCheckoutReturn(
+  search?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   let query = search;
   if (query === undefined) {
     if (typeof window === 'undefined') return;
@@ -62,8 +66,8 @@ export function noteCheckoutReturn(search?: string, runtime?: AppRuntime): void 
 }
 
 /** True once after a checkout return: the caller must bypass the HTTP cache. */
-export function takeFreshCatalogAfterCheckout(runtime?: AppRuntime): boolean {
-  const state = runtime ? freshnessStateFor(runtime) : null;
+export function takeFreshCatalogAfterCheckout(runtime: AppRuntime = currentAppRuntime()): boolean {
+  const state = freshnessStateFor(runtime);
   let at = state?.notedAt ?? null;
   const store = storage();
   try {

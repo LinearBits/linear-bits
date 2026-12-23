@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   checklistOf,
@@ -69,7 +69,7 @@ interface MinuteClockService {
 
 const MINUTE_CLOCK_TOKEN = createRuntimeToken<MinuteClockService>('career/idea-minute-clock');
 
-function createMinuteClockService(runtime: AppRuntime): MinuteClockService {
+function createMinuteClockService(): MinuteClockService {
   const listeners = new Set<(now: number) => void>();
   let timer: number | null = null;
   const stop = () => {
@@ -78,10 +78,6 @@ function createMinuteClockService(runtime: AppRuntime): MinuteClockService {
       timer = null;
     }
   };
-  runtime.onAccountReset(() => {
-    listeners.clear();
-    stop();
-  });
   return {
     subscribe: (listener) => {
       listeners.add(listener);

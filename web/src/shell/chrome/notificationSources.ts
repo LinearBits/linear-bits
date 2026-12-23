@@ -134,7 +134,7 @@ export function useNotificationSources(open: boolean, mode: ActiveProductMode = 
       queryKey: ['notifications', 'server-sources'],
       queryFn: async ({ signal }) => {
         const res = await fetchNotificationSources(signal);
-        if (!res.ok || !res.data) return [];
+        if (!res.ok || !res.data) throw new Error('notification-sources-failed');
         return res.data;
       },
       enabled: open && typeof fetchNotificationSources === 'function',

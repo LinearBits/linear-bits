@@ -409,7 +409,7 @@ values ($1, $2, $3, $4)`, "re_report_"+row.currency+fmt.Sprint(row.cents)+"_"+su
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from billing.refunds where stripe_refund_id like $1`, "re_report_%_"+suffix)
 	}()
-	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil)
+	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil, TestOwnership(database.NewDB(pool)))
 	daily, err := h.dailyPlatformReportActivity(ctx, start, start.Add(24*time.Hour), "UTC")
 	if err != nil {
 		t.Fatal(err)

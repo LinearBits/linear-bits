@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -58,7 +57,7 @@ returning id::text`).Scan(&profileID); err != nil {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, profileID)
 	})
-	return NewRepository(database.NewDB(pool), WithProfileStore(profile.NewBillingProfileStore())), pool, profileID
+	return newOwnedRepository(database.NewDB(pool)), pool, profileID
 }
 
 func TestWebhookClaimLeaseRejectsStaleOwnerPostgres(t *testing.T) {
@@ -283,7 +282,7 @@ values ($1, 'addon_recurring', 'Serializer FK offer', false)`, offerID); err != 
 		_, _ = pool.Exec(cleanupCtx, `delete from billing.services where id = $1`, serviceID)
 	})
 
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	var periodGranted bool
 	applied, err := repo.WithSubscriptionEvent(ctx, profileID, "", time.Time{}, func(Store) error {
 		if err := engine.UpsertSubscriptionItem(ctx, entitlement.SubscriptionItem{

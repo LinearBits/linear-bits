@@ -84,7 +84,7 @@ describe('ProblemArcadeDojoPage access boundary', () => {
     buildSeed.mockResolvedValue(SEED);
     render(<ProblemArcadeDojoPage />);
     expect(await screen.findByTestId('arcade-instance')).toBeTruthy();
-    expect(markStarted).toHaveBeenCalledWith('problem-arcade:two-sum');
+    expect(markStarted).toHaveBeenCalledWith('problem-arcade:two-sum', expect.anything());
   });
 
   it('counts nothing while the catalog gate walls the problem', () => {

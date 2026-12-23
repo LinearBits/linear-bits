@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createMemoryStore, type SyncStore } from '@/store/createSyncStore';
 import { readCurrentPage } from '@/lib/navigation/appRoute';
@@ -179,8 +180,7 @@ function claimDojoShellPrefs(runtime: AppRuntime): SyncStore<DojoShellPrefs> {
   return state.prefsStore;
 }
 
-export function resetDojoShellForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetDojoShellForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = shellStateOf(runtime);
   state.prefsStore = null;
   state.liveProviders = 0;

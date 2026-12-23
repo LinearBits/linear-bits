@@ -26,6 +26,7 @@ import {
 } from '@/shell/prefetchRouteChunks';
 import { prefetchAppHeader, prefetchLearningHubCanvas } from '@/shell/prefetchFrameChunks';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { prefetchJobsRoute } from './jobsChunks';
 
 // Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
@@ -50,8 +51,7 @@ const PREFETCH_LEARN_CHUNKS_TOKEN = createRuntimeToken<PrefetchLearnChunksState>
   'shell/prefetchLearnChunks',
 );
 
-function prefetchLearnState(runtime?: AppRuntime): PrefetchLearnChunksState {
-  if (!runtime) return { idleChromeScheduled: false, warmedDeepLinkKey: null };
+function prefetchLearnState(runtime: AppRuntime = currentAppRuntime()): PrefetchLearnChunksState {
   return runtime.get(PREFETCH_LEARN_CHUNKS_TOKEN, () => ({
     idleChromeScheduled: false,
     warmedDeepLinkKey: null,
@@ -87,7 +87,7 @@ export function learnBootRoutePreloads(
 /** Warm every chunk needed before the hub body can paint; settles when they are in. */
 export function prefetchLearnBoot(
   target: LearnBootTarget = 'learn',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<unknown> {
   // Eager imports race Vitest environment teardown; lazy() still works via
   // the shared promise helpers when a route actually mounts.

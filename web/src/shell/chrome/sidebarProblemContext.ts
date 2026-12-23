@@ -3,6 +3,7 @@ import type { Item } from '@/content/types';
 import { categoryIdForItem, getCategoryById, trackForCategory } from '@/content/browse';
 import type { TrackId } from '@/content/taxonomy';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   categoryPagerItems,
   pagerItemsForItem,
@@ -63,7 +64,7 @@ function resolvePracticeContext(
   catalog: Catalog,
   browseTrackId: TrackId | null,
   browseCategoryId: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SidebarProblemContext | null {
   const source = pagerScopeSourceForItem(itemId, runtime);
   if (source !== 'practice' && source !== 'run') return null;
@@ -105,7 +106,7 @@ export function resolveSidebarProblemContext(
   itemId: string,
   catalog: Catalog,
   scope: SidebarProblemScope = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SidebarProblemContext | null {
   if (!itemId || !Array.isArray(catalog.courses) || catalog.courses.length === 0) return null;
   const canonical = catalog.getItem(itemId)?.id ?? itemId;

@@ -5,6 +5,7 @@
  */
 import { SYNC_OK, syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { isPlatformConfigured, platformFetchResult } from '@/platform';
 import { pullProgress, pushProgress, type ProblemProgressRow } from '@/platform';
@@ -247,8 +248,8 @@ function stateOf(runtime: AppRuntime): DojoProgressSyncState {
   });
 }
 
-export function isDojoSyncEnabled(runtime?: AppRuntime): boolean {
-  return runtime ? stateOf(runtime).syncEnabled : false;
+export function isDojoSyncEnabled(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return stateOf(runtime).syncEnabled;
 }
 
 /** Cheap presence check so the full collect never opens a store for an unplayed game. */
@@ -345,8 +346,10 @@ export function chunkRowsForKeepalive(
 }
 
 /** Immediate push (level complete → Learn streak). */
-export async function pushDojoModuleNow(gameId: string, runtime?: AppRuntime): Promise<SyncResult> {
-  if (!runtime) return SYNC_OK;
+export async function pushDojoModuleNow(
+  gameId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<SyncResult> {
   const state = stateOf(runtime);
   if (!state.syncEnabled || !isSyncableDojoGameId(gameId)) return SYNC_OK;
   state.pendingGameIds.delete(gameId);
@@ -365,15 +368,14 @@ export async function pushDojoModuleNow(gameId: string, runtime?: AppRuntime): P
 }
 
 /** Bumps each time an account reset clears Dojo progress. */
-export function dojoProgressClearedEpoch(runtime?: AppRuntime): number {
-  return runtime ? stateOf(runtime).clearedEpoch : 0;
+export function dojoProgressClearedEpoch(runtime: AppRuntime = currentAppRuntime()): number {
+  return stateOf(runtime).clearedEpoch;
 }
 
 export function subscribeDojoProgressCleared(
   listener: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const state = stateOf(runtime);
   state.clearedListeners.add(listener);
   return () => {
@@ -416,9 +418,8 @@ async function pullAndMergeDojoProgressInternal(
 
 export async function pullAndMergeDojoProgress(
   stale: () => boolean = () => false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<SyncResult> {
-  if (!runtime) return SYNC_OK;
   const { result } = await pullAndMergeDojoProgressInternal(runtime, stale);
   return result;
 }
@@ -430,9 +431,8 @@ export async function pullAndMergeDojoProgress(
  */
 export function enableDojoProgressSync(
   userId?: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<boolean> {
-  if (!runtime) return Promise.resolve(false);
   const state = stateOf(runtime);
   const running = state.joinableEnable;
   if (userId && running?.userId === userId && running.generation === state.generation) {
@@ -528,8 +528,7 @@ async function runEnableDojoProgressSync(
   return true;
 }
 
-export function resetDojoProgressSync(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetDojoProgressSync(runtime: AppRuntime = currentAppRuntime()): void {
   resetState(stateOf(runtime));
 }
 
@@ -538,14 +537,12 @@ export function resetDojoProgressSync(runtime?: AppRuntime): void {
  * any still-pending ids so the next open neither re-pulls nor loses a retry.
  * Invalidates an enable still in flight.
  */
-export function suspendDojoProgressSync(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function suspendDojoProgressSync(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.generation += 1;
   state.syncEnabled = false;
 }
 
-export function flushDojoProgressSync(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function flushDojoProgressSync(runtime: AppRuntime = currentAppRuntime()): void {
   void flushPush(stateOf(runtime), runtime);
 }

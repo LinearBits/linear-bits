@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
@@ -84,8 +85,7 @@ function setStarting(store: ToolkitSessionStore, next: Promise<boolean> | null):
  * tears the first socket down and re-runs the effect in the same tick, still
  * rejoins.
  */
-export function claimToolkitJoin(code: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return true;
+export function claimToolkitJoin(code: string, runtime: AppRuntime = currentAppRuntime()): boolean {
   const { joining } = sessionStoreOf(runtime);
   if (joining.has(code)) return false;
   joining.add(code);
@@ -93,14 +93,13 @@ export function claimToolkitJoin(code: string, runtime?: AppRuntime): boolean {
   return true;
 }
 
-function releaseToolkitJoin(code: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+function releaseToolkitJoin(code: string, runtime: AppRuntime = currentAppRuntime()): void {
   sessionStoreOf(runtime).joining.delete(code);
 }
 
 /** A room is being created for this tab right now. */
-export function isToolkitRoomStarting(runtime?: AppRuntime): boolean {
-  return runtime ? sessionStoreOf(runtime).starting !== null : false;
+export function isToolkitRoomStarting(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return sessionStoreOf(runtime).starting !== null;
 }
 
 /**
@@ -113,9 +112,9 @@ export function startToolkitRoom(
   connect: Connect,
   name: string,
   canConnect?: () => boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<boolean> {
-  const store = runtime ? sessionStoreOf(runtime) : null;
+  const store = sessionStoreOf(runtime);
   if (store?.starting)
     return store.starting.then(
       () => false,
@@ -143,9 +142,8 @@ export function startToolkitRoom(
  */
 export function setToolkitGoLiveOverride(
   start: () => Promise<boolean>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const store = sessionStoreOf(runtime);
   store.goLiveOverride = start;
   return () => {

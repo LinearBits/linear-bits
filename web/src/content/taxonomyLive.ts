@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { canonicalBrowseTrackId } from './browseTrackAliases';
 import {
@@ -80,39 +81,42 @@ function normalizeTaxonomy(payload: BrowseTaxonomyPayload | null | undefined): T
 /** Swap in the authoritative API taxonomy on `runtime`; null restores the offline snapshot. */
 export function setLiveTaxonomy(
   payload: BrowseTaxonomyPayload | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   record.snapshot = normalizeTaxonomy(payload);
   record.generation += 1;
   for (const listener of [...record.listeners]) listener();
 }
 
-export function getLiveTracks(runtime?: AppRuntime): BrowseTrack[] {
-  return runtime ? recordOf(runtime).snapshot.payload.tracks : STATIC_SNAPSHOT.payload.tracks;
+export function getLiveTracks(runtime: AppRuntime = currentAppRuntime()): BrowseTrack[] {
+  return recordOf(runtime).snapshot.payload.tracks;
 }
 
-export function getLiveCategories(runtime?: AppRuntime): BrowseCategory[] {
-  return runtime
-    ? recordOf(runtime).snapshot.payload.categories
-    : STATIC_SNAPSHOT.payload.categories;
+export function getLiveCategories(runtime: AppRuntime = currentAppRuntime()): BrowseCategory[] {
+  return recordOf(runtime).snapshot.payload.categories;
 }
 
-export function getLiveTracksById(runtime?: AppRuntime): ReadonlyMap<string, BrowseTrack> {
-  return runtime ? recordOf(runtime).snapshot.tracksById : STATIC_SNAPSHOT.tracksById;
+export function getLiveTracksById(
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadonlyMap<string, BrowseTrack> {
+  return recordOf(runtime).snapshot.tracksById;
 }
 
-export function getLiveCategoriesById(runtime?: AppRuntime): ReadonlyMap<string, BrowseCategory> {
-  return runtime ? recordOf(runtime).snapshot.categoriesById : STATIC_SNAPSHOT.categoriesById;
+export function getLiveCategoriesById(
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadonlyMap<string, BrowseCategory> {
+  return recordOf(runtime).snapshot.categoriesById;
 }
 
-export function getTaxonomyGeneration(runtime?: AppRuntime): number {
-  return runtime ? recordOf(runtime).generation : 0;
+export function getTaxonomyGeneration(runtime: AppRuntime = currentAppRuntime()): number {
+  return recordOf(runtime).generation;
 }
 
-export function subscribeTaxonomy(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => undefined;
+export function subscribeTaxonomy(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const record = recordOf(runtime);
   record.listeners.add(listener);
   return () => {

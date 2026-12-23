@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { paidIncidentStanding } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillKind, TechSkillRelationKind } from '@/content/techSkills.data';
@@ -80,8 +81,9 @@ async function loadTechSkills(
 }
 
 /** Asks again for answers the viewer's plan includes. The page stays up if it fails. */
-export function reloadTechSkills(runtime?: AppRuntime): Promise<string | null> {
-  if (!runtime) return Promise.resolve(null);
+export function reloadTechSkills(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<string | null> {
   return loadTechSkills(true, () => true, runtime);
 }
 

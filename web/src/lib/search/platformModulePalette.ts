@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface PlatformPaletteCommand {
@@ -35,16 +36,14 @@ function getPaletteState(runtime: AppRuntime): PlatformPaletteState {
 
 export function setPlatformPaletteCommands(
   next: readonly PlatformPaletteCommand[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = getPaletteState(runtime);
   state.commands = next;
   for (const listener of [...state.listeners]) listener();
 }
 
-export function clearPlatformPaletteCommands(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearPlatformPaletteCommands(runtime: AppRuntime = currentAppRuntime()): void {
   const state = getPaletteState(runtime);
   if (state.commands.length === 0) return;
   state.commands = EMPTY_COMMANDS;

@@ -1,6 +1,7 @@
 /** Reference source is loaded for the current viewer and never stored in the board. */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { problemContentIdForItem } from '@/content/catalog';
 import { getLiveCatalog } from '@/content/catalogStore';
@@ -71,7 +72,7 @@ function storeOf(runtime: AppRuntime): ReferenceCodeStore {
       version: 0,
       generation: 0,
     };
-    registerContentAudienceCacheClearer(() => clearStore(store, true));
+    registerContentAudienceCacheClearer(() => clearStore(store, true), rt);
     rt.onAccountReset(() => clearStore(store, true));
     return store;
   });
@@ -145,11 +146,8 @@ function loadReferenceCodes(
 export function loadReferenceCode(
   problemId: string,
   language: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ReferenceCode | null> {
-  if (!runtime) {
-    return fetchReferenceCodes(problemId).then((inventory) => codeFor(inventory, language) ?? null);
-  }
   return loadReferenceCodes(storeOf(runtime), problemId).then(
     (inventory) => codeFor(inventory, language) ?? null,
   );
@@ -158,9 +156,9 @@ export function loadReferenceCode(
 export function cachedReferenceCode(
   problemId: string,
   language: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ReferenceCode | null | undefined {
-  return runtime ? codeFor(storeOf(runtime).loaded.get(problemId), language) : undefined;
+  return codeFor(storeOf(runtime).loaded.get(problemId), language);
 }
 
 function stateOf(
@@ -220,7 +218,6 @@ export function useReferenceCode(
   return stateOf(storeOf(runtime), problemId, language);
 }
 
-export function resetReferenceCodeForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetReferenceCodeForTests(runtime: AppRuntime = currentAppRuntime()): void {
   clearStore(storeOf(runtime));
 }

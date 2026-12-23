@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   approvedPublicProblemRoom,
@@ -143,8 +144,7 @@ function palacesStoreOf(runtime: AppRuntime): RoomPalacesStore {
   }));
 }
 
-export function loadRoomPalaces(runtime?: AppRuntime): Promise<void> {
-  if (!runtime) return Promise.resolve();
+export function loadRoomPalaces(runtime: AppRuntime = currentAppRuntime()): Promise<void> {
   const store = palacesStoreOf(runtime);
   if (store.palaces) return Promise.resolve();
   store.loading ??= import('@linearbits/rooms-3d/rooms')
@@ -159,8 +159,10 @@ export function loadRoomPalaces(runtime?: AppRuntime): Promise<void> {
   return store.loading;
 }
 
-export function cachedRoomPalaces(runtime?: AppRuntime): readonly Palace[] | null {
-  return runtime ? palacesStoreOf(runtime).palaces : null;
+export function cachedRoomPalaces(
+  runtime: AppRuntime = currentAppRuntime(),
+): readonly Palace[] | null {
+  return palacesStoreOf(runtime).palaces;
 }
 
 /** Only palace rooms and pattern scenes have a locus to look up. */
@@ -192,9 +194,8 @@ export function useRoomPalaces(wanted: boolean): readonly Palace[] | null {
 
 export function resetRoomPalacesForTests(
   next: readonly Palace[] | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const store = palacesStoreOf(runtime);
   store.palaces = next;
   store.loading = null;

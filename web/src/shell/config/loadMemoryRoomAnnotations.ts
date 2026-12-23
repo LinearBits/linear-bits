@@ -1,5 +1,6 @@
 import { platformFetchResult } from '@/platform';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   isMemoryRoomPercentOnPlate,
   setMemoryRoomAnnotations,
@@ -53,7 +54,9 @@ function toAnnotation(value: unknown): MemoryRoomAnnotation | null {
  * this endpoint is unauthenticated and proxy-cached, so it is the widest
  * surface in the feature.
  */
-export async function loadMemoryRoomAnnotations(runtime?: AppRuntime): Promise<void> {
+export async function loadMemoryRoomAnnotations(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   try {
     const res = await platformFetchResult<AnnotationsResponse>('/api/memory-room-annotations');
     if (!res.ok || !res.data) return;

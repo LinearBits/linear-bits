@@ -2,8 +2,6 @@ package profile
 
 import (
 	"testing"
-
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // The platform key goes only where Profile.HasStaffEntitlements says staff,
@@ -34,7 +32,7 @@ func TestIsAIPlatformEligibleMatchesStaffEntitlements(t *testing.T) {
 	}
 	cleanup()
 	t.Cleanup(cleanup)
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	for _, tc := range cases {
 		if _, err := pool.Exec(ctx, `
 			insert into public.profiles (id, email, display_name, is_anonymous, admin_role, is_admin)

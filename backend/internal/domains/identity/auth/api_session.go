@@ -70,7 +70,7 @@ func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create guest profile")
 		return
 	}
-	if err := s.issueSession(r.Context(), sess.ProfileID); err != nil {
+	if err := s.issueSession(r.Context(), sess.ProfileID, signInGuest); err != nil {
 		telemetry.Failure(r.Context(), "auth.guest", err, "stage", "session")
 		s.writeSessionsUnavailable(w)
 		return
@@ -403,12 +403,12 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 	return sm, db, nil
 }
 
-func (s *Handler) issueSession(ctx context.Context, profileID string) error {
-	_, err := s.issueSessionWithProfile(ctx, profileID, nil)
+func (s *Handler) issueSession(ctx context.Context, profileID, method string) error {
+	_, err := s.issueSessionWithProfile(ctx, profileID, method, nil)
 	return err
 }
 
-func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID string, expectedEpoch *int) (*identitykit.Profile, error) {
+func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID, method string, expectedEpoch *int) (*identitykit.Profile, error) {
 	if s == nil || s.sessions == nil {
 		return nil, fmt.Errorf("sessions unavailable")
 	}
@@ -462,6 +462,7 @@ func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID string,
 	s.sessions.Put(ctx, sessionProfileKey, profileID)
 	s.sessions.Put(ctx, sessionEpochKey, epoch)
 	s.sessions.Put(ctx, sessionSignedInAtKey, time.Now().Unix())
+	s.keepSignInMethod(ctx, method)
 	telemetry.Event(ctx, "auth.session.issued", "outcome", "success", "profileId", profileID)
 	return s.withCompanySeat(ctx, p), nil
 }

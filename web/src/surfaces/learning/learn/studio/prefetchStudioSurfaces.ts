@@ -16,6 +16,7 @@ import {
 } from '@/lib/run/problemSourceAvailability';
 import type { ItemKind } from '@/content/types';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   prefetchStudioHoverBody,
   prefetchStudioItem as prefetchStudioBody,
@@ -119,8 +120,7 @@ export const studioProblemCanvasImport = Object.assign(
 /** Warm the Run stage: the canvas, then the runner panel and its editor inside it. */
 export function prefetchRunStage(): void {
   void prefetchStudioProblemCanvas()
-    ?.then(() => import('@/surfaces/learning/panels/PanelNodeBody'))
-    .then((module) => module.preloadRunPanel())
+    ?.then((module) => module.preloadRunPanel())
     .catch(() => undefined);
 }
 
@@ -226,7 +226,10 @@ export function prefetchStudioHoverItem(item: Prefetchable): void {
 }
 
 /** Prefetch by id — store warms body + plugin + registered surface chunks. */
-export function prefetchStudioItemById(itemId: string | undefined, runtime?: AppRuntime): void {
+export function prefetchStudioItemById(
+  itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   prefetchStudioBodyById(itemId, runtime);
 }
 
@@ -239,7 +242,7 @@ export function prefetchStudioItemById(itemId: string | undefined, runtime?: App
 export function prefetchStudioDeepLinkItem(
   itemId: string,
   knownProblem = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   warmSurfaceForKind(knownProblem ? 'problem' : itemKindHint(itemId), itemId);
   prefetchStudioItemById(itemId, runtime);

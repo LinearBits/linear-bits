@@ -103,7 +103,9 @@ func TestResolvesFullAdminMatchesProfileRolePrecedence(t *testing.T) {
 }
 
 func TestUserOpsReportUnavailableDatabase(t *testing.T) {
-	handler := NewHandler(nil, nil, nil, nil, userOpsTestAuth{})
+	db := closedTestDB()
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, userOpsTestAuth{}, WithClosureBilling(&recordingClosureBilling{}), TestOwnership(db))
+	handler.erasure = profile.NewOperatorErasure(profile.NewRepository(db, testPrivacyPlan(t)), nil)
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	for _, tc := range []struct {
@@ -117,14 +119,15 @@ func TestUserOpsReportUnavailableDatabase(t *testing.T) {
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(tc.method, "/api/admin/users/"+userOpsTargetID+"/"+tc.action, nil))
-		if rec.Code != http.StatusServiceUnavailable {
+		if rec.Code != http.StatusInternalServerError {
 			t.Errorf("%s status = %d, body = %s", tc.action, rec.Code, rec.Body.String())
 		}
 	}
 }
 
 func TestAdjustXPValidatesRangeAndDatabase(t *testing.T) {
-	handler := NewHandler(nil, nil, nil, nil, userOpsTestAuth{})
+	db := closedTestDB()
+	handler := NewHandler(db, nil, nil, nil, userOpsTestAuth{}, TestOwnership(db))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	for _, tc := range []struct {
@@ -133,7 +136,7 @@ func TestAdjustXPValidatesRangeAndDatabase(t *testing.T) {
 	}{
 		{`{"delta":2147483648}`, http.StatusBadRequest},
 		{`{"delta":-2147483648}`, http.StatusBadRequest},
-		{`{"delta":1}`, http.StatusServiceUnavailable},
+		{`{"delta":1}`, http.StatusInternalServerError},
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/admin/users/"+userOpsTargetID+"/xp", strings.NewReader(tc.body)))
@@ -201,7 +204,7 @@ values
 	}
 
 	mux := http.NewServeMux()
-	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, userOpsTestAuth{})
+	handler := NewHandler(database.NewDB(pool), profile.NewRepository(database.NewDB(pool), nil), nil, nil, userOpsTestAuth{}, TestOwnership(database.NewDB(pool)))
 	handler.Register(mux)
 	request := func(path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

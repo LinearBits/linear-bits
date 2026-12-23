@@ -3,6 +3,7 @@ import type { ApiContentCheckpoint, ApiContentPatternQuest } from '@linearbits/s
 import { EMPTY_RESPONSE_ERROR_MESSAGE, requestAbortScope } from '@linearbits/shared/api';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { takeFreshCatalogAfterCheckout } from './catalogFreshness';
 import type { ApiTechSkillCatalog } from './techSkillsApiTypes';
 export type { ApiTechSkillCatalog } from './techSkillsApiTypes';
@@ -202,11 +203,10 @@ function shareAudienceFlight<T>(
 
 export async function pullContentBrowse(
   signal?: AbortSignal,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentBrowse>> {
   const load = () =>
     platformFetchResult<ApiContentBrowse>('/api/content/browse', { cache: 'no-store' });
-  if (!runtime) return awaitWithSignal(load(), signal);
   return shareAudienceFlight(contentApiStateFor(runtime).browseFlights, load, signal);
 }
 
@@ -214,11 +214,8 @@ const TECH_SKILLS_FRESH_MS = 30_000;
 
 export function pullTechSkills({
   fresh = false,
-  runtime,
+  runtime = currentAppRuntime(),
 }: { fresh?: boolean; runtime?: AppRuntime } = {}): Promise<PlatformResult<ApiTechSkillCatalog>> {
-  if (!runtime) {
-    return platformFetchResult<ApiTechSkillCatalog>('/api/tech-skills', { cache: 'no-store' });
-  }
   const state = contentApiStateFor(runtime);
   const now = Date.now();
   if (
@@ -253,11 +250,8 @@ export interface ApiCertificationRuleCatalog {
 // Resolved + in-flight cache: this rule catalog is effectively static per
 // session but was refetched in full on every mount.
 export function pullCertificationRules(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiCertificationRuleCatalog>> {
-  if (!runtime) {
-    return platformFetchResult<ApiCertificationRuleCatalog>('/api/certifications/rules');
-  }
   const state = contentApiStateFor(runtime);
   if (state.certificationRulesRequest) return state.certificationRulesRequest;
   const request = platformFetchResult<ApiCertificationRuleCatalog>(
@@ -292,14 +286,13 @@ export async function pullContentCatalog(
   signal?: AbortSignal,
   options?: { fresh?: boolean; runtime?: AppRuntime },
 ): Promise<PlatformResult<ApiContentCourse[]>> {
-  const runtime = options?.runtime;
+  const runtime = options?.runtime ?? currentAppRuntime();
   const fresh = takeFreshCatalogAfterCheckout(runtime) || options?.fresh === true;
   const load = () =>
     platformFetchResult<ApiContentCourse[]>(
       CONTENT_CATALOG_PATH,
       fresh ? { cache: 'no-cache' } : {},
     );
-  if (!runtime) return awaitWithSignal(load(), signal);
   const state = contentApiStateFor(runtime);
   if (!fresh) {
     const activeFresh = state.freshCatalogFlights.get(getPlatformFetchAudienceKey());
@@ -316,11 +309,10 @@ export async function pullContentCatalog(
 
 export async function pullContentPatterns(
   signal?: AbortSignal,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentPattern[]>> {
   const load = () =>
     platformFetchResult<ApiContentPattern[]>('/api/content/patterns', { cache: 'no-store' });
-  if (!runtime) return awaitWithSignal(load(), signal);
   return shareAudienceFlight(contentApiStateFor(runtime).patternsFlights, load, signal);
 }
 
@@ -360,9 +352,8 @@ async function loadProblemResult(
   key: string,
   path: string,
   rereads = 3,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentProblem>> {
-  if (!runtime) return platformFetchResult<ApiContentProblem>(path);
   const state = contentApiStateFor(runtime);
   const audience = getPlatformFetchAudience();
   const result = await state.problemRequests.getOrLoad(key, () => {
@@ -390,7 +381,7 @@ async function loadProblemResult(
 export function pullContentProblemResult(
   id: string,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentProblem>> {
   const normalized = normalizeProblemIds(id, itemId);
   const key = problemCacheKey(normalized.problemId, normalized.itemId);
@@ -406,7 +397,7 @@ export function pullContentProblemResult(
 export function pullContentProblemBriefResult(
   id: string,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentProblem>> {
   const normalized = normalizeProblemIds(id, itemId);
   const key = problemCacheKey(normalized.problemId, normalized.itemId, 'brief');
@@ -421,7 +412,7 @@ export function pullContentProblemBriefResult(
 export function pullContentProblem(
   id: string,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ApiContentProblem | null> {
   return pullContentProblemResult(id, itemId, runtime).then((result) => {
     // A failed or empty read is not a problem with no solution. Callers that
@@ -481,7 +472,7 @@ export function pullProblemSolutions(
 export function pullContentProblemBrief(
   id: string,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ApiContentProblem | null> {
   return pullContentProblemBriefResult(id, itemId, runtime).then((result) => {
     if (!result.ok || result.data == null) {
@@ -492,8 +483,10 @@ export function pullContentProblemBrief(
 }
 
 /** Drop a cached problem payload so the next pull issues a fresh GET. */
-export function invalidateContentProblem(id: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function invalidateContentProblem(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = contentApiStateFor(runtime);
   state.problemRequests.deleteWhere((key) => problemCacheKeyMatches(key, id));
   for (const [key, controller] of state.problemFlights) {
@@ -508,8 +501,7 @@ export function invalidateContentProblem(id: string, runtime?: AppRuntime): void
  * are stripped), so an identity change must not keep serving the previous
  * viewer's payloads.
  */
-export function clearContentProblemCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearContentProblemCache(runtime: AppRuntime = currentAppRuntime()): void {
   clearProblemEntries(contentApiStateFor(runtime));
 }
 

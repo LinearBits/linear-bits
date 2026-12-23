@@ -588,6 +588,7 @@ export const ROUTE_REQUIREMENTS = {
   "POST /api/erp/invitations/accept-token": { access: "public" },
   "POST /api/erp/training/learn-courses": { access: "public" },
   "POST /api/erp/workspaces": { access: "public" },
+  "POST /api/erp/workspaces/restore": { access: "public" },
   "POST /api/feedback": { access: "public" },
   "POST /api/feedback/{id}/rating": { access: "public" },
   "POST /api/feedback/{id}/reply": { access: "public" },

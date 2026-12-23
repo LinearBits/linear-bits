@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readItemEdgeCases, setItemEdgeCasesBody } from '@/store/persistence/notes';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -176,7 +177,11 @@ export function getEdgeCases(itemId: string): Record<string, boolean> {
   return load(itemId);
 }
 
-function setEdgeCases(itemId: string, next: Record<string, boolean>, runtime?: AppRuntime): void {
+function setEdgeCases(
+  itemId: string,
+  next: Record<string, boolean>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const id = trimToNull(itemId);
   if (!id) return;
   // The notes store owns the per-item key: one write feeds both the checklist
@@ -195,7 +200,7 @@ function setEdgeCases(itemId: string, next: Record<string, boolean>, runtime?: A
 export function toggleEdgeCase(
   itemId: string,
   label: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, boolean> {
   const edgeCaseLabel = normalizeEdgeCaseLabel(label);
   // Straight from storage, not the snapshot: another tab's toggle may not have

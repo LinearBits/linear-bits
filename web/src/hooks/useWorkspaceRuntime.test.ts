@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { staticCatalog as catalog } from '@/content/staticCatalog';
@@ -207,6 +207,24 @@ describe('useWorkspaceRuntime variant resolution', () => {
       expect(useWorkspacePluginMock).toHaveBeenLastCalledWith('binary-search', true),
     );
     expect(useWorkspaceUrlStateMock.mock.lastCall?.[2]).toBeUndefined();
+  });
+
+  it('still opens a deep-linked animation after the catalog is replaced', async () => {
+    const item = catalog.items.find((candidate) => candidate.pluginId === 'binary-search')!;
+    const { result } = renderHook(() => useWorkspaceRuntime(item.id, 'binary-search-recursive'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.pluginLoading).toBe(false));
+    const copies = catalog.items.map((entry) => ({ ...entry }));
+    act(() =>
+      setLiveCatalog(
+        { ...catalog, items: copies, getItem: (id) => copies.find((entry) => entry.id === id) },
+        'static',
+        runtime,
+      ),
+    );
+    expect(result.current.item).not.toBe(item);
+    expect(result.current.pluginLoading).toBe(false);
   });
 
   it('does not load the prior plugin while an item or animation lookup resolves', async () => {

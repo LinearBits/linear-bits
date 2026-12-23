@@ -7,6 +7,7 @@
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { problemContentIdForItem } from '@/content/catalog';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
@@ -89,10 +90,10 @@ function solutionCacheKey(
   itemId: string,
   contentId: string,
   allowLocalStandalone: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): { audienceKey: string; isStandalone: boolean; key: string } {
   const isStandalone = STANDALONE_AUTHOR_BEAST_ITEM_IDS.has(itemId);
-  const audienceKey = runtime ? memoryRoomCacheAudience(runtime) : '';
+  const audienceKey = memoryRoomCacheAudience(runtime);
   const key = audienceKey
     ? `${audienceKey}\0${isStandalone ? (allowLocalStandalone ? '1' : '0') : ''}\0${itemId}\0${contentId}`
     : '';
@@ -105,12 +106,12 @@ export function peekMemoryRoomSolution(
   contentId: string,
   options?: Readonly<{ allowLocalStandalone?: boolean; runtime?: AppRuntime }>,
 ): MemoryRoomSolution | undefined {
-  if (!options?.runtime) return undefined;
+  const runtime = options?.runtime ?? currentAppRuntime();
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
-  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone, options.runtime);
+  const { key } = solutionCacheKey(itemId, contentId, allowLocalStandalone, runtime);
   if (!key) return undefined;
-  return solutionCacheOf(options.runtime).peek(key);
+  return solutionCacheOf(runtime).peek(key);
 }
 
 export function loadMemoryRoomSolution(
@@ -120,7 +121,7 @@ export function loadMemoryRoomSolution(
 ): Promise<MemoryRoomSolution> {
   const allowLocalStandalone =
     options?.allowLocalStandalone ?? loadsLocalStandaloneSolutions(false);
-  const runtime = options?.runtime;
+  const runtime = options?.runtime ?? currentAppRuntime();
   const { audienceKey, isStandalone, key } = solutionCacheKey(
     itemId,
     contentId,
@@ -136,7 +137,7 @@ export function loadMemoryRoomSolution(
       // the authoring modules in a local build. Never a bundled chunk.
       return loadDepthRooms(itemId).then(
         (lookup): MemoryRoomSolution => {
-          if (audienceKey && runtime && memoryRoomCacheAudience(runtime) !== audienceKey) {
+          if (audienceKey && memoryRoomCacheAudience(runtime) !== audienceKey) {
             return { itemId, variants: [], unavailable: true, unreachable: false };
           }
           const variants = solutionCodeVariants(lookup?.solutions ?? []);
@@ -153,7 +154,7 @@ export function loadMemoryRoomSolution(
     return pullProblemSolutions(contentId, itemId).then((result): MemoryRoomSolution => {
       // An account or entitlement switch can happen while the request is in
       // flight. Never deliver the previous audience's answer into the new tree.
-      if (audienceKey && runtime && memoryRoomCacheAudience(runtime) !== audienceKey) {
+      if (audienceKey && memoryRoomCacheAudience(runtime) !== audienceKey) {
         return { itemId, variants: [], unavailable: true, unreachable: false };
       }
       const unreachable = !result.ok && (result.status === 0 || result.status >= 500);
@@ -173,8 +174,8 @@ export function loadMemoryRoomSolution(
   };
 
   // No resolved auth/billing audience means there is no safe cache namespace.
-  if (!key || !options?.runtime) return load();
-  return solutionCacheOf(options.runtime).getOrLoad(key, load);
+  if (!key) return load();
+  return solutionCacheOf(runtime).getOrLoad(key, load);
 }
 
 /** Keep the code on the approach encoded by the room. */

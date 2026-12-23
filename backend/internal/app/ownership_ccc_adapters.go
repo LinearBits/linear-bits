@@ -51,7 +51,7 @@ func newCalendlyRepository(db *database.DB, extra ...calendly.RepositoryOption) 
 	return calendly.NewRepository(db, opts...)
 }
 
-func newCanvasRepository(db *database.DB) *canvas.Repository {
+func NewCanvasRepository(db *database.DB) *canvas.Repository {
 	return canvas.NewRepository(db, canvas.WithBoardStore(canvasBoardAdapter{
 		store: collab.NewCanvasBoardStore(db, roomClaimGuards()),
 	}))
@@ -129,7 +129,7 @@ func (entitlementSubscriptionItemsAdapter) ListBillableAddonSubscriptionIDs(ctx 
 	return entitlement.ListBillableAddonSubscriptionIDs(ctx, q, uid)
 }
 
-func newEntitlementEngine(db *database.DB) *entitlement.Engine {
+func NewEntitlementEngine(db *database.DB) *entitlement.Engine {
 	return entitlement.NewEngine(
 		db,
 		entitlement.WithCatalogSource(billing.NewCatalogStore(db)),
@@ -145,37 +145,17 @@ func (a learningValueSummaryAdapter) QueryBillingValueMetrics(ctx context.Contex
 	if a.repo == nil {
 		return billing.BillingValueMetrics{}, nil
 	}
-	solved, mastered, bestStreak, err := a.repo.ResumePortfolioProgress(ctx, profileID)
+	v, err := a.repo.ValueProgress(ctx, profileID)
 	if err != nil {
 		return billing.BillingValueMetrics{}, err
-	}
-	now := time.Now().UTC()
-	_, _, openMistakes, err := a.repo.WeeklyLearningProgress(ctx, profileID, time.Time{}, now)
-	if err != nil {
-		return billing.BillingValueMetrics{}, err
-	}
-	due, err := a.repo.ListDueReviews(ctx, profileID, now, 5000)
-	if err != nil {
-		return billing.BillingValueMetrics{}, err
-	}
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	days, err := a.repo.ListActivityDays(ctx, profileID, today.AddDate(0, 0, -29), time.UTC)
-	if err != nil {
-		return billing.BillingValueMetrics{}, err
-	}
-	activeDays30 := 0
-	for _, d := range days {
-		if !d.After(today) {
-			activeDays30++
-		}
 	}
 	return billing.BillingValueMetrics{
-		SolvedProblems:      solved,
-		MasteredProblems:    mastered,
-		BestStreakDays:      bestStreak,
-		DueReviews:          len(due),
-		ActiveDays30:        activeDays30,
-		MistakeJournalCount: openMistakes,
+		SolvedProblems:      v.Solved,
+		MasteredProblems:    v.Mastered,
+		BestStreakDays:      v.BestStreakDays,
+		DueReviews:          v.DueReviews,
+		ActiveDays30:        v.ActiveDays30,
+		MistakeJournalCount: v.OpenMistakes,
 	}, nil
 }
 

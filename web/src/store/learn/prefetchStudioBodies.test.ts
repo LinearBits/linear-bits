@@ -19,11 +19,11 @@ vi.mock('@/core/prefetchPlugin', () => ({
 
 vi.mock('@/content/catalogStore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/content/catalogStore')>()),
-  catalog: {
+  getLiveCatalog: () => ({
     curriculumAdjacent: (...args: unknown[]) => curriculumAdjacent(...args),
     adjacent: (...args: unknown[]) => adjacent(...args),
     getItem: (...args: unknown[]) => getItem(...args),
-  },
+  }),
 }));
 
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
@@ -48,7 +48,7 @@ describe('prefetchStudioBodies', () => {
     getItem.mockReset();
     warmSurface.mockReset();
     resetStudioSurfaceWarmerForTests(runtime);
-    resetLiveCatalogForTests();
+    resetLiveCatalogForTests(runtime);
     registerStudioSurfaceWarmer(warmSurface, runtime);
   });
 
@@ -228,7 +228,7 @@ describe('prefetchStudioBodies', () => {
       kind: 'problem',
       pluginId: 'prep-arrays-two-sum',
     });
-    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static');
+    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static', runtime);
 
     await vi.waitFor(() =>
       expect(prefetchStudioItem).toHaveBeenCalledWith({
@@ -244,7 +244,7 @@ describe('prefetchStudioBodies', () => {
     for (let i = 0; i < 80; i += 1) prefetchStudioItemById(`offline-miss-${i}`, runtime);
 
     getItem.mockImplementation((id: string) => ({ id, kind: 'reading' }));
-    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static');
+    setLiveCatalog({ courses: [], topics: [], items: [] } as never, 'static', runtime);
 
     await vi.waitFor(() => expect(prefetchStudioItem).toHaveBeenCalled());
     const warmed = prefetchStudioItem.mock.calls.map(([item]) => (item as { id: string }).id);

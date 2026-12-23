@@ -1,6 +1,7 @@
 import type { Catalog } from '@/content/catalog';
 import { getCatalogGeneration, getLiveCatalog } from '@/content/catalogStore';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { Item } from '@/content/types';
 import { GLOSSARY } from '@/content/glossary';
 import {
@@ -50,7 +51,7 @@ function uniqueKeywords(values: Array<string | undefined>): string[] {
 }
 
 /** courseId → display title, so a lesson is findable by its course's human name. */
-function courseTitlesById(runtime?: AppRuntime): Map<string, string> {
+function courseTitlesById(runtime: AppRuntime = currentAppRuntime()): Map<string, string> {
   return new Map(getContentTracks(runtime).map((track) => [track.id, track.title]));
 }
 
@@ -58,7 +59,7 @@ function itemToSearchDocument(
   item: Item,
   catalogRef: Catalog,
   courseTitles?: ReadonlyMap<string, string>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SearchDocument {
   const categoryId = categoryIdForItem(item.id, catalogRef, runtime);
   const track = categoryId ? trackForCategory(categoryId, runtime) : undefined;
@@ -126,7 +127,10 @@ function courseToSearchDocument(track: BrowseTrack): SearchDocument {
   };
 }
 
-function buildStaticIndex(catalogRef: Catalog, runtime?: AppRuntime): SearchDocument[] {
+function buildStaticIndex(
+  catalogRef: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): SearchDocument[] {
   const docs: SearchDocument[] = [];
   const seenItems = new Set<string>();
   // Resolved once — every indexed item would otherwise rebuild the same map.
@@ -195,8 +199,10 @@ export function resetClientSearchIndex(runtime: AppRuntime): void {
   cache.cachedTechSkillsGeneration = -1;
 }
 
-function getClientSearchIndex(catalogRef: Catalog, runtime?: AppRuntime): SearchDocument[] {
-  if (!runtime) return buildStaticIndex(catalogRef);
+function getClientSearchIndex(
+  catalogRef: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): SearchDocument[] {
   const cache = searchIndexCacheFor(runtime);
   const gen = getCatalogGeneration(runtime);
   // The tech-skill knowledge base swaps on its own counter (the API payload lands

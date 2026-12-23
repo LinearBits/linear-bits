@@ -17,11 +17,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -198,6 +193,11 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = erpHandler.Close(context.Background()) }()
+	if operations := erpHandler.OperationsPort(); operations == nil {
+		t.Fatal("the mounted ERP does not report stopped work to the alert worker")
+	} else if ops := operations.Operations(ctx); len(ops.Unavailable) != 0 {
+		t.Fatalf("the ERP could not read %v", ops.Unavailable)
+	}
 
 	now := time.Now().UTC()
 	member := func(email, name string) *identitykit.Profile {
@@ -247,16 +247,13 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	for _, p := range all {
 		auth.profiles[p.ID] = p
 	}
-	jobsRT, err := jobcontract.Open(jobcontract.Deps{
-		Pool:     db.Pool(),
-		Auth:     newJobsAuthAdapter(auth),
-		Profiles: newJobsProfileStoreAdapter(profile.NewRepository(db, nil)),
-	}, jobcontract.Config{})
+	repos := newWiredRepositories(db)
+	jobsRT, err := jobcontract.Open(repos.jobsDeps(db, newJobsAuthAdapter(auth)), jobcontract.Config{})
 	if err != nil {
 		t.Fatalf("open jobs runtime: %v", err)
 	}
 	hub := newJobsBridge(jobsRT, everyFlag(true), withJobsERPHiring(jobsERPHiring{bridge: erpHandler}))
-	peopleHandler, searchHandler := wireCrossModule(db, auth, search.NewRepository(db), auth, everyFlag(true), learning.NewRepository(db), credential.NewRepository(db), hub, erpHandler, events)
+	peopleHandler, searchHandler := wireCrossModule(db, auth, repos.search, auth, everyFlag(true), repos.learning, repos.credentials, hub, erpHandler, events)
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	peopleHandler.Register(mux)

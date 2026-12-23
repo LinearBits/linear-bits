@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useToast } from '@linearbits/shared/ui/toast';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuth } from '@/platform/session/authContext';
 import {
@@ -112,7 +113,7 @@ function resetMarksLocalState(
   deferred = false,
   accountId?: string | null,
   keepUnsent?: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const marks = marksSyncs();
   // A deferred cleanup runs under whoever is signed in now: never flush for them.
@@ -127,7 +128,7 @@ function cleanupSignedOutAccount(
   accountId?: string | null,
   deferred = false,
   keepUnsent = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (state.accountCleanupScope === 'done') return;
   const owner = localLearningOwner();
@@ -141,7 +142,7 @@ function cleanupSignedOutAccount(
 }
 
 /** Tests share this module. A signed-in case must not leak its scope into the next one. */
-export function resetLearningSyncSessionForTests(runtime?: AppRuntime): void {
+export function resetLearningSyncSessionForTests(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = learningSyncState(runtime);
     state.accountCleanupScope = null;

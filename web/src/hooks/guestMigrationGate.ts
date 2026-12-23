@@ -7,6 +7,7 @@
  */
 
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   consumePendingGuestMigration,
   guestSignInsFromThisPage,
@@ -68,22 +69,25 @@ function gateState(runtime: AppRuntime): GuestMigrationGateState {
   }));
 }
 
-export function markGuestMigrationEntitlementsWait(userId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markGuestMigrationEntitlementsWait(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   gateState(runtime).entitlementsWaitFor.add(userId);
 }
 
-export function clearGuestMigrationEntitlementsWait(userId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearGuestMigrationEntitlementsWait(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   gateState(runtime).entitlementsWaitFor.delete(userId);
 }
 
 /** @internal test-only */
 export function isGuestMigrationEntitlementsWaitForTests(
   userId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
-  if (!runtime) return false;
   return gateState(runtime).entitlementsWaitFor.has(userId);
 }
 
@@ -93,9 +97,8 @@ function notifyGuestMigrationRetry(state: GuestMigrationGateState): void {
 
 export function markGuestMigrationRetry(
   source: GuestMigrationRetrySource,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = gateState(runtime);
   if (state.retrySources.has(source)) return;
   state.retrySources.add(source);
@@ -105,9 +108,8 @@ export function markGuestMigrationRetry(
 /** Clear one migration's pending retry, or — on sign-out — every one. */
 export function clearGuestMigrationRetry(
   source?: GuestMigrationRetrySource,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = gateState(runtime);
   const had = state.retrySources.size;
   if (source) state.retrySources.delete(source);
@@ -115,16 +117,14 @@ export function clearGuestMigrationRetry(
   if (state.retrySources.size !== had) notifyGuestMigrationRetry(state);
 }
 
-export function isGuestMigrationRetryPending(runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function isGuestMigrationRetryPending(runtime: AppRuntime = currentAppRuntime()): boolean {
   return gateState(runtime).retrySources.size > 0;
 }
 
 export function subscribeGuestMigrationRetry(
   listener: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => undefined;
   const state = gateState(runtime);
   state.retryListeners.add(listener);
   return () => {
@@ -132,8 +132,10 @@ export function subscribeGuestMigrationRetry(
   };
 }
 
-export function armGuestMigrationGate(userId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function armGuestMigrationGate(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = gateState(runtime);
   if (state.gate?.userId === userId && !state.gate.settled) return;
   let resolve!: () => void;
@@ -143,8 +145,10 @@ export function armGuestMigrationGate(userId: string, runtime?: AppRuntime): voi
   state.gate = { userId, promise, resolve, settled: false };
 }
 
-export function completeGuestMigrationGate(userId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function completeGuestMigrationGate(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = gateState(runtime);
   if (!state.gate || state.gate.userId !== userId || state.gate.settled) return;
   state.gate.settled = true;
@@ -152,19 +156,25 @@ export function completeGuestMigrationGate(userId: string, runtime?: AppRuntime)
 }
 
 /** True when guest product migration already finished for this user (survives remount). */
-export function isGuestMigrationDone(userId: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function isGuestMigrationDone(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return gateState(runtime).completedUserIds.has(userId);
 }
 
 /** True when migration ran but skipped plans/resumes waiting for billing catalog. */
-export function isGuestMigrationPendingEntitlements(userId: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function isGuestMigrationPendingEntitlements(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return gateState(runtime).pendingEntitlementRetry.has(userId);
 }
 
-export function markGuestMigrationDone(userId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markGuestMigrationDone(
+  userId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = gateState(runtime);
   state.completedUserIds.add(userId);
   state.pendingEntitlementRetry.delete(userId);
@@ -179,9 +189,8 @@ export function markGuestMigrationDone(userId: string, runtime?: AppRuntime): vo
 export function runGuestMigrationOnce(
   userId: string,
   work: () => Promise<GuestMigrationOutcome>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  if (!runtime) return work().then(() => undefined);
   const state = gateState(runtime);
   if (state.completedUserIds.has(userId) && !state.pendingEntitlementRetry.has(userId)) {
     completeGuestMigrationGate(userId, runtime);
@@ -223,8 +232,10 @@ export function runGuestMigrationOnce(
 }
 
 /** Clear completed/in-flight state on sign-out so the next guest→auth can migrate. */
-export function clearGuestMigrationDone(userId?: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearGuestMigrationDone(
+  userId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = gateState(runtime);
   if (userId) {
     state.completedUserIds.delete(userId);
@@ -271,9 +282,8 @@ const GATE_POLL_INTERVAL_MS = 200;
 export async function waitForGuestMigrationGate(
   userId: string,
   timeoutMs = 5_000,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  if (!runtime) return;
   const state = gateState(runtime);
   if (state.completedUserIds.has(userId) && !state.pendingEntitlementRetry.has(userId)) {
     return;
@@ -325,7 +335,7 @@ export async function waitForGuestMigrationGate(
 }
 
 /** Test helper — clears any in-flight gate. */
-export function resetGuestMigrationGate(runtime?: AppRuntime): void {
+export function resetGuestMigrationGate(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = gateState(runtime);
     if (state.gate && !state.gate.settled) state.gate.resolve();

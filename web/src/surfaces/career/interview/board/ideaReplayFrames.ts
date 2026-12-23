@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { FocusMove } from '@/surfaces/learning/panels/problem/animationCodeFocus';
 
@@ -37,9 +38,8 @@ function storeOf(runtime: AppRuntime): ReplayFramesStore {
 export function publishReplayFrame(
   noteId: string,
   frame: LiveReplayFrame | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const { frames, listeners } = storeOf(runtime);
   const current = frames.get(noteId);
   if (frame === null) {

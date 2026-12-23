@@ -144,7 +144,7 @@ func TestMetricsReportsMigrationAndSeedState(t *testing.T) {
 	mux := http.NewServeMux()
 	// Seed health counts job sources as the boards the Jobs module reports.
 	const boards = 41
-	handler := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, WithJobsMetrics(&fakeJobsMetrics{metrics: jobcontract.DashboardMetrics{Companies: boards}}))
+	handler := NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, WithJobsMetrics(&fakeJobsMetrics{metrics: jobcontract.DashboardMetrics{Companies: boards}}), TestOwnership(database.NewDB(pool)))
 	handler.Register(mux)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/admin/metrics", nil))

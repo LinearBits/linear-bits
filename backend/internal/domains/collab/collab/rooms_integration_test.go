@@ -98,7 +98,7 @@ func openRoomStoreTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *PgRoomS
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	return ctx, pool, NewRoomStore(database.NewDB(pool))
+	return ctx, pool, NewRoomStore(database.NewDB(pool), WithRoomClaimGuards(testRoomClaimGuards()))
 }
 
 // seedRoomBoard stores one board of kind under a fresh room code.

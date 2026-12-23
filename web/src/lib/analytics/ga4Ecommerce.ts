@@ -8,6 +8,7 @@ import { analyticsAllowed } from '@/lib/consent/consentStore';
 import { isProviderDebugMode, shouldDispatchToProvider } from '@/lib/analytics/runtimeConfig';
 import { recordTelemetryEntry } from '@/lib/analytics/telemetryLog';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type Ga4EcommerceEventName =
   'view_item_list' | 'select_item' | 'begin_checkout' | 'purchase';
@@ -36,7 +37,7 @@ type DataLayerWindow = Window & { dataLayer?: unknown[] };
 export function trackGa4Ecommerce(
   event: Ga4EcommerceEventName,
   payload: Ga4EcommercePayload,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (typeof window === 'undefined') return;
   if (!analyticsAllowed(runtime)) {

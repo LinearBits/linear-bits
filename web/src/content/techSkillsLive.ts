@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { TechSkillCategoryDef, TechSkillDef } from './techSkills.data';
 
@@ -32,9 +33,8 @@ function recordOf(runtime: AppRuntime): TechSkillsStoreRecord {
 
 export function setLiveTechSkills(
   payload: TechSkillsPayload | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   const skills = [...(payload?.skills ?? [])];
   const categories = [...(payload?.categories ?? [])];
@@ -43,16 +43,18 @@ export function setLiveTechSkills(
   for (const listener of [...record.listeners]) listener();
 }
 
-export function getLiveTechSkills(runtime?: AppRuntime): TechSkillDef[] {
-  return runtime ? recordOf(runtime).snapshot.skills : EMPTY_TECH_SKILLS_PAYLOAD.skills;
+export function getLiveTechSkills(runtime: AppRuntime = currentAppRuntime()): TechSkillDef[] {
+  return recordOf(runtime).snapshot.skills;
 }
 
-export function getLiveTechSkillCategories(runtime?: AppRuntime): TechSkillCategoryDef[] {
-  return runtime ? recordOf(runtime).snapshot.categories : EMPTY_TECH_SKILLS_PAYLOAD.categories;
+export function getLiveTechSkillCategories(
+  runtime: AppRuntime = currentAppRuntime(),
+): TechSkillCategoryDef[] {
+  return recordOf(runtime).snapshot.categories;
 }
 
-export function getTechSkillsGeneration(runtime?: AppRuntime): number {
-  return runtime ? recordOf(runtime).generation : 0;
+export function getTechSkillsGeneration(runtime: AppRuntime = currentAppRuntime()): number {
+  return recordOf(runtime).generation;
 }
 
 /** A reader of something built from the catalog on `runtime`, rebuilt only when replaced. */
@@ -62,8 +64,7 @@ export function fromLiveTechSkills<T>(
   const derivedToken = createRuntimeToken<{
     entry: { from: TechSkillsPayload; value: T } | null;
   }>('content/techSkillsLive/derived');
-  return (runtime?: AppRuntime) => {
-    if (!runtime) return build(EMPTY_TECH_SKILLS_PAYLOAD);
+  return (runtime: AppRuntime = currentAppRuntime()) => {
     const snap = recordOf(runtime).snapshot;
     const holder = runtime.get(derivedToken, () => ({ entry: null }));
     if (holder.entry?.from !== snap) {
@@ -73,8 +74,10 @@ export function fromLiveTechSkills<T>(
   };
 }
 
-export function subscribeTechSkills(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => undefined;
+export function subscribeTechSkills(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const record = recordOf(runtime);
   record.listeners.add(listener);
   return () => {

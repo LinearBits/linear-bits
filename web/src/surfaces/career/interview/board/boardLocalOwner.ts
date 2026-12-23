@@ -3,6 +3,7 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -75,9 +76,8 @@ function storeOf(runtime: AppRuntime): BoardLocalOwnerStore {
     };
     const onChange = () => syncStore(store);
     onAccountStateCleared(onChange);
-    const offHint = subscribeSignedInHintCleared(onChange);
+    subscribeSignedInHintCleared(onChange);
     rt.onAccountReset(() => {
-      offHint();
       store.resolved.clear();
       syncStore(store);
     });
@@ -90,10 +90,9 @@ function storeOf(runtime: AppRuntime): BoardLocalOwnerStore {
  * copy first adopts the unowned one (moved under its key, so a guest after it
  * no longer sees it).
  */
-export function ownedStorageKey(base: string, runtime?: AppRuntime): string {
+export function ownedStorageKey(base: string, runtime: AppRuntime = currentAppRuntime()): string {
   const current = boardLocalOwner();
   if (!current) return base;
-  if (!runtime) return resolveKeyFromStorage(base, current);
   const { resolved } = storeOf(runtime);
   const cacheKey = `${current}\n${base}`;
   const known = resolved.get(cacheKey);
@@ -110,9 +109,8 @@ export function ownedStorageKey(base: string, runtime?: AppRuntime): string {
  */
 export function onBoardLocalOwnerChange(
   release: () => boolean | void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const { releases } = storeOf(runtime);
   releases.add(release);
   return () => releases.delete(release);
@@ -121,8 +119,7 @@ export function onBoardLocalOwnerChange(
 /**
  * Re-read who is signed in and drop what memory holds for anyone else.
  */
-export function syncBoardLocalOwner(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function syncBoardLocalOwner(runtime: AppRuntime = currentAppRuntime()): void {
   syncStore(storeOf(runtime));
 }
 
@@ -153,8 +150,7 @@ export function useBoardLocalOwner(): number {
 }
 
 /** Tests: forget the synced owner and every resolved key (registrations stay). */
-export function resetBoardLocalOwnerForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetBoardLocalOwnerForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   store.seen = boardLocalOwner();
   store.resolved.clear();

@@ -11,6 +11,7 @@ import {
   VoteIcon,
 } from 'lucide-react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { copyTextToClipboard } from '../interviewControls';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -33,7 +34,7 @@ const SPRINT_MINUTES = 2;
 /** Same lookup without hooks, for actions, links and summaries. */
 export function roomNow(
   note: IdeaNote,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): { view: RoomView; locus: RoomLocus | null } {
   const locus = findLocus(cachedRoomPalaces(runtime), note);
   return { locus, view: describeRoom(note, locus, (id) => getLiveCatalog().getItem(id)) };

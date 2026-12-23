@@ -1,5 +1,6 @@
 import { apiUrl, readJson, requestSignal } from '@linearbits/shared/api';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
@@ -327,9 +328,8 @@ function speculativeIsLive<T>(
 export function setProgressionRequestAudience(
   _audience: string,
   opts?: { confirmsSpeculation?: boolean },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = progressionStateFor(runtime);
   const adopt = opts?.confirmsSpeculation === true && !state.audienceSet;
   state.audienceSet = true;
@@ -344,8 +344,7 @@ export function setProgressionRequestAudience(
  * returning account. Answers that settle first are parked for the confirming
  * audience (see `setProgressionRequestAudience`) instead of being re-requested.
  */
-export function speculateProgressionReads(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function speculateProgressionReads(runtime: AppRuntime = currentAppRuntime()): void {
   const state = progressionStateFor(runtime);
   if (state.audienceSet) return;
   const audience = state.audienceGeneration;
@@ -378,9 +377,8 @@ function requestDailyChallengeOutcome(): Promise<DailyChallengeFetchOutcome> {
 }
 
 export async function fetchDailyChallengeOutcome(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<DailyChallengeFetchOutcome> {
-  if (!runtime) return requestDailyChallengeOutcome();
   const state = progressionStateFor(runtime);
   const audience = state.audienceGeneration;
   if (state.dailyChallengeFlight?.audience === audience) return state.dailyChallengeFlight.promise;
@@ -405,7 +403,7 @@ export async function fetchDailyChallengeOutcome(
  * `fetchDailyChallengeOutcome` instead.
  */
 export async function fetchDailyChallenge(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<DailyChallengeRemote | null> {
   return (await fetchDailyChallengeOutcome(runtime)).remote;
 }
@@ -420,7 +418,7 @@ export async function fetchDailyChallenge(
  */
 export async function pushDailyChallengeCompletion(
   itemId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<DailyCompletionOutcome> {
   const id = asString(itemId);
   // A claim that names no item is exactly the 400 the server would answer with,
@@ -474,8 +472,9 @@ function toRewards(body: unknown): RewardsRemote | null {
 }
 
 /** The account's confirmed XP, level and badge wall. Grants nothing. */
-export async function fetchRewards(runtime?: AppRuntime): Promise<RewardsRemote | null> {
-  if (!runtime) return progressionFetch<unknown>(REWARDS_PATH).then((body) => toRewards(body));
+export async function fetchRewards(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<RewardsRemote | null> {
   const state = progressionStateFor(runtime);
   const audience = state.audienceGeneration;
   if (state.rewardsFlight?.audience === audience) return state.rewardsFlight.promise;
@@ -493,8 +492,9 @@ export async function fetchRewards(runtime?: AppRuntime): Promise<RewardsRemote 
 }
 
 /** @internal test-only */
-export function resetProgressionRequestFlightsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetProgressionRequestFlightsForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = progressionStateFor(runtime);
   state.dailyChallengeFlight = null;
   state.rewardsFlight = null;
@@ -509,7 +509,9 @@ export function resetProgressionRequestFlightsForTests(runtime?: AppRuntime): vo
  * call after a solve; the request carries no body because nothing a client sends
  * can reach a grant.
  */
-export async function recomputeRewards(runtime?: AppRuntime): Promise<RewardsRemote | null> {
+export async function recomputeRewards(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<RewardsRemote | null> {
   if (runtime) progressionStateFor(runtime).speculativeRewards = null;
   return toRewards(await progressionFetch<unknown>(REWARDS_RECOMPUTE_PATH, { method: 'POST' }));
 }

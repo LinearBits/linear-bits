@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   buildFlipFaces,
@@ -46,8 +47,7 @@ type BookFlip = {
 };
 
 /** Test seam: clear runtime flip cache between Vitest cases. */
-export function __resetBookOverviewStateForTests(runtime?: AppRuntime) {
-  if (!runtime) return;
+export function __resetBookOverviewStateForTests(runtime: AppRuntime = currentAppRuntime()) {
   const state = stateOf(runtime);
   state.lastBookItemId = null;
   state.cachedSpreadSnapshot = null;
@@ -57,9 +57,8 @@ export function __resetBookOverviewStateForTests(runtime?: AppRuntime) {
 /** Test seam: seed the rolling outgoing snapshot used by content-aware flips. */
 export function __setCachedSpreadForTests(
   snapshot: BookSpreadSnapshot | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ) {
-  if (!runtime) return;
   const state = stateOf(runtime);
   state.cachedSpreadSnapshot = snapshot;
   state.cachedSpreadItemId = null;

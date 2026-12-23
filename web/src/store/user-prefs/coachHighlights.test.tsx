@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, renderHook, act } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Item } from '@/content/types';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
@@ -110,5 +110,27 @@ describe('saved AI Coach highlights', () => {
     );
     expect(keys.size).toBe(1);
     expect(keys.has('0:3')).toBe(true);
+  });
+
+  it('keeps a new highlight on screen when the browser refuses to store it', () => {
+    const { result } = renderHook(() =>
+      useCoachHighlights('learner-a', ITEM.id, ITEM.contentVersion),
+    );
+    const blocked = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    try {
+      act(() => {
+        registerCoachHighlights({
+          accountId: 'learner-a',
+          item: ITEM,
+          historyId: 'answer-1',
+          text: 'In the sorted array, move two pointers toward the target.',
+        });
+      });
+      expect(result.current.hasHighlights).toBe(true);
+    } finally {
+      blocked.mockRestore();
+    }
   });
 });

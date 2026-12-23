@@ -58,7 +58,7 @@ insert into public.items (
 			t.Fatal(err)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if _, err := repo.UpdateItemPublished(ctx, prerequisite, true); err != nil {
 		t.Fatalf("publish prerequisite: %v", err)
 	}
@@ -144,7 +144,7 @@ insert into public.items (
 			t.Fatal(err)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	blocker, err := pool.Begin(ctx)
 	if err != nil {

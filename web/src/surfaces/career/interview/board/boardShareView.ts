@@ -11,6 +11,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface BoardShareView {
@@ -55,19 +56,7 @@ function storeOf(runtime: AppRuntime): BoardShareViewStore {
   });
 }
 
-function set(patch: Partial<BoardShareView>, runtime?: AppRuntime): void {
-  if (!runtime) {
-    if (patch.screenSafe !== undefined) {
-      applyAttribute(patch.screenSafe);
-      try {
-        if (patch.screenSafe) sessionStorage.setItem(SCREEN_SAFE_KEY, '1');
-        else sessionStorage.removeItem(SCREEN_SAFE_KEY);
-      } catch {
-        // Private mode
-      }
-    }
-    return;
-  }
+function set(patch: Partial<BoardShareView>, runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   const next = { ...store.state, ...patch };
   if (
@@ -86,11 +75,11 @@ function set(patch: Partial<BoardShareView>, runtime?: AppRuntime): void {
   for (const listener of store.listeners) listener();
 }
 
-export function setAudiencePreview(on: boolean, runtime?: AppRuntime): void {
+export function setAudiencePreview(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   set({ audiencePreview: on }, runtime);
 }
 
-export function setScreenSafe(on: boolean, runtime?: AppRuntime): void {
+export function setScreenSafe(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   set({ screenSafe: on }, runtime);
 }
 

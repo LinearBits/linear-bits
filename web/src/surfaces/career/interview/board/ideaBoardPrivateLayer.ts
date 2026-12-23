@@ -26,6 +26,7 @@ import {
   type IdeaVisibility,
 } from './ideaBoardDocument';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { base64ToUint8Array, uint8ArrayToBase64 } from './localIdeaBoardDoc';
 import { boardLocalOwner, onBoardLocalOwnerChange, ownedStorageKey } from './boardLocalOwner';
 
@@ -125,7 +126,7 @@ function createPrivateLayerStore(runtime: AppRuntime): PrivateLayerStore {
     reset();
   };
 
-  const offOwner = onBoardLocalOwnerChange(() => {
+  onBoardLocalOwnerChange(() => {
     if (layersOwner === null || layersOwner === boardLocalOwner()) return false;
     releaseForeignLayers();
     lastRoomKey = null;
@@ -133,7 +134,6 @@ function createPrivateLayerStore(runtime: AppRuntime): PrivateLayerStore {
   }, runtime);
 
   runtime.onAccountReset(() => {
-    offOwner();
     if (flushListening && typeof window !== 'undefined') {
       window.removeEventListener('pagehide', flushPendingSaves);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -203,7 +203,7 @@ function storeOf(runtime: AppRuntime): PrivateLayerStore {
  * The local layer document for `layer`, restored from this browser and saved as
  * it changes: the signed-in account's own (`boardLocalOwner`).
  */
-export function privateLayerDoc(layer: string, runtime?: AppRuntime): Y.Doc {
+export function privateLayerDoc(layer: string, runtime: AppRuntime = currentAppRuntime()): Y.Doc {
   if (runtime) return storeOf(runtime).getDoc(layer);
   const doc = new Y.Doc();
   try {
@@ -221,17 +221,17 @@ export function privateLayerDoc(layer: string, runtime?: AppRuntime): Y.Doc {
 /** Drop the in-memory layers (tests; a reset board). Saved copies stay unless `clear`. */
 export function resetPrivateLayers(
   { clear = false }: { clear?: boolean } = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  runtime && storeOf(runtime).reset({ clear });
+  storeOf(runtime).reset({ clear });
 }
 
-export function rememberRoomLayer(key: string, runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).rememberRoomLayer(key);
+export function rememberRoomLayer(key: string, runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).rememberRoomLayer(key);
 }
 
-export function lastRoomLayerKey(runtime?: AppRuntime): string | null {
-  return runtime ? storeOf(runtime).lastRoomLayerKey() : null;
+export function lastRoomLayerKey(runtime: AppRuntime = currentAppRuntime()): string | null {
+  return storeOf(runtime).lastRoomLayerKey();
 }
 
 // ---------------------------------------------------------------------------
@@ -470,7 +470,11 @@ export function setLocalNoteSection(doc: Y.Doc, id: string, sectionId: string | 
 }
 
 /** Copy one local layer into another (a host's solo layer follows its board into the room). */
-export function copyPrivateLayer(fromKey: string, toKey: string, runtime?: AppRuntime): void {
+export function copyPrivateLayer(
+  fromKey: string,
+  toKey: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (fromKey === toKey) return;
   const from = privateLayerDoc(fromKey, runtime);
   const maps = ideaBoardMaps(from);
@@ -511,7 +515,7 @@ export function seedRoomBoard(
   room: string | null | undefined,
   options: { interviewCards: 'host' | 'drop' | 'share' },
   exportBoard: (remote: Y.Doc, prepare: (copy: Y.Doc) => void) => boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   const key = privateLayerKey(room);
   const seeded = exportBoard(remoteDoc, (copy) => {

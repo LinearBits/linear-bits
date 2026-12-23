@@ -57,7 +57,7 @@ func TestNewProblemPaywallRowsPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	kind, title, role := "problem", "New problem", "core"
 	medium, easy := "Medium", "Easy"
 	required := true
@@ -174,7 +174,7 @@ where ref_type = 'problem' and ref_id = $1
 		return true, preview
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	kind, title, role, medium := "problem", "Sync problem", "core", "Medium"
 	easy, hard := "Easy", "Hard"
 	required := true

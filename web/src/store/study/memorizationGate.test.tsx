@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 
@@ -38,6 +39,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 beforeEach(() => {
   runtime = createAppRuntime();
+  installAppRuntime(runtime);
   setLiveCatalog(staticCatalog, 'static');
   clearReviewSession();
   resetMemorizationGateForTests(runtime);

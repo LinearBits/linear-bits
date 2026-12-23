@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { createPortal } from 'react-dom';
 import { SquareArrowOutUpRightIcon, XIcon } from 'lucide-react';
 import { useAppEntityAccess } from './appEntities/appEntityAccess';
@@ -53,8 +54,12 @@ export function openAppEntityPeek(
   id: string,
   options: { canOpen?: boolean | undefined; runtime?: AppRuntime | undefined } = {},
 ): void {
-  if (!options.runtime) return;
-  setPeek(options.runtime, { noteId, type, id, canOpen: options.canOpen !== false });
+  setPeek(options.runtime ?? currentAppRuntime(), {
+    noteId,
+    type,
+    id,
+    canOpen: options.canOpen !== false,
+  });
 }
 
 function PeekSheet({ target }: { target: PeekTarget }) {

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Props of the "Similar problems" dialog. `item` is the catalog item the
@@ -59,19 +60,20 @@ function hostState(runtime: AppRuntime): MemoryRoomHostState {
  */
 export function registerProblemSimilarDialog(
   load: () => Promise<DialogModule>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   hostState(runtime).loadDialog = load;
 }
 
 /** False when no dialog is registered (the Memory Language suite is not mounted). */
-export function hasProblemSimilarDialog(runtime?: AppRuntime): boolean {
-  return Boolean(runtime && hostState(runtime).loadDialog !== null);
+export function hasProblemSimilarDialog(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return Boolean(hostState(runtime).loadDialog !== null);
 }
 
-export function loadProblemSimilarDialog(runtime?: AppRuntime): Promise<DialogModule> {
-  const load = runtime ? hostState(runtime).loadDialog : null;
+export function loadProblemSimilarDialog(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<DialogModule> {
+  const load = hostState(runtime).loadDialog;
   if (!load) return Promise.reject(new Error('Similar problems dialog is not registered'));
   return load();
 }
@@ -82,14 +84,15 @@ export function loadProblemSimilarDialog(runtime?: AppRuntime): Promise<DialogMo
  */
 export function registerMemoryRoomKeyExplorer(
   load: () => Promise<KeyExplorerModule>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   hostState(runtime).loadKeyExplorer = load;
 }
 
-export function loadMemoryRoomKeyExplorer(runtime?: AppRuntime): Promise<KeyExplorerModule> {
-  const load = runtime ? hostState(runtime).loadKeyExplorer : null;
+export function loadMemoryRoomKeyExplorer(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<KeyExplorerModule> {
+  const load = hostState(runtime).loadKeyExplorer;
   if (!load) return Promise.reject(new Error('Memory room key is not registered'));
   return load();
 }

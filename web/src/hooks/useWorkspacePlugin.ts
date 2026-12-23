@@ -64,6 +64,8 @@ export function useWorkspacePlugin(pluginId: string | undefined, enabled = true)
       },
       enabled: Boolean(activePluginId) && !syncPlugin,
       staleTime: Infinity,
+      // A loaded plugin stays in the registry; only a failure would be remembered here.
+      gcTime: 0,
     },
     runtime.queryClient,
   );

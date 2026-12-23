@@ -1,6 +1,7 @@
 import type { CaptureResult, CapturedNetworkRequest, PostHogConfig } from 'posthog-js';
 import { analyticsAllowed } from '../consent/consentStore';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { eachStorageKey, safeLocalStorage } from '../persistence/safeStorage';
 import type { AnalyticsSurface } from './surfaces';
 import type { AnalyticsEvent } from './track';
@@ -268,7 +269,7 @@ export function experimentStickyStorageKey(key: ExperimentKey): string {
  */
 export function peekExperimentVariant<K extends ExperimentKey>(
   key: K,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ExperimentVariant<K> | null {
   if (!analyticsAllowed(runtime)) return null;
   const store = safeLocalStorage();
@@ -284,7 +285,7 @@ export function peekExperimentVariant<K extends ExperimentKey>(
 export function rememberExperimentVariant<K extends ExperimentKey>(
   key: K,
   variant: ExperimentVariant<K>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!analyticsAllowed(runtime) || !isKnownVariant(key, variant)) return;
   const store = safeLocalStorage();

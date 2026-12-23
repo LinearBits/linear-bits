@@ -203,4 +203,25 @@ describe('study canvas lifecycle', () => {
     mergeProblemCanvas(doc, encodeProblemCanvas(other));
     expect(problemCanvasUnsent(doc, runtime)).toBe(false);
   });
+
+  it('keeps saving a canvas on screen after a guest session is created', async () => {
+    vi.useFakeTimers();
+    try {
+      const canvas = getProblemCanvasDoc('two-sum', 'guest', runtime);
+      const release = retainProblemCanvasDoc(canvas, runtime);
+      addCard(canvas, 'before');
+      runtime.resetAccountState();
+      expect(getProblemCanvasDoc('two-sum', 'guest', runtime)).toBe(canvas);
+      addCard(canvas, 'after');
+      vi.advanceTimersByTime(1_000);
+      const saved = new Y.Doc();
+      mergeProblemCanvas(saved, localStorage.getItem(problemCanvasStorageKey('two-sum', 'guest'))!);
+      expect(Array.from(ideaBoardMaps(saved).notes.keys()).sort()).toEqual(['after', 'before']);
+      release();
+      runtime.resetAccountState();
+      expect(getProblemCanvasDoc('two-sum', 'guest', runtime)).not.toBe(canvas);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

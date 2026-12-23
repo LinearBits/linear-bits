@@ -87,25 +87,6 @@ func (r *Registry) TokenPricesAll(ctx context.Context) ([]TokenPrice, error) {
 	return r.tokenPricesAllLoader(ctx)
 }
 
-// RecurringOfferIDs returns all offer IDs in the cached snapshot whose kind is
-// OfferAddonRecurring.
-func (r *Registry) RecurringOfferIDs(ctx context.Context) ([]string, error) {
-	snap, err := r.Load(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, 0)
-	if snap == nil {
-		return out, nil
-	}
-	for id, offer := range snap.Offers {
-		if offer.Kind == OfferAddonRecurring {
-			out = append(out, id)
-		}
-	}
-	return out, nil
-}
-
 // AllTokenPriceActionKeys returns every priced action key (including inactive)
 // from the billing catalog source.
 func (r *Registry) AllTokenPriceActionKeys(ctx context.Context, q database.DBTX) ([]string, error) {

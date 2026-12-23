@@ -13,6 +13,7 @@ import {
 } from '@/lib/session';
 import { usageLimitMessage, usageLimitUpgradeNote } from './usageLimitApi';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { noteInterviewVersion, noteUnversionedWrite } from './interviewVersions';
 
 export type { BoardPurpose } from '@/lib/session';
@@ -300,7 +301,7 @@ export async function getInterviewSession(id: string): Promise<PlatformResult<In
 export async function updateInterviewSession(
   id: string,
   patch: UpdateInterviewPatch,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<InterviewSession>> {
   // Mirror before the request so the choice sticks even when the server
   // rejects or silently drops the field.
@@ -328,7 +329,7 @@ function noteWrittenVersion<T extends { updatedAt?: string; previousUpdatedAt?: 
   id: string,
   result: PlatformResult<T>,
   patch?: UpdateInterviewPatch,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): PlatformResult<T> {
   if (!result.ok) return result;
   if (patch?.expectedUpdatedAt) noteInterviewVersion(id, result.data?.updatedAt, runtime);

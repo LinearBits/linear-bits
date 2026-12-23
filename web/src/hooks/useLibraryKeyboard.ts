@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { isDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
@@ -47,7 +48,10 @@ export const LIBRARY_OVERLAY_SELECTOR =
 const COMPOSITE_SELECTOR =
   '[role="menu"], [role="menubar"], [role="listbox"], [role="tablist"], [role="tree"], [role="grid"], [role="radiogroup"]';
 
-export function overlayOpen(target: EventTarget | null, runtime?: AppRuntime): boolean {
+export function overlayOpen(
+  target: EventTarget | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   // The dojo store answers before its lazy dialog has mounted any DOM.
   return (
     isDojoDialogOpen(runtime) ||

@@ -28,7 +28,7 @@ func TestMemoryRoomOverridesInsertOnFirstWriteThenCASConflict(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room override editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-override-cas-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-editor@example.com")
 	t.Cleanup(func() {
@@ -91,7 +91,7 @@ func TestMemoryRoomOverridesOneDefaultPerItemIsEnforcedByTheDatabase(t *testing.
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room override default")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-override-default-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-default@example.com")
 	t.Cleanup(func() {
@@ -151,7 +151,7 @@ func TestMemoryRoomOverridesDeleteForItemRemovesAllRowsAndAudits(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room override delete")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-override-delete-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-delete@example.com")
 	t.Cleanup(func() {
@@ -204,7 +204,7 @@ func TestMemoryRoomPublishStatusTransitionDropsTheDefaultAndAuditsByAction(t *te
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room review desk")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-lifecycle-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-editor@example.com")
 	audit.Reason = "second pass on the art"

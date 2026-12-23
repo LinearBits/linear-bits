@@ -7,7 +7,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
-func newBillingRepository(db *database.DB) *billing.Repository {
+func NewBillingRepository(db *database.DB) *billing.Repository {
 	return billing.NewRepository(
 		db,
 		billing.WithProfileStore(profile.NewBillingProfileStore()),

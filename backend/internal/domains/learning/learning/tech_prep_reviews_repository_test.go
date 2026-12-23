@@ -38,7 +38,7 @@ values ('Question review owner', false) returning id::text`).Scan(id); err != ni
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{owner, other})
 	}()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	grade := func(question string, rating, reps int, at time.Time) TechPrepReviewDTO {
 		t.Helper()

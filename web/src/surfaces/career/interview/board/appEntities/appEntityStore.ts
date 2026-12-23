@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
@@ -63,13 +64,12 @@ function storeOf(runtime: AppRuntime): AppEntityStore {
       generation: 0,
     };
     const clear = () => clearStore(store);
-    const offSession = registerAccountSessionReset(() => {
+    registerAccountSessionReset(() => {
       store.viewer = null;
       clear();
     });
-    registerContentAudienceCacheClearer(clear);
+    registerContentAudienceCacheClearer(clear, rt);
     rt.onAccountReset(() => {
-      offSession();
       store.viewer = null;
       clear();
     });
@@ -147,9 +147,8 @@ function loadAppEntity(
 export function refreshAppEntity(
   type: AppEntityType | string,
   id: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  if (!runtime) return Promise.resolve();
   const store = storeOf(runtime);
   const key = keyOf(type, id);
   if (!store.inflight.has(key)) store.states.delete(key);
@@ -159,9 +158,9 @@ export function refreshAppEntity(
 export function peekAppEntity(
   type: AppEntityType | string,
   id: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): AppEntityState {
-  return runtime ? (storeOf(runtime).states.get(keyOf(type, id)) ?? LOADING) : LOADING;
+  return storeOf(runtime).states.get(keyOf(type, id)) ?? LOADING;
 }
 
 /** The signed-in identity the cached faces are for ('' when signed out). */
@@ -228,8 +227,7 @@ export function useAppEntity(
   return useSyncExternalStore(subscribe, read, () => LOADING);
 }
 
-export function resetAppEntityCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetAppEntityCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   store.viewer = null;
   clearStore(store);

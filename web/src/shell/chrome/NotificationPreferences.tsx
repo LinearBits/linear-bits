@@ -11,14 +11,14 @@ import {
 } from '@/platform/api/notificationsApi';
 
 export function useNotificationPreferences(active: boolean) {
-  const [overridePrefs, setOverridePrefs] = useState<NotificationPreference[] | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
 
+  const queryKey = ['notifications', 'preferences', attempt];
   const prefsQuery = useQuery<NotificationPreference[]>(
     {
-      queryKey: ['notifications', 'preferences', attempt],
+      queryKey,
       queryFn: async ({ signal }) => {
         const res = await fetchNotificationPreferences(signal);
         if (!res.ok || !res.data) throw new Error('preferences-load-failed');
@@ -31,8 +31,8 @@ export function useNotificationPreferences(active: boolean) {
     queryClient,
   );
 
-  const prefs = overridePrefs ?? prefsQuery.data ?? [];
-  const loaded = overridePrefs !== null || prefsQuery.isSuccess;
+  const prefs = prefsQuery.data ?? [];
+  const loaded = prefsQuery.isSuccess;
   const failed = !loaded && prefsQuery.isError;
 
   const isEnabled = (eventName: string) =>
@@ -55,8 +55,7 @@ export function useNotificationPreferences(active: boolean) {
     if (res?.ok) {
       const isUpdatedPreference = (pref: NotificationPreference) =>
         pref.workspace === 'all' && pref.event === eventName && pref.channel === 'in_app';
-      setOverridePrefs((previous) => {
-        const current = previous ?? prefsQuery.data ?? [];
+      queryClient.setQueryData<NotificationPreference[]>(queryKey, (current = []) => {
         return res.data?.some(isUpdatedPreference)
           ? res.data
           : [...current.filter((pref) => !isUpdatedPreference(pref)), updated];

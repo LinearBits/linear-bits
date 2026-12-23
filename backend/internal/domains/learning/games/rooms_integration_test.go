@@ -16,7 +16,7 @@ import (
 func TestUpsertRoomPartialBodyKeepsSettings(t *testing.T) {
 	pool := gamesTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	host := gamesTestProfile(t, pool, "Room partial update host")
 	code := "PARTIAL" + host[:8]
 	t.Cleanup(func() {

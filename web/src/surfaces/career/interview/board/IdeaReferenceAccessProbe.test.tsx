@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const access = vi.hoisted(() => ({ state: 'resolving' as 'resolving' | 'open' | 'locked' }));
 
@@ -26,7 +27,7 @@ import {
 
 const card = (id: string, problem: string) =>
   ({ id, kind: 'code', meta: { reference: true, problem } }) as unknown as IdeaNote;
-const env = (hideSolutions: boolean, role = 'guest', runtime?: AppRuntime) =>
+const env = (hideSolutions: boolean, role = 'guest', runtime: AppRuntime = currentAppRuntime()) =>
   ({
     runtime,
     role: () => role,

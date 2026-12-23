@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -24,7 +23,7 @@ func TestStreakFreezeRejectsUnavailableEntitlementRead(t *testing.T) {
 	for _, method := range []string{"GET", "POST"} {
 		store := &commercialLearningFakeStore{}
 		h := NewHandler(store, freeAuth())
-		h.engine = entitlement.NewEngine(database.NewDB(pool))
+		h.engine = TestEngine(database.NewDB(pool))
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, "/api/learning/streak-freezes", nil)
 		if method == "GET" {

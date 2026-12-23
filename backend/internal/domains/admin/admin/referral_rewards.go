@@ -242,6 +242,12 @@ type dueReferral struct {
 // last one it read.
 const referralRewardMaxPages = 20
 
+// referralRewardScanPage bounds one read of the pending queue. Whether an
+// invitee has activated is the learning domain's to answer, so it is asked
+// after the read: claims it turns away do not count against the page a pass
+// pays from, or idle claims would hide the payable ones behind them.
+const referralRewardScanPage = 500
+
 // RewardDue pays every referrer whose invitee has activated, oldest claim
 // first, and reports how many weeks were applied. Exported for tests, which
 // drive it directly against a migrated database.
@@ -306,6 +312,34 @@ func (w *ReferralRewardWorker) duePage(
 	if w.learning == nil {
 		return nil, errH2PortsUnavailable
 	}
+	page := make([]dueReferral, 0, w.limit())
+	for {
+		pending, err := w.pendingClaims(ctx, program, now, afterAt, afterID)
+		if err != nil {
+			return nil, err
+		}
+		payable, err := w.payableClaims(ctx, pending)
+		if err != nil {
+			return nil, err
+		}
+		page = append(page, payable[:min(len(payable), w.limit()-len(page))]...)
+		if len(page) == w.limit() || len(pending) < referralRewardScanPage {
+			return page, nil
+		}
+		last := pending[len(pending)-1]
+		afterAt, afterID = &last.RedeemedAt, last.ID
+	}
+}
+
+// pendingClaims reads the next referralRewardScanPage unpaid claims after the
+// cursor, activated or not.
+func (w *ReferralRewardWorker) pendingClaims(
+	ctx context.Context,
+	program referralProgram,
+	now time.Time,
+	afterAt *time.Time,
+	afterID string,
+) ([]dueReferral, error) {
 	rows, err := w.pool.Query(ctx, `
 select c.id::text, c.referrer_profile_id::text, c.redeemed_by_profile_id::text, c.redeemed_at
 from public.comp_invitations c
@@ -328,13 +362,18 @@ where c.source = 'referral'
   )
   and ($4::timestamptz is null or (c.redeemed_at, c.id) > ($4::timestamptz, $5::uuid))
 order by c.redeemed_at, c.id
-limit $3`, now.Add(-program.window()), program.RewardCap, w.limit(), afterAt, nullUUIDText(afterID))
+limit $3`, now.Add(-program.window()), program.RewardCap, referralRewardScanPage, afterAt, nullUUIDText(afterID))
 	if err != nil {
 		return nil, err
 	}
-	due, err := pgx.CollectRows(rows, pgx.RowToStructByPos[dueReferral])
-	if err != nil || len(due) == 0 {
-		return due, err
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[dueReferral])
+}
+
+// payableClaims keeps the claims whose invitee has activated and whose referrer
+// is not suspended, in the order given.
+func (w *ReferralRewardWorker) payableClaims(ctx context.Context, due []dueReferral) ([]dueReferral, error) {
+	if len(due) == 0 {
+		return nil, nil
 	}
 	claimantSet := make(map[string]struct{}, len(due))
 	for _, d := range due {

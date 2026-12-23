@@ -5,6 +5,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { authoringCatalog as staticCatalog } from '@/plugins/authoringCatalog.testSupport';
@@ -20,6 +21,7 @@ describe('useReviewQueue', () => {
 
   beforeEach(() => {
     runtime = createAppRuntime();
+    installAppRuntime(runtime);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-09T09:00:00.000Z'));
     setLiveCatalog(staticCatalog, 'static');

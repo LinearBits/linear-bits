@@ -32,7 +32,7 @@ func TestRoomsResourceListAgainstDB(t *testing.T) {
 	}
 	t.Cleanup(db.Close)
 
-	h := NewHandler(db, nil, nil, nil, roomsListAuth{})
+	h := NewHandler(db, nil, nil, nil, roomsListAuth{}, TestOwnership(db))
 	mux := http.NewServeMux()
 	h.Register(mux)
 

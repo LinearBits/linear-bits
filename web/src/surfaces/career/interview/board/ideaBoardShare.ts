@@ -7,6 +7,7 @@
  * keeps both. Votes, authors and timestamps never leave the board.
  */
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { parseIdeaClipboard, type IdeaClipboard } from './ideaBoardClipboard';
 import type { IdeaBoardSnapshot, IdeaNote } from './ideaBoardDocument';
 import {
@@ -95,7 +96,7 @@ function sharedNote(
   sectionKey: string | null,
   embed: boolean,
   pages: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): BlueprintNote {
   const out: BlueprintNote = { key, kind: note.kind, title: note.title, x: note.x, y: note.y };
   if (sectionKey) out.sectionKey = sectionKey;

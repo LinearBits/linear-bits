@@ -890,6 +890,7 @@ describe('useAppNavigation canvas variant', () => {
 
   it('opens an explicitly staged review card directly in a clean Run workspace', () => {
     const runtime = createAppRuntime();
+    setLiveCatalog(staticCatalog, 'static', runtime);
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(RuntimeProvider, { runtime, children });
     window.history.replaceState(

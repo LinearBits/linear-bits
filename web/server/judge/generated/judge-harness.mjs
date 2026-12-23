@@ -1610,14 +1610,8 @@ function buildGoSuiteProgram(code, inputs, slug) {
 }
 // src/lib/run/harness/java.ts
 /** Java harness: class/method discovery, literal rendering, and program assembly. */
-var lastClassesCode = null;
-var lastClasses = [];
 function javaClasses(code) {
-	if (code === lastClassesCode) return lastClasses;
-	const classes = scanJavaClasses(code);
-	lastClassesCode = code;
-	lastClasses = classes;
-	return classes;
+	return scanJavaClasses(code);
 }
 function scanJavaClasses(code) {
 	const classes = [];
@@ -3779,17 +3773,8 @@ function parseRunnerOutput(actual) {
 		};
 	}
 }
-var expectedCanonicalForms = /* @__PURE__ */ new WeakMap();
-function expectedCanonicalForm(comparator, build) {
-	const cached = expectedCanonicalForms.get(comparator);
-	if (cached && cached.expected === comparator.expected && cached.normalize === comparator.normalize) return cached.form;
-	const form = build();
-	expectedCanonicalForms.set(comparator, {
-		expected: comparator.expected,
-		normalize: comparator.normalize,
-		form
-	});
-	return form;
+function expectedCanonicalForm(_comparator, build) {
+	return build();
 }
 function exactRunnerOutputMatches(actual, expected) {
 	const parsed = parseRunnerOutput(actual);

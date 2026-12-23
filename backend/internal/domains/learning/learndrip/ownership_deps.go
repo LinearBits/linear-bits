@@ -3,8 +3,11 @@ package learndrip
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // ProfileCandidate holds narrow eligibility fields read from domains/identity/profile.
@@ -83,20 +86,15 @@ func (w *Worker) filterEligibleProfiles(
 	ctx context.Context,
 	now time.Time,
 	ids []string,
-	preloaded map[string]ProfileCandidate,
 	requireUnpaid bool,
 	requireNotMailedToday bool,
 ) ([]ProfileCandidate, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	profs := preloaded
-	if profs == nil {
-		var err error
-		profs, err = w.profiles.DripProfilesByIDs(ctx, ids)
-		if err != nil {
-			return nil, err
-		}
+	profs, err := w.profiles.DripProfilesByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
 	optedOut, err := w.optedOutSet(ctx, ids)
 	if err != nil {
@@ -148,6 +146,60 @@ func (w *Worker) filterEligibleProfiles(
 		out = append(out, p)
 	}
 	return out, nil
+}
+
+// nextEligible returns up to one page of mailable accounts. list reads candidates
+// in due order, leaving out the ids it is given, and unsent drops those already
+// mailed. Other domains own what makes an account mailable, so that is checked
+// after the read: it goes on until the page is full or list runs out, or
+// accounts that can never be mailed would hide everyone behind them.
+func (w *Worker) nextEligible(
+	ctx context.Context,
+	now time.Time,
+	held []string,
+	list func(exclude []string, limit int) ([]string, error),
+	unsent func(ids []string) ([]string, error),
+	requireUnpaid, requireNotMailedToday bool,
+) ([]ProfileCandidate, error) {
+	exclude := slices.Clone(held)
+	batch := w.limit() * 4
+	var out []ProfileCandidate
+	for len(out) < w.limit() {
+		ids, err := list(exclude, batch)
+		if err != nil {
+			return nil, err
+		}
+		open := ids
+		if unsent != nil && len(ids) > 0 {
+			if open, err = unsent(ids); err != nil {
+				return nil, err
+			}
+		}
+		eligible, err := w.filterEligibleProfiles(ctx, now, open, requireUnpaid, requireNotMailedToday)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, eligible...)
+		if len(ids) < batch {
+			break
+		}
+		exclude = append(exclude, ids...)
+	}
+	return out[:min(len(out), w.limit())], nil
+}
+
+// without returns ids less the ones query reports, given ids as $1.
+func (w *Worker) without(ctx context.Context, ids []string, query string, args ...any) ([]string, error) {
+	rows, err := w.pool.Query(ctx, query, append([]any{ids}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	drop := idSet(found)
+	return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return drop[id] }), nil
 }
 
 func (w *Worker) optedOutSet(ctx context.Context, ids []string) (map[string]bool, error) {

@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { clearContentBodyCaches } from '@/platform/api/contentBodyCache';
@@ -119,12 +120,14 @@ function recordOf(runtime: AppRuntime): TokensStoreRecord {
   });
 }
 
-export function getTokensSnapshot(runtime?: AppRuntime): TokensSnapshot {
-  return runtime ? recordOf(runtime).snapshot : IDLE;
+export function getTokensSnapshot(runtime: AppRuntime = currentAppRuntime()): TokensSnapshot {
+  return recordOf(runtime).snapshot;
 }
 
-export function subscribeTokens(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function subscribeTokens(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const record = recordOf(runtime);
   record.listeners.add(listener);
   return () => {
@@ -206,8 +209,10 @@ function start(
  * Loads the balance for accountKey if it is not already loaded. Anonymous
  * viewers hold no tokens, so nothing is fetched for them.
  */
-export function ensureTokens(accountKey: string | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function ensureTokens(
+  accountKey: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const record = recordOf(runtime);
   if (!accountKey || accountKey === ANONYMOUS_KEY) {
     record.refill.reset();
@@ -234,9 +239,8 @@ export function ensureTokens(accountKey: string | null, runtime?: AppRuntime): v
 
 export function refreshTokens(
   options?: { keepOnFailure?: boolean },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  if (!runtime) return Promise.resolve();
   const record = recordOf(runtime);
   const key = record.snapshot.accountKey;
   if (!key) return Promise.resolve();
@@ -263,9 +267,8 @@ export function refreshTokens(
 export function noteTokensCharged(
   balance: number | undefined,
   expectedAccountKey: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
-  if (!runtime) return Promise.resolve();
   const record = recordOf(runtime);
   const state = record.snapshot.state;
   if (!record.snapshot.accountKey || record.snapshot.accountKey !== expectedAccountKey) {
@@ -412,11 +415,8 @@ export async function spendTokensFor(
   action: TokenUnlockActionKey,
   targetId: string,
   expectedProfileId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<TokenSpendOutcome> {
-  if (!runtime) {
-    return { ok: false, reason: 'unavailable', error: 'Wallet runtime is not available.' };
-  }
   const record = recordOf(runtime);
   // Read now, not when the queued spend reaches the server: an earlier spend's
   // refresh can publish a new price in between, and nobody saw that one.
@@ -550,8 +550,7 @@ async function spendTokensForUnlocked(
 }
 
 /** Test helper — clears runtime state between vitest cases. */
-export function resetTokensStoreForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetTokensStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const record = recordOf(runtime);
   record.generation += 1;
   record.accountRevision += 1;

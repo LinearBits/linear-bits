@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { ModuleAccess } from '@linearbits/sdk';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ExtensionNavItem } from './contributions';
 import { HAS_EXTENSION_PACKS } from './presence';
@@ -33,9 +34,8 @@ function navState(runtime: AppRuntime): ExtensionNavState {
 
 export function publishExtensionNavItems(
   items: readonly LoadedExtensionNavItem[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = navState(runtime);
   state.snapshot = Object.freeze([...items]);
   for (const listener of [...state.listeners]) listener();

@@ -40,7 +40,7 @@ func freeRunTokenAccount(t *testing.T) (*pgxpool.Pool, *entitlement.Engine, memo
 	t.Helper()
 	pool := softLatchTestPool(t)
 	owner := softLatchTestOwner(t, pool, "Paid run nonce replay")
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := TestEngine(database.NewDB(pool))
 	var priceWasActive, policyWasActive bool
 	if err := pool.QueryRow(context.Background(), `select active from billing.token_prices where action_key = $1`, entitlementkit.TokenActionCodeRun).Scan(&priceWasActive); err != nil {
 		t.Fatal(err)

@@ -106,7 +106,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2, 5)`, offerID, priceID); e
 		_, _ = pool.Exec(context.Background(), `delete from billing.subscription_items where profile_id = $1::uuid and offer_id = $2`, profileID, offerID)
 		_, _ = pool.Exec(context.Background(), `delete from billing.offers where id = $1`, offerID)
 	})
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	periodEnd := time.Now().UTC().Add(24 * time.Hour)
 	subscriptionID, itemID := "sub_standalone_"+profileID, "si_existing_"+profileID
 	if err := engine.UpsertSubscriptionItem(ctx, entitlement.SubscriptionItem{
@@ -218,7 +218,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, id, "price_"+id); err !
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
 	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/webhook", nil)
@@ -289,7 +289,7 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, offerID, "price_"+offer
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
 	WithEngine(engine)(h)
 	session := &stripe.CheckoutSession{
@@ -333,7 +333,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
   stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	end := time.Now().UTC().Add(20 * 24 * time.Hour)
 	for _, item := range []entitlement.SubscriptionItem{
 		{ProfileID: profileID, OfferID: onPlanID, Quantity: 1, StripeSubscriptionID: planSub,
@@ -392,7 +392,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
   stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
 				t.Fatal(err)
 			}
-			engine := entitlement.NewEngine(database.NewDB(pool))
+			engine := newOwnedEngine(database.NewDB(pool))
 			end := time.Now().UTC().Add(20 * 24 * time.Hour)
 			if err := engine.UpsertSubscriptionItem(ctx, entitlement.SubscriptionItem{
 				ProfileID: profileID, OfferID: offerID, Quantity: 1, StripeSubscriptionID: addonSub,
@@ -490,7 +490,7 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, offerID, "price_"+offer
 		_, _ = w.Write(body)
 	}))
 	h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
-	WithEngine(entitlement.NewEngine(database.NewDB(pool)))(h)
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
 	addonSub := subscriptionJSON("active", "price_"+offerID, map[string]string{"offer_id": offerID})
 	for _, tc := range []struct {
 		name string
@@ -547,7 +547,7 @@ where id = $1::uuid`, profileID, planSub); err != nil {
 			}}},
 		})
 	}))
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	h := NewHandler(repo, nil, checkoutEnabledConfig())
 	WithEngine(engine)(h)
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/addons", nil)
@@ -602,7 +602,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 where id = $1::uuid`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	if err := grantBillingCycleMeter(ctx, engine, profileID, meterKey, 200, planEnd); err != nil {
 		t.Fatal(err)
 	}
@@ -671,7 +671,7 @@ update public.profiles set plan_id = 'pro', subscription_status = 'active',
 where id = $1::uuid`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(database.NewDB(pool))
 	end := time.Now().UTC().Add(25 * 24 * time.Hour).Truncate(time.Second)
 	for _, item := range []entitlement.SubscriptionItem{
 		{OfferID: ownID, StripeSubscriptionItemID: "si_own", StripeSubscriptionID: ownSub},

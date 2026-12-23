@@ -29,7 +29,7 @@ func TestBrowseTaxonomyLearningModesPostgres(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	for _, id := range []string{"go-values-types", "pointer-memory-class"} {
 		seeded, err := repo.getBrowseCategory(ctx, id)
 		if err != nil || seeded == nil || seeded.ItemMode != "curriculum" || seeded.CurriculumContract != "lesson-only" {

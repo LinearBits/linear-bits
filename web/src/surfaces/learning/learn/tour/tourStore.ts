@@ -10,6 +10,7 @@
  */
 
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { createMemoryStore } from '@/store/createSyncStore';
 import { learnFirstRunTourActive } from '@/store/learn/firstVisitDialogs';
 
@@ -21,14 +22,7 @@ interface TourClaimState {
 const TOUR_CLAIM_TOKEN = createRuntimeToken<TourClaimState>('learning/tourClaimState');
 
 function claimState(runtime: AppRuntime): TourClaimState {
-  return runtime.get(TOUR_CLAIM_TOKEN, (rt) => {
-    const state: TourClaimState = { claimedReplay: 0, claimedPageTour: 0 };
-    rt.onAccountReset(() => {
-      state.claimedReplay = 0;
-      state.claimedPageTour = 0;
-    });
-    return state;
-  });
+  return runtime.get(TOUR_CLAIM_TOKEN, () => ({ claimedReplay: 0, claimedPageTour: 0 }));
 }
 
 const replayRequests = createMemoryStore(0);
@@ -106,7 +100,7 @@ export function useWelcomeDockActive(): boolean {
 }
 
 /** Test-only: drop the counters so cases do not leak a pending request. */
-export function resetLearnTourReplayForTests(runtime?: AppRuntime): void {
+export function resetLearnTourReplayForTests(runtime: AppRuntime = currentAppRuntime()): void {
   replayRequests.set(0);
   pageTourRequests.set(0);
   if (runtime) {

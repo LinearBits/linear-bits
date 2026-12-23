@@ -214,7 +214,7 @@ func TestContentReactionsRepositoryAggregatesSceneBook(t *testing.T) {
 	ctx := context.Background()
 	alice := memoryRoomTestOwner(t, pool, "Content reaction alice")
 	bob := memoryRoomTestOwner(t, pool, "Content reaction bob")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	const (
 		problemID = "reaction-aggregate-problem"
 		sceneID   = "state-workshop"
@@ -302,7 +302,7 @@ func TestContentReactionsRepositoryConcurrentFirstVote(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Content reaction racer")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	const voters = 8
 	var wg sync.WaitGroup
@@ -421,7 +421,7 @@ func TestContentReactionsRepositoryCapsVotesPerAccount(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Content reaction cap")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if _, err := pool.Exec(ctx, `
 insert into public.content_reactions (profile_id, entity_type, entity_id, reaction)
 select $1::uuid, 'game', 'cap-' || n, 'locks-in'
@@ -458,7 +458,7 @@ where profile_id = $1::uuid and entity_type = 'scene' and entity_id = 'two-sum-s
 func TestContentReactionTargetLookupPostgres(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	const problemID = "reaction-target-problem"
 	t.Cleanup(func() {
 		bg := context.Background()

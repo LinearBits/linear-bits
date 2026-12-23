@@ -11,6 +11,7 @@
  * bootstrap notifications ride the `linear-pad:consent-storage` window event.
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type ConsentDecision = {
   v: 1;
@@ -74,13 +75,13 @@ function emitConsentEvent(detail?: ConsentDecision | null): void {
   window.dispatchEvent(new Event(CONSENT_STORAGE_EVENT));
 }
 
-export function getConsent(runtime?: AppRuntime): ConsentDecision | null {
+export function getConsent(runtime: AppRuntime = currentAppRuntime()): ConsentDecision | null {
   if (runtime) return consentState(runtime).snapshot;
   return bridge()?.get() ?? null;
 }
 
 /** True once the visitor has answered, whichever way. */
-export function hasDecided(runtime?: AppRuntime): boolean {
+export function hasDecided(runtime: AppRuntime = currentAppRuntime()): boolean {
   return getConsent(runtime) !== null;
 }
 
@@ -89,18 +90,18 @@ export function hasDecided(runtime?: AppRuntime): boolean {
  * With no bootstrap (a stripped index.html, or a test that has not installed
  * one) this reads as "not granted", so measurement fails closed.
  */
-export function analyticsAllowed(runtime?: AppRuntime): boolean {
+export function analyticsAllowed(runtime: AppRuntime = currentAppRuntime()): boolean {
   return getConsent(runtime)?.analytics === true;
 }
 
-export function setConsent(analytics: boolean, runtime?: AppRuntime): void {
+export function setConsent(analytics: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   const decision = bridge()?.set(analytics) ?? { v: 1, analytics, ts: 0 };
   if (runtime) consentState(runtime).snapshot = decision;
   emitConsentEvent(decision);
 }
 
 /** Clears the decision so the banner reappears ("Cookie settings" in the footer). */
-export function reopenConsent(runtime?: AppRuntime): void {
+export function reopenConsent(runtime: AppRuntime = currentAppRuntime()): void {
   bridge()?.clear();
   if (runtime) consentState(runtime).snapshot = null;
   emitConsentEvent(null);
@@ -113,8 +114,13 @@ export function reopenConsent(runtime?: AppRuntime): void {
   }
 }
 
-export function subscribeConsent(listener: () => void): () => void {
+export function subscribeConsent(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   if (typeof window === 'undefined') return () => {};
+  // The store's own listener must run first, or `listener` reads the old decision.
+  consentState(runtime);
   window.addEventListener(CONSENT_STORAGE_EVENT, listener);
   return () => {
     window.removeEventListener(CONSENT_STORAGE_EVENT, listener);
@@ -122,7 +128,6 @@ export function subscribeConsent(listener: () => void): () => void {
 }
 
 /** Test-only: re-reads the bridge for the given runtime. */
-export function resetConsentForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetConsentForTests(runtime: AppRuntime = currentAppRuntime()): void {
   consentState(runtime).snapshot = bridge()?.get() ?? null;
 }

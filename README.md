@@ -240,7 +240,7 @@ The [documentation index](docs/README.md) says which document owns each subject.
 | Building an extension or course | [Extending](docs/EXTENDING.md) · [SDK reference](packages/sdk/README.md) · [Feature flags](docs/FEATURE-FLAGS.md) |
 | Writing content | [Articles](web/content/articles/AUTHORING.md) · [Problem catalog](web/docs/problem-catalog/README.md) · [Content QA](docs/RUNBOOK-CONTENT-QA.md) · [Brand assets](docs/brand/README.md) |
 | Hosting it | [Deployment](docs/DEPLOYMENT.md) · [Database](docs/DATABASE.md) · [Code runner](docs/code-run.md) · [Shop install](docs/SHOP-INSTALL.md) |
-| Operating it | [Admin console](docs/ADMIN-CONSOLE.md) · [Billing engine](docs/BILLING-ENGINE.md) · [Database restore](docs/RUNBOOK-DB-RESTORE.md) · [Encryption key rotation](docs/SECRETS_ENCRYPTION_KEY_ROTATION.md) · [PostHog](docs/POSTHOG-OPERATIONS.md) |
+| Operating it | [Admin console](docs/ADMIN-CONSOLE.md) · [Billing engine](docs/BILLING-ENGINE.md) · [Database restore](docs/RUNBOOK-DB-RESTORE.md) · [ERP incidents](docs/RUNBOOK-ERP-INCIDENTS.md) · [Encryption key rotation](docs/SECRETS_ENCRYPTION_KEY_ROTATION.md) · [PostHog](docs/POSTHOG-OPERATIONS.md) |
 | Releasing it | [Release checklist](docs/RELEASE_CHECKLIST.md) · [CI-built image](docs/DEPLOYMENT.md#ci-built-release-image) |
 | An AI coding agent | [Agent contract](AGENTS.md) |
 

@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 
@@ -149,16 +150,17 @@ export function installStorageWriteMonitor(runtime: AppRuntime): void {
 }
 
 /** Returns an outstanding persistence failure, or null when every key-space is healthy. */
-export function getLastStorageWriteFailure(runtime?: AppRuntime): StorageWriteFailure | null {
-  return runtime ? stateOf(runtime).lastWriteFailure : null;
+export function getLastStorageWriteFailure(
+  runtime: AppRuntime = currentAppRuntime(),
+): StorageWriteFailure | null {
+  return stateOf(runtime).lastWriteFailure;
 }
 
 /** Subscribe to persistence failures (e.g. quota exceeded) and recoveries. Returns an unsubscribe. */
 export function onStorageWriteFailure(
   listener: StorageWriteFailureListener,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const state = stateOf(runtime);
   state.writeFailureListeners.add(listener);
   return () => {
@@ -197,8 +199,10 @@ function notifyKeyWrite(storageKey: string): void {
   window.dispatchEvent(new CustomEvent(KEY_WRITE_EVENT, { detail: storageKey }));
 }
 
-export function resetStorageWriteFailuresForTests(runtime?: AppRuntime, detach = false): void {
-  if (!runtime) return;
+export function resetStorageWriteFailuresForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+  detach = false,
+): void {
   const state = stateOf(runtime);
   state.lastWriteFailure = null;
   state.failedWrites.clear();

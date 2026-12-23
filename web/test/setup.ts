@@ -10,6 +10,8 @@
 // a slow machine reports real failures instead of scheduling noise.
 import { configure } from '@testing-library/dom';
 import { afterEach, beforeEach } from 'vitest';
+import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { queryClient } from '@/platform/api/query/queryClient';
 
 configure({ asyncUtilTimeout: 10_000 });
@@ -85,6 +87,9 @@ if (nativeFetch) {
     },
   });
 }
+
+// State held by one test's runtime must not reach the next.
+afterEach(() => installAppRuntime(createAppRuntime()));
 
 beforeEach(() => {
   unexpectedNetwork = [];

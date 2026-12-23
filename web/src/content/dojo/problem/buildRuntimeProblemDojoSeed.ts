@@ -1,6 +1,7 @@
 import { getPluginMeta, type PluginMetaEntry } from '@/core/pluginMetaLookup';
 import type { Item } from '@/content/types';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { normalizeProblemDojoSeedPluginId } from './problemDojoSeedHash';
 import type { ProblemDojoSeed, ProblemDojoSeedBrief } from './problemDojoSeedTypes';
 
@@ -71,7 +72,7 @@ function catalogItemFor(items: readonly Item[], id: string): Item | undefined {
 async function rebuildSeed(
   id: string,
   meta: PluginMetaEntry,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ProblemDojoSeed> {
   const [{ buildProblemDojoTrainingModel }, { dojoBriefForPluginId }, { staticCatalog }, authored] =
     await Promise.all([
@@ -116,13 +117,12 @@ async function rebuildSeed(
  */
 export async function buildRuntimeProblemDojoSeed(
   pluginId: string | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ProblemDojoSeed | undefined> {
   const id = normalizeProblemDojoSeedPluginId(pluginId);
   if (!id) return undefined;
   const meta = getPluginMeta(id);
   if (!meta) return undefined;
-  if (!runtime) return rebuildSeed(id, meta);
   const seedCache = runtime.get(
     SEED_STORE_TOKEN,
     () => new Map<string, Promise<ProblemDojoSeed>>(),

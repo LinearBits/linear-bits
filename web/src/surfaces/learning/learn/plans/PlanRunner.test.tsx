@@ -228,11 +228,11 @@ describe('PlanRunner', () => {
   // API catalog says otherwise nothing is retired, so these install it explicitly.
   describe('with a plan step whose item left the catalog', () => {
     afterEach(() => {
-      resetLiveCatalogForTests();
+      resetLiveCatalogForTests(testRuntime);
     });
 
     it('steps over it instead of sitting on a problem that never opens', () => {
-      setLiveCatalog(staticCatalog, 'api');
+      setLiveCatalog(staticCatalog, 'api', testRuntime);
       planState.itemIds = ['a-problem-that-was-retired', 'prep-arrays-two-sum'];
       planState.runnerIndex = 0;
 
@@ -243,7 +243,7 @@ describe('PlanRunner', () => {
     });
 
     it('wraps to an unfinished problem before a retired final step', () => {
-      setLiveCatalog(staticCatalog, 'api');
+      setLiveCatalog(staticCatalog, 'api', testRuntime);
       planState.itemIds = ['prep-arrays-two-sum', 'a-problem-that-was-retired'];
       planState.runnerIndex = 1;
 
@@ -254,7 +254,7 @@ describe('PlanRunner', () => {
     });
 
     it('can revisit a completed problem when the current final step was retired', () => {
-      setLiveCatalog(staticCatalog, 'api');
+      setLiveCatalog(staticCatalog, 'api', testRuntime);
       planState.itemIds = ['prep-arrays-two-sum', 'a-problem-that-was-retired'];
       planState.runnerIndex = 1;
       planState.completed = new Set(['prep-arrays-two-sum']);
@@ -266,7 +266,7 @@ describe('PlanRunner', () => {
     });
 
     it('stops the run when no step behind it can open either', () => {
-      setLiveCatalog(staticCatalog, 'api');
+      setLiveCatalog(staticCatalog, 'api', testRuntime);
       planState.itemIds = ['a-problem-that-was-retired', 'another-retired-problem'];
       planState.runnerIndex = 0;
 
@@ -331,7 +331,7 @@ describe('PlanRunner', () => {
       expect(screen.getByText('50%')).toBeTruthy();
 
       act(() => {
-        setLiveCatalog(staticCatalog, 'api');
+        setLiveCatalog(staticCatalog, 'api', testRuntime);
         catalogState.current = { getItem: (id: string) => staticCatalog.getItem(id) };
         view.rerender(<PlanRunner />);
       });

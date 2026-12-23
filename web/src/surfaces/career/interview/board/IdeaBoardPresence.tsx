@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   useCanvasCollab,
@@ -46,8 +47,7 @@ function spotlightStoreOf(runtime: AppRuntime): SpotlightStore {
 }
 
 /** Turn this screen's spotlight on or off (the follow bridge tells the room). */
-export function setBoardSpotlight(on: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setBoardSpotlight(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   const store = spotlightStoreOf(runtime);
   if (store.on === on) return;
   store.on = on;

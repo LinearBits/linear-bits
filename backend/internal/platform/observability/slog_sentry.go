@@ -20,6 +20,11 @@ var panicAlreadyReported = map[string]struct{}{
 	"panic recovered":              {},
 	"worker panic recovered":       {},
 	"voiceclone: background panic": {},
+	// The mounted ERP reports these itself (erpcontract.Options.ReportPanic).
+	"jobs.panic":                     {},
+	"jobs.panic.critical":            {},
+	"eventbus.handler.panic":         {},
+	"server.process.panic_recovered": {},
 }
 
 // Keys that must not leave the process through Sentry or structured stdout.

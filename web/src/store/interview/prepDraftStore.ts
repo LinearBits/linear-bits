@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
@@ -211,12 +212,12 @@ function subscribePrepDraft(rec: PrepDraftStoreRecord, listener: () => void): ()
   };
 }
 
-export function getPrepDraft(runtime?: AppRuntime): InterviewPrepDraft {
-  return runtime ? recordOf(runtime).state.draft : loadDraft();
+export function getPrepDraft(runtime: AppRuntime = currentAppRuntime()): InterviewPrepDraft {
+  return recordOf(runtime).state.draft;
 }
 
-export function getPrepUnconfirmed(runtime?: AppRuntime): UnconfirmedField[] {
-  return runtime ? recordOf(runtime).state.unconfirmed : [];
+export function getPrepUnconfirmed(runtime: AppRuntime = currentAppRuntime()): UnconfirmedField[] {
+  return recordOf(runtime).state.unconfirmed;
 }
 
 function keepUnchangedParts(
@@ -242,8 +243,7 @@ function keepUnchangedParts(
   };
 }
 
-export function getPrepConfig(runtime?: AppRuntime): InterviewLaunchConfig {
-  if (!runtime) return buildInterviewLaunchConfig(loadDraft());
+export function getPrepConfig(runtime: AppRuntime = currentAppRuntime()): InterviewLaunchConfig {
   const rec = recordOf(runtime);
   const draft = rec.state.draft;
   if (rec.cachedConfig && rec.cachedFor === draft) return rec.cachedConfig;
@@ -256,15 +256,16 @@ export function getPrepConfig(runtime?: AppRuntime): InterviewLaunchConfig {
   return rec.cachedConfig;
 }
 
-export function reloadPrepDraftFromStorage(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function reloadPrepDraftFromStorage(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   flushPrepDraft(rec);
   setState(rec, { draft: loadDraft(), unconfirmed: [] });
 }
 
-export function setPrepDraft(draft: InterviewPrepDraft, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setPrepDraft(
+  draft: InterviewPrepDraft,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   setState(rec, { draft: normalizePrepDraft(draft) });
   persist(rec);
@@ -273,17 +274,18 @@ export function setPrepDraft(draft: InterviewPrepDraft, runtime?: AppRuntime): v
 export function updatePrepDraft<K extends keyof InterviewPrepDraft>(
   key: K,
   value: InterviewPrepDraft[K],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   const unconfirmed = rec.state.unconfirmed.filter((field) => field !== key);
   setState(rec, { draft: { ...rec.state.draft, [key]: value }, unconfirmed });
   persist(rec);
 }
 
-export function togglePrepFocus(focus: InterviewFocus, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function togglePrepFocus(
+  focus: InterviewFocus,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   const current = rec.state.draft.focus;
   const selected = current.includes(focus);
@@ -299,9 +301,8 @@ export function togglePrepFocus(focus: InterviewFocus, runtime?: AppRuntime): vo
 export function patchPrepSetting(
   key: keyof InterviewPrepDraft['settings'],
   value: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   setState(rec, {
     draft: { ...rec.state.draft, settings: { ...rec.state.draft.settings, [key]: value } },
@@ -309,8 +310,10 @@ export function patchPrepSetting(
   persist(rec);
 }
 
-export function resetPrepDraft(opts?: { keepBoard?: boolean }, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetPrepDraft(
+  opts?: { keepBoard?: boolean },
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   const board = opts?.keepBoard ? rec.state.draft.sessionId : undefined;
   setState(rec, {
@@ -329,9 +332,8 @@ export function nearestPrepDuration(minutes: number): (typeof DURATIONS)[number]
 
 export function applyPrepPlan(
   plan: { durationMinutes: number; focus: InterviewFocus[] },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   const focus = plan.focus.filter((item) => FOCUS_VALUES.includes(item));
   setState(rec, {
@@ -345,17 +347,17 @@ export function applyPrepPlan(
   persist(rec);
 }
 
-export function isAgendaDetached(runtime?: AppRuntime): boolean {
+export function isAgendaDetached(runtime: AppRuntime = currentAppRuntime()): boolean {
   const draft = getPrepDraft(runtime);
   return !!draft.agendaOverride && draft.agendaOverride.length > 0;
 }
 
-export function isQuestionsDetached(runtime?: AppRuntime): boolean {
+export function isQuestionsDetached(runtime: AppRuntime = currentAppRuntime()): boolean {
   return getPrepDraft(runtime).questionsOverride != null;
 }
 
-export function detachAgenda(runtime?: AppRuntime): void {
-  if (!runtime || isAgendaDetached(runtime)) return;
+export function detachAgenda(runtime: AppRuntime = currentAppRuntime()): void {
+  if (isAgendaDetached(runtime)) return;
   updatePrepDraft(
     'agendaOverride',
     getPrepConfig(runtime).brief.agenda.map((item) => ({ ...item })),
@@ -363,12 +365,14 @@ export function detachAgenda(runtime?: AppRuntime): void {
   );
 }
 
-export function setAgendaOverride(items: InterviewAgendaItem[], runtime?: AppRuntime): void {
+export function setAgendaOverride(
+  items: InterviewAgendaItem[],
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   updatePrepDraft('agendaOverride', items, runtime);
 }
 
-export function resyncAgenda(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resyncAgenda(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   const draft = { ...rec.state.draft };
   delete draft.agendaOverride;
@@ -376,8 +380,8 @@ export function resyncAgenda(runtime?: AppRuntime): void {
   persist(rec);
 }
 
-export function detachQuestions(runtime?: AppRuntime): void {
-  if (!runtime || isQuestionsDetached(runtime)) return;
+export function detachQuestions(runtime: AppRuntime = currentAppRuntime()): void {
+  if (isQuestionsDetached(runtime)) return;
   updatePrepDraft(
     'questionsOverride',
     getPrepConfig(runtime).questions.map((question) => ({ ...question })),
@@ -385,12 +389,14 @@ export function detachQuestions(runtime?: AppRuntime): void {
   );
 }
 
-export function setQuestionsOverride(items: InterviewLaunchQuestion[], runtime?: AppRuntime): void {
+export function setQuestionsOverride(
+  items: InterviewLaunchQuestion[],
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   updatePrepDraft('questionsOverride', items, runtime);
 }
 
-export function resyncQuestions(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resyncQuestions(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   const draft = { ...rec.state.draft };
   delete draft.questionsOverride;
@@ -398,14 +404,15 @@ export function resyncQuestions(runtime?: AppRuntime): void {
   persist(rec);
 }
 
-export function markPrepUnconfirmed(fields: UnconfirmedField[], runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markPrepUnconfirmed(
+  fields: UnconfirmedField[],
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   setState(rec, { unconfirmed: [...new Set([...rec.state.unconfirmed, ...fields])] });
 }
 
-export function confirmPrepAutofill(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function confirmPrepAutofill(runtime: AppRuntime = currentAppRuntime()): void {
   setState(recordOf(runtime), { unconfirmed: [] });
 }
 
@@ -507,8 +514,7 @@ export function usePrepUnconfirmed(): UnconfirmedField[] {
   return useSyncExternalStore(subscribe, read, read);
 }
 
-export function __resetPrepStoreForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function __resetPrepStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   cancelPersist(rec);
   rec.state = { draft: defaultInterviewPrepDraft(), unconfirmed: [] };

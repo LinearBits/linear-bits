@@ -1,6 +1,7 @@
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import { isExtendedFeatureFlagEnabled } from '@/lib/featureFlags';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { ExtensionFlagReader } from './contributions';
 
 /**
@@ -28,23 +29,22 @@ function flagState(runtime: AppRuntime): ExtensionFlagState {
 export function publishExtensionFlagConfig(
   config: Pick<SiteConfig, 'featureFlags'>,
   configTrusted: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = flagState(runtime);
   state.config = config;
   state.configTrusted = configTrusted;
 }
 
-export function createSiteExtensionFlags(runtime?: AppRuntime): ExtensionFlagReader {
+export function createSiteExtensionFlags(
+  runtime: AppRuntime = currentAppRuntime(),
+): ExtensionFlagReader {
   return {
     isFlagEnabled: (key) => {
-      const state = runtime ? flagState(runtime) : DEFAULT_STATE;
+      const state = flagState(runtime);
       return isExtendedFeatureFlagEnabled(state.config, key, {
         configTrusted: state.configTrusted,
       });
     },
   };
 }
-
-export const siteExtensionFlags: ExtensionFlagReader = createSiteExtensionFlags();

@@ -18,7 +18,7 @@ import (
 func TestUpsertReadsReportingInsertedNamesNewReadsAndTheirCourse(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Inserted reads")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID, topicID, readingID := "reads-course-"+suffix, "reads-topic-"+suffix, "reads-reading-"+suffix
@@ -59,7 +59,7 @@ func TestUpsertReadsReportingInsertedNamesNewReadsAndTheirCourse(t *testing.T) {
 func TestUpsertProgressWithIncrementsAddsUpAcrossDevices(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Progress increments")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	push := func(id string, attempts int) ([]ProblemProgressDTO, []AppliedProgressIncrement) {
 		t.Helper()
@@ -91,7 +91,7 @@ func TestUpsertProgressWithIncrementsAddsUpAcrossDevices(t *testing.T) {
 func TestRewardEvidenceUsesTheLearnersStreak(t *testing.T) {
 	pool := openLearningLogicTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Server streak")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	loc, err := time.LoadLocation("Etc/GMT+7")
 	if err != nil {
@@ -137,7 +137,7 @@ func TestRewardEvidenceUsesTheLearnersStreak(t *testing.T) {
 func TestRunChallengeStatesBindReleaseAndAssisted(t *testing.T) {
 	pool := openLearningLogicTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Run challenge states")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	now := time.Now().UTC().Truncate(time.Second)
 	issue := func(nonce string) []byte {
@@ -207,7 +207,7 @@ values ($1::uuid, 'two-sum', $2, now())`, owner, now.Add(-time.Minute)); err != 
 func TestRecordPracticeAnswerStoresAQuizAttempt(t *testing.T) {
 	pool := openLearningLogicTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Practice answers")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	now := time.Now().UTC()
 	answer := PracticeAnswer{AttemptID: "quiz-attempt-integration-1", ProblemID: "two-sum", Correct: true,

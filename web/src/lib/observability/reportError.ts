@@ -6,6 +6,7 @@ import {
 } from './browserErrorNoise';
 import { isStaleChunkError, isStaleChunkReloadPending } from '@/lib/runtime/staleChunkRecovery';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * The app's one error-monitoring seam. Everything here is INERT without
@@ -273,7 +274,10 @@ function prepareErrorEventWithState(
   return scrubEvent(event);
 }
 
-export function prepareErrorEvent(event: ErrorEvent, runtime?: AppRuntime): ErrorEvent | null {
+export function prepareErrorEvent(
+  event: ErrorEvent,
+  runtime: AppRuntime = currentAppRuntime(),
+): ErrorEvent | null {
   if (runtime) return prepareErrorEventWithState(stateOf(runtime), event);
   if (isExpectedExternalBrowserEvent(event) || isRecoveringStaleChunkEvent(event)) return null;
   return scrubEvent(event);
@@ -394,7 +398,7 @@ function installReportListener(state: ErrorMonitoringState): void {
  */
 export function initErrorMonitoring(
   defer?: (load: () => void) => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!isErrorMonitoringEnabled() || !runtime) return;
   const state = stateOf(runtime);
@@ -429,7 +433,7 @@ export function initErrorMonitoring(
 export function reportError(
   error: unknown,
   context?: ErrorReportContext,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(
@@ -451,11 +455,10 @@ export function reportError(
 }
 
 /** Test-only: clear per-runtime SDK state and detach listeners. */
-export function resetErrorMonitoringForTests(runtime?: AppRuntime): void {
+export function resetErrorMonitoringForTests(runtime: AppRuntime = currentAppRuntime()): void {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new Event(FIRST_PARTY_SINK_RESET_EVENT));
   }
-  if (!runtime) return;
   const state = stateOf(runtime);
   state.sentry = null;
   state.loading = null;

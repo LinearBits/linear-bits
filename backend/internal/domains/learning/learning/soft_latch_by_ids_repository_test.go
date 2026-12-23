@@ -53,7 +53,7 @@ func TestListProgressByIDsReturnsOnlyRequestedRows(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Progress ByIDs test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
 	if _, err := repo.UpsertProgress(ctx, owner, []ProblemProgressDTO{
@@ -92,7 +92,7 @@ func TestListReviewsByIDsReturnsOnlyRequestedRows(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Reviews ByIDs test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	due := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Millisecond)
 
 	if _, err := repo.UpsertReviews(ctx, owner, []ReviewCardDTO{
@@ -115,7 +115,7 @@ func TestListTypeAlongProgressByIDsReturnsOnlyRequestedRows(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "TypeAlong ByIDs test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	courseID := "softlatch-typealong-course"
 	itemA := "softlatch-typealong-item-a"

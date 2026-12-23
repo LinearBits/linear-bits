@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   DEFAULT_PROGRAMMING_LANGUAGE,
   PROGRAMMING_LANGUAGES,
@@ -56,7 +57,7 @@ export const REFERENCE_SOLUTION_LINE = 'Reference solution';
 
 export function referenceHidden(
   note: Pick<IdeaNote, 'id' | 'meta'>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   return note.meta.reference === true && !referenceReadable(note, runtime);
 }
@@ -65,7 +66,10 @@ export function isProgrammingLanguage(value: unknown): value is ProgrammingLangu
   return typeof value === 'string' && (PROGRAMMING_LANGUAGES as readonly string[]).includes(value);
 }
 
-function selectedReferenceLanguage(note: IdeaNote, runtime?: AppRuntime): ProgrammingLanguage {
+function selectedReferenceLanguage(
+  note: IdeaNote,
+  runtime: AppRuntime = currentAppRuntime(),
+): ProgrammingLanguage {
   const stored = note.meta.referenceLanguage;
   return (
     referenceSelectionOf(runtime)?.get(note.id) ??
@@ -81,7 +85,7 @@ export function withReferenceCode(
 }
 
 /** A reference card as this viewer reads it (no code while hidden or not loaded). */
-export function referenceView(note: IdeaNote, runtime?: AppRuntime): IdeaNote {
+export function referenceView(note: IdeaNote, runtime: AppRuntime = currentAppRuntime()): IdeaNote {
   return withReferenceCode(
     note,
     referenceHidden(note, runtime)

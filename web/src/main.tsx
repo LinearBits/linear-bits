@@ -18,17 +18,14 @@ import { holdPrerenderShell } from '@/lib/runtime/prerenderShellHold';
 import App from './App';
 import { applyStoredAppearanceBeforePaint } from '@/store/workspace/workspace';
 import { hasDecided, subscribeConsent } from '@/lib/consent/consentStore';
-import {
-  registerAccountSessionRefresh,
-  registerAccountSessionReset,
-} from '@/lib/session/accountSession';
+import { connectRuntimeQueries } from '@/platform/api/query/runtimeQueries';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
 import { scheduleBaseFontsLoaded } from '@/lib/runtime/externalFonts';
 import { afterRoutePaint } from '@/lib/runtime/afterRoutePaint';
-import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { RouteFallback } from '@/shell/RouteFallback';
 // Landing-critical CSS only. Full theme packs and studio shell load on demand.
@@ -57,7 +54,7 @@ applyStoredAppearanceBeforePaint();
 
 // Start the cold Learn graph before deferred utility CSS and the provider tree.
 // The shared memoized import promises are reused by lazy() when React mounts.
-const runtime = createAppRuntime();
+const runtime = currentAppRuntime();
 initErrorMonitoring(afterRoutePaint, runtime);
 installBackendStatus(runtime);
 installStorageWriteMonitor(runtime);
@@ -67,8 +64,7 @@ initProductAnalytics(runtime);
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
 // Stripe return must not reuse the pre-checkout copy from the HTTP cache.
 noteCheckoutReturn(undefined, runtime);
-registerAccountSessionReset(() => runtime.resetAccountState());
-registerAccountSessionRefresh(() => runtime.refreshAccountState());
+connectRuntimeQueries(runtime);
 
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);

@@ -53,7 +53,7 @@ func TestMemoryRoomChoicesUpsertKeepsTheNewestPick(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory room LWW test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	early := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	late := early.Add(30 * time.Minute)
@@ -108,7 +108,7 @@ func TestMemoryRoomChoicesAreOwnerScopedAndCascade(t *testing.T) {
 	ctx := context.Background()
 	mine := memoryRoomTestOwner(t, pool, "Memory room owner A")
 	theirs := memoryRoomTestOwner(t, pool, "Memory room owner B")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
 	if _, err := repo.UpsertMemoryRoomChoices(ctx, mine, []MemoryRoomChoiceDTO{
@@ -149,7 +149,7 @@ func TestMemoryRoomChoicesRejectUnsluggedRoomIDsInTheDatabase(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory room CHECK test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC()
 
 	// The handler validates too; this proves the table is not merely trusting it,

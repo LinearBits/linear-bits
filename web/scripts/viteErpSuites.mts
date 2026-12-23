@@ -173,6 +173,30 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
   return files;
 }
 
+/**
+ * Shared parts that only some record screens open (share links, deposits, serial
+ * numbers, refunds). In `erp-core` every ERP screen would load them. Nothing in
+ * `erp-core` may import one of these; the build check for chunk cycles fails if it does.
+ */
+const RECORD_PARTS = new Set(
+  [
+    'CashAccountSelect',
+    'DepositFields',
+    'DownloadPdfButton',
+    'OpenTillField',
+    'PersonPrivacy',
+    'PlaceList',
+    'productTracking',
+    'RefundCreditSheet',
+    'SaveSheet',
+    'ScheduleReportLink',
+    'SellableTracking',
+    'ShareLinkButton',
+    'SupplierPriceList',
+    'UnitSelect',
+  ].map((name) => `components/${name}.tsx`),
+);
+
 export function createErpSuiteViteHelpers(
   modulesDir: string,
   rawSuites?: string,
@@ -343,7 +367,8 @@ export function createErpSuiteViteHelpers(
       rel.startsWith('hooks/') ||
       rel.startsWith('components/')
     ) {
-      return shellFiles.has(rel) ? 'erp-shell-core' : 'erp-core';
+      if (shellFiles.has(rel)) return 'erp-shell-core';
+      return RECORD_PARTS.has(rel) ? 'erp-records' : 'erp-core';
     }
     return null;
   }

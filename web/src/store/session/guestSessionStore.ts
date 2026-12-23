@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export interface GuestSessionContext {
@@ -33,7 +34,7 @@ function emit(store: GuestSessionStoreState): void {
 function storeOf(runtime: AppRuntime): GuestSessionStoreState {
   return runtime.get(GUEST_SESSION_TOKEN, (rt) => {
     const store: GuestSessionStoreState = { state: { ...EMPTY }, listeners: new Set() };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       store.state = { ...EMPTY };
       emit(store);
     });

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const fetchBillingUsage = vi.hoisted(() => vi.fn());
@@ -47,5 +47,20 @@ describe('useAllAllowances', () => {
 
     answerBob(usage(1));
     await waitFor(() => expect(runs(result.current.meters)).toBe(1));
+  });
+
+  it('keeps the counts on screen when a refresh fails', async () => {
+    auth.userId = 'cara';
+    auth.identityEpoch = 3;
+    auth.profile = { id: 'cara', plan_id: 'free' };
+    fetchBillingUsage.mockResolvedValueOnce(usage(2));
+    const { result } = renderHook(() => useAllAllowances());
+    await waitFor(() => expect(runs(result.current.meters)).toBe(2));
+    fetchBillingUsage.mockResolvedValueOnce(null);
+    const calls = fetchBillingUsage.mock.calls.length;
+    act(() => result.current.refresh());
+    await waitFor(() => expect(fetchBillingUsage).toHaveBeenCalledTimes(calls + 1));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(runs(result.current.meters)).toBe(2);
   });
 });

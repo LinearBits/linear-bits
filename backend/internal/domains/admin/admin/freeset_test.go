@@ -138,7 +138,7 @@ func TestResolvedFreeSetCountUsesPublicProblemVisibility(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(database.NewDB(pool), nil, nil, nil, freeSetAdminAuth{}, WithFreeAccessService(freeaccess.NewService(pool)))
+	handler := NewHandler(database.NewDB(pool), nil, nil, nil, freeSetAdminAuth{}, WithFreeAccessService(freeaccess.NewService(pool)), TestOwnership(database.NewDB(pool)))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	get := freeSetRequest(mux, http.MethodGet)

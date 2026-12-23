@@ -16,7 +16,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -298,7 +297,7 @@ func newCompanyWorld(t *testing.T) *companyWorld {
 		tag: strconv.FormatInt(time.Now().UnixNano(), 36),
 	}
 	h := NewHandler(repo, w.auth, checkoutEnabledConfig())
-	WithEngine(entitlement.NewEngine(database.NewDB(pool)))(h)
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
 	WithLifecycleMailer(w.mail)(h)
 	WithAlertSink(w.alerts)(h)
 	w.plans = NewCompanyPlans(h, NewCompanyStore(database.NewDB(pool), WithCompanyProfileStore(profile.NewBillingProfileStore())))

@@ -34,7 +34,7 @@ describe('DataStructureMemoryHubPage', () => {
 
   beforeEach(() => {
     runtime = createTestRuntime();
-    setLiveCatalog(authoringCatalog, 'static');
+    setLiveCatalog(authoringCatalog, 'static', runtime);
     localStorage.clear();
     writeDataStructureMemoryHubState(
       runtime,

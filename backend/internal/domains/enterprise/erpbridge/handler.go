@@ -55,6 +55,7 @@ type RuntimePort interface {
 	LearningPort
 	RevenuePort
 	WorkspacePresenceForEmail(ctx context.Context, email string) ([]erp.PersonWorkspace, error)
+	CheckSignIn(ctx context.Context, tenantID, erpUserID string) error
 	AccountsForPeople(ctx context.Context, refs []erp.PersonRef) (map[string][]erp.PersonAccount, error)
 	AdministeredCompanies(ctx context.Context, email string) ([]erp.AdministeredCompany, error)
 	UpsertJobsPosting(ctx context.Context, p erp.JobsPostingMirror) (string, error)
@@ -77,6 +78,7 @@ type RuntimePort interface {
 // When featureflags.Erp is OFF (fail-closed -> 503 + Retry-After: 60):
 //   - closed: outer ERP routes (/api/v1/*, /api/platform/*, /openapi.json, /docs, /docs/, /workerz, /startupz)
 //   - closed: GET /api/erp/workspaces, POST /api/erp/workspaces,
+//     POST /api/erp/workspaces/restore,
 //     POST /api/erp/invitations/accept,
 //     GET /api/erp/invitations/by-token, POST /api/erp/invitations/accept-token,
 //     GET /api/erp/admin/users/{profileId}/workspaces,
@@ -194,6 +196,23 @@ func (h *Handler) CheckHealth(ctx context.Context) error {
 		return errors.New("erp runtime not mounted")
 	}
 	return h.runtime.CheckHealth(ctx)
+}
+
+// OperationsPort is the runtime's report of stopped work, or nil when the
+// runtime has none.
+func (h *Handler) OperationsPort() erp.OperationsPort {
+	if h == nil || h.runtime == nil {
+		return nil
+	}
+	port, _ := h.runtime.(erp.OperationsPort)
+	return port
+}
+
+// recoveryPort is the runtime's restore of deleted workspaces, or nil when the
+// runtime has none.
+func (h *Handler) recoveryPort() erp.WorkspaceRecoveryPort {
+	port, _ := h.runtime.(erp.WorkspaceRecoveryPort)
+	return port
 }
 
 // Status returns the live ERP runtime status snapshot.
@@ -328,6 +347,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	mux.HandleFunc("GET /api/erp/host-context", h.handleHostContext)
 	mux.HandleFunc("GET /api/erp/workspaces", h.handleListWorkspaces)
 	mux.HandleFunc("POST /api/erp/workspaces", h.handleProvisionWorkspace)
+	mux.HandleFunc("POST /api/erp/workspaces/restore", h.handleRestoreWorkspace)
 	mux.HandleFunc("POST /api/erp/invitations/accept", h.handleAcceptInvitation)
 	mux.HandleFunc("GET /api/erp/invitations/by-token", h.handleInvitationByToken)
 	mux.HandleFunc("POST /api/erp/invitations/accept-token", h.handleAcceptInvitationToken)
@@ -477,19 +497,43 @@ func NewPadSessionResolver(sessions SessionResolver) erp.PadSessionResolver {
 			return nil, status, msg
 		}
 		identity := padIdentity(p, sessions.IsImpersonating(ctx))
-		if signedIn, ok := sessions.(sessionSignInReader); ok {
-			if at, known := signedIn.SessionSignedInAt(ctx); known {
-				identity.SignedInAt = at
-			}
-		}
+		in := sessionSignIn(ctx, sessions)
+		identity.SignedInAt, identity.SignInMethod = in.At, in.Method
 		return identity, status, msg
 	}
 }
 
-// sessionSignInReader reports when the request's session was issued by a
-// sign-in (auth.Handler implements it).
+// sessionSignInReader reports when and how the request's session was signed in
+// (auth.Handler implements it).
 type sessionSignInReader interface {
 	SessionSignedInAt(ctx context.Context) (time.Time, bool)
+	SessionSignInMethod(ctx context.Context) string
+}
+
+func sessionSignIn(ctx context.Context, sessions SessionResolver) erp.SignIn {
+	reader, ok := sessions.(sessionSignInReader)
+	if !ok {
+		return erp.SignIn{}
+	}
+	at, _ := reader.SessionSignedInAt(ctx)
+	return erp.SignIn{Method: reader.SessionSignInMethod(ctx), At: at}
+}
+
+// withSignIn tells the runtime how the member behind this call signed in, for
+// the reads that open a workspace's records outside an ERP request.
+func (h *Handler) withSignIn(ctx context.Context) context.Context {
+	return erp.WithSignIn(ctx, sessionSignIn(ctx, h.sessions))
+}
+
+// writeRuntimeError answers with the runtime's own refusal, or with fallback
+// for a failure of ours.
+func writeRuntimeError(w http.ResponseWriter, err error, fallback string) {
+	var refused *erp.ClientError
+	if errors.As(err, &refused) && refused.Status >= 400 && refused.Status < 500 {
+		httputil.WriteErr(w, refused.Status, refused.Message)
+		return
+	}
+	httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, fallback)
 }
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, maxBytes int64, dst any, invalidMsg string) bool {

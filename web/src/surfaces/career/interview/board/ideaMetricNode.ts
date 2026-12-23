@@ -6,6 +6,7 @@
  * link's signed `weight` (null counts as 1).
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { IdeaKind, IdeaLink, IdeaNote, IdeaNoteMetaPatch } from './ideaBoardDocument';
 
 export type MetricTier = 'input' | 'kpi' | 'north-star' | 'criterion';
@@ -467,9 +468,9 @@ function metricCacheOf(runtime: AppRuntime): MetricCache {
 export function metricInputs(
   note: Pick<IdeaNote, 'visibility'>,
   notes: readonly IdeaNote[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): readonly IdeaNote[] {
-  const cache = runtime ? metricCacheOf(runtime) : null;
+  const cache = metricCacheOf(runtime);
   if (cache) cache.lastBoard = notes;
   if (note.visibility) return notes;
   if (!cache) {
@@ -490,12 +491,8 @@ export function rollupMetric(
   id: string,
   notes: readonly IdeaNote[],
   links: readonly IdeaLink[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MetricRollup {
-  if (!runtime) {
-    const graph = metricGraph(notes, links);
-    return evaluate(id, graph, new Map(), new Set());
-  }
   const cache = metricCacheOf(runtime);
   if (!cache.snapshot || cache.snapshot.notes !== notes || cache.snapshot.links !== links) {
     const known = cache.snapshots.get(notes);
@@ -519,13 +516,12 @@ export function rollupMetric(
  */
 export function lastMetricRollup(
   note: Pick<IdeaNote, 'id' | 'visibility'>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
   notes?: readonly IdeaNote[],
   links?: readonly IdeaLink[],
 ): MetricRollup | undefined {
   if (notes && links)
     return rollupMetric(note.id, metricInputs(note, notes, runtime), links, runtime);
-  if (!runtime) return undefined;
   const cache = metricCacheOf(runtime);
   if (!cache.lastBoard) return undefined;
   const known = cache.snapshots.get(metricInputs(note, cache.lastBoard, runtime));

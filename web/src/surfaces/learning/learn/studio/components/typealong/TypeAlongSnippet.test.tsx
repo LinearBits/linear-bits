@@ -292,7 +292,7 @@ describe('TypeAlongSnippet', () => {
     render(<TypeAlongSnippet code={SAMPLE} lang="go" itemId="test-snip-locked" codeShape />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Visualize code in 3D with Pro' }));
-    fireEvent.click(screen.getByRole('switch', { name: /in-code notes.*Pro/i }));
+    fireEvent.click(await screen.findByRole('switch', { name: /in-code notes.*Pro/i }));
     fireEvent.click(screen.getByRole('switch', { name: /line explanations.*Pro/i }));
 
     expect(insights.request).toHaveBeenCalledTimes(3);

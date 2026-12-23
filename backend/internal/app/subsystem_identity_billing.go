@@ -65,11 +65,11 @@ func openIdentityAndBilling(
 	authSvc, err := auth.NewHandler(
 		auth.NewAccounts(db, profileRepo,
 			auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
-			auth.WithProfileAuthPort(profileAuthAdapter{}),
+			auth.WithProfileAuthPort(ProfileAuthAdapter{}),
 		),
 		databaseURL,
 		mailSvc,
-		auth.WithHandlerProfileAuthPort(profileAuthAdapter{}),
+		auth.WithHandlerProfileAuthPort(ProfileAuthAdapter{}),
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			if companyPlans == nil {
 				return false, nil
@@ -99,8 +99,8 @@ func openIdentityAndBilling(
 		return nil, fmt.Errorf("DATABASE_URL is set but session storage is unavailable")
 	}
 
-	billingRepo := newBillingRepository(db)
-	entEngine := newEntitlementEngine(db)
+	billingRepo := NewBillingRepository(db)
+	entEngine := NewEntitlementEngine(db)
 	entEngine.StartRefresh(backgroundCtx)
 	opsNotifier := opsalert.NewFromEnv(opsalert.NewPostgresStore(db.Pool()), mailSvc, mailSvc.ContactTo())
 

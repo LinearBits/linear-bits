@@ -21,6 +21,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # Migrations are checksummed: one that has run cannot be respelled. Past ten
+      # warnings the action fails the job, whatever its level.
       - name: misspell
         uses: reviewdog/action-misspell@ba7ac4030fa6812f8c8b2d4e516af8bc99553c32 # v1.28.0
         with:
@@ -39,6 +41,7 @@ jobs:
             ./web/public/seo-route-shells.json
             web/public/llms-full.txt
             ./web/public/llms-full.txt
+            ./backend/db/migrations/*
             ./.git/*
             **/node_modules/*
             **/dist/*

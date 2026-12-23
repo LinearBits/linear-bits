@@ -1,4 +1,6 @@
 import { useSyncExternalStore, type RefObject } from 'react';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 type AuthTab = 'login' | 'signup' | 'forgot';
 
@@ -12,6 +14,11 @@ export type AuthDialogRequest = Readonly<{
    * render as the centered sheet.
    */
   anchorRef?: RefObject<HTMLElement | null>;
+  /**
+   * Somebody signed in is asked to sign in once more (a workspace wants another
+   * way, or a fresh sign-in): the panel stays until they do or close it.
+   */
+  signInAgain?: true;
   /** Where the request came from, for telemetry and debugging. */
   source?: string;
   /** Called once when the panel closes, with the session state at that moment. */
@@ -24,7 +31,7 @@ const AUTH_DIALOG_CHANGE_EVENT = 'linearbits:auth-dialog-change';
 const AUTH_DIALOG_QUERY_EVENT = 'linearbits:auth-dialog-query';
 const AUTH_DIALOG_CLOSE_EVENT = 'linearbits:auth-dialog-close';
 const AUTH_DIALOG_RESET_EVENT = 'linearbits:auth-dialog-reset';
-const AUTH_DIALOG_SEQ_EVENT = 'linearbits:auth-dialog-seq';
+const AUTH_DIALOG_IDS = createRuntimeToken<{ last: number }>('platform/session/authDialogIds');
 
 function emit(): void {
   if (typeof window === 'undefined') return;
@@ -32,10 +39,9 @@ function emit(): void {
 }
 
 function nextRequestId(): number {
-  if (typeof window === 'undefined') return Date.now();
-  const detail = { max: 0 };
-  window.dispatchEvent(new CustomEvent(AUTH_DIALOG_SEQ_EVENT, { detail }));
-  return detail.max > 0 ? detail.max + 1 : 1;
+  const ids = currentAppRuntime().get(AUTH_DIALOG_IDS, () => ({ last: 0 }));
+  ids.last += 1;
+  return ids.last;
 }
 
 export function openAuthDialog(request: AuthDialogRequest = {}): number | null {
@@ -49,15 +55,10 @@ export function openAuthDialog(request: AuthDialogRequest = {}): number | null {
     window.removeEventListener(AUTH_DIALOG_QUERY_EVENT, onQuery);
     window.removeEventListener(AUTH_DIALOG_CLOSE_EVENT, onClose);
     window.removeEventListener(AUTH_DIALOG_RESET_EVENT, onReset);
-    window.removeEventListener(AUTH_DIALOG_SEQ_EVENT, onSeq);
   };
   const onQuery = (event: Event) => {
     const detail = (event as CustomEvent<{ request: ActiveRequest | null }>).detail;
     if (open && detail && detail.request === null) detail.request = active;
-  };
-  const onSeq = (event: Event) => {
-    const detail = (event as CustomEvent<{ max: number }>).detail;
-    if (detail && id > detail.max) detail.max = id;
   };
   const onClose = (event: Event) => {
     const detail = (event as CustomEvent<{ result: AuthDialogCloseResult; id?: number }>).detail;
@@ -75,7 +76,6 @@ export function openAuthDialog(request: AuthDialogRequest = {}): number | null {
   window.addEventListener(AUTH_DIALOG_QUERY_EVENT, onQuery);
   window.addEventListener(AUTH_DIALOG_CLOSE_EVENT, onClose);
   window.addEventListener(AUTH_DIALOG_RESET_EVENT, onReset);
-  window.addEventListener(AUTH_DIALOG_SEQ_EVENT, onSeq);
   emit();
   return id;
 }

@@ -54,7 +54,7 @@ describe('MemoryHubPage', () => {
 
   beforeEach(() => {
     runtime = createTestRuntime();
-    setLiveCatalog(tourCatalog, 'static');
+    setLiveCatalog(tourCatalog, 'static', runtime);
     localStorage.clear();
     scheduleReviewRating.mockClear();
     resetBriefGuidedPrefsForTests();

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader2Icon, MailIcon, MegaphoneIcon, TrendingUpIcon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { useAuth } from '@/platform/session/authContext';
@@ -41,7 +42,7 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
     {
       queryKey: ['account', 'learning-email-preferences', audience],
       enabled: Boolean(accountId),
-      staleTime: 0,
+      ...LIVE_QUERY,
       queryFn: async ({ signal }) => {
         const result = await platformFetchStatus<EmailPreferences>(
           '/api/learning-email/preferences',

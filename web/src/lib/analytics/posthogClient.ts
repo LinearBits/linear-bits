@@ -2,6 +2,7 @@ import type { PostHog } from 'posthog-js';
 
 import { analyticsAllowed, subscribeConsent } from '../consent/consentStore';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getAnalyticsProviderConfig,
   isProviderDebugMode,
@@ -279,8 +280,7 @@ function syncConsent(state: PostHogClientState, runtime: AppRuntime): void {
   void loadClient(state, runtime);
 }
 
-export function initProductAnalytics(runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function initProductAnalytics(runtime: AppRuntime = currentAppRuntime()): () => void {
   const state = posthogState(runtime);
   if (state.unsubscribeConsent) return state.unsubscribeConsent;
   const onSync = () => syncConsent(state, runtime);
@@ -300,9 +300,8 @@ export function initProductAnalytics(runtime?: AppRuntime): () => void {
 export function capturePostHogEvent(
   event: AnalyticsEvent,
   params: AnalyticsParams,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = posthogState(runtime);
   const phRuntime = getAnalyticsProviderConfig('posthog', runtime);
   if (
@@ -323,9 +322,8 @@ export function capturePostHogEvent(
 
 export function setAnalyticsIdentity(
   identity: AnalyticsIdentity | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = posthogState(runtime);
   const contextChanged =
     experimentIdentityScope(state.desiredIdentity) !== experimentIdentityScope(identity);
@@ -351,9 +349,8 @@ export function setAnalyticsIdentity(
 export function setAnalyticsSurface(
   surface: AnalyticsSurface,
   allowReplay: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = posthogState(runtime);
   state.semanticSurface = surface;
   state.replayAllowed = allowReplay;
@@ -362,11 +359,10 @@ export function setAnalyticsSurface(
 
 export async function resolveExperimentVariant<K extends ExperimentKey>(
   key: K,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ExperimentResolution<K>> {
   const control = EXPERIMENT_VARIANTS[key][0] as ExperimentVariant<K>;
   const fallback = { assigned: false, variant: control };
-  if (!runtime) return fallback;
   const state = posthogState(runtime);
   if (!analyticsAllowed(runtime) || state.captureSuppressed || !readRuntimeConfig(state))
     return fallback;
@@ -423,9 +419,8 @@ export async function resolveExperimentVariant<K extends ExperimentKey>(
 export function captureExperimentExposure<K extends ExperimentKey>(
   key: K,
   variant: ExperimentVariant<K>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = posthogState(runtime);
   if (!state.client || !analyticsAllowed(runtime) || state.captureSuppressed) return;
   const current = state.client.getFeatureFlag(key, { fresh: true, send_event: false });
@@ -433,20 +428,20 @@ export function captureExperimentExposure<K extends ExperimentKey>(
   state.client.getFeatureFlag(key, { fresh: true, send_event: true });
 }
 
-export function getExperimentContextVersion(runtime?: AppRuntime): number {
-  if (!runtime) return 0;
+export function getExperimentContextVersion(runtime: AppRuntime = currentAppRuntime()): number {
   return posthogState(runtime).experimentContextVersion;
 }
 
-export function subscribeExperimentContext(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function subscribeExperimentContext(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const state = posthogState(runtime);
   state.experimentContextListeners.add(listener);
   return () => state.experimentContextListeners.delete(listener);
 }
 
-export function resetProductAnalyticsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetProductAnalyticsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = posthogState(runtime);
   state.unsubscribeConsent?.();
   state.unsubscribeConsent = null;
@@ -467,9 +462,8 @@ export function resetProductAnalyticsForTests(runtime?: AppRuntime): void {
 export function setPostHogTestRuntime(
   config: RuntimeConfig | null,
   testLoader?: PostHogLoader,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = posthogState(runtime);
   state.runtimeConfigOverride = config;
   state.captureSuppressed = false;

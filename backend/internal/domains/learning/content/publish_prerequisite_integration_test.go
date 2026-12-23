@@ -63,7 +63,7 @@ insert into public.items (
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if _, err := repo.UpdateItemPublished(ctx, prerequisiteItem, true); err != nil {
 		t.Fatalf("publish prerequisite: %v", err)
 	}

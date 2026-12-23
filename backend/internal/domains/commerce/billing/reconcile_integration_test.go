@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -29,7 +28,7 @@ func TestSubscriptionReconcilerCanQuerySingleConnectionPool(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	repo := NewRepository(database.NewDB(pool), WithProfileStore(profile.NewBillingProfileStore()))
+	repo := newOwnedRepository(database.NewDB(pool))
 	ran, err := repo.WithSubscriptionReconcileLock(ctx, func(ctx context.Context) error {
 		_, err := repo.ListStaleSubscriptions(ctx, time.Now(), 2)
 		return err

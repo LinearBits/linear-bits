@@ -6,6 +6,7 @@
  * the resolved value onto `AppRuntime` instead (see `shell/config/flagMirrors.ts`).
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { DEFAULT_FEATURE_FLAGS } from '@/lib/siteConfig';
 
 interface ReferralsGateState {
@@ -20,12 +21,13 @@ function referralsState(runtime: AppRuntime): ReferralsGateState {
   }));
 }
 
-export function setReferralsEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setReferralsEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   referralsState(runtime).referralsEnabled = enabled;
 }
 
-export function isReferralsEnabled(runtime?: AppRuntime): boolean {
-  if (!runtime) return DEFAULT_FEATURE_FLAGS.referrals;
+export function isReferralsEnabled(runtime: AppRuntime = currentAppRuntime()): boolean {
   return referralsState(runtime).referralsEnabled;
 }

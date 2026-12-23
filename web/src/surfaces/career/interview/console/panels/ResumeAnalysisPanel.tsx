@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   FileSearchIcon,
@@ -94,8 +95,7 @@ function useCandidateResume(key: string): [CandidateResume | null, (p: Candidate
   return [value, update];
 }
 
-export function resetCandidateResumesForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetCandidateResumesForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const store = candidateResumeStoreOf(runtime);
   store.resumes.clear();
   store.listeners.forEach((l) => l());

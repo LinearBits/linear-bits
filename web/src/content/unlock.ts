@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { getLiveCatalog } from './catalogStore';
 import {
   buildProblemUnlockGraph,
@@ -16,7 +17,7 @@ import {
  */
 
 /** Item-id → prerequisite-item-ids adjacency for the current live catalog. */
-export function getUnlockGraph(runtime?: AppRuntime): Map<string, string[]> {
+export function getUnlockGraph(runtime: AppRuntime = currentAppRuntime()): Map<string, string[]> {
   const live = getLiveCatalog(runtime);
   return buildProblemUnlockGraph(live.items, (id) => live.getItem(id)?.id);
 }
@@ -25,7 +26,7 @@ export function getUnlockGraph(runtime?: AppRuntime): Map<string, string[]> {
  * The graph is keyed on catalog ids, so a legacy alias (saved plans, old links)
  * must resolve to its canonical twin first or it reads as having no prereqs.
  */
-function graphKey(itemId: string, runtime?: AppRuntime): string {
+function graphKey(itemId: string, runtime: AppRuntime = currentAppRuntime()): string {
   return getLiveCatalog(runtime).getItem(itemId)?.id ?? itemId;
 }
 
@@ -33,7 +34,7 @@ function graphKey(itemId: string, runtime?: AppRuntime): string {
 export function unmetPrereqs(
   itemId: string,
   isMastered: MasteryLookup,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string[] {
   return getUnmetPrerequisites(graphKey(itemId, runtime), getUnlockGraph(runtime), isMastered);
 }
@@ -42,7 +43,7 @@ export function unmetPrereqs(
 export function itemUnlocked(
   itemId: string,
   isMastered: MasteryLookup,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   return isItemUnlocked(graphKey(itemId, runtime), getUnlockGraph(runtime), isMastered);
 }

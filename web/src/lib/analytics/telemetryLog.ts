@@ -7,6 +7,7 @@
  */
 import { analyticsAllowed, getConsent } from '@/lib/consent/consentStore';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type TelemetryStatus = 'sent' | 'dropped_no_consent' | 'dropped_disabled' | 'queued';
 
@@ -61,7 +62,9 @@ function telemetryState(runtime: AppRuntime): TelemetryLogState {
   }));
 }
 
-function consentStateValue(runtime?: AppRuntime): 'unset' | 'granted' | 'denied' {
+function consentStateValue(
+  runtime: AppRuntime = currentAppRuntime(),
+): 'unset' | 'granted' | 'denied' {
   const consent = getConsent(runtime);
   if (!consent) return 'unset';
   return consent.analytics ? 'granted' : 'denied';
@@ -72,13 +75,6 @@ function isGtmPresent(): boolean {
   const w = window as Window & { google_tag_manager?: unknown; dataLayer?: unknown[] };
   return Boolean(w.google_tag_manager) || Array.isArray(w.dataLayer);
 }
-
-const EMPTY_SNAPSHOT: TelemetrySnapshot = {
-  entries: [],
-  counts: { total: 0, sent: 0, droppedNoConsent: 0, queued: 0 },
-  consentState: 'unset',
-  gtmPresent: false,
-};
 
 function buildSnapshot(state: TelemetryLogState, runtime: AppRuntime): TelemetrySnapshot {
   return {
@@ -100,9 +96,8 @@ export function recordTelemetryEntry(
   status: TelemetryStatus,
   sinks: TelemetrySinks,
   params: Record<string, string> = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = telemetryState(runtime);
   state.seq += 1;
   state.counts.total += 1;
@@ -130,14 +125,7 @@ export function recordTelemetryEntry(
   emit(state);
 }
 
-export function getTelemetrySnapshot(runtime?: AppRuntime): TelemetrySnapshot {
-  if (!runtime) {
-    return {
-      ...EMPTY_SNAPSHOT,
-      consentState: consentStateValue(),
-      gtmPresent: isGtmPresent(),
-    };
-  }
+export function getTelemetrySnapshot(runtime: AppRuntime = currentAppRuntime()): TelemetrySnapshot {
   const state = telemetryState(runtime);
   if (!state.cachedSnapshot) {
     state.cachedSnapshot = buildSnapshot(state, runtime);
@@ -145,8 +133,10 @@ export function getTelemetrySnapshot(runtime?: AppRuntime): TelemetrySnapshot {
   return state.cachedSnapshot;
 }
 
-export function subscribeTelemetryLog(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function subscribeTelemetryLog(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const state = telemetryState(runtime);
   state.listeners.add(listener);
   return () => {
@@ -154,8 +144,7 @@ export function subscribeTelemetryLog(listener: () => void, runtime?: AppRuntime
   };
 }
 
-export function resetTelemetryLogForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetTelemetryLogForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = telemetryState(runtime);
   state.seq = 0;
   state.entries.length = 0;

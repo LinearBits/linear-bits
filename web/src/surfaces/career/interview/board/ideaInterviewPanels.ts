@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { FeatureKey } from '../console/consoleConfig';
 import {
@@ -311,8 +312,10 @@ function dockPanelsStoreOf(runtime: AppRuntime): DockPanelsStore {
  * The mode dock says which interview panels it serves from the studio session
  * to this viewer now (none off an interview, or before one goes live).
  */
-export function publishDockPanels(panels: readonly InterviewPanelId[], runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function publishDockPanels(
+  panels: readonly InterviewPanelId[],
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = dockPanelsStoreOf(runtime);
   if (panels.length === store.panels.size && panels.every((panel) => store.panels.has(panel)))
     return;
@@ -345,10 +348,10 @@ export function useDockPanels(): ReadonlySet<InterviewPanelId> {
 export function dockPanelForTool(
   tool: string | null | undefined,
   panels?: ReadonlySet<InterviewPanelId>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): InterviewPanelId | null {
   const panel = tool ? TOOLKIT_TWIN_PANELS[tool] : undefined;
-  const active = panels ?? (runtime ? dockPanelsStoreOf(runtime).panels : EMPTY_DOCK_PANELS);
+  const active = panels ?? dockPanelsStoreOf(runtime).panels;
   return panel && active.has(panel) ? panel : null;
 }
 

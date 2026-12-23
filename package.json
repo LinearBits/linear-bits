@@ -84,7 +84,7 @@
     "test:piston-image-pin": "./linear-services/piston/scripts/check-image-pin.sh",
     "test:scaffolds": "node --test scripts/scaffold/scaffolds.test.mjs",
     "test:workspace": "node --test scripts/workspace/workspace.test.mjs",
-    "test:scripts": "node --test scripts/assets/*.test.mjs scripts/portable/*.test.mjs scripts/qa/*.test.mjs scripts/release/*.test.mjs scripts/assets-delete-stale-objects.test.mjs scripts/learn-doctor.test.mjs scripts/sync-designed-memory-rooms.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs",
+    "test:scripts": "node --test scripts/assets/*.test.mjs scripts/portable/*.test.mjs scripts/qa/*.test.mjs scripts/release/*.test.mjs scripts/self-host/*.test.mjs scripts/assets-delete-stale-objects.test.mjs scripts/learn-doctor.test.mjs scripts/sync-designed-memory-rooms.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs",
     "workspace:list": "node scripts/workspace/verify-workspace.mjs --list",
     "workspace:sync": "node scripts/workspace/sync-workspace.mjs",
     "workspace:check-sync": "node scripts/workspace/sync-workspace.mjs --check",

@@ -7,6 +7,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -72,7 +73,7 @@ func TestStudyBoardPurposeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	activeInterview, err := db.Q.GetActiveInterviewSessionByOwner(ctx, owner)
+	activeInterview, err := sqlcgen.New(pool).GetActiveInterviewSessionByOwner(ctx, owner)
 	if err != nil || activeInterview.Purpose != "interview" {
 		t.Fatalf("personal interview lookup returned %q, error = %v", activeInterview.Purpose, err)
 	}

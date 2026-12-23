@@ -8,6 +8,7 @@ import { learningEventQueueScope } from '@/store/persistence/learningEventQueue'
 import { gradeReview, pullReviews, pushReviews, type ReviewCardRow } from '@/platform';
 import { SYNC_OK, syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { canonicalSrsCards } from '@/store/study/reviewCatalog';
 import { isMemorizationAllowed } from '@/store/study/memorizationGate';
@@ -492,7 +493,7 @@ function dueGradeFlights(runtime: AppRuntime): Map<string, Promise<DueReviewGrad
 export function gradeDueReviewRating(
   problemId: string,
   rating: Rating,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<DueReviewGradeResult> {
   const id = normalizeProblemId(problemId);
   if (!id || !canPostReviewGrade()) {
@@ -502,7 +503,7 @@ export function gradeDueReviewRating(
   // not be handed to the next one as its own result.
   const scope = learningEventQueueScope();
   const flightKey = `${scope}\u0000${id}`;
-  const inFlight = runtime ? dueGradeFlights(runtime) : null;
+  const inFlight = dueGradeFlights(runtime);
   const existing = inFlight?.get(flightKey);
   if (existing) return existing;
   const promise = (async (): Promise<DueReviewGradeResult> => {

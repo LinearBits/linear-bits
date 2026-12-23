@@ -44,7 +44,7 @@ func TestStorableJSONBAgainstPostgres(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "jsonb storable test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	attempt := AttemptDTO{
 		ID: "7a2b3c4d-5e6f-4a70-8b9c-0d1e2f3a4b5c", Kind: "recall", ProblemID: "two-sum",

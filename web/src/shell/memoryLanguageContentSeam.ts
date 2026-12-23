@@ -16,6 +16,7 @@ export { useCatalog } from '@/content/catalogLive';
 export type { CatalogAccessVerdict } from '@/content/catalogLock';
 export { useLiveCatalog } from '@/content/catalogStore';
 export { cipherArtSnapshot, loadCipherArt, type CipherArtManifest } from '@/content/cipherArt';
+export { loadMemoryRoomPublicCast } from '@/content/loadMemoryRoomPublicCast';
 export { resolveSectionRef } from '@/content/memoryRoomGrammar/grammarModel';
 export { parseGrammarMarkdown } from '@/content/memoryRoomGrammar/parseGrammarMarkdown';
 export type {
@@ -40,7 +41,3 @@ export {
   type TwoPointerMemoryEntry,
 } from '@/content/twoPointerMemoryFamily';
 export type { Difficulty, Item } from '@/content/types';
-
-export function loadMemoryRoomPublicCast() {
-  return import('@/content/_generated/memoryRoomPublicCast');
-}

@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { ownedStorageKey } from '../board/boardLocalOwner';
 import { isObj, LOCAL_SELF_ID } from './shared';
@@ -150,7 +151,7 @@ export function readStored(
   scope: ToolkitLocalScope | null = null,
   /** Filled with each valid slot as stored, before `adopt` (see `mergeTree`). */
   live?: Record<string, unknown>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, unknown> {
   if (runtime) {
     for (const flush of [...pendingFlushesOf(runtime)]) flush();

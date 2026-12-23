@@ -1,5 +1,6 @@
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { isRecord } from '@/lib/utils/isRecord';
 import { getPlatformFetchAudienceKey, platformFetchResult } from './platformClient';
 
@@ -255,7 +256,7 @@ function requestMl<T>(
   kind: MlRouteKind,
   module: string,
   payload: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<MlOutcome<T>> {
   const allowed: readonly string[] = kind === 'insights' ? INSIGHT_MODULES : TOOL_MODULES;
   if (!allowed.includes(module)) {
@@ -270,7 +271,6 @@ function requestMl<T>(
   if (byteLength(body) > MAX_BODY_BYTES) {
     return Promise.resolve({ available: false, reason: 'payload_too_large' });
   }
-  if (!runtime) return postMl<T>(kind, module, body);
   const state = mlCacheStateFor(runtime);
   const key = mlCacheKey(state, kind, module, body);
   const refusal = state.serviceRefusals.get(kind);
@@ -289,7 +289,7 @@ function requestMl<T>(
 export function fetchMlInsight<M extends MlInsightModule>(
   module: M,
   payload: MlInsightPayloads[M],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<MlOutcome<MlInsightResults[M]>> {
   return requestMl<MlInsightResults[M]>('insights', module, payload, runtime);
 }
@@ -298,14 +298,13 @@ export function fetchMlInsight<M extends MlInsightModule>(
 export function fetchMlTool<M extends MlToolModule>(
   module: M,
   payload: MlToolPayloads[M],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<MlOutcome<MlToolResults[M]>> {
   return requestMl<MlToolResults[M]>('tools', module, payload, runtime);
 }
 
 /** @internal test-only */
-export function resetMlCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetMlCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = mlCacheStateFor(runtime);
   state.cache.clear();
   state.audience = '';

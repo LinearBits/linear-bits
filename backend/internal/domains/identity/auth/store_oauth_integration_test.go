@@ -1,3 +1,5 @@
+//go:build integration
+
 package auth
 
 import (
@@ -81,7 +83,7 @@ func TestNativeOAuthDatabaseSingleUseAndExpiry(t *testing.T) {
 			t.Fatal("OAuth state replay accepted")
 		}
 	}
-	code := NativeOAuthCode{ProfileID: profileID, ClientID: "linearbits-mobile", CodeChallenge: challenge[:], SessionEpoch: 9, AccountCreated: true, ExpiresAt: time.Now().Add(2 * time.Minute)}
+	code := NativeOAuthCode{ProfileID: profileID, ClientID: "linearbits-mobile", CodeChallenge: challenge[:], SessionEpoch: 9, SignInMethod: "google", AccountCreated: true, ExpiresAt: time.Now().Add(2 * time.Minute)}
 	if err := repo.SaveNativeOAuthCode(ctx, codeHash[:], code); err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +121,7 @@ func TestNativeOAuthDatabaseSingleUseAndExpiry(t *testing.T) {
 		}
 		if result.found {
 			winners++
-			if result.code.ProfileID != profileID || result.code.SessionEpoch != 9 || !result.code.AccountCreated {
+			if result.code.ProfileID != profileID || result.code.SessionEpoch != 9 || result.code.SignInMethod != "google" || !result.code.AccountCreated {
 				t.Fatalf("wrong captured account: %+v", result.code)
 			}
 		}

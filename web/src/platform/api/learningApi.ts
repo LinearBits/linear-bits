@@ -1,5 +1,6 @@
 import type { LearningRecommendation, SkillMastery } from '@linearbits/shared';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import {
   getPlatformFetchAudienceKey,
@@ -157,8 +158,9 @@ function requestProgressPages(): Promise<PlatformResult<ProblemProgressRow[]>> {
  * Pull progress rows (keyset-paginated). `ok: false` is a transport/HTTP failure;
  * `ok: true` with `data: []` is a successful empty account (not an error).
  */
-export function pullProgress(runtime?: AppRuntime): Promise<PlatformResult<ProblemProgressRow[]>> {
-  if (!runtime) return requestProgressPages();
+export function pullProgress(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<ProblemProgressRow[]>> {
   const { pendingProgressPulls } = learningFlightsFor(runtime);
   const audience = getPlatformFetchAudienceKey();
   const pending = pendingProgressPulls.get(audience);
@@ -184,7 +186,7 @@ export async function pushProgress(
 
 export async function pushAttempts(
   attempts: AttemptRow[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<SyncResult> {
   const result = await platformSyncRequest<PushAttemptsAck>('/api/progress/attempts', {
     method: 'POST',
@@ -212,9 +214,8 @@ function requestMistakePages(limit: number): Promise<PlatformResult<AttemptRow[]
 
 export function pullMistakes(
   limit = 50,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<AttemptRow[]>> {
-  if (!runtime) return requestMistakePages(limit);
   const { recentMistakePulls } = learningFlightsFor(runtime);
   const key = `${getPlatformFetchAudienceKey()}\0${limit}`;
   const now = Date.now();
@@ -231,8 +232,7 @@ export function pullMistakes(
 }
 
 /** @internal Vitest helper — forget settled mistake windows between cases. */
-export function resetMistakePullsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetMistakePullsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   learningFlightsFor(runtime).recentMistakePulls.clear();
 }
 
@@ -247,8 +247,9 @@ function requestReviewPages(): Promise<PlatformResult<ReviewCardRow[]>> {
   });
 }
 
-export function pullReviews(runtime?: AppRuntime): Promise<PlatformResult<ReviewCardRow[]>> {
-  if (!runtime) return requestReviewPages();
+export function pullReviews(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<ReviewCardRow[]>> {
   const { pendingReviewPulls } = learningFlightsFor(runtime);
   const audience = getPlatformFetchAudienceKey();
   const pending = pendingReviewPulls.get(audience);

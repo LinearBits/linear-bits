@@ -684,10 +684,11 @@ describe('platform/api/platformClient', () => {
   });
 
   it('platformSyncRequest only acknowledges successful HTTP writes', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ error: 'unavailable' }, 503))
-      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    // A 503 also makes the outage watcher ask /healthz, which is not a write.
+    const writes = [jsonResponse({ error: 'unavailable' }, 503), jsonResponse({ ok: true })];
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('/healthz') ? jsonResponse({ status: 'ok' }) : writes.shift()!,
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(

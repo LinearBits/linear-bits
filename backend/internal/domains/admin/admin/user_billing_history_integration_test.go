@@ -50,7 +50,7 @@ values ($1::uuid, 'admin', 'goodwill after outage', 3)`, profileID); err != nil 
 	}
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, TestOwnership(database.NewDB(pool))).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/billing/users/"+profileID+"/history", nil))
 	if rec.Code != http.StatusOK {

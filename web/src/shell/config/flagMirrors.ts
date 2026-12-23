@@ -1,5 +1,6 @@
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { isFeatureEnabled, type FeatureFlagKey } from '@/lib/siteConfig';
 import { setNotebookSkinEnabled } from '@/lib/content/notebookSkin';
 import { setNotebookProblemSkinEnabled } from '@/lib/content/notebookProblemSkin';
@@ -76,7 +77,7 @@ export const FLAG_MIRRORS: readonly FlagMirror[] = [
 export function publishFlagMirrors(
   config: SiteConfig,
   configTrusted: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   for (const mirror of FLAG_MIRRORS) {
     mirror.publish(isFeatureEnabled(config, mirror.flag, { configTrusted }), runtime);

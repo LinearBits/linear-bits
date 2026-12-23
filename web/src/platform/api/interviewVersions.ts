@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * The newest `updatedAt` this tab has seen per interview session, from its own
@@ -38,9 +39,9 @@ function versionKey(updatedAt: string): number {
 export function noteInterviewVersion(
   sessionId: string,
   updatedAt: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime || typeof updatedAt !== 'string' || !updatedAt) return;
+  if (typeof updatedAt !== 'string' || !updatedAt) return;
   const latest = versionsFor(runtime);
   const known = latest.get(sessionId);
   // An ack that arrives after a newer one must not move the version back.
@@ -59,20 +60,22 @@ export function noteUnversionedWrite(
   sessionId: string,
   updatedAt: unknown,
   previousUpdatedAt: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime || typeof previousUpdatedAt !== 'string' || !previousUpdatedAt) return;
+  if (typeof previousUpdatedAt !== 'string' || !previousUpdatedAt) return;
   const known = versionsFor(runtime).get(sessionId);
   if (!known || versionKey(known) !== versionKey(previousUpdatedAt)) return;
   noteInterviewVersion(sessionId, updatedAt, runtime);
 }
 
 /** The version to send as `expectedUpdatedAt`, exactly as the server sent it; null when unknown. */
-export function latestInterviewVersion(sessionId: string, runtime?: AppRuntime): string | null {
-  return runtime ? (versionsFor(runtime).get(sessionId) ?? null) : null;
+export function latestInterviewVersion(
+  sessionId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): string | null {
+  return versionsFor(runtime).get(sessionId) ?? null;
 }
 
-export function __resetInterviewVersionsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function __resetInterviewVersionsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   versionsFor(runtime).clear();
 }

@@ -2,7 +2,15 @@
  * Language-neutral pieces shared by the three lab runtimes: the build-time read
  * of example values and the per-language numeric limits the ladder runs under.
  */
-import { BUDGET_NS, MAX_N, PER_CALL_NS, REP_TARGET_NS, SIZE_WALL_NS, TINY_NS } from './constants';
+import {
+  ANCHORED_N,
+  BUDGET_NS,
+  MAX_N,
+  PER_CALL_NS,
+  REP_TARGET_NS,
+  SIZE_WALL_NS,
+  TINY_NS,
+} from './constants';
 
 /** Only batches at least this long count as a clean reading under a fine-grained clock. */
 const MIN_BATCH_NS = 1_000_000;
@@ -66,6 +74,7 @@ export function ladderNumbers(limits: LadderLimits) {
     MIN_BATCH: limits.coarseClock?.minBatchNs ?? MIN_BATCH_NS,
     SIZE_WALL: limits.coarseClock?.sizeWallNs ?? SIZE_WALL_NS,
     TINY: TINY_NS,
+    ANCHORED: ANCHORED_N,
     MAX_N,
     CELLS: limits.cells,
     WARM: limits.warmNs,

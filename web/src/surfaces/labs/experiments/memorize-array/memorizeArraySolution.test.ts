@@ -219,7 +219,8 @@ describe('memorizeArraySolution', () => {
     expect(guest.code?.text).toContain('Guest');
     expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
-    clearContentBodyCaches();
+    runtime.resetAccountState();
+    clearContentBodyCaches(runtime);
     const member = await loadMemorizeArraySolution(
       runtime,
       'audience-drop',

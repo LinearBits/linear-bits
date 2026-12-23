@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ProblemPlugin, SampleInput } from '@linear-anim/runtime/core/types';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { countPluginFrames, recordPluginFrames } from './pluginRecordCache';
 import { MAX_EFFECT_FRAMES } from './trace';
@@ -22,7 +23,7 @@ function countSample<I, S>(
   input: SampleInput<I>,
   counts: Map<string, number | null>,
   record: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const id = input.id.trim();
   if (!id) return;
@@ -47,7 +48,7 @@ function countSample<I, S>(
 export function computeInputFrameCounts<I, S>(
   plugin: ProblemPlugin<I, S>,
   options: ComputeInputFrameCountsOptions = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): InputFrameCounts {
   const counts = new Map<string, number | null>();
   for (const inp of plugin.inputs) {
@@ -73,7 +74,7 @@ function primaryInputId<I, S>(
 export function computePrimaryInputFrameCounts<I, S>(
   plugin: ProblemPlugin<I, S>,
   preferredId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): InputFrameCounts {
   const id = primaryInputId(plugin, preferredId);
   const counts = new Map<string, number | null>();

@@ -9,6 +9,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -52,7 +53,8 @@ returning id::text`).Scan(&owner); err != nil {
 	}
 	host := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free", SubscriptionStatus: "none"}})
 	WithRoomEjector(store)(host)
-	WithEntitlementEngine(entitlement.NewEngine(database.NewDB(pool)(host)))
+	db := database.NewDB(pool)
+	WithEntitlementEngine(entitlement.NewEngine(db, entitlement.WithCatalogSource(billing.NewCatalogStore(db))))(host)
 
 	act := func(guest, action string) int {
 		rec := httptest.NewRecorder()

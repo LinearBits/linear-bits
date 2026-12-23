@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../board/localIdeaBoardDoc';
 import {
   boardLocalOwner,
@@ -145,14 +146,13 @@ function createLocalStudyBoardStore(runtime: AppRuntime): LocalStudyBoardStore {
     return doc;
   };
 
-  const offOwner = onBoardLocalOwnerChange(() => {
+  onBoardLocalOwnerChange(() => {
     if (!localDocInstance || localDocOwner === boardLocalOwner()) return false;
     release();
     return true;
   }, runtime);
 
   runtime.onAccountReset(() => {
-    offOwner();
     if (flushListening && typeof window !== 'undefined') {
       window.removeEventListener('pagehide', flushPendingSave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -205,7 +205,7 @@ function storeOf(runtime: AppRuntime): LocalStudyBoardStore {
 }
 
 /** The device-local Shared Desk, used until a room document has synced. */
-export function getLocalStudyBoardDoc(runtime?: AppRuntime): Y.Doc {
+export function getLocalStudyBoardDoc(runtime: AppRuntime = currentAppRuntime()): Y.Doc {
   if (runtime) return storeOf(runtime).getDoc();
   const doc = new Y.Doc();
   if (typeof localStorage !== 'undefined') {
@@ -220,11 +220,14 @@ export function getLocalStudyBoardDoc(runtime?: AppRuntime): Y.Doc {
 }
 
 /** Copy the local Shared Desk into an empty room. */
-export function exportLocalStudyBoardToRemote(remoteDoc: Y.Doc, runtime?: AppRuntime): boolean {
-  return runtime ? storeOf(runtime).exportToRemote(remoteDoc) : false;
+export function exportLocalStudyBoardToRemote(
+  remoteDoc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  return storeOf(runtime).exportToRemote(remoteDoc);
 }
 
 /** Drop the in-memory desk and its saved copy. Tests use this between cases. */
-export function resetLocalStudyBoard(runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).reset();
+export function resetLocalStudyBoard(runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).reset();
 }

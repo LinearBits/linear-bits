@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ToolResults } from '../toolkit/toolkitResults';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
@@ -13,7 +14,11 @@ import { getRailSnapshot } from './railSnapshot';
 
 const FEEDBACK_MS = 2400;
 
-export function boardPushMessage(added: number, requested: number, runtime?: AppRuntime): string {
+export function boardPushMessage(
+  added: number,
+  requested: number,
+  runtime: AppRuntime = currentAppRuntime(),
+): string {
   if (added > 0) return added === 1 ? 'Added 1 card' : `Added ${added} cards`;
   const rail = getRailSnapshot(runtime);
   if (rail.present && rail.canEdit === false) return 'This board is view only';

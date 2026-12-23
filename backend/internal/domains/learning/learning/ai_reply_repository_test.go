@@ -68,7 +68,7 @@ values ('AI reply owner B', false) returning id::text`).Scan(&ownerB); err != ni
 		text:     "Trace the invariant on one small example.",
 		identity: learningAIProviderIdentity{Provider: "openai", Model: model},
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	gateway := NewSafeLearningAIGateway(provider, 3)
 	gateway.safetyStore = repo
 	first, err := gateway.Generate(ctx, cacheTestRequest(ownerA, "saved-first", "concept_explanation", "published v1"))
@@ -161,7 +161,7 @@ values ('AI hint owner', false) returning id::text`).Scan(&owner); err != nil {
 		text:     "Check the pair invariant on one input.",
 		identity: learningAIProviderIdentity{Provider: "openai", Model: "gpt-test"},
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	gateway := NewSafeLearningAIGateway(provider, 3)
 	gateway.safetyStore = repo
 	first := cacheTestRequest(owner, "hint-one", "socratic_hint", "published")
@@ -226,8 +226,8 @@ values ('AI shared lease owner', false) returning id::text`).Scan(owner); err !=
 			close(provider.release)
 		}
 	}()
-	repoA := NewRepository(database.NewDB(pool))
-	repoB := NewRepository(database.NewDB(pool))
+	repoA := TestRepository(database.NewDB(pool))
+	repoB := TestRepository(database.NewDB(pool))
 	firstGateway := NewSafeLearningAIGateway(provider, 3)
 	firstGateway.safetyStore = repoA
 	secondGateway := NewSafeLearningAIGateway(provider, 3)

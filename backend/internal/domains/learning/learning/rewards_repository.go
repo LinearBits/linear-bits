@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -165,72 +166,66 @@ func (r *Repository) Rewards(
 	if r.profiles == nil {
 		return RewardsDTO{}, errors.New("learning profile port not configured")
 	}
-	xp, level, err := r.profiles.RewardBalance(ctx, ownerID)
-	if err != nil {
-		return RewardsDTO{}, err
-	}
-	out.XP, out.Level = xp, level
-	var batch pgx.Batch
-	batch.Queue(`
+	if err := r.together(ctx,
+		func(r *Repository) (err error) {
+			out.XP, out.Level, err = r.profiles.RewardBalance(ctx, r.reader(), ownerID)
+			return err
+		},
+		func(r *Repository) error {
+			rows, err := r.reader().Query(ctx, `
 select a.id, a.title, a.description, a.icon, a.points, a.sort_order, pa.unlocked_at
 from public.achievements a
 left join public.profile_achievements pa
   on pa.achievement_id = a.id and pa.profile_id = $1
 where a.scope = $2
 order by a.sort_order, a.id`, uid, learningAchievementScope)
-	batch.Queue(`
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var (
+					item     AchievementDTO
+					earnedAt pgtype.Timestamptz
+				)
+				if err := rows.Scan(
+					&item.ID, &item.Title, &item.Description, &item.Icon,
+					&item.Points, &item.SortOrder, &earnedAt,
+				); err != nil {
+					return err
+				}
+				if earnedAt.Valid {
+					at := utc(earnedAt)
+					item.EarnedAt = &at
+				}
+				out.Achievements = append(out.Achievements, item)
+			}
+			return rows.Err()
+		},
+		func(r *Repository) error {
+			rows, err := r.reader().Query(ctx, `
 select to_char(e.earned_on, 'YYYY-MM-DD'), e.source, e.amount
 from public.learning_xp_events e
 where e.profile_id = $1
   and e.earned_on > ((now() at time zone 'utc')::date - $2::int)
 order by e.earned_on desc, e.source`, uid, int32(recentDays))
-
-	br := r.db.Pool().SendBatch(ctx, &batch)
-	defer br.Close()
-
-	achievementRows, err := br.Query()
-	if err != nil {
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var event XPEventDTO
+				if err := rows.Scan(&event.Day, &event.Source, &event.Amount); err != nil {
+					return err
+				}
+				out.RecentXP = append(out.RecentXP, event)
+			}
+			return rows.Err()
+		},
+	); err != nil {
 		return RewardsDTO{}, err
 	}
-	for achievementRows.Next() {
-		var (
-			item     AchievementDTO
-			earnedAt pgtype.Timestamptz
-		)
-		if err := achievementRows.Scan(
-			&item.ID, &item.Title, &item.Description, &item.Icon,
-			&item.Points, &item.SortOrder, &earnedAt,
-		); err != nil {
-			achievementRows.Close()
-			return RewardsDTO{}, err
-		}
-		if earnedAt.Valid {
-			at := utc(earnedAt)
-			item.EarnedAt = &at
-		}
-		out.Achievements = append(out.Achievements, item)
-	}
-	achievementRows.Close()
-	if err := achievementRows.Err(); err != nil {
-		return RewardsDTO{}, err
-	}
-	ledgerRows, err := br.Query()
-	if err != nil {
-		return RewardsDTO{}, err
-	}
-	for ledgerRows.Next() {
-		var event XPEventDTO
-		if err := ledgerRows.Scan(&event.Day, &event.Source, &event.Amount); err != nil {
-			ledgerRows.Close()
-			return RewardsDTO{}, err
-		}
-		out.RecentXP = append(out.RecentXP, event)
-	}
-	ledgerRows.Close()
-	if err := ledgerRows.Err(); err != nil {
-		return RewardsDTO{}, err
-	}
-	return out, br.Close()
+	return out, nil
 }
 
 // lateNightUTCHour is the end of the "night owl" window. Everything here is UTC
@@ -239,12 +234,7 @@ order by e.earned_on desc, e.source`, uid, int32(recentDays))
 const lateNightUTCHour = 4
 
 const rewardCountersQuery = `
-with published_lesson_reads as (
-  select lr.profile_id, lr.item_id, lr.read_at
-  from public.lesson_reads lr
-  where lr.profile_id = $1 and lr.item_id = any($5::text[])
-),
-trusted_attempts as (
+with trusted_attempts as (
   select a.id, a.profile_id, a.problem_id, a.correct, a.created_at, a.detail
   from public.problem_attempts a
   where a.profile_id = $1
@@ -252,19 +242,8 @@ trusted_attempts as (
     and (a.detail ? 'fsrsGrade' or (a.detail ? 'scheduler' and not a.detail ? 'practice'))
   order by a.created_at desc
   limit 2000
-),
-solve_evidence as (
-  select coalesce(m.canonical_id, p.problem_id) as problem_id,
-         bool_or(p.run_passed or p.mastered) as solved,
-         bool_or(p.run_passed and not p.run_passed_assisted) as attested
-  from public.problem_progress p
-  left join unnest($6::text[], $7::text[]) as m(item_id, canonical_id) on m.item_id = p.problem_id
-  where p.profile_id = $1
-  group by coalesce(m.canonical_id, p.problem_id)
 )
 select
-  (select count(*) from solve_evidence where solved)::int,
-  (select count(*) from solve_evidence where attested)::int,
   (select count(*) from public.learning_daily_completions c
      where c.profile_id = $1)::int,
   (select least(
@@ -282,7 +261,6 @@ select
       ) spaced)
      + (select count(*) from trusted_attempts a where not a.detail ? 'fsrsGrade'),
      1000000)::int),
-  0::int,
   -- Night Owl accepts only trusted study evidence. A database-stamped clock on
   -- a client-written attempt is not an attestation that the work succeeded.
   (exists (select 1 from public.problem_progress p
@@ -291,9 +269,6 @@ select
    or exists (select 1 from trusted_attempts a
      where a.profile_id = $1
        and extract(hour from (a.created_at at time zone 'utc')) < $4::int)
-   or exists (select 1 from published_lesson_reads l
-     where l.profile_id = $1
-       and extract(hour from (l.read_at at time zone 'utc')) < $4::int)
    or exists (select 1 from public.assessment_results ar
      where ar.profile_id = $1 and ar.passed_at is not null
        and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%'
@@ -314,8 +289,6 @@ select
   exists (select 1 from trusted_attempts a
      where a.profile_id = $1 and a.created_at >= $2
        and a.detail ? 'fsrsGrade'),
-  exists (select 1 from published_lesson_reads l
-     where l.profile_id = $1 and l.read_at >= $2),
   exists (select 1 from public.assessment_results ar
      where ar.profile_id = $1 and ar.passed_at >= $2
        and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%')`
@@ -324,7 +297,7 @@ select
 // Nothing on a request reaches this function; a caller supplies only their own
 // authenticated id and the current time.
 //
-// Six statements in one round trip: the counters are a single query, the
+// One round trip of single-statement reads: the counters are one query, the
 // course-clear count is the shared course evidence (course_evidence.go, the
 // rule completion and track credentials use), the daily-challenge streak is
 // the UTC challenge dates, and the study-day streak is the one learning streak
@@ -355,84 +328,34 @@ func (r *Repository) RewardEvidence(
 	if r.catalog == nil {
 		return RewardEvidence{}, errors.New("learning catalog port not configured")
 	}
-	readingIDs, err := r.catalog.PublishedReadingIDsAll(ctx)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
-	topicMeta, err := r.catalog.RewardTopicProblemsList(ctx)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
-	progIDRows, err := r.db.Pool().Query(ctx,
-		`select problem_id, run_passed, coalesce(run_passed_version, '') from public.problem_progress where profile_id = $1`, uid)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
-	var progIDs []string
-	passedVer := make(map[string]map[string]bool)
-	for progIDRows.Next() {
-		var pid, ver string
-		var passed bool
-		if err := progIDRows.Scan(&pid, &passed, &ver); err != nil {
-			progIDRows.Close()
-			return RewardEvidence{}, err
-		}
-		progIDs = append(progIDs, pid)
-		if passed {
-			if passedVer[pid] == nil {
-				passedVer[pid] = map[string]bool{}
-			}
-			passedVer[pid][ver] = true
-		}
-	}
-	if err := progIDRows.Err(); err != nil {
-		progIDRows.Close()
-		return RewardEvidence{}, err
-	}
-	progIDRows.Close()
-	itemToProblem, err := r.catalog.ItemToProblemMap(ctx, progIDs)
-	if err != nil {
-		return RewardEvidence{}, err
-	}
-	mapKeys := make([]string, 0, len(itemToProblem))
-	mapVals := make([]string, 0, len(itemToProblem))
-	for k, v := range itemToProblem {
-		mapKeys = append(mapKeys, k)
-		mapVals = append(mapVals, v)
-	}
-	topicsMastered := 0
-	for _, topic := range topicMeta {
-		if len(topic.Items) == 0 {
-			continue
-		}
-		allDone := true
-		for _, it := range topic.Items {
-			if !passedVer[it.ItemID][it.ContentVersion] && !passedVer[it.ProblemKey][it.ContentVersion] {
-				allDone = false
-				break
-			}
-		}
-		if allDone {
-			topicsMastered++
-		}
-	}
+	var (
+		evidence   learnerEvidence
+		readingIDs []string
+		topics     []RewardTopicProblemsMeta
+		problemOf  map[string]string
+	)
 	// The learner's zone is read alongside the days it places, so the days are
 	// read from the earliest date any zone could ask for and cut to size after.
 	earliest := streakSince(day.AddDate(0, 0, -1))
-	if err := r.together(ctx,
+	if err := r.together(ctx, append(evidence.readsFor(ctx, uid, ""),
 		func(r *Repository) error {
 			return r.reader().QueryRow(ctx, rewardCountersQuery,
-				uid, day, pgDate(day), int32(lateNightUTCHour), readingIDs, mapKeys, mapVals,
+				uid, day, pgDate(day), int32(lateNightUTCHour),
 			).Scan(
-				&out.SolvedProblems, &out.AttestedSolves, &out.DailyCompletions,
-				&out.ReviewReps, &out.TopicsMastered,
-				&out.LateNightUTC,
-				&solvedToday, &dailyToday, &reviewToday, &lessonToday,
-				&checkpointToday,
+				&out.DailyCompletions, &out.ReviewReps, &out.LateNightUTC,
+				&solvedToday, &dailyToday, &reviewToday, &checkpointToday,
 			)
 		},
 		func(r *Repository) (err error) {
-			out.CoursesCompleted, err = r.completedCourseCount(ctx, uid)
+			readingIDs, err = r.catalog.PublishedReadingIDsAll(ctx, r.reader())
+			return err
+		},
+		func(r *Repository) (err error) {
+			topics, err = r.catalog.RewardTopicProblemsList(ctx, r.reader())
+			return err
+		},
+		func(r *Repository) (err error) {
+			problemOf, err = r.catalog.ItemToProblemMap(ctx, r.reader())
 			return err
 		},
 		func(r *Repository) (err error) {
@@ -451,11 +374,16 @@ func (r *Repository) RewardEvidence(
 			freezes, err = r.ListStreakFreezes(ctx, ownerID, earliest)
 			return err
 		},
-	); err != nil {
+	)...); err != nil {
 		return RewardEvidence{}, err
 	}
 
-	out.TopicsMastered = topicsMastered
+	out.CoursesCompleted = completedCourses(r.evaluateCourses(&evidence))
+	out.SolvedProblems, out.AttestedSolves = countSolves(evidence.runs, problemOf)
+	out.TopicsMastered = masteredTopics(evidence.runs, topics)
+	readToday, readLate := publishedReads(evidence.reads, readingIDs, day)
+	lessonToday = readToday
+	out.LateNightUTC = out.LateNightUTC || readLate
 	dailyDays := make([]time.Time, 0, len(completions))
 	for _, c := range completions {
 		parsed, err := time.Parse(dayLayout, c.Date)
@@ -487,6 +415,65 @@ func (r *Repository) RewardEvidence(
 		out.TodaySources = []string{}
 	}
 	return out, nil
+}
+
+// publishedReads reports whether a lesson was read since day began, and whether
+// any was read in the late-night window. A read of an item that is not a live
+// published reading is client-chosen and earns nothing.
+func publishedReads(reads []lessonEvidence, publishedIDs []string, day time.Time) (today, late bool) {
+	published := make(map[string]bool, len(publishedIDs))
+	for _, id := range publishedIDs {
+		published[id] = true
+	}
+	for _, l := range reads {
+		if published[l.itemID] {
+			today = today || !l.readAt.Before(day)
+			late = late || l.readAt.UTC().Hour() < lateNightUTCHour
+		}
+	}
+	return today, late
+}
+
+// countSolves counts each problem once, whichever of its ids a row is under. A
+// pass verified after the learner viewed the reference solution is assisted:
+// progress, never an attested solve.
+func countSolves(runs []runEvidence, problemOf map[string]string) (solved, attested int) {
+	solvedIDs, attestedIDs := map[string]bool{}, map[string]bool{}
+	for _, run := range runs {
+		id := run.problemID
+		if problem, ok := problemOf[id]; ok {
+			id = problem
+		}
+		if run.solved {
+			solvedIDs[id] = true
+		}
+		if run.passed && !run.assisted {
+			attestedIDs[id] = true
+		}
+	}
+	return len(solvedIDs), len(attestedIDs)
+}
+
+// masteredTopics counts the topics in which every published problem has an
+// attested run at its current version. Client-mirrored mastered is ignored so a
+// sync push cannot clear the topic badge.
+func masteredTopics(runs []runEvidence, topics []RewardTopicProblemsMeta) int {
+	type pass struct{ id, version string }
+	passes := map[pass]bool{}
+	for _, run := range runs {
+		if run.passed {
+			passes[pass{run.problemID, run.version}] = true
+		}
+	}
+	n := 0
+	for _, topic := range topics {
+		if len(topic.Items) > 0 && !slices.ContainsFunc(topic.Items, func(it RewardTopicProblemMeta) bool {
+			return !passes[pass{it.ItemID, it.ContentVersion}] && !passes[pass{it.ProblemKey, it.ContentVersion}]
+		}) {
+			n++
+		}
+	}
+	return n
 }
 
 // studyDayStreak is the learner's day streak and best run, by the rule GET

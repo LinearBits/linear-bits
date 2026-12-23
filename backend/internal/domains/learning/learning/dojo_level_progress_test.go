@@ -13,7 +13,7 @@ func TestDojoLevelProgressKeepsBestResultsFromDifferentDevices(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Dojo level progress merge")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	const gameID = "dojo:two-pointers"
 	write := func(levels string) error {
 		_, err := repo.UpsertProgress(ctx, owner, []ProblemProgressDTO{{

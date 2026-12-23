@@ -4,6 +4,7 @@ import {
   offlineCatalogSnapshot,
 } from '@/content/_generated/offlineCatalogSnapshot';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Offline / API-down catalog, in two stages.
@@ -37,24 +38,23 @@ function buildFallbackCatalog(): Catalog {
 }
 
 /** The compact sync seed; memoized per runtime when one is supplied. */
-export function runtimeFallbackCatalog(runtime?: AppRuntime): Catalog {
-  if (!runtime) return buildFallbackCatalog();
+export function runtimeFallbackCatalog(runtime: AppRuntime = currentAppRuntime()): Catalog {
   const state = fallbackState(runtime);
   state.seed ??= buildFallbackCatalog();
   return state.seed;
 }
 
 /** The best fallback available right now: enriched once it has loaded. */
-export function currentFallbackCatalog(runtime?: AppRuntime): Catalog {
-  if (!runtime) return buildFallbackCatalog();
+export function currentFallbackCatalog(runtime: AppRuntime = currentAppRuntime()): Catalog {
   const state = fallbackState(runtime);
   state.current ??= runtimeFallbackCatalog(runtime);
   return state.current;
 }
 
 /** Load and cache (per runtime) the fully-built public compile-time catalog. */
-export function loadEnrichedFallbackCatalog(runtime?: AppRuntime): Promise<Catalog> {
-  if (!runtime) return import('@/content/staticCatalog').then((m) => m.staticCatalog);
+export function loadEnrichedFallbackCatalog(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<Catalog> {
   const state = fallbackState(runtime);
   state.enriched ??= import('@/content/staticCatalog')
     .then((m) => {

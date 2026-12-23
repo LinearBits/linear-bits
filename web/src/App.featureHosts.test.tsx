@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_SITE_CONFIG } from './lib/siteConfig';
@@ -21,10 +21,12 @@ vi.mock('./surfaces/marketing/pages/useCmsPageSlug', () => ({ useCmsPageSlug: ()
 vi.mock('./shell/config/MaintenanceBanner', () => ({
   MaintenanceBanner: () => {
     if (addon.maintenanceUnavailable) throw new Error('Optional maintenance chunk unavailable');
-    return null;
+    return <div data-testid="maintenance-banner" />;
   },
 }));
-vi.mock('./shell/chrome/AppHeader', () => ({ AppHeader: () => null }));
+vi.mock('./shell/chrome/AppHeader', () => ({
+  AppHeader: () => <div data-testid="app-header" />,
+}));
 vi.mock('./shell/config/SiteConfigProvider', () => ({
   SiteConfigProvider: ({ children }: { children: ReactNode }) => children,
 }));
@@ -43,7 +45,9 @@ vi.mock('@/platform/config/siteConfigContext', () => ({
 }));
 vi.mock('./shell/AppearanceSyncHooks', () => ({ AppearanceSyncHooks: () => null }));
 vi.mock('./shell/ProductSyncHooks', () => ({ ProductSyncHooks: () => null }));
-vi.mock('./surfaces/platform/feedback/FeedbackHost', () => ({ FeedbackHost: () => null }));
+vi.mock('./surfaces/platform/feedback/FeedbackHost', () => ({
+  FeedbackHost: () => <div data-testid="feedback" />,
+}));
 vi.mock('./surfaces/commerce/billing/section/BillingProblemBanner', () => ({
   BillingProblemBanner: () => <div data-testid="billing-problem-banner-host" />,
 }));
@@ -113,6 +117,31 @@ describe('AppFrame feature-flagged hosts', () => {
     await renderFrame();
     for (const id of HOSTS) expect(await screen.findByTestId(id)).toBeTruthy();
     expect(dojoUrlSync).toHaveBeenCalled();
+  });
+
+  it('draws nothing of LinearBits around a page a company shows its customers', async () => {
+    account.value = { userId: 'member-fixture', isAnonymous: false, loading: false };
+    const chrome = [...HOSTS, 'app-header', 'maintenance-banner', 'billing-problem-banner-host'];
+    window.history.replaceState(null, '', '/erp/sales');
+    await renderFrame();
+    for (const id of chrome) expect(await screen.findByTestId(id)).toBeTruthy();
+    cleanup();
+    dojoUrlSync.mockClear();
+    for (const path of [
+      '/erp/book/abc',
+      '/erp/book/manage',
+      '/erp/shared',
+      '/erp/my/abc',
+      '/erp/order/abc',
+      '/erp/order/status',
+    ]) {
+      window.history.replaceState(null, '', path);
+      await renderFrame();
+      for (const id of [...chrome, 'feedback']) expect(screen.queryByTestId(id)).toBeNull();
+      cleanup();
+    }
+    expect(dojoUrlSync).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', '/');
   });
 
   it('does not mount the billing banner host for a guest', async () => {

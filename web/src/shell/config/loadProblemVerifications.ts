@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { platformFetchResult } from '@/platform';
 import {
   setProblemVerifications,
@@ -30,10 +31,8 @@ function loaderState(runtime: AppRuntime): ProblemVerificationsLoaderState {
  * backend that predates the endpoint must never break a problem page. A failed
  * fetch is tried again by a later mount, at most every 30 seconds.
  */
-export function ensureProblemVerificationsLoaded(runtime?: AppRuntime): void {
-  const tracker: ProblemVerificationsLoaderState = runtime
-    ? loaderState(runtime)
-    : { state: 'idle', retryAt: 0 };
+export function ensureProblemVerificationsLoaded(runtime: AppRuntime = currentAppRuntime()): void {
+  const tracker: ProblemVerificationsLoaderState = loaderState(runtime);
   if (tracker.state !== 'idle' || Date.now() < tracker.retryAt) return;
   tracker.state = 'loading';
   const failed = () => {
@@ -54,8 +53,9 @@ export function ensureProblemVerificationsLoaded(runtime?: AppRuntime): void {
 }
 
 /** Allow the next mount to fetch again. Test utility. */
-export function resetProblemVerificationsLoaderForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetProblemVerificationsLoaderForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const tracker = loaderState(runtime);
   tracker.state = 'idle';
   tracker.retryAt = 0;

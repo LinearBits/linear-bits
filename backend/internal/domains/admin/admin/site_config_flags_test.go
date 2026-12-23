@@ -15,7 +15,7 @@ import (
 // build read", so the assertions below cannot drift from the catalog.
 func clientFlagKeys(production bool) map[string]bool {
 	out := map[string]bool{}
-	for _, def := range featureflags.Catalog() {
+	for _, def := range append(featureflags.Catalog(), featureflags.ExtensionDefinitions()...) {
 		if clientReadsFlag(def, production) {
 			out[string(def.Key)] = true
 		}
@@ -24,7 +24,7 @@ func clientFlagKeys(production bool) map[string]bool {
 }
 
 func TestPublicFeatureFlagsDropsUnknownAndServerOnlyKeys(t *testing.T) {
-	effective := featureflags.NewService(nil).Snapshot(context.Background()).PublicFlags()
+	effective := featureflags.NewService(nil).Snapshot(context.Background()).PublicFlagsWithExtensions()
 	effective["not_a_registered_flag"] = true
 	effective["internal_kill_switch"] = false
 	effective[string(featureflags.Learn)] = false
@@ -107,8 +107,8 @@ func TestPublicSiteConfigServesClientFlagsWhileAdminKeepsAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	admin, _ := h.adminSiteConfigResponse(context.Background(), cfg)["featureFlags"].(map[string]bool)
-	if len(admin) != len(featureflags.Catalog()) {
-		t.Fatalf("admin config shows %d flags, want every one of %d", len(admin), len(featureflags.Catalog()))
+	if all := len(featureflags.Catalog()) + len(featureflags.ExtensionDefinitions()); len(admin) != all {
+		t.Fatalf("admin config shows %d flags, want every one of %d", len(admin), all)
 	}
 	if _, ok := admin[string(featureflags.Experiments)]; !ok {
 		t.Fatal("admin config lost a development-build flag")

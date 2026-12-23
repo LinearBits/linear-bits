@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Observable outcome of the last server sync push.
@@ -149,19 +150,22 @@ export function installSyncStatus(runtime: AppRuntime): void {
 }
 
 /** Worst-health-wins across every synced store. */
-export function getSyncStatus(runtime?: AppRuntime): SyncStatus {
-  return runtime ? stateOf(runtime).aggregate : INITIAL;
+export function getSyncStatus(runtime: AppRuntime = currentAppRuntime()): SyncStatus {
+  return stateOf(runtime).aggregate;
 }
 
 /** Status of one store, or `idle` when it has not pushed yet. */
-export function getSyncStatusFor(store: string, runtime?: AppRuntime): SyncStatus {
-  return runtime ? (stateOf(runtime).byStore.get(store) ?? INITIAL) : INITIAL;
+export function getSyncStatusFor(
+  store: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): SyncStatus {
+  return stateOf(runtime).byStore.get(store) ?? INITIAL;
 }
 
 export function setSyncStatus(
   next: SyncStatus,
   store: string = DEFAULT_STORE,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (runtime) {
     applySet(stateOf(runtime), next, store);
@@ -174,9 +178,8 @@ export function setSyncStatus(
 
 export function subscribeSyncStatus(
   listener: (value: SyncStatus) => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const state = stateOf(runtime);
   state.listeners.add(listener);
   return () => {
@@ -188,9 +191,8 @@ export function subscribeSyncStatus(
 export function subscribeSyncStatusFor(
   store: string,
   listener: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const state = stateOf(runtime);
   const subscriptions = state.storeListeners.get(store) ?? new Set<() => void>();
   subscriptions.add(listener);
@@ -202,7 +204,11 @@ export function subscribeSyncStatusFor(
 }
 
 /** Reset one store's status, or every store when no store is given. */
-export function resetSyncStatus(store?: string, runtime?: AppRuntime, detach = false): void {
+export function resetSyncStatus(
+  store?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+  detach = false,
+): void {
   if (runtime) {
     const state = stateOf(runtime);
     applyReset(state, store);

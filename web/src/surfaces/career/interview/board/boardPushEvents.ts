@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { IdeaColor, IdeaKind, IdeaNotePreset } from './ideaBoardDocument';
 
 /**
@@ -109,20 +110,20 @@ const landedSlot = (runtime: AppRuntime | undefined) =>
   runtime?.get(TOOL_CARDS_LANDED_TOKEN, () => ({ value: false }));
 
 /** The board calls this once it added the dropped cards. */
-export function markToolCardsLanded(runtime?: AppRuntime): void {
+export function markToolCardsLanded(runtime: AppRuntime = currentAppRuntime()): void {
   const slot = landedSlot(runtime);
   if (slot) slot.value = true;
 }
 
 /** For a drag source's `dragend`: did its cards land on the board? */
-export function didToolCardsLand(runtime?: AppRuntime): boolean {
+export function didToolCardsLand(runtime: AppRuntime = currentAppRuntime()): boolean {
   return landedSlot(runtime)?.value ?? false;
 }
 
 export function writeToolCardsDrag(
   data: DataTransfer,
   notes: readonly PushNoteDetail[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   const slot = landedSlot(runtime);
   if (slot) slot.value = false;

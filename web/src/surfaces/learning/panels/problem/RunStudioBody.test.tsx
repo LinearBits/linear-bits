@@ -219,6 +219,7 @@ vi.mock('@/store/persistence/progress', () => ({
 
 // A graded suite run posts a submission; keep the test off the network.
 vi.mock('@/surfaces/learning/learn/submissions/submissionsClient', () => ({
+  notifySubmissionHistory: vi.fn(),
   submissionsApi: { record: vi.fn(async () => true), list: vi.fn(), detail: vi.fn() },
 }));
 vi.mock('@/store/persistence/learningEventQueue', () => ({
@@ -394,11 +395,11 @@ vi.mock('@/content/staticCatalog', () => ({
 }));
 
 vi.mock('@/content/catalogStore', () => ({
-  catalog: {
-    getItem: () => ({ contentVersion: suiteState.contentVersion }),
-  },
   // An empty live catalog reads as the build-time count.
-  useLiveCatalog: () => ({ items: [] }),
+  useLiveCatalog: () => ({
+    items: [],
+    getItem: () => ({ contentVersion: suiteState.contentVersion }),
+  }),
   getLiveCatalogSource: () => 'static',
   isLiveCatalogReady: () => true,
 }));

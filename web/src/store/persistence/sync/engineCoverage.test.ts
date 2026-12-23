@@ -10,10 +10,11 @@ import { describe, expect, it } from 'vitest';
  * the hole is in wiring, not in any one store's unit tests.
  */
 const PERSISTENCE_DIR = join(import.meta.dirname, '..');
-const LEARN_SYNC = readFileSync(
-  join(import.meta.dirname, '../../../surfaces/learning/sync/useLearningSync.ts'),
-  'utf8',
-);
+const LEARN_SYNC_DIR = join(import.meta.dirname, '../../../surfaces/learning/sync');
+const LEARN_SYNC_HOOK = readFileSync(join(LEARN_SYNC_DIR, 'useLearningSync.ts'), 'utf8');
+const LEARN_SYNC_STORES = readFileSync(join(LEARN_SYNC_DIR, 'learningSyncStores.ts'), 'utf8');
+/** The hook's own source plus the store list it eager-imports. */
+const LEARN_SYNC = LEARN_SYNC_HOOK + LEARN_SYNC_STORES;
 const GUEST_IMPORT = readFileSync(join(PERSISTENCE_DIR, 'guestImportLearning.ts'), 'utf8');
 
 /** Payload key written by `buildGuestImportPayload`, keyed by the store file. */
@@ -128,6 +129,10 @@ const files = readdirSync(PERSISTENCE_DIR)
 describe('sync engine coverage', () => {
   it('finds the synced stores', () => {
     expect(files.length).toBeGreaterThan(10);
+  });
+
+  it('eager-imports the store list from useLearningSync', () => {
+    expect(LEARN_SYNC_HOOK).toMatch(/^import '\.\/learningSyncStores';$/m);
   });
 
   it.each(files.map(({ name }) => name))('%s is eager-imported from useLearningSync', (name) => {

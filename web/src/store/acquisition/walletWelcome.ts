@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -45,8 +46,8 @@ function emit(): void {
   }
 }
 
-function readLatch(runtime?: AppRuntime): boolean {
-  if (runtime && stateOf(runtime).memoryLatch) return true;
+function readLatch(runtime: AppRuntime = currentAppRuntime()): boolean {
+  if (stateOf(runtime).memoryLatch) return true;
   try {
     return globalThis.sessionStorage?.getItem(STORAGE_KEYS.PENDING_WALLET_WELCOME) === '1';
   } catch {
@@ -56,7 +57,7 @@ function readLatch(runtime?: AppRuntime): boolean {
 }
 
 /** Called by the auth layer when the SERVER reports a brand-new account. */
-export function markWalletWelcomePending(runtime?: AppRuntime): void {
+export function markWalletWelcomePending(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) stateOf(runtime).memoryLatch = true;
   try {
     globalThis.sessionStorage?.setItem(STORAGE_KEYS.PENDING_WALLET_WELCOME, '1');
@@ -67,7 +68,7 @@ export function markWalletWelcomePending(runtime?: AppRuntime): void {
 }
 
 /** The welcome was shown and answered, or the session it belonged to ended. */
-export function clearWalletWelcome(runtime?: AppRuntime): void {
+export function clearWalletWelcome(runtime: AppRuntime = currentAppRuntime()): void {
   const was = readLatch(runtime);
   if (runtime) stateOf(runtime).memoryLatch = false;
   try {
@@ -94,7 +95,7 @@ export function useWalletWelcomePending(): boolean {
 }
 
 /** @internal */
-export function resetWalletWelcomeForTests(runtime?: AppRuntime): void {
+export function resetWalletWelcomeForTests(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) stateOf(runtime).memoryLatch = false;
   try {
     globalThis.sessionStorage?.removeItem(STORAGE_KEYS.PENDING_WALLET_WELCOME);

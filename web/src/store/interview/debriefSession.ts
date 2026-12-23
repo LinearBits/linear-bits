@@ -7,6 +7,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 
@@ -37,16 +38,17 @@ function stateOf(runtime: AppRuntime): DebriefSessionState {
   });
 }
 
-export function retainDebriefSession(sessionId: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function retainDebriefSession(
+  sessionId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = stateOf(runtime);
   if (state.retainedId === sessionId) return;
   state.retainedId = sessionId;
   emit(state);
 }
 
-export function clearDebriefSession(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearDebriefSession(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   if (state.retainedId === null) return;
   state.retainedId = null;

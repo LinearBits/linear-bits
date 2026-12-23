@@ -1,3 +1,4 @@
+/** @vitest-environment happy-dom */
 import { describe, expect, it, vi } from 'vitest';
 import { CompassIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';

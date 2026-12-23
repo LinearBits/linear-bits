@@ -65,7 +65,7 @@ insert into public.items (
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	rollbackReq := httptest.NewRequest("POST", "/api/content/items/"+itemID+"/publish", nil)
 	rollbackReq.Header.Set("X-Request-ID", "content-publish-rollback-178")
 	item, err := repo.UpdateItemPublishedWithAudit(ctx, &identitykit.Profile{

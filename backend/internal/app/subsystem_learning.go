@@ -69,13 +69,8 @@ func openLearningAndContent(
 	lateContent *lateContentHooks,
 	limitsReader *runtimeconfig.Reader,
 ) (*learningContentBundle, error) {
-	contentRepo := content.NewRepository(
-		db,
-		content.WithCourseProgressMigrator(courseProgressMigratorAdapter{}),
-		content.WithLearnerProgressChecker(learning.ItemHasLearnerRowsTx),
-		content.WithPaywallWriter(contentPaywallWriterAdapter{}),
-	)
-	prepRepo := prep.NewRepository(db, prep.WithTemplateItemResolver(prepTemplateItemAdapter{content: contentRepo}))
+	contentRepo := content.NewRepository(db, ContentOwnership()...)
+	prepRepo := NewPrepRepository(db)
 	freeAccessSvc := freeaccess.NewService(
 		db.Pool(),
 		freeaccess.WithFreeSetLoader(prepRepo.FreeSetItemIDs),
@@ -89,11 +84,7 @@ func openLearningAndContent(
 		learning.WithPrepPlanReader(prepRepo),
 	}, learningOwnershipOptions(db, contentRepo, profileRepo)...)
 	learningRepo := learning.NewRepository(db, learnOpts...)
-	gamesRepo := games.NewRepository(db,
-		games.WithProfileLookup(gamesProfileAdapter{profiles: profileRepo}),
-		games.WithAchievementStore(learningRepo),
-		games.WithDojoProgressStore(learningRepo),
-	)
+	gamesRepo := games.NewRepository(db, GamesOwnership(profileRepo, learningRepo)...)
 	if packCatalog := cfg.ExtensionCatalogPath; packCatalog != "" {
 		if err := contentRepo.ApplyExtensionCatalog(ctx, packCatalog); err != nil {
 			return nil, fmt.Errorf("apply extension catalog: %w", err)
@@ -177,7 +168,7 @@ func openLearningAndContent(
 		prep.WithSessionGenerator(NewSessionGenerator(generatorCatalogAdapter{content: contentRepo, learning: learningRepo}, learningRepo)),
 	)
 
-	credRepo := credential.NewRepository(db, credentialOwnershipOptions(db, contentRepo, learningRepo, profileRepo)...)
+	credRepo := credential.NewRepository(db, CredentialOwnership(db, contentRepo, learningRepo, profileRepo)...)
 	credentialHandler := credential.NewHandler(
 		credentialStore{Repository: credRepo, courseEvidenceAdapter: courseEvidenceAdapter{repo: learningRepo}},
 		authSvc,
@@ -190,7 +181,7 @@ func openLearningAndContent(
 	)
 	certHandler.ConfigureClaim(authSvc, certEvidenceAdapter{repo: learningRepo}, certMinterAdapter{handler: credentialHandler})
 
-	orbitOpts := append(orbitOwnershipOptions(db, contentRepo, profileRepo),
+	orbitOpts := append(OrbitOwnership(db, contentRepo, profileRepo),
 		orbit.WithPlanTemplateChecker(prepRepo.PlanTemplateVisible),
 	)
 	orbitRepo := orbit.NewRepository(db, orbitOpts...)

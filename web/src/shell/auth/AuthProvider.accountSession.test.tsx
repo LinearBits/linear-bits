@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 const platform = vi.hoisted(() => ({
   authRequest: vi.fn(),
@@ -295,6 +296,7 @@ describe('AuthProvider account session', () => {
     expect(audienceCallsAtPublish).toEqual([before + 1]);
     expect(platform.setFetchAudience).toHaveBeenLastCalledWith('user:profile-1', {
       confirmsSpeculation: false,
+      runtime: currentAppRuntime(),
     });
   });
 

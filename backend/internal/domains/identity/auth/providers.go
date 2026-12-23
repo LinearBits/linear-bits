@@ -369,14 +369,14 @@ func (s *Handler) finishOAuthCallback(w http.ResponseWriter, r *http.Request, ca
 	s.promotePlatformAdminAfterOAuth(r.Context(), p, identity.Email)
 	s.provisionApplyInbox(r.Context(), p)
 	if state.Native != nil {
-		if err := s.completeNativeOAuth(w, r, state.Native, p, created); err != nil {
+		if err := s.completeNativeOAuth(w, r, state.Native, p, identity.Provider, created); err != nil {
 			s.redirectOAuthResult(w, r, state, "session_error")
 			return
 		}
 		s.welcomeCreatedAccount(r.Context(), p, created)
 		return
 	}
-	if err := s.issueSession(r.Context(), p.ID); err != nil {
+	if err := s.issueSession(r.Context(), p.ID, identity.Provider); err != nil {
 		s.redirectOAuthResult(w, r, state, "session_error")
 		return
 	}

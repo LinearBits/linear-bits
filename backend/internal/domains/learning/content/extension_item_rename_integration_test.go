@@ -55,7 +55,7 @@ func TestPackItemRenameMovesProgress(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	lesson := func(id string) extensionLesson {
 		return extensionLesson{

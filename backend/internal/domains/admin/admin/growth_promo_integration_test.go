@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -59,9 +59,9 @@ values ($1::uuid, 'promo-owner-336@linearbits.com', 'Promo Owner', false, false,
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore())), nil, billingOverrideAuth{
+	admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil, billingOverrideAuth{
 		actor: &identitykit.Profile{ID: ownerID, Email: "promo-owner-336@linearbits.com", IsAdmin: true, AdminRole: "owner"},
-	}).Register(mux)
+	}, app.AdminOwnership(db)).Register(mux)
 	call := func(method, path, body string, want int) map[string]any {
 		t.Helper()
 		rec := httptest.NewRecorder()

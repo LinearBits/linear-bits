@@ -1,7 +1,7 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { AppRuntime } from './appRuntimeTypes';
-import { createAppRuntime } from './createAppRuntime';
+import { currentAppRuntime, installAppRuntime } from './currentAppRuntime';
 
 const RuntimeContext = createContext<AppRuntime | null>(null);
 
@@ -11,6 +11,8 @@ export interface RuntimeProviderProps {
 }
 
 export function RuntimeProvider({ runtime, children }: RuntimeProviderProps) {
+  // Before the children render, so code they call without a runtime shares this one.
+  installAppRuntime(runtime);
   return (
     <RuntimeContext.Provider value={runtime}>
       <QueryClientProvider client={runtime.queryClient}>{children}</QueryClientProvider>
@@ -19,13 +21,9 @@ export function RuntimeProvider({ runtime, children }: RuntimeProviderProps) {
 }
 
 /**
- * Returns the nearest `AppRuntime`.
- *
- * When a standalone component test renders without `<RuntimeProvider>`, a fresh
- * per-component runtime is created instead of falling back to a module singleton.
+ * The nearest `AppRuntime`, or the tab's own when nothing provides one (a
+ * component rendered alone in a test).
  */
 export function useAppRuntime(): AppRuntime {
-  const fromContext = useContext(RuntimeContext);
-  const [fallback] = useState<AppRuntime | null>(() => (fromContext ? null : createAppRuntime()));
-  return fromContext ?? fallback!;
+  return useContext(RuntimeContext) ?? currentAppRuntime();
 }

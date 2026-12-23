@@ -41,7 +41,7 @@ var messageSpecs = []MessageSpec{
 		Audience:   "customer",
 		Trigger:    "POST /api/admin/comps — an owner gifts free access to an address with no account.",
 		Subject:    "You have <duration> of <plan>, on us",
-		SourcePath: "internal/domains/admin/admin/comps.go",
+		SourcePath: "internal/domains/admin/admin/comps_store.go",
 		Notes:      "Carries a one-time redemption token. The invitation is deleted if the send fails, so a dead link is never left claimable. Redemption requires signing in with the invited address, so forwarding the mail does not transfer the gift.",
 		sample: CompInvitationData{
 			RedeemURL: "https://linearbits.com/redeem?token=sample-token",

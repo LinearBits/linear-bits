@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Mirror of the `run_attestation` site-config flag for the store layer.
@@ -22,11 +23,13 @@ function stateOf(runtime: AppRuntime): RunAttestationGateState {
   return runtime.get(RUN_ATTESTATION_GATE_TOKEN, () => ({ enabled: false }));
 }
 
-export function setRunAttestationEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setRunAttestationEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   stateOf(runtime).enabled = enabled;
 }
 
-export function isRunAttestationEnabled(runtime?: AppRuntime): boolean {
-  return runtime ? stateOf(runtime).enabled : false;
+export function isRunAttestationEnabled(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return stateOf(runtime).enabled;
 }

@@ -5,6 +5,7 @@
  * its id picks it up automatically.
  */
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { getLivePatternsById } from './patternsLive';
 
 export interface PatternCard {
@@ -636,11 +637,16 @@ const ALL_PATTERNS_BY_ID = new Map(
   Object.entries(PATTERNS).map(([id, card]) => [normalizePatternTag(id), card]),
 );
 
-function patternLookup(runtime?: AppRuntime): ReadonlyMap<string, PatternCard> {
+function patternLookup(
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadonlyMap<string, PatternCard> {
   return getLivePatternsById(runtime) ?? ALL_PATTERNS_BY_ID;
 }
 
-export function patternsForTags(tags: readonly string[], runtime?: AppRuntime): PatternCard[] {
+export function patternsForTags(
+  tags: readonly string[],
+  runtime: AppRuntime = currentAppRuntime(),
+): PatternCard[] {
   const seen = new Set<string>();
   const techniques: PatternCard[] = [];
   const topics: PatternCard[] = [];
@@ -657,7 +663,7 @@ export function patternsForTags(tags: readonly string[], runtime?: AppRuntime): 
 
 export function getPatternCard(
   patternId: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): PatternCard | undefined {
   if (!patternId) return undefined;
   const key = resolvePatternTag(patternId);

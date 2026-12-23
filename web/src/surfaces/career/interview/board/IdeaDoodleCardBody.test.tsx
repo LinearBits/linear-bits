@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { registerScribbleHost } from '@/lib/memory/scribbleHost';
 import { DOODLE_NODE } from './IdeaDoodleCardBody';
@@ -24,12 +24,15 @@ vi.mock('./appEntities/appEntityAccess', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./appEntities/appEntityAccess')>();
   return { ...actual, useAppEntityAccess: () => access.current };
 });
-registerScribbleHost({
-  loadRegistry: async () => ({
-    hasScribbleExplainer: (id: string) => id === 'two-sum',
-    loadScribbleExplainer,
-  }),
-  loadLayout: () => import('@/surfaces/learning/learn/studio/notebook/scribble/ScribbleStepLayout'),
+beforeEach(() => {
+  registerScribbleHost({
+    loadRegistry: async () => ({
+      hasScribbleExplainer: (id: string) => id === 'two-sum',
+      loadScribbleExplainer,
+    }),
+    loadLayout: () =>
+      import('@/surfaces/learning/learn/studio/notebook/scribble/ScribbleStepLayout'),
+  });
 });
 
 const EXPLAINER = {
@@ -160,6 +163,18 @@ describe('DOODLE_NODE body', () => {
     expect(await screen.findByText('Look at the pairs')).toBeTruthy();
   });
 
+  it('asks again when a card whose load failed is opened later', async () => {
+    loadScribbleExplainer.mockRejectedValueOnce(new Error('offline'));
+    loadScribbleExplainer.mockResolvedValue(EXPLAINER);
+    const { props } = setup();
+    const first = render(<DOODLE_NODE.Body {...props} />);
+    expect(await screen.findByText('The doodles could not load.')).toBeTruthy();
+    first.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    render(<DOODLE_NODE.Body {...props} />);
+    expect(await screen.findByText('Look at the pairs')).toBeTruthy();
+  });
+
   it('shows the lock when the API withholds the doodles from a readable problem', async () => {
     access.current = { read: true, reason: 'plan' };
     const locked = new Error('locked');
@@ -230,7 +245,11 @@ describe('DOODLE_NODE methods', () => {
     const { props } = setup({ note: { meta: { method: 'retired-way' } } });
     render(<DOODLE_NODE.Body {...props} />);
     expect(await screen.findByText('Look at the pairs')).toBeTruthy();
-    expect(loadScribbleExplainer).not.toHaveBeenCalledWith('two-sum', 'retired-way');
+    expect(loadScribbleExplainer).not.toHaveBeenCalledWith(
+      'two-sum',
+      'retired-way',
+      expect.anything(),
+    );
     expect(screen.getByRole('button', { name: /Hash map/ }).getAttribute('aria-pressed')).toBe(
       'true',
     );

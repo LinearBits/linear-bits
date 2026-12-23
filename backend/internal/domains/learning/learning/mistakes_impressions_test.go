@@ -47,7 +47,7 @@ insert into public.problem_attempts (id, profile_id, problem_id, kind, correct, 
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	mistakes, err := repo.ListMistakes(ctx, owner, 50)
 	if err != nil {
 		t.Fatal(err)

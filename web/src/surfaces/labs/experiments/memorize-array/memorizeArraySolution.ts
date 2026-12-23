@@ -34,11 +34,9 @@ function cacheOf(runtime: AppRuntime): AsyncLruCache<string, MemorizeArraySoluti
     });
     // Reference solutions are painted per viewer. This map sits beside the shared
     // body cache, so a sign-in would otherwise keep serving the guest solution.
-    const unregister = registerContentAudienceCacheClearer(() => cache.clear());
-    rt.onAccountReset(() => {
-      cache.clear();
-      unregister();
-    });
+    const clear = () => cache.clear();
+    registerContentAudienceCacheClearer(clear, rt);
+    rt.onAccountReset(clear);
     return cache;
   });
 }

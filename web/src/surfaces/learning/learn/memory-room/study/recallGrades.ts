@@ -11,6 +11,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -296,7 +297,7 @@ function cacheStateOf(runtime: AppRuntime): RecallLogCacheState {
       tempRaw: undefined,
       tempParsed: EMPTY_LOG,
     };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       state.cacheRaw = undefined;
       state.cacheParsed = EMPTY_LOG;
       state.tempRaw = undefined;

@@ -5,6 +5,7 @@
  */
 import { randomId } from '@linearbits/shared/randomId';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { guestImportLearnerState, type SyncResult } from '@/platform';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { utf8Bytes } from '@/store/persistence/sync/requestBudget';
@@ -77,8 +78,9 @@ function stateOf(runtime: AppRuntime): GuestImportState {
 }
 
 /** Sections dropped to fit the import budget. Consumed once by the sync toast. */
-export function takeGuestImportTrimmedSections(runtime?: AppRuntime): string[] {
-  if (!runtime) return [];
+export function takeGuestImportTrimmedSections(
+  runtime: AppRuntime = currentAppRuntime(),
+): string[] {
   const state = stateOf(runtime);
   const dropped = state.lastTrimmedSections;
   state.lastTrimmedSections = [];
@@ -95,7 +97,7 @@ export function takeGuestImportTrimmedSections(runtime?: AppRuntime): string[] {
  */
 export function trimGuestImportPayload(
   payload: Record<string, unknown>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, unknown> {
   const size = (value: unknown): number => utf8Bytes(JSON.stringify(value ?? null));
   if (size(payload) <= MAX_IMPORT_BYTES) return payload;
@@ -109,7 +111,7 @@ export function trimGuestImportPayload(
     dropped.push(key);
     if (size(trimmed) <= MAX_IMPORT_BYTES) break;
   }
-  const state = runtime ? stateOf(runtime) : null;
+  const state = stateOf(runtime);
   if (state) state.lastTrimmedSections = dropped;
   if (!state?.warnedOversizedImport) {
     if (state) state.warnedOversizedImport = true;
@@ -122,7 +124,9 @@ export function trimGuestImportPayload(
 }
 
 /** Build the guest-import body from current local learner stores. */
-export function buildGuestImportPayload(runtime?: AppRuntime): Record<string, unknown> {
+export function buildGuestImportPayload(
+  runtime: AppRuntime = currentAppRuntime(),
+): Record<string, unknown> {
   const progress = progressStatsToRows(progressSnapshot().stats);
   const reviews = srsCardsToRows(srsSnapshot());
   const notes = notesToRows(notesSnapshot());
@@ -181,7 +185,9 @@ function forgetGuestImportIdempotencyKey(): void {
  * An import the server refused for good comes back ok, with its 409 code
  * (`guest_import_used` / `guest_import_closed`), so the caller can say so.
  */
-export async function importGuestLearningState(runtime?: AppRuntime): Promise<SyncResult | null> {
+export async function importGuestLearningState(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<SyncResult | null> {
   const payload = buildGuestImportPayload(runtime);
   let imported: SyncResult | null = null;
   let spent: SyncResult | null = null;

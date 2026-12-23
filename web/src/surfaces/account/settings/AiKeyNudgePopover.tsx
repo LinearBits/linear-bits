@@ -54,9 +54,9 @@ export function resetAiKeyNudgeCache(): void {
   queryClient.removeQueries({ queryKey: AI_KEY_QUERY_PREFIX });
 }
 
-async function fetchUserHasAiKey(): Promise<boolean | null> {
+async function fetchUserHasAiKey(): Promise<boolean> {
   const res = await getProfileIntegrations();
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error('ai-key-check-failed');
   return hasConfiguredAIProvider(res.data);
 }
 
@@ -154,7 +154,6 @@ export function AiKeyNudgePopover({
   useEffect(() => {
     if (typeof window === 'undefined' || !accountKey) return;
     const onChanged = () => {
-      resetAiKeyNudgeCache();
       void queryClient.invalidateQueries({ queryKey: [...AI_KEY_QUERY_PREFIX, accountKey] });
     };
     window.addEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
@@ -226,10 +225,9 @@ export function AiKeyNudgePopover({
       }
       setApiKey('');
       setView('done');
+      queryClient.setQueryData([...AI_KEY_QUERY_PREFIX, accountKey], true);
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = window.setTimeout(() => {
-        queryClient.setQueryData([...AI_KEY_QUERY_PREFIX, accountKey], true);
-      }, 1800);
+      hideTimerRef.current = window.setTimeout(() => setView('prompt'), 1800);
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -277,7 +275,7 @@ export function AiKeyNudgePopover({
     }
   };
 
-  if (!userId || !surface || suppressed || hasKey !== false) {
+  if (!userId || !surface || suppressed || (hasKey !== false && view !== 'done')) {
     return null;
   }
 

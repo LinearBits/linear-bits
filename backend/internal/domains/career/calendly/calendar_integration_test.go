@@ -66,7 +66,7 @@ returning id::text`, eventTypeID, ownerID, offset, manage).Scan(&id); err != nil
 		}
 		return id
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	countSync := func(id string) int {
 		t.Helper()
 		var n int
@@ -269,7 +269,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
 		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
 	})
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	for _, provider := range []string{"google", "other"} {
 		if err := repo.SaveCalendarConnection(ctx, calendarConnection{
 			ProfileID: ownerID, Provider: provider, AccountEmail: "a@example.com", CredentialsEnc: []byte{1}, Scopes: []string{"s"},
@@ -487,7 +487,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
 	})
 	g := newFakeGoogle(t)
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	h := NewHandler(repo, sessionAuth{}, nil, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)

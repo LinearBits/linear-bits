@@ -9,6 +9,7 @@
  */
 import { pagePath } from '@/lib/navigation/appRoute';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { readStorageText, removeStorageValue, writeStorageText } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -31,7 +32,7 @@ function freeRoomState(runtime: AppRuntime): FreeRoomState {
       requestListeners: new Set(),
       requestInMemory: false,
     };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       state.requestInMemory = false;
     });
     return state;

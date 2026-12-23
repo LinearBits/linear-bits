@@ -115,6 +115,7 @@ export {
   dayShortLabel,
   dayWeekdayLabel,
   daysBetween,
+  fieldDayOf,
   isIsoDay,
   isoDayOf,
   localDayOf,

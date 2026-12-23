@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { sharedRailMap } from './boardToolRail';
 import type { CommentAuthor } from './ideaBoardComments';
 import { ideaBoardMaps } from './ideaBoardDocument';
@@ -40,7 +41,7 @@ export function seedLiveRoom(
     interviewCards: 'host' | 'share';
     host: CommentAuthor | null;
   },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   // Seeding is once per room, not once per load: a host who reloads a room
   // the group has emptied (or only uses the desk) must not push their whole

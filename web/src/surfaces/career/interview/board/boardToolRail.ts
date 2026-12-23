@@ -15,6 +15,7 @@
  */
 import * as Y from 'yjs';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { createMemoryStore, createSyncStore } from '@/store/createSyncStore';
 import { readStorageJson } from '@/store/persistence/storage';
 import { toolkitTool, type ToolkitToolId } from '../toolkit/toolkitCatalog';
@@ -100,7 +101,10 @@ export function useOpenToolPanel(): ToolkitToolId | null {
  * Scorecard and Question bank) opens the dock's panel, never its own copy in
  * the rail's panel: the debrief reads only the dock's.
  */
-function openInDock(tool: ToolkitToolId | null, runtime?: AppRuntime): boolean {
+function openInDock(
+  tool: ToolkitToolId | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   const panel = dockPanelForTool(tool, undefined, runtime);
   if (!panel) return false;
   if (openStore.get() === tool) openStore.set(null);
@@ -108,12 +112,18 @@ function openInDock(tool: ToolkitToolId | null, runtime?: AppRuntime): boolean {
   return true;
 }
 
-export function openToolPanel(tool: ToolkitToolId | null, runtime?: AppRuntime): void {
+export function openToolPanel(
+  tool: ToolkitToolId | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (openInDock(tool, runtime)) return;
   openStore.set(tool);
 }
 
-export function toggleToolPanel(tool: ToolkitToolId, runtime?: AppRuntime): void {
+export function toggleToolPanel(
+  tool: ToolkitToolId,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (openInDock(tool, runtime)) return;
   openStore.set(openStore.get() === tool ? null : tool);
 }
@@ -148,7 +158,10 @@ export function unpinTool(tool: ToolkitToolId): void {
 }
 
 /** Pinned on the rail: by this person, or for everyone by the host of the board on screen. */
-export function isToolPinned(tool: ToolkitToolId, runtime?: AppRuntime): boolean {
+export function isToolPinned(
+  tool: ToolkitToolId,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return (
     prefsStore.get().pins.includes(tool) || sharedPinsOf(getRailSnapshot(runtime)).includes(tool)
   );
@@ -195,7 +208,7 @@ export function setPanelWidth(width: number): void {
 export function requestToolPanel(
   tool: ToolkitToolId,
   options: { pin?: boolean } = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (typeof window === 'undefined' || !isToolId(tool)) return;
   if (options.pin) pinTool(tool);

@@ -49,7 +49,7 @@ func newErasureEnv(t *testing.T) *erasureEnv {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := newServerPool(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func newErasureEnv(t *testing.T) *erasureEnv {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	return &erasureEnv{ctx: ctx, pool: pool, repo: NewRepository(database.NewDB(pool), testPrivacyPlan(t))}
+	return &erasureEnv{ctx: ctx, pool: pool, repo: newOwnedRepository(t, pool)}
 }
 
 func (e *erasureEnv) exec(t *testing.T, sql string, args ...any) {
@@ -351,22 +351,31 @@ from linear_job.jobtrace_applicant_profile where profile_id = $1`, []any{a.id}, 
 		name: "operator audit trail entry",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into kernel.audit_logs (actor_profile_id, actor_email, actor_role, action, resource, record_id)
-values ($1, $2, 'owner', 'erasure_it', 'erasure_it', $3)`, a.id, a.email, a.token("audit"))
+insert into kernel.audit_logs (actor_profile_id, actor_email, user_name, actor_role, action, resource, record_id)
+values ($1, $2, $3, 'owner', 'erasure_it', 'erasure_it', $4)`, a.id, a.email, a.name, a.token("audit"))
+			e.exec(t, `
+insert into kernel.audit_logs (actor_profile_id, actor_email, user_name, actor_role, action, resource, record_id, created_at)
+values ($1, $2, $3, 'owner', 'erasure_it', 'erasure_it', $4, now() - interval '3 years')`, a.id, a.email, a.name, a.token("audit"))
+			e.exec(t, `select public.archive_audit_logs(365)`)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"kernel.audit_logs", "record_id", a.token("audit")}}
+			return []erasureRow{
+				{"kernel.audit_logs", "record_id", a.token("audit")},
+				{"kernel.audit_logs_archive", "record_id", a.token("audit")},
+			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
-			var email, actor *string
-			e.scan(t, `select actor_email, actor_profile_id::text from kernel.audit_logs where record_id = $1`,
-				[]any{a.token("audit")}, &email, &actor)
-			if email != nil {
-				t.Errorf("the audit entry still carries the actor's address: %q", *email)
-			}
-			// The trail stays joinable; it now points at an anonymised row.
-			if actor == nil || *actor != a.id {
-				t.Errorf("the audit entry lost its actor link: %s", show(actor))
+			for _, table := range []string{"kernel.audit_logs", "kernel.audit_logs_archive"} {
+				var person, actor *string
+				e.scan(t, `select coalesce(actor_email, user_name), actor_profile_id::text from `+table+` where record_id = $1`,
+					[]any{a.token("audit")}, &person, &actor)
+				if person != nil {
+					t.Errorf("%s still names the actor: %q", table, *person)
+				}
+				// The trail stays joinable; it now points at an anonymised row.
+				if actor == nil || *actor != a.id {
+					t.Errorf("%s lost its actor link: %s", table, show(actor))
+				}
 			}
 		},
 	},

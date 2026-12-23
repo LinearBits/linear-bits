@@ -62,7 +62,7 @@ func openCanvasTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Repository
 	); err != nil {
 		t.Fatal(err)
 	}
-	return ctx, pool, NewRepository(db)
+	return ctx, pool, TestRepository(db)
 }
 
 func seedRoomDocument(t *testing.T, ctx context.Context, pool *pgxpool.Pool, room string) {

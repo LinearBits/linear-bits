@@ -1,4 +1,5 @@
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pullSceneTopic = vi.fn();
@@ -31,6 +32,7 @@ function entryPayload(id: string, sampleCount = 3) {
 describe('loadSceneBookTopicEntries', () => {
   const runtime = createTestRuntime();
   beforeEach(() => {
+    installAppRuntime(runtime);
     clearSceneBookCaches(runtime);
     pullSceneTopic.mockReset();
   });

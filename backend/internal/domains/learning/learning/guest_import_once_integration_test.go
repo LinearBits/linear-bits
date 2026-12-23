@@ -17,7 +17,7 @@ import (
 func TestGuestImportIsOncePerAccountAndLatchesInsideTheTransaction(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Guest import once")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	now := time.Now().UTC()
 	snapshot := GuestSnapshot{

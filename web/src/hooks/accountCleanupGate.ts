@@ -18,6 +18,7 @@ import {
   safeSessionStorage,
 } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { IDEA_BOARD_INBOX_KEY } from '@/lib/navigation/ideaBoardInbox';
 import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
@@ -511,17 +512,17 @@ export function clearAccountOnlyBrowserState(
 export function registerAccountCleanup(
   fn: (accountId?: string | null, deferred?: boolean, keepUnsent?: boolean) => void,
   prepare?: () => boolean | void | Promise<boolean | void>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = cleanupGate(runtime);
   state.cleanup = fn;
   state.prepareCleanup = prepare ?? null;
 }
 
 /** Flush account writes while the current session cookie is still valid. */
-export async function prepareAccountCleanup(runtime?: AppRuntime): Promise<boolean> {
-  if (!runtime) return true;
+export async function prepareAccountCleanup(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   return (await cleanupGate(runtime).prepareCleanup?.()) !== false;
 }
 
@@ -531,10 +532,10 @@ export function requestAccountCleanup(
     accountId?: string | null;
     deferred?: boolean;
   },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const keepUnsent = options?.keepUnsentSyncWrites === true;
-  const state = runtime ? cleanupGate(runtime) : null;
+  const state = cleanupGate(runtime);
   if (state) state.keepUnsentSyncWrites = keepUnsent;
   try {
     clearTemporaryCodeDrafts(runtime);
@@ -569,7 +570,7 @@ export function consumePendingAccountCleanup(): boolean {
 }
 
 /** Test helper. */
-export function resetAccountCleanupGateForTests(runtime?: AppRuntime): void {
+export function resetAccountCleanupGateForTests(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = cleanupGate(runtime);
     state.cleanup = null;

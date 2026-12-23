@@ -177,7 +177,7 @@ export function useSpacedRepetitionDeck(topic: Topic): {
             }
           : skipToken,
       staleTime: Infinity,
-      gcTime: 5 * 60_000,
+      gcTime: 0,
       retry: false,
     },
     queryClient,

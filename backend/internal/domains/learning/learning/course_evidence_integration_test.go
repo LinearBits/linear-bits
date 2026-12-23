@@ -19,7 +19,7 @@ import (
 func TestCourseEvidenceParityAcrossCompletionRewardsAndCredentials(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Course evidence parity")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID, topicID := "parity-course-"+suffix, "parity-topic-"+suffix
@@ -126,7 +126,7 @@ values ($1, $2, 1, 1, true, true, '1', now(), true, now() - interval '1 minute',
 func TestSolutionViewMarksLaterPassAssisted(t *testing.T) {
 	pool := typeAlongTestPool(t)
 	owner := typeAlongTestOwner(t, pool, "Solution view assisted pass")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
 	courseID, topicID := "peek-course-"+suffix, "peek-topic-"+suffix

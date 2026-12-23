@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ensureScratchForProblem,
@@ -48,7 +50,7 @@ function recordOf(runtime: AppRuntime): QuickScratchStoreRecord {
       state: { open: false },
       listeners: new Set(),
     };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       if (!record.state.open) return;
       record.state = {
         open: false,
@@ -62,7 +64,10 @@ function recordOf(runtime: AppRuntime): QuickScratchStoreRecord {
   });
 }
 
-export function openQuickScratch(request: QuickScratchRequest = {}, runtime?: AppRuntime): void {
+export function openQuickScratch(
+  request: QuickScratchRequest = {},
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   let targetScratchId = request.scratchId;
   let problemTitle = request.problemTitle;
 
@@ -81,8 +86,6 @@ export function openQuickScratch(request: QuickScratchRequest = {}, runtime?: Ap
   } else if (targetScratchId) {
     setActiveScratchId(targetScratchId);
   }
-
-  if (!runtime) return;
   const record = recordOf(runtime);
   record.state = {
     open: true,
@@ -93,8 +96,7 @@ export function openQuickScratch(request: QuickScratchRequest = {}, runtime?: Ap
   emit(record);
 }
 
-export function closeQuickScratch(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function closeQuickScratch(runtime: AppRuntime = currentAppRuntime()): void {
   const record = recordOf(runtime);
   if (!record.state.open) return;
   record.state = {
@@ -106,8 +108,7 @@ export function closeQuickScratch(runtime?: AppRuntime): void {
   emit(record);
 }
 
-export function toggleQuickScratch(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function toggleQuickScratch(runtime: AppRuntime = currentAppRuntime()): void {
   if (recordOf(runtime).state.open) {
     closeQuickScratch(runtime);
   } else {
@@ -115,12 +116,12 @@ export function toggleQuickScratch(runtime?: AppRuntime): void {
   }
 }
 
-export function getQuickScratchState(runtime?: AppRuntime): QuickScratchState {
-  return runtime ? recordOf(runtime).state : { open: false };
+export function getQuickScratchState(runtime: AppRuntime = currentAppRuntime()): QuickScratchState {
+  return recordOf(runtime).state;
 }
 
-export function isQuickScratchOpen(runtime?: AppRuntime): boolean {
-  return runtime ? recordOf(runtime).state.open : false;
+export function isQuickScratchOpen(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return recordOf(runtime).state.open;
 }
 
 export function subscribeQuickScratch(runtime: AppRuntime, callback: () => void): () => void {
@@ -141,8 +142,7 @@ export function useQuickScratchState(): QuickScratchState {
   return useSyncExternalStore(subscribe, read, read);
 }
 
-export function resetQuickScratchForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetQuickScratchForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const record = recordOf(runtime);
   record.state = { open: false };
   emit(record);

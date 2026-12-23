@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createKeyedStore, type KeyedStore } from '@/store/createKeyedStore';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -63,8 +64,7 @@ function readStored(accountId: string, state?: AiCoachPreferencesState): boolean
   }
 }
 
-function snapshot(accountId: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return readStored(accountId);
+function snapshot(accountId: string, runtime: AppRuntime = currentAppRuntime()): boolean {
   const state = stateOf(runtime);
   const cached = state.snapshots.get(accountId);
   if (cached !== null) return cached;
@@ -91,17 +91,20 @@ function subscribe(runtime: AppRuntime, accountId: string, listener: () => void)
   };
 }
 
-export function readAiCoachOptIn(accountId: string | null, runtime?: AppRuntime): boolean {
+export function readAiCoachOptIn(
+  accountId: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return snapshot(accountId ?? '', runtime);
 }
 
 export function setAiCoachOptIn(
   accountId: string | null,
   enabled: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!accountId) return;
-  const state = runtime ? stateOf(runtime) : undefined;
+  const state = stateOf(runtime);
   const store = safeLocalStorage();
   if (store) {
     try {
@@ -135,8 +138,7 @@ export function useAiCoachOptIn(accountId: string | null): boolean {
   return useSyncExternalStore(subscribeAccount, getSnapshot, () => false);
 }
 
-export function resetAiCoachPreferencesForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetAiCoachPreferencesForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.memoryOverrides.clear();
   state.snapshots.clear();

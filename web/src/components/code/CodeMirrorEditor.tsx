@@ -312,11 +312,8 @@ export function CodeMirrorEditor({
   const { data: loadedLang } = useQuery(
     {
       queryKey: ['codemirror-lang', lang],
-      queryFn: () =>
-        loadLanguageExtension(lang).catch(() => {
-          // Grammar chunk failed to load; the editor stays usable as plain text.
-          return null;
-        }),
+      // A grammar chunk that fails to load leaves plain text, and is asked for again next time.
+      queryFn: () => loadLanguageExtension(lang),
       staleTime: Infinity,
       gcTime: Infinity,
     },

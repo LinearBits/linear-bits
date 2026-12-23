@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { BOARD_TOOLS, toolkitTool, type ToolkitToolConfig } from '../toolkit/toolkitCatalog';
 import type { IdeaNote, IdeaNotePreset } from './ideaBoardDocument';
@@ -80,9 +81,8 @@ function advertisedOn(
 
 export function setToolsOnBoard(
   notes: readonly Pick<IdeaNote, 'kind' | 'meta'>[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const store = storeOf(runtime);
   const next = new Set(
     notes.filter((note) => note.kind === 'tool').map((note) => toolCardOf(note).id),
@@ -97,8 +97,8 @@ export function setToolsOnBoard(
   for (const listener of store.listeners) listener();
 }
 
-export function hasToolCard(tool: string, runtime?: AppRuntime): boolean {
-  return runtime ? storeOf(runtime).onBoard.has(tool) : false;
+export function hasToolCard(tool: string, runtime: AppRuntime = currentAppRuntime()): boolean {
+  return storeOf(runtime).onBoard.has(tool);
 }
 
 /** The tools with a card on the board (re-renders when that changes). */

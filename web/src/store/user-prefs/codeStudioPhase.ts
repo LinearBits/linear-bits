@@ -1,4 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { readStorageJson, removeStorageValue, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -64,7 +66,7 @@ function tempOf(runtime: AppRuntime): CodeStudioPhaseTempState {
     };
     // Non-persisted progress lives only in memory, so sign-out must drop it or the
     // next account in this tab resumes the previous learner's reassembly.
-    rt.onAccountReset(clear);
+    onAccountDeparture(rt, clear);
     onAccountStateCleared(clear);
     return state;
   });
@@ -115,15 +117,13 @@ export function loadPhase(
   variant: string | number,
   av: PhaseAvailability,
   persist = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): CodeStudioPhase {
   const seq = phaseSequence(av);
   const key = phaseKey(itemId, variant);
   const raw = persist
     ? readStorageJson(key, null as CodeStudioPhase | null, isPhase)
-    : runtime
-      ? (tempOf(runtime).phases.get(key) ?? null)
-      : null;
+    : (tempOf(runtime).phases.get(key) ?? null);
   if (raw && isPhase(raw) && seq.includes(raw)) return raw;
   return seq[0] ?? 'recall';
 }
@@ -133,7 +133,7 @@ export function savePhase(
   variant: string | number,
   phase: CodeStudioPhase,
   persist = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!isPhase(phase)) return;
   const key = phaseKey(itemId, variant);
@@ -145,14 +145,12 @@ export function loadReassembleProgress(
   itemId: string,
   variant: string | number,
   persist = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ReassembleProgress | null {
   const key = progressKey(itemId, variant);
   const progress = persist
     ? readStorageJson(key, null, isReassembleProgress)
-    : runtime
-      ? (tempOf(runtime).progress.get(key) ?? null)
-      : null;
+    : (tempOf(runtime).progress.get(key) ?? null);
   return progress ? normalizeReassembleProgress(progress) : null;
 }
 
@@ -161,7 +159,7 @@ export function saveReassembleProgress(
   variant: string | number,
   progress: ReassembleProgress,
   persist = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const key = progressKey(itemId, variant);
   const normalized = normalizeReassembleProgress(progress);
@@ -173,7 +171,7 @@ export function clearReassembleProgress(
   itemId: string,
   variant: string | number,
   persist = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const key = progressKey(itemId, variant);
   if (persist) removeStorageValue(key);

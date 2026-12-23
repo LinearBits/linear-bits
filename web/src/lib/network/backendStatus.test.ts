@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiUrl } from '@linearbits/shared/api';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   backendHealthProbePath,
   getBackendStatus,
@@ -37,6 +38,7 @@ describe('backendStatus', () => {
 
   beforeEach(() => {
     runtime = createTestRuntime();
+    installAppRuntime(runtime);
     resetBackendStatus(runtime);
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });

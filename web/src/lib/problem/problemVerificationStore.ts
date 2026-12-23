@@ -8,6 +8,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export type ProblemVerificationMark = Readonly<{ itemId: string; verifiedAt: string }>;
@@ -39,8 +40,10 @@ function notify(state: ProblemVerificationState): void {
 }
 
 /** ISO date the problem was last verified, or null when it is not verified. */
-export function problemVerifiedAt(itemId: string, runtime?: AppRuntime): string | null {
-  if (!runtime) return null;
+export function problemVerifiedAt(
+  itemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): string | null {
   return verificationState(runtime).verifiedAtByItem.get(itemId) ?? null;
 }
 
@@ -58,9 +61,8 @@ function applyLocalWrites(
 /** Replace the whole map with the public mirror's rows. */
 export function setProblemVerifications(
   rows: readonly ProblemVerificationMark[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = verificationState(runtime);
   const next = new Map<string, string>();
   for (const row of rows) {
@@ -76,9 +78,8 @@ export function setProblemVerifications(
 export function setProblemVerification(
   itemId: string,
   verifiedAt: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = verificationState(runtime);
   state.localWrites.set(itemId, verifiedAt);
   state.verifiedAtByItem = applyLocalWrites(state.localWrites, new Map(state.verifiedAtByItem));
@@ -104,9 +105,8 @@ export function useProblemVerifiedAt(itemId: string): string | null {
 /** Re-seed the map directly, bypassing the network. Test utility. */
 export function resetProblemVerificationsForTests(
   rows?: readonly ProblemVerificationMark[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = verificationState(runtime);
   state.localWrites.clear();
   setProblemVerifications(rows ?? [], runtime);

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -106,7 +105,7 @@ group by m.profile_id`, candIDs)
 		}
 		filtered = append(filtered, id)
 	}
-	eligible, err := w.filterEligibleProfiles(ctx, now, filtered, nil, true, true)
+	eligible, err := w.filterEligibleProfiles(ctx, now, filtered, true, true)
 	if err != nil {
 		return err
 	}
@@ -131,39 +130,19 @@ func (w *Worker) sendQuotaExhausted(ctx context.Context) error {
 		return errors.New("learndrip entitlement port not configured")
 	}
 	now := w.now()
-	held := w.failures.held(stepQuota, now)
-	candIDs, err := w.entitlement.ListQuotaExhaustedProfiles(ctx, now, held, w.limit()*4)
-	if err != nil {
-		return err
-	}
-	if len(candIDs) == 0 {
-		return nil
-	}
-	mrows, err := w.pool.Query(ctx, `
+	eligible, err := w.nextEligible(ctx, now, w.failures.held(stepQuota, now),
+		func(exclude []string, limit int) ([]string, error) {
+			return w.entitlement.ListQuotaExhaustedProfiles(ctx, now, exclude, limit)
+		},
+		func(ids []string) ([]string, error) {
+			return w.without(ctx, ids, `
 select m.profile_id::text
 from public.learning_lifecycle_mail m
 where m.profile_id = any($1::uuid[]) and m.kind = 'quota'
-  and m.sent_on = ($2::timestamptz at time zone 'utc')::date`, candIDs, now)
+  and m.sent_on = ($2::timestamptz at time zone 'utc')::date`, now)
+		}, true, true)
 	if err != nil {
 		return err
-	}
-	already, err := pgx.CollectRows(mrows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	alreadySet := idSet(already)
-	unsent := make([]string, 0, len(candIDs))
-	for _, id := range candIDs {
-		if !alreadySet[id] {
-			unsent = append(unsent, id)
-		}
-	}
-	eligible, err := w.filterEligibleProfiles(ctx, now, unsent, nil, true, true)
-	if err != nil {
-		return err
-	}
-	if len(eligible) > w.limit() {
-		eligible = eligible[:w.limit()]
 	}
 	recipients := toRecipients(eligible, true)
 	return w.deliver(ctx, stepQuota, now, recipients, quotaExhaustedCopy, `
@@ -193,35 +172,16 @@ func (w *Worker) sendCancelOffer(ctx context.Context) error {
 		return errors.New("learndrip billing port not configured")
 	}
 	now := w.now()
-	candIDs, err := w.billing.ListCanceledProProfiles(ctx, now.Add(-cancelOfferAfter), w.failures.held(stepCancelOffer, now), w.limit()*4)
+	eligible, err := w.nextEligible(ctx, now, w.failures.held(stepCancelOffer, now),
+		func(exclude []string, limit int) ([]string, error) {
+			return w.billing.ListCanceledProProfiles(ctx, now.Add(-cancelOfferAfter), exclude, limit)
+		},
+		func(ids []string) ([]string, error) {
+			return w.without(ctx, ids,
+				`select o.profile_id::text from public.learning_winback_offer o where o.profile_id = any($1::uuid[])`)
+		}, true, true)
 	if err != nil {
 		return err
-	}
-	if len(candIDs) == 0 {
-		return nil
-	}
-	orows, err := w.pool.Query(ctx, `
-select o.profile_id::text from public.learning_winback_offer o where o.profile_id = any($1::uuid[])`, candIDs)
-	if err != nil {
-		return err
-	}
-	already, err := pgx.CollectRows(orows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	alreadySet := idSet(already)
-	unsent := make([]string, 0, len(candIDs))
-	for _, id := range candIDs {
-		if !alreadySet[id] {
-			unsent = append(unsent, id)
-		}
-	}
-	eligible, err := w.filterEligibleProfiles(ctx, now, unsent, nil, true, true)
-	if err != nil {
-		return err
-	}
-	if len(eligible) > w.limit() {
-		eligible = eligible[:w.limit()]
 	}
 	recipients := toRecipients(eligible, true)
 	return w.deliver(ctx, stepCancelOffer, now, recipients, cancelOfferCopy, `

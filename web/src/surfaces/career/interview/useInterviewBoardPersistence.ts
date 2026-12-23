@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import {
@@ -57,7 +58,7 @@ const canvasWithScene = (
   sessionId: string,
   payload: WhiteboardPayload,
   seed?: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ) =>
   composeSessionCanvas(
     sessionId,

@@ -36,6 +36,8 @@ import {
   type DailyPlatformReportConfig,
   type DailyPlatformReportSettings,
 } from './dailyReportApi';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { countLabel } from '@/lib/utils/plural';
 import {
   deliveryToast,
@@ -50,13 +52,27 @@ import {
 import { DailyReportStatusCards } from './DailyReportStatusCards';
 
 // Building a formatter is what validates an IANA name, so validity and the
-// stamps share one helper per timezone: its formatter, or null when invalid.
+// stamps share one entry per timezone: its formatter, or null when invalid.
+// Keyed by raw input, which is every keystroke in the field, so it is capped and
+// kept out of the uncapped shared formatter cache.
+const MAX_TIMEZONE_FORMATS = 64;
+const TIMEZONE_FORMATS_TOKEN = createRuntimeToken<Map<string, Intl.DateTimeFormat | null>>(
+  'admin/dailyReportTimezoneFormats',
+);
+
 function timezoneFormat(timezone: string): Intl.DateTimeFormat | null {
-  try {
-    return new Intl.DateTimeFormat(undefined, { ...READABLE_DATE_TIME, timeZone: timezone });
-  } catch {
-    return null;
+  const formats = currentAppRuntime().get(TIMEZONE_FORMATS_TOKEN, () => new Map());
+  let format = formats.get(timezone);
+  if (format === undefined) {
+    try {
+      format = new Intl.DateTimeFormat(undefined, { ...READABLE_DATE_TIME, timeZone: timezone });
+    } catch {
+      format = null;
+    }
+    if (formats.size >= MAX_TIMEZONE_FORMATS) formats.delete(formats.keys().next().value!);
+    formats.set(timezone, format);
   }
+  return format;
 }
 
 function validTimezone(timezone: string): boolean {

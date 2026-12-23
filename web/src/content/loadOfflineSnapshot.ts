@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Boot keeps the thin `offlineCatalogSnapshot` (courses only) on the critical
@@ -21,20 +22,17 @@ function offlineSnapshotStateFor(runtime: AppRuntime): OfflineSnapshotState {
   return runtime.get(OFFLINE_SNAPSHOT_TOKEN, () => ({ cached: null, loadPromise: null }));
 }
 
-function importOfflineSnapshot(): Promise<OfflineSnapshot | null> {
-  return import('./_generated/offlineSnapshot')
-    .then((m) => (m.hasOfflineSnapshot ? m.offlineSnapshot : null))
-    .catch(() => null);
-}
-
 /** Already-loaded snapshot, or null until {@link loadOfflineSnapshot} resolves. */
-export function getOfflineSnapshotSync(runtime?: AppRuntime): OfflineSnapshot | null {
-  return runtime ? offlineSnapshotStateFor(runtime).cached : null;
+export function getOfflineSnapshotSync(
+  runtime: AppRuntime = currentAppRuntime(),
+): OfflineSnapshot | null {
+  return offlineSnapshotStateFor(runtime).cached;
 }
 
 /** Dynamically import the public offline snapshot. Idempotent per runtime. */
-export async function loadOfflineSnapshot(runtime?: AppRuntime): Promise<OfflineSnapshot | null> {
-  if (!runtime) return importOfflineSnapshot();
+export async function loadOfflineSnapshot(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<OfflineSnapshot | null> {
   const state = offlineSnapshotStateFor(runtime);
   if (state.cached) return state.cached;
   if (!state.loadPromise) {

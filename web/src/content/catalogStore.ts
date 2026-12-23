@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from './catalog';
 
@@ -46,9 +47,8 @@ function notifySubscribers(record: CatalogStoreRecord): void {
 export function initializeLiveCatalog(
   catalog: Catalog,
   source: 'static' | 'api' = 'static',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   if (record.ready) return;
   record.catalog = catalog;
@@ -63,9 +63,8 @@ export function initializeLiveCatalog(
 export function setLiveCatalog(
   catalog: Catalog,
   source?: 'static' | 'api',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   const nextSource = source ?? record.source;
   if (record.catalog === catalog && record.source === nextSource && record.ready) return;
@@ -76,8 +75,8 @@ export function setLiveCatalog(
   notifySubscribers(record);
 }
 
-export function getLiveCatalog(runtime?: AppRuntime): Catalog {
-  return runtime ? recordOf(runtime).catalog : EMPTY_BOOT_CATALOG;
+export function getLiveCatalog(runtime: AppRuntime = currentAppRuntime()): Catalog {
+  return recordOf(runtime).catalog;
 }
 
 /**
@@ -89,17 +88,16 @@ export function catalogCacheKey(ref: Catalog): Catalog {
   return ref;
 }
 
-export function getLiveCatalogSource(runtime?: AppRuntime): 'static' | 'api' {
-  return runtime ? recordOf(runtime).source : 'static';
+export function getLiveCatalogSource(runtime: AppRuntime = currentAppRuntime()): 'static' | 'api' {
+  return recordOf(runtime).source;
 }
 
-export function isLiveCatalogReady(runtime?: AppRuntime): boolean {
-  return runtime ? recordOf(runtime).ready : false;
+export function isLiveCatalogReady(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return recordOf(runtime).ready;
 }
 
 /** @internal test-only — remount tests must not inherit a prior API catalog. */
-export function resetLiveCatalogForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetLiveCatalogForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const record = recordOf(runtime);
   record.catalog = EMPTY_BOOT_CATALOG;
   record.source = 'static';
@@ -107,12 +105,14 @@ export function resetLiveCatalogForTests(runtime?: AppRuntime): void {
   record.generation = 0;
 }
 
-export function getCatalogGeneration(runtime?: AppRuntime): number {
-  return runtime ? recordOf(runtime).generation : 0;
+export function getCatalogGeneration(runtime: AppRuntime = currentAppRuntime()): number {
+  return recordOf(runtime).generation;
 }
 
-export function subscribeCatalog(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => undefined;
+export function subscribeCatalog(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const record = recordOf(runtime);
   record.listeners.add(listener);
   return () => {

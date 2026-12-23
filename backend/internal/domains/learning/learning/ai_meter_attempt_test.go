@@ -124,7 +124,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 
 	meter := newLedgerMeter()
 	gateway := meteredTestGateway(&flakyAIProvider{}, meter)
-	gateway.safetyStore = NewRepository(database.NewDB(pool))
+	gateway.safetyStore = TestRepository(database.NewDB(pool))
 	request := quotaTestRequest(ownerID, "request-stalled")
 
 	var takeover LearningAIResponse

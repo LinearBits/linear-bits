@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -121,8 +122,9 @@ function dailyBoundaryState(runtime: AppRuntime): DailyProgressBoundaryState {
   });
 }
 
-export function resetDailyProgressBoundaryForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetDailyProgressBoundaryForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = dailyBoundaryState(runtime);
   state.boundary = null;
   state.lastAudience = undefined;

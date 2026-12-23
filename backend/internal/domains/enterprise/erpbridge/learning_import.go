@@ -1,7 +1,6 @@
 package erpbridge
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -77,7 +76,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusNotFound, "no such Linear Learn course")
 		return
 	}
-	res, err := h.runtime.ImportLearnCourses(r.Context(), erp.ImportLearnCoursesRequest{
+	res, err := h.runtime.ImportLearnCourses(h.withSignIn(r.Context()), erp.ImportLearnCoursesRequest{
 		ProfileID: p.ID,
 		Email:     p.Email,
 		TenantID:  input.TenantID,
@@ -85,12 +84,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		Courses:   courses,
 	})
 	if err != nil {
-		var clientErr *erp.ClientError
-		if errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500 {
-			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
-			return
-		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to import Linear Learn courses")
+		writeRuntimeError(w, err, "failed to import Linear Learn courses")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

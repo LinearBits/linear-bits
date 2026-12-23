@@ -72,7 +72,7 @@ afterEach(() => {
 describe('ConsoleSettingsSheet', () => {
   it('gates the Profiles tab behind the templates feature', async () => {
     const runtime = createTestRuntime();
-    setStudioOverlay('settings');
+    setStudioOverlay('settings', runtime);
     render(
       <RuntimeProvider runtime={runtime}>
         <ConsoleSettingsSheet />

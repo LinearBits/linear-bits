@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
@@ -155,8 +155,8 @@ values
 	}
 	db := database.NewDB(pool)
 	profiles := profile.NewRepository(db, nil)
-	billingRepo := billing.NewRepository(db, billing.WithProfileStore(profile.NewBillingProfileStore()))
-	engine := entitlement.NewEngine(db)
+	billingRepo := app.NewBillingRepository(db)
+	engine := app.NewEntitlementEngine(db)
 	request := func(handler http.Handler, method, path, body, requestID string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -169,7 +169,7 @@ values
 		mux := http.NewServeMux()
 		h := admin.NewHandler(db, profiles, billingRepo, nil, billingOverrideAuth{
 			actor: actor, invalidate: invalidate,
-		}, admin.WithEntitlementEngine(engine))
+		}, admin.WithEntitlementEngine(engine), app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
 	}
@@ -224,7 +224,7 @@ values
 	}
 
 	learningHandler := learning.NewHandler(
-		learning.NewRepository(db),
+		app.NewLearningRepository(db),
 		targetAuth,
 		learning.WithFeatureGate(featureflags.StaticGate{featureflags.Scenes: true}),
 		learning.WithEntitlementEngine(engine),

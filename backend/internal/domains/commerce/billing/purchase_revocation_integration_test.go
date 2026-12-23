@@ -67,7 +67,7 @@ func TestRefundedOneTimeOfferIsFullyRevokedPostgres(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	}))
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	h := NewHandler(repo, nil, config.Config{StripeSecretKey: "sk_test"})
 	WithEngine(engine)(h)
 
@@ -216,7 +216,7 @@ from public.profiles where id = $1::uuid`, profileID).Scan(&keys); err != nil {
 func TestListBillableAddonSubscriptionIDsPostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 
 	rows := []struct{ offer, sub, status string }{
 		{"live", "sub_addon_a", "active"},
@@ -262,7 +262,7 @@ func TestOfferPurchaseRecordsCheckoutAmountPostgres(t *testing.T) {
 	offerID, _, _ := seedRefundableOffer(t, pool, profileID)
 	sessionID := "cs_amount_" + profileID
 	h := NewHandler(repo, nil, config.Config{})
-	WithEngine(entitlement.NewEngine(repo.db))(h)
+	WithEngine(newOwnedEngine(repo.db))(h)
 	if err := h.fulfillOfferCheckoutSession(scopedRequest(), profileID, &stripe.CheckoutSession{
 		ID: sessionID, AmountTotal: 1700, Metadata: map[string]string{"offer_id": offerID},
 	}); err != nil {
@@ -293,7 +293,7 @@ values ($1, 'pack_one_time', 'Shown', true, true, 500, 'price_' || $1),
 		t.Fatal(err)
 	}
 	h := NewHandler(repo, nil, config.Config{})
-	WithEngine(entitlement.NewEngine(repo.db))(h)
+	WithEngine(newOwnedEngine(repo.db))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	rec := httptest.NewRecorder()

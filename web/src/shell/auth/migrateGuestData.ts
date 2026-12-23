@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import {
   createPrepPlan,
@@ -255,8 +256,9 @@ function conversionReportedOf(runtime: AppRuntime): Set<string> {
 }
 
 /** Test hook: clear reported conversions on the given runtime. */
-export function resetGuestConversionReportForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetGuestConversionReportForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   conversionReportedOf(runtime).clear();
 }
 
@@ -271,9 +273,9 @@ export async function migrateGuestData(opts: MigrateGuestOptions): Promise<Migra
   // 'retry', and every entitlements/catalog change re-runs it — a legacy
   // blank plan the cloud never takes re-ran it all session, counting one
   // sign-in as many conversions.
-  const reported = opts.runtime ? conversionReportedOf(opts.runtime) : null;
-  if (!reported || !reported.has(opts.userId)) {
-    reported?.add(opts.userId);
+  const reported = conversionReportedOf(opts.runtime ?? currentAppRuntime());
+  if (!reported.has(opts.userId)) {
+    reported.add(opts.userId);
     track('guest_to_account');
   }
 

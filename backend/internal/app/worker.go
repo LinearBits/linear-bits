@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
@@ -87,7 +88,7 @@ func (s *Service) StartBackgroundWorkers(ctx context.Context) {
 	if s == nil {
 		return
 	}
-	ctx = notificationemail.ContextWithRecipientPort(ctx, notificationRecipientAdapter{})
+	ctx = notificationemail.ContextWithRecipientPort(ctx, mailrecipients.Port{})
 	for _, start := range []func(context.Context){
 		s.StartTelemetryLogs,
 		s.StartContentEmbeddingWorker,
@@ -225,7 +226,7 @@ func (s *Service) StartContentEmbeddingWorker(ctx context.Context) {
 	s.runWorker(ctx, "content-embedding", func(ctx context.Context) {
 		learning.StartContentEmbeddingWorker(
 			ctx,
-			learning.NewRepository(s.db),
+			NewLearningRepository(s.db),
 			meteredOpenAIClient(s.aiGuard, "embeddings"),
 			s.learning.InvalidateEmbeddedCatalog,
 		)
@@ -258,7 +259,8 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 }
 
 // StartOpsAlertWorker pages an operator on a 5xx burst, a probe target that
-// has failed three ticks running, or a Stripe webhook backlog. It stands down
+// has failed three ticks running, a Stripe webhook backlog, or work that has
+// stopped in the ERP. It stands down
 // without a notifier; the notifier itself stays silent outside production
 // unless OPS_ALERTS_ALLOW_NONPRODUCTION is set.
 func (s *Service) StartOpsAlertWorker(ctx context.Context) {

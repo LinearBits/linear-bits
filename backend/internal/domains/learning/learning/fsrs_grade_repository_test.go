@@ -56,7 +56,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	problemID := "fsrs-atomic-concurrency"
 	contentProblemID := "fsrs-atomic-concurrency-content"
@@ -89,8 +89,8 @@ on conflict (id) do update set
 	if _, err := pool.Exec(ctx, `update public.problems set archived_at = now() where id = $1`, contentProblemID); err != nil {
 		t.Fatal(err)
 	}
-	var eligible bool
-	if err := pool.QueryRow(ctx, reviewGradeEligibleProblemSQL, problemID).Scan(&eligible); err != nil {
+	eligible, err := repo.catalog.ReviewGradeEligibleProblem(ctx, problemID)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if eligible {

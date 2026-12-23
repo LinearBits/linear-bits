@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillingCatalog } from '@linearbits/shared/billing/types';
 import { checkoutBlockedNotice, usePricingModel } from './pricingCatalog';
@@ -33,6 +33,14 @@ vi.mock('./freeTierCopy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./freeTierCopy')>()),
   useFreeTierCategories: () => categories,
 }));
+
+/** Answers a request and lets the query client's timer-batched update land. */
+async function settle(index: number, catalog: BillingCatalog | null) {
+  await act(async () => {
+    requests[index]!.resolve(catalog);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+}
 
 describe('usePricingModel without an entitlements provider', () => {
   beforeEach(() => {
@@ -82,11 +90,34 @@ describe('usePricingModel without an entitlements provider', () => {
     expect(requests).toHaveLength(2);
     expect(requests[0]!.signal?.aborted).toBe(true);
 
-    await act(async () => requests[0]!.resolve(null));
+    await settle(0, null);
     expect(result.current.loading).toBe(true);
 
-    await act(async () => requests[1]!.resolve(null));
+    await settle(1, null);
     expect(result.current.loading).toBe(false);
     expect(checkoutBlockedNotice(result.current)).toMatch(/Live pricing is unavailable/);
+  });
+
+  it('keeps the prices on screen when a refresh fails', async () => {
+    const { result } = renderHook(() => usePricingModel());
+    await settle(0, {
+      plans: [
+        { id: 'free', name: 'Free', price_cents: 0, interval: 'month', features: [] },
+        { id: 'pro', name: 'Pro', price_cents: 1234, interval: 'month', features: [] },
+      ],
+    } as unknown as BillingCatalog);
+    expect(result.current.source).toBe('catalog');
+    const prices = JSON.stringify(result.current.plans);
+    expect(prices).toContain('1234');
+
+    act(() => {
+      window.dispatchEvent(new Event('linearbits:billing-catalog-refresh'));
+    });
+    await waitFor(() => expect(result.current.loading).toBe(true));
+    await settle(1, null);
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.source).toBe('catalog');
+    expect(JSON.stringify(result.current.plans)).toBe(prices);
   });
 });

@@ -865,7 +865,8 @@ type TimestampShow = 'datetime' | 'date' | 'short' | 'day' | 'time' | 'relative'
  * A date or instant as a `<time>` element: the machine value in `dateTime` and
  * the full date (and time) as its tooltip. `show` picks the visible text:
  * `datetime` (default), `date`, `short` (no year: "Nov 18"), `day` (a date
- * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone),
+ * field's calendar day: `2026-11-30T00:00:00Z` stays Nov 30 in every zone, any
+ * other instant is the company's day),
  * `time`, `relative` ("5 min. ago"; the date and time beyond a week), or `age`
  * ("12 days", no cutoff). Relative times and ages re-render on one shared
  * 30-second clock. `seconds` adds seconds to the time and tooltip; `timeZone`
@@ -977,6 +978,13 @@ export declare function localHourOf(date: Date): {
  * written.
  */
 export declare function localDayOf(value: unknown): string | null;
+/**
+ * The day a date field means, by the server's rule: a written day
+ * (`2026-11-30`, or the API's `2026-11-30T00:00:00Z`) stays that day in every
+ * zone, and any other instant (a bill dated at the company's midnight, a
+ * sale's time) falls on the company's day.
+ */
+export declare function fieldDayOf(value: unknown): string | null;
 /** Axis label: the weekday in a short window, the date in a long one. `''` when not a day. */
 export declare function dayAxisLabel(day: string, windowDays: number): string;
 /** "Tue, Nov 24, 2026" for tooltips and the chart's data table. `''` when not a day. */
@@ -1235,7 +1243,7 @@ export { RefreshButton, UpdatedAt } from './RefreshButton';
 export { Timestamp } from './Timestamp';
 export { useQueryParam, useQueryText } from './useQueryParam';
 export { countOf, currencyMinorUnits, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, monthLabel, oldestRead, readTimeOf, relativeTime, showingOf, } from './format';
-export { addDays, companyTimeZone, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, isIsoDay, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthStart, setCompanyTimeZone, weekStartOf, } from './days';
+export { addDays, companyTimeZone, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, fieldDayOf, isIsoDay, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthStart, setCompanyTimeZone, weekStartOf, } from './days';
 //# sourceMappingURL=index.d.ts.map
 
 // --- components/page/pageKeys.d.ts ---
@@ -2060,6 +2068,7 @@ export declare function initialsOf(name: string): string;
 // --- index.d.ts ---
 export declare const LINEARBITS_SDK_VERSION = 2;
 export { areBackendCodesEnabled, defineEntitySurface, defineModule, ERP_SUITE_METADATA, ERP_SUITES, isPersonalReady, moduleBackendCodes, moduleNeedsWorkspace, moduleScope, modulesOf, moduleSuite, normalizeErpSuiteId, parseErpSuitesProfile, PLATFORM_CATEGORIES, validateModule, type EntityAction, type EntityActionInput, type EntityField, type EntityFieldOption, type EntityFieldType, type EntityRecord, type EntitySurface, type ErpSuiteId, type ErpSuiteMeta, type LazyComponentModule, type ModuleAccess, type ModuleAdminModule, type ModuleCommand, type ModuleFeatureFlag, type ModuleHook, type ModuleLanguageAdapter, type ModulePage, type ModulePanel, type ModuleScope, type ModuleSearchProvider, type ModuleSearchResult, type ModuleSettingsTab, type ModuleShortcut, type ModuleStudioAction, type ModuleTone, type ModuleValidationResult, type PlatformCategory, type PlatformEventHandlers, type PlatformEventMap, type PlatformEventName, type PlatformModule, } from './module';
+export type { RecordActionExtension, RecordActionProps, RecordExtension, RecordExtensionProps, RecordViewExtension, } from './module';
 export { DEFAULT_PLATFORM_CONTEXT, PlatformContextProvider, PlatformHostProvider, useOptionalPlatformHost, usePlatformContext, usePlatformHost, type EntityApi, type EntityListParams, type EntityPage, type ModuleStateStore, type NotifyTone, type PlatformContext, type PlatformHost, type PlatformViewer, type PlatformWorkspace, } from './host';
 export type { CourseStudyApi, CourseStudyCalculator, CourseStudyCalculatorInput, CourseStudyCalculatorPreset, CourseStudyCheatsheet, CourseStudyCheatsheetSection, CourseStudyComparisonMatrix, CourseStudyComparisonRow, CourseStudyDecisionNode, CourseStudyDecisionOption, CourseStudyDecisionTree, CourseStudyEncyclopediaCard, CourseStudyEncyclopediaEntry, CourseStudyFlashcard, CourseStudyGlossaryTerm, CourseStudyIdiomPair, CourseStudyIdiomTranslator, CourseStudyKitInfo, CourseStudyMemoryInspector, CourseStudyMemoryScenario, CourseStudyMemoryStep, CourseStudyPart, CourseStudyParts, CourseStudyRealWorldScenario, CourseStudyReferenceCard, CourseStudyReferenceDeck, CourseStudyRefactorClinic, CourseStudyRefactorDrill, CourseStudyToolkit, } from './courseStudy';
 export { defineRoute, validateRoute, type RouteChangeFrequency, type RouteChrome, type RouteCommand, type RouteDefinition, type RouteFlagGate, type RouteNav, type RoutePlan, type RoutePrefetch, type RouteRedirect, type RouteSeo, type RouteSeoDisallow, type RouteSeoRow, type RouteTarget, } from './route';
@@ -2291,6 +2300,43 @@ export interface ModulePage {
     /** Lazy component loader for module-rendered screens (omitted when `href` points to a top-level vertical route). */
     readonly load?: (() => Promise<LazyComponentModule>) | undefined;
 }
+/** What a module's code receives on another module's record page. */
+export interface RecordExtensionProps {
+    /** The backend entity name, e.g. `Customer`. */
+    readonly entity: string;
+    readonly recordId: string;
+    readonly record: EntityRecord;
+    /** Call after changing something the page shows, so it reads the record again. */
+    readonly onChanged: () => void;
+}
+/** An action also gets the way to close itself. */
+export interface RecordActionProps extends RecordExtensionProps {
+    readonly onClose: () => void;
+}
+interface RecordExtensionBase {
+    readonly id: string;
+    /** The backend entity whose record pages show it, e.g. `Customer`. */
+    readonly entity: string;
+    /** The panel's heading, the tab's name or the button's words. */
+    readonly title: string;
+    readonly icon?: LucideIcon | undefined;
+    /** ERP `resource:action` permission; omitted = anyone who can open the record. */
+    readonly permission?: string | undefined;
+    /** Backend module codes it needs beyond its module's. Any one enabled is enough. */
+    readonly backendModules?: readonly string[] | undefined;
+}
+/** A panel or a tab: its component fills a titled place the page provides. */
+export interface RecordViewExtension extends RecordExtensionBase {
+    readonly slot: 'panel' | 'tab';
+    readonly load: () => Promise<LazyComponentModule<RecordExtensionProps>>;
+}
+/** A button on the record. Its component (a sheet or a dialog) mounts when pressed. */
+export interface RecordActionExtension extends RecordExtensionBase {
+    readonly slot: 'action';
+    readonly load: () => Promise<LazyComponentModule<RecordActionProps>>;
+}
+/** Something a module adds to the record pages of another module. */
+export type RecordExtension = RecordViewExtension | RecordActionExtension;
 /** Command registered into the unified `⌘K` Command & Search Palette. */
 export interface ModuleCommand {
     readonly id: string;
@@ -2494,6 +2540,8 @@ export interface PlatformModule {
     readonly access?: ModuleAccess | undefined;
     readonly pages?: readonly ModulePage[] | undefined;
     readonly entities?: readonly EntitySurface[] | undefined;
+    /** Panels, tabs and actions this module adds to other modules' record pages. */
+    readonly recordExtensions?: readonly RecordExtension[] | undefined;
     readonly commands?: readonly ModuleCommand[] | undefined;
     readonly searchProviders?: readonly ModuleSearchProvider[] | undefined;
     readonly studioActions?: readonly ModuleStudioAction[] | undefined;
@@ -4181,7 +4229,7 @@ export { Badge, Callout, Card, Select, StatCard, Tabs, type BadgeProps, type Cal
 export { tabPanelProps } from './components/primitives';
 export type { EntityFieldOption, ModuleTone } from './module';
 export { EntityTablePage, type EntityTablePageProps } from './components/EntityTablePage';
-export { HEADING_CONTROL, HubLink, KpiRow, LoadFailed, NoMatches, PageColumns, PageEmpty, PageFrame, PageGrid, PageKitProvider, PagePanel, PageSection, PageStack, PageToolbar, PanelBoundary, PanelResetContext, PopupMenu, RefreshButton, ScreenLayoutKeyProvider, SearchField, SectionRegistryProvider, Segments, SplitView, Timestamp, ToggleSwitch, UpdatedAt, ViewToggle, addDays, companyTimeZone, countOf, createLocalPagePrefsStore, createSectionRegistry, currencyMinorUnits, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, firstControl, focusLanding, focusLost, focusSectionHeading, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, isBehindModal, isIsoDay, isPopupOpen, isTypingTarget, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthLabel, monthStart, noMatchesEmpty, oldestRead, parsePagePrefs, readTimeOf, relativeTime, rescueFocus, sectionFoldValue, sectionIdFrom, sectionPrefKey, setCompanyTimeZone, setDefaultPageKitHost, showingOf, useExpandSection, useFocusRescue, useListCursor, usePageKeys, usePageKitHost, usePagePrefs, usePageShortcuts, useQueryParam, useQueryText, useRegisteredSections, useScreenKey, useScreenPref, useSlashFocus, useUnsavedChanges, useViewMode, weekStartOf, withScreenPrefValue } from './components/page';
+export { HEADING_CONTROL, HubLink, KpiRow, LoadFailed, NoMatches, PageColumns, PageEmpty, PageFrame, PageGrid, PageKitProvider, PagePanel, PageSection, PageStack, PageToolbar, PanelBoundary, PanelResetContext, PopupMenu, RefreshButton, ScreenLayoutKeyProvider, SearchField, SectionRegistryProvider, Segments, SplitView, Timestamp, ToggleSwitch, UpdatedAt, ViewToggle, addDays, companyTimeZone, countOf, createLocalPagePrefsStore, createSectionRegistry, currencyMinorUnits, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, fieldDayOf, firstControl, focusLanding, focusLost, focusSectionHeading, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, isBehindModal, isIsoDay, isPopupOpen, isTypingTarget, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthLabel, monthStart, noMatchesEmpty, oldestRead, parsePagePrefs, readTimeOf, relativeTime, rescueFocus, sectionFoldValue, sectionIdFrom, sectionPrefKey, setCompanyTimeZone, setDefaultPageKitHost, showingOf, useExpandSection, useFocusRescue, useListCursor, usePageKeys, usePageKitHost, usePagePrefs, usePageShortcuts, useQueryParam, useQueryText, useRegisteredSections, useScreenKey, useScreenPref, useSlashFocus, useUnsavedChanges, useViewMode, weekStartOf, withScreenPrefValue } from './components/page';
 export type { DataAttributes, FocusRescueOptions, FocusTarget, PageColumnsProps, PageFrameProps, PageGridProps, PageKitHost, PagePrefs, PagePrefsStore, PageSectionProps, PageStackProps, PageToolbarProps, PanelBoundaryProps, PanelCrashDetails, RegisteredSection, ScreenPrefValue, SectionRegistry, SegmentOption, ViewToggleOption } from './components/page';
 export { PageBreadcrumbs, PageBreadcrumbsActions, PageBreadcrumbsItem, PageBreadcrumbsSeparator, PageContainer, PageNav, PageNavItem, PageSectionAside, PageSectionContent, PageSectionDescription, PageSectionMeta, PageSectionSummary, PageSectionTitle, PageSplitSection, type PageBreadcrumbsActionsProps, type PageBreadcrumbsItemProps, type PageBreadcrumbsProps, type PageContainerProps, type PageContainerSize, type PageNavItemProps, type PageNavProps, type PageSplitSectionProps, } from '@linearbits/design/ui/PageLayout';
 export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilters, InnerSideBarTitle, InnerSideMenu, InnerSideMenuCollapsible, InnerSideMenuItem, InnerSideMenuSeparator, type InnerSideBarEmptyPanelProps, type InnerSideBarFilterSearchInputProps, type InnerSideMenuCollapsibleProps, type InnerSideMenuItemProps, type InnerSideMenuProps, } from '@linearbits/design/ui/InnerSideMenu';

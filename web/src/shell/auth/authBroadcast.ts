@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 /**
@@ -38,19 +39,17 @@ function openChannel(): BroadcastChannel | null {
  * instance made the publishing tab re-verify its own change, which for a
  * freshly created guest session raced the very session that triggered it.
  */
-function channel(runtime?: AppRuntime): BroadcastChannel | null {
-  if (!runtime) return openChannel();
+function channel(runtime: AppRuntime = currentAppRuntime()): BroadcastChannel | null {
   const state = runtime.get(AUTH_BROADCAST_TOKEN, () => ({ shared: undefined }));
   if (state.shared !== undefined) return state.shared;
   state.shared = openChannel();
   return state.shared;
 }
 
-export function publishAuthChanged(runtime?: AppRuntime): void {
+export function publishAuthChanged(runtime: AppRuntime = currentAppRuntime()): void {
   const bc = channel(runtime);
   if (bc) {
     bc.postMessage('changed');
-    if (!runtime) bc.close();
     return;
   }
   // Fallback for browsers without BroadcastChannel: a `storage` event fires in
@@ -64,7 +63,10 @@ export function publishAuthChanged(runtime?: AppRuntime): void {
   }
 }
 
-export function subscribeAuthChanged(onChanged: () => void, runtime?: AppRuntime): () => void {
+export function subscribeAuthChanged(
+  onChanged: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   if (typeof window === 'undefined') return () => undefined;
   const bc = channel(runtime);
   if (bc) {
@@ -73,7 +75,6 @@ export function subscribeAuthChanged(onChanged: () => void, runtime?: AppRuntime
     // so only the listener is detached here; an ad-hoc channel closes with it.
     return () => {
       bc.removeEventListener('message', onChanged);
-      if (!runtime) bc.close();
     };
   }
   const onStorage = (event: StorageEvent) => {

@@ -56,12 +56,14 @@ returning id::text`).Scan(&profileID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, profileID)
 	}()
 
-	engine := NewEngine(database.NewDB(pool))
+	engine := newOwnedEngine(pool)
 	rollbackAmount := 3
 	_, err = engine.AdminCreateGrantWithAudit(ctx, AdminCreateGrantParams{
 		ProfileID: profileID, ActorProfileID: profileID, EntitlementKey: entitlementkit.MeterAIRequests,
 		MeterAmount: &rollbackAmount, Reason: "rollback-create",
-	}, func(context.Context, audit.Executor, AdminGrantMutation) error { return errors.New("audit unavailable") })
+	}, func(context.Context, audit.Executor, AdminGrantMutation) error {
+		return errors.New("audit unavailable")
+	})
 	if err == nil {
 		t.Fatal("create succeeded after audit failure")
 	}
@@ -94,7 +96,9 @@ where profile_id = $1 and meter_key = $2 and reason = 'admin_grant'`,
 	}
 
 	_, err = engine.AdminRevokeGrant(ctx, created.ID, profileID, "rollback revoke",
-		func(context.Context, audit.Executor, AdminGrantMutation) error { return errors.New("audit unavailable") })
+		func(context.Context, audit.Executor, AdminGrantMutation) error {
+			return errors.New("audit unavailable")
+		})
 	if err == nil {
 		t.Fatal("revoke succeeded after audit failure")
 	}
@@ -300,7 +304,6 @@ func (r *fakeAdminGrantRows) Scan(dest ...any) error {
 	id := r.ids[r.idx-1]
 	*(dest[0].(*string)) = id
 	*(dest[1].(*string)) = ""
-	*(dest[2].(*string)) = ""
 	return nil
 }
 func (r *fakeAdminGrantRows) Values() ([]any, error) { return nil, nil }

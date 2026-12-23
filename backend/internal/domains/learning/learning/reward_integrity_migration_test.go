@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	embeddeddb "github.com/LinearBits/linear-bits/db"
 )
@@ -102,8 +103,7 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 	}
 	for _, required := range []string{
 		"trusted_attempts as (",
-		"published_lesson_reads as (",
-		"lr.item_id = any($5::text[])",
+		"publishedReads(evidence.reads, readingIDs, day)",
 		"r.catalog.PublishedReadingIDsAll",
 		"limit 2000",
 	} {
@@ -134,6 +134,32 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 		if !strings.Contains(catBlock, gate) {
 			t.Errorf("PublishedReadingIDsAll lacks public-catalog gate %q", gate)
 		}
+	}
+}
+
+func TestOnlyPublishedReadingsEarnLessonRewards(t *testing.T) {
+	day := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	reads := []lessonEvidence{{itemID: "lesson", readAt: day.Add(time.Hour)}}
+	if today, late := publishedReads(reads, []string{"other"}, day); today || late {
+		t.Fatalf("unpublished reading earned today=%v late=%v", today, late)
+	}
+	if today, late := publishedReads(reads, []string{"lesson"}, day); !today || !late {
+		t.Fatalf("published reading earned today=%v late=%v", today, late)
+	}
+	if today, _ := publishedReads(reads, []string{"lesson"}, day.AddDate(0, 0, 1)); today {
+		t.Fatal("yesterday's reading earned today's reward")
+	}
+}
+
+func TestSolvesCountAProblemOnceAndKeepAssistedRunsApart(t *testing.T) {
+	runs := []runEvidence{
+		{problemID: "item", passed: true, assisted: true, solved: true},
+		{problemID: "problem", solved: true},
+		{problemID: "free", passed: true, solved: true},
+	}
+	solved, attested := countSolves(runs, map[string]string{"item": "problem"})
+	if solved != 2 || attested != 1 {
+		t.Fatalf("solved=%d attested=%d, want 2 and 1", solved, attested)
 	}
 }
 

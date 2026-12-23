@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
@@ -262,5 +263,25 @@ describe('useProblemCanvasSync', () => {
     expect(mocks.save.mock.calls[1]![2]).toMatchObject({ reset: true });
     unmount();
     doc.destroy();
+  });
+
+  it('keeps the canvas on screen and saving when the session refreshes', async () => {
+    mocks.fetch.mockResolvedValue({ ok: false, status: 404, error: 'not found' });
+    mocks.save.mockResolvedValue({ ok: true, status: 200, data: {} });
+    const doc = new Y.Doc();
+    const seen: boolean[] = [];
+    const { result } = renderHook(() => {
+      const sync = useProblemCanvasSync('two-sum', doc);
+      seen.push(sync.ready);
+      return sync;
+    });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    seen.length = 0;
+    await act(async () => {
+      currentAppRuntime().refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(seen).not.toContain(false);
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 });

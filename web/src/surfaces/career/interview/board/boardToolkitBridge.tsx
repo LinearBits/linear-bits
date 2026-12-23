@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { NotesList } from '../toolkit/notes/notesLogic';
 import type { PollKind } from '../toolkit/polls/pollsLogic';
@@ -119,8 +120,8 @@ const BRIDGE_ROOM_TOKEN = createRuntimeToken<{ room: ToolkitRoomFacts | null }>(
 );
 
 /** Why a timer change from this viewer would be dropped (see `intentRefusal`), or null. */
-export function timerChangeRefusal(runtime?: AppRuntime): string | null {
-  const bridgeRoom = runtime?.get(BRIDGE_ROOM_TOKEN, () => ({ room: null })).room ?? null;
+export function timerChangeRefusal(runtime: AppRuntime = currentAppRuntime()): string | null {
+  const bridgeRoom = runtime.get(BRIDGE_ROOM_TOKEN, () => ({ room: null })).room ?? null;
   return bridgeRoom ? intentRefusal({ type: 'timer-plan', stages: [] }, bridgeRoom, {}) : null;
 }
 

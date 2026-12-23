@@ -18,7 +18,7 @@ func TestMemorySceneRetirementConcurrentDeletesAllowEmptyAndAuditAtomically(t *t
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene admin")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problemID := fmt.Sprintf("memory-scene-concurrency-%d", time.Now().UnixNano())
 	sceneIDs := []string{"scene-a", "scene-b"}
 	audit := memorySceneAuditContext{
@@ -121,7 +121,7 @@ func TestMemorySceneAuthoringPersistsVersionsAndTransactionalAudit(t *testing.T)
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problemID := fmt.Sprintf("memory-scene-authoring-%d", time.Now().UnixNano())
 	sceneID := "operator-scene"
 	asset := "https://assets.linearbits.com/catalog/learn-scenes/hash-brown-cafe.9dd7a4e1cb9c.webp"
@@ -193,7 +193,7 @@ func TestMemorySceneImagesAreContentAddressedAndAuditedOnce(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene uploader")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	data := append([]byte(nil), webpLossy120x80...)
 	// A per-run trailer keeps the hash unique, so reruns never collide with
 	// an earlier row; the trailer sits past the RIFF size, where readers stop.
@@ -276,7 +276,7 @@ func TestMemorySceneDraftCreationLandsUnpublishedAtomically(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene drafter")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problemID := fmt.Sprintf("memory-scene-draft-%d", time.Now().UnixNano())
 	asset := "https://assets.linearbits.com/catalog/learn-scenes/hash-brown-cafe.9dd7a4e1cb9c.webp"
 	audit := memorySceneAuditContext{

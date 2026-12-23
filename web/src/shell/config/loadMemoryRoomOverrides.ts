@@ -1,5 +1,6 @@
 import { loadMemoryRoomAnnotations } from './loadMemoryRoomAnnotations';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { platformFetchResult } from '@/platform';
 import { setMemoryRoomOverrides, type MemoryRoomOverride } from '@/lib/memory/memoryRoomOverrides';
 
@@ -21,7 +22,9 @@ const MEMORY_ROOM_MIRRORS_TOKEN =
  * mode here is swallowed and simply leaves rooms un-overridden — the safe
  * default. `setMemoryRoomOverrides` re-derives `hidden` from `publishStatus`.
  */
-export async function loadMemoryRoomOverrides(runtime?: AppRuntime): Promise<void> {
+export async function loadMemoryRoomOverrides(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   try {
     const res = await platformFetchResult<OverridesResponse>('/api/memory-room-overrides');
     if (!res.ok || !res.data) return;
@@ -34,7 +37,7 @@ export async function loadMemoryRoomOverrides(runtime?: AppRuntime): Promise<voi
 }
 
 /** Load override/annotation mirrors only when a Memory Rooms surface mounts. */
-export function ensureMemoryRoomMirrorsLoaded(runtime?: AppRuntime): void {
+export function ensureMemoryRoomMirrorsLoaded(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = runtime.get(MEMORY_ROOM_MIRRORS_TOKEN, () => ({ started: false }));
     if (state.started) return;

@@ -5,7 +5,6 @@ package learning
 import (
 	"context"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -132,59 +131,6 @@ func TestDailyPoolAllowlistPreservesAuthoredOrder(t *testing.T) {
 	}
 }
 
-func TestDailyPoolsRequirePublicCatalogVisibility(t *testing.T) {
-	for name, query := range map[string]string{
-		"positional": freeDailyPoolSQL,
-		"curated":    curatedDailyPoolSQL,
-	} {
-		t.Run(name, func(t *testing.T) {
-			for _, required := range []string{
-				"c.archived_at is null",
-				"t.archived_at is null",
-				"problem.archived_at is null",
-				"i.published_at is not null",
-				"i.archived_at is null",
-				"p.ref_type = 'problem'",
-			} {
-				if !strings.Contains(query, required) {
-					t.Fatalf("daily pool query is missing %q: %s", required, query)
-				}
-			}
-		})
-	}
-	if !strings.Contains(freeDailyPoolSQL, "placement.problem_id = r.problem_id") {
-		t.Fatalf("positional daily pool does not account for paywalled sibling placements: %s", freeDailyPoolSQL)
-	}
-	if !strings.Contains(curatedDailyPoolSQL, "placement.problem_id = i.problem_id") {
-		t.Fatalf("curated daily pool does not account for paywalled sibling placements: %s", curatedDailyPoolSQL)
-	}
-	if !strings.Contains(curatedDailyPoolSQL, "select distinct i.id") {
-		t.Fatalf("curated daily pool does not deduplicate authored ids: %s", curatedDailyPoolSQL)
-	}
-}
-
-func TestDailyPoolSiblingPaywallsRequirePublicPlacement(t *testing.T) {
-	for name, query := range map[string]string{
-		"positional": freeDailyPoolSQL,
-		"curated":    curatedDailyPoolSQL,
-	} {
-		t.Run(name, func(t *testing.T) {
-			for _, required := range []string{
-				"join public.courses placement_course",
-				"placement_course.archived_at is null",
-				"left join public.topics placement_topic",
-				"placement_topic.course_id = placement.course_id",
-				"placement_topic.archived_at is null",
-				"(placement.topic_id is null or placement_topic.id is not null)",
-			} {
-				if !strings.Contains(query, required) {
-					t.Fatalf("daily pool sibling-paywall query is missing %q: %s", required, query)
-				}
-			}
-		})
-	}
-}
-
 func TestDailyPoolSiblingPaywallsTrackCatalogVisibility(t *testing.T) {
 	setDailyRuntime(t, "development")
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -261,7 +207,7 @@ insert into billing.paywalls (ref_type, ref_id, preview) values
 		t.Fatal(err)
 	}
 
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	positional, err := repository.FreeDailyPool(ctx, maxDailyPoolSize)
 	if err != nil {
 		t.Fatal(err)

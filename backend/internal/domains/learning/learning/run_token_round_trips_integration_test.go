@@ -12,9 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
@@ -25,9 +24,9 @@ func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 	ctx := context.Background()
 	owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
 	db := database.NewDB(pool)
-	repo := NewRepository(db)
+	repo := TestRepository(db)
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free"}})
-	h.applyEntitlementEngine(entitlement.NewEngine(db))
+	h.applyEntitlementEngine(TestEngine(db))
 	h.ConfigureRunnerSessionSecret(runTokenSecret)
 	h.ConfigureRunCeiling(NewRunMintStore(db), 500, 5000)
 	h.activityDays = repo

@@ -16,6 +16,7 @@
  */
 import { useMemo, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { getCatalogGeneration, getLiveCatalog } from './catalogStore';
@@ -97,10 +98,9 @@ function subscribeIndexReady(runtime: AppRuntime, listener: () => void): () => v
  * caller can tell "no similar problems" from "could not look"; a failure is not
  * remembered, so the next call retries.
  */
-export function ensureSimilarProblemsIndex(runtime?: AppRuntime): Promise<boolean> {
-  if (!runtime) {
-    return import('./_generated/similarProblems').then(() => true).catch(() => false);
-  }
+export function ensureSimilarProblemsIndex(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   const state = similarStateFor(runtime);
   if (state.neighboursById) return Promise.resolve(true);
   if (!state.loadPromise) {
@@ -145,7 +145,7 @@ export function hasGeneratedSimilarKin(item: {
  * API catalog). Recomputing per render would be O(items) on every keystroke in
  * a studio that re-renders a lot.
  */
-function buildPluginIndex(runtime?: AppRuntime): Map<string, Item> {
+function buildPluginIndex(runtime: AppRuntime = currentAppRuntime()): Map<string, Item> {
   const map = new Map<string, Item>();
   for (const item of getLiveCatalog(runtime).items) {
     if (item.pluginId && !map.has(item.pluginId)) {
@@ -155,8 +155,7 @@ function buildPluginIndex(runtime?: AppRuntime): Map<string, Item> {
   return map;
 }
 
-function pluginIndex(runtime?: AppRuntime): Map<string, Item> {
-  if (!runtime) return buildPluginIndex();
+function pluginIndex(runtime: AppRuntime = currentAppRuntime()): Map<string, Item> {
   const state = similarStateFor(runtime);
   const generation = getCatalogGeneration(runtime);
   if (generation !== state.indexGeneration) {
@@ -166,7 +165,10 @@ function pluginIndex(runtime?: AppRuntime): Map<string, Item> {
   return state.itemsByPluginId;
 }
 
-function resolveItem(pluginId: string, runtime?: AppRuntime): Item | undefined {
+function resolveItem(
+  pluginId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item | undefined {
   return pluginIndex(runtime).get(pluginId) ?? getLiveCatalog(runtime).getItem(pluginId);
 }
 
@@ -184,11 +186,11 @@ function resolveItem(pluginId: string, runtime?: AppRuntime): Item | undefined {
 export function similarProblemsFor(
   item: { id: string; pluginId?: string | undefined },
   limit = 4,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SimilarProblem[] {
   const liveCatalog = getLiveCatalog(runtime);
-  const neighboursById = runtime ? similarStateFor(runtime).neighboursById : null;
-  if (runtime && !neighboursById) {
+  const neighboursById = similarStateFor(runtime).neighboursById;
+  if (!neighboursById) {
     void ensureSimilarProblemsIndex(runtime);
   }
   const entries =

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -64,8 +65,7 @@ function billingPlansState(runtime: AppRuntime): BillingPlansState {
 }
 
 /** Drop cached catalog after checkout or profile refresh so entitlements stay current. */
-export function invalidateBillingPlansCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function invalidateBillingPlansCache(runtime: AppRuntime = currentAppRuntime()): void {
   const state = billingPlansState(runtime);
   state.generation += 1;
   state.cache = null;

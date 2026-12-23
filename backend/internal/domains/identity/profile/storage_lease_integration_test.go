@@ -35,8 +35,8 @@ func TestStorageOperationLeaseClaimFinalizeAndConflict(t *testing.T) {
 	if err := database.Migrate(ctx, poolOne); err != nil {
 		t.Fatal(err)
 	}
-	repoOne := NewRepository(database.NewDB(poolOne), testPrivacyPlan(t))
-	repoTwo := NewRepository(database.NewDB(poolTwo), testPrivacyPlan(t))
+	repoOne := newOwnedRepository(t, poolOne)
+	repoTwo := newOwnedRepository(t, poolTwo)
 	guest, err := repoOne.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestDeleteStorageIntegrationRemovesAnUndecryptableCredential(t *testing.T) 
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestSaveActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -259,7 +259,7 @@ func TestReplaceStorageOAuthIntegrationOverAnUndecryptableCredential(t *testing.
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool), testPrivacyPlan(t))
+	repo := newOwnedRepository(t, pool)
 	guest, err := repo.CreateGuest(ctx)
 	if err != nil {
 		t.Fatal(err)

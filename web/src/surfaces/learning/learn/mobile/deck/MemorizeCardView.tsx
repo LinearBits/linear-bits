@@ -80,7 +80,7 @@ export function MemorizeCardView({
     [runtime, sceneEntryId],
   );
   const sceneResult = useAccountQuery(sceneQuery);
-  const entry = sceneEntryId ? (sceneResult.data ?? undefined) : undefined;
+  const entry = sceneEntryId ? sceneResult.data : undefined;
   const { canSave } = usePersonalizationAccess();
   const selectedSceneId = useSceneChoice(entry?.problem.id ?? item.id, canSave);
 

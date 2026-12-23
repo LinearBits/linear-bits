@@ -6,6 +6,7 @@
  */
 import type { SessionMeta } from '@/lib/session';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { endInterview, type EndInterviewResult } from '../interviewControls';
 import { getRecorderState, stopAudioRecording } from './recording/audioRecorder';
 import { recordEvent } from './sessionTimeline';
@@ -22,7 +23,7 @@ export interface EndInterviewCollab {
 
 export async function endInterviewToDebrief(
   collab: EndInterviewCollab,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<EndInterviewResult> {
   const codeDoc = Object.values(collab.subDocs).find((d) => d.kind === 'collab-code');
   const result = await endInterview({
@@ -33,7 +34,7 @@ export async function endInterviewToDebrief(
       : {}),
     leaveSession: collab.leaveSession,
     codeSnapshot: codeDoc?.payload ?? undefined,
-    ...(runtime ? { runtime } : {}),
+    ...{ runtime },
   });
   if (!result.ok) return result;
 

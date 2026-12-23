@@ -24,6 +24,7 @@ var erpBridgeRoutePolicy = map[string]string{
 	"GET /api/erp/host-context":                       "closed",
 	"GET /api/erp/workspaces":                         "closed",
 	"POST /api/erp/workspaces":                        "closed",
+	"POST /api/erp/workspaces/restore":                "closed",
 	"POST /api/erp/invitations/accept":                "closed",
 	"GET /api/erp/invitations/by-token":               "closed",
 	"POST /api/erp/invitations/accept-token":          "closed",

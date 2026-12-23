@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
@@ -180,7 +180,7 @@ vi.mock('../dashboard/cloud/DashboardTagCloudWidget', () => ({
 }));
 
 describe('AnalyticsPage', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     setLiveCatalog(
       buildCatalog([
         {
@@ -207,7 +207,7 @@ describe('AnalyticsPage', () => {
       'static',
     );
   });
-  afterAll(() => resetLiveCatalogForTests());
+  afterEach(() => resetLiveCatalogForTests());
 
   it('keeps the analytics tab panel inside a single page main landmark', () => {
     const { container } = render(

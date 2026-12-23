@@ -2,6 +2,7 @@ import { isExtensionLanguageEnabled } from '@/lib/editor/languageCatalog';
 import { emitPlatformEvent } from '@/lib/extensions/events';
 import { getInstalledLanguageAdapter } from '@/lib/extensions/installedLanguages';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { runJsInWorker } from './jsWorkerRunner';
 import { runOnPiston } from './pistonRunner';
 import type { RunRequest, RunResult } from './runnerTypes';
@@ -12,7 +13,7 @@ const DEFAULT_SCRATCH_TIMEOUT_MS = 5_000;
 const MAX_SCRATCH_TIMEOUT_MS = 15_000;
 
 /** The scratch runner of an installed extension language whose module is on. */
-function activeScratchRunner(lang: string, runtime?: AppRuntime) {
+function activeScratchRunner(lang: string, runtime: AppRuntime = currentAppRuntime()) {
   const adapter = getInstalledLanguageAdapter(lang);
   if (typeof adapter?.executeScratch !== 'function') return null;
   if (!isExtensionLanguageEnabled(lang, runtime)) return null;
@@ -20,7 +21,10 @@ function activeScratchRunner(lang: string, runtime?: AppRuntime) {
 }
 
 /** True when an installed, switched-on extension supplies a local unverified scratch runner for `lang`. */
-export function hasExtensionScratchRunner(lang?: string | null, runtime?: AppRuntime): boolean {
+export function hasExtensionScratchRunner(
+  lang?: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return Boolean(lang && activeScratchRunner(lang, runtime));
 }
 
@@ -110,7 +114,10 @@ async function runExtensionScratch(
  * when no built-in worker/Piston engine owns the language AND `meterProblemId`
  * is unset (unverified scratch / practice only — never attested problem runs).
  */
-export async function runCode(request: RunRequest, runtime?: AppRuntime): Promise<RunResult> {
+export async function runCode(
+  request: RunRequest,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<RunResult> {
   const engine = runEngineFor(request.lang);
   if (!isCodeRunnerEnabled(runtime)) {
     return {

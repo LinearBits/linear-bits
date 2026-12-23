@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { Catalog } from '@/content/catalog';
 import { accessRankComparator } from '@/content/catalogLock';
 import { catalogCacheKey } from '@/content/catalogStore';
@@ -52,7 +53,10 @@ const DIFFICULTY_RANK: Readonly<Record<string, number>> = {
 };
 
 /** Flatten every browse-visible catalog item, deduped by canonical id. */
-export function listLibraryItems(catalogRef: Catalog, runtime?: AppRuntime): Item[] {
+export function listLibraryItems(
+  catalogRef: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] {
   // Taxonomy can swap without a new catalog identity, so this list is rebuilt
   // on each call. Category item lists below are already cached on the catalog.
   const catalog = catalogCacheKey(catalogRef);
@@ -76,7 +80,7 @@ function itemMatchesLibraryScope(
   categoryId: string | null,
   /** The course's category ids, when the caller scopes many items at once. */
   trackCategoryIds?: ReadonlySet<string>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   if (categoryId) return categoryIdForItem(item.id, catalog, runtime) === categoryId;
   if (!trackId) return true;

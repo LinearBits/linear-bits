@@ -203,7 +203,7 @@ values ('offer', $1, $2, 5)`, id, meter); err != nil {
 	learnPack := seed(entitlement.OfferPackOneTime, entitlementkit.MeterSandboxRuns)
 
 	h := NewHandler(repo, addonTestAuth{p: &identitykit.Profile{ID: profileID}}, checkoutEnabledConfig())
-	WithEngine(entitlement.NewEngine(database.NewDB(pool)))(h)
+	WithEngine(newOwnedEngine(database.NewDB(pool)))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	listed := httptest.NewRecorder()

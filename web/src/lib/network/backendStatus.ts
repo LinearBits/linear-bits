@@ -6,6 +6,7 @@ import {
   timeoutSignal,
 } from '@linearbits/shared/api';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Dedicated API hosts expose pad liveness at `/healthz`. When the SPA and the
@@ -323,7 +324,7 @@ export function probeBackend(runtime: AppRuntime): Promise<boolean> {
  * A request came back from the server — any status, including 4xx. A 401 or 404
  * still proves the process is up, which is exactly what this tracks.
  */
-export function reportBackendReachable(runtime?: AppRuntime): void {
+export function reportBackendReachable(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     reportReachableState(stateOf(runtime));
     return;
@@ -336,7 +337,11 @@ export function reportBackendReachable(runtime?: AppRuntime): void {
  * (status 0) or a 5xx other than 501, which a handler sends on purpose to say a
  * feature is off. Callers pass everything; the filtering lives here.
  */
-export function reportBackendFailure(path: string, httpStatus: number, runtime?: AppRuntime): void {
+export function reportBackendFailure(
+  path: string,
+  httpStatus: number,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (runtime) {
     reportFailureState(stateOf(runtime), path, httpStatus);
     return;

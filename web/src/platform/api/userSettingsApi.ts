@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getPlatformFetchAudienceKey,
   platformFetchResult,
@@ -119,16 +120,16 @@ function settingsStateFor(runtime: AppRuntime): UserSettingsRuntimeState {
   });
 }
 
-export function invalidateUserSettingsCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function invalidateUserSettingsCache(runtime: AppRuntime = currentAppRuntime()): void {
   const state = settingsStateFor(runtime);
   state.writeEpoch += 1;
   state.pendingGets.clear();
   state.resolvedGets.clear();
 }
 
-export function getUserSettings(runtime?: AppRuntime): Promise<PlatformResult<UserSettings>> {
-  if (!runtime) return platformFetchResult<UserSettings>(SETTINGS_PATH);
+export function getUserSettings(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<UserSettings>> {
   const state = settingsStateFor(runtime);
   const audience = getPlatformFetchAudienceKey();
   const pending = state.pendingGets.get(audience);
@@ -170,10 +171,10 @@ async function putUserSettings(
   settings: UserSettings,
   expectedRevisions?: ExpectedSettingsRevisions,
   keepalive = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings>> {
   const audience = getPlatformFetchAudienceKey();
-  const state = runtime ? settingsStateFor(runtime) : null;
+  const state = settingsStateFor(runtime);
   let writeEpoch = 0;
   if (state) {
     state.writeEpoch += 1;
@@ -206,7 +207,7 @@ export function mergeUserSettings(
   patch: Partial<UserSettings>,
   isCurrent: () => boolean = () => true,
   expectedRevisions?: ExpectedSettingsRevisions,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<UserSettings | null> {
   return mergeUserSettingsResult(patch, isCurrent, expectedRevisions, runtime).then((put) => {
     if (put === null) return null;
@@ -226,7 +227,7 @@ export function mergeUserSettingsResult(
   patch: Partial<UserSettings>,
   isCurrent: () => boolean = () => true,
   expectedRevisions?: ExpectedSettingsRevisions,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings> | null> {
   const audience = getPlatformFetchAudienceKey();
   const canWrite = () => audience === getPlatformFetchAudienceKey() && isCurrent();
@@ -234,7 +235,6 @@ export function mergeUserSettingsResult(
     if (!canWrite()) return null;
     return await putUserSettings(patch, expectedRevisions, false, runtime);
   };
-  if (!runtime) return execute();
   const state = settingsStateFor(runtime);
   const run = state.mergeQueue.then(execute);
   // Keep the chain alive even if this run rejects, so later merges still proceed.
@@ -251,7 +251,7 @@ export function mergeUserSettingsResult(
 export function putUserSettingsOnPageHide(
   patch: Partial<UserSettings>,
   expectedRevisions?: ExpectedSettingsRevisions,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<UserSettings>> {
   return putUserSettings(patch, expectedRevisions, true, runtime);
 }
@@ -271,7 +271,7 @@ type SettingsNamespace = 'jobs' | 'roomsStudio';
 export function mergeSettingsNamespace(
   key: SettingsNamespace,
   update: (current: unknown) => unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<UserSettings | null> {
   const audience = getPlatformFetchAudienceKey();
   const execute = async () => {
@@ -291,7 +291,6 @@ export function mergeSettingsNamespace(
     }
     return null;
   };
-  if (!runtime) return execute();
   const state = settingsStateFor(runtime);
   const run = state.mergeQueue.then(execute);
   state.mergeQueue = run.catch(() => undefined);

@@ -27,7 +27,7 @@ func (*studyPullTrace) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryE
 func TestMemoryRoomPullReturnsOneCommittedPush(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	owner := memoryRoomTestOwner(t, pool, "Multi-device notes and recall")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	ctx := t.Context()
 	stamp := time.Now().UTC().Add(-time.Hour)
 	write := func(body string, at time.Time) {
@@ -47,7 +47,7 @@ func TestMemoryRoomPullReturnsOneCommittedPush(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reader.Close()
-	pull := NewRepository(database.NewDB(reader))
+	pull := TestRepository(database.NewDB(reader))
 	for _, want := range []string{"got", "missed"} {
 		study, err := pull.ListMemoryRoomStudy(ctx, owner)
 		if err != nil {
@@ -70,7 +70,7 @@ func TestMemoryRoomStudyNotesLastWriteWinsAndTombstonesStick(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory room study notes test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	t0 := time.Now().UTC().Add(-3 * time.Hour).Truncate(time.Millisecond)
 	t1, t2, t3 := t0.Add(time.Hour), t0.Add(2*time.Hour), t0.Add(150*time.Minute)
@@ -123,7 +123,7 @@ func TestMemoryRoomStudyIsIsolatedPerOwner(t *testing.T) {
 	ctx := context.Background()
 	alice := memoryRoomTestOwner(t, pool, "Memory room study alice")
 	bob := memoryRoomTestOwner(t, pool, "Memory room study bob")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	got := "got"
 
@@ -176,7 +176,7 @@ func TestMemoryRoomRecallAttemptsAmendWithdrawAndPrunePerRoom(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory room study recall test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	base := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Millisecond)
 	got, missed := "got", "missed"
 
@@ -246,7 +246,7 @@ func TestMemoryRoomDrillScoresAreIdempotentAndPrunedPerRoom(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory room study drill test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	base := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Millisecond)
 	ms := 4200.5
 
@@ -326,7 +326,7 @@ values ($1, 'two-sum', 'dots', 1, 1.5, 1)`,
 	}
 
 	// Closing the account takes the study state with it.
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	if err := repo.UpsertMemoryRoomStudy(ctx, owner, MemoryRoomStudyDTO{
 		Notes: []MemoryRoomStudyNoteDTO{{ItemID: "two-sum", Body: "mine", UpdatedAt: at}},

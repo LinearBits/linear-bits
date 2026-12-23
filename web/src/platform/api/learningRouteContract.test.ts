@@ -76,6 +76,7 @@ const GO_ROUTE_FILES = [
   'internal/domains/learning/learning/daily_api.go',
   'internal/domains/learning/learning/rewards_api.go',
   'internal/domains/learning/learning/run_token_api.go',
+  'internal/domains/learning/learning/run_token_helpers.go',
   'internal/domains/learning/learning/submissions_api.go',
   'internal/domains/learning/reminders/reviewdigest_api.go',
   'internal/domains/learning/content/api.go',

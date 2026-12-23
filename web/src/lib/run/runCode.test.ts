@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { runCode } from './runCode';
 
 const runJsInWorker = vi.hoisted(() => vi.fn());
@@ -38,7 +39,7 @@ describe('runCode', () => {
     };
     const result = await runCode(request);
     expect(acquireRunToken).not.toHaveBeenCalled();
-    expect(runJsInWorker).toHaveBeenCalledWith(request);
+    expect(runJsInWorker).toHaveBeenCalledWith(request, currentAppRuntime());
     expect(result.charged).toBeUndefined();
   });
 

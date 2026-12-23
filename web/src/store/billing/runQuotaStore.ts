@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { fetchRunQuota, type RunQuotaState } from '@/platform/api/runQuotaApi';
@@ -97,8 +98,8 @@ function recordOf(runtime: AppRuntime): RunQuotaStoreRecord {
   });
 }
 
-export function getRunQuotaSnapshot(runtime?: AppRuntime): RunQuotaSnapshot {
-  return runtime ? recordOf(runtime).snapshot : IDLE;
+export function getRunQuotaSnapshot(runtime: AppRuntime = currentAppRuntime()): RunQuotaSnapshot {
+  return recordOf(runtime).snapshot;
 }
 
 function subscribeRunQuota(runtime: AppRuntime, listener: () => void): () => void {
@@ -224,9 +225,8 @@ function start(record: RunQuotaStoreRecord, accountKey: string, profileId: strin
 export function ensureRunQuota(
   accountKey: string | null,
   profileId: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   if (!accountKey || !profileId) {
     record.refill.reset();
@@ -252,8 +252,7 @@ export function ensureRunQuota(
   void start(record, accountKey, profileId);
 }
 
-export function refreshRunQuota(runtime?: AppRuntime): Promise<void> {
-  if (!runtime) return Promise.resolve();
+export function refreshRunQuota(runtime: AppRuntime = currentAppRuntime()): Promise<void> {
   const record = recordOf(runtime);
   const key = record.snapshot.accountKey;
   const profileId = record.snapshot.profileId;
@@ -271,9 +270,8 @@ export function refreshRunQuota(runtime?: AppRuntime): Promise<void> {
 export function noteRunQuota(
   quota: { limit: number; remaining: number; resetsAt: string; period?: string },
   expectedAccountKey: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const record = recordOf(runtime);
   const snap = record.snapshot;
   if (!snap.accountKey || snap.accountKey !== expectedAccountKey || snap.accountMismatch) return;
@@ -297,8 +295,7 @@ export function noteRunQuota(
 }
 
 /** Test-only: forget everything on the given runtime. */
-export function resetRunQuotaStoreForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetRunQuotaStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const record = recordOf(runtime);
   record.generation += 1;
   record.inflight = null;

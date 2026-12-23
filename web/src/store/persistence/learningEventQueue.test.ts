@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { syncFailure, SYNC_OK } from '@/lib/network/syncResult';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { setSyncActive } from '@/store/persistence/sync/syncSession';
@@ -240,6 +241,7 @@ describe('learningEventQueue', () => {
 
   it('drops poison batches on bad_request instead of auth-pausing, and surfaces the failure', async () => {
     const runtime = createTestRuntime();
+    installAppRuntime(runtime);
     installSyncStatus(runtime);
     try {
       enqueueLearningEvent(event('event-1'), { flush: false });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useActivity } from '@/store/persistence/activity';
 import { useEnrollments, type EnrollmentsData } from '@/store/persistence/enrollments';
@@ -205,9 +206,10 @@ interface ProgressionEvidenceBoundary {
 }
 
 /** @internal test-only */
-export function resetProgressionAudienceBoundariesForTests(runtime?: AppRuntime): void {
+export function resetProgressionAudienceBoundariesForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   resetDailyProgressBoundaryForTests(runtime);
-  if (!runtime) return;
   const state = progressionState(runtime);
   state.evidenceBoundary = null;
   state.lastAudience = undefined;

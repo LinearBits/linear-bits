@@ -363,6 +363,12 @@ function problemItem(id: string, pluginId = id): Item {
   };
 }
 
+function seedScenes(): void {
+  seedSceneBookVolumesForTests(
+    SCENE_BOOK_TOPICS.filter((topic) => ['arrays', 'binary-search'].includes(topic.id)),
+  );
+}
+
 describe('ProblemAnimationDialog', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/learn/studio');
@@ -377,9 +383,7 @@ describe('ProblemAnimationDialog', () => {
     billing.includeMe = false;
     billing.me = null;
     billing.refresh.mockClear();
-    seedSceneBookVolumesForTests(
-      SCENE_BOOK_TOPICS.filter((topic) => ['arrays', 'binary-search'].includes(topic.id)),
-    );
+    seedScenes();
     clearPendingCanvasAddition();
     flagsOff.clear();
     canvasPlan.locked = false;
@@ -1458,6 +1462,8 @@ describe('ProblemAnimationDialog', () => {
 // The opener moved to the problem masthead, beside the memory-room brain, so
 // no aside gallery carries one of its own any more.
 describe('aside galleries leave Show animation to the masthead', () => {
+  beforeEach(seedScenes);
+
   it('omits the button on the standalone illustration gallery', () => {
     const item = staticCatalog.getItem(UNSORTED_TWO_SUM_ID) ?? problemItem(UNSORTED_TWO_SUM_ID);
     render(<IllustrationPhotoGallery item={item} input={{ nums: [2, 7], target: 9 }} />);

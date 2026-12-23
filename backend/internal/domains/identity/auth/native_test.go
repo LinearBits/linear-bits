@@ -144,7 +144,7 @@ func TestNativeCodeIsHashedBoundAndSingleUse(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/api/auth/google/callback", nil)
 	w := httptest.NewRecorder()
 	before := time.Now()
-	err = h.completeNativeOAuth(w, r, native, store.byID["native-profile"], true)
+	err = h.completeNativeOAuth(w, r, native, store.byID["native-profile"], "github", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,6 +190,9 @@ func TestNativeCodeIsHashedBoundAndSingleUse(t *testing.T) {
 	}
 	if h.sessions.GetString(ctx, sessionProfileKey) != "native-profile" || h.sessions.GetInt(ctx, sessionEpochKey) != 7 {
 		t.Fatal("incorrect native session identity/epoch")
+	}
+	if method := h.SessionSignInMethod(ctx); method != "github" {
+		t.Fatalf("native session signed in by %q, want github", method)
 	}
 	replay := exchangeNative(endpoint, exchangeBody(verifier))
 	if replay.Code != 400 || len(replay.Result().Cookies()) != 0 {

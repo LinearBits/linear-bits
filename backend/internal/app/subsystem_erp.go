@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
@@ -90,14 +91,24 @@ func openERPSubsystem(
 		appEnv = "development"
 	}
 
-	var padResolver erp.PadSessionResolver
+	var (
+		padResolver   erp.PadSessionResolver
+		signInMethods func() []string
+	)
 	if authSvc != nil {
 		padResolver = erpbridge.NewPadSessionResolver(authSvc)
+		signInMethods = authSvc.SignInMethods
 	}
 
-	var externalMail func(ctx context.Context, to, subject, htmlBody string) error
+	var (
+		externalMail    func(ctx context.Context, to, subject, htmlBody string) error
+		externalMessage func(ctx context.Context, message erp.MailMessage) (string, error)
+	)
 	if mailSvc != nil && mailSvc.Available() {
 		externalMail = mailSvc.SendRaw
+		if mailSvc.SupportsExplicitFrom() {
+			externalMessage = erpMailMessageSender(mailSvc)
+		}
 	}
 
 	var eventHook func(ctx context.Context, eventType, tenantID, companyID, entityID string)
@@ -124,18 +135,22 @@ func openERPSubsystem(
 	// release step) laid out the suite schemas and granted the runtime roles
 	// right after migrating.
 	rt, err := erp.Open(ctx, erp.Options{
-		AppEnv:             appEnv,
-		HTTPPort:           cfg.Port,
-		DatabaseURL:        dsn,
-		OwnerDatabaseURL:   cfg.ERPOwnerDatabaseURL,
-		Migrations:         database.MigrationFiles(),
-		AllowedOrigins:     cfg.AllowedOrigins,
-		APIDocsEnabled:     cfg.ERPAPIDocsEnabled,
-		SharedDBPool:       db.Pool(),
-		PadSessionResolver: padResolver,
-		ExternalMailSender: externalMail,
-		DomainEventHook:    eventHook,
-		AppURL:             appURL,
+		AppEnv:                    appEnv,
+		HTTPPort:                  cfg.Port,
+		DatabaseURL:               dsn,
+		OwnerDatabaseURL:          cfg.ERPOwnerDatabaseURL,
+		Migrations:                database.MigrationFiles(),
+		AllowedOrigins:            cfg.AllowedOrigins,
+		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
+		SharedDBPool:              db.Pool(),
+		PadSessionResolver:        padResolver,
+		SignInMethods:             signInMethods,
+		ExternalMailSender:        externalMail,
+		ExternalMailMessageSender: externalMessage,
+		DomainEventHook:           eventHook,
+		AppURL:                    appURL,
+		ReportError:               observability.CaptureError,
+		ReportPanic:               observability.CapturePanic,
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {

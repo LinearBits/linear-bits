@@ -1,5 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getInterviewSession,
   saveInterviewSessionPatch,
@@ -52,7 +53,7 @@ export async function persistLeftEdits(
   base: SessionDoc,
   needsRead: boolean,
   fromAttempt = 0,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<void> {
   let body = edits;
   let known = base;
@@ -78,7 +79,7 @@ export async function persistLeftEdits(
       const result = await saveInterviewSessionPatch(
         sessionId,
         expected ? { ...body, expectedUpdatedAt: expected } : body,
-        runtime ? { runtime } : undefined,
+        { runtime },
       );
       if (result.ok) {
         if (!hasPatchFields(deferred)) return;

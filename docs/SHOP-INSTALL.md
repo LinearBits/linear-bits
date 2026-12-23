@@ -15,7 +15,8 @@ internet drops, because everything runs on that computer. For the general produc
   [Make the shop folder](#make-the-shop-folder).
 - Internet access during the install, for Docker and the PostgreSQL image.
 - The product list as a CSV file: name, SKU, barcode, price, cost, and opening stock.
-- A USB stick or another computer for backups.
+- A USB disk that stays plugged in, for the nightly backup, and a second one or another computer to
+  copy backups to.
 
 ## Make the shop folder
 
@@ -58,6 +59,28 @@ scripts/self-host/self-host.sh up
 private.** A backup cannot be fully read without its keys.
 
 `up` starts the app and waits until it answers.
+
+## Choose where backups go
+
+The shop backs up by itself every night at 02:30: the database and the uploaded files, into
+`~/linearbits/backups`. A disk that holds both the shop and its backups loses both together, so put
+them on another disk. In `~/linearbits/.env`, set:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `BACKUP_FOLDER` | `~/linearbits/backups`, written out in full | The folder. Use its full path, for example `/Volumes/USB/shop` or `/mnt/usb/shop`. Do not use `~`. |
+| `BACKUP_TIME` | `02:30` | The time of day, or `off` if the shop has another way to back up. |
+| `BACKUP_KEEP` | `14` | How many nightly copies stay. Older ones are deleted only after a newer one is good. |
+| `TZ` | The computer's own | The time zone of `BACKUP_TIME`. |
+| `BACKUP_MAX_AGE_HOURS` | `36` | How old the newest good backup may be before the app warns. |
+
+Plug the disk in, then run `up` again. The first copy is made at once. A computer that is off at
+night backs up when it is on again.
+
+Every copy is restored into a scratch database and compared with the shop before it counts. The
+owner sees a warning at the top of the app when the newest good copy is too old, with the reason the
+last try failed. `self-host.sh status` prints its age, and the log of the `backup` container in
+Docker has every run.
 
 ## Set up the shop
 
@@ -112,29 +135,30 @@ Do this with real hardware, then void the test sales:
 - [ ] A return of one item
 - [ ] Close the till, count the drawer, and read **End of day**
 - [ ] Restart the computer. The app comes back and the cashier can sign in
-- [ ] `backup`, then `verify`
+- [ ] `status` shows a backup from today, in the folder on the other disk
+- [ ] Unplug the backup disk, run `backup` with the disk's folder, and read the error. Plug it in and run `up`
 
 ## Every day
 
-Open the till with the counted float. At closing time, close each till, check **End of day**, then
-back up:
+Open the till with the counted float. At closing time, close each till and check **End of day**. The
+backup runs by itself that night. Look at the top of the app in the morning: a warning there means it
+did not.
+
+To back up right now, for example before an update, run this. It is read back like the nightly one,
+and is never deleted by itself:
 
 ```bash
 scripts/self-host/self-host.sh backup
 ```
 
-Copy the new folder from `~/linearbits/backups` to the USB stick. To back up at 23:30 every night as
-well, add this line with `crontab -e`, using the full path to the shop folder:
-
-```text
-30 23 * * * PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin /path/to/shop-folder/scripts/self-host/self-host.sh backup >> $HOME/linearbits/backup.log 2>&1
-```
-
-Once a week, check that the latest backup really restores. This does not touch the live data:
+Once a week, copy the newest `nightly-` folder to a disk that leaves the building. Check that the copy
+really restores. This does not touch the live data:
 
 ```bash
-scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
+scripts/self-host/self-host.sh verify /Volumes/OTHER/nightly-<date>-<time>
 ```
+
+If you added a `crontab` line for backups before the nightly backup existed, remove it.
 
 ## If something goes wrong
 
@@ -146,6 +170,7 @@ scripts/self-host/self-host.sh verify ~/linearbits/backups/<folder>
 | A waiting sale was refused               | Open the till's offline list. Send it again, or have another person with the right to void sales approve discarding it           |
 | Someone forgot their password            | Run `self-host.sh reset-password <email>` and open the link it prints                                                            |
 | "Someone already has this register open" | That person closes it, or a manager does from **Open tills**                                                                     |
+| The app says the backup is late          | Read the reason in the warning. Plug the backup disk in, run `self-host.sh up`, then `self-host.sh backup`                       |
 | Wrong data that cannot be corrected      | Run `self-host.sh restore <folder>`. The replaced data is kept in the database                                                   |
 | The computer is lost                     | On a new one, load the image file, put the saved `.env` in `~/linearbits`, run `up`, then `restore <folder>`                     |
 

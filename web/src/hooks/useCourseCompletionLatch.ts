@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import type { Course } from '@/content/types';
 import { courseCompletionProgress } from '@/content/courseCompletion';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { completeEnrollment } from '@/platform';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -156,8 +157,9 @@ function requestCompletion(
 }
 
 /** Test helper: forget every request, backoff and timer on the given runtime. */
-export function resetCourseCompletionRequestsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetCourseCompletionRequestsForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = completionState(runtime);
   clearPendingCourseRequests(state);
   state.mountedAccounts.clear();

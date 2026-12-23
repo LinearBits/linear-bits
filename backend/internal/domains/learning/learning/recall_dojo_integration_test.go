@@ -17,7 +17,7 @@ func TestRecallDojoPersistsOrderedCompletionWithoutProblemMastery(t *testing.T) 
 	pool := softLatchTestPool(t)
 	owner := softLatchTestOwner(t, pool, "Native Recall Dojo persistence")
 	h, _, loader, definition := recallDojoTestSetup(t)
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	h.repo = repo
 	h.auth = gradeTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "pro", SubscriptionStatus: "active"}}
 	var group sync.WaitGroup

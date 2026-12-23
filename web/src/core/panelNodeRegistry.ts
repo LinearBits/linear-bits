@@ -1,5 +1,6 @@
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { PanelNodeBodyProps } from './panelNodeBodyTypes';
 import { PanelBodyErrorBoundary } from './panelBodyErrorBoundary';
@@ -22,9 +23,8 @@ function registryState(runtime: AppRuntime): PanelNodeRegistryState {
 
 export function registerPanelNodeBodyRenderer(
   r: PanelNodeBodyRenderer,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   registryState(runtime).renderer = r;
 }
 

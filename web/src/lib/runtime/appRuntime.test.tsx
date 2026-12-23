@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { createRuntimeToken } from './appRuntimeTypes';
 import { createAppRuntime, createTestRuntime } from './createAppRuntime';
+import { currentAppRuntime, installAppRuntime } from './currentAppRuntime';
 import { RuntimeProvider, useAppRuntime } from './RuntimeContext';
 
 describe('AppRuntime', () => {
@@ -62,7 +63,7 @@ describe('AppRuntime', () => {
     expect(onReset).not.toHaveBeenCalled();
   });
 
-  it('provides runtime through RuntimeProvider and isolates standalone renders', () => {
+  it('provides runtime through RuntimeProvider and gives a standalone render the tab’s runtime', () => {
     const token = createRuntimeToken<{ label: string }>('label');
     const provided = createTestRuntime();
     provided.get(token, () => ({ label: 'provided' }));
@@ -79,6 +80,8 @@ describe('AppRuntime', () => {
     );
     expect(screen.getByText('provided')).toBeTruthy();
 
+    expect(currentAppRuntime()).toBe(provided);
+    installAppRuntime(createTestRuntime());
     rerender(<Probe />);
     expect(screen.getByText('standalone')).toBeTruthy();
   });

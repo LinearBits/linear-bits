@@ -93,7 +93,10 @@ export function useSubmissionHistory(
     {
       queryKey: [identity, 'learning', 'submission-history', authKey, itemId],
       queryFn: serverEnabled
-        ? ({ signal }) => submissionsApi.list(itemId, undefined, signal)
+        ? async ({ client, queryKey, signal }) =>
+            (await submissionsApi.list(itemId, undefined, signal)) ??
+            client.getQueryData<SubmissionRecord[]>(queryKey) ??
+            null
         : skipToken,
       staleTime: 0,
       gcTime: 0,

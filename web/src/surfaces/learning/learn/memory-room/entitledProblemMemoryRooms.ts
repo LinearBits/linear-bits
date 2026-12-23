@@ -2,6 +2,7 @@ import { catalogAssetUrl, catalogEntry } from '@linearbits/shared/assets/catalog
 import { listCatalogByPrefix } from '@linearbits/shared/assets/catalogHelpers';
 import { ROOMLESS_SQL_PRACTICE_ITEM_IDS } from '@/content/allowlists/roomlessSqlPractice';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { MemoryRoomPayload } from '@/lib/memory/roomSpec';
 import { memoryRoomOverride } from '@/lib/memory/memoryRoomOverrides';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
@@ -122,14 +123,13 @@ function buildPublishedProblemPlateIndex(): PlateIndex {
   return Object.freeze({ plates: Object.freeze(plates), bySlug });
 }
 
-function publishedProblemPlateIndex(runtime?: AppRuntime): PlateIndex {
-  if (!runtime) return buildPublishedProblemPlateIndex();
+function publishedProblemPlateIndex(runtime: AppRuntime = currentAppRuntime()): PlateIndex {
   const state = plateIndexState(runtime);
   state.plateIndex ??= buildPublishedProblemPlateIndex();
   return state.plateIndex;
 }
 
-function publishedProblemPlates(runtime?: AppRuntime): readonly PublicPlate[] {
+function publishedProblemPlates(runtime: AppRuntime = currentAppRuntime()): readonly PublicPlate[] {
   return publishedProblemPlateIndex(runtime).plates;
 }
 
@@ -137,7 +137,10 @@ function publishedProblemPlates(runtime?: AppRuntime): readonly PublicPlate[] {
  * Plates carrying any of these slugs, in catalog order and each at most once —
  * what `plates.filter((plate) => slugs.includes(plate.slug))` produced.
  */
-function platesForSlugs(slugs: readonly string[], runtime?: AppRuntime): PublicPlate[] {
+function platesForSlugs(
+  slugs: readonly string[],
+  runtime: AppRuntime = currentAppRuntime(),
+): PublicPlate[] {
   const { bySlug } = publishedProblemPlateIndex(runtime);
   const found: PublicPlate[] = [];
   const seen = new Set<string>();
@@ -196,7 +199,7 @@ function preferredFolder(
 function computeCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
   canonicalItemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): PublicPlate | null {
   const ids = [
     ...new Set([canonicalItemId, identity.itemId, identity.pluginId].filter(Boolean)),
@@ -282,7 +285,7 @@ const MAX_CANONICAL_PLATE_CACHE_ENTRIES = 1024;
 function resolveCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
   canonicalItemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): PublicPlate | null {
   if (
     [canonicalItemId, identity.itemId, identity.pluginId].some(
@@ -291,7 +294,6 @@ function resolveCanonicalPlate(
   ) {
     return null;
   }
-  if (!runtime) return computeCanonicalPlate(identity, canonicalItemId);
   const { canonicalPlateCache } = plateIndexState(runtime);
   const key = [
     canonicalItemId ?? '',
@@ -357,7 +359,7 @@ function roomFromPath(
 function resolvePublicRooms(
   identity: ProblemMemoryRoomIdentity,
   payload?: MemoryRoomPayload | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ProblemMemoryRoom[] {
   const itemIds = [identity.itemId, identity.pluginId, payload?.itemId];
   const publishedSceneBookRooms = sceneBookMemoryRoomsFor(itemIds, identity.label, 'published');
@@ -432,14 +434,14 @@ export function applyMemoryRoomOverrides(
 
 export function rawProblemMemoryRoomsFromPublicArt(
   identity: ProblemMemoryRoomIdentity,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): readonly ProblemMemoryRoom[] {
   return Object.freeze(resolvePublicRooms(identity, undefined, runtime));
 }
 
 export function problemMemoryRoomsFromPublicArt(
   identity: ProblemMemoryRoomIdentity,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): readonly ProblemMemoryRoom[] {
   const raw = resolvePublicRooms(identity, undefined, runtime);
   if (!raw.length) return raw;
@@ -449,7 +451,7 @@ export function problemMemoryRoomsFromPublicArt(
 export function problemMemoryRoomsForPayload(
   payload: MemoryRoomPayload,
   identity: ProblemMemoryRoomIdentity,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): readonly ProblemMemoryRoom[] {
   const raw = resolvePublicRooms(identity, payload, runtime);
   if (!raw.length) return raw;
@@ -470,7 +472,7 @@ export function entitledProblemMemoryRoomCanonicalKey(itemId: string, pluginId?:
  */
 export function hasPublicProblemMemoryRoom(
   identity: ProblemMemoryRoomIdentity,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   return (
     sceneBookMemoryRoomsFor([identity.itemId, identity.pluginId], identity.label, 'published')
@@ -481,7 +483,7 @@ export function hasPublicProblemMemoryRoom(
 /** True when at least one public room survives admin publication overrides. */
 export function hasVisiblePublicProblemMemoryRoom(
   identity: ProblemMemoryRoomIdentity,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   return problemMemoryRoomsFromPublicArt(identity, runtime).length > 0;
 }
@@ -497,8 +499,9 @@ export function resolveEntitledProblemMemoryRoom(
   );
 }
 
-export function resetPublicProblemPlateIndexForTests(runtime?: AppRuntime): number {
-  if (!runtime) return 0;
+export function resetPublicProblemPlateIndexForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): number {
   const state = plateIndexState(runtime);
   const cachedEntries = state.canonicalPlateCache.size;
   state.plateIndex = null;

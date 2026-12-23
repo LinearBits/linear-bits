@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { Catalog } from '@/content/catalog';
 import type { Item } from '@/content/types';
@@ -82,7 +83,7 @@ export function openAdjacent(
   item: { id: string } | undefined,
   openProblem: (id: string, options?: { stage?: string; returnToLibrary?: boolean }) => void,
   direction?: 'prev' | 'next',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ) {
   if (!item) return;
   if (direction) recordBookTurn(direction, item.id);

@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -84,7 +85,9 @@ export interface SessionTimelineStore {
 export const SESSION_TIMELINE_TOKEN =
   createRuntimeToken<SessionTimelineStore>('career/session-timeline');
 
-function createSessionTimelineStore(runtime?: AppRuntime): SessionTimelineStore {
+function createSessionTimelineStore(
+  runtime: AppRuntime = currentAppRuntime(),
+): SessionTimelineStore {
   let events: TimelineEvent[] = [];
   let recording = false;
   let sessionStartedAt = performance.now();
@@ -132,12 +135,9 @@ function createSessionTimelineStore(runtime?: AppRuntime): SessionTimelineStore 
     emit();
   };
 
-  const offSession = registerAccountSessionReset(() => clearTimeline());
+  registerAccountSessionReset(() => clearTimeline());
   onAccountStateCleared(() => clearTimeline());
-  runtime?.onAccountReset(() => {
-    offSession();
-    clearTimeline();
-  });
+  runtime.onAccountReset(() => clearTimeline());
 
   return {
     subscribe: (l) => {
@@ -210,65 +210,71 @@ export function getSessionTimeline(runtime: AppRuntime): SessionTimelineStore {
   return runtime.get(SESSION_TIMELINE_TOKEN, createSessionTimelineStore);
 }
 
-export function subscribeTimeline(l: () => void, runtime?: AppRuntime): () => void {
-  return runtime ? getSessionTimeline(runtime).subscribe(l) : () => {};
+export function subscribeTimeline(
+  l: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return getSessionTimeline(runtime).subscribe(l);
 }
 
-export function getTimelineEvents(runtime?: AppRuntime): TimelineEvent[] {
-  return runtime ? getSessionTimeline(runtime).getEvents() : EMPTY_EVENTS;
+export function getTimelineEvents(runtime: AppRuntime = currentAppRuntime()): TimelineEvent[] {
+  return getSessionTimeline(runtime).getEvents();
 }
 
-export function getRecording(runtime?: AppRuntime): boolean {
-  return runtime ? getSessionTimeline(runtime).getRecording() : false;
+export function getRecording(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return getSessionTimeline(runtime).getRecording();
 }
 
-export function getCandidateBeatCount(runtime?: AppRuntime): number {
-  return runtime ? getSessionTimeline(runtime).getCandidateBeatCount() : 0;
+export function getCandidateBeatCount(runtime: AppRuntime = currentAppRuntime()): number {
+  return getSessionTimeline(runtime).getCandidateBeatCount();
 }
 
 export function recordEvent(
   kind: TimelineEvent['kind'],
   label: string,
   opts?: RecordEventOpts,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TimelineEvent | null {
-  return runtime ? getSessionTimeline(runtime).recordEvent(kind, label, opts) : null;
+  return getSessionTimeline(runtime).recordEvent(kind, label, opts);
 }
 
 export function recordCandidateInteraction(
   label: string,
   opts?: CandidateInteractionOpts,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TimelineEvent | null {
-  return runtime ? getSessionTimeline(runtime).recordCandidateInteraction(label, opts) : null;
+  return getSessionTimeline(runtime).recordCandidateInteraction(label, opts);
 }
 
-export function currentBeatSeconds(runtime?: AppRuntime): number {
-  return runtime ? getSessionTimeline(runtime).currentBeatSeconds() : 0;
+export function currentBeatSeconds(runtime: AppRuntime = currentAppRuntime()): number {
+  return getSessionTimeline(runtime).currentBeatSeconds();
 }
 
-export function startRecording(runtime?: AppRuntime): void {
-  runtime && getSessionTimeline(runtime).startRecording();
+export function startRecording(runtime: AppRuntime = currentAppRuntime()): void {
+  getSessionTimeline(runtime).startRecording();
 }
 
-export function stopRecording(runtime?: AppRuntime): void {
-  runtime && getSessionTimeline(runtime).stopRecording();
+export function stopRecording(runtime: AppRuntime = currentAppRuntime()): void {
+  getSessionTimeline(runtime).stopRecording();
 }
 
-export function clearTimeline(opts?: { keepClock?: boolean }, runtime?: AppRuntime): void {
-  runtime && getSessionTimeline(runtime).clearTimeline(opts);
+export function clearTimeline(
+  opts?: { keepClock?: boolean },
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  getSessionTimeline(runtime).clearTimeline(opts);
 }
 
 export function hydrateTimeline(
   next: TimelineEvent[],
   opts?: { recording?: boolean; sessionId?: string | null },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  runtime && getSessionTimeline(runtime).hydrateTimeline(next, opts);
+  getSessionTimeline(runtime).hydrateTimeline(next, opts);
 }
 
-export function serializeTimeline(runtime?: AppRuntime): TimelineEvent[] {
-  return runtime ? getSessionTimeline(runtime).serializeTimeline() : EMPTY_EVENTS;
+export function serializeTimeline(runtime: AppRuntime = currentAppRuntime()): TimelineEvent[] {
+  return getSessionTimeline(runtime).serializeTimeline();
 }
 
 export function useSessionTimeline(): { events: TimelineEvent[]; recording: boolean } {

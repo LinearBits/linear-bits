@@ -16,7 +16,7 @@ function executable(path, source) {
 }
 
 /** A PATH of fakes that log their argv and emulate the few outputs the script reads. */
-function fakeBin(root, { headSize = '4096', lsOutput = '', failDump = false, failLegacyDump = false, failLs = false, failPublish = false } = {}) {
+function fakeBin(root, { headSize = '4096', lsOutput = '', failReport = false, failDump = false, failLegacyDump = false, failLs = false, failPublish = false } = {}) {
   const bin = join(root, 'bin');
   const log = join(root, 'calls.log');
   mkdirSync(bin);
@@ -27,6 +27,10 @@ function fakeBin(root, { headSize = '4096', lsOutput = '', failDump = false, fai
       failDump ? 'echo "dump failed" >&2; exit 3\n' :
         'if [[ "' + failLegacyDump + '" == true && "$db_uri" == */legacy_jobs ]]; then exit 3; fi\nhead -c 4096 /dev/zero\n'
     }`,
+  );
+  executable(
+    join(bin, 'psql'),
+    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\nprintf 'psql %s\\n' "$*" >> ${JSON.stringify(log)}\n${failReport ? 'echo "no table" >&2; exit 3\n' : ''}`,
   );
   executable(
     join(bin, 'age'),
@@ -117,6 +121,25 @@ test('dumps, encrypts, uploads, prunes past retention, and pings the heartbeat',
   );
   assert.doesNotMatch(calls, /heartbeat\/abc\/fail/);
   assert.doesNotMatch(result.stdout + result.stderr, /dummy-secret/);
+});
+
+test('tells the app about a published backup, and only costs the warning when it cannot', () => {
+  for (const failReport of [false, true]) {
+    const root = mkdtempSync(join(tmpdir(), 'db-backup-test-'));
+    const { bin, log } = fakeBin(root, { failReport });
+    const result = run(root, bin, {
+      BACKUP_LEGACY_JOBS_DATABASE_URL: secretUrl.replace('/railway', '/legacy_jobs'),
+    });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    const calls = readFileSync(log, 'utf8');
+    assert.equal((calls.match(/^psql /gm) ?? []).length, 1);
+    assert.match(
+      calls,
+      /'hosted', to_timestamp\(\d+\), now\(\), true, false, 4096, 'linear-pad-\d{8}T\d{6}Z-[0-9a-f]{16}\.dump\.age'/,
+    );
+    assert.ok(calls.indexOf('aws s3 cp s3:') < calls.indexOf('psql '));
+    assert.doesNotMatch(calls, /heartbeat\/abc\/fail/);
+  }
 });
 
 const rmCalls = (calls) => calls.split('\n').filter((line) => line.startsWith('aws s3 rm '));

@@ -4,8 +4,18 @@ import (
 	"context"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 )
+
+// on is where a catalog read runs: the caller's batch or transaction, or the
+// pool when q is nil.
+func (r *Repository) on(q database.DBTX) database.DBTX {
+	if q != nil {
+		return q
+	}
+	return r.db.Pool()
+}
 
 // PrereqEdges returns authored (item_id, prereq_id) prerequisite edges from live published items.
 func (r *Repository) PrereqEdges(ctx context.Context) ([]PrereqEdgeRow, error) {
@@ -107,13 +117,13 @@ where i.id = any($1::text[])
 }
 
 // CourseEvidenceCatalogItems lists live required items for one course (or all when courseID == "").
-func (r *Repository) CourseEvidenceCatalogItems(ctx context.Context, courseID string) ([]CourseEvidenceCatalogItem, error) {
+func (r *Repository) CourseEvidenceCatalogItems(ctx context.Context, q database.DBTX, courseID string) ([]CourseEvidenceCatalogItem, error) {
 	var courseArg *string
 	if strings.TrimSpace(courseID) != "" {
 		c := strings.TrimSpace(courseID)
 		courseArg = &c
 	}
-	rows, err := r.db.Pool().Query(ctx, `
+	rows, err := r.on(q).Query(ctx, `
 select i.course_id, i.id, i.kind,
        coalesce(i.content_version, '1'),
        case when i.kind = 'quiz' then 100 else coalesce(i.pass_pct, 100) end,
@@ -128,7 +138,6 @@ where ($1::text is null or i.course_id = $1::text)
   and i.published_at is not null
   and t.id is not null and t.archived_at is null
   and (i.kind <> 'problem' or (p.id is not null and p.archived_at is null))
-  and coalesce(i.optional, false) = false
   and coalesce(
         i.required_for_completion,
         coalesce(i.curriculum_role, case
@@ -161,8 +170,8 @@ order by i.course_id, t.sort_order, t.id, i.sort_order, i.id`, courseArg)
 }
 
 // PublishedReadingIDsAll returns all live published reading item IDs.
-func (r *Repository) PublishedReadingIDsAll(ctx context.Context) ([]string, error) {
-	rows, err := r.db.Pool().Query(ctx, `
+func (r *Repository) PublishedReadingIDsAll(ctx context.Context, q database.DBTX) ([]string, error) {
+	rows, err := r.on(q).Query(ctx, `
 select i.id
 from public.items i
 join public.courses c on c.id = i.course_id and c.archived_at is null
@@ -186,20 +195,18 @@ where i.kind = 'reading'
 	return out, rows.Err()
 }
 
-// ItemToProblemMap maps published problem-kind item IDs to canonical problem_id.
-func (r *Repository) ItemToProblemMap(ctx context.Context, itemIDs []string) (map[string]string, error) {
-	out := make(map[string]string, len(itemIDs))
-	if len(itemIDs) == 0 {
-		return out, nil
-	}
-	rows, err := r.db.Pool().Query(ctx, `
-select i.id, coalesce(nullif(i.problem_id, ''), i.id)
+// ItemToProblemMap maps every problem-kind item whose problem has another id to
+// that problem, live or not.
+func (r *Repository) ItemToProblemMap(ctx context.Context, q database.DBTX) (map[string]string, error) {
+	rows, err := r.on(q).Query(ctx, `
+select i.id, i.problem_id
 from public.items i
-where i.id = any($1::text[]) and i.kind = 'problem'`, itemIDs)
+where i.kind = 'problem' and nullif(i.problem_id, '') is not null and i.problem_id <> i.id`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	out := map[string]string{}
 	for rows.Next() {
 		var itemID, problemID string
 		if err := rows.Scan(&itemID, &problemID); err != nil {
@@ -211,8 +218,8 @@ where i.id = any($1::text[]) and i.kind = 'problem'`, itemIDs)
 }
 
 // RewardTopicProblemsList returns all live published topics and their problem items.
-func (r *Repository) RewardTopicProblemsList(ctx context.Context) ([]RewardTopicProblems, error) {
-	rows, err := r.db.Pool().Query(ctx, `
+func (r *Repository) RewardTopicProblemsList(ctx context.Context, q database.DBTX) ([]RewardTopicProblems, error) {
+	rows, err := r.on(q).Query(ctx, `
 select i.topic_id, i.id, coalesce(nullif(i.problem_id, ''), i.id), coalesce(i.content_version, '1')
 from public.items i
 join public.courses c on c.id = i.course_id and c.archived_at is null
@@ -303,17 +310,7 @@ type ItemPoolCandidate struct {
 	CourseID  string
 }
 
-// DailyCandidatePool returns live published problem items eligible under either
-// curated IDs (when useCurated is true) or the positional per-topic allowance.
-func (r *Repository) DailyCandidatePool(
-	ctx context.Context, useCurated bool, curated []string, perTopic, limit int,
-) ([]ItemPoolCandidate, error) {
-	var (
-		rows pgx.Rows
-		err  error
-	)
-	if useCurated {
-		rows, err = r.db.Pool().Query(ctx, `
+const curatedDailyCandidatesSQL = `
 select distinct i.id, i.problem_id, coalesce(i.topic_id, ''), i.course_id
 from public.items i
 join unnest($1::text[]) as curated(id) on curated.id = i.id
@@ -325,10 +322,9 @@ where i.kind = 'problem'
   and i.published_at is not null
   and i.archived_at is null
   and (i.topic_id is null or (t.id is not null and t.archived_at is null))
-order by i.id
-limit $2`, curated, int32(limit))
-	} else {
-		rows, err = r.db.Pool().Query(ctx, `
+order by i.id`
+
+const positionalDailyCandidatesSQL = `
 with ranked as (
   select i.id, i.topic_id, i.course_id, i.problem_id,
          row_number() over (partition by i.topic_id order by i.sort_order, i.id) as pos
@@ -345,8 +341,38 @@ with ranked as (
 select id, problem_id, topic_id, course_id
 from ranked
 where pos <= $1
-order by id
-limit $2`, int32(perTopic), int32(limit))
+order by id`
+
+const liveProblemPlacementsSQL = `
+select placement.problem_id, placement.id
+from public.items placement
+join public.courses placement_course
+  on placement_course.id = placement.course_id
+ and placement_course.archived_at is null
+left join public.topics placement_topic
+  on placement_topic.id = placement.topic_id
+ and placement_topic.course_id = placement.course_id
+ and placement_topic.archived_at is null
+where placement.problem_id = any($1::text[])
+  and placement.published_at is not null
+  and placement.archived_at is null
+  and (placement.topic_id is null or placement_topic.id is not null)`
+
+// DailyCandidatePool returns live published problem items eligible under either
+// curated IDs (when useCurated is true) or the positional per-topic allowance.
+// It has no limit: the caller still drops paywalled items, so a cut here could
+// leave a day without a challenge.
+func (r *Repository) DailyCandidatePool(
+	ctx context.Context, useCurated bool, curated []string, perTopic int,
+) ([]ItemPoolCandidate, error) {
+	var (
+		rows pgx.Rows
+		err  error
+	)
+	if useCurated {
+		rows, err = r.db.Pool().Query(ctx, curatedDailyCandidatesSQL, curated)
+	} else {
+		rows, err = r.db.Pool().Query(ctx, positionalDailyCandidatesSQL, int32(perTopic))
 	}
 	if err != nil {
 		return nil, err
@@ -369,20 +395,7 @@ func (r *Repository) LiveProblemPlacements(ctx context.Context, problemIDs []str
 	if len(problemIDs) == 0 {
 		return out, nil
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select placement.problem_id, placement.id
-from public.items placement
-join public.courses placement_course
-  on placement_course.id = placement.course_id
- and placement_course.archived_at is null
-left join public.topics placement_topic
-  on placement_topic.id = placement.topic_id
- and placement_topic.course_id = placement.course_id
- and placement_topic.archived_at is null
-where placement.problem_id = any($1::text[])
-  and placement.published_at is not null
-  and placement.archived_at is null
-  and (placement.topic_id is null or placement_topic.id is not null)`, problemIDs)
+	rows, err := r.db.Pool().Query(ctx, liveProblemPlacementsSQL, problemIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -396,4 +409,3 @@ where placement.problem_id = any($1::text[])
 	}
 	return out, rows.Err()
 }
-

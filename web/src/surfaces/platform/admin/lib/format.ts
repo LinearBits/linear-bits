@@ -1,5 +1,21 @@
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { currencyExponent, minorToMajor } from '@/lib/utils/currencyMinorUnits';
+
+interface Formatters {
+  readonly dateTime: Map<string, Intl.DateTimeFormat>;
+  readonly number: Map<string, Intl.NumberFormat>;
+}
+
+const FORMATTERS_TOKEN = createRuntimeToken<Formatters>('admin/lib/format');
+
+function formatters(): Formatters {
+  return currentAppRuntime().get(FORMATTERS_TOKEN, () => ({
+    dateTime: new Map(),
+    number: new Map(),
+  }));
+}
 
 /** What `Date.prototype.toLocaleString()` resolves to when given no options. */
 const LOCALE_DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -17,13 +33,20 @@ export const READABLE_DATE_TIME: Intl.DateTimeFormatOptions = {
 };
 
 /**
- * The runtime-locale formatter for `options`.
+ * The runtime-locale formatter for `options`, built once per distinct options.
  * Throws the way the constructor does (an invalid `timeZone`).
  */
 export function dateTimeFormat(
   options: Intl.DateTimeFormatOptions = LOCALE_DATE_TIME,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(undefined, options);
+  const { dateTime } = formatters();
+  const key = JSON.stringify(options);
+  let format = dateTime.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(undefined, options);
+    dateTime.set(key, format);
+  }
+  return format;
 }
 
 /**
@@ -37,7 +60,14 @@ export function formatDateTime(iso: string, options?: Intl.DateTimeFormatOptions
 }
 
 function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  return new Intl.NumberFormat(undefined, options);
+  const { number } = formatters();
+  const key = JSON.stringify(options);
+  let format = number.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, options);
+    number.set(key, format);
+  }
+  return format;
 }
 
 export type MoneyOptions = {

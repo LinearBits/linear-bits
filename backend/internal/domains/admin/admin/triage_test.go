@@ -41,8 +41,8 @@ func TestAlertAcknowledgeIsOwnerOnly(t *testing.T) {
 	owner := accessMux(identitykit.RoleOwner, "owner@linearbits.com")
 	rec := httptest.NewRecorder()
 	owner.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, alertAckPath, nil))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Errorf("POST %s as owner without db = %d, want 503", alertAckPath, rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("POST %s as owner without db = %d, want 500", alertAckPath, rec.Code)
 	}
 }
 
@@ -68,8 +68,8 @@ func TestClientErrorTriageFollowsSiteConfigManage(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	manager.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, triagePath, strings.NewReader(triageGoodBody)))
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("config:manage without db = %d, want 503 (the gate and validation cleared)", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("config:manage without db = %d, want 500 (the gate and validation cleared)", rec.Code)
 	}
 }
 
@@ -166,7 +166,7 @@ values ($1, 'admin@linearbits.com', 'Owner', 'TRG308A', false, true, 'owner', 'f
 values ('admintest-triage-1', 'TypeError', 'boom', 'at boot', 'shell', 'https://x.test/p', 'rel-1', 'learn', 'ua', '10.0.0.1', now(), now())`)
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}, TestOwnership(database.NewDB(pool))).Register(mux)
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		rec := httptest.NewRecorder()

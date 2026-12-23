@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as Y from 'yjs';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -97,8 +98,7 @@ export function useProblemCanvasSync(
     {
       queryKey: ['account', 'problem-canvas', itemId],
       enabled: Boolean(eligible && itemId && doc),
-      staleTime: 0,
-      retry: false,
+      ...LIVE_QUERY,
       queryFn: () => fetchProblemCanvas(itemId!),
     },
     runtime.queryClient,

@@ -35,7 +35,7 @@ func gradeLockTestRepo(t *testing.T, maxConns int32) *Repository {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	return NewRepository(database.NewDB(pool))
+	return TestRepository(database.NewDB(pool))
 }
 
 const gradeLockTestOwner = "00000000-0000-4000-8000-0000000000a1"

@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { CATEGORIES } from './taxonomy.data';
 import { getLiveCategories } from './taxonomyLive';
@@ -38,7 +39,9 @@ export const COURSE_GROUPS: readonly CourseGroup[] = groupsFromCategories(CATEGO
 export const COURSE_GROUP_ORDER = COURSE_GROUPS.map((group) => group.id);
 
 /** Live browse categories → course groups (API taxonomy when hydrated). */
-export function liveCourseGroups(runtime?: AppRuntime): readonly CourseGroup[] {
+export function liveCourseGroups(
+  runtime: AppRuntime = currentAppRuntime(),
+): readonly CourseGroup[] {
   return groupsFromCategories(getLiveCategories(runtime));
 }
 
@@ -79,7 +82,7 @@ export function courseGroupIdFor(sourceId: string, declaredGroupId?: string): st
 export function courseGroupFor(
   id: string,
   groups?: readonly CourseGroup[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): CourseGroup | undefined {
   const groupId = courseGroupIdFor(id);
   return (groups ?? liveCourseGroups(runtime)).find((group) => group.id === groupId);

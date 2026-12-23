@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { getItemsForCategory } from '@/content/browse';
 import { buildCatalog } from '@/content/catalog';
 import { FREE_PROBLEMS_PER_TOPIC } from '@/content/catalogLock';
@@ -22,7 +22,9 @@ import {
   runLegacyAppRedirects,
 } from './useAppNavigation';
 
-setLiveCatalog(catalog, 'static');
+beforeEach(() => {
+  setLiveCatalog(catalog, 'static');
+});
 
 function stubLocation(pathname: string, hash = '', search = '') {
   const assign = vi.fn();

@@ -9,6 +9,7 @@
  * stops the sandbox, and JavaScript never asks for a token on a plain run.
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { DEFAULT_FEATURE_FLAGS } from '@/lib/siteConfig';
 
 interface CodeRunnerGateState {
@@ -26,12 +27,13 @@ function codeRunnerState(runtime: AppRuntime): CodeRunnerGateState {
 export const CODE_RUNNER_PAUSED_MESSAGE =
   'Code execution is paused for maintenance. Your code is safe; try again shortly.';
 
-export function setCodeRunnerEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setCodeRunnerEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   codeRunnerState(runtime).enabled = enabled;
 }
 
-export function isCodeRunnerEnabled(runtime?: AppRuntime): boolean {
-  if (!runtime) return DEFAULT_FEATURE_FLAGS.code_runner;
+export function isCodeRunnerEnabled(runtime: AppRuntime = currentAppRuntime()): boolean {
   return codeRunnerState(runtime).enabled;
 }

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /** Props the City Decoder dialog accepts from any host (landing, bible, rooms). */
 export type MemoryLanguageQuizDialogProps = {
@@ -26,19 +27,21 @@ function hostState(runtime: AppRuntime): QuizHostState {
 /** Routing registers the dialog so `memory-room` never imports `memory-language`. */
 export function registerMemoryLanguageQuizDialog(
   load: () => Promise<DialogModule>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   hostState(runtime).loadDialog = load;
 }
 
-export function resetMemoryLanguageQuizDialogForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetMemoryLanguageQuizDialogForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   hostState(runtime).loadDialog = null;
 }
 
-export function loadMemoryLanguageQuizDialog(runtime?: AppRuntime): Promise<DialogModule> {
-  const load = runtime ? hostState(runtime).loadDialog : null;
+export function loadMemoryLanguageQuizDialog(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<DialogModule> {
+  const load = hostState(runtime).loadDialog;
   if (!load) {
     return Promise.reject(new Error('Memory language quiz dialog is not registered'));
   }

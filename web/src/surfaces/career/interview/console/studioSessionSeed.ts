@@ -1,5 +1,6 @@
 import type { InterviewSession } from '@/platform/api/interviewApi';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * One-shot hand-off of a session a resume flow has just read, so the
@@ -24,14 +25,18 @@ function seedSlotOf(runtime: AppRuntime): SeedSlot {
   });
 }
 
-export function seedStudioSession(session: InterviewSession, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function seedStudioSession(
+  session: InterviewSession,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   seedSlotOf(runtime).value = { session, at: Date.now() };
 }
 
 /** The seeded session for `id` if it is still fresh; consumed either way. */
-export function takeStudioSessionSeed(id: string, runtime?: AppRuntime): InterviewSession | null {
-  if (!runtime) return null;
+export function takeStudioSessionSeed(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): InterviewSession | null {
   const slot = seedSlotOf(runtime);
   const current = slot.value;
   if (!current || current.session.id !== id) return null;

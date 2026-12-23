@@ -87,18 +87,20 @@ func (s *PromoCodeStore) CustomerPaidBefore(ctx context.Context, profileID strin
 	if s.profiles == nil {
 		return false, ErrProfileStoreUnavailable
 	}
+	if s.purchases == nil {
+		return false, fmt.Errorf("billing: purchase history store is not configured")
+	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return false, nil
 	}
-	prior, err := priorPlanSubscription(ctx, s.pool, s.profiles, uid)
-	if err != nil || prior {
-		return prior, err
-	}
-	if s.purchases == nil {
-		return false, fmt.Errorf("billing: purchase history store is not configured")
-	}
-	return s.purchases(ctx, s.pool, uid)
+	var prior, purchased bool
+	err = database.Together(ctx, s.pool, append(priorPlanSubscriptionReads(ctx, s.profiles, profileID, &prior),
+		func(q database.DBTX) (err error) {
+			purchased, err = s.purchases(ctx, q, uid)
+			return err
+		})...)
+	return err == nil && (prior || purchased), err
 }
 
 func (s *PromoCodeStore) ReservePromoRedemption(

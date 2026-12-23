@@ -98,7 +98,7 @@ insert into public.learning_assignments (
 			t.Fatal(err)
 		}
 	}
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	firstAssignments, assignmentCursor, err := repository.ListLearnerAssignmentsPage(
 		ctx, learnerID, nil, 2,
 	)
@@ -237,7 +237,7 @@ values ($1, $2, array['assignments', 'notes'], now())`, sharedID, educatorID); e
 		t.Fatal(err)
 	}
 
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	learners, err := repository.ListEducatorLearners(ctx, educatorID, 20)
 	if err != nil {
 		t.Fatal(err)
@@ -331,7 +331,7 @@ values ('Revoking learner', false) returning id::text`).Scan(&learnerID); err !=
 		_, _ = pool.Exec(context.Background(),
 			`delete from public.profiles where id = any($1::uuid[])`, []string{educatorID, learnerID})
 	}()
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	if _, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{"assignments", "notes"}); err != nil {
 		t.Fatal(err)
 	}

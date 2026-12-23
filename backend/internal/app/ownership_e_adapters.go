@@ -24,37 +24,11 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-// --- notificationemail RecipientPort ---
-
-type notificationRecipientAdapter struct{}
-
-func (notificationRecipientAdapter) ResolveEmail(ctx context.Context, db notificationemail.DBTX, profileID string) (string, bool, error) {
-	return profile.ResolveNotificationRecipientEmail(ctx, db, profileID)
-}
-
-func (notificationRecipientAdapter) FilterEligibleIDs(ctx context.Context, db notificationemail.DBTX, profileIDs []string) (map[string]bool, error) {
-	return profile.FilterEligibleNotificationRecipients(ctx, db, profileIDs)
-}
-
-func (notificationRecipientAdapter) CheckEligibility(ctx context.Context, db notificationemail.DBTX, profileID, expectedEmail string) (notificationemail.RecipientStatus, error) {
-	st, err := profile.CheckNotificationRecipientEligibility(ctx, db, profileID, expectedEmail)
-	return notificationemail.RecipientStatus{
-		Email:         st.Email,
-		EmailVerified: st.EmailVerified,
-		Eligible:      st.Eligible,
-	}, err
-}
-
-func (notificationRecipientAdapter) HasVerifiedEmailIdentity(ctx context.Context, db notificationemail.DBTX, profileID, email string) (bool, error) {
-	return auth.HasVerifiedEmailIdentity(ctx, db, profileID, email)
-}
 
 // --- opsalert ports ---
 
@@ -143,45 +117,46 @@ func (a learndripEntitlementAdapter) ListQuotaExhaustedProfiles(ctx context.Cont
 
 // --- identity/auth ProfileAuthPort ---
 
-type profileAuthAdapter struct{}
+// ProfileAuthAdapter is how auth reads and writes public.profiles.
+type ProfileAuthAdapter struct{}
 
-func (profileAuthAdapter) MarkEmailVerifiedSQLTx(ctx context.Context, tx *sql.Tx, profileID, email string) (int64, error) {
+func (ProfileAuthAdapter) MarkEmailVerifiedSQLTx(ctx context.Context, tx *sql.Tx, profileID, email string) (int64, error) {
 	return profile.MarkProfileEmailVerifiedSQLTx(ctx, tx, profileID, email)
 }
 
-func (profileAuthAdapter) AccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) ([]byte, sql.NullTime, sql.NullString, bool, error) {
+func (ProfileAuthAdapter) AccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) ([]byte, sql.NullTime, sql.NullString, bool, error) {
 	return profile.AccountFlagsByIDSQL(ctx, db, profileID)
 }
 
-func (profileAuthAdapter) EpochAndAccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) (int, []byte, sql.NullTime, sql.NullString, bool, error) {
+func (ProfileAuthAdapter) EpochAndAccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) (int, []byte, sql.NullTime, sql.NullString, bool, error) {
 	return profile.EpochAndAccountFlagsByIDSQL(ctx, db, profileID)
 }
 
-func (profileAuthAdapter) CreateExternalProfileTx(ctx context.Context, tx pgx.Tx, email, displayName string, emailVerified bool) (string, bool, error) {
+func (ProfileAuthAdapter) CreateExternalProfileTx(ctx context.Context, tx pgx.Tx, email, displayName string, emailVerified bool) (string, bool, error) {
 	return profile.CreateExternalProfileTx(ctx, tx, email, displayName, emailVerified)
 }
 
-func (profileAuthAdapter) ProfileAuthStatusTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (bool, string, bool, error) {
+func (ProfileAuthAdapter) ProfileAuthStatusTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (bool, string, bool, error) {
 	return profile.ProfileAuthStatusTx(ctx, tx, uid)
 }
 
-func (profileAuthAdapter) ProfileIDByEmailTx(ctx context.Context, tx pgx.Tx, email string) (string, bool, error) {
+func (ProfileAuthAdapter) ProfileIDByEmailTx(ctx context.Context, tx pgx.Tx, email string) (string, bool, error) {
 	return profile.ProfileIDByEmailTx(ctx, tx, email)
 }
 
-func (profileAuthAdapter) MarkEmailVerifiedByIDTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) error {
+func (ProfileAuthAdapter) MarkEmailVerifiedByIDTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) error {
 	return profile.MarkEmailVerifiedByIDTx(ctx, tx, uid)
 }
 
-func (profileAuthAdapter) ProfileEmailUnconfirmedTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (bool, error) {
+func (ProfileAuthAdapter) ProfileEmailUnconfirmedTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (bool, error) {
 	return profile.ProfileEmailUnconfirmedTx(ctx, tx, uid)
 }
 
-func (profileAuthAdapter) PromoteOrFillProfileEmailTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, email string, emailVerified bool) error {
+func (ProfileAuthAdapter) PromoteOrFillProfileEmailTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, email string, emailVerified bool) error {
 	return profile.PromoteOrFillProfileEmailTx(ctx, tx, uid, email, emailVerified)
 }
 
-func (profileAuthAdapter) LockProfileForResetTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (auth.ResetProfileState, bool, error) {
+func (ProfileAuthAdapter) LockProfileForResetTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (auth.ResetProfileState, bool, error) {
 	st, found, err := profile.LockProfileForResetTx(ctx, tx, uid)
 	return auth.ResetProfileState{
 		AccountStatus: st.AccountStatus,
@@ -191,11 +166,16 @@ func (profileAuthAdapter) LockProfileForResetTx(ctx context.Context, tx pgx.Tx, 
 	}, found, err
 }
 
-func (profileAuthAdapter) UpdateResetPasswordTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, passwordHash string) (int64, error) {
+func (ProfileAuthAdapter) UpdateResetPasswordTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, passwordHash string) (int64, error) {
 	return profile.UpdateResetPasswordTx(ctx, tx, uid, passwordHash)
 }
 
 // --- identity/people ProfileDirectoryPort ---
+
+// NewPeopleDirectory is how people reads public.profiles.
+func NewPeopleDirectory(db *database.DB) people.ProfileDirectoryPort {
+	return peopleProfileDirectoryAdapter{repo: profile.NewRepository(db, nil)}
+}
 
 type peopleProfileDirectoryAdapter struct{ repo *profile.Repository }
 

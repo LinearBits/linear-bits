@@ -8,6 +8,7 @@ import { getLiveCatalog, getLiveCatalogSource, subscribeCatalog } from '@/conten
 import { isPositionallyPremium } from '@/content/catalogLock';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { prefetchPlugin } from '@/core/prefetchPlugin';
 import type { Item, ItemKind } from '@/content/types';
 import { prefetchStudioItem } from '@/platform/api/contentBodyCache';
@@ -56,8 +57,10 @@ function stateOf(runtime: AppRuntime): PrefetchStudioBodiesState {
 }
 
 /** Shell registers lazy Lesson/Checkpoint surface importers here. */
-export function registerStudioSurfaceWarmer(warmer: SurfaceWarmer, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function registerStudioSurfaceWarmer(
+  warmer: SurfaceWarmer,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   stateOf(runtime).warmSurface = warmer;
 }
 
@@ -68,7 +71,11 @@ export function registerStudioSurfaceWarmer(warmer: SurfaceWarmer, runtime?: App
  * for that viewer only a sign-in, a different entitlement, or an offer-only
  * purchase still stands between them and the body.
  */
-function neighborIsPaywalled(item: Item, viewerEntitled: boolean, runtime?: AppRuntime): boolean {
+function neighborIsPaywalled(
+  item: Item,
+  viewerEntitled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   if (item.unlock?.requires_auth) return true;
   if (viewerEntitled) {
     const needs = item.unlock?.required_entitlement;
@@ -88,7 +95,10 @@ function neighborIsPaywalled(item: Item, viewerEntitled: boolean, runtime?: AppR
  * The page prints the statement from the public brief shards. Left to its first
  * render, they are requested only after the page's own chunk has arrived.
  */
-export function warmProblemStatement(itemId: string, runtime?: AppRuntime): void {
+export function warmProblemStatement(
+  itemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const item = getLiveCatalog(runtime).getItem(itemId);
   if (item?.kind !== 'problem') return;
   void import('@/content/loadProblemBrief')
@@ -100,7 +110,7 @@ function warmStudioItem(
   item: Item | null | undefined,
   warmPlugin = true,
   state?: PrefetchStudioBodiesState,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!item) return;
   try {
@@ -169,10 +179,13 @@ function flushPendingStudioPrefetch(state: PrefetchStudioBodiesState, runtime: A
 }
 
 /** Prefetch by id using the live catalog kind for a deliberate open. */
-export function prefetchStudioItemById(itemId: string | undefined, runtime?: AppRuntime): void {
+export function prefetchStudioItemById(
+  itemId: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const id = itemId?.trim();
   if (!id) return;
-  const state = runtime ? stateOf(runtime) : undefined;
+  const state = stateOf(runtime);
   const item = getLiveCatalog(runtime).getItem(id);
   if (item) {
     warmStudioItem(item, true, state, runtime);
@@ -191,27 +204,26 @@ export function prefetchStudioItemById(itemId: string | undefined, runtime?: App
 export function prefetchCurriculumBodyNeighbors(
   itemId: string,
   viewerEntitled = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const { next } = getLiveCatalog(runtime).curriculumAdjacent(itemId);
   if (!next || neighborIsPaywalled(next, viewerEntitled, runtime)) return;
-  warmStudioItem(next, true, runtime ? stateOf(runtime) : undefined, runtime);
+  warmStudioItem(next, true, stateOf(runtime), runtime);
 }
 
 /** After a problem paints, warm the next body without retaining an unused plugin chunk. */
 export function prefetchProblemNeighbors(
   itemId: string,
   viewerEntitled = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const { next } = getLiveCatalog(runtime).adjacent(itemId);
   if (!next || neighborIsPaywalled(next, viewerEntitled, runtime)) return;
-  warmStudioItem(next, false, runtime ? stateOf(runtime) : undefined, runtime);
+  warmStudioItem(next, false, stateOf(runtime), runtime);
 }
 
 /** Test-only: clear the shell-registered surface warmer on the given runtime. */
-export function resetStudioSurfaceWarmerForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetStudioSurfaceWarmerForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.warmSurface = undefined;
   state.pendingStudioPrefetch.clear();

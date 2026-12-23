@@ -26,6 +26,7 @@ export function ExistingCoachingShares({
     {
       queryKey: sharesKey,
       staleTime: 0,
+      gcTime: 0,
       queryFn: async () => {
         const next = await getCoachingShares();
         if (next == null) throw new Error('coaching-shares-failed');

@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { RunnerCase, SampleInput } from '@/core/types';
 import { formatJsonDisplay } from '@/lib/utils/formatJsonDisplay';
 import { normalizeConstraints, resolveBriefConstraints } from '@/lib/problem/briefConstraints';
@@ -92,13 +93,17 @@ const PUBLIC_BRIEF_LOOKUP_TOKEN = createRuntimeToken<PublicBriefLookupState>(
 );
 
 /** Install the read-tier brief table on `runtime` after its chunk loads. */
-export function installPublicBriefLookup(lookup: PublicBriefLookup, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function installPublicBriefLookup(
+  lookup: PublicBriefLookup,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   runtime.get(PUBLIC_BRIEF_LOOKUP_TOKEN, () => ({ lookup: undefined })).lookup = lookup;
 }
 
-export function publicBriefFor(item: Item, runtime?: AppRuntime): ReadTierPublicBrief | undefined {
-  if (!runtime) return undefined;
+export function publicBriefFor(
+  item: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadTierPublicBrief | undefined {
   return runtime
     .get(PUBLIC_BRIEF_LOOKUP_TOKEN, () => ({ lookup: undefined }))
     .lookup?.(item, runtime);
@@ -200,7 +205,7 @@ export function briefFor(
   item: Item,
   inputs: readonly SampleInput[] = [],
   content: RuntimeProblemContent = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ProblemBrief {
   const publicBrief = publicBriefFor(item, runtime);
   const cases = displayCasesFor(item, inputs, publicBrief);
@@ -242,7 +247,7 @@ export function briefFor(
 export function dojoBriefForPluginId(
   _pluginId: string,
   fallbackItem: Item,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ProblemBrief {
   return briefFor(fallbackItem, [], {}, runtime);
 }

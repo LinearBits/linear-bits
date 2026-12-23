@@ -12,6 +12,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -237,7 +238,7 @@ func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	s.sessions.Remove(r.Context(), walletBindingKey)
 	s.provisionApplyInbox(r.Context(), p)
-	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, nil)
+	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, erpcontract.SignInWallet, nil)
 	if err != nil {
 		s.writeSessionsUnavailable(w)
 		return

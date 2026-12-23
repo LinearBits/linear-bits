@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -301,49 +301,50 @@ func (r *Repository) ClearSubscriptionReconcileRetry(ctx context.Context, profil
 // HasPriorPlanSubscription reports whether the profile has ever held a plan
 // subscription locally (on the profile row or in billing.subscription_events).
 func (r *Repository) HasPriorPlanSubscription(ctx context.Context, profileID string) (bool, error) {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return false, err
-	}
-	return priorPlanSubscription(ctx, r.dbtx, r.profiles, uid)
-}
-
-// PriorPlanSubscriptionRead is HasPriorPlanSubscription as one read of a batch.
-func (r *Repository) PriorPlanSubscriptionRead(ctx context.Context, profileID string, prior *bool) database.Read {
-	return func(q database.DBTX) error {
-		uid, err := database.ParseUUID(profileID)
-		if err != nil {
-			return err
-		}
-		*prior, err = priorPlanSubscription(ctx, q, r.profiles, uid)
-		return err
-	}
-}
-
-func priorPlanSubscription(ctx context.Context, q database.DBTX, profiles ProfileStore, uid pgtype.UUID) (bool, error) {
-	if profiles == nil {
-		return false, ErrProfileStoreUnavailable
-	}
-	subID, status, found, err := profiles.BillingSubscriptionSnapshot(ctx, q, uid)
-	if err != nil {
-		return false, err
-	}
-	if !found {
-		return false, nil
-	}
-	if startedOnProfile(subID, status) {
-		return true, nil
-	}
 	var prior bool
-	err = q.QueryRow(ctx, `
+	for _, read := range priorPlanSubscriptionReads(ctx, r.profiles, profileID, &prior) {
+		if err := read(r.dbtx); err != nil {
+			return false, err
+		}
+	}
+	return prior, nil
+}
+
+// PriorPlanSubscriptionReads is HasPriorPlanSubscription as reads of a batch;
+// prior is final once the last of them has run.
+func (r *Repository) PriorPlanSubscriptionReads(ctx context.Context, profileID string, prior *bool) []database.Read {
+	return priorPlanSubscriptionReads(ctx, r.profiles, profileID, prior)
+}
+
+func priorPlanSubscriptionReads(ctx context.Context, profiles ProfileStore, profileID string, prior *bool) []database.Read {
+	var started bool
+	return []database.Read{
+		func(q database.DBTX) error {
+			if profiles == nil {
+				return ErrProfileStoreUnavailable
+			}
+			uid, err := database.ParseUUID(profileID)
+			if err != nil {
+				return err
+			}
+			subID, status, _, err := profiles.BillingSubscriptionSnapshot(ctx, q, uid)
+			started = err == nil && startedOnProfile(subID, status)
+			return err
+		},
+		func(q database.DBTX) error {
+			var ended bool
+			err := q.QueryRow(ctx, `
 select exists (
   select 1 from billing.subscription_events e
   where e.profile_id = $1::uuid
     and (lower(e.status) in ('active', 'trialing', 'past_due', 'unpaid')
          or (lower(e.status) = 'canceled'
              and lower(e.previous_status) not in ('incomplete', 'incomplete_expired')))
-)`, uid).Scan(&prior)
-	return prior, err
+)`, profileID).Scan(&ended)
+			*prior = started || ended
+			return err
+		},
+	}
 }
 
 func startedOnProfile(subID, status string) bool {

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -134,7 +133,7 @@ func TestAddonLeaseWaitsForSubscriptionEventSlotWithoutConnection(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	repo := NewRepository(database.NewDB(pool), WithProfileStore(profile.NewBillingProfileStore()))
+	repo := newOwnedRepository(database.NewDB(pool))
 	if cap(repo.subscriptionEventSlots) != 1 {
 		t.Fatalf("slots=%d want 1 for a pool of 2", cap(repo.subscriptionEventSlots))
 	}

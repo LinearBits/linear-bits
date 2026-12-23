@@ -69,6 +69,9 @@ func clipRunes(s string, max int) string {
 // Deployments without a wired hub (DB-only, tests) keep the old rule: only a
 // live room hosted by someone else is refused.
 func (h *Handler) mayBindRoomCode(ctx context.Context, id, code, profileID string) (bool, error) {
+	if hub, ok := h.ejector.(interface{ HubAttached() bool }); ok && !hub.HubAttached() {
+		return true, nil
+	}
 	lookup, hasLookup := h.ejector.(RoomHostLookup)
 	issuer, hasIssuer := h.ejector.(RoomCodeIssuer)
 	if !hasLookup && !hasIssuer {

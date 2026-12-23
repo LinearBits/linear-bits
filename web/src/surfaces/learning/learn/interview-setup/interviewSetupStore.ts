@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { learnInterviewSetupActive } from '@/store/learn/firstVisitDialogs';
 
@@ -26,7 +28,7 @@ function stateOf(runtime: AppRuntime): InterviewSetupState {
       seq: 0,
       listeners: new Set<() => void>(),
     };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       state.active = null;
       learnInterviewSetupActive.set(false);
       emit(state);
@@ -83,8 +85,7 @@ export function useInterviewSetupRequest(): ActiveRequest | null {
 }
 
 /** @internal */
-export function resetInterviewSetupForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetInterviewSetupForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.active = null;
   learnInterviewSetupActive.set(false);

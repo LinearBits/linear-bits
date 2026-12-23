@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { loadMemoryRoomKeyExplorer, type MemoryRoomKeySpec } from '@/lib/memory/memoryRoomHost';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export type { MemoryRoomKeySpec };
@@ -10,7 +11,7 @@ export type { MemoryRoomKeySpec };
  * Starts fetching the key while its dialog is open, so Expand finds the decoder
  * and its stylesheet in place instead of reflowing the dialog when they arrive.
  */
-export function preloadMemoryRoomExpandedKey(runtime?: AppRuntime): void {
+export function preloadMemoryRoomExpandedKey(runtime: AppRuntime = currentAppRuntime()): void {
   // A failed fetch is contained where the key renders.
   void loadMemoryRoomKeyExplorer(runtime).catch(() => undefined);
 }

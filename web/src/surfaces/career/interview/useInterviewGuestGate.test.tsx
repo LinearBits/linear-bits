@@ -737,4 +737,33 @@ describe('useInterviewGuestGate', () => {
       expect(mocks.retryRoom).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('keeps a waiting guest in the waiting room when the session refreshes', async () => {
+    mocks.probe.mockResolvedValue({ kind: 'ok', session: activeSession });
+    const own = createTestRuntime();
+    const { result } = renderHook(() => useInterviewGuestGate(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(RuntimeProvider, { runtime: own, children }),
+    });
+    await waitFor(() => expect(result.current.phase).toBe('name'));
+    await act(async () => result.current.submit('Ada'));
+    await waitFor(() => expect(result.current.phase).toBe('waiting'));
+    await act(async () => {
+      own.refreshAccountState();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(result.current.phase).toBe('waiting');
+    expect(mocks.probe).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops loading when a newer tab takes the host seat during the lookup', async () => {
+    mocks.hostMarker = true;
+    mocks.share = { sessionKind: 'interview', room: 'ABCD' };
+    mocks.findActiveHostedInterview.mockReturnValue(new Promise(() => {}));
+    const { result, rerender } = renderHook(() => useInterviewGuestGate());
+    await waitFor(() => expect(result.current.phase).toBe('loading'));
+    mocks.seatReplaced = true;
+    rerender();
+    await waitFor(() => expect(result.current.phase).toBe('inactive'));
+  });
 });

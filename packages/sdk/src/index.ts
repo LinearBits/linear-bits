@@ -49,6 +49,14 @@ export {
   type PlatformModule,
 } from './module';
 
+export type {
+  RecordActionExtension,
+  RecordActionProps,
+  RecordExtension,
+  RecordExtensionProps,
+  RecordViewExtension,
+} from './module';
+
 export {
   DEFAULT_PLATFORM_CONTEXT,
   PlatformContextProvider,

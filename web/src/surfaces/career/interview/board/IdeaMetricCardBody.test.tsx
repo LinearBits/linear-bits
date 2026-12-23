@@ -407,7 +407,7 @@ describe('METRIC_NODE features', () => {
   it('imports from the interview scorecard in the dock when the dock holds it', () => {
     const runtime = createTestRuntime();
     publishDockPanels(['scorecard'], runtime);
-    publishStudioRubric([{ id: 'c1', label: 'Problem Solving', score: 4, comment: '' }]);
+    publishStudioRubric([{ id: 'c1', label: 'Problem Solving', score: 4, comment: '' }], runtime);
     try {
       const { action, board, env } = setup({
         note: { title: 'problem solving' },
@@ -419,7 +419,7 @@ describe('METRIC_NODE features', () => {
       expect(env.notify).toHaveBeenLastCalledWith('Imported 4 / 5 from the scorecard');
     } finally {
       publishDockPanels([], runtime);
-      publishStudioRubric(null);
+      publishStudioRubric(null, runtime);
     }
   });
 

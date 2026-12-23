@@ -6,6 +6,7 @@ import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushAppUrl } from '@/lib/navigation/appRoute';
+import { useCompanyPage } from './companyPage';
 import { useLearnMapPresence } from './learnMapPresence';
 import {
   isErpCanvasPath,
@@ -86,6 +87,39 @@ describe('global sidebar placement', () => {
 });
 
 describe('useErpPublicPage', () => {
+  it('keeps what a company shows its customers outside ERP workspace chrome', () => {
+    const { result } = renderHook(() => ({
+      page: useErpPublicPage('erp'),
+      company: useCompanyPage(),
+    }));
+    for (const path of [
+      '/erp/book/abcdefghijkl',
+      '/erp/shared',
+      '/erp/my/abcdefghijkl/',
+      '/erp/order/abcdefghijkl',
+      '/erp/order/status',
+    ]) {
+      act(() => pushAppUrl(path));
+      expect(result.current).toEqual({ page: true, company: true });
+    }
+    for (const path of [
+      '/erp/bookings/online',
+      '/erp/sales/shared',
+      '/erp/mystery',
+      '/erp/orders',
+      '/book/a',
+    ]) {
+      act(() => pushAppUrl(path));
+      expect(result.current).toEqual({ page: false, company: false });
+    }
+  });
+
+  it('keeps the page behind the link in a campaign mail outside ERP workspace chrome', () => {
+    window.history.replaceState(null, '', '/erp/stop-emails#secret');
+    const { result } = renderHook(() => useErpPublicPage('erp'));
+    expect(result.current).toBe(true);
+  });
+
   it('keeps both shared workflow routes outside ERP workspace chrome', () => {
     window.history.replaceState(null, '', '/erp/workflow/share/guest-token');
     const { result } = renderHook(() => useErpPublicPage('erp'));

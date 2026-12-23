@@ -179,7 +179,7 @@ describe('prefetchStudioSurfaces', () => {
   it('delegates id prefetch to the store helper', async () => {
     const mod = await import('./prefetchStudioSurfaces');
     mod.prefetchStudioItemById('arrays-intro');
-    expect(prefetchStudioBodyById).toHaveBeenCalledWith('arrays-intro', undefined);
+    expect(prefetchStudioBodyById).toHaveBeenCalledWith('arrays-intro', expect.anything());
   });
 
   it.each([
@@ -216,7 +216,7 @@ describe('prefetchStudioSurfaces', () => {
 
       mod.prefetchStudioDeepLinkItem(itemId, knownProblem);
 
-      expect(prefetchStudioBodyById).toHaveBeenCalledWith(itemId, undefined);
+      expect(prefetchStudioBodyById).toHaveBeenCalledWith(itemId, expect.anything());
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect([...loaded].sort().join('+')).toBe(expected);
       vi.doUnmock('@/core/pluginMetaSummary');

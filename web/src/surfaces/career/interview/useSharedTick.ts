@@ -5,18 +5,12 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 interface Ticker {
   subscribe: (listener: () => void) => () => void;
   read: () => number;
-  stop: () => void;
 }
 
 const TICKERS_TOKEN = createRuntimeToken<Map<number, Ticker>>('career/shared-tickers');
 
-function createTickers(runtime: AppRuntime): Map<number, Ticker> {
-  const tickers = new Map<number, Ticker>();
-  runtime.onAccountReset(() => {
-    for (const ticker of tickers.values()) ticker.stop();
-    tickers.clear();
-  });
-  return tickers;
+function createTickers(): Map<number, Ticker> {
+  return new Map<number, Ticker>();
 }
 
 function tickerFor(runtime: AppRuntime, periodMs: number): Ticker {
@@ -45,7 +39,6 @@ function tickerFor(runtime: AppRuntime, periodMs: number): Ticker {
       };
     },
     read: () => count,
-    stop,
   };
   tickers.set(periodMs, ticker);
   return ticker;

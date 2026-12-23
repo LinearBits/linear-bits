@@ -63,14 +63,14 @@ type RewardBalance struct {
 }
 
 // ProfileRewardBalance returns xp and level for a single profile.
-func (r *Repository) ProfileRewardBalance(ctx context.Context, id string) (RewardBalance, error) {
+func (r *Repository) ProfileRewardBalance(ctx context.Context, q database.DBTX, id string) (RewardBalance, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
 		return RewardBalance{}, err
 	}
 	var bal RewardBalance
 	var xp, level int32
-	err = r.db.Pool().QueryRow(ctx, `select xp, level from public.profiles where id = $1`, uid).Scan(&xp, &level)
+	err = q.QueryRow(ctx, `select xp, level from public.profiles where id = $1`, uid).Scan(&xp, &level)
 	if err != nil {
 		return RewardBalance{}, err
 	}

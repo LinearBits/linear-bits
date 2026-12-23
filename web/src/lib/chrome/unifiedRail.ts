@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 /** The unified rail's widths, shared by the host's placeholder and the rail's own skeleton. */
@@ -34,8 +35,10 @@ function emit(state: UnifiedRailState): void {
   for (const listener of [...state.listeners]) listener();
 }
 
-export function setUnifiedRailVisible(next: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setUnifiedRailVisible(
+  next: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = railState(runtime);
   if (state.visible === next) return;
   state.visible = next;
@@ -43,8 +46,10 @@ export function setUnifiedRailVisible(next: boolean, runtime?: AppRuntime): void
 }
 
 /** The rail reports its own collapse: an icon strip does not carry a module's page links. */
-export function setUnifiedRailCollapsed(next: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setUnifiedRailCollapsed(
+  next: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = railState(runtime);
   if (state.railCollapsed === next) return;
   state.railCollapsed = next;
@@ -52,8 +57,7 @@ export function setUnifiedRailCollapsed(next: boolean, runtime?: AppRuntime): vo
 }
 
 /** True while the rail is laid out expanded beside the page, with its page links. */
-export function isUnifiedRailVisible(runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function isUnifiedRailVisible(runtime: AppRuntime = currentAppRuntime()): boolean {
   const state = railState(runtime);
   return state.visible && !state.railCollapsed;
 }
@@ -63,16 +67,14 @@ export function isUnifiedRailVisible(runtime?: AppRuntime): boolean {
  * them (the unified rail, Jobs, the ERP home). The account menu then lists the
  * pills' destinations itself, so none of them becomes unreachable.
  */
-export function setHeaderNavHidden(next: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setHeaderNavHidden(next: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   const state = railState(runtime);
   if (state.headerNavHidden === next) return;
   state.headerNavHidden = next;
   emit(state);
 }
 
-export function isHeaderNavHidden(runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function isHeaderNavHidden(runtime: AppRuntime = currentAppRuntime()): boolean {
   return railState(runtime).headerNavHidden;
 }
 

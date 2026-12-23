@@ -1,4 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { guestSignInsFromThisPage } from '@/hooks/guestMigrationGate';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -32,7 +34,7 @@ function temporaryJourneysOf(runtime: AppRuntime): Map<string, TemporaryJourneyE
     // Visit-only journeys belong to whoever is signed in now. A sign-out does
     // not reload the tab, so without this the next account opened the last
     // one's reflections and stage marks.
-    rt.onAccountReset(() => map.clear());
+    onAccountDeparture(rt, () => map.clear());
     return map;
   });
 }
@@ -80,12 +82,11 @@ export function loadStudioJourney(
   itemId: string,
   savePersonalization = true,
   accountId: string | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): StudioJourneyRecord {
   if (savePersonalization) {
     return normalizeStudioJourney(readStorageJson(STORAGE_KEYS.STUDIO_JOURNEY(itemId), null));
   }
-  if (!runtime) return { ...EMPTY_JOURNEY };
   return (
     temporaryJourneysOf(runtime).get(temporaryJourneyKey(itemId, accountId))?.record ?? {
       ...EMPTY_JOURNEY,
@@ -99,14 +100,13 @@ function saveStudioJourney(
   savePersonalization: boolean,
   accountId: string | null,
   reflectionWrite = false,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const normalized = normalizeStudioJourney(record);
   if (savePersonalization) {
     writeStorageJson(STORAGE_KEYS.STUDIO_JOURNEY(itemId), normalized);
     return;
   }
-  if (!runtime) return;
   const temporaryJourneys = temporaryJourneysOf(runtime);
   const key = temporaryJourneyKey(itemId, accountId);
   temporaryJourneys.set(key, {
@@ -123,7 +123,7 @@ export function completeStudioStage(
   stageId: string,
   savePersonalization = true,
   accountId: string | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): StudioJourneyRecord {
   const current = loadStudioJourney(itemId, savePersonalization, accountId, runtime);
   const next = normalizeStudioJourney({
@@ -139,7 +139,7 @@ export function saveStudioReflection(
   reflection: Omit<StudioReflection, 'updatedAt'>,
   savePersonalization = true,
   accountId: string | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): StudioJourneyRecord {
   const current = loadStudioJourney(itemId, savePersonalization, accountId, runtime);
   const next = normalizeStudioJourney({
@@ -156,7 +156,7 @@ export function saveStudioReflectionDraft(
   reflection: Omit<StudioReflection, 'updatedAt'>,
   savePersonalization = true,
   accountId: string | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): StudioJourneyRecord {
   const current = loadStudioJourney(itemId, savePersonalization, accountId, runtime);
   const next = normalizeStudioJourney({
@@ -178,9 +178,8 @@ export function saveStudioReflectionDraft(
 export function adoptTemporaryReflection(
   itemId: string,
   accountId: string | null = null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const temporaryJourneys = temporaryJourneysOf(runtime);
   const ownerKey = temporaryJourneyKey(itemId, accountId);
   const ownRecord = temporaryJourneys.get(ownerKey)?.record;

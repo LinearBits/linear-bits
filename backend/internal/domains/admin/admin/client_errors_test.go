@@ -123,7 +123,7 @@ values ($1, $2, 'boom', 'at boot (app.js:1)', 'shell-boundary', 'https://x.test/
 	insert("admintest-fp-2", "RangeError", now.Add(-30*24*time.Hour))
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, metricsTestAuth{}, TestOwnership(database.NewDB(pool))).Register(mux)
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

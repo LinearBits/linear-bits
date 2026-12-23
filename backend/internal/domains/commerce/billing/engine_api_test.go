@@ -454,7 +454,7 @@ func TestBillingMeAndUsageReportThePeriodAllowancePostgres(t *testing.T) {
 	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	opts := entitlementkit.ResolveOptions{ProfileID: profileID, PlanID: PlanPro, SubscriptionStatus: "active"}
 	yesterday := time.Now().UTC().AddDate(0, 0, -1)
 	spent, known, err := engine.AllowanceFor(ctx, opts, entitlementkit.MeterSandboxRuns, yesterday)
@@ -515,7 +515,7 @@ func TestBillingShowsHostedResumeDraftsOnlyToEligibleAccounts(t *testing.T) {
 	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(repo.db)
+	engine := newOwnedEngine(repo.db)
 	const meter = entitlementkit.MeterHostedResumeDrafts
 	opts := entitlementkit.ResolveOptions{ProfileID: profileID, PlanID: PlanPro, SubscriptionStatus: "active"}
 	now := time.Now().UTC()

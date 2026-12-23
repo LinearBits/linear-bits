@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { canonicalBrowseTrackId } from './browseTrackAliases';
 import type { BrowseCategory, BrowseTrack, TrackId } from './taxonomy.data';
 import {
@@ -32,15 +33,18 @@ export function categoryIdFromBrowseTopic(topicId: string): string | undefined {
   return isBrowseTopicId(normalized) ? normalized.slice(BROWSE_TOPIC_PREFIX.length) : undefined;
 }
 
-export function getCategoryById(id: string, runtime?: AppRuntime): BrowseCategory | undefined {
+export function getCategoryById(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): BrowseCategory | undefined {
   return getLiveCategoriesById(runtime).get(normalizeId(id));
 }
 
-export function getAllCategories(runtime?: AppRuntime): BrowseCategory[] {
+export function getAllCategories(runtime: AppRuntime = currentAppRuntime()): BrowseCategory[] {
   return getLiveCategories(runtime).slice();
 }
 
-export function getTracks(runtime?: AppRuntime): BrowseTrack[] {
+export function getTracks(runtime: AppRuntime = currentAppRuntime()): BrowseTrack[] {
   return getLiveTracks(runtime).slice();
 }
 
@@ -50,7 +54,7 @@ export function getTracks(runtime?: AppRuntime): BrowseTrack[] {
  * rendered as a top-level Course. Used by the studio sidebar, gallery, and course
  * tree so they cannot drift.
  */
-export function getContentTracks(runtime?: AppRuntime): BrowseTrack[] {
+export function getContentTracks(runtime: AppRuntime = currentAppRuntime()): BrowseTrack[] {
   return contentTracksOf(getLiveTracks(runtime));
 }
 
@@ -67,13 +71,16 @@ function contentTracksOf(tracks: BrowseTrack[]): BrowseTrack[] {
   return tracks.filter((t) => t.id !== 'interview-prep');
 }
 
-export function getTrackById(id: TrackId | string, runtime?: AppRuntime): BrowseTrack | undefined {
+export function getTrackById(
+  id: TrackId | string,
+  runtime: AppRuntime = currentAppRuntime(),
+): BrowseTrack | undefined {
   return getLiveTracksById(runtime).get(canonicalBrowseTrackId(normalizeId(id)));
 }
 
 export function getCategoriesForTrack(
   trackId: TrackId | string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): BrowseCategory[] {
   const track = getTrackById(trackId, runtime);
   if (!track) return [];

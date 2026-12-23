@@ -205,7 +205,10 @@ describe('DojoHubPage', () => {
     render(<DojoHubPage />);
 
     expect(await screen.findByLabelText('Dojo games')).toBeTruthy();
-    expect(openDojoMock).toHaveBeenCalledWith({ gameId: 'vim', levelId: undefined });
+    expect(openDojoMock).toHaveBeenCalledWith(
+      { gameId: 'vim', levelId: undefined },
+      expect.anything(),
+    );
     expect(getDojoDialogState()).toMatchObject({ open: true, gameId: 'vim' });
   });
 
@@ -235,7 +238,10 @@ describe('DojoHubPage', () => {
     window.history.replaceState(null, '', '/learn/dojo#g/two-pointers');
     render(<DojoHubPage />);
 
-    expect(openDojoMock).toHaveBeenCalledWith({ gameId: 'two-pointers', levelId: undefined });
+    expect(openDojoMock).toHaveBeenCalledWith(
+      { gameId: 'two-pointers', levelId: undefined },
+      expect.anything(),
+    );
     expect(getDojoDialogState()).toMatchObject({
       open: true,
       mode: 'game',
@@ -269,10 +275,13 @@ describe('DojoHubPage', () => {
     window.history.replaceState(null, '', '/learn/dojo#g/problem-arcade%3Atwo-sum-sorted');
     render(<DojoHubPage />);
 
-    expect(openDojoMock).toHaveBeenCalledWith({
-      gameId: 'problem-arcade:two-sum-sorted',
-      levelId: undefined,
-    });
+    expect(openDojoMock).toHaveBeenCalledWith(
+      {
+        gameId: 'problem-arcade:two-sum-sorted',
+        levelId: undefined,
+      },
+      expect.anything(),
+    );
     expect(getDojoDialogState()).toMatchObject({
       open: true,
       mode: 'game',

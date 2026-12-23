@@ -366,7 +366,7 @@ func (w *Worker) sendStep(ctx context.Context, step string) error {
 	}
 	now := w.now()
 	held := w.failures.held(step, now)
-	rows, err := w.pool.Query(ctx, fmt.Sprintf(`
+	query := fmt.Sprintf(`
 select d.profile_id::text
 from public.learning_onboarding_drip d
 where d.%s is null
@@ -376,21 +376,16 @@ where d.%s is null
   and d.profile_id <> all(coalesce($2::uuid[], '{}'::uuid[]))
   %s
 order by d.%s
-limit %d`, cols.sent, cols.due, cols.due, cols.due, cols.supersededSQL, cols.due, w.limit()*4),
-		now, held, now.Add(-dripStepGrace))
+limit $4`, cols.sent, cols.due, cols.due, cols.due, cols.supersededSQL, cols.due)
+	eligible, err := w.nextEligible(ctx, now, held, func(exclude []string, limit int) ([]string, error) {
+		rows, err := w.pool.Query(ctx, query, now, exclude, now.Add(-dripStepGrace), limit)
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[string])
+	}, nil, true, cols.capped)
 	if err != nil {
 		return err
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	eligible, err := w.filterEligibleProfiles(ctx, now, ids, nil, true, cols.capped)
-	if err != nil {
-		return err
-	}
-	if len(eligible) > w.limit() {
-		eligible = eligible[:w.limit()]
 	}
 	eligibleIDs := make([]string, len(eligible))
 	for i, p := range eligible {

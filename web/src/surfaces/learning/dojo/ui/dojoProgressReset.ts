@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { platformFetchResult } from '@/platform';
 import { resetAllDojoProgress } from '@/store/dojo/dojoProgressExport';
 
@@ -8,7 +9,10 @@ import { resetAllDojoProgress } from '@/store/dojo/dojoProgressExport';
  * on the next sync: the server copy goes first. False when that fails, and then
  * nothing is erased here either.
  */
-export async function eraseDojoProgress(account: boolean, runtime?: AppRuntime): Promise<boolean> {
+export async function eraseDojoProgress(
+  account: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   if (account) {
     const result = await platformFetchResult<unknown>('/api/dojo/progress', { method: 'DELETE' });
     if (!result.ok) return false;

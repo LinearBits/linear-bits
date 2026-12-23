@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -61,8 +62,7 @@ function lookupEnrichmentSummary(
 }
 
 /** Test hook: forget every account's lookup. */
-export function resetEnrichmentLookupsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetEnrichmentLookupsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   enrichmentLookupsOf(runtime).clear();
 }
 

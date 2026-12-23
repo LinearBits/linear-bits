@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   pullContentBrowse,
   pullContentCatalog,
@@ -31,7 +32,7 @@ export const FALLBACK_ENRICHMENT_DELAY_MS = import.meta.env.PROD ? 30_000 : 0;
 export async function bootstrapFromApi(
   signal: AbortSignal,
   fresh: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<BootstrapResult> {
   try {
     // Kick the enrichment-meta chunks off alongside the content pulls: a
@@ -43,7 +44,7 @@ export async function bootstrapFromApi(
     const packMetaModule = import('@/core/packProblemMeta').catch(() => null);
     // Browse and patterns do not depend on the course response; fan out.
     const [coursesRes, browseRes, patternsRes] = await Promise.all([
-      pullContentCatalog(signal, { fresh, ...(runtime ? { runtime } : {}) }),
+      pullContentCatalog(signal, { fresh, ...{ runtime } }),
       pullContentBrowse(signal, runtime),
       pullContentPatterns(signal, runtime),
     ]);

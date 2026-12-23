@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
@@ -25,6 +26,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/shared/aispend"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -70,6 +72,7 @@ type engagementAdminDeps struct {
 	aiGuard         *aispend.Guard
 	opsNotifier     *opsalert.Notifier
 	mailSvc         *mail.Service
+	erpOperations   erpcontract.OperationsPort // nil without a mounted ERP
 	adminOpts       []admin.HandlerOption
 }
 
@@ -88,8 +91,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		admin.WithRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured()),
 		admin.WithMailStatus(deps.mailSvc),
 		admin.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
-		admin.WithH1Ports(newAdminH1Ports(deps.db)),
-		admin.WithH2Ports(newAdminH2Ports(deps.db)),
+		AdminOwnership(deps.db),
 	}, deps.adminOpts...)
 	if deps.jobsHub.Mounted() {
 		adminOpts = append(adminOpts, admin.WithJobsMetrics(deps.jobsHub))
@@ -118,8 +120,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	)
 	referralRewardWorker := admin.NewReferralRewardWorker(
 		deps.db.Pool(), deps.mailSvc,
-		admin.WithReferralOwnershipPorts(adminProfileAdapter{db: deps.db}, adminBillingAdapter{db: deps.db}),
-		admin.WithReferralLearningPort(adminLearningAdapter{db: deps.db}),
+		AdminReferralOwnership(deps.db),
 		admin.WithOnReward(func(profileID string) {
 			deps.authSvc.InvalidateAuthCache(profileID)
 			deps.entEngine.InvalidateResolveCache(profileID)
@@ -133,20 +134,12 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		}
 		notificationEmailWorker = notificationemail.NewWorker(
 			notifyPool, deps.mailSvc, reminders.Preferences{},
-			notificationemail.WithRecipientPort(notificationRecipientAdapter{}),
+			notificationemail.WithRecipientPort(mailrecipients.Port{}),
 		)
 		onboardingDripWorker = learndrip.NewWorker(
 			deps.db.Pool(),
 			dripMailAdapter{svc: deps.mailSvc},
-			learndrip.WithOwnershipPorts(
-				learndripProfileAdapter{repo: deps.profileRepo},
-				learndripAuthAdapter{db: deps.db},
-				learndripLearningAdapter{db: deps.db},
-			),
-			learndrip.WithBillingPorts(
-				learndripBillingAdapter{db: deps.db},
-				learndripEntitlementAdapter{db: deps.db},
-			),
+			DripOwnership(deps.db, deps.profileRepo)...,
 		)
 		if onboardingDripWorker != nil {
 			if deps.lateAuth != nil {
@@ -154,9 +147,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			}
 			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
 		}
-		remProfiles := remindersProfileAdapter{repo: deps.profileRepo}
-		remAuth := remindersAuthAdapter{db: deps.db}
-		remLearning := remindersLearningAdapter{db: deps.db}
+		remProfiles, remAuth, remLearning := ReminderOwnership(deps.db, deps.profileRepo)
 		reviewDigestWorker = reminders.NewReviewDigestWorker(
 			deps.db.Pool(),
 			deps.mailSvc.AppBaseURL(),
@@ -195,6 +186,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		opsalert.WithErrorCollectorHealth(backendErrors.Dropped),
 		opsalert.WithWebhookBacklog(opsAlertWebhookBacklogAdapter{db: deps.db}),
 		opsalert.WithErrorReportSource(opsAlertErrorReportSource(deps.db)),
+		opsalert.WithERP(deps.erpOperations),
 	}
 	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
 		opsOpts = append(opsOpts, opsalert.WithAnomalySource(mlAnomalySource{scanner: scanner}))

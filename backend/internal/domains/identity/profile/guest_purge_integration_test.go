@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type testGuestPurgeFailures struct{}
@@ -53,7 +52,7 @@ func TestGuestPurgeSkipsAGuestWhoseErasureFails(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := newServerPool(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}

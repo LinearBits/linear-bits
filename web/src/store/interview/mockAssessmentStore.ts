@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   buildMockReport,
@@ -76,7 +77,7 @@ export interface BeginMockInput extends Omit<StartMockInput, 'problems'> {
 export function beginMockAssessment(
   audience: MockAssessmentAudience | null,
   { candidates, count, ...rest }: BeginMockInput,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
   if (!audience) return false;
   activateAudience(audience, runtime);
@@ -104,7 +105,7 @@ export function goToMockProblem(
   audience: MockAssessmentAudience | null,
   index: number,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
@@ -121,7 +122,7 @@ export function goToMockProblem(
 export function nextMockProblem(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
@@ -131,7 +132,7 @@ export function nextMockProblem(
 export function prevMockProblem(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
@@ -143,7 +144,7 @@ export function recordMockAssessmentOutcome(
   itemId: string,
   outcome: 'attempted' | 'passed',
   at = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   const session = current?.session;
@@ -189,7 +190,7 @@ export function beginMockAssessmentVerification(
   itemId: string,
   at: number,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string | null {
   const current = ownedState(audience, runtime);
   const session = current?.session;
@@ -243,7 +244,7 @@ export function resolveMockAssessmentVerification(
   token: string,
   passed: boolean,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   const session = current?.session;
@@ -300,7 +301,7 @@ export function mockAssessmentHasPendingVerification(
 export function expireMockAssessmentVerifications(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
@@ -356,7 +357,7 @@ export function finishMockAssessment({
 export function expireMockAssessment(
   audience: MockAssessmentAudience | null,
   now = Date.now(),
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MockAssessmentReport | null {
   const current = ownedState(audience, runtime);
   if (!current?.session || !mockExpired(current.session, now)) return null;
@@ -364,14 +365,14 @@ export function expireMockAssessment(
     audience,
     now,
     auto: true,
-    ...(runtime ? { runtime } : {}),
+    ...{ runtime },
   });
 }
 
 /** Clear the session after the learner has read the report. */
 export function dismissMockAssessment(
   audience: MockAssessmentAudience | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;
@@ -382,7 +383,7 @@ export function dismissMockAssessment(
 /** Clear only the assessment owned by this audience. */
 export function clearMockAssessment(
   audience: MockAssessmentAudience | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const current = ownedState(audience, runtime);
   if (!audience || !current?.session) return;

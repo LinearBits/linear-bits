@@ -62,7 +62,7 @@ describe('CompanyInterviewTags', () => {
       name: /Two Sum.*Community-reported at.*Google.*Amazon/,
     });
     expect(container.querySelectorAll('button')).toHaveLength(1);
-    expect(container.querySelector('a, details, [tabindex]')).toBeNull();
+    expect(card.querySelector('a, details, [tabindex]')).toBeNull();
     expect(screen.getByLabelText('2 more companies: Meta, Microsoft')).toBeTruthy();
     expect(screen.queryByText('Meta')).toBeNull();
     fireEvent.click(screen.getByText('Google'));

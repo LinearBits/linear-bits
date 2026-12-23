@@ -8,6 +8,8 @@
  */
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 interface FormatDockStore {
@@ -21,7 +23,7 @@ const FORMAT_DOCK_TOKEN = createRuntimeToken<FormatDockStore>('career/idea-forma
 function storeOf(runtime: AppRuntime): FormatDockStore {
   return runtime.get(FORMAT_DOCK_TOKEN, (rt) => {
     const store: FormatDockStore = { slots: new Map(), claims: new Map(), listeners: new Set() };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       store.slots.clear();
       store.claims.clear();
       for (const listener of store.listeners) listener();
@@ -70,8 +72,7 @@ export function useFormatDock(id: string): HTMLElement | null {
 }
 
 /** Card `id`'s editor takes the dock; returns the release. */
-export function claimFormatDock(id: string, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function claimFormatDock(id: string, runtime: AppRuntime = currentAppRuntime()): () => void {
   const store = storeOf(runtime);
   store.claims.set(id, (store.claims.get(id) ?? 0) + 1);
   emit(store);

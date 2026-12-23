@@ -15,6 +15,7 @@
  */
 
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { bumpMemoryRoomOverlays } from './memoryRoomOverlayStore';
 
 export type MemoryRoomHotspotPlacement = Readonly<{
@@ -85,9 +86,8 @@ function indexAnnotations(
 function memoryRoomAnnotation(
   itemId: string,
   roomId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MemoryRoomAnnotation | undefined {
-  if (!runtime) return undefined;
   return annotationsState(runtime).annotationsByRoom.get(key(itemId, roomId));
 }
 
@@ -102,7 +102,7 @@ export function memoryRoomPlacements(
   itemId: string,
   roomId: string,
   assetKey: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ):
   | Readonly<{
       placements: Readonly<Record<string, { x: number; y: number }>>;
@@ -125,9 +125,8 @@ export function memoryRoomPlacements(
 /** Replace the whole annotation map. Called by the boot loader after a fetch. */
 export function setMemoryRoomAnnotations(
   rows: readonly MemoryRoomAnnotation[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   annotationsState(runtime).annotationsByRoom = indexAnnotations(rows);
   bumpMemoryRoomOverlays(runtime);
 }

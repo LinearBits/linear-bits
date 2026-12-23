@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -63,7 +64,7 @@ func openProblemCanvasTestDB(t *testing.T) (context.Context, *Repository) {
 			t.Fatal(err)
 		}
 	}
-	return ctx, NewRepository(database.NewDB(pool))
+	return ctx, newOwnedRepository(pool)
 }
 
 // save is an unconditional write that must succeed.
@@ -324,4 +325,10 @@ from public.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).
 	if _, err := repo.captureVersion(ctx, problemCanvasOwnerID, item); err != errVersionTooLarge {
 		t.Fatalf("oversize capture: %v", err)
 	}
+}
+
+// newOwnedRepository checks items against the catalog, as the server does.
+func newOwnedRepository(pool *pgxpool.Pool) *Repository {
+	db := database.NewDB(pool)
+	return NewRepository(db, WithItemCatalog(content.NewRepository(db)))
 }

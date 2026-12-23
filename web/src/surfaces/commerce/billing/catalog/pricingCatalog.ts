@@ -1035,6 +1035,8 @@ export function buildPricingModel(
   };
 }
 
+const BILLING_CATALOG_QUERY_KEY = ['billing-catalog'] as const;
+
 /**
  * Pricing data for any surface. Prefers the mounted EntitlementsProvider (one
  * catalog fetch per session); falls back to its own fetch so provider-less
@@ -1049,7 +1051,10 @@ export function usePricingModel(): PricingModel {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const refresh = () => {
-      void runtime.queryClient.invalidateQueries({ queryKey: ['billing-catalog'] });
+      // Invalidating alone joins a first request still in flight, so its older
+      // answer would land as the refreshed one.
+      void runtime.queryClient.cancelQueries({ queryKey: BILLING_CATALOG_QUERY_KEY });
+      void runtime.queryClient.invalidateQueries({ queryKey: BILLING_CATALOG_QUERY_KEY });
     };
     window.addEventListener('linearbits:billing-catalog-refresh', refresh);
     return () => window.removeEventListener('linearbits:billing-catalog-refresh', refresh);
@@ -1062,15 +1067,19 @@ export function usePricingModel(): PricingModel {
 
   const catalogQuery = useQuery(
     {
-      queryKey: ['billing-catalog'],
+      queryKey: BILLING_CATALOG_QUERY_KEY,
       enabled: !entitlements,
       staleTime: 0,
-      queryFn: ({ signal }) => fetchBillingCatalog(signal),
+      // A failed refresh resolves null; keep the prices already on screen.
+      queryFn: async ({ signal }) =>
+        (await fetchBillingCatalog(signal)) ??
+        runtime.queryClient.getQueryData<BillingCatalog>(BILLING_CATALOG_QUERY_KEY) ??
+        null,
     },
     runtime.queryClient,
   );
   const ownCatalog = catalogQuery.data ?? null;
-  const ownLoading = catalogQuery.isPending;
+  const ownLoading = catalogQuery.isPending || catalogQuery.isFetching;
 
   const catalog = providerCatalog ?? ownCatalog;
   const loading = entitlements

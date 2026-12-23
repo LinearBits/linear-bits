@@ -138,6 +138,19 @@ func (s *CatalogStore) EntitlementKind(ctx context.Context, q database.DBTX, key
 	return kind, true, nil
 }
 
+// OfferKind looks up an offer's kind, active or not.
+func (s *CatalogStore) OfferKind(ctx context.Context, q database.DBTX, offerID string) (string, bool, error) {
+	if q == nil {
+		q = s.db.Pool()
+	}
+	var kind string
+	err := q.QueryRow(ctx, `select kind from billing.offers where id = $1`, offerID).Scan(&kind)
+	if database.IsNoRows(err) {
+		return "", false, nil
+	}
+	return kind, err == nil, err
+}
+
 // EntitlementKinds looks up kind values for the given keys using q.
 func (s *CatalogStore) EntitlementKinds(ctx context.Context, q database.DBTX, keys []string) (map[string]string, error) {
 	out := make(map[string]string, len(keys))

@@ -33,7 +33,7 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 	if err := database.SeedContent(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	catalogPath := filepath.Join("..", "..", "..", "..", "packs", "catalog.json")
 	catalog, _, err := readExtensionCatalog(catalogPath)
 	if err != nil {

@@ -19,9 +19,6 @@ export interface WorkspaceFrameResult {
 }
 
 interface WorkspaceRuntimeVariantResolution {
-  item: Item;
-  activeItemId: string;
-  animationId: string;
   pluginId: string | undefined;
 }
 
@@ -96,36 +93,27 @@ export function useWorkspaceRuntime(activeItemId: string, animationId?: string, 
 
   const variantQuery = useQuery<WorkspaceRuntimeVariantResolution>(
     {
-      queryKey: ['workspace-runtime-variant', item?.id ?? null, activeItemId, requestedAnimationId],
+      queryKey: [
+        'workspace-runtime-variant',
+        item?.id ?? null,
+        defaultPluginId ?? null,
+        activeItemId,
+        requestedAnimationId,
+      ],
       queryFn: async () => {
         const pluginId = await resolveWorkspaceRuntimeVariantPluginId(
           item!,
           activeItemId,
           requestedAnimationId!,
         );
-        return {
-          item: item!,
-          activeItemId,
-          animationId: requestedAnimationId!,
-          pluginId,
-        };
+        return { pluginId };
       },
       enabled: Boolean(needsVariantLookup && item && requestedAnimationId),
       staleTime: Infinity,
     },
     runtime.queryClient,
   );
-  const variantResolution = variantQuery.data;
-
-  const activeVariantResolution =
-    needsVariantLookup &&
-    item &&
-    requestedAnimationId &&
-    variantResolution?.item === item &&
-    variantResolution.activeItemId === activeItemId &&
-    variantResolution.animationId === requestedAnimationId
-      ? variantResolution
-      : undefined;
+  const activeVariantResolution = needsVariantLookup ? variantQuery.data : undefined;
   const runtimePluginId = !item
     ? undefined
     : needsVariantLookup

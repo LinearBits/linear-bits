@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import * as sceneRecallLoader from './sceneRecallLoader';
 import type { ReactElement, ReactNode } from 'react';
 import { fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
@@ -20,7 +21,6 @@ import { MemorySceneRecallButton } from './MemorySceneRecall';
 import type { SceneBookEntry, SceneSample, SceneSamples } from './sceneBookTypes';
 import { SCENE_BOOK_TOPICS } from './sceneBookData';
 import { loadSceneBookTopicEntries, seedSceneBookVolumesForTests } from './sceneBookVolumeLoaders';
-import { clearAllSceneBookCaches } from './sceneRecallLoader';
 
 const entitlementsState = { allowed: true, loading: false };
 const billing = vi.hoisted(() => ({ includeMe: false, me: null as null, meError: false }));
@@ -86,7 +86,7 @@ beforeEach(() => {
   // component reads. Seeding volumes alone left it holding the entry an earlier
   // test resolved, so a test that re-seeds a redacted volume would silently be
   // handed the unredacted one.
-  clearAllSceneBookCaches(testRuntime);
+  sceneRecallLoader.clearAllSceneBookCaches(testRuntime);
   seedSceneBookVolumesForTests(
     SCENE_BOOK_TOPICS.filter((topic) => topic.id === 'arrays'),
     testRuntime,
@@ -391,7 +391,7 @@ describe('MemorySceneRecallButton', () => {
   async function reseedArrays(map: (entry: SceneBookEntry) => SceneBookEntry) {
     const entry = await arraysEntry(PROBLEM_ID);
     const arrays = SCENE_BOOK_TOPICS.find((topic) => topic.id === 'arrays')!;
-    clearAllSceneBookCaches(testRuntime);
+    sceneRecallLoader.clearAllSceneBookCaches(testRuntime);
     seedSceneBookVolumesForTests(
       [
         {
@@ -589,5 +589,12 @@ describe('MemorySceneRecallButton', () => {
     fireEvent.click(locked);
     expect(readSceneChoice(PROBLEM_ID)).toBeUndefined();
     expect(within(dialog).queryByText(/unlock it|1 token/i)).toBeNull();
+  });
+
+  it('says so when the scene could not be fetched', async () => {
+    vi.spyOn(sceneRecallLoader, 'loadSceneBookEntry').mockRejectedValue(new Error('offline'));
+    render(<MemorySceneRecallButton problemId={PROBLEM_ID} problemTitle="Move Zeroes" />);
+    hoverTrigger();
+    await screen.findByText('This scene could not be loaded.');
   });
 });

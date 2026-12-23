@@ -374,7 +374,7 @@ func TestMemoryScenePreferencesRepositoryPostgresLWWAndSingleDefault(t *testing.
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	owner := memoryRoomTestOwner(t, pool, "Memory scene preferences LWW test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	t100 := time.Date(2026, 1, 1, 0, 1, 40, 0, time.UTC)
 	t200 := time.Date(2026, 1, 1, 0, 3, 20, 0, time.UTC)

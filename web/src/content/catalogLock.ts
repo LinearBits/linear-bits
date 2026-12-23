@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { Catalog } from './catalog';
@@ -145,8 +146,10 @@ function catalogFreeSetFingerprint(set: CatalogFreeSet): string {
   });
 }
 
-export function setCatalogFreeSet(next: CatalogFreeSet, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setCatalogFreeSet(
+  next: CatalogFreeSet,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = freeSetStateFor(runtime);
   const itemIds = next.enabled ? next.itemIds.filter(Boolean) : [];
   const rules = next.enabled ? next.rules : undefined;
@@ -172,8 +175,8 @@ export function setCatalogFreeSet(next: CatalogFreeSet, runtime?: AppRuntime): v
 }
 
 /** Publish counter for caches holding policy-derived results. */
-export function catalogFreeSetGeneration(runtime?: AppRuntime): number {
-  return runtime ? freeSetStateFor(runtime).generation : 0;
+export function catalogFreeSetGeneration(runtime: AppRuntime = currentAppRuntime()): number {
+  return freeSetStateFor(runtime).generation;
 }
 
 /** Whether a rule section frees anything at all. */
@@ -220,17 +223,17 @@ export function isRuleFree(
   return false;
 }
 
-export function getCatalogFreeSet(runtime?: AppRuntime): CatalogFreeSet {
-  return runtime ? freeSetStateFor(runtime).freeSet : NO_FREE_SET;
+export function getCatalogFreeSet(runtime: AppRuntime = currentAppRuntime()): CatalogFreeSet {
+  return freeSetStateFor(runtime).freeSet;
 }
 
 /** 0-based position in the curated list, or -1 when the item is not curated. */
 export function curatedFreeRank(
   itemId: string,
   set?: CatalogFreeSet,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): number {
-  const state = runtime ? freeSetStateFor(runtime) : null;
+  const state = freeSetStateFor(runtime);
   const effective = set ?? state?.freeSet ?? NO_FREE_SET;
   if (!effective.enabled) return -1;
   if (state && effective === state.freeSet) return state.freeRank.get(itemId) ?? -1;

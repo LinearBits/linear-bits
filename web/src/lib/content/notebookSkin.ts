@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Master switch for the Big Fat Notebook lesson skin. Mirrors the
@@ -15,8 +16,10 @@ function skinState(runtime: AppRuntime): NotebookSkinState {
   return runtime.get(NOTEBOOK_SKIN_TOKEN, () => ({ enabled: true }));
 }
 
-export function setNotebookSkinEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setNotebookSkinEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   skinState(runtime).enabled = enabled;
 }
 
@@ -27,8 +30,11 @@ export function setNotebookSkinEnabled(enabled: boolean, runtime?: AppRuntime): 
  */
 const NOTEBOOK_SKIN_EXCLUDED_LESSON_IDS: readonly string[] = Object.freeze([]);
 
-export function isNotebookSkinLesson(lessonId: string, runtime?: AppRuntime): boolean {
-  const enabled = runtime ? skinState(runtime).enabled : true;
+export function isNotebookSkinLesson(
+  lessonId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
+  const enabled = skinState(runtime).enabled;
   return (
     enabled && lessonId.trim().length > 0 && !NOTEBOOK_SKIN_EXCLUDED_LESSON_IDS.includes(lessonId)
   );

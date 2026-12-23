@@ -136,7 +136,7 @@ export function MemorySceneRecallButton({
   );
   // Only this problem's own load may fill the panels; a resolution for the
   // problem the learner has already paged away from is dropped.
-  const entry = entryId ? (sceneResult.data ?? undefined) : undefined;
+  const entry = entryId ? sceneResult.data : undefined;
   /**
    * Show the scene once any plate is readable. A still-loading spread stays
    * open (loading UI) so guests do not flash a Pro wall. A fully withheld

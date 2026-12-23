@@ -430,7 +430,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	meter := engineRunQuotaMeter{e: entitlement.NewEngine(database.NewDB(pool))}
+	meter := engineRunQuotaMeter{e: TestEngine(database.NewDB(pool))}
 	day := time.Date(2026, 10, 15, 9, 0, 0, 0, time.UTC)
 
 	if got, err := meter.remaining(ctx, ownerID, 2, day); err != nil || got != 2 {
@@ -526,7 +526,7 @@ func TestHostedRunAndDebugAllowancesByPlanPostgres(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := TestEngine(database.NewDB(pool))
 	makeMux := func(auth memoryRoomBookAuth) http.Handler {
 		t.Helper()
 		var ownerID string

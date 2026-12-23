@@ -184,9 +184,11 @@ describe('BoardToolkitAutoLive', () => {
     room.status = 'idle';
     room.room = null;
     view.rerender(
-      <CanvasCollabContext.Provider value={collab(GUEST)}>
-        <BoardToolkitAutoLive enabled />
-      </CanvasCollabContext.Provider>,
+      <RuntimeProvider runtime={runtime}>
+        <CanvasCollabContext.Provider value={collab(GUEST)}>
+          <BoardToolkitAutoLive enabled />
+        </CanvasCollabContext.Provider>
+      </RuntimeProvider>,
     );
     expect(room.connect).not.toHaveBeenCalled();
   });

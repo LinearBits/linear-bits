@@ -44,7 +44,7 @@ func TestMemoryRoomAnnotationsCASAndPerPlateRevisionIsolation(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room annotation editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-annotation-cas-%d", time.Now().UnixNano())
 	audit := memoryRoomAnnotationTestAudit(actorID, "room-editor@example.com")
 	cleanupMemoryRoomAnnotations(t, pool, itemID)
@@ -186,7 +186,7 @@ func TestMemoryRoomAnnotationsClearRemovesEveryRevisionAndAudits(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory room annotation clearer")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("memory-room-annotation-clear-%d", time.Now().UnixNano())
 	audit := memoryRoomAnnotationTestAudit(actorID, "room-editor@example.com")
 	audit.Reason = "plate was re-rendered"

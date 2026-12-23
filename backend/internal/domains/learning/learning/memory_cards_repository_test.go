@@ -66,7 +66,7 @@ func TestUpsertProblemMemoryCardsBatchesPersonalAndSceneIndependently(t *testing
 	pool := memoryCardTestPool(t)
 	ctx := context.Background()
 	owner := memoryCardTestOwner(t, pool, "Memory card batch test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
 	out, err := repo.UpsertProblemMemoryCards(ctx, owner, []ProblemMemoryCardDTO{
@@ -142,7 +142,7 @@ func TestUpsertProblemMemoryCardsMonotonicMergeSurvivesBatching(t *testing.T) {
 	pool := memoryCardTestPool(t)
 	ctx := context.Background()
 	owner := memoryCardTestOwner(t, pool, "Memory card LWW test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 
 	early := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	late := early.Add(30 * time.Minute)
@@ -187,7 +187,7 @@ func TestUpsertProblemMemoryCardsRejectsEmptyCardWithoutPartialWrites(t *testing
 	pool := memoryCardTestPool(t)
 	ctx := context.Background()
 	owner := memoryCardTestOwner(t, pool, "Memory card rollback test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC()
 
 	_, err := repo.UpsertProblemMemoryCards(ctx, owner, []ProblemMemoryCardDTO{

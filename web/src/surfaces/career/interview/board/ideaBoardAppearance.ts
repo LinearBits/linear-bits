@@ -5,6 +5,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type {
   IdeaColor,
@@ -147,18 +148,10 @@ function readStore(store: BoardAppearanceStore): BoardAppearance {
   return store.current;
 }
 
-export function setBoardAppearance(patch: Partial<BoardAppearance>, runtime?: AppRuntime): void {
-  if (!runtime) {
-    const prev = readFromStorage();
-    const next = sanitize({ ...prev, ...patch });
-    if (JSON.stringify(prev) === JSON.stringify(next)) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Private mode or full storage
-    }
-    return;
-  }
+export function setBoardAppearance(
+  patch: Partial<BoardAppearance>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   const prev = readStore(store);
   const next = sanitize({ ...prev, ...patch });
@@ -198,7 +191,6 @@ export function useBoardAppearance(): [BoardAppearance, (patch: Partial<BoardApp
 }
 
 /** Test hook: forget the cached value so the next read comes from storage. */
-export function resetBoardAppearanceCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetBoardAppearanceCache(runtime: AppRuntime = currentAppRuntime()): void {
   storeOf(runtime).current = null;
 }

@@ -59,7 +59,7 @@ describe('SavedAiCoachDataSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('deleted'));
     expect(mocks.deleteHistory).toHaveBeenCalledTimes(1);
-    expect(mocks.clearHighlights).toHaveBeenCalledWith('learner-a');
+    expect(mocks.clearHighlights).toHaveBeenCalledWith('learner-a', expect.anything());
     expect(deletions).toEqual(['learner-a']);
     unsubscribe();
   });
@@ -102,7 +102,7 @@ describe('SavedAiCoachDataSection', () => {
     };
     view.rerender(<SavedAiCoachDataSection />);
     await act(async () => resolveDelete());
-    expect(mocks.clearHighlights).toHaveBeenCalledWith('learner-a');
+    expect(mocks.clearHighlights).toHaveBeenCalledWith('learner-a', expect.anything());
     expect(deletions).toEqual(['learner-a']);
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByRole('button', { name: 'Delete saved answers' })).toBeTruthy();

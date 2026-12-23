@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
@@ -31,7 +32,7 @@ const PREMIUM_ACTION_RESUME_TOKEN = createRuntimeToken<PremiumActionResumeStore>
 function resumeStore(runtime: AppRuntime): PremiumActionResumeStore {
   return runtime.get(PREMIUM_ACTION_RESUME_TOKEN, (rt) => {
     const store: PremiumActionResumeStore = { queued: null, handlers: new Set() };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       store.queued = null;
     });
     return store;

@@ -8,6 +8,7 @@ import {
   tokenizeBriefText,
 } from '@/lib/problem/briefGuidedTerms';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createKeyedStore, type KeyedStore } from '@/store/createKeyedStore';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
@@ -102,15 +103,8 @@ function validStoredState(value: unknown): value is AccountHighlights {
   });
 }
 
-function getState(accountId: string, runtime?: AppRuntime): AccountHighlights {
+function getState(accountId: string, runtime: AppRuntime = currentAppRuntime()): AccountHighlights {
   if (!accountId) return EMPTY_STATE;
-  if (!runtime) {
-    return readStorageJson(
-      STORAGE_KEYS.AI_COACH_HIGHLIGHTS(accountId),
-      EMPTY_STATE,
-      validStoredState,
-    );
-  }
   const { snapshots } = stateOf(runtime);
   const cached = snapshots.get(accountId);
   if (cached) return cached;
@@ -123,12 +117,17 @@ function getState(accountId: string, runtime?: AppRuntime): AccountHighlights {
   return loaded;
 }
 
-function saveState(accountId: string, next: AccountHighlights, runtime?: AppRuntime): void {
+function saveState(
+  accountId: string,
+  next: AccountHighlights,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   writeStorageJson(STORAGE_KEYS.AI_COACH_HIGHLIGHTS(accountId), next);
-  if (runtime) stateOf(runtime).snapshots.set(accountId, next);
   if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
     window.dispatchEvent(new CustomEvent<string>(COACH_HIGHLIGHTS_EVENT, { detail: accountId }));
   }
+  // After the event, whose listener drops the snapshot: storage may have refused the write.
+  stateOf(runtime).snapshots.set(accountId, next);
 }
 
 function subscribe(runtime: AppRuntime, accountId: string, listener: () => void): () => void {
@@ -290,7 +289,10 @@ export function removeCoachHighlightsForAnswer({
   saveState(accountId, { schemaVersion: 1, items }, runtime);
 }
 
-export function clearCoachHighlightsForAccount(accountId: string, runtime?: AppRuntime): void {
+export function clearCoachHighlightsForAccount(
+  accountId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (accountId) saveState(accountId, EMPTY_STATE, runtime);
 }
 
@@ -406,7 +408,6 @@ export function useAccountCoachHighlightItems(
   }, [state.items]);
 }
 
-export function resetCoachHighlightsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetCoachHighlightsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   stateOf(runtime).snapshots.clear();
 }

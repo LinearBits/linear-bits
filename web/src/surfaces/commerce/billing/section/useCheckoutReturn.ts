@@ -2,6 +2,7 @@ import {
   clearOfferCheckoutSnapshot,
   takeOfferCheckoutSnapshot,
 } from '@linearbits/shared/billing/offerCheckoutSnapshot';
+import type { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -24,9 +25,7 @@ import {
   unlockedContentCount,
 } from './billingReturnSignals';
 
-type SharedEntitlements = ReturnType<
-  typeof import('@linearbits/shared/billing/EntitlementsProvider').useOptionalEntitlements
->;
+type SharedEntitlements = ReturnType<typeof useOptionalEntitlements>;
 
 export function useCheckoutReturn({
   accountSession,

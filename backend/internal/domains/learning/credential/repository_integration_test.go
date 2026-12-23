@@ -431,7 +431,7 @@ func credentialIntegrationRepository(t *testing.T) (*Repository, string) {
 		defer cleanupCancel()
 		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, profileID)
 	})
-	return NewRepository(database.NewDB(pool)), profileID
+	return TestRepository(database.NewDB(pool)), profileID
 }
 
 func signedIssueParams(

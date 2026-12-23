@@ -13,6 +13,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { BookOpenTextIcon, Code2Icon, DoorOpenIcon, type LucideIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -102,16 +103,21 @@ function storeOf(runtime: AppRuntime): LocalTreeViewsStore {
   });
 }
 
-export function setLocalTreeViewAll(view: TreeView, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setLocalTreeViewAll(
+  view: TreeView,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   store.localAll = view;
   store.local.clear();
   changed(store);
 }
 
-export function setLocalTreeView(noteId: string, view: TreeView, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setLocalTreeView(
+  noteId: string,
+  view: TreeView,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   store.local.set(noteId, view);
   changed(store);
@@ -139,7 +145,7 @@ export function shownView(
   note: Pick<IdeaNote, 'id' | 'meta'>,
   root: Pick<IdeaNote, 'meta'> | undefined,
   canEdit: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TreeView {
   if (canEdit || !runtime) return cardView(note, root);
   const store = storeOf(runtime);
@@ -150,13 +156,12 @@ export function shownView(
 export function shownViewAll(
   root: Pick<IdeaNote, 'meta'> | undefined,
   canEdit: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TreeView {
   return canEdit || !runtime ? treeViewAll(root) : (storeOf(runtime).localAll ?? treeViewAll(root));
 }
 
-export function resetLocalTreeViewsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetLocalTreeViewsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   store.localAll = null;
   store.local.clear();

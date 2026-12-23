@@ -32,7 +32,7 @@ import { MemorizeCardView } from './MemorizeCardView';
 
 const block = (id: string) =>
   ({
-    item: { id, title: id } as unknown as Item,
+    item: { id, title: id, kind: 'problem', courseId: 'arrays', tags: [] } as unknown as Item,
     tags: [],
     cards: [],
     quizCount: 0,
@@ -64,5 +64,14 @@ describe('MemorizeCardView', () => {
 
     await act(async () => loads.get('b')?.(entry('b')));
     expect(await screen.findByText('Scene b')).toBeTruthy();
+  });
+
+  it('falls back to the problem glyph when the scene does not exist', async () => {
+    const props = { problemIndex: 0, problemCount: 1, onContinue: vi.fn() };
+    render(<MemorizeCardView card={card('gone')} block={block('gone')} {...props} />);
+    await act(async () => loads.get('gone')?.(null));
+
+    expect(await screen.findByText('Picture the approach, then prove it below.')).toBeTruthy();
+    expect(screen.queryByRole('status', { name: 'Loading memory scene' })).toBeNull();
   });
 });

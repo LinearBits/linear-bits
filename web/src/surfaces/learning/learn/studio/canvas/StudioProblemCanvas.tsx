@@ -18,6 +18,7 @@ import { studioSpineIds } from '@/lib/canvas/studioTabs';
 import { setCarriedStage } from '@/store/study/studioStageCarry';
 import { completeStudioStage, loadStudioJourney } from '../studioJourney';
 import { ProblemRecallDojoProvider } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
+import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
 import {
   seedStudioStage,
   studioStageFromShare,
@@ -25,6 +26,8 @@ import {
 } from './studioProblemCanvasModel';
 import { StudioCanvasInner } from './StudioCanvasInner';
 import { pluginAvailability } from './studioProblemCanvasLayout';
+
+export { preloadRunPanel } from '@/surfaces/learning/panels/PanelNodeBody';
 
 /** Problem workflow canvas — problem node header owns pager + Fit / Reset / Unlock. */
 interface StudioProblemCanvasProps {
@@ -51,6 +54,7 @@ interface StudioProblemCanvasProps {
 
 export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
   const runtime = useAppRuntime();
+  ensurePanelNodeRegistered(runtime);
   const {
     plugin,
     item,

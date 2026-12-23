@@ -57,7 +57,7 @@ values ($1, 'admin@linearbits.com', 'Owner', false, true, 'owner', now()),
 	mux := http.NewServeMux()
 	NewHandler(db, profile.NewRepository(db, nil), nil, nil, accessTestAuth{actor: &identitykit.Profile{
 		ID: ownerID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner,
-	}}).Register(mux)
+	}}, TestOwnership(db)).Register(mux)
 	patch := func(id, body string) int {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, "/api/admin/users/"+id, strings.NewReader(body)))
@@ -136,7 +136,7 @@ values ($1, $2, 'Filter fixture', false, $3, nullif($4, ''))`, fixture.id, fixtu
 	}
 	actor := &identitykit.Profile{Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner}
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, accessTestAuth{actor: actor}).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, accessTestAuth{actor: actor}, TestOwnership(database.NewDB(pool))).Register(mux)
 	for _, tc := range []struct {
 		filter string
 		want   int
@@ -199,7 +199,7 @@ values ($1, 'admin@linearbits.com', 'Owner', false, true, 'owner', '{}'::jsonb),
 	mux := http.NewServeMux()
 	NewHandler(db, profile.NewRepository(db, nil), nil, nil, accessTestAuth{actor: &identitykit.Profile{
 		ID: actorID, AdminRole: identitykit.RoleOwner, IsAdmin: true,
-	}}).Register(mux)
+	}}, TestOwnership(db)).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+targetID, nil))
 	if rec.Code != http.StatusOK {

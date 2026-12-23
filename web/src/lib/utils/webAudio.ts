@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Per-runtime, lazily-created Web Audio context with the Safari
@@ -22,8 +23,7 @@ type WebAudioWindow = Window &
     webkitAudioContext?: typeof AudioContext;
   };
 
-function audioState(runtime?: AppRuntime): AudioRuntimeState | null {
-  if (!runtime) return null;
+function audioState(runtime: AppRuntime = currentAppRuntime()): AudioRuntimeState | null {
   return runtime.get(AUDIO_RUNTIME_TOKEN, () => ({
     ctx: null,
     idleCloseTimer: null,
@@ -38,7 +38,7 @@ function createAudioContext(): AudioContext | null {
   return new Ctor();
 }
 
-export function getAudioContext(runtime?: AppRuntime): AudioContext | null {
+export function getAudioContext(runtime: AppRuntime = currentAppRuntime()): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const state = audioState(runtime);
   try {
@@ -62,7 +62,7 @@ export function getAudioContext(runtime?: AppRuntime): AudioContext | null {
 }
 
 /** Park the shared audio clock; the next tone resumes it. */
-export function suspendAudioContext(runtime?: AppRuntime): void {
+export function suspendAudioContext(runtime: AppRuntime = currentAppRuntime()): void {
   const state = audioState(runtime);
   if (state?.ctx?.state === 'running') void state.ctx.suspend().catch(() => undefined);
 }
@@ -71,7 +71,7 @@ export function suspendAudioContext(runtime?: AppRuntime): void {
 export function closeAudioWhenIdle(
   audioContext: AudioContext,
   noteEndsInMs: number,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const state = audioState(runtime);
   const waitMs = Math.max(AUDIO_IDLE_MS, noteEndsInMs + 1_000);

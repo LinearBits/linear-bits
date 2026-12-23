@@ -1,5 +1,6 @@
 import type { Catalog } from '@/content/catalog';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { SrsCard } from '@/store/persistence/srs';
 import { mergeSrsCard } from '@/store/persistence/sync/mergeStrategies';
@@ -41,9 +42,8 @@ function memoOf(runtime: AppRuntime): ReviewCatalogMemo {
 export function canonicalSrsCards(
   cards: Record<string, SrsCard>,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, SrsCard> {
-  if (!runtime) return buildCanonicalSrsCards(cards, catalog);
   const memo = memoOf(runtime);
   if (memo.lastCanonical && cards === memo.lastCards && catalog === memo.lastCatalog) {
     return memo.lastCanonical;
@@ -68,7 +68,7 @@ export function canonicalSrsCards(
 export function schedulableSrsCards(
   cards: Record<string, SrsCard>,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, SrsCard> {
   const canonical = canonicalSrsCards(cards, catalog, runtime);
   if (runtime) {

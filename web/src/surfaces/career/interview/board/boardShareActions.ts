@@ -5,6 +5,7 @@
  * host reload the same way.
  */
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { CanvasCollabApi } from '@/surfaces/collaboration/collab/state/collabTypes';
 import { recordEvent } from '../console/sessionTimeline';
 import { setInterviewBoardLock } from '../interviewControls';
@@ -71,7 +72,7 @@ export function applyBoardShare(
 export function setBoardLock(
   collab: Pick<CanvasCollabApi, 'isHost' | 'session' | 'setLocked'> | null | undefined,
   locked: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!collab?.isHost) return;
   setInterviewBoardLock(collab, locked);
@@ -82,7 +83,7 @@ export function setBoardLock(
 export function setFollowMe(
   collab: Pick<CanvasCollabApi, 'isHost' | 'setHostFollow'> | null | undefined,
   on: boolean,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (!collab?.isHost) return;
   collab.setHostFollow(on);

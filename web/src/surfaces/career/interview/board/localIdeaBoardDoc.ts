@@ -1,6 +1,7 @@
 import { ideaBoardMaps, removeInterviewCardsFromBoard } from './ideaBoardDocument';
 import * as Y from 'yjs';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { adoptSoloThreads, type CommentAuthor } from './ideaBoardComments';
 import { boardLocalOwner, onBoardLocalOwnerChange, ownedStorageKey } from './boardLocalOwner';
 
@@ -187,7 +188,7 @@ function createLocalIdeaBoardStore(runtime: AppRuntime): LocalIdeaBoardStore {
     return doc;
   };
 
-  const offOwner = onBoardLocalOwnerChange(() => {
+  onBoardLocalOwnerChange(() => {
     const owner = boardLocalOwner();
     let dropped = false;
     if (roomSnapshot && roomSnapshotOwner !== owner) {
@@ -202,7 +203,6 @@ function createLocalIdeaBoardStore(runtime: AppRuntime): LocalIdeaBoardStore {
   }, runtime);
 
   runtime.onAccountReset(() => {
-    offOwner();
     if (flushListening && typeof window !== 'undefined') {
       window.removeEventListener('pagehide', flushPendingSave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -294,7 +294,7 @@ function storeOf(runtime: AppRuntime): LocalIdeaBoardStore {
   return runtime.get(LOCAL_IDEA_BOARD_TOKEN, createLocalIdeaBoardStore);
 }
 
-export function getLocalIdeaBoardDoc(runtime?: AppRuntime): Y.Doc {
+export function getLocalIdeaBoardDoc(runtime: AppRuntime = currentAppRuntime()): Y.Doc {
   if (runtime) return storeOf(runtime).getDoc();
   const doc = new Y.Doc();
   if (typeof localStorage !== 'undefined') {
@@ -315,35 +315,41 @@ export function exportLocalIdeaBoardToRemote(
   remoteDoc: Y.Doc,
   prepare?: (copy: Y.Doc) => void,
   author?: CommentAuthor | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): boolean {
-  return runtime ? storeOf(runtime).exportToRemote(remoteDoc, prepare, author) : false;
+  return storeOf(runtime).exportToRemote(remoteDoc, prepare, author);
 }
 
-export function trackRoomBoard(remoteDoc: Y.Doc, runtime?: AppRuntime): () => void {
-  return runtime ? storeOf(runtime).trackRoomBoard(remoteDoc) : () => {};
+export function trackRoomBoard(
+  remoteDoc: Y.Doc,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return storeOf(runtime).trackRoomBoard(remoteDoc);
 }
 
-export function isLiveRoomCopy(doc: Y.Doc, runtime?: AppRuntime): boolean {
-  return runtime ? storeOf(runtime).isLiveRoomCopy(doc) : false;
+export function isLiveRoomCopy(doc: Y.Doc, runtime: AppRuntime = currentAppRuntime()): boolean {
+  return storeOf(runtime).isLiveRoomCopy(doc);
 }
 
-export function setRoomBoardSnapshot(doc: Y.Doc, runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).setRoomBoardSnapshot(doc);
+export function setRoomBoardSnapshot(doc: Y.Doc, runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).setRoomBoardSnapshot(doc);
 }
 
-export function getRoomBoardSnapshot(runtime?: AppRuntime): Y.Doc | null {
-  return runtime ? storeOf(runtime).getRoomBoardSnapshot() : null;
+export function getRoomBoardSnapshot(runtime: AppRuntime = currentAppRuntime()): Y.Doc | null {
+  return storeOf(runtime).getRoomBoardSnapshot();
 }
 
-export function subscribeRoomBoardSnapshot(listener: () => void, runtime?: AppRuntime): () => void {
-  return runtime ? storeOf(runtime).subscribeRoomBoardSnapshot(listener) : () => {};
+export function subscribeRoomBoardSnapshot(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return storeOf(runtime).subscribeRoomBoardSnapshot(listener);
 }
 
-export function clearRoomBoardSnapshot(runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).clearRoomBoardSnapshot();
+export function clearRoomBoardSnapshot(runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).clearRoomBoardSnapshot();
 }
 
-export function resetLocalIdeaBoard(runtime?: AppRuntime): void {
-  runtime && storeOf(runtime).reset();
+export function resetLocalIdeaBoard(runtime: AppRuntime = currentAppRuntime()): void {
+  storeOf(runtime).reset();
 }

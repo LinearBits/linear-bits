@@ -78,7 +78,7 @@ returning id::text`, eventTypeID, ownerID, startsIn.Seconds(), manageToken, book
 	notYet := book(3*time.Hour, 48*time.Hour)          // no lead due yet
 	bookedLate := book(20*time.Minute, 10*time.Minute) // 60-min lead elapsed before the slot was set
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	if claimed, err := repo.ClaimReminder(ctx, sent, 60); err != nil || !claimed {
 		t.Fatalf("claim = %v, %v", claimed, err)
 	}
@@ -153,7 +153,7 @@ values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() + interval '30 minute
 returning id::text`, eventTypeID, ownerID, manageToken).Scan(&bookingID); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	ledgerRows := func() int {
 		t.Helper()
 		var n int

@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 const STORAGE_KEY = 'linear-pad:toolkit-echo';
@@ -63,33 +64,16 @@ function save(store: EchoStore, next: Record<string, unknown>): void {
   for (const listener of store.listeners) listener();
 }
 
-export function rememberEcho(key: string, value: unknown, runtime?: AppRuntime): void {
-  if (!runtime) {
-    const next = { ...readStorageEntries(), [key]: value };
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // best-effort
-    }
-    return;
-  }
+export function rememberEcho(
+  key: string,
+  value: unknown,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   save(store, { ...load(store), [key]: value });
 }
 
-export function forgetEcho(key: string, runtime?: AppRuntime): void {
-  if (!runtime) {
-    const current = readStorageEntries();
-    if (!(key in current)) return;
-    const next = { ...current };
-    delete next[key];
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // best-effort
-    }
-    return;
-  }
+export function forgetEcho(key: string, runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   const current = load(store);
   if (!(key in current)) return;
@@ -101,9 +85,9 @@ export function forgetEcho(key: string, runtime?: AppRuntime): void {
 export function recallEcho<T>(
   key: string,
   isValue: (value: unknown) => value is T,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): T | null {
-  const value = runtime ? load(storeOf(runtime))[key] : readStorageEntries()[key];
+  const value = load(storeOf(runtime))[key];
   return isValue(value) ? value : null;
 }
 

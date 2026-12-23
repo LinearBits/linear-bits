@@ -5,6 +5,7 @@
  */
 import { CpuIcon } from 'lucide-react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { pagePath } from '@/lib/navigation/appRoute';
 import type { ApiTechSkillCatalog } from '@/platform/api/contentApi';
 import type { AppEntityAdapter } from './appEntityTypes';
@@ -22,8 +23,7 @@ async function fetchSkills(): Promise<ApiTechSkillCatalog> {
   return result.data;
 }
 
-async function loadSkills(runtime?: AppRuntime): Promise<ApiTechSkillCatalog> {
-  if (!runtime) return fetchSkills();
+async function loadSkills(runtime: AppRuntime = currentAppRuntime()): Promise<ApiTechSkillCatalog> {
   return runtime.queryClient.fetchQuery({
     queryKey: TECH_SKILLS_QUERY_KEY,
     queryFn: fetchSkills,
@@ -78,6 +78,6 @@ export const skillAdapter: AppEntityAdapter = {
   parseUrl: (url) => pageTail(url, skillRoot()),
 };
 
-export function resetSkillCacheForTests(runtime?: AppRuntime): void {
-  runtime?.queryClient.removeQueries({ queryKey: TECH_SKILLS_QUERY_KEY });
+export function resetSkillCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  runtime.queryClient.removeQueries({ queryKey: TECH_SKILLS_QUERY_KEY });
 }

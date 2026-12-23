@@ -28,7 +28,7 @@ func TestLiveSimilarItems(t *testing.T) {
 	}
 	defer db.Close()
 
-	store := NewRepository(db)
+	store := TestRepository(db)
 	items, err := store.ListItemsWithEmbeddings(ctx, contentEmbeddingCatalogCap)
 	if err != nil {
 		t.Fatal(err)

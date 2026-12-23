@@ -6,6 +6,7 @@
  */
 import { createSubmissionsApi, type SubmissionsApi } from '@/platform/api/submissions';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { platformFetchResult, platformSyncRequest } from '@/platform';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 
@@ -59,7 +60,7 @@ const api = createSubmissionsApi({
 
 export function recordSubmission(
   input: Parameters<SubmissionsApi['record']>[0],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<boolean> {
   const audience = getPlatformFetchAudience();
   return api

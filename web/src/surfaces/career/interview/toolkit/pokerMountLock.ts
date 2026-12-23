@@ -8,6 +8,8 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 export const POKER_TOOLS_VIEW_ID = 'tools-view';
@@ -29,7 +31,7 @@ const POKER_MOUNT_TOKEN = createRuntimeToken<PokerMountStore>('career/poker-moun
 function storeOf(runtime: AppRuntime): PokerMountStore {
   return runtime.get(POKER_MOUNT_TOKEN, (rt) => {
     const store: PokerMountStore = { claims: [], listeners: new Set() };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       store.claims = [];
       for (const listener of store.listeners) listener();
     });
@@ -91,8 +93,7 @@ export function usePokerMount(id: string, claiming: boolean, priority = 1): Poke
 }
 
 /** Test seam: forget every claim. */
-export function resetPokerMounts(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetPokerMounts(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   store.claims = [];
   emit(store);

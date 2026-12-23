@@ -5,6 +5,7 @@ import {
   recordBoundedFrames,
 } from '@linear-anim/runtime/core/recordFrames';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { estimateRetainedBytes } from '@/lib/utils/estimateRetainedBytes';
 
 export { MAX_ACTIVE_RECORDING_BYTES };
@@ -47,8 +48,7 @@ function getCacheState(runtime: AppRuntime): PluginFrameCacheState {
   }));
 }
 
-export function clearPluginFrameCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearPluginFrameCache(runtime: AppRuntime = currentAppRuntime()): void {
   const state = getCacheState(runtime);
   state.caches.clear();
   state.totalCachedBytes = 0;
@@ -172,9 +172,9 @@ function recalled(
 export function recordPluginFrames<I, S>(
   plugin: ProblemPlugin<I, S>,
   input: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Frame<S>[] {
-  const state = runtime ? getCacheState(runtime) : null;
+  const state = getCacheState(runtime);
   if (state) {
     const hit = recalled(state, plugin, input);
     if (hit) return hit as Frame<S>[];
@@ -194,7 +194,7 @@ export function recordPluginFrames<I, S>(
 export function countPluginFrames<I, S>(
   plugin: ProblemPlugin<I, S>,
   input: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): number {
   if (runtime) {
     const hit = recalled(getCacheState(runtime), plugin, input);
@@ -212,7 +212,7 @@ export function countPluginFrames<I, S>(
 export function peekPluginFrames<I, S>(
   plugin: ProblemPlugin<I, S>,
   input: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Frame<S>[] {
   if (runtime) {
     const hit = recalled(getCacheState(runtime), plugin, input);

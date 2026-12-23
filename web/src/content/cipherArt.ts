@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * The public cipher-art manifest, loaded once and on demand.
@@ -37,8 +38,9 @@ function importCipherArtManifest(): Promise<CipherArtManifest> {
   );
 }
 
-export function loadCipherArt(runtime?: AppRuntime): Promise<CipherArtManifest> {
-  if (!runtime) return importCipherArtManifest();
+export function loadCipherArt(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<CipherArtManifest> {
   const state = cipherArtStateFor(runtime);
   state.pending ??= importCipherArtManifest().then(
     (manifest) => {
@@ -55,12 +57,13 @@ export function loadCipherArt(runtime?: AppRuntime): Promise<CipherArtManifest> 
 }
 
 /** The manifest once it has resolved, so a remount paints art on its first frame. */
-export function cipherArtSnapshot(runtime?: AppRuntime): CipherArtManifest | null {
-  return runtime ? cipherArtStateFor(runtime).loaded : null;
+export function cipherArtSnapshot(
+  runtime: AppRuntime = currentAppRuntime(),
+): CipherArtManifest | null {
+  return cipherArtStateFor(runtime).loaded;
 }
 
-export function resetCipherArtForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetCipherArtForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = cipherArtStateFor(runtime);
   state.pending = null;
   state.loaded = null;

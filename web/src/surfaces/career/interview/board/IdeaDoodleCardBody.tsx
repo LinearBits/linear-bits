@@ -64,6 +64,8 @@ function useDoodles(
       queryKey: ['idea-doodle', itemId],
       enabled: Boolean(enabled && itemId),
       staleTime: Infinity,
+      // A failed or locked answer must not outlive the card: reopening asks again.
+      gcTime: 0,
       retry: false,
       queryFn: async (): Promise<Loaded> => {
         try {
@@ -79,8 +81,9 @@ function useDoodles(
     },
     runtime.queryClient,
   );
+  const retrying = query.isFetching && query.data?.status === 'error';
   return {
-    loaded: enabled && query.data && query.data.itemId === itemId ? query.data : null,
+    loaded: enabled && !retrying && query.data && query.data.itemId === itemId ? query.data : null,
     retry: () => {
       void query.refetch();
     },
@@ -103,6 +106,8 @@ function useMethodDoodles(
       queryKey: ['idea-doodle-method', itemId, method],
       enabled: Boolean(method),
       staleTime: Infinity,
+      // A failed or locked answer must not outlive the card: reopening asks again.
+      gcTime: 0,
       retry: false,
       queryFn: async (): Promise<MethodLoad> => {
         try {

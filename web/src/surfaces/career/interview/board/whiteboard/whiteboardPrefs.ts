@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { IDEA_STROKE_LIMIT, type IdeaNote } from '../ideaBoardDocument';
 import {
   SKETCH_INK,
@@ -165,8 +166,7 @@ function readPrefsFromStorage(): PenPrefs {
 }
 
 /** Reads the local user's pen tool, color, and size preferences from session or storage. */
-export function readPrefs(runtime?: AppRuntime): PenPrefs {
-  if (!runtime) return readPrefsFromStorage();
+export function readPrefs(runtime: AppRuntime = currentAppRuntime()): PenPrefs {
   const store = prefsStoreOf(runtime);
   store.sessionPrefs ??= readPrefsFromStorage();
   return store.sessionPrefs;
@@ -199,7 +199,7 @@ export function seededPenPrefs(prefs: PenPrefs, note: Pick<IdeaNote, 'meta'>): P
 }
 
 /** Persists pen preferences for the current session and browser localStorage. */
-export function savePrefs(prefs: PenPrefs, runtime?: AppRuntime): void {
+export function savePrefs(prefs: PenPrefs, runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) prefsStoreOf(runtime).sessionPrefs = prefs;
   try {
     window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -209,8 +209,11 @@ export function savePrefs(prefs: PenPrefs, runtime?: AppRuntime): void {
 }
 
 /** Records a stroke drawn by this client so local undo/clear only affects own marks. */
-export function rememberStroke(noteId: string, stroke: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function rememberStroke(
+  noteId: string,
+  stroke: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const { myStrokes } = prefsStoreOf(runtime);
   const mine = myStrokes.get(noteId) ?? [];
   mine.push(stroke);
@@ -222,9 +225,8 @@ export function rememberStroke(noteId: string, stroke: string, runtime?: AppRunt
 export function myLastStrokeIndex(
   noteId: string,
   strokes: readonly string[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): number {
-  if (!runtime) return -1;
   const mine = prefsStoreOf(runtime).myStrokes.get(noteId);
   if (!mine) return -1;
   for (let index = mine.length - 1; index >= 0; index--) {
@@ -235,8 +237,11 @@ export function myLastStrokeIndex(
 }
 
 /** Undoes only the most recent stroke drawn by this client on `note`. */
-export function undoMyStroke(note: IdeaNote, board: IdeaBoardApi, runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function undoMyStroke(
+  note: IdeaNote,
+  board: IdeaBoardApi,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   const mine = prefsStoreOf(runtime).myStrokes.get(note.id);
   while (mine?.length) {
     const at = note.strokes.lastIndexOf(mine.pop()!);
@@ -252,8 +257,11 @@ export function undoMyStroke(note: IdeaNote, board: IdeaBoardApi, runtime?: AppR
  * Remove every stroke this client drew that is still on the card (strokes carry
  * no author, so "mine" is what this tab drew); returns how many went.
  */
-export function clearMyStrokes(note: IdeaNote, board: IdeaBoardApi, runtime?: AppRuntime): number {
-  if (!runtime) return 0;
+export function clearMyStrokes(
+  note: IdeaNote,
+  board: IdeaBoardApi,
+  runtime: AppRuntime = currentAppRuntime(),
+): number {
   const mine = prefsStoreOf(runtime).myStrokes.get(note.id);
   if (!mine?.length) return 0;
   const indexes = resolveStrokeIndexes(
@@ -267,8 +275,7 @@ export function clearMyStrokes(note: IdeaNote, board: IdeaBoardApi, runtime?: Ap
 }
 
 /** True when a recent clear confirmation click is still armed for `noteId`. */
-export function clearArmed(noteId: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function clearArmed(noteId: string, runtime: AppRuntime = currentAppRuntime()): boolean {
   const { armedClear } = prefsStoreOf(runtime);
   return !!armedClear && armedClear.id === noteId && Date.now() < armedClear.until;
 }
@@ -277,9 +284,8 @@ export function clearArmed(noteId: string, runtime?: AppRuntime): boolean {
 export function requestClear(
   note: IdeaNote,
   board: IdeaBoardApi,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): 'armed' | 'cleared' {
-  if (!runtime) return 'armed';
   const store = prefsStoreOf(runtime);
   if (clearArmed(note.id, runtime)) {
     store.armedClear = null;

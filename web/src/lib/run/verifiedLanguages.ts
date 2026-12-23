@@ -6,6 +6,8 @@ import {
   runnerVariantKey,
   type RunnerVariantIdentity,
 } from '@/lib/run/runnerVariantIdentity';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   RUNNER_VARIANT_SUPPORT_SHARD_COUNT,
   runnerVariantSupportShardIndex,
@@ -130,6 +132,44 @@ function validProblemSupport(value: unknown): value is GeneratedProblemSupport {
   );
 }
 
+// The Run studio asks on every render, and the generated rows never change once
+// loaded, so each row's verdict is kept against the row object. The fields are
+// re-compared so a row whose parts are swapped out (only test fixtures do that)
+// is judged afresh rather than served a stale answer.
+type RowVerdict = {
+  contentVersion: unknown;
+  judgeLanguages: unknown;
+  variants: unknown;
+  valid: boolean;
+};
+
+const ROW_VERDICTS_TOKEN = createRuntimeToken<WeakMap<object, RowVerdict>>(
+  'lib/run/verifiedLanguages',
+);
+
+function validProblemSupportCached(value: unknown): value is GeneratedProblemSupport {
+  if (!value || typeof value !== 'object') return validProblemSupport(value);
+  const row = value as Partial<GeneratedProblemSupport>;
+  const verdicts = currentAppRuntime().get(ROW_VERDICTS_TOKEN, () => new WeakMap());
+  const known = verdicts.get(value);
+  if (
+    known &&
+    known.contentVersion === row.contentVersion &&
+    known.judgeLanguages === row.judgeLanguages &&
+    known.variants === row.variants
+  ) {
+    return known.valid;
+  }
+  const valid = validProblemSupport(value);
+  verdicts.set(value, {
+    contentVersion: row.contentVersion,
+    judgeLanguages: row.judgeLanguages,
+    variants: row.variants,
+    valid,
+  });
+  return valid;
+}
+
 function supportFor(problemId: string): GeneratedProblemSupport | null {
   if (!RUNNER_VARIANT_SUPPORT_MANIFEST_VALID) return null;
   for (const key of lookupIds(problemId)) {
@@ -138,7 +178,7 @@ function supportFor(problemId: string): GeneratedProblemSupport | null {
     // to the curated id and answer differently than the full table would.
     if (!shard) return null;
     const entry = shard.RUNNER_VARIANT_SUPPORT_SHARD[key];
-    if (validProblemSupport(entry)) return entry;
+    if (validProblemSupportCached(entry)) return entry;
   }
   return null;
 }

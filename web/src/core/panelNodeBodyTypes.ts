@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { PanelNodeData } from '@/lib/canvas/panelFlowTypes';
 
 export type InterviewPanelBodiesLoader = () => Promise<Record<string, ComponentType>>;
@@ -18,16 +19,15 @@ function loaderState(runtime: AppRuntime): InterviewPanelBodiesState {
 /** Called once by the shell to supply interview panel bodies without creating a panels -> interview import. */
 export function registerInterviewPanelBodiesLoader(
   loader: InterviewPanelBodiesLoader,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   loaderState(runtime).loader = loader;
 }
 
 export async function loadInterviewPanelBodies(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<Record<string, ComponentType>> {
-  const loader = runtime ? loaderState(runtime).loader : null;
+  const loader = loaderState(runtime).loader;
   return loader ? loader() : {};
 }
 

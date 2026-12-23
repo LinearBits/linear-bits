@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { createMemoryStore, type SyncStore } from '@/store/createSyncStore';
@@ -70,32 +72,35 @@ function stateOf(runtime: AppRuntime): PlanRunSignalState {
     };
     // Surfaces outside the provider (the Memory House) keep reading the scope after
     // it unmounts; a sign-out must not leave the departed account's ticks there.
-    rt.onAccountReset(clear);
+    onAccountDeparture(rt, clear);
     onAccountStateCleared(clear);
     return state;
   });
 }
 
-export function publishPlanRunning(running: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function publishPlanRunning(
+  running: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   stateOf(runtime).store.set(running);
 }
 
-export function publishPlanScope(next: PlanScopeSignal | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function publishPlanScope(
+  next: PlanScopeSignal | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   stateOf(runtime).scopeStore.set(next ?? EMPTY_SCOPE);
 }
 
 /** The provider left: keep membership and ticks, drop the run. */
-export function settlePlanScope(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function settlePlanScope(runtime: AppRuntime = currentAppRuntime()): void {
   const { scopeStore } = stateOf(runtime);
   const scope = scopeStore.get();
   if (scope.running) scopeStore.set({ ...scope, running: false, runnerIndex: 0 });
 }
 
-export function readPlanScope(runtime?: AppRuntime): PlanScopeSignal {
-  return runtime ? stateOf(runtime).scopeStore.get() : EMPTY_SCOPE;
+export function readPlanScope(runtime: AppRuntime = currentAppRuntime()): PlanScopeSignal {
+  return stateOf(runtime).scopeStore.get();
 }
 
 export function usePlanScope(): PlanScopeSignal {
@@ -116,9 +121,8 @@ export function usePlanScopeSelector<S>(
 /** PlanProvider registers its `goToItem`; null when the provider leaves. */
 export function registerPlanRunStepper(
   step: ((index: number) => void) | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   stateOf(runtime).runStepper = step;
 }
 
@@ -128,8 +132,7 @@ export function registerPlanRunStepper(
  * bar, the pager and every dialog stay on the same step. False when no run
  * holds the item — the caller opens it the ordinary way.
  */
-export function stepPlanRunTo(itemId: string, runtime?: AppRuntime): boolean {
-  if (!runtime) return false;
+export function stepPlanRunTo(itemId: string, runtime: AppRuntime = currentAppRuntime()): boolean {
   const state = stateOf(runtime);
   const scope = state.scopeStore.get();
   if (!scope.running || !state.runStepper) return false;
@@ -140,8 +143,7 @@ export function stepPlanRunTo(itemId: string, runtime?: AppRuntime): boolean {
 }
 
 /** Test hook — resets the store on the given runtime. */
-export function resetPlanRunningForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetPlanRunningForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.store.set(false);
   state.scopeStore.set(EMPTY_SCOPE);

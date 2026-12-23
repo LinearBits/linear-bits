@@ -4,6 +4,7 @@ import {
   isInstalledLanguageEnabled,
 } from '@/lib/extensions/installedLanguages';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { createSiteExtensionFlags } from '@/lib/extensions/siteFlags';
 import { normalizeRunLang } from '@/lib/run/runnerTypes';
 import { hasOwn } from '@/lib/runtime/hasOwn';
@@ -238,12 +239,17 @@ export function resolveLanguageStarterTemplate(lang?: string | null): string | n
 }
 
 /** True when the pack owning language `id` (if any) is enabled under current site flags. */
-export function isExtensionLanguageEnabled(id: string, runtime?: AppRuntime): boolean {
+export function isExtensionLanguageEnabled(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   return isInstalledLanguageEnabled(id, createSiteExtensionFlags(runtime).isFlagEnabled);
 }
 
 /** All built-in editor language metas, plus those of extension modules that are on. */
-export function getAllEditorLanguageMetas(runtime?: AppRuntime): LanguageMeta[] {
+export function getAllEditorLanguageMetas(
+  runtime: AppRuntime = currentAppRuntime(),
+): LanguageMeta[] {
   return [
     ...Object.values(CATALOG),
     ...installedLanguageAdapters

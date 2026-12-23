@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { Item } from './types';
 import { problemContentIdForItem } from './catalog';
 import { READ_TIER_PUBLIC_BRIEF_SHARD_LOADERS } from './_generated/readTierPublicBriefShards';
@@ -35,8 +36,7 @@ function importShard(index: number): Promise<BriefTable> {
   );
 }
 
-function loadShard(index: number, runtime?: AppRuntime): Promise<BriefTable> {
-  if (!runtime) return importShard(index);
+function loadShard(index: number, runtime: AppRuntime = currentAppRuntime()): Promise<BriefTable> {
   const { loadedShards, pendingShards } = shardStateFor(runtime);
   const loaded = loadedShards.get(index);
   if (loaded) return Promise.resolve(loaded);
@@ -72,13 +72,18 @@ export function publicBriefIn(table: BriefTable, item: Item): ReadTierPublicBrie
 }
 
 /** Load the shards that can hold this item's brief (at most three). */
-export async function loadPublicBriefShardsFor(item: Item, runtime?: AppRuntime): Promise<void> {
+export async function loadPublicBriefShardsFor(
+  item: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   const indexes = new Set(briefKeysFor(item).map(readTierPublicBriefShardIndex));
   await Promise.all([...indexes].map((index) => loadShard(index, runtime)));
 }
 
 /** Load every shard — for catalog-wide readers such as the memory hubs. */
-export async function loadAllPublicBriefShards(runtime?: AppRuntime): Promise<void> {
+export async function loadAllPublicBriefShards(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   await Promise.all(
     READ_TIER_PUBLIC_BRIEF_SHARD_LOADERS.map((_, index) => loadShard(index, runtime)),
   );
@@ -87,7 +92,7 @@ export async function loadAllPublicBriefShards(runtime?: AppRuntime): Promise<vo
 /** One brief by its exact key, loading only that key's shard. */
 export async function loadReadTierPublicBrief(
   key: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ReadTierPublicBrief | undefined> {
   const table = await loadShard(readTierPublicBriefShardIndex(key), runtime);
   return hasOwn(table, key) ? table[key] : undefined;
@@ -97,8 +102,10 @@ export async function loadReadTierPublicBrief(
  * Synchronous lookup over the shards already loaded on `runtime`. Callers that
  * need a given item's brief await {@link loadPublicBriefShardsFor} first.
  */
-export function publicBriefFor(item: Item, runtime?: AppRuntime): ReadTierPublicBrief | undefined {
-  if (!runtime) return undefined;
+export function publicBriefFor(
+  item: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): ReadTierPublicBrief | undefined {
   const { loadedShards } = shardStateFor(runtime);
   for (const key of briefKeysFor(item)) {
     const table = loadedShards.get(readTierPublicBriefShardIndex(key));

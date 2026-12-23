@@ -188,7 +188,7 @@ describe('LessonBookMasthead', () => {
 
     const button = screen.getByRole('button', { name: 'Open Pincer' });
     fireEvent.click(button);
-    expect(openDojo).toHaveBeenCalledWith({ gameId: 'two-pointers' });
+    expect(openDojo).toHaveBeenCalledWith({ gameId: 'two-pointers' }, expect.anything());
   });
 
   it('opens the mapped Cabin scene from a designated Data Structures lesson', async () => {

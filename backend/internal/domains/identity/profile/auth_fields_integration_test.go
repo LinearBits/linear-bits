@@ -71,5 +71,5 @@ func profileTestRepo(t *testing.T) (context.Context, *Repository, *pgxpool.Pool)
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	return ctx, NewRepository(database.NewDB(pool), testPrivacyPlan(t)), pool
+	return ctx, newOwnedRepository(t, pool), pool
 }

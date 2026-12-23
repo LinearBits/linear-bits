@@ -1,5 +1,6 @@
 import { CheckIcon, KeyboardIcon, StepForwardIcon, TextCursorInputIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { countLabel } from '@/lib/utils/plural';
 import { beginPick, startSessionAtLine } from '@/store/typealong/typeAlongSession';
 import { fingerHintFor, keyLabel } from './weakKeys';
 
@@ -92,7 +93,7 @@ export function TypeAlongSurfaceOverlays({
             <span className="tal-start__meta">
               {lang && <span className="tal-start__lang">{lang}</span>}
               <span>{lineCount} lines</span>
-              {sectionCount > 1 && <span>· {sectionCount} sections</span>}
+              {sectionCount > 1 && <span>· {countLabel(sectionCount, 'section')}</span>}
             </span>
             <span className="tal-start__hint">
               whitespace optional · <kbd>(</kbd> jumps a name

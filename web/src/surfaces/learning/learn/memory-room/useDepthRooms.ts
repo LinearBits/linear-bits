@@ -22,6 +22,7 @@ type Loaded = Readonly<{
   key: string;
   own: DepthRoomLookup | null;
   plugin: DepthRoomLookup | null;
+  failed: boolean;
 }>;
 
 const RETRY_DELAYS_MS = [2_000, 8_000] as const;
@@ -58,19 +59,22 @@ export function useDepthRooms(
       queryFn: enabled
         ? async () => {
             const [own, fromPlugin] = await Promise.all([lookup(itemId), lookup(plugin)]);
-            if (own.failed || fromPlugin.failed) {
-              throw new Error('depth-room-lookup-failed');
-            }
-            return { key, own: own.lookup, plugin: fromPlugin.lookup };
+            return {
+              key,
+              own: own.lookup,
+              plugin: fromPlugin.lookup,
+              failed: own.failed || fromPlugin.failed,
+            };
           }
         : skipToken,
-      retry: RETRY_DELAYS_MS.length,
-      retryDelay: (attemptIndex) => RETRY_DELAYS_MS[attemptIndex] ?? 8_000,
+      refetchInterval: ({ state }) =>
+        state.data?.failed ? (RETRY_DELAYS_MS[state.dataUpdateCount - 1] ?? false) : false,
+      refetchIntervalInBackground: true,
     },
     queryClient,
   );
   const loaded = result.data ?? null;
-  const settled = enabled && !result.isPending && (loaded?.key === key || result.isError);
+  const settled = enabled && loaded?.key === key;
   return useMemo(() => {
     if (!settled) return NONE;
     const door = (own?: DepthRoomCard | null, fromPlugin?: DepthRoomCard | null) =>

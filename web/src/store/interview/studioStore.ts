@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
@@ -229,23 +230,20 @@ function recordOf(runtime: AppRuntime): StudioStoreRecord {
   });
 }
 
-export function flushStudioLaunchConfig(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function flushStudioLaunchConfig(runtime: AppRuntime = currentAppRuntime()): void {
   flushLaunch(recordOf(runtime));
 }
 
-export function getStudioState(runtime?: AppRuntime): StudioState {
-  return runtime ? recordOf(runtime).state : initialStudioState();
+export function getStudioState(runtime: AppRuntime = currentAppRuntime()): StudioState {
+  return recordOf(runtime).state;
 }
 
-export function setStageMode(on: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setStageMode(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   patch(rec, { stageMode: on, debriefMode: on ? false : rec.state.debriefMode });
 }
 
-export function setDebriefMode(on: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setDebriefMode(on: boolean, runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   patch(
     rec,
@@ -255,8 +253,10 @@ export function setDebriefMode(on: boolean, runtime?: AppRuntime): void {
   );
 }
 
-export function startPractice(config: InterviewLaunchConfig, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function startPractice(
+  config: InterviewLaunchConfig,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   patch(recordOf(runtime), {
     practiceMode: true,
     practiceConfig: config,
@@ -266,15 +266,13 @@ export function startPractice(config: InterviewLaunchConfig, runtime?: AppRuntim
   });
 }
 
-export function endPractice(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function endPractice(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   if (!rec.state.practiceMode) return;
   patch(rec, { debriefMode: true, stageMode: false, activeCue: null });
 }
 
-export function exitPractice(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function exitPractice(runtime: AppRuntime = currentAppRuntime()): void {
   patch(recordOf(runtime), {
     practiceMode: false,
     practiceConfig: null,
@@ -284,8 +282,7 @@ export function exitPractice(runtime?: AppRuntime): void {
   });
 }
 
-export function setPrepFocus(focus: PrepFocus, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setPrepFocus(focus: PrepFocus, runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   if (rec.state.prepFocus === focus) return;
   patch(rec, { prepFocus: focus });
@@ -296,30 +293,25 @@ export function setPrepFocus(focus: PrepFocus, runtime?: AppRuntime): void {
   }
 }
 
-export function markStudioSaved(at = Date.now(), runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markStudioSaved(at = Date.now(), runtime: AppRuntime = currentAppRuntime()): void {
   patch(recordOf(runtime), { lastSavedAt: at, saveError: null });
 }
 
-export function resetStudioSaveState(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetStudioSaveState(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   if (rec.state.lastSavedAt == null && rec.state.saveError == null) return;
   patch(rec, { lastSavedAt: null, saveError: null });
 }
 
-export function markStudioSaveError(msg: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markStudioSaveError(msg: string, runtime: AppRuntime = currentAppRuntime()): void {
   patch(recordOf(runtime), { saveError: msg });
 }
 
-export function markBoardSaveError(msg: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markBoardSaveError(msg: string, runtime: AppRuntime = currentAppRuntime()): void {
   patch(recordOf(runtime), { boardSaveError: msg });
 }
 
-export function clearBoardSaveError(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearBoardSaveError(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   if (rec.state.boardSaveError == null) return;
   patch(rec, { boardSaveError: null });
@@ -327,37 +319,40 @@ export function clearBoardSaveError(runtime?: AppRuntime): void {
 
 export function publishStudioRubric(
   rubric: readonly RubricCriterion[] | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   recordOf(runtime).liveRubric = rubric;
 }
 
-export function readStudioRubric(runtime?: AppRuntime): readonly RubricCriterion[] | null {
-  return runtime ? recordOf(runtime).liveRubric : null;
+export function readStudioRubric(
+  runtime: AppRuntime = currentAppRuntime(),
+): readonly RubricCriterion[] | null {
+  return recordOf(runtime).liveRubric;
 }
 
-export function setActiveCue(cue: QuestionCue | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setActiveCue(
+  cue: QuestionCue | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   patch(recordOf(runtime), { activeCue: cue });
 }
 
-export function setStudioOverlay(overlay: StudioOverlay, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setStudioOverlay(
+  overlay: StudioOverlay,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   patch(recordOf(runtime), { overlay });
 }
 
 export function toggleStudioOverlay(
   overlay: Exclude<StudioOverlay, null>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   patch(rec, { overlay: rec.state.overlay === overlay ? null : overlay });
 }
 
-export function markCueAsked(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function markCueAsked(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   if (!rec.state.activeCue) return;
   patch(rec, { activeCue: { ...rec.state.activeCue, asked: true } });
@@ -365,16 +360,17 @@ export function markCueAsked(runtime?: AppRuntime): void {
 
 export function setStudioLaunchConfig(
   config: InterviewLaunchConfig | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   patch(rec, { launchConfig: config, launchRoom: null });
   persistLaunchConfig(rec, config, null);
 }
 
-export function scopeStudioLaunchConfig(room: string | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function scopeStudioLaunchConfig(
+  room: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   if (!rec.state.launchConfig || !room || rec.state.launchRoom === room) return;
   patch(rec, { launchRoom: room });
@@ -383,9 +379,8 @@ export function scopeStudioLaunchConfig(room: string | null, runtime?: AppRuntim
 
 export function patchStudioLaunchConfig(
   partial: Partial<Pick<InterviewLaunchConfig, 'brief' | 'questions' | 'notes' | 'rubric'>>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): InterviewLaunchConfig | null {
-  if (!runtime) return null;
   const rec = recordOf(runtime);
   if (!rec.state.launchConfig) return null;
   const next: InterviewLaunchConfig = { ...rec.state.launchConfig, ...partial };
@@ -394,8 +389,10 @@ export function patchStudioLaunchConfig(
   return next;
 }
 
-export function saveLayoutPrefs(prefs: Partial<StudioLayoutPrefs>, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function saveLayoutPrefs(
+  prefs: Partial<StudioLayoutPrefs>,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   const next = { ...rec.state.layoutPrefs, ...prefs };
   patch(rec, { layoutPrefs: next });
@@ -406,8 +403,7 @@ export function saveLayoutPrefs(prefs: Partial<StudioLayoutPrefs>, runtime?: App
   }
 }
 
-export function resetLayoutPrefs(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetLayoutPrefs(runtime: AppRuntime = currentAppRuntime()): void {
   const rec = recordOf(runtime);
   const next = defaultPrefs();
   patch(rec, { layoutPrefs: next });

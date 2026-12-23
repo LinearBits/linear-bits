@@ -134,7 +134,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := TestEngine(database.NewDB(pool))
 	spends := 0
 	spend := func(n int) {
 		t.Helper()
@@ -198,7 +198,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
-	engine := entitlement.NewEngine(database.NewDB(pool))
+	engine := TestEngine(database.NewDB(pool))
 	h := NewHandler(nil, nil)
 	h.applyEntitlementEngine(engine)
 	req := LearningAIRequest{OwnerID: ownerID, PlanID: "free"}

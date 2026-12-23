@@ -36,14 +36,14 @@ describe('useNeighborPrefetch', () => {
   it('tells the warmers whether this viewer holds Pro content', () => {
     const { result, rerender } = renderHook(() => useNeighborPrefetch());
     result.current.curriculum('lesson-1');
-    expect(state.curriculum).toHaveBeenLastCalledWith('lesson-1', false);
+    expect(state.curriculum).toHaveBeenLastCalledWith('lesson-1', false, expect.anything());
 
     state.can.mockImplementation((feature) => feature === 'premium_content');
     rerender();
     result.current.curriculum('lesson-1');
     result.current.problem('two-sum');
-    expect(state.curriculum).toHaveBeenLastCalledWith('lesson-1', true);
-    expect(state.problem).toHaveBeenLastCalledWith('two-sum', true);
+    expect(state.curriculum).toHaveBeenLastCalledWith('lesson-1', true, expect.anything());
+    expect(state.problem).toHaveBeenLastCalledWith('two-sum', true, expect.anything());
   });
 
   it('counts staff as entitled and keeps one identity across renders', () => {
@@ -53,6 +53,6 @@ describe('useNeighborPrefetch', () => {
     rerender();
     expect(result.current).toBe(first);
     result.current.problem('two-sum');
-    expect(state.problem).toHaveBeenLastCalledWith('two-sum', true);
+    expect(state.problem).toHaveBeenLastCalledWith('two-sum', true, expect.anything());
   });
 });

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -76,7 +77,7 @@ type CatalogPort interface {
 	ProblemItemIDsByRef(ctx context.Context, problemID, itemID string) ([]string, error)
 	ItemVersionsAndCourses(ctx context.Context, itemIDs []string) (map[string]ItemVersionCourseInfo, error)
 	PublishedReadingIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error)
-	PublishedReadingIDsAll(ctx context.Context) ([]string, error)
+	PublishedReadingIDsAll(ctx context.Context, q database.DBTX) ([]string, error)
 	PublishedCatalogItemIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error)
 	ReviewGradeEligibleProblem(ctx context.Context, problemID string) (bool, error)
 	ProblemRevision(ctx context.Context, problemID string) (string, error)
@@ -86,10 +87,10 @@ type CatalogPort interface {
 	PrereqEdges(ctx context.Context) ([]PrereqEdge, error)
 	PublishedProblemItemMap(ctx context.Context) (map[string]string, error)
 	TypeAlongItemRequirements(ctx context.Context, itemIDs []string) (map[string]bool, error)
-	CourseEvidenceCatalogItems(ctx context.Context, courseID string) ([]CourseEvidenceItemMeta, error)
-	ItemToProblemMap(ctx context.Context, itemIDs []string) (map[string]string, error)
-	RewardTopicProblemsList(ctx context.Context) ([]RewardTopicProblemsMeta, error)
-	DailyCandidatePool(ctx context.Context, useCurated bool, curated []string, perTopic, limit int) ([]DailyPoolCandidate, error)
+	CourseEvidenceCatalogItems(ctx context.Context, q database.DBTX, courseID string) ([]CourseEvidenceItemMeta, error)
+	ItemToProblemMap(ctx context.Context, q database.DBTX) (map[string]string, error)
+	RewardTopicProblemsList(ctx context.Context, q database.DBTX) ([]RewardTopicProblemsMeta, error)
+	DailyCandidatePool(ctx context.Context, useCurated bool, curated []string, perTopic int) ([]DailyPoolCandidate, error)
 	LiveProblemPlacements(ctx context.Context, problemIDs []string) (map[string][]string, error)
 	ListEmbeddingSourceRows(ctx context.Context, limit int, activeModel string) ([]CatalogEmbeddingSource, error)
 	MarkEmbeddingSkipped(ctx context.Context, ids, versions []string) (int64, error)
@@ -129,7 +130,7 @@ type WalletProfileInfo struct {
 // ProfilePort reads and locks profile state owned by domains/identity/profile.
 type ProfilePort interface {
 	LockProfileIDTx(ctx context.Context, tx pgx.Tx, id string) (bool, error)
-	RewardBalance(ctx context.Context, id string) (xp int, level int, err error)
+	RewardBalance(ctx context.Context, q database.DBTX, id string) (xp int, level int, err error)
 	AddProfileXPTx(ctx context.Context, tx pgx.Tx, id string, delta int) error
 	ListEligibleEducators(ctx context.Context, learnerID string, limit int) ([]CoachingProfileInfo, error)
 	EligibleEducator(ctx context.Context, educatorID string) (CoachingProfileInfo, bool, error)

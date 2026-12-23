@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullRecommendations } from '@/platform/api/learningApi';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -254,8 +255,9 @@ export function useServerRecommendations(): ServerRecommendationsResult {
 }
 
 /** @internal test-only */
-export function resetServerRecommendationsCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetServerRecommendationsCacheForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = recommendationsState(runtime);
   state.cached = null;
   state.flight = null;

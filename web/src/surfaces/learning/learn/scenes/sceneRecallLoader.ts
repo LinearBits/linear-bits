@@ -1,6 +1,7 @@
 import { resolveSceneBookProblemId, SCENE_BOOK_TOPIC_BY_PROBLEM } from './sceneBookIndex';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import type { SceneBookEntry } from './sceneBookTypes';
 import { clearSceneBookCaches, loadSceneBookTopicEntries } from './sceneBookVolumeLoaders';
@@ -24,12 +25,15 @@ function entryCacheOf(runtime: AppRuntime): AsyncLruCache<string, SceneBookEntry
     });
     const clear = () => cache.clear();
     rt.onAccountReset(clear);
-    registerContentAudienceCacheClearer(clear);
+    registerContentAudienceCacheClearer(clear, rt);
     return cache;
   });
 }
 
-async function findEntry(entryId: string, runtime?: AppRuntime): Promise<SceneBookEntry | null> {
+async function findEntry(
+  entryId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<SceneBookEntry | null> {
   const topicId = SCENE_BOOK_TOPIC_BY_PROBLEM[entryId];
   if (!topicId) return null;
   const entries = await loadSceneBookTopicEntries(topicId, runtime);
@@ -38,22 +42,20 @@ async function findEntry(entryId: string, runtime?: AppRuntime): Promise<SceneBo
 
 export function loadSceneBookEntry(
   problemId: string | undefined | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<SceneBookEntry | null> {
   const entryId = resolveSceneBookProblemId(problemId);
   if (!entryId) return Promise.resolve(null);
-  if (!runtime) return findEntry(entryId);
   return entryCacheOf(runtime).getOrLoad(entryId, () => findEntry(entryId, runtime));
 }
 
 /** Test/sign-out hook: drops every memoized problem entry. */
-export function clearSceneRecallCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearSceneRecallCache(runtime: AppRuntime = currentAppRuntime()): void {
   entryCacheOf(runtime).clear();
 }
 
 /** Full reset across all three Scene Book cache layers. */
-export function clearAllSceneBookCaches(runtime?: AppRuntime): void {
+export function clearAllSceneBookCaches(runtime: AppRuntime = currentAppRuntime()): void {
   clearSceneBookCaches(runtime);
   clearSceneRecallCache(runtime);
 }

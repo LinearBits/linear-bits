@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 interface PrefetchInterviewBoardState {
   warming: Promise<unknown> | null;
@@ -16,7 +17,7 @@ const PREFETCH_INTERVIEW_BOARD_TOKEN = createRuntimeToken<PrefetchInterviewBoard
  * account menu and pricing page import) so the board's graph never loops back
  * through them.
  */
-export function prefetchInterviewBoard(runtime?: AppRuntime): void {
+export function prefetchInterviewBoard(runtime: AppRuntime = currentAppRuntime()): void {
   const start = (onError?: () => void) =>
     Promise.all([
       import('@/shell/workspace/WorkspaceRoot'),
@@ -24,10 +25,6 @@ export function prefetchInterviewBoard(runtime?: AppRuntime): void {
     ]).catch(() => {
       onError?.();
     });
-  if (!runtime) {
-    void start();
-    return;
-  }
   const state = runtime.get(PREFETCH_INTERVIEW_BOARD_TOKEN, () => ({ warming: null }));
   state.warming ??= start(() => {
     state.warming = null;

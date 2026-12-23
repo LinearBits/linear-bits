@@ -3,6 +3,7 @@ import { analyticsAllowed, subscribeConsent } from '@/lib/consent/consentStore';
 import { shouldDispatchToProvider } from '@/lib/analytics/runtimeConfig';
 import type { AnalyticsEvent, AnalyticsParams } from '@/lib/analytics/track';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type EngagementName =
   | AnalyticsEvent
@@ -172,7 +173,7 @@ function cleanDimensions(input: EngagementDimensions): EngagementDimensions {
   return out;
 }
 
-function canSendEngagement(runtime?: AppRuntime): boolean {
+function canSendEngagement(runtime: AppRuntime = currentAppRuntime()): boolean {
   return (
     analyticsAllowed(runtime) &&
     typeof window !== 'undefined' &&
@@ -184,14 +185,14 @@ function canSendEngagement(runtime?: AppRuntime): boolean {
 function buildPayload(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): QueuedEngagementPayload | null {
   if (
     !canSendEngagement(runtime) ||
     !shouldDispatchToProvider('first_party_engagement', undefined, runtime)
   )
     return null;
-  const session = sessionId(runtime ? engagementState(runtime) : undefined);
+  const session = sessionId(engagementState(runtime));
   if (!session) return null;
   return {
     id: crypto.randomUUID(),
@@ -205,7 +206,7 @@ function buildPayload(
 export function recordEngagement(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const payload = buildPayload(name, dimensions, runtime);
   if (!payload) return;
@@ -218,12 +219,6 @@ export function recordEngagement(
       body,
       keepalive: true,
     });
-  if (!runtime) {
-    void fetch(apiUrl('/api/auth/guest'), { method: 'POST', credentials: 'include' })
-      .then((res) => (res.ok && analyticsAllowed() ? send() : undefined))
-      .catch(() => undefined);
-    return;
-  }
   const state = engagementState(runtime);
   void ensureIdentity(state).then(async (ready) => {
     if (!ready || !analyticsAllowed(runtime)) return;
@@ -250,8 +245,9 @@ function installLifecycleFlush(state: EngagementState, runtime: AppRuntime): voi
   });
 }
 
-export async function flushEngagementBatch(runtime?: AppRuntime): Promise<void> {
-  if (!runtime) return;
+export async function flushEngagementBatch(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   const state = engagementState(runtime);
   if (state.flushTimer !== null) {
     clearTimeout(state.flushTimer);
@@ -293,12 +289,8 @@ export async function flushEngagementBatch(runtime?: AppRuntime): Promise<void> 
 export function recordEngagementBatched(
   name: EngagementName,
   dimensions: EngagementDimensions = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) {
-    recordEngagement(name, dimensions);
-    return;
-  }
   const payload = buildPayload(name, dimensions, runtime);
   if (!payload) return;
   const state = engagementState(runtime);
@@ -319,7 +311,7 @@ export function recordEngagementBatched(
 export function recordTrackedEngagement(
   event: AnalyticsEvent,
   params: AnalyticsParams,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   switch (event) {
     case 'screen_view':

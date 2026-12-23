@@ -18,17 +18,8 @@ import (
 // it dead-ends every free learner at the Store.
 const freeDailyProblemsPerTopic = 1
 
-// FreeDailyPool returns the ids eligible to be a daily challenge: problem-kind
-// catalog items a learner without a subscription may actually practice, minus
-// anything with an explicit paywall on the problem, any of its published item
-// placements, the candidate item's topic, or its course.
-// Ordered by id so the pool is stable across calls and the day's pick is
-// reproducible.
-//
-// Which problems those are depends on which free-tier rule is in force. An
-// active free-set policy is authoritative; only an explicitly local/development
-// runtime may fall back to the positional per-topic allotment. Drawing from the
-// wrong one dead-ends every free learner on a daily they cannot open.
+// filterUnpaywalledCandidates drops candidates behind an explicit paywall and
+// returns the first limit item ids that are left.
 func (r *Repository) filterUnpaywalledCandidates(ctx context.Context, candidates []DailyPoolCandidate, limit int) ([]string, error) {
 	if len(candidates) == 0 {
 		return []string{}, nil
@@ -91,10 +82,18 @@ func (r *Repository) filterUnpaywalledCandidates(ctx context.Context, candidates
 	return out, nil
 }
 
+// FreeDailyPool returns the ids eligible to be a daily challenge: problem-kind
+// catalog items a learner without a subscription may actually practice, minus
+// anything with an explicit paywall on the problem, any of its published item
+// placements, the candidate item's topic, or its course.
+// Ordered by id so the pool is stable across calls and the day's pick is
+// reproducible.
+//
+// Which problems those are depends on which free-tier rule is in force. An
+// active free-set policy is authoritative; only an explicitly local/development
+// runtime may fall back to the positional per-topic allotment. Drawing from the
+// wrong one dead-ends every free learner on a daily they cannot open.
 func (r *Repository) FreeDailyPool(ctx context.Context, limit int) ([]string, error) {
-	if r.catalog == nil {
-		return nil, errors.New("learning catalog port not configured")
-	}
 	if limit <= 0 || limit > maxDailyPoolSize {
 		limit = maxDailyPoolSize
 	}
@@ -105,7 +104,10 @@ func (r *Repository) FreeDailyPool(ctx context.Context, limit int) ([]string, er
 		}
 		return r.curatedDailyPool(ctx, curated, limit)
 	}
-	candidates, err := r.catalog.DailyCandidatePool(ctx, false, nil, r.dailyPoolPerTopic(ctx), limit*4)
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
+	candidates, err := r.catalog.DailyCandidatePool(ctx, false, nil, r.dailyPoolPerTopic(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +164,10 @@ func (r *Repository) dailyPoolAllowlist(ctx context.Context) ([]string, bool) {
 // keeps its offline pick), so it degrades to "no server pick" rather than to a
 // dead end. The warning is what an operator needs to see.
 func (r *Repository) curatedDailyPool(ctx context.Context, curated []string, limit int) ([]string, error) {
-	candidates, err := r.catalog.DailyCandidatePool(ctx, true, curated, 0, limit*4)
+	if r.catalog == nil {
+		return nil, errors.New("learning catalog port not configured")
+	}
+	candidates, err := r.catalog.DailyCandidatePool(ctx, true, curated, 0)
 	if err != nil {
 		return nil, err
 	}

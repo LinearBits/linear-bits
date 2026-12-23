@@ -26,6 +26,7 @@ import {
   VoteIcon,
 } from 'lucide-react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { countLabel } from '@/lib/utils/plural';
 import { layerActions } from './ideaLayerActions';
 import { copyTextToClipboard } from '../interviewControls';
@@ -68,7 +69,10 @@ export function sectionCardSize(note: IdeaNote): CardSize {
   return { width: note.width ?? size.width, height: note.height ?? size.height };
 }
 
-export function summarizeSectionNote(note: IdeaNote, runtime?: AppRuntime): string {
+export function summarizeSectionNote(
+  note: IdeaNote,
+  runtime: AppRuntime = currentAppRuntime(),
+): string {
   return cardSummary(note, runtime);
 }
 

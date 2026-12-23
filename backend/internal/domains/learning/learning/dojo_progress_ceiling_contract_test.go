@@ -19,7 +19,7 @@ func TestUpsertProgressAllowsDojoCorrectAboveAttempts(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Dojo progress ceiling test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
 	if _, err := repo.UpsertProgress(ctx, owner, []ProblemProgressDTO{

@@ -13,9 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -240,6 +241,7 @@ func TestProductUpdatePreparationAgainstPostgres(t *testing.T) {
 	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	ctx = notificationemail.ContextWithRecipientPort(ctx, mailrecipients.Port{})
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)

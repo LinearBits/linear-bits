@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { boardPushMessage } from './board/boardPushFeedback';
@@ -26,7 +27,7 @@ interface SendToBoard {
 const NOT_ALLOWED = 'Only the host can add questions to the shared board';
 
 /** A question card landed (sent or dragged): the timeline beat and the live cue. */
-export function markQuestionSent(text: string, runtime?: AppRuntime): void {
+export function markQuestionSent(text: string, runtime: AppRuntime = currentAppRuntime()): void {
   recordEvent('question', text.slice(0, 80), undefined, runtime);
   setActiveCue(
     {

@@ -172,7 +172,7 @@ export function useAppearanceState(
           () => false,
         ),
       enabled: needsThemePack,
-      staleTime: 0,
+      staleTime: 'static',
       gcTime: 0,
     },
     runtime.queryClient,

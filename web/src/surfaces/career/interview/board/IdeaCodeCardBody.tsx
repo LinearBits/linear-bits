@@ -30,6 +30,7 @@ import type { IdeaNote } from './ideaBoardDocument';
 import { holdReferenceCard, referenceProblemOf } from './ideaReferenceAccess';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { cachedReferenceCode, useReferenceCode } from './ideaReferenceCode';
 import { IdeaTypeAlongNode } from './IdeaTypeAlongNode';
 import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
@@ -511,7 +512,7 @@ function CodeBadge(props: IdeaNodeBodyProps) {
 }
 
 /** Fenced Markdown (plus the complexity line) for search, export and Copy as Markdown. */
-function codeSummary(note: IdeaNote, runtime?: AppRuntime): string {
+function codeSummary(note: IdeaNote, runtime: AppRuntime = currentAppRuntime()): string {
   if (referenceHidden(note, runtime)) return REFERENCE_SOLUTION_LINE;
   const shown = note.meta.reference === true ? referenceView(note, runtime) : note;
   const code = shown.body.replace(/\s+$/, '');

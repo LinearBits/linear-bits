@@ -1,5 +1,6 @@
 import { eachStorageKey } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { readStorageJson, removeStorageValue } from '@/store/persistence/storage';
 import { createSyncStore, type SyncStore } from '@/store/createSyncStore';
 import {
@@ -160,9 +161,8 @@ function bumpProgressEpoch(state: DojoProgressRuntimeState): void {
  */
 export function setDojoLevelCompleteListener(
   cb: ((gameId: string) => void) | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   stateOf(runtime).onLevelComplete = cb;
 }
 
@@ -173,18 +173,19 @@ export function setDojoLevelCompleteListener(
  */
 export function setDojoProgressClearedListener(
   cb: (() => void) | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   stateOf(runtime).onProgressCleared = cb;
 }
 
-export function getDojoProgressEpoch(runtime?: AppRuntime): number {
-  return runtime ? stateOf(runtime).progressEpoch : 0;
+export function getDojoProgressEpoch(runtime: AppRuntime = currentAppRuntime()): number {
+  return stateOf(runtime).progressEpoch;
 }
 
-export function subscribeDojoProgressEpoch(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function subscribeDojoProgressEpoch(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const state = stateOf(runtime);
   state.epochListeners.add(listener);
   return () => {
@@ -221,15 +222,7 @@ function scanKnownGameIds(state: DojoProgressRuntimeState): Set<string> {
 }
 
 /** Exact game ids with a live or persisted local progress store. */
-export function listPersistedDojoGameIds(runtime?: AppRuntime): string[] {
-  if (!runtime) {
-    const gameIds = new Set<string>();
-    eachStorageKey(DOJO_PROGRESS_STORAGE_PREFIX, (key) => {
-      const gameId = gameIdFromProgressStorageKey(key);
-      if (gameId) gameIds.add(gameId);
-    });
-    return [...gameIds].sort();
-  }
+export function listPersistedDojoGameIds(runtime: AppRuntime = currentAppRuntime()): string[] {
   const state = stateOf(runtime);
   state.knownGameIds ??= scanKnownGameIds(state);
   return [...state.knownGameIds].sort();
@@ -278,9 +271,11 @@ function createDojoProgressApi(
  * Per-game persisted progress for Dojo Hub games, keyed by game id.
  * Same shape as the Vim Dojo progress so star logic is shared.
  */
-export function getDojoProgressStore(gameId: string, runtime?: AppRuntime): DojoProgressStore {
+export function getDojoProgressStore(
+  gameId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): DojoProgressStore {
   const normalizedGameId = normalizeId(gameId) ?? 'dojo';
-  if (!runtime) return createDojoProgressApi(normalizedGameId);
   const state = stateOf(runtime);
   const existing = state.stores.get(normalizedGameId);
   if (existing) return existing;
@@ -304,8 +299,8 @@ const DOJO_SETTINGS_KEYS = new Set<string>([
  * in-memory value intact, and the next write would persist it again. Theme,
  * accent and mute belong to the device and are kept.
  */
-export function clearDojoProgress(runtime?: AppRuntime): void {
-  const state = runtime ? stateOf(runtime) : undefined;
+export function clearDojoProgress(runtime: AppRuntime = currentAppRuntime()): void {
+  const state = stateOf(runtime);
   if (state) {
     for (const store of state.stores.values()) store.write(emptyProgress());
     state.knownGameIds = null;

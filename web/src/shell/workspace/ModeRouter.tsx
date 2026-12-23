@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentProps } from 'react';
 import { ArrowLeftIcon, HomeIcon } from 'lucide-react';
 import type { Frame, Player, ProblemPlugin } from '@/core';
 import type { Item } from '@/content';
@@ -14,21 +14,20 @@ import {
   WorkspaceLoadingFallback,
   WorkspaceUnavailableFallback,
 } from './RuntimeErrorFallback';
-
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
 
 const ProblemPage = lazy(() => import('./ProblemPlayStage'));
-const LazyCanvasStage = lazy(() =>
-  import('@/surfaces/collaboration/canvas/CanvasStage').then((stage) => ({
-    default: stage.CanvasStage,
-  })),
-);
-function CanvasStage(props: Parameters<typeof LazyCanvasStage>[0]) {
-  const runtime = useAppRuntime();
-  ensurePanelNodeRegistered(runtime);
-  return <LazyCanvasStage {...props} />;
-}
+const CanvasStage = lazy(async () => {
+  const [{ CanvasStage: Stage }, { ensurePanelNodeRegistered }] = await Promise.all([
+    import('@/surfaces/collaboration/canvas/CanvasStage'),
+    import('@/surfaces/learning/panels/registerPanelNode'),
+  ]);
+  function RegisteredCanvasStage(props: ComponentProps<typeof Stage>) {
+    ensurePanelNodeRegistered(useAppRuntime());
+    return <Stage {...props} />;
+  }
+  return { default: RegisteredCanvasStage };
+});
 // The collaboration board draws its own cards: no React Flow panel nodes, so
 // no panel-node registry (CanvasStage registers it for the canvases that do).
 const InterviewBoardStage = lazy(

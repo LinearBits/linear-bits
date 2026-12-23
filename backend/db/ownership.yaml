@@ -303,8 +303,85 @@ owners:
     - public.schema_migrations
   # ERP tables that live in public
   repo:linear-erp:
+    - public.access_reviews
+    - public.approval_stand_ins
+    - public.audit_logs_archive
+    - public.backup_runs
+    - public.bank_rules
+    - public.bank_sign_offs
+    - public.bank_statement_matches
+    - public.batch_stock
+    - public.booking_pages
+    - public.card_settlement_lines
+    - public.collection_notices
+    - public.cost_center_defaults
     - public.credit_refund_allocations
+    - public.company_mail_accounts
+    - public.custom_field_definitions
+    - public.customer_campaign_people
+    - public.customer_campaigns
+    - public.customer_consents
+    - public.customer_contacts
+    - public.customer_enquiries
+    - public.customer_page_visits
+    - public.customer_pages
+    - public.customer_segment_members
+    - public.delivered_goods_costs
+    - public.deposit_uses
+    - public.document_share_links
+    - public.document_share_opens
+    - public.einvoice_documents
+    - public.employee_changes
+    - public.employee_documents
+    - public.employee_loan_entries
+    - public.employee_loans
+    - public.employment_contracts
+    - public.final_settlement_lines
+    - public.final_settlements
+    - public.fund_transfers
+    - public.http_idempotency_keys
+    - public.import_rows
+    - public.intercompany_documents
+    - public.intercompany_partners
+    - public.intercompany_payments
+    - public.invoice_emails
+    - public.job_runs
+    - public.layaways
+    - public.membership_periods
+    - public.online_order_pages
+    - public.online_orders
+    - public.opening_balances
+    - public.outbound_emails
+    - public.payroll_paid_days
+    - public.payroll_pay_items
+    - public.payroll_payments
+    - public.permission_pairs
     - public.pos_ephemeral_kv
+    - public.privacy_requests
+    - public.privacy_settings
+    - public.product_components
+    - public.product_warehouse_settings
+    - public.purchase_requests
+    - public.record_attachments
+    - public.recurring_invoice_runs
+    - public.recurring_invoices
+    - public.report_schedule_runs
+    - public.report_schedules
     - public.revenue_schedule_lines
+    - public.sales_deliveries
     - public.seed_metadata
+    - public.staff_date_reminders
+    - public.stock_assemblies
+    - public.stock_assembly_lines
+    - public.stock_movement_batches
+    - public.stock_value_days
+    - public.stock_value_positions
     - public.suite_fk_archive
+    - public.tax_payments
+    - public.tax_rate_history
+    - public.vendor_items
+    - public.withholding_types
+    - public.workspace_deletions
+    - public.workspace_exports
+    - public.workspace_mail_days
+    - public.ws_tickets

@@ -1,5 +1,6 @@
 import { resolvePanelKind } from '@/core/panelAliases';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { readShareFromUrl, writeShareToUrl } from '@/store/navigation';
 import { getStudioSpineApi } from './studioSpineStore';
 
@@ -31,27 +32,31 @@ function stateOf(runtime: AppRuntime): StudioStageCarryState {
   });
 }
 
-export function setCarriedStage(stage: string | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setCarriedStage(
+  stage: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = stateOf(runtime);
   state.carriedStage = stage;
   if (stage == null) state.carryArmed = false;
 }
 
-export function getCarriedStage(runtime?: AppRuntime): string | null {
-  return runtime ? stateOf(runtime).carriedStage : null;
+export function getCarriedStage(runtime: AppRuntime = currentAppRuntime()): string | null {
+  return stateOf(runtime).carriedStage;
 }
 
 /** Arm the next problem open to seed from this stage. */
-export function armStageCarry(stage: string | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function armStageCarry(
+  stage: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = stateOf(runtime);
   state.carriedStage = stage;
   state.carryArmed = true;
 }
 
 /** Stash the stage the canvas is currently showing, for the next problem to seed. */
-export function carryCurrentStage(runtime?: AppRuntime): void {
+export function carryCurrentStage(runtime: AppRuntime = currentAppRuntime()): void {
   armStageCarry(getStudioSpineApi()?.activeNodeId ?? null, runtime);
 }
 
@@ -91,8 +96,7 @@ export function writeStudioStageShare(stage: string, opts?: { replace?: boolean 
  * Drop leftover carry unless this open was preceded by {@link armStageCarry}
  * in the same navigation turn. Keeps an armed stage for the canvas to seed.
  */
-export function clearCarryUnlessArmed(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearCarryUnlessArmed(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   if (state.carryArmed) {
     state.carryArmed = false;

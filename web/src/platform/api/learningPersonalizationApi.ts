@@ -6,6 +6,7 @@ import type {
 } from '@linearbits/shared';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { FsrsParamsResponse, SceneTopicResponse } from './learningApiModels';
 import {
   getPlatformFetchAudienceKey,
@@ -132,9 +133,8 @@ async function fetchSkillMastery(
 /** Sync peek of a fresh cached mastery list (undefined when cold / expired). */
 export function peekSkillMasteryCache(
   ownerKey: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SkillMastery[] | undefined {
-  if (!runtime) return undefined;
   const owner = ownerKey.trim();
   if (!owner) return undefined;
   const state = skillMasteryStateFor(runtime);
@@ -156,9 +156,8 @@ export function peekSkillMasteryCache(
  */
 export async function pullSkillMastery(
   ownerKey = 'session',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<SkillMastery[]>> {
-  if (!runtime) return requestSkillMasteryRaw();
   const state = skillMasteryStateFor(runtime);
   const owner = ownerKey.trim() || 'session';
   const key = skillMasteryCacheKey(state, owner);
@@ -192,8 +191,7 @@ export async function pullSkillMastery(
 }
 
 /** @internal test-only */
-export function resetSkillMasteryCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetSkillMasteryCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = skillMasteryStateFor(runtime);
   state.cache.clear();
   state.audience = '';
@@ -294,21 +292,19 @@ async function fetchSimilarItems(
 export async function pullSimilarItems(
   itemId: string,
   limit = 6,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<SimilarItem[]>> {
   const id = itemId.trim();
   if (!id) {
     return { ok: false, status: 400, error: 'itemId required' };
   }
-  if (!runtime) return fetchSimilarItems(id, limit);
   const state = similarItemsStateFor(runtime);
   const key = similarItemsCacheKey(state, id, limit);
   return state.cache.getOrLoad(key, () => fetchSimilarItems(id, limit));
 }
 
 /** @internal test-only */
-export function resetSimilarItemsCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetSimilarItemsCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = similarItemsStateFor(runtime);
   state.cache.clear();
   state.audience = '';

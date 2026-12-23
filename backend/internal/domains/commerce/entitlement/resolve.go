@@ -334,34 +334,42 @@ func (e *Engine) HasOfferAccess(ctx context.Context, profileID, offerID string) 
 }
 
 // hasActiveAddonOrPurchase checks the active add-on item and the one-time
-// purchase for offerID in a single query. A recurring add-on also leaves a
+// purchase for offerID in one round trip. A recurring add-on also leaves a
 // purchase row (the checkout is kept as history), but its access lives and ends
-// with its subscription item, so those purchase rows never grant here.
+// with its subscription item, so those purchase rows never grant here. The
+// offer's kind is read from billing, not from the cached catalog: the cache
+// leaves out retired offers and can be minutes old.
 func (e *Engine) hasActiveAddonOrPurchase(ctx context.Context, profileID, offerID string) bool {
-	if !e.hasLedger {
+	if !e.hasLedger || e.catalogSource == nil {
 		return false
 	}
 	pid, err := ParseUUID(profileID)
 	if err != nil {
 		return false
 	}
-	recurringIDs, err := e.Registry.RecurringOfferIDs(ctx)
-	if err != nil {
-		return false
-	}
-	var ok bool
-	err = e.db.Pool().QueryRow(ctx, `
+	var (
+		addon, purchased bool
+		kind             string
+	)
+	err = database.Together(ctx, e.db.Pool(),
+		func(q database.DBTX) error {
+			return q.QueryRow(ctx, `
 select exists (
   select 1 from billing.subscription_items
-  where profile_id = $1 and offer_id = $2 and status = any($4::text[])
+  where profile_id = $1 and offer_id = $2 and status = any($3::text[])
     and current_period_end > now()
-) or exists (
+), exists (
   select 1 from billing.purchases
   where profile_id = $1 and offer_id = $2
     and status = 'completed'
-    and not (offer_id = any($3::text[]))
-)`, pid, offerID, recurringIDs, entitlementkit.AddonAccessStatuses()).Scan(&ok)
-	return err == nil && ok
+)`, pid, offerID, entitlementkit.AddonAccessStatuses()).Scan(&addon, &purchased)
+		},
+		func(q database.DBTX) (err error) {
+			kind, _, err = e.catalogSource.OfferKind(ctx, q, offerID)
+			return err
+		},
+	)
+	return err == nil && (addon || (purchased && kind != OfferAddonRecurring))
 }
 
 func (e *Engine) listActiveAddons(ctx context.Context, profileID string) ([]SubscriptionItem, error) {

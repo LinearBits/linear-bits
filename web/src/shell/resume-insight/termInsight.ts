@@ -1,4 +1,5 @@
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { ResumeMapping } from '@/platform/api/resumesApi';
 import { termPattern, type TermFinder } from './terms';
 import { skillDedupKey, skillEntryFor, skillIdFor, skillLabel } from './vocabulary';
@@ -96,7 +97,7 @@ export function termInsight(
   key: string,
   resume: Partial<ResumeMapping>,
   finder: TermFinder,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): TermInsight {
   const id = skillDedupKey(key, runtime);
   const entry = skillEntryFor(key, runtime);

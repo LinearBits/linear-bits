@@ -88,7 +88,7 @@ values (gen_random_uuid(), $1, 'misconception-privacy-item', 'quiz', false,
 		insertAttempt(insertProfile(), "common", base.Add(time.Duration(i+10)*time.Minute))
 	}
 
-	repository := NewRepository(database.NewDB(pool))
+	repository := TestRepository(database.NewDB(pool))
 	samples, err := repository.ProblemMistakes(ctx, "misconception-privacy-item", 250)
 	if err != nil || len(samples) != 6 {
 		t.Fatalf("samples=%+v err=%v", samples, err)

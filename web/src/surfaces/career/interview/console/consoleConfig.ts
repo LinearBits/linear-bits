@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
@@ -233,12 +234,9 @@ function configStoreOf(runtime: AppRuntime): ConsoleConfigStore {
       store.state = defaultConsoleConfig();
       store.listeners.forEach((l) => l());
     };
-    const offSession = registerAccountSessionReset(reset);
+    registerAccountSessionReset(reset);
     onAccountStateCleared(reset);
-    rt.onAccountReset(() => {
-      offSession();
-      reset();
-    });
+    rt.onAccountReset(reset);
     return store;
   });
 }
@@ -247,16 +245,17 @@ function persistConfig(state: InterviewConsoleConfig) {
   writeStored('local', CONFIG_KEY, state);
 }
 
-export function getConsoleConfig(runtime?: AppRuntime): InterviewConsoleConfig {
-  return runtime ? configStoreOf(runtime).state : readInitialConsoleConfig();
+export function getConsoleConfig(
+  runtime: AppRuntime = currentAppRuntime(),
+): InterviewConsoleConfig {
+  return configStoreOf(runtime).state;
 }
 
-export function setConsoleConfig(next: InterviewConsoleConfig, runtime?: AppRuntime): void {
+export function setConsoleConfig(
+  next: InterviewConsoleConfig,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const normalized = normalizeConsoleConfig(next);
-  if (!runtime) {
-    persistConfig(normalized);
-    return;
-  }
   const store = configStoreOf(runtime);
   store.state = normalized;
   persistConfig(normalized);
@@ -265,7 +264,7 @@ export function setConsoleConfig(next: InterviewConsoleConfig, runtime?: AppRunt
 
 export function patchConsoleConfig(
   partial: Partial<InterviewConsoleConfig>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   const base = getConsoleConfig(runtime);
   setConsoleConfig(
@@ -274,12 +273,16 @@ export function patchConsoleConfig(
   );
 }
 
-export function setFeatureEnabled(key: FeatureKey, enabled: boolean, runtime?: AppRuntime): void {
+export function setFeatureEnabled(
+  key: FeatureKey,
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const base = getConsoleConfig(runtime);
   patchConsoleConfig({ features: { ...base.features, [key]: enabled } }, runtime);
 }
 
-export function resetConsoleConfig(runtime?: AppRuntime): void {
+export function resetConsoleConfig(runtime: AppRuntime = currentAppRuntime()): void {
   setConsoleConfig(defaultConsoleConfig(), runtime);
 }
 

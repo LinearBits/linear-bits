@@ -21,6 +21,7 @@ import {
 } from './contentApi';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { PlatformResult } from './platformClient';
 
 /**
@@ -119,24 +120,22 @@ function bumpEpoch(state: ContentBodyState): void {
 /** Painted statements subscribe so a grant does not leave the old body on screen. */
 export function subscribeContentBodyCacheEpoch(
   listener: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => undefined;
   const { listeners } = contentBodyStateFor(runtime);
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export function getContentBodyCacheEpoch(runtime?: AppRuntime): number {
-  return runtime ? contentBodyStateFor(runtime).epoch : 0;
+export function getContentBodyCacheEpoch(runtime: AppRuntime = currentAppRuntime()): number {
+  return contentBodyStateFor(runtime).epoch;
 }
 
 /** Register another lazily-loaded, viewer-painted payload cache for identity clearing. */
 export function registerContentAudienceCacheClearer(
   clear: () => void,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => undefined;
   const { audienceClearers } = contentBodyStateFor(runtime);
   audienceClearers.add(clear);
   return () => audienceClearers.delete(clear);
@@ -148,9 +147,8 @@ export function registerContentAudienceCacheClearer(
  */
 export function loadContentItemResult(
   id: string,
-  { signal, runtime }: { signal?: AbortSignal; runtime?: AppRuntime } = {},
+  { signal, runtime = currentAppRuntime() }: { signal?: AbortSignal; runtime?: AppRuntime } = {},
 ): Promise<PlatformResult<ApiContentItem>> {
-  if (!runtime) return pullContentItemResult(id, signal ? { signal } : {});
   const state = contentBodyStateFor(runtime);
   const result = itemResult(state, id);
   const flight = state.itemFlights.get(id);
@@ -209,14 +207,13 @@ function joinItemFlight(
 
 export async function loadContentItem(
   id: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ApiContentItem | null> {
-  const result = await loadContentItemResult(id, runtime ? { runtime } : {});
+  const result = await loadContentItemResult(id, { runtime });
   return result.ok ? result.data : null;
 }
 
-export function invalidateContentItem(id: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function invalidateContentItem(id: string, runtime: AppRuntime = currentAppRuntime()): void {
   const state = contentBodyStateFor(runtime);
   state.itemResultStore.delete(id);
   const flight = state.itemFlights.get(id);
@@ -227,12 +224,18 @@ export function invalidateContentItem(id: string, runtime?: AppRuntime): void {
   flight.controller.abort();
 }
 
-export function retryContentItem(id: string, runtime?: AppRuntime): Promise<ApiContentItem | null> {
+export function retryContentItem(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<ApiContentItem | null> {
   invalidateContentItem(id, runtime);
   return loadContentItem(id, runtime);
 }
 
-function prefetchContentItem(id: string | undefined, runtime?: AppRuntime): void {
+function prefetchContentItem(
+  id: string | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (!id || !runtime) return;
   void itemResult(contentBodyStateFor(runtime), id).catch(() => undefined);
 }
@@ -240,9 +243,8 @@ function prefetchContentItem(id: string | undefined, runtime?: AppRuntime): void
 export function loadContentCheckpointResult(
   id: string,
   contentVersion?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentCheckpoint>> {
-  if (!runtime) return pullContentCheckpointResult(id);
   const state = contentBodyStateFor(runtime);
   const key = checkpointResultCacheKey(id, contentVersion);
   return state.checkpointResultStore.getOrLoad(key, () => {
@@ -254,8 +256,10 @@ export function loadContentCheckpointResult(
   });
 }
 
-export function invalidateContentCheckpointResult(id: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function invalidateContentCheckpointResult(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = contentBodyStateFor(runtime);
   const prefix = checkpointResultCachePrefix(id);
   state.checkpointResultStore.deleteWhere((key) => key.startsWith(prefix));
@@ -269,7 +273,7 @@ export function invalidateContentCheckpointResult(id: string, runtime?: AppRunti
 export function retryContentCheckpointResult(
   id: string,
   contentVersion?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<ApiContentCheckpoint>> {
   invalidateContentCheckpointResult(id, runtime);
   return loadContentCheckpointResult(id, contentVersion, runtime);
@@ -278,7 +282,7 @@ export function retryContentCheckpointResult(
 function prefetchContentCheckpointResult(
   id: string | undefined,
   contentVersion?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (id) void loadContentCheckpointResult(id, contentVersion, runtime).catch(() => undefined);
 }
@@ -294,7 +298,7 @@ function checkpointResultCacheKey(id: string, contentVersion: string | undefined
 export function prefetchContentProblem(
   id: string | undefined,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (id) void pullContentProblem(id, itemId, runtime).catch(() => undefined);
 }
@@ -302,7 +306,7 @@ export function prefetchContentProblem(
 export function prefetchContentProblemBrief(
   id: string | undefined,
   itemId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (id) void pullContentProblemBrief(id, itemId, runtime).catch(() => undefined);
 }
@@ -330,7 +334,10 @@ function prefetchHoverBody(
 }
 
 /** Bound speculative body reads; deliberate opens use the uncapped loaders. */
-export function prefetchStudioHoverBody(item: Prefetchable, runtime?: AppRuntime): void {
+export function prefetchStudioHoverBody(
+  item: Prefetchable,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (!item?.id || !runtime) return;
   const state = contentBodyStateFor(runtime);
   if (item.kind === 'reading') {
@@ -351,7 +358,10 @@ export function prefetchStudioHoverBody(item: Prefetchable, runtime?: AppRuntime
 }
 
 /** Prefetch catalog-omitted API bodies when the caller already knows the kind. */
-export function prefetchStudioItem(item: Prefetchable, runtime?: AppRuntime): void {
+export function prefetchStudioItem(
+  item: Prefetchable,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (!item?.id || !runtime) return;
   if (item.kind === 'reading') {
     prefetchContentItem(item.id, runtime);
@@ -387,8 +397,7 @@ export function prefetchStudioItem(item: Prefetchable, runtime?: AppRuntime): vo
  * Without it, the in-place sign-in flow keeps serving guest-stripped payloads
  * to a just-signed-in (even Pro) user until a full reload.
  */
-export function clearContentBodyCaches(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearContentBodyCaches(runtime: AppRuntime = currentAppRuntime()): void {
   clearStateEntries(contentBodyStateFor(runtime), runtime);
 }
 
@@ -397,8 +406,7 @@ export function setContentBodyCacheAudience(
   audienceKey: string,
   options?: { clearOnInitialHydrate?: boolean; runtime?: AppRuntime },
 ): void {
-  const runtime = options?.runtime;
-  if (!runtime) return;
+  const runtime = options?.runtime ?? currentAppRuntime();
   const state = contentBodyStateFor(runtime);
   const next = audienceKey.trim();
   if (next === state.activeContentAudienceKey) return;
@@ -414,8 +422,7 @@ export function setContentProblemAccessAudience(
   audienceKey: string,
   options: { clear?: boolean; runtime?: AppRuntime } = {},
 ): void {
-  const runtime = options.runtime;
-  if (!runtime) return;
+  const runtime = options.runtime ?? currentAppRuntime();
   const state = contentBodyStateFor(runtime);
   const next = audienceKey.trim();
   if (next === state.activeProblemAccessAudienceKey) return;
@@ -428,8 +435,7 @@ export function setContentProblemAccessAudience(
 }
 
 /** Test-only: drop every body cache between cases. */
-export function resetContentBodyCacheForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetContentBodyCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = contentBodyStateFor(runtime);
   state.activeContentAudienceKey = '';
   state.activeProblemAccessAudienceKey = '';

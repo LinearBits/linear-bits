@@ -9,6 +9,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 interface MemoryRoomOverlayState {
@@ -28,8 +29,7 @@ function overlayState(runtime: AppRuntime): MemoryRoomOverlayState {
 }
 
 /** Called by the overlay setters after they replace their map. */
-export function bumpMemoryRoomOverlays(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function bumpMemoryRoomOverlays(runtime: AppRuntime = currentAppRuntime()): void {
   const state = overlayState(runtime);
   state.version += 1;
   for (const listener of [...state.listeners]) {

@@ -1,6 +1,7 @@
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { PACK_PROBLEM_SUMMARY } from '@/lib/_generated/catalogBoot';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 
 export type ProblemSourceAvailability = 'unknown' | 'available' | 'unavailable';
@@ -35,7 +36,7 @@ export function problemSourceLookupId(item: { id: string; pluginId?: string }): 
 
 export function getProblemSourceAvailability(
   problemId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): ProblemSourceAvailability {
   const id = problemId.trim();
   if (hasOwn(PACK_PROBLEM_SUMMARY, id)) return 'available';
@@ -47,16 +48,11 @@ export function getProblemSourceAvailability(
 
 export function resolveProblemSourceAvailability(
   problemId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<boolean> {
   const id = problemId.trim();
   if (!id) return Promise.resolve(false);
   if (hasOwn(PACK_PROBLEM_SUMMARY, id)) return Promise.resolve(true);
-  if (!runtime) {
-    return import('./verifiedLanguages')
-      .then(({ hasRunnerVerifiedProblemSource }) => hasRunnerVerifiedProblemSource(id))
-      .catch(() => false);
-  }
   const state = availabilityState(runtime);
   const cached = state.availability.get(id);
   if (cached !== undefined) return Promise.resolve(cached);
@@ -80,12 +76,16 @@ export function resolveProblemSourceAvailability(
   return request;
 }
 
-export function prefetchProblemSourceAvailability(problemId: string, runtime?: AppRuntime): void {
+export function prefetchProblemSourceAvailability(
+  problemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   void resolveProblemSourceAvailability(problemId, runtime);
 }
 
-export function resetProblemSourceAvailabilityForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetProblemSourceAvailabilityForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = availabilityState(runtime);
   state.availability.clear();
   state.pending.clear();

@@ -3,6 +3,7 @@ import type { Item } from '@/content/types';
 import { categoryIdForItem, getBrowseItemsForCategory } from '@/content/browse';
 import { getCategoriesForTrack, type TrackId } from '@/content/taxonomy';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   getActiveGalleryPagerItems,
   readGalleryPagerSession,
@@ -91,7 +92,7 @@ function resolveIds(catalog: Catalog, ids: readonly string[]): Item[] {
 function planRunPagerItems(
   catalog: Catalog,
   itemId: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] | undefined {
   const plan = readPlanScope(runtime);
   if (!itemId || !plan.running || !plan.itemIds.includes(itemId)) return undefined;
@@ -106,7 +107,7 @@ function planRunPagerItems(
 function practiceTodoFilter(
   items: Item[],
   itemId: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] {
   const done = practiceDoneIds(runtime);
   if (!done) return items;
@@ -114,7 +115,7 @@ function practiceTodoFilter(
 }
 
 /** What "Skip done" skips right now, or null when it is off or cannot tell. */
-function practiceDoneIds(runtime?: AppRuntime): ReadonlySet<string> | null {
+function practiceDoneIds(runtime: AppRuntime = currentAppRuntime()): ReadonlySet<string> | null {
   const session = readGalleryPagerSession();
   if (session?.source !== 'practice' || !session.todoOnly) return null;
   const plan = readPlanScope(runtime);
@@ -123,7 +124,7 @@ function practiceDoneIds(runtime?: AppRuntime): ReadonlySet<string> | null {
 }
 
 /** "Skip done" is on and the set's plan is loaded, so the walk really skips. */
-export function practiceSkipsDone(runtime?: AppRuntime): boolean {
+export function practiceSkipsDone(runtime: AppRuntime = currentAppRuntime()): boolean {
   return practiceDoneIds(runtime) !== null;
 }
 
@@ -131,7 +132,10 @@ export function practiceSkipsDone(runtime?: AppRuntime): boolean {
  * The active Practice set's walk as ids — "Skip done" applied, `keepId` kept —
  * for walks that are not catalog rows (the Memory House). Null outside a set.
  */
-export function practiceWalkIds(keepId?: string, runtime?: AppRuntime): string[] | null {
+export function practiceWalkIds(
+  keepId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): string[] | null {
   const session = readGalleryPagerSession();
   if (session?.source !== 'practice') return null;
   const done = practiceDoneIds(runtime);
@@ -143,7 +147,7 @@ export function practiceWalkIds(keepId?: string, runtime?: AppRuntime): string[]
 /** Where ←/→ for `itemId` come from when a run or a picked list owns them. */
 export function pagerScopeSourceForItem(
   itemId: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): PagerScopeSource | null {
   if (!itemId) return null;
   const plan = readPlanScope(runtime);
@@ -166,7 +170,7 @@ export function pagerItemsForItem(
   itemId: string,
   trackId: TrackId | null,
   categoryId: string | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] | undefined {
   const runItems = planRunPagerItems(catalog, itemId, runtime);
   if (runItems) return runItems;

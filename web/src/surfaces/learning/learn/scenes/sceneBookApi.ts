@@ -2,6 +2,7 @@ import { pullSceneTopic } from '@/platform';
 import { isRecord } from '@/lib/utils/isRecord';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 import { resolveSceneImageSrc } from '@/lib/memory/sceneImageSrc';
 import {
@@ -64,7 +65,7 @@ function topicCacheState(runtime: AppRuntime): SceneTopicCacheState {
     };
     const clear = () => resetTopicCacheState(state);
     rt.onAccountReset(clear);
-    registerContentAudienceCacheClearer(clear);
+    registerContentAudienceCacheClearer(clear, rt);
     return state;
   });
 }
@@ -329,9 +330,8 @@ async function requestTopic(topicId: SceneTopicId): Promise<readonly SceneBookEn
  */
 export function fetchSceneTopicEntries(
   topicId: SceneTopicId,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<readonly SceneBookEntry[]> {
-  if (!runtime) return requestTopic(topicId);
   const state = topicCacheState(runtime);
   const pending = state.topicCache.getOrLoad(topicId, () => {
     state.topicFetchedAt.delete(topicId);
@@ -388,17 +388,15 @@ function revalidateTopic(state: SceneTopicCacheState, topicId: SceneTopicId): vo
 }
 
 /** Test/sign-out hook: drops every cached topic on the given runtime. */
-export function clearSceneTopicCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearSceneTopicCache(runtime: AppRuntime = currentAppRuntime()): void {
   resetTopicCacheState(topicCacheState(runtime));
 }
 
 /** Test helper: prime topics through `getOrLoad` so in-flight semantics match a real load. */
 export function seedSceneTopicCacheForTests(
   topics: readonly { id: SceneTopicId; entries: readonly SceneBookEntry[] }[],
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = topicCacheState(runtime);
   // The cache is bounded and evicts least-recently-used first. Seeding the
   // whole book in order would evict its opening volumes — the ones a test

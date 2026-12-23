@@ -63,7 +63,7 @@ func (s singlePendingCatalogItem) ListItemsNeedingEmbedding(ctx context.Context,
 func TestEmbeddingPassPreservesEditedContentAndModelSpaces(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	course := "!embedding-version-fixture"
 	id := course + "-source"
 	if _, err := pool.Exec(ctx, "insert into public.courses(id,title) values($1,'Embedding catalog consistency')", course); err != nil {
@@ -137,7 +137,7 @@ func TestEmbeddingWorkerCanUseSingleConnection(t *testing.T) {
 func TestListItemsNeedingEmbeddingSetsAsideEmptyTextRows(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	hasID := func(rows []ItemEmbedSource, id string) bool {
 		for _, row := range rows {
 			if row.ID == id {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -63,7 +64,7 @@ values
 
 	db := database.NewDB(pool)
 	auth := &rankTestAuth{as: &identitykit.Profile{ID: tokenActorID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
-	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth, WithEntitlementEngine(entitlement.NewEngine(db)))
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth, WithEntitlementEngine(entitlement.NewEngine(db, entitlement.WithCatalogSource(billing.NewCatalogStore(db)), entitlement.WithProfileLocker(profile.NewBillingProfileStore()))), TestOwnership(db))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 

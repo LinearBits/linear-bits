@@ -32,9 +32,14 @@ export function useMemoryRoomNotes(
   const doodleQuery = useMemo(
     () =>
       wantsDoodles && itemId
-        ? accountQuery<ScribbleSpec | null>(
+        ? accountQuery<ScribbleSpec>(
             ['learning', 'doodle-spec', itemId],
-            () => loadDoodleSpec(itemId).catch(() => null),
+            async () => {
+              const spec = await loadDoodleSpec(itemId);
+              // An error is retried by the next mount; a cached null never would be.
+              if (!spec) throw new Error(`no doodle spec for ${itemId}`);
+              return spec;
+            },
             { staleTime: Infinity },
           )
         : null,
@@ -42,8 +47,9 @@ export function useMemoryRoomNotes(
   );
   const doodleResult = useAccountQuery(doodleQuery);
   const notesModule = notesResult.data ?? null;
-  const doodleSpec =
-    wantsDoodles && doodleResult.data !== undefined ? doodleResult.data : undefined;
+  const doodleSpec = wantsDoodles
+    ? (doodleResult.data ?? (doodleResult.isError ? null : undefined))
+    : undefined;
 
   return useMemo(() => {
     if (!wanted || !itemId || source === undefined) return new Map();

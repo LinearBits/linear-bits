@@ -60,9 +60,10 @@ export function ProblemCanvasHistory({
     {
       queryKey: ['account', 'problem-canvas-history', itemId],
       staleTime: 0,
-      queryFn: async ({ signal }) => {
+      queryFn: async ({ client, queryKey, signal }) => {
         const result = await fetchProblemCanvasHistory(itemId, signal);
-        return result.ok && result.data ? result.data : null;
+        if (result.ok && result.data) return result.data;
+        return client.getQueryData<ProblemCanvasHistoryState>(queryKey) ?? null;
       },
     },
     runtime.queryClient,

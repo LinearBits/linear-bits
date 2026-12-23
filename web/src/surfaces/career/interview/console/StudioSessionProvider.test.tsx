@@ -146,7 +146,7 @@ describe('StudioSessionProvider', () => {
       data: { id: 'sess-1', notes: '', status: 'ended' },
     });
     await mountAndSave();
-    expect(mocks.setDebriefMode).toHaveBeenCalledWith(true);
+    expect(mocks.setDebriefMode).toHaveBeenCalledWith(true, expect.anything());
   });
 
   it('leaves a live session out of debrief', async () => {

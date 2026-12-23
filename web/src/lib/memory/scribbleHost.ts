@@ -1,5 +1,6 @@
 import type { ComponentType, Context, ReactNode } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 export type ScribbleTone =
   'pink' | 'blue' | 'orange' | 'green' | 'purple' | 'teal' | 'yellow' | 'red';
@@ -82,24 +83,25 @@ export function registerScribbleHost(
     loadRegistry?: () => Promise<ScribbleExplainersModule>;
     loadLayout?: () => Promise<ScribbleLayoutModule>;
   },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const state = hostState(runtime);
   if (loaders.loadRegistry) state.loadRegistryFn = loaders.loadRegistry;
   if (loaders.loadLayout) state.loadLayoutFn = loaders.loadLayout;
 }
 
 export async function loadScribbleExplainers(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ScribbleExplainersModule> {
-  const loadRegistryFn = runtime ? hostState(runtime).loadRegistryFn : null;
+  const loadRegistryFn = hostState(runtime).loadRegistryFn;
   if (!loadRegistryFn) throw new Error('Scribble registry loader not registered');
   return loadRegistryFn();
 }
 
-export async function loadScribbleLayout(runtime?: AppRuntime): Promise<ScribbleLayoutModule> {
-  const loadLayoutFn = runtime ? hostState(runtime).loadLayoutFn : null;
+export async function loadScribbleLayout(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<ScribbleLayoutModule> {
+  const loadLayoutFn = hostState(runtime).loadLayoutFn;
   if (!loadLayoutFn) throw new Error('Scribble layout loader not registered');
   return loadLayoutFn();
 }

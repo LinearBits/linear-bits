@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { AuthApi } from '@/platform/session/authContext';
 import { readStored, removeStored, writeStored } from '@/lib/persistence/studioStorage';
 import {
@@ -233,7 +234,7 @@ function reconcile(rec: MockAssessmentRecord): void {
 }
 
 function recordOf(runtime: AppRuntime): MockAssessmentRecord {
-  return runtime.get(MOCK_ASSESSMENT_TOKEN, (rt) => {
+  return runtime.get(MOCK_ASSESSMENT_TOKEN, () => {
     const rec: MockAssessmentRecord = {
       state: load(),
       ephemeral: false,
@@ -254,22 +255,15 @@ function recordOf(runtime: AppRuntime): MockAssessmentRecord {
         adoptStoredState(rec);
       },
     };
-    rt.onAccountReset(() => {
-      rec.state = EMPTY_STORED_MOCK_STATE;
-      rec.ephemeral = false;
-      rec.reconciledRaw = undefined;
-      rec.persistenceDirty = false;
-      notify(rec);
-    });
     return rec;
   });
 }
 
-export function nextRevision(runtime?: AppRuntime): string {
-  return nextRevisionFor(runtime ? recordOf(runtime) : undefined);
+export function nextRevision(runtime: AppRuntime = currentAppRuntime()): string {
+  return nextRevisionFor(recordOf(runtime));
 }
 
-export function nextOpaqueToken(prefix: string, runtime?: AppRuntime): string {
+export function nextOpaqueToken(prefix: string, runtime: AppRuntime = currentAppRuntime()): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return `${prefix}:${crypto.randomUUID()}`;
@@ -280,21 +274,21 @@ export function nextOpaqueToken(prefix: string, runtime?: AppRuntime): string {
   return `${prefix}:${nextRevision(runtime)}`;
 }
 
-export function commitState(next: StoredMockState, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function commitState(
+  next: StoredMockState,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   commit(recordOf(runtime), next);
 }
 
-export function reconcileFromStorage(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function reconcileFromStorage(runtime: AppRuntime = currentAppRuntime()): void {
   reconcile(recordOf(runtime));
 }
 
 export function activateAudience(
   audience: MockAssessmentAudience | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   const identity = audience ? identityForAudience(audience) : null;
   if (!identity || identity.persist === !rec.ephemeral) return;
@@ -305,20 +299,19 @@ export function activateAudience(
   notify(rec);
 }
 
-export function getRawMockState(runtime?: AppRuntime): StoredMockState {
-  return runtime ? recordOf(runtime).state : EMPTY_STORED_MOCK_STATE;
+export function getRawMockState(runtime: AppRuntime = currentAppRuntime()): StoredMockState {
+  return recordOf(runtime).state;
 }
 
-export function isEphemeralAudience(runtime?: AppRuntime): boolean {
-  return runtime ? recordOf(runtime).ephemeral : false;
+export function isEphemeralAudience(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return recordOf(runtime).ephemeral;
 }
 
 export function setOwnedState(
   audience: MockAssessmentAudience,
   next: MockStoreState,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   const rec = recordOf(runtime);
   const identity = identityForAudience(audience);
   if (!identity || rec.state.ownerUserId !== identity.userId || !rec.state.sessionKey) return;
@@ -333,7 +326,7 @@ export function setOwnedState(
 
 export function ownedState(
   audience: MockAssessmentAudience | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MockStoreState | null {
   if (!audience || !runtime) return null;
   const rec = recordOf(runtime);
@@ -343,8 +336,10 @@ export function ownedState(
   return identity && rec.state.ownerUserId === identity.userId ? rec.state.value : null;
 }
 
-export function subscribeMockState(listener: () => void, runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function subscribeMockState(
+  listener: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
   const rec = recordOf(runtime);
   rec.listeners.add(listener);
   if (!rec.listeningToStorage && typeof window !== 'undefined') {
@@ -363,9 +358,8 @@ export function subscribeMockState(listener: () => void, runtime?: AppRuntime): 
 
 export function mockAssessmentSnapshot(
   audience: MockAssessmentAudience | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MockStoreState {
-  if (!runtime) return EMPTY_MOCK_STORE_STATE;
   const rec = recordOf(runtime);
   activateAudience(audience, runtime);
   reconcile(rec);
@@ -375,8 +369,10 @@ export function mockAssessmentSnapshot(
     : EMPTY_MOCK_STORE_STATE;
 }
 
-export function clearOwnedSession(audience: MockAssessmentAudience, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function clearOwnedSession(
+  audience: MockAssessmentAudience,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   const identity = identityForAudience(audience);
   if (
@@ -396,11 +392,9 @@ export function clearOwnedSession(audience: MockAssessmentAudience, runtime?: Ap
   });
 }
 
-export function clearMockAssessmentForAccountCleanup(runtime?: AppRuntime): void {
-  if (!runtime) {
-    removeStored('local', MOCK_ASSESSMENT_STORAGE_KEY);
-    return;
-  }
+export function clearMockAssessmentForAccountCleanup(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const rec = recordOf(runtime);
   const hadSession =
     rec.state.value.session !== null ||
@@ -413,9 +407,8 @@ export function clearMockAssessmentForAccountCleanup(runtime?: AppRuntime): void
   if (hadSession) notify(rec);
 }
 
-export function resetMockAssessmentForTests(runtime?: AppRuntime): void {
+export function resetMockAssessmentForTests(runtime: AppRuntime = currentAppRuntime()): void {
   removeStored('local', MOCK_ASSESSMENT_STORAGE_KEY);
-  if (!runtime) return;
   const rec = recordOf(runtime);
   rec.state = EMPTY_STORED_MOCK_STATE;
   rec.ephemeral = false;

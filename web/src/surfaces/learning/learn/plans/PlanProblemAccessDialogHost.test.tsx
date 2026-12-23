@@ -98,7 +98,7 @@ describe('PlanProblemAccessDialogHost', () => {
     billing.me = { plan_id: 'free' };
     billing.effectivePlanId = 'free';
     access.openProblem.mockReset();
-    setLiveCatalog(staticCatalog, 'static');
+    setLiveCatalog(staticCatalog, 'static', runtime);
   });
 
   afterEach(() => {
@@ -244,6 +244,7 @@ describe('PlanProblemAccessDialogHost', () => {
         },
       ]),
       'api',
+      runtime,
     );
     requestPlanProblemAccess(proItem.id, 'plan', runtime);
 

@@ -874,6 +874,7 @@ register(
     'TestCashierLogin_LocksOutAfterRepeatedFailures',
     'TestCashierLogin_PopulatesEffectivePermissionsFromRoleTier',
     'TestCashierLogin_QuickPinDisabledWithoutKey',
+    'TestCashierLogin_QuickPinKeepsWorkingWhileTheKeyIsReplaced',
     'TestCashierLogin_QuickPinOnly',
     'TestCashierLogin_QuickPinSuccessKeepsEarlierWrongGuesses',
     'TestCashierLogin_QuickPinSuccessesDoNotLockTheTill',

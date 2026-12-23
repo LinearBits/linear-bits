@@ -6,6 +6,7 @@ import {
   type InterviewSummary,
 } from '@/platform/api/interviewApi';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { readHostInterviewSession } from '@/surfaces/collaboration/collab/state/hostSessionStore';
 import { findActiveHostedInterview } from '@/hooks/interviewSession';
 
@@ -61,9 +62,7 @@ export function useHostRoomRejoin(input: {
     {
       queryKey: ['account', 'host-room-rejoin', linkRoom, attempt],
       enabled: canCheck && !hasStoredHost,
-      staleTime: 0,
-      gcTime: 0,
-      retry: false,
+      ...LIVE_QUERY,
       queryFn: async () => {
         const row = await findActiveHostedInterview(linkRoom!);
         if (!row) return { kind: 'direct' as const };
@@ -75,8 +74,14 @@ export function useHostRoomRejoin(input: {
     runtime.queryClient,
   );
 
+  const checkingRef = useRef(false);
   useEffect(() => {
-    if (!canCheck || !linkRoom) return;
+    if (!canCheck || !linkRoom) {
+      if (checkingRef.current) apiRef.current.setPhase('inactive');
+      checkingRef.current = false;
+      return;
+    }
+    checkingRef.current = false;
     if (hasStoredHost) {
       openedRoomRef.current = linkRoom;
       apiRef.current.joinSession(linkRoom);
@@ -85,6 +90,7 @@ export function useHostRoomRejoin(input: {
     const { joinSession, resumeInterviewSession, setSessionIdentity, setPhase, setPurpose } =
       apiRef.current;
     if (lookupQuery.isFetching) {
+      checkingRef.current = true;
       setPhase('loading');
       return;
     }

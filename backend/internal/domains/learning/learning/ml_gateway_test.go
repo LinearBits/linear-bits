@@ -875,7 +875,7 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 		}
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	submissions, err := repo.MLRecentSubmissions(ctx, free, 10)
 	if err != nil || len(submissions) != 2 {
 		t.Fatalf("submissions = %+v err = %v", submissions, err)
@@ -930,6 +930,21 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 	if freeRow == nil || freeRow.Attempts30 != 2 || freeRow.ActiveDays30 != 1 || freeRow.DistinctProblems30 != 2 ||
 		freeRow.DaysSinceLastActive > 1 || freeRow.CorrectRate30 != 0.5 {
 		t.Fatalf("free row = %+v", freeRow)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into public.profiles (display_name, is_anonymous, created_at)
+select 'ML gateway guest', true, $1::timestamptz - interval '1 microsecond' from generate_series(1, 3)`, now); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = pool.Exec(context.Background(), `delete from public.profiles where display_name = 'ML gateway guest'`)
+	}()
+	wholePopulation := mlPopulationCap
+	mlPopulationCap = 1
+	capped, err := repo.MLAccountFeatures(ctx, mlCohortRecentFree, now, mlAccountPool)
+	mlPopulationCap = wholePopulation
+	if err != nil || len(capped) != 1 {
+		t.Fatalf("newer guests used up the capped population: rows=%+v err=%v", capped, err)
 	}
 	named, err := repo.MLNamedAccountFeatures(ctx, []string{paying, free}, now)
 	if err != nil || len(named) != 2 {

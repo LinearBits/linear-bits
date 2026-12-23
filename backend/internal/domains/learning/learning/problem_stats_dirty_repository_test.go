@@ -15,7 +15,7 @@ import (
 func TestProblemStatsConsumesCommittedChangesOnce(t *testing.T) {
 	pool := softLatchTestPool(t)
 	ctx := t.Context()
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	owner := memoryRoomTestOwner(t, pool, "Problem stats committed changes")
 	keys := []string{"stats-live-" + owner, "stats-late-" + owner}
 	var watermark string
@@ -123,7 +123,7 @@ values ($1::uuid, $2)`, ownerID, problemID); err != nil {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	assertStats := func(want map[string][2]int) {
 		t.Helper()
 		for attempt := 0; attempt < 3; attempt++ {

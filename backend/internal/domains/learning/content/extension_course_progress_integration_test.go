@@ -93,7 +93,7 @@ func TestMathPackMovesArchivedCourseProgress(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	catalogPath := filepath.Join("..", "..", "..", "..", "packs", "catalog.json")
 	if err := repo.ApplyExtensionCatalog(ctx, catalogPath); err != nil {
 		t.Fatal(err)

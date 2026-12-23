@@ -16,6 +16,7 @@ import {
   reportBackendReachable,
 } from '@/lib/network/backendStatus';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { createPlatformSync, prunePendingUnloadFlushes } from './platformSync';
 import { parseUsageLimitDenial, type UsageLimitDenial } from './usageLimitApi';
 import {
@@ -155,11 +156,9 @@ export function setPlatformFetchAudience(
   audienceState.audience = next;
   audienceState.version += 1;
   audienceState.confirmsBoot = confirmsBoot;
-  if (options?.runtime) {
-    const state = clientStateFor(options.runtime);
-    for (const controller of state.activeAudienceGets) controller.abort();
-    state.activeAudienceGets.clear();
-  }
+  const state = clientStateFor(options?.runtime ?? currentAppRuntime());
+  for (const controller of state.activeAudienceGets) controller.abort();
+  state.activeAudienceGets.clear();
   prunePendingUnloadFlushes(audienceState.audience);
 }
 
@@ -178,8 +177,7 @@ function getPlatformWriteAudienceKey(): string {
 type HealthzBody = { status?: string; ok?: boolean; arcade?: boolean };
 
 /** Whether the pad API process is reachable (healthz ok). Not the same as arcade/DB. */
-export function isPlatformConfigured(runtime?: AppRuntime): Promise<boolean> {
-  if (!runtime) return probeHealthz().then((result) => result.platformAvailable);
+export function isPlatformConfigured(runtime: AppRuntime = currentAppRuntime()): Promise<boolean> {
   const state = clientStateFor(runtime);
   if (state.platformAvailable !== null) {
     const ttl = state.platformAvailable ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
@@ -227,14 +225,14 @@ async function probeHealthz(
 }
 
 /** Whether Postgres-backed learner sync (arcade) is enabled. */
-export async function isArcadeConfigured(runtime?: AppRuntime): Promise<boolean> {
-  if (!runtime) return (await probeHealthz()).arcadeAvailable;
+export async function isArcadeConfigured(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   await isPlatformConfigured(runtime);
   return clientStateFor(runtime).arcadeAvailable === true;
 }
 
-export function resetPlatformConfiguredCache(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetPlatformConfiguredCache(runtime: AppRuntime = currentAppRuntime()): void {
   const state = clientStateFor(runtime);
   state.healthzFlight = null;
   state.platformAvailable = null;
@@ -413,9 +411,9 @@ async function performPlatformFetchResultInner<T>(
 export function platformFetchResult<T>(
   path: string,
   init: PlatformFetchInit = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<PlatformResult<T>> {
-  const state = runtime ? clientStateFor(runtime) : undefined;
+  const state = clientStateFor(runtime);
   const key = buildGetDedupeKey(path, init, getPlatformFetchAudienceKey());
   if (!key || !state) return performPlatformFetchResult<T>(path, init, state);
   const existing = state.inFlightGets.get(key);

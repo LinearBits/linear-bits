@@ -39,6 +39,51 @@ describe('@linearbits/sdk unified module contract', () => {
     );
   });
 
+  it("accepts what a module adds to another module's records, and names what is wrong", () => {
+    const module = {
+      id: 'loyalty',
+      title: 'Loyalty',
+      description: 'Points programs.',
+      icon: BookOpenIcon,
+      category: 'Customers',
+    } as const;
+    const load = async () => ({ default: () => null });
+    const good = validateModule({
+      ...module,
+      recordExtensions: [
+        { id: 'points', slot: 'panel', entity: 'Customer', title: 'Loyalty', load },
+        { id: 'adjust', slot: 'action', entity: 'Customer', title: 'Adjust points', load },
+      ],
+    });
+    expect(good).toEqual({ ok: true, errors: [] });
+
+    const bad = validateModule({
+      ...module,
+      entities: [
+        {
+          id: 'accounts',
+          entity: 'LoyaltyAccount',
+          title: 'Accounts',
+          noun: 'Account',
+          resource: 'loyalty_accounts',
+          fields: [{ key: 'name', label: 'Name', type: 'text' }],
+        },
+      ],
+      recordExtensions: [
+        { id: 'points', slot: 'panel', entity: 'Customer', title: ' ', load },
+        { id: 'points', slot: 'sidebar' as 'panel', entity: '', title: 'Points', load },
+        { id: 'own', slot: 'tab', entity: 'LoyaltyAccount', title: 'Own', load },
+      ],
+    });
+    expect(bad.errors).toEqual([
+      'Module "loyalty" record extension "points" needs a title',
+      'Module "loyalty" record extension "points" is declared twice',
+      'Module "loyalty" record extension "points" names an unknown slot "sidebar"',
+      'Module "loyalty" record extension "points" must name an entity',
+      'Module "loyalty" record extension "own" extends the module\'s own "LoyaltyAccount"; build it into the page',
+    ]);
+  });
+
   it('validates unified modules with pages, entities, or contributions', () => {
     const mod = defineModule({
       id: 'study-notes',

@@ -48,11 +48,15 @@ describe('MlTagSuggestions', () => {
     await settle();
 
     expect(fetchMlTool).toHaveBeenCalledTimes(1);
-    expect(fetchMlTool).toHaveBeenCalledWith('autotag', {
-      title: TITLE,
-      body: BODY[0],
-      top_k: 8,
-    });
+    expect(fetchMlTool).toHaveBeenCalledWith(
+      'autotag',
+      {
+        title: TITLE,
+        body: BODY[0],
+        top_k: 8,
+      },
+      expect.anything(),
+    );
     const group = screen.getByRole('group', { name: 'Suggested tags' });
     expect(group.textContent).toContain('two-pointers');
     expect(group.textContent).not.toContain('array');

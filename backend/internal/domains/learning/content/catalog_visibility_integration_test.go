@@ -78,7 +78,7 @@ insert into public.items (id, course_id, topic_id, problem_id, kind, title, publ
 		t.Fatal(err)
 	}
 	insertLegacyMisplacedItem(ctx, t, pool, misplacedItem, visibleCourse, otherTopic)
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	handler := NewHandler(repo, stubAuth{})
 	mux := http.NewServeMux()
 	handler.Register(mux)

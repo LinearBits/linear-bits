@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
@@ -72,7 +74,7 @@ function stateOf(runtime: AppRuntime): BriefGuidedPrefsState {
     };
     // Sign-out sweeps the marks from storage, but this cache would keep painting
     // the departed account's circles (and re-save them on the next toggle).
-    rt.onAccountReset(clearMarksCache);
+    onAccountDeparture(rt, clearMarksCache);
     onAccountStateCleared(clearMarksCache);
     return state;
   });
@@ -103,8 +105,7 @@ export function useBriefGuidedHintSeen(): [boolean, () => void] {
 }
 
 /** Reset Guided prefs stores after localStorage.clear() in tests. */
-export function resetBriefGuidedPrefsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetBriefGuidedPrefsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.modeStore.set(true);
   state.temporaryMode.set(true);

@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,8 +35,8 @@ func TestWalletMetricsCountThePeriodsWalletsSpendersAndLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	engine := entitlement.NewEngine(db)
-	handler := NewHandler(db, nil, nil, nil, metricsTestAuth{})
+	engine := entitlement.NewEngine(db, entitlement.WithCatalogSource(billing.NewCatalogStore(db)), entitlement.WithProfileLocker(profile.NewBillingProfileStore()))
+	handler := NewHandler(db, nil, nil, nil, metricsTestAuth{}, TestOwnership(db))
 
 	// The funnel is cached for a few minutes; this test reads it before and after
 	// changing the population, so each read has to be cold.

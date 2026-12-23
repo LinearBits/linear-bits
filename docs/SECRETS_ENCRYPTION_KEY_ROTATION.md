@@ -1,5 +1,14 @@
 # Secrets encryption key rotation
 
+Two keys protect stored credentials, and each is replaced on its own:
+
+| Key | Protects | Steps |
+| --- | --- | --- |
+| `SECRETS_ENCRYPTION_KEY` | LinearBits: AI, storage and calendar connections, AI Apply passwords | [LinearBits key](#linearbits-key) |
+| `APP_ENCRYPTION_KEY` | The ERP: webhook and workflow secrets, workspace sign-in secrets, two-step codes, till PINs | [ERP key](#erp-key) |
+
+## LinearBits key
+
 This runbook rotates the LinearBits key used by `profiles.openai_api_key_enc`,
 `profile_ai_integrations.api_key_enc`,
 `profile_storage_integrations.credentials_enc`, Scheduling's calendar grants in
@@ -60,3 +69,73 @@ uses transactions of at most 1,000 rows, rolls back the current batch on any
 decryption or update failure, and is safe to rerun after a partial failure.
 Keep the previous key available until the zero-change pass and integration
 smokes are complete; restore it before rollback if any verification fails.
+
+## ERP key
+
+`APP_ENCRYPTION_KEY` seals the values below. `erp-rekey-secrets` seals each of them again under the
+new key and prints counts only, never a value or a record.
+
+| Where | What |
+| --- | --- |
+| `tenants.oidc_client_secret_enc` | A workspace's own sign-in provider |
+| `user_preferences.security_settings` | Two-step codes: `totp_secret` and `totp_secret_pending` |
+| `company_mail_accounts.password_sealed` | The password of a company's own mail server |
+| `webhooks.secret`, `webhook_delivery_queue.secret` | Webhook signing secrets |
+| `workflow_secrets.encrypted_value` | Workflow credentials |
+| `workflow_executions.input_params` | What started a workflow run, kept so it can run again |
+| `employees.pos_pin_fingerprint` | Finds the person for a till PIN typed on its own |
+
+A PIN fingerprint is not a sealed value: the command tries the possible PINs with the old key and
+stores the fingerprint of the one that fits. That takes about a second for a workspace whose PINs
+have up to 6 digits, and a minute or two when one has 8. Nobody has to choose a new PIN, and PINs keep
+working at the till during every step.
+
+1. Take a backup and [verify that it restores](RUNBOOK-DB-RESTORE.md). Make the new key with
+   `openssl rand -hex 32`, directly in the secret manager.
+2. **Bridge.** Keep the old key in `APP_ENCRYPTION_KEY`, put the new one in
+   `APP_ENCRYPTION_KEY_PREVIOUS`, and redeploy every instance. Each one can now open what either key
+   sealed. With one instance, such as a shop computer, skip this step.
+3. **Switch.** Put the new key in `APP_ENCRYPTION_KEY` and the old one in
+   `APP_ENCRYPTION_KEY_PREVIOUS`, and redeploy every instance. New values are sealed with the new
+   key; old ones still open.
+4. **Look first.** Without `--apply` the command changes nothing and says what it would do:
+
+   ```bash
+   railway ssh --service linearbits-app --environment production -- /app/bin/erp-rekey-secrets
+   ```
+
+   ```text
+   webhooks.secret checked=12 to-reseal=12 current=0 unreadable=0
+   ```
+
+   `unreadable` counts values that neither key opens. They were lost before this rotation, unless a
+   key is missing from `APP_ENCRYPTION_KEY_PREVIOUS`. The command leaves them as they are and ends
+   with an error so you notice.
+5. **Seal again.** Run it with `--apply`. It commits in small batches, so the shops keep working. If
+   it stops part of the way, run it again: it goes on with what is left.
+6. Run it with `--apply` once more. Every line must say `resealed=0`. A higher number means an
+   instance still ran with the old key; find it before you go on.
+7. **Take the old key away.** Empty `APP_ENCRYPTION_KEY_PREVIOUS`, redeploy, then sign in at a till
+   with a PIN and send a test webhook. Keep the old key with the backups made before this day: they
+   cannot be read without it.
+
+To go back before step 7, swap the two keys and redeploy. After step 7, put the old key back in
+`APP_ENCRYPTION_KEY_PREVIOUS` first.
+
+On a [shop computer](SHOP-INSTALL.md) the two settings are in `~/linearbits/.env`. Copy the line
+`APP_ENCRYPTION_KEY=...` to `APP_ENCRYPTION_KEY_PREVIOUS=...`, write the new key in the first, and
+run these in the shop folder:
+
+```bash
+scripts/self-host/self-host.sh backup
+scripts/self-host/self-host.sh up
+scripts/self-host/self-host.sh rekey            # counts only
+scripts/self-host/self-host.sh rekey --apply    # twice, until every line says resealed=0
+```
+
+Then empty `APP_ENCRYPTION_KEY_PREVIOUS`, run `up` again, and make a new backup and a new copy of
+`.env`.
+
+The command needs a database role that sees every workspace. It uses `RLS_BYPASS_DATABASE_URL`, then
+`OWNER_DATABASE_URL`, then `DATABASE_URL`, and stops when that role is held to one workspace. A
+database lock keeps two runs apart.

@@ -188,10 +188,10 @@ func openCollabAndCareer(
 	}
 
 	return &collabCareerBundle{
-		interviewHandler:  interviewHandler,
-		collabHandler:     collabHandler,
+		interviewHandler: interviewHandler,
+		collabHandler:    collabHandler,
 		canvasHandler: canvas.NewHandler(
-			newCanvasRepository(db),
+			NewCanvasRepository(db),
 			authSvc,
 			canvas.WithDocumentEvictor(collabHandler.EvictDocument),
 			canvas.WithMaxCanvases(func(ctx context.Context) int {
@@ -216,6 +216,14 @@ type lateRoomHub struct {
 	access    collab.RoomAccessLookup
 	closer    collab.RoomCloser
 	revokeURL func() string
+}
+
+// HubAttached reports whether BindRoomHub has run. Without a hub nothing issues
+// room codes, so a caller must not be asked to hold one.
+func (l *lateRoomHub) HubAttached() bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.ejector != nil
 }
 
 func (l *lateRoomHub) EjectByPID(roomCode, pid string) bool {

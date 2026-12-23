@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { SampleInput } from '@/core/types';
 import { getPackProblemSummary } from '@/core/pluginMetaSummary';
 import type { ApiContentProblem } from '@/lib/content/apiTypes';
@@ -50,7 +51,7 @@ async function loadStatement(
 }
 
 function importProblemBriefModules(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> {
   return Promise.all([import('./runtimeProblemBriefs'), import('./readTierPublicBriefLookup')])
     .then((modules) => {
@@ -61,9 +62,8 @@ function importProblemBriefModules(
 }
 
 function loadProblemBriefModules(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<[ProblemBriefModule, PublicBriefLookupModule] | null> {
-  if (!runtime) return importProblemBriefModules();
   const state = runtime.get(PROBLEM_BRIEF_MODULES_TOKEN, () => ({ promise: null }));
   if (!state.promise) {
     state.promise = importProblemBriefModules(runtime).then((modules) => {
@@ -77,7 +77,7 @@ function loadProblemBriefModules(
 /** The brief module, once this item's public-brief shards are in memory. */
 async function loadProblemBriefModule(
   item: Item,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ProblemBriefModule | null> {
   const modules = await loadProblemBriefModules(runtime);
   if (!modules) return null;
@@ -94,12 +94,17 @@ async function loadProblemBriefModule(
  * reads only shards already in memory, so a caller that builds a brief without
  * `loadProblemBrief` (the Dojo seed rebuild) loads them here first.
  */
-export async function preloadPublicProblemBrief(item: Item, runtime?: AppRuntime): Promise<void> {
+export async function preloadPublicProblemBrief(
+  item: Item,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   await loadProblemBriefModule(item, runtime);
 }
 
 /** {@link preloadPublicProblemBrief} for every item, for catalog-wide `briefFor` readers. */
-export async function preloadAllPublicProblemBriefs(runtime?: AppRuntime): Promise<void> {
+export async function preloadAllPublicProblemBriefs(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   const modules = await loadProblemBriefModules(runtime);
   await modules?.[1].loadAllPublicBriefShards(runtime);
 }
@@ -133,7 +138,7 @@ export async function loadProblemBrief(
   loadProblem: ProblemBriefProblemLoader,
   inputs: readonly SampleInput[] = [],
   options: LoadProblemBriefOptions = {},
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<ProblemBrief | null> {
   if (isHardContentLock(item.locked, item.unlock)) return null;
   const packBrief = loadPackBrief(problemContentIdForItem(item));

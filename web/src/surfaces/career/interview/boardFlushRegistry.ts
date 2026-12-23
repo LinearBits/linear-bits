@@ -1,4 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 
 /**
  * Seam between the end-of-session flow and the board autosaves.
@@ -27,7 +29,7 @@ function registryOf(runtime: AppRuntime): BoardFlushRegistry {
       pendingCanvasSaves: new Map(),
       latestCanvas: new Map(),
     };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       registry.flushers.clear();
       registry.pendingCanvasSaves.clear();
       registry.latestCanvas.clear();
@@ -39,9 +41,8 @@ function registryOf(runtime: AppRuntime): BoardFlushRegistry {
 export function registerInterviewBoardFlush(
   fn: () => Promise<void>,
   sessionId?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): () => void {
-  if (!runtime) return () => {};
   const { flushers } = registryOf(runtime);
   flushers.set(fn, sessionId);
   return () => {
@@ -53,9 +54,8 @@ export function registerInterviewBoardFlush(
 export function queueInterviewCanvasSave<T>(
   sessionId: string,
   save: () => Promise<T>,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Promise<T> {
-  if (!runtime) return save();
   const { pendingCanvasSaves } = registryOf(runtime);
   const pending = pendingCanvasSaves.get(sessionId);
   const current = pending ? pending.then(save, save) : save();
@@ -72,8 +72,10 @@ export function queueInterviewCanvasSave<T>(
  * writer after another: both write the session's one `canvas` column, so
  * their saves must land in order (see `composeSessionCanvas`).
  */
-export async function flushInterviewBoard(sessionId?: string, runtime?: AppRuntime): Promise<void> {
-  if (!runtime) return;
+export async function flushInterviewBoard(
+  sessionId?: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   const { flushers, pendingCanvasSaves } = registryOf(runtime);
   for (const [fn, owner] of [...flushers]) {
     if (sessionId && owner && owner !== sessionId) continue;
@@ -109,11 +111,8 @@ export function composeSessionCanvas(
   sessionId: string,
   part: Record<string, unknown>,
   seed?: unknown,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Record<string, unknown> {
-  if (!runtime) {
-    return { ...(isObject(seed) ? seed : {}), ...part };
-  }
   const { latestCanvas } = registryOf(runtime);
   const held = latestCanvas.get(sessionId);
   let base: Record<string, unknown>;

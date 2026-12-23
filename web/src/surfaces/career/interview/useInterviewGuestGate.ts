@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { requestInterviewAdmission, type BoardPurpose } from '@/platform/api/interviewApi';
 import { consumeGuestTokenFromUrl, readShareFromUrl } from '@/store/navigation/shareState';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -135,9 +136,7 @@ export function useInterviewGuestGate(): InterviewGuestGate {
     {
       queryKey: ['guest-interview-probe', guestToken, attempt],
       enabled: Boolean(isInterviewLink && !hostReturning && guestToken),
-      staleTime: 0,
-      gcTime: 0,
-      retry: false,
+      ...LIVE_QUERY,
       queryFn: async () => {
         // Mint the guest identity before the name form, not after it: the collab
         // tree is keyed on the identity epoch, so a profile appearing mid-join

@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   getUserSettings,
@@ -402,8 +403,10 @@ function save(rec: MemoryAlphabetPrefsRecord): Promise<boolean> {
   return request;
 }
 
-export function readMemoryAlphabetChoice(pegId: string, runtime?: AppRuntime): string | undefined {
-  if (!runtime) return undefined;
+export function readMemoryAlphabetChoice(
+  pegId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): string | undefined {
   const rec = recordOf(runtime);
   return rec.accountAudience === getPlatformFetchAudienceKey()
     ? rec.alphabetStore.get().document.choices[pegId]
@@ -586,7 +589,6 @@ export function useMemoryAlphabetLanguage(): [MemoryAlphabetLanguage, (value: un
   return [language, setLanguage];
 }
 
-export function resetMemoryAlphabetPrefsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetMemoryAlphabetPrefsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   resetRecord(recordOf(runtime));
 }

@@ -46,7 +46,7 @@ func TestSourceMapsTranslateOnlyMatchingRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Exec(ctx, `delete from public.error_source_maps where release_id='map-test'`)
-	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil)
+	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil, TestOwnership(database.NewDB(pool)))
 	request := httptest.NewRequest("GET", "/", nil)
 	stack := "Error: boom\n at render (https://linearbits.com/assets/app.js:1:1)"
 	mapped := h.symbolicateErrorStack(request, "map-test", stack)

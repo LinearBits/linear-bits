@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchBillingUsage } from '@linearbits/shared/billing/api';
+import { fetchBillingUsage, type BillingUsageResponse } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { effectivePlanId } from '@/platform';
@@ -113,7 +113,11 @@ export function useAllAllowances(): {
       queryKey: ['account', 'learn-billing-usage', accountKey, planId],
       enabled: Boolean(accountKey),
       staleTime: 0,
-      queryFn: () => fetchBillingUsage(undefined, 'learn'),
+      // A failed refresh answers null: the counts already read stay up.
+      queryFn: async ({ client, queryKey }): Promise<BillingUsageResponse | null> =>
+        (await fetchBillingUsage(undefined, 'learn')) ??
+        client.getQueryData<BillingUsageResponse>(queryKey) ??
+        null,
     },
     runtime.queryClient,
   );

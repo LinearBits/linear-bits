@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { Catalog } from './catalog';
 import { accessRankComparator, catalogFreeSetGeneration } from './catalogLock';
@@ -43,7 +44,7 @@ function collectItemsForCategory(
   catalog: Catalog,
   include: (item: Item) => boolean,
   sorted = true,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] {
   const cat = getCategoryById(categoryId, runtime);
   if (!cat) return [];
@@ -134,7 +135,11 @@ function discardStaleCaches(state: BrowseCacheState, runtime: AppRuntime): void 
   state.itemToCategory = null;
 }
 
-function computeBrowseItems(categoryId: string, catalog: Catalog, runtime?: AppRuntime): Item[] {
+function computeBrowseItems(
+  categoryId: string,
+  catalog: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] {
   const category = getCategoryById(categoryId, runtime);
   return category
     ? collectItemsForCategory(
@@ -154,12 +159,11 @@ function computeBrowseItems(categoryId: string, catalog: Catalog, runtime?: AppR
 export function getBrowseItemsForCategory(
   categoryId: string,
   catalogRef: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] {
   // Unwrap the store proxy: its identity never changes across live-catalog
   // swaps, so caching under it would pin boot-catalog results for the session.
   const catalog = catalogCacheKey(catalogRef);
-  if (!runtime) return computeBrowseItems(categoryId, catalog);
   const state = browseStateFor(runtime);
   discardStaleCaches(state, runtime);
   state.browseItems ??= new WeakMap<Catalog, Map<string, Item[]>>();
@@ -180,12 +184,9 @@ export function getBrowseItemsForCategory(
 export function getItemsForCategory(
   categoryId: string,
   catalogRef: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Item[] {
   const catalog = catalogCacheKey(catalogRef);
-  if (!runtime) {
-    return collectItemsForCategory(categoryId, catalog, (item) => Boolean(item.pluginId));
-  }
   const state = browseStateFor(runtime);
   discardStaleCaches(state, runtime);
   state.drillableItems ??= new WeakMap<Catalog, Map<string, Item[]>>();
@@ -212,7 +213,7 @@ export function getItemsForCategory(
 export function topicForCategory(
   categoryId: string,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): Topic | undefined {
   const cat = getCategoryById(categoryId, runtime);
   if (!cat) return undefined;
@@ -233,7 +234,7 @@ export function topicForCategory(
 /** Find which track owns a category (first match). */
 export function trackForCategory(
   categoryId: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): BrowseTrack | undefined {
   for (const track of getTracks(runtime)) {
     if (track.id === 'interview-prep') continue;
@@ -365,7 +366,10 @@ export function searchBrowse(
   return { categories, items };
 }
 
-function buildItemCategoryIndex(catalog: Catalog, runtime?: AppRuntime): Map<string, string> {
+function buildItemCategoryIndex(
+  catalog: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): Map<string, string> {
   const map = new Map<string, string>();
   for (const cat of getLiveCategories(runtime)) {
     for (const item of getBrowseItemsForCategory(cat.id, catalog, runtime)) {
@@ -381,7 +385,7 @@ function buildItemCategoryIndex(catalog: Catalog, runtime?: AppRuntime): Map<str
 export function categoryIdForItem(
   itemId: string,
   catalogRef: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string | undefined {
   const catalog = catalogCacheKey(catalogRef);
   let index: Map<string, string> | undefined;
@@ -409,7 +413,11 @@ export function categoryIdForItem(
 }
 
 /** Full sibling list for in-problem navigation — category items if found, else catalog topic fallback. */
-export function getSiblingItems(itemId: string, catalog: Catalog, runtime?: AppRuntime): Item[] {
+export function getSiblingItems(
+  itemId: string,
+  catalog: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): Item[] {
   const catId = categoryIdForItem(itemId, catalog, runtime);
   if (catId) return getBrowseItemsForCategory(catId, catalog, runtime);
   const topic = catalog.breadcrumb(itemId).topic;
@@ -421,7 +429,7 @@ export function getSiblingItems(itemId: string, catalog: Catalog, runtime?: AppR
 export function browseBreadcrumbForItem(
   itemId: string,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): {
   track?: BrowseTrack;
   category?: BrowseCategory;
@@ -443,13 +451,10 @@ export function browseBreadcrumbForItem(
 /** Browse category that sources a catalog course (readings may not be problem-indexed). */
 function categoryForCourseId(
   courseId: string | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): BrowseCategory | undefined {
   if (!courseId) return undefined;
   const categories = getLiveCategories(runtime);
-  if (!runtime) {
-    return categories.find((cat) => cat.sources.some((src) => src.courseId === courseId));
-  }
   const state = browseStateFor(runtime);
   if (state.categoryByCourseIdCategoriesRef !== categories || !state.categoryByCourseId) {
     state.categoryByCourseIdCategoriesRef = categories;
@@ -479,7 +484,7 @@ export type CatalogTrailSegment = {
 export function catalogSegmentsForItem(
   itemId: string,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): CatalogTrailSegment[] {
   const { course, topic } = catalog.breadcrumb(itemId);
   // Incomplete catalog stubs (tests) omit `courses` — skip browse indexing then.
@@ -517,7 +522,7 @@ export function catalogSegmentsForItem(
 export function catalogTrailForItem(
   itemId: string,
   catalog: Catalog,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string[] {
   return catalogSegmentsForItem(itemId, catalog, runtime).map((segment) => segment.label);
 }

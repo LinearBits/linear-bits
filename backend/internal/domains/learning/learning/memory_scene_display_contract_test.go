@@ -51,7 +51,7 @@ func TestMemorySceneDisplayReorderCreatesRowsAndEnforcesCAS(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene display editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")
@@ -141,7 +141,7 @@ func TestMemorySceneSetDefaultClearsPreviousDefaultAtomically(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene display default")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-default@example.com")
@@ -226,7 +226,7 @@ func TestMemorySceneReorderSurvivesAFrontIllustrationDefault(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Memory scene front default editor")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	problem := memorySceneDisplayTestProblem(t)
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")

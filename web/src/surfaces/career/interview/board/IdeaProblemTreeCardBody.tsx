@@ -39,6 +39,7 @@ import type {
   IdeaNodeKindModule,
 } from './ideaNodeTypes';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { FAMILY_PROBLEMS, isFamilyStudyCanvas } from './problemCanvasFamilyIds';
 import {
@@ -93,7 +94,12 @@ function useCardView(note: IdeaNote, board: IdeaBoardApi): TreeView {
   return shownView(note, treeRootOf(board.notes), board.canEdit, runtime);
 }
 
-function pickView(note: IdeaNote, board: IdeaBoardApi, view: TreeView, runtime?: AppRuntime): void {
+function pickView(
+  note: IdeaNote,
+  board: IdeaBoardApi,
+  view: TreeView,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (!board.canEdit) {
     setLocalTreeView(note.id, view, runtime);
     return;
@@ -269,7 +275,10 @@ function TreeBadge({ note, board }: IdeaNodeBodyProps) {
 }
 
 /** The problems the next level offers under `note`. */
-async function treePicks(note: IdeaNote, runtime?: AppRuntime): Promise<TreePick[]> {
+async function treePicks(
+  note: IdeaNote,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<TreePick[]> {
   const catalog = getLiveCatalog();
   if (note.meta.treeRoot === true && isFamilyStudyCanvas(note.referenceId))
     return FAMILY_PROBLEMS.filter((entry) => entry.id !== note.referenceId).map((entry) => ({

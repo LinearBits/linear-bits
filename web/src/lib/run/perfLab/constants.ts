@@ -25,6 +25,12 @@ export const REP_TARGET_NS = 2_000_000;
 export const SIZE_WALL_NS = 60_000_000;
 /** Below this per-call time the next size is simply doubled. */
 export const TINY_NS = 20_000;
+/**
+ * Up to this size, growth is read against the first size measured rather than the
+ * previous one. The ladder steps by one there, and a single noisy reading of 12
+ * against 13 made 2^n look flat, so the next call doubled n and never came back.
+ */
+export const ANCHORED_N = 64;
 /** Timings below this are mostly call overhead; the fit drops them. */
 export const NOISE_FLOOR_NS = 20_000;
 /** Fallback floor used (with low confidence) when the main floor leaves too few samples. */

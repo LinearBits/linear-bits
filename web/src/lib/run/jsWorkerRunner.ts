@@ -1,5 +1,6 @@
 import { randomId } from '@linearbits/shared';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { RunRequest, RunResult } from './runnerTypes';
 
 const DEFAULT_WORKER_TIMEOUT_MS = 5000;
@@ -293,14 +294,19 @@ function workerHostState(runtime: AppRuntime): JsWorkerHostState {
 }
 
 /** Tests swap in a host that runs without a real frame or Worker. */
-export function setJsWorkerHostForTests(host: JsWorkerHost | null, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setJsWorkerHostForTests(
+  host: JsWorkerHost | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   workerHostState(runtime).host = host ?? sandboxedFrameHost;
 }
 
 /** Run a JavaScript snippet in a dedicated Web Worker; always resolves (never rejects). */
-export function runJsInWorker(request: RunRequest, runtime?: AppRuntime): Promise<RunResult> {
-  const activeHost = runtime ? workerHostState(runtime).host : sandboxedFrameHost;
+export function runJsInWorker(
+  request: RunRequest,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<RunResult> {
+  const activeHost = workerHostState(runtime).host;
   return new Promise((resolve) => {
     if (typeof Worker === 'undefined') {
       resolve({

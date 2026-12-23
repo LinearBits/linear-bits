@@ -13,6 +13,7 @@
  * URL resolution, the route table, atlas graph building — run outside React.
  */
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { DEFAULT_FEATURE_FLAGS } from '../siteConfig';
 
 interface ExperimentsAccessState {
@@ -30,14 +31,14 @@ function experimentsState(runtime: AppRuntime): ExperimentsAccessState {
 }
 
 /** Publish the site-config value. Called by SiteConfigProvider on every load. */
-export function setExperimentsEnabled(enabled: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setExperimentsEnabled(
+  enabled: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   experimentsState(runtime).flagEnabled = enabled;
 }
 
-export function isExperimentsEnabled(runtime?: AppRuntime): boolean {
-  const flagEnabled = runtime
-    ? experimentsState(runtime).flagEnabled
-    : DEFAULT_FEATURE_FLAGS.experiments;
+export function isExperimentsEnabled(runtime: AppRuntime = currentAppRuntime()): boolean {
+  const flagEnabled = experimentsState(runtime).flagEnabled;
   return import.meta.env.DEV && flagEnabled;
 }

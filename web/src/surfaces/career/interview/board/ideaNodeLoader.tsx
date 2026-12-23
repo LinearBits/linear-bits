@@ -7,6 +7,7 @@
  */
 import { useCallback, useSyncExternalStore, type ComponentType } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { IdeaKind, IdeaNote } from './ideaBoardDocument';
 import type { LazyIdeaKind } from './ideaNodeManifest';
@@ -92,16 +93,19 @@ function statusOf(store: NodeLoaderStore, kind: IdeaKind): KindStatus {
 /** The kind's full module once it has loaded; eager kinds never appear here. */
 export function loadedNodeKind(
   kind: IdeaKind,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): IdeaNodeKindModule | undefined {
-  return runtime ? storeOf(runtime).loaded.get(kind) : undefined;
+  return storeOf(runtime).loaded.get(kind);
 }
 
 /**
  * Import a kind's module (once; a failed chunk load is retried on the next
  * call). Resolves at once for the board's own kinds.
  */
-export function loadNodeKind(kind: IdeaKind, runtime?: AppRuntime): Promise<void> {
+export function loadNodeKind(
+  kind: IdeaKind,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   if (!isLazyKind(kind) || !runtime) return Promise.resolve();
   const store = storeOf(runtime);
   if (store.loaded.has(kind)) return Promise.resolve();
@@ -126,8 +130,10 @@ export function loadNodeKind(kind: IdeaKind, runtime?: AppRuntime): Promise<void
 }
 
 /** Warm several kinds at once; never rejects (a card that still fails says so itself). */
-export function preloadNodeKinds(kinds: Iterable<IdeaKind>, runtime?: AppRuntime): Promise<void> {
-  if (!runtime) return Promise.resolve();
+export function preloadNodeKinds(
+  kinds: Iterable<IdeaKind>,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   const store = storeOf(runtime);
   const wanted = [...new Set(kinds)].filter((kind) => statusOf(store, kind) !== 'ready');
   return Promise.allSettled(wanted.map((kind) => loadNodeKind(kind, runtime))).then(
@@ -138,7 +144,9 @@ export function preloadNodeKinds(kinds: Iterable<IdeaKind>, runtime?: AppRuntime
 /**
  * Every code-split kind, one after another.
  */
-export async function preloadAllNodeKinds(runtime?: AppRuntime): Promise<void> {
+export async function preloadAllNodeKinds(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<void> {
   for (const kind of Object.keys(LOADERS) as LazyIdeaKind[]) await loadNodeKind(kind, runtime);
 }
 

@@ -47,7 +47,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
 		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
 	})
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	activeLinks := func() int {
 		var n int
 		if err := pool.QueryRow(ctx, `

@@ -61,7 +61,7 @@ values ($1, $2, $3, 'problem', 'Item', now())`, item, course, problem); err != n
 		`update public.quiz_questions set archived_at = now() - interval '1 day' where id = $1`, ownQuestion); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time
@@ -163,7 +163,7 @@ func TestUnarchiveCourseAndTopicRestoreWhatTheArchiveCascaded(t *testing.T) {
 			t.Fatalf("%v\n%s", err, step.sql)
 		}
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time

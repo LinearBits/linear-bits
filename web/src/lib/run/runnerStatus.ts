@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { PISTON_DEFAULT_URL, pistonBaseUrl } from './pistonRunner';
 import { runEngineFor, unavailableExecutionReason } from './runnerTypes';
 
@@ -75,8 +76,9 @@ async function readStatus(): Promise<RunnerAvailability> {
  * supplied the answer is stored on it rather than refetched behind every Run
  * button, and concurrent callers share one request.
  */
-export function probeRunnerStatus(runtime?: AppRuntime): Promise<RunnerAvailability> {
-  if (!runtime) return readStatus();
+export function probeRunnerStatus(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<RunnerAvailability> {
   const state = runnerStatusState(runtime);
   if (state.resolved !== null) return Promise.resolve(state.resolved);
   state.inFlight ??= readStatus().then((availability) => {
@@ -88,8 +90,7 @@ export function probeRunnerStatus(runtime?: AppRuntime): Promise<RunnerAvailabil
 }
 
 /** Test seam: drop the cached answer on a runtime so the next probe refetches. */
-export function resetRunnerStatusProbe(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetRunnerStatusProbe(runtime: AppRuntime = currentAppRuntime()): void {
   const state = runnerStatusState(runtime);
   state.inFlight = null;
   state.resolved = null;

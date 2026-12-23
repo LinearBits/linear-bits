@@ -55,7 +55,7 @@ function buttonCacheOf(runtime: AppRuntime): ScribbleExplainerButtonCache {
     };
     const clear = () => cache.hosts.clear();
     // Each host holds the explainer its first viewer was served.
-    registerContentAudienceCacheClearer(clear);
+    registerContentAudienceCacheClearer(clear, rt);
     rt.onAccountReset(clear);
     return cache;
   });

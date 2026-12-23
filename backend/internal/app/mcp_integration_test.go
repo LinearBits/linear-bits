@@ -14,12 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -53,18 +49,19 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	}
 	db := database.NewDB(pool)
 	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
-	profiles := newJobsProfileStoreAdapter(profile.NewRepository(db, nil))
+	repos := newWiredRepositories(db)
+	profiles := newJobsProfileStoreAdapter(repos.profiles)
 	p, err := profiles.ProfileByID(ctx, member)
 	if err != nil || p == nil || p.EmailVerifiedAt == nil {
 		t.Fatal("verified member lookup failed")
 	}
-	runtime, err := jobcontract.Open(jobcontract.Deps{Pool: pool, Profiles: profiles, Auth: mcpConsentSession{p}}, jobcontract.Config{})
+	runtime, err := jobcontract.Open(repos.jobsDeps(db, mcpConsentSession{p}), jobcontract.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	flags := featureflags.StaticGate{featureflags.Plans: true, featureflags.GlobalSearch: true, featureflags.Credentials: true, featureflags.JobsConnectors: true, featureflags.JobsCustomers: true, featureflags.Jobs: true}
 	hub := newJobsBridge(runtime, flags)
-	wireMCP(hub, platformMCP{flags: flags, search: search.NewRepository(db), learning: learning.NewRepository(db), credentials: credential.NewRepository(db), erp: &mcpSources{}})
+	wireMCP(hub, platformMCP{flags: flags, search: repos.search, learning: repos.learning, credentials: repos.credentials, erp: &mcpSources{}})
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	const resource = "https://example.com/api/mcp"

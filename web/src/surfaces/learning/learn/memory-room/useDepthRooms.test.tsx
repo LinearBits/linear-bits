@@ -59,4 +59,16 @@ describe('useDepthRooms', () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual({ loaded: true, primary: null, second: null });
   });
+
+  it('shows the room it found while the other lookup keeps failing', async () => {
+    load.mockImplementation((id: string) =>
+      id === 'two-sum' ? Promise.resolve(ROOMS) : Promise.reject(new Error('503')),
+    );
+    const { result } = renderHook(() => useDepthRooms('two-sum', 'hash-map', 'Two Sum', true));
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(result.current.primary?.name).toBe('Two Sum');
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(result.current.primary?.name).toBe('Two Sum');
+    expect(load).toHaveBeenCalledTimes(6);
+  });
 });

@@ -101,11 +101,12 @@ func (s *YjsStore) WithProtectedDocs(fn func(ctx context.Context) ([]string, err
 // DeleteDocumentsIdleSince removes at most `limit` documents untouched since
 // cutoff.
 //
-// The ctid subquery keeps the DELETE off the table for long: it plans as a
-// bounded scan of yjs_documents_updated_at_idx, so a known-small set of rows is
-// locked rather than everything behind the cutoff. Extra protected names from
-// the protectedDocs hook are excluded via `= any($4::text[])`, and durable
-// study/active boards, canvases, and personal rooms are guarded by NOT EXISTS.
+// Candidates are read in pages off yjs_documents_updated_at_idx and deleted by
+// name, so a known-small set of rows is locked rather than everything behind
+// the cutoff. Extra protected names from
+// the protectedDocs hook and saved canvases are excluded in SQL; study and
+// active boards and personal rooms are asked of their owners through the room
+// claim guards, and nothing is deleted without them.
 // That matters more here than elsewhere because the rows are bytea and the
 // writer is the relay's persist path, which must not queue behind a sweep.
 func (s *YjsStore) DeleteDocumentsIdleSince(
@@ -115,6 +116,9 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 ) (int64, error) {
 	if limit <= 0 {
 		return 0, nil
+	}
+	if s.guards.FilterProtectedInterviewDocs == nil || s.guards.FilterPersonalRoomCodes == nil {
+		return 0, errRoomClaimGuardsUnavailable
 	}
 	protected := []string{}
 	if s.protectedDocs != nil {
@@ -134,7 +138,10 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 		cursorAt     time.Time
 		cursorName   string
 	)
-	for batch := 0; batch < maxYjsBatchesPerPass && totalDeleted < int64(limit); batch++ {
+	// No page bound: boards the owners protect are never deleted and stay oldest,
+	// so a bound would end every pass inside them once there are enough. The
+	// caller's context bounds the scan.
+	for totalDeleted < int64(limit) {
 		rows, err := s.db.Pool().Query(ctx, `
 select doc.name, doc.updated_at
 from public.yjs_documents doc
@@ -176,27 +183,19 @@ limit $2`, cutoff, pageSize, protected, hasCursor, cursorAt, cursorName)
 		hasCursor, cursorAt, cursorName = true, last.updatedAt, last.name
 
 		skip := map[string]bool{}
-		if s.guards.FilterProtectedInterviewDocs != nil {
-			m, err := s.guards.FilterProtectedInterviewDocs(ctx, s.db.Pool(), InterviewDocPrefix, names)
-			if err != nil {
-				return totalDeleted, err
-			}
-			for k, v := range m {
-				if v {
-					skip[k] = true
-				}
-			}
+		boards, err := s.guards.FilterProtectedInterviewDocs(ctx, s.db.Pool(), InterviewDocPrefix, names)
+		if err != nil {
+			return totalDeleted, err
 		}
-		if s.guards.FilterPersonalRoomCodes != nil {
-			m, err := s.guards.FilterPersonalRoomCodes(ctx, s.db.Pool(), names)
-			if err != nil {
-				return totalDeleted, err
-			}
-			for k, v := range m {
-				if v {
-					skip[k] = true
-				}
-			}
+		for name, keep := range boards {
+			skip[name] = skip[name] || keep
+		}
+		personal, err := s.guards.FilterPersonalRoomCodes(ctx, s.db.Pool(), names)
+		if err != nil {
+			return totalDeleted, err
+		}
+		for name, keep := range personal {
+			skip[name] = skip[name] || keep
 		}
 
 		remaining := limit - int(totalDeleted)

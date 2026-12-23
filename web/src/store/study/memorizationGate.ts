@@ -12,6 +12,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 
@@ -38,12 +39,14 @@ function stateOf(runtime: AppRuntime): MemorizationGateState {
   });
 }
 
-export function isMemorizationAllowed(runtime?: AppRuntime): boolean {
-  return runtime ? stateOf(runtime).allowed : false;
+export function isMemorizationAllowed(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return stateOf(runtime).allowed;
 }
 
-export function setMemorizationAllowed(next: boolean, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setMemorizationAllowed(
+  next: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const state = stateOf(runtime);
   if (next === state.allowed) return;
   state.allowed = next;
@@ -69,6 +72,6 @@ export function useMemorizationAllowed(): boolean {
   return useSyncExternalStore(subscribeRt, readRt, readRt);
 }
 
-export function resetMemorizationGateForTests(runtime?: AppRuntime): void {
+export function resetMemorizationGateForTests(runtime: AppRuntime = currentAppRuntime()): void {
   setMemorizationAllowed(false, runtime);
 }

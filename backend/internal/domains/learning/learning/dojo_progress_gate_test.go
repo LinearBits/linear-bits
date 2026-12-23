@@ -212,7 +212,7 @@ func TestLearnerSnapshotLeavesDojoAggregatesOutOfPracticeEvidence(t *testing.T) 
 	pool := softLatchTestPool(t)
 	ctx := context.Background()
 	learner := softLatchTestOwner(t, pool, "Educator snapshot dojo test")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	if _, err := repo.UpsertProgress(ctx, learner, []ProblemProgressDTO{
 		{ProblemID: "two-sum", Attempts: 1, Correct: 1, LastAttemptAt: &now, UpdatedAt: now},
@@ -430,7 +430,7 @@ func TestCountDojoProgressCountsOnlyThisAccountsDojoRows(t *testing.T) {
 	ctx := context.Background()
 	owner := softLatchTestOwner(t, pool, "Dojo count test")
 	other := softLatchTestOwner(t, pool, "Dojo count other")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	row := func(id string) ProblemProgressDTO {
 		return ProblemProgressDTO{ProblemID: id, Attempts: 1, Correct: 1, LastAttemptAt: &now, UpdatedAt: now}

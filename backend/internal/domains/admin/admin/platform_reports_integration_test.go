@@ -148,7 +148,7 @@ values
 
 	db := database.NewDB(pool)
 	mailer := &platformReportIntegrationMailer{}
-	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, platformReportIntegrationAuth{}, WithPlatformReportMailer(mailer))
+	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, platformReportIntegrationAuth{}, WithPlatformReportMailer(mailer), TestOwnership(db))
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	windowStart := time.Now().UTC().Add(-5 * time.Minute)

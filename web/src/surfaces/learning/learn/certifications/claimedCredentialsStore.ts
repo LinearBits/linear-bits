@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { listCredentials, type Credential } from '@linearbits/shared/api/credentialsApi';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { indexCertificationCredentials } from './certificationCatalog';
@@ -179,8 +180,7 @@ export function useClaimedCredentials(userKey: string | null): ClaimedCredential
   return userKey !== null && current.userKey === userKey ? current : IDLE;
 }
 
-export function resetClaimedCredentialsForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetClaimedCredentialsForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.entry = IDLE;
   state.inflight = null;

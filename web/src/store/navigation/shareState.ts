@@ -20,6 +20,7 @@ import { PLUGIN_MANIFEST_NUMBERS } from '@/lib/_generated/catalogBoot';
 import { resolvePanelKind } from '@/core/panelAliases';
 import { getLiveCatalog, getLiveCatalogSource, isLiveCatalogReady } from '@/content/catalogStore';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
@@ -185,7 +186,7 @@ function pluginNumberFor(id: string): string | undefined {
     : undefined;
 }
 
-function hasAuthoritativeCatalog(runtime?: AppRuntime): boolean {
+function hasAuthoritativeCatalog(runtime: AppRuntime = currentAppRuntime()): boolean {
   return (
     isLiveCatalogReady(runtime) &&
     getLiveCatalogSource(runtime) === 'api' &&
@@ -202,7 +203,7 @@ const itemIdByNumber = new Map<string, string>(
 /** Resolve the catalog item id from share state (`item` slug or manifest `id` number). */
 export function resolveShareItemId(
   shared: ShareState | null | undefined,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string | undefined {
   if (!shared) return undefined;
   const normalized = normalizeShareState(shared);
@@ -239,7 +240,10 @@ export function resolveShareItemId(
  * static fallback is intentionally partial and cannot prove that a lesson or
  * quiz id is unknown. An empty API catalog is also not evidence of absence.
  */
-export function isUnknownCatalogItem(itemId: string, runtime?: AppRuntime): boolean {
+export function isUnknownCatalogItem(
+  itemId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): boolean {
   if (!itemId.trim()) return true;
   if (!hasAuthoritativeCatalog(runtime)) return false;
   return !resolveShareItemId({ item: itemId }, runtime);

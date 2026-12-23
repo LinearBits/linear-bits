@@ -5,6 +5,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { ToolkitToolId } from '../toolkit/toolkitCatalog';
 
@@ -75,8 +76,10 @@ export function sharedPinsOf(rail: RailSnapshot): readonly ToolkitToolId[] {
   return rail.sharedLayer ? rail.shared.pins : [];
 }
 
-export function publishRailSnapshot(next: RailSnapshot, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function publishRailSnapshot(
+  next: RailSnapshot,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   const current = store.snapshot;
   const same =
@@ -92,8 +95,8 @@ export function publishRailSnapshot(next: RailSnapshot, runtime?: AppRuntime): v
   for (const listener of store.listeners) listener();
 }
 
-export function getRailSnapshot(runtime?: AppRuntime): RailSnapshot {
-  return runtime ? storeOf(runtime).snapshot : EMPTY_RAIL_SNAPSHOT;
+export function getRailSnapshot(runtime: AppRuntime = currentAppRuntime()): RailSnapshot {
+  return storeOf(runtime).snapshot;
 }
 
 export function useRailSnapshot(): RailSnapshot {

@@ -51,8 +51,9 @@ export function AuthDialogHost() {
   const clearAuthCallbackError = auth?.clearAuthCallbackError;
   const request = useAuthDialogRequest();
   const signedIn = Boolean(auth?.configured && auth.profile && !auth.isAnonymous);
-  const signedInRef = useRef(signedIn);
-  signedInRef.current = signedIn;
+  const done = signedIn && !request?.signInAgain;
+  const doneRef = useRef(done);
+  doneRef.current = done;
 
   const deepLinkHandled = useRef(false);
   useEffect(() => {
@@ -93,7 +94,7 @@ export function AuthDialogHost() {
       if (open) return;
       clearAuthCallbackError?.();
       // A successful submit closes before this host re-renders with the session.
-      const nowSignedIn = result?.signedIn ?? signedInRef.current;
+      const nowSignedIn = result?.signedIn ?? doneRef.current;
       if (nowSignedIn) finishSignInDeepLink();
       else clearSignInDeepLink();
       closeAuthDialog({ signedIn: nowSignedIn });
@@ -105,11 +106,11 @@ export function AuthDialogHost() {
   // flip) only updates auth state — without this the sheet stays mounted at
   // --z-auth and eats every sidebar click.
   useEffect(() => {
-    if (!signedIn || !request) return;
+    if (!done || !request) return;
     clearAuthCallbackError?.();
     finishSignInDeepLink();
     closeAuthDialog({ signedIn: true });
-  }, [signedIn, request, clearAuthCallbackError]);
+  }, [done, request, clearAuthCallbackError]);
 
   if (!request || !auth) return null;
 

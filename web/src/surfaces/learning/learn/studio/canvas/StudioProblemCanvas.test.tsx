@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import type { Frame, Player, ProblemPlugin } from '@/core';
 import type { Item } from '@/content/types';
+import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { setCarriedStage } from '@/store/study/studioStageCarry';
 import { completeStudioStage } from '../studioJourney';
 
@@ -45,6 +47,9 @@ vi.mock('./StudioCanvasInner', async () => {
     },
   };
 });
+
+const ensurePanelNodeRegistered = vi.hoisted(() => vi.fn());
+vi.mock('@/surfaces/learning/panels/registerPanelNode', () => ({ ensurePanelNodeRegistered }));
 
 vi.mock('../CodeStudio', () => ({
   CodeStudioProvider: ({ children }: { children: ReactNode }) => children,
@@ -132,6 +137,14 @@ describe('StudioProblemCanvas problem switch', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  it('registers the panel bodies its nodes render', () => {
+    const runtime = createTestRuntime();
+    render(
+      <RuntimeProvider runtime={runtime}>{canvasFor(problem('registry-test'))}</RuntimeProvider>,
+    );
+    expect(ensurePanelNodeRegistered).toHaveBeenCalledWith(runtime);
   });
 
   it('updates completion for the new learner without navigating away from the problem', () => {

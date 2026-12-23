@@ -14,7 +14,7 @@ func TestProblemVerificationRepositoryKeepsReviewerAndAudits(t *testing.T) {
 	pool := memoryRoomTestPool(t)
 	ctx := context.Background()
 	actorID := memoryRoomTestOwner(t, pool, "Problem verification reviewer")
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	itemID := fmt.Sprintf("problem-verification-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "reviewer@linearbits.com")
 	t.Cleanup(func() {

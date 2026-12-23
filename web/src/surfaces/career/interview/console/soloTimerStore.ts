@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { TimerState } from '@/lib/session';
 
@@ -48,8 +49,8 @@ function patch(store: SoloTimerStore, next: SoloTimerState): void {
   store.listeners.forEach((l) => l());
 }
 
-export function getSoloTimer(runtime?: AppRuntime): SoloTimerState {
-  return runtime ? storeOf(runtime).state : IDLE;
+export function getSoloTimer(runtime: AppRuntime = currentAppRuntime()): SoloTimerState {
+  return storeOf(runtime).state;
 }
 
 export function useSoloTimer(): SoloTimerState {
@@ -81,8 +82,10 @@ export function pickTimer<T extends TimerState>(
 }
 
 /** Adopt a configured duration while the clock is not running. */
-export function configureSoloTimer(durationMs: number, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function configureSoloTimer(
+  durationMs: number,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = storeOf(runtime);
   const { state } = store;
   if (state.running) return;
@@ -96,8 +99,7 @@ export function configureSoloTimer(durationMs: number, runtime?: AppRuntime): vo
   });
 }
 
-export function startSoloTimer(now = Date.now(), runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function startSoloTimer(now = Date.now(), runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   const { state } = store;
   if (state.running) return;
@@ -105,8 +107,7 @@ export function startSoloTimer(now = Date.now(), runtime?: AppRuntime): void {
   patch(store, { ...state, running: true, endsAt: now + budget, expired: false });
 }
 
-export function pauseSoloTimer(now = Date.now(), runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function pauseSoloTimer(now = Date.now(), runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   const { state } = store;
   if (!state.running) return;
@@ -119,16 +120,17 @@ export function pauseSoloTimer(now = Date.now(), runtime?: AppRuntime): void {
 }
 
 /** The countdown ran out: stop at 0:00 and keep the time-up tone until reset. */
-export function expireSoloTimer(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function expireSoloTimer(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   const { state } = store;
   if (!state.running) return;
   patch(store, { ...state, running: false, endsAt: null, remainingMs: 0, expired: true });
 }
 
-export function resetSoloTimer(durationMs: number, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetSoloTimer(
+  durationMs: number,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   patch(storeOf(runtime), {
     durationMs,
     running: false,
@@ -143,8 +145,7 @@ export function resetSoloTimer(durationMs: number, runtime?: AppRuntime): void {
  * debrief, leaving the studio) the store goes idle, so a finished practice
  * run does not read as "100% elapsed" on the next brief.
  */
-export function retainSoloTimer(runtime?: AppRuntime): () => void {
-  if (!runtime) return () => {};
+export function retainSoloTimer(runtime: AppRuntime = currentAppRuntime()): () => void {
   const store = storeOf(runtime);
   store.owners += 1;
   return () => {
@@ -153,8 +154,7 @@ export function retainSoloTimer(runtime?: AppRuntime): () => void {
   };
 }
 
-export function __resetSoloTimerForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function __resetSoloTimerForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const store = storeOf(runtime);
   store.owners = 0;
   store.state = IDLE;

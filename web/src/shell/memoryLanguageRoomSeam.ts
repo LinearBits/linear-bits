@@ -18,6 +18,7 @@ export {
   type MemoryRoomCharacterProfile,
 } from '@/surfaces/learning/learn/memory-room/decoder/characterRegistry';
 export { applyAuthoredHotspots } from '@/surfaces/learning/learn/memory-room/decoder/hotspotPlacement';
+export { loadMemoryRoomSpecDecode } from '@/surfaces/learning/learn/memory-room/decoder/loadSpecDecode';
 export {
   AUTHORED_MEMORY_ROOM_ASSET_PATHS,
   buildMemoryRoomSceneSpec,
@@ -68,7 +69,3 @@ export {
   type MemoryRoomDoor,
   type MemoryRoomWalk,
 } from '@/surfaces/learning/learn/memory-rooms/useMemoryRoomWalk';
-
-export function loadMemoryRoomSpecDecode() {
-  return import('@/surfaces/learning/learn/memory-room/decoder/specDecode');
-}

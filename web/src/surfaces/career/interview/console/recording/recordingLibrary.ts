@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { setPendingRecordingRisk } from '@/lib/navigation/pendingRecordingGuard';
@@ -493,20 +494,20 @@ export function getRecordingLibrary(runtime: AppRuntime): RecordingLibraryStore 
   return runtime.get(RECORDING_LIBRARY_TOKEN, createRecordingLibraryStore);
 }
 
-export function recordingLibrarySupported(runtime?: AppRuntime): boolean {
-  return runtime ? getRecordingLibrary(runtime).supported() : typeof indexedDB !== 'undefined';
+export function recordingLibrarySupported(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return getRecordingLibrary(runtime).supported();
 }
 
-export function getRecordingLibraryState(runtime?: AppRuntime): SavedTake[] {
-  return runtime ? getRecordingLibrary(runtime).getTakes() : EMPTY_TAKES;
+export function getRecordingLibraryState(runtime: AppRuntime = currentAppRuntime()): SavedTake[] {
+  return getRecordingLibrary(runtime).getTakes();
 }
 
-export function getRecordingLibraryHasMore(runtime?: AppRuntime): boolean {
-  return runtime ? getRecordingLibrary(runtime).getHasMore() : false;
+export function getRecordingLibraryHasMore(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return getRecordingLibrary(runtime).getHasMore();
 }
 
-export function getFailedRecordingTakes(runtime?: AppRuntime): FailedTake[] {
-  return runtime ? getRecordingLibrary(runtime).getFailedTakes() : EMPTY_FAILED;
+export function getFailedRecordingTakes(runtime: AppRuntime = currentAppRuntime()): FailedTake[] {
+  return getRecordingLibrary(runtime).getFailedTakes();
 }
 
 export function useSavedTakes(): SavedTake[] {
@@ -524,55 +525,75 @@ export function useFailedRecordingTakes(): FailedTake[] {
   return useSyncExternalStore(store.subscribe, store.getFailedTakes, () => EMPTY_FAILED);
 }
 
-export function ensureTakeUrl(id: string, runtime?: AppRuntime): Promise<string> {
-  return runtime ? getRecordingLibrary(runtime).ensureTakeUrl(id) : Promise.resolve('');
+export function ensureTakeUrl(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<string> {
+  return getRecordingLibrary(runtime).ensureTakeUrl(id);
 }
 
-export function setTakePlaybackActive(id: string, active: boolean, runtime?: AppRuntime): void {
-  runtime && getRecordingLibrary(runtime).setTakePlaybackActive(id, active);
+export function setTakePlaybackActive(
+  id: string,
+  active: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  getRecordingLibrary(runtime).setTakePlaybackActive(id, active);
 }
 
-export function ensureFailedTakeUrl(id: string, runtime?: AppRuntime): string {
-  return runtime ? getRecordingLibrary(runtime).ensureFailedTakeUrl(id) : '';
+export function ensureFailedTakeUrl(id: string, runtime: AppRuntime = currentAppRuntime()): string {
+  return getRecordingLibrary(runtime).ensureFailedTakeUrl(id);
 }
 
-export function loadMoreRecordingTakes(runtime?: AppRuntime): Promise<void> {
-  return runtime ? getRecordingLibrary(runtime).loadMore() : Promise.resolve();
+export function loadMoreRecordingTakes(runtime: AppRuntime = currentAppRuntime()): Promise<void> {
+  return getRecordingLibrary(runtime).loadMore();
 }
 
-export function setRecordingScope(nextScope: RecordingScope | null, runtime?: AppRuntime): void {
-  runtime && getRecordingLibrary(runtime).setScope(nextScope);
+export function setRecordingScope(
+  nextScope: RecordingScope | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  getRecordingLibrary(runtime).setScope(nextScope);
 }
 
-export function saveTake(input: SaveTakeInput, runtime?: AppRuntime): Promise<boolean> {
-  return runtime ? getRecordingLibrary(runtime).saveTake(input) : Promise.resolve(false);
+export function saveTake(
+  input: SaveTakeInput,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
+  return getRecordingLibrary(runtime).saveTake(input);
 }
 
-export function retryFailedTake(id: string, runtime?: AppRuntime): Promise<boolean> {
-  return runtime ? getRecordingLibrary(runtime).retryFailedTake(id) : Promise.resolve(false);
+export function retryFailedTake(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
+  return getRecordingLibrary(runtime).retryFailedTake(id);
 }
 
-export function discardFailedTake(id: string, runtime?: AppRuntime): void {
-  runtime && getRecordingLibrary(runtime).discardFailedTake(id);
+export function discardFailedTake(id: string, runtime: AppRuntime = currentAppRuntime()): void {
+  getRecordingLibrary(runtime).discardFailedTake(id);
 }
 
-export function deleteTake(id: string, runtime?: AppRuntime): Promise<boolean> {
-  return runtime ? getRecordingLibrary(runtime).deleteTake(id) : Promise.resolve(false);
+export function deleteTake(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
+  return getRecordingLibrary(runtime).deleteTake(id);
 }
 
-export function deleteTakesForSession(sessionId: string, runtime?: AppRuntime): Promise<boolean> {
-  return runtime
-    ? getRecordingLibrary(runtime).deleteTakesForSession(sessionId)
-    : Promise.resolve(false);
+export function deleteTakesForSession(
+  sessionId: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
+  return getRecordingLibrary(runtime).deleteTakesForSession(sessionId);
 }
 
 export function __setRecordingBackendForTests(
   next: LibraryBackend | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  runtime && getRecordingLibrary(runtime).setBackendForTests(next);
+  getRecordingLibrary(runtime).setBackendForTests(next);
 }
 
-export function __resetRecordingLibraryForTests(runtime?: AppRuntime): void {
-  runtime && getRecordingLibrary(runtime).resetForTests();
+export function __resetRecordingLibraryForTests(runtime: AppRuntime = currentAppRuntime()): void {
+  getRecordingLibrary(runtime).resetForTests();
 }

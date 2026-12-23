@@ -68,6 +68,7 @@ and `extensions/study-journal/` (full-stack module, with its Go half in
 | --- | --- | --- |
 | `pages` | `pages: [{ path, title, load, ... }]` | `moduleHomePath(mod)` (`/erp/<id>/<path>` in ERP suites and `/ext/<id>/<path>` for community modules, with `/apps/*` as an alias), the unified `ErpSidebarHost` rail, and `<AppLauncherSlot>` |
 | `entities` | `entities: [defineEntitySurface({...})]` | Ready-made CRUD views via `EntityTablePage` (`@linearbits/sdk/ui`) using `createStateEntityApi` (personal/offline) or `createRestEntityApi` (Go CRUD routes) |
+| `recordExtensions` | `recordExtensions: [{ id, slot, entity, title, load, ... }]` | A `panel`, a `tab` or an `action` button on the ERP record pages of another module, for viewers with its `permission` in companies that have the module on. The [ERP app guide](https://github.com/LinearBits/linear-erp/blob/main/web/apps/erp/README.md#extending-another-modules-records) has an example |
 | `commands` | `commands: [{ id, title, run, ... }]` | Unified `⌘K` Command & Search Palette |
 | `searchProviders` | `searchProviders: [{ id, label, search, ... }]` | Async/sync `⌘K` search result providers (error-isolated with a 1,500 ms per-provider timeout) |
 | `notifications` | `notifications: [{ id, label, source, event, ... }]` | Unified header `NotificationCenter` filters & preferences merged with `GET /api/notifications/sources` |

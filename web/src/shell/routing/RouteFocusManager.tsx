@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation, type AppRoute } from '@/store/workspace';
 import { parseCmsPageSlugFromPathname, readCurrentPage } from '@/lib/navigation/appRoute';
@@ -17,8 +18,7 @@ function routeFocusState(runtime: AppRuntime): RouteFocusState {
 }
 
 /** Test-only: reset cross-mount focus tracking between cases. */
-export function resetRouteFocusTracking(runtime?: AppRuntime) {
-  if (!runtime) return;
+export function resetRouteFocusTracking(runtime: AppRuntime = currentAppRuntime()) {
   routeFocusState(runtime).lastFocusRoute = null;
 }
 

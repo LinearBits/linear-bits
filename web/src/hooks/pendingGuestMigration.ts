@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 interface PendingGuestMigrationState {
@@ -30,7 +31,7 @@ function pendingMigrationState(runtime: AppRuntime): PendingGuestMigrationState 
  * same way when it happens on a route that never mounts the sync hooks. Call
  * this on any sign-in made while the current session is still a guest.
  */
-export function markPendingGuestMigration(runtime?: AppRuntime): void {
+export function markPendingGuestMigration(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = pendingMigrationState(runtime);
     state.guestSignInsThisPage += 1;
@@ -50,8 +51,7 @@ export function markPendingGuestMigration(runtime?: AppRuntime): void {
  * reaches this one as a re-verify and never moves it, so a surface can tell
  * "the guest here signed in" from "someone signed in elsewhere on this browser".
  */
-export function guestSignInsFromThisPage(runtime?: AppRuntime): number {
-  if (!runtime) return 0;
+export function guestSignInsFromThisPage(runtime: AppRuntime = currentAppRuntime()): number {
   return pendingMigrationState(runtime).guestSignInsThisPage;
 }
 
@@ -60,8 +60,8 @@ export function guestSignInsFromThisPage(runtime?: AppRuntime): number {
  * memoized on the runtime so every caller across the same load (both sync hooks)
  * agrees on the same answer regardless of which one asks first.
  */
-export function consumePendingGuestMigration(runtime?: AppRuntime): boolean {
-  const state = runtime ? pendingMigrationState(runtime) : null;
+export function consumePendingGuestMigration(runtime: AppRuntime = currentAppRuntime()): boolean {
+  const state = pendingMigrationState(runtime);
   if (state && state.pendingGuestMigrateCache !== null) return state.pendingGuestMigrateCache;
   let value = false;
   try {
@@ -75,7 +75,9 @@ export function consumePendingGuestMigration(runtime?: AppRuntime): boolean {
 }
 
 /** Clears the memoized pending-guest-migrate read (used by the test reset). */
-export function resetPendingGuestMigrationForTests(runtime?: AppRuntime): void {
+export function resetPendingGuestMigrationForTests(
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   if (runtime) {
     const state = pendingMigrationState(runtime);
     state.pendingGuestMigrateCache = null;

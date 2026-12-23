@@ -50,7 +50,7 @@ func TestContentImportKeepsFileOrderPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	if err := repo.ImportContent(ctx, nil, httptest.NewRequest("POST", "/api/content/admin/import", nil), rows); err != nil {
 		t.Fatal(err)
 	}

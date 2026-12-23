@@ -1,6 +1,7 @@
 /** Interview audio recorder — host-mic MediaRecorder store mirrored with sessionTimeline. */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { setPendingRecordingRisk } from '@/lib/navigation/pendingRecordingGuard';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
@@ -293,12 +294,9 @@ function createAudioRecorderStore(runtime: AppRuntime): AudioRecorderStore {
     emit();
   };
 
-  const offSession = registerAccountSessionReset(dispose);
+  registerAccountSessionReset(dispose);
   onAccountStateCleared(dispose);
-  runtime.onAccountReset(() => {
-    offSession();
-    dispose();
-  });
+  runtime.onAccountReset(dispose);
 
   return {
     subscribe: (l) => {
@@ -460,12 +458,15 @@ export function useRecorderLevel(): number {
   return useSyncExternalStore(store.subscribeLevel, store.getLevel, () => 0);
 }
 
-export function subscribeRecorder(l: () => void, runtime?: AppRuntime): () => void {
-  return runtime ? getAudioRecorder(runtime).subscribe(l) : () => {};
+export function subscribeRecorder(
+  l: () => void,
+  runtime: AppRuntime = currentAppRuntime(),
+): () => void {
+  return getAudioRecorder(runtime).subscribe(l);
 }
 
-export function getRecorderState(runtime?: AppRuntime): RecorderState {
-  return runtime ? getAudioRecorder(runtime).getState() : IDLE_STATE;
+export function getRecorderState(runtime: AppRuntime = currentAppRuntime()): RecorderState {
+  return getAudioRecorder(runtime).getState();
 }
 
 export function useRecorderStatus(): RecorderState['status'] {
@@ -498,49 +499,55 @@ export function useRecorderError(): RecorderState['error'] {
   return useSyncExternalStore(store.subscribe, read, () => null);
 }
 
-export function setRecorderDevice(deviceId: string | null, runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).setDevice(deviceId);
+export function setRecorderDevice(
+  deviceId: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+) {
+  getAudioRecorder(runtime).setDevice(deviceId);
 }
 
-export function startAudioRecording(runtime?: AppRuntime): Promise<boolean> {
-  return runtime ? getAudioRecorder(runtime).start() : Promise.resolve(false);
+export function startAudioRecording(runtime: AppRuntime = currentAppRuntime()): Promise<boolean> {
+  return getAudioRecorder(runtime).start();
 }
 
-export function pauseAudioRecording(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).pause();
+export function pauseAudioRecording(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).pause();
 }
 
-export function resumeAudioRecording(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).resume();
+export function resumeAudioRecording(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).resume();
 }
 
-export function stopAudioRecording(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).stop();
+export function stopAudioRecording(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).stop();
 }
 
-export function discardTake(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).discardTake();
+export function discardTake(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).discardTake();
 }
 
-export function discardTakeIfEndedAt(endedAt: number, runtime?: AppRuntime): void {
-  runtime && getAudioRecorder(runtime).discardTakeIfEndedAt(endedAt);
+export function discardTakeIfEndedAt(
+  endedAt: number,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  getAudioRecorder(runtime).discardTakeIfEndedAt(endedAt);
 }
 
-export function disposeAudioRecorder(runtime?: AppRuntime): void {
-  runtime && getAudioRecorder(runtime).dispose();
+export function disposeAudioRecorder(runtime: AppRuntime = currentAppRuntime()): void {
+  getAudioRecorder(runtime).dispose();
 }
 
-export function clearRecorderError(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).clearError();
+export function clearRecorderError(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).clearError();
 }
 
-export function __resetRecorderForTests(runtime?: AppRuntime) {
-  runtime && getAudioRecorder(runtime).resetForTests();
+export function __resetRecorderForTests(runtime: AppRuntime = currentAppRuntime()) {
+  getAudioRecorder(runtime).resetForTests();
 }
 
 export function __setAudioRecordingLimitsForTests(
   options: { durationSec?: number; bytes?: number },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  runtime && getAudioRecorder(runtime).setLimitsForTests(options);
+  getAudioRecorder(runtime).setLimitsForTests(options);
 }

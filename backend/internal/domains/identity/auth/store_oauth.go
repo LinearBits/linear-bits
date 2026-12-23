@@ -43,6 +43,7 @@ type NativeOAuthCode struct {
 	ClientID       string
 	CodeChallenge  []byte
 	SessionEpoch   int
+	SignInMethod   string
 	AccountCreated bool
 	ExpiresAt      time.Time
 }
@@ -125,7 +126,8 @@ func (r *CredentialStore) SaveNativeOAuthCode(ctx context.Context, codeHash []by
 	return sqlcgen.New(r.db.Pool()).SaveNativeOAuthCode(ctx, sqlcgen.SaveNativeOAuthCodeParams{
 		CodeHash: codeHash, ProfileID: id, ClientID: code.ClientID, CodeChallenge: code.CodeChallenge,
 		SessionEpoch: int32(code.SessionEpoch), AccountCreated: code.AccountCreated,
-		ExpiresAt: pgtype.Timestamptz{Time: code.ExpiresAt, Valid: true},
+		SignInMethod: pgtype.Text{String: code.SignInMethod, Valid: code.SignInMethod != ""},
+		ExpiresAt:    pgtype.Timestamptz{Time: code.ExpiresAt, Valid: true},
 	})
 }
 
@@ -144,7 +146,7 @@ func (r *CredentialStore) ConsumeNativeOAuthCode(ctx context.Context, codeHash, 
 	}
 	return NativeOAuthCode{
 		ProfileID: database.PgUUIDString(row.ProfileID), ClientID: row.ClientID,
-		CodeChallenge: row.CodeChallenge, SessionEpoch: int(row.SessionEpoch),
+		CodeChallenge: row.CodeChallenge, SessionEpoch: int(row.SessionEpoch), SignInMethod: row.SignInMethod.String,
 		AccountCreated: row.AccountCreated, ExpiresAt: row.ExpiresAt.Time,
 	}, true, nil
 }

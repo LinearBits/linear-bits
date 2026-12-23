@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/jackc/pgx/v5"
 )
 
 // dripCopy is one calendar step's mail. ranCode steers the later steps: a
@@ -87,45 +86,21 @@ func (w *Worker) sendYearOffers(ctx context.Context) error {
 		return err
 	}
 	now := w.now()
-	candidates, err := w.profiles.ListYearOfferProfileCandidates(ctx, now, w.failures.held(step, now), w.limit()*4)
+	eligible, err := w.nextEligible(ctx, now, w.failures.held(step, now),
+		func(exclude []string, limit int) ([]string, error) {
+			candidates, err := w.profiles.ListYearOfferProfileCandidates(ctx, now, exclude, limit)
+			ids := make([]string, len(candidates))
+			for i, c := range candidates {
+				ids[i] = c.ID
+			}
+			return ids, err
+		},
+		func(ids []string) ([]string, error) {
+			return w.without(ctx, ids,
+				`select profile_id::text from public.learning_year_offer where profile_id = any($1::uuid[])`)
+		}, false, false)
 	if err != nil {
 		return err
-	}
-	if len(candidates) == 0 {
-		return nil
-	}
-	candIDs := make([]string, len(candidates))
-	preloaded := make(map[string]ProfileCandidate, len(candidates))
-	for i, c := range candidates {
-		candIDs[i] = c.ID
-		preloaded[c.ID] = c
-	}
-	rows, err := w.pool.Query(ctx,
-		`select profile_id::text from public.learning_year_offer where profile_id = any($1::uuid[])`,
-		candIDs)
-	if err != nil {
-		return err
-	}
-	alreadySent, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	sentSet := make(map[string]bool, len(alreadySent))
-	for _, id := range alreadySent {
-		sentSet[id] = true
-	}
-	unsent := make([]string, 0, len(candIDs))
-	for _, id := range candIDs {
-		if !sentSet[id] {
-			unsent = append(unsent, id)
-		}
-	}
-	eligible, err := w.filterEligibleProfiles(ctx, now, unsent, preloaded, false, false)
-	if err != nil {
-		return err
-	}
-	if len(eligible) > w.limit() {
-		eligible = eligible[:w.limit()]
 	}
 	recipients := make([]dripRecipient, len(eligible))
 	for i, p := range eligible {

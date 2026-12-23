@@ -1,4 +1,5 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { MEMORY_LANGUAGE_QUIZ_QUESTION_IDS } from '@/lib/memory/memoryLanguageQuizQuestionIds';
 
 import {
@@ -31,16 +32,15 @@ function stateOf(runtime: AppRuntime): GuestProgressReaderState {
 
 export function registerMemoryLanguageGuestProgressReader(
   reader: GuestProgressReader,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  if (!runtime) return;
   stateOf(runtime).reader = reader;
 }
 
 export function memoryLanguageGuestProgressSnapshot(
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): MemoryLanguageGuestProgress | null {
-  const registered = runtime ? stateOf(runtime).reader?.() : null;
+  const registered = stateOf(runtime).reader?.();
   if (registered) return registered;
   if (typeof window === 'undefined') return null;
   try {

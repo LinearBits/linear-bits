@@ -64,7 +64,7 @@ returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 	phone := "+1 555 " + local[:3] + " " + local[3:]
 	verifiedPhone := "+1555" + local
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := newOwnedRepository(pool)
 	caps := publicBookingCaps{FutureBookingsPerLink: 2, FutureBookingsPerInvitee: 1, NotificationsPerRecipientDay: 3}
 	et := EventType{ID: eventTypeID, OwnerProfileID: ownerID}
 	base := time.Now().UTC().Add(72 * time.Hour).Truncate(time.Hour)

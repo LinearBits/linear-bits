@@ -11,6 +11,7 @@
  */
 import { clearOfferCheckoutSnapshot } from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { track, type AnalyticsParams } from '@/lib/analytics/track';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
@@ -82,7 +83,7 @@ export function clearAccountEntryContinuations(): void {
 export function trackAccountEntry(
   created: boolean,
   method: AccountEntryMethod | null,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): void {
   track(created ? 'sign_up' : 'sign_in', method ? { method } : {}, runtime);
   // Same authority as the event: only the server's "created" may welcome
@@ -102,7 +103,9 @@ export function trackAccountEntry(
  * unverified address keeps it for the next sign-in, where the profile card
  * can try again.
  */
-export async function claimPendingReferral(runtime?: AppRuntime): Promise<boolean> {
+export async function claimPendingReferral(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<boolean> {
   // Paused, not dropped: the parked code is claimed once the switch is back on.
   if (!isReferralsEnabled(runtime)) return false;
   const code = pendingReferralCode();

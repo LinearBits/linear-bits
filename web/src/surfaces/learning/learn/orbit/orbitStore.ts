@@ -10,6 +10,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { orbitEntityKey, type OrbitEntityType } from '@/lib/orbit/reactions';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { registerAccountSessionReset } from '@/lib/session/accountSession';
 import { fetchOrbit, type OrbitSnapshot } from '@/platform';
@@ -245,8 +246,7 @@ export function patchOrbit(
   setEntry(state, key, { snapshot: next });
 }
 
-export function resetOrbitStoreForTests(runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function resetOrbitStoreForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = storeOf(runtime);
   state.entries.clear();
   state.listeners.clear();

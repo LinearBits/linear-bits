@@ -45,7 +45,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	})
-	return NewEngine(database.NewDB(pool)), ownerID, ctx
+	return newOwnedEngine(pool), ownerID, ctx
 }
 
 func legacyPricedTokenEngine(t *testing.T) (*Engine, string, context.Context) {

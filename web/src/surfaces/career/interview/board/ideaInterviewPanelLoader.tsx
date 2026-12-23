@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 type InterviewBodies = Readonly<Record<string, ComponentType>>;
@@ -40,10 +41,9 @@ function emit(store: InterviewPanelLoaderStore): void {
   for (const listener of store.listeners) listener();
 }
 
-export function loadIdeaInterviewBodies(runtime?: AppRuntime): Promise<InterviewBodies> {
-  if (!runtime) {
-    return import('./ideaInterviewPanelBodies').then((module) => module.IDEA_INTERVIEW_BODIES);
-  }
+export function loadIdeaInterviewBodies(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<InterviewBodies> {
   const store = storeOf(runtime);
   if (store.bodies) return Promise.resolve(store.bodies);
   if (store.pending) return store.pending;

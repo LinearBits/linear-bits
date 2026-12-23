@@ -5,6 +5,7 @@ import { announceAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { allSyncs, setSyncActive } from './sync/syncSession';
 import { getSyncStatusFor, installSyncStatus, resetSyncStatus } from './sync/syncStatus';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { renderHook } from '@testing-library/react';
 import {
   learnProfileSnapshot,
@@ -228,6 +229,7 @@ describe('learnProfile sync push', () => {
     const engines = allSyncs();
     setSyncActive(true);
     const runtime = createTestRuntime();
+    installAppRuntime(runtime);
     installSyncStatus(runtime);
     try {
       saveWeeklyGoal(13);

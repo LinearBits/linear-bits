@@ -42,7 +42,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
 	}()
 
-	repo := NewRepository(database.NewDB(pool))
+	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	makeChallenge := func(label, problem string) runChallengeRecord {
 		digest := sha256.Sum256([]byte(label))

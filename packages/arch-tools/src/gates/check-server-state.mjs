@@ -83,8 +83,7 @@ export function isServerStateScannedFile(rel) {
 
 const isIdentStart = (ch) =>
   (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_' || ch === '$';
-const isIdentPart = (ch) =>
-  isIdentStart(ch) || (ch >= '0' && ch <= '9');
+const isIdentPart = (ch) => isIdentStart(ch) || (ch >= '0' && ch <= '9');
 
 function isWordKeywordThatTakesRegex(tok) {
   return tok && (tok.type === 'ident' || tok.type === 'punct') && PREV_FOR_REGEX.has(tok.value);
@@ -230,7 +229,10 @@ function tokenize(source, isTsx) {
           prev.value === '</>' ||
           prev.value === '}')) ||
       (prev.type === 'ident' &&
-        (prev.value === 'return' || prev.value === 'case' || prev.value === 'yield' || prev.value === 'default'));
+        (prev.value === 'return' ||
+          prev.value === 'case' ||
+          prev.value === 'yield' ||
+          prev.value === 'default'));
     if (!canStartJsx) return false;
     const next = source[i + 1];
     if (next === '>') return true; // <>
@@ -306,7 +308,12 @@ function tokenize(source, isTsx) {
       continue;
     }
     if (ch === '/') {
-      if (isTsx && jsxStack.length > 0 && jsxStack[jsxStack.length - 1].mode === 'tag' && source[i + 1] === '>') {
+      if (
+        isTsx &&
+        jsxStack.length > 0 &&
+        jsxStack[jsxStack.length - 1].mode === 'tag' &&
+        source[i + 1] === '>'
+      ) {
         tokens.push({ type: 'punct', value: '/>', depth: braceDepth });
         i += 2;
         jsxStack.pop();
@@ -317,7 +324,12 @@ function tokenize(source, isTsx) {
         continue;
       }
     }
-    if (isTsx && ch === '>' && jsxStack.length > 0 && jsxStack[jsxStack.length - 1].mode === 'tag') {
+    if (
+      isTsx &&
+      ch === '>' &&
+      jsxStack.length > 0 &&
+      jsxStack[jsxStack.length - 1].mode === 'tag'
+    ) {
       const top = jsxStack[jsxStack.length - 1];
       if (top.braceDepth === braceDepth && top.parenDepth === 0) {
         tokens.push({ type: 'punct', value: '>', depth: braceDepth });
@@ -356,8 +368,21 @@ function tokenize(source, isTsx) {
         if (!looksGeneric) {
           // Only enter tag mode when preceded by unambiguous JSX position (or closing in children).
           const prev = lastTok();
-          const inChildren = jsxStack.length > 0 && jsxStack[jsxStack.length - 1].mode === 'children';
-          const afterJsxKeyword = prev && (prev.value === 'return' || prev.value === '=>' || prev.value === '(' || prev.value === '{' || prev.value === '?' || prev.value === ':' || prev.value === '&&' || prev.value === '||' || prev.value === '??' || prev.value === ',' || prev.value === '=');
+          const inChildren =
+            jsxStack.length > 0 && jsxStack[jsxStack.length - 1].mode === 'children';
+          const afterJsxKeyword =
+            prev &&
+            (prev.value === 'return' ||
+              prev.value === '=>' ||
+              prev.value === '(' ||
+              prev.value === '{' ||
+              prev.value === '?' ||
+              prev.value === ':' ||
+              prev.value === '&&' ||
+              prev.value === '||' ||
+              prev.value === '??' ||
+              prev.value === ',' ||
+              prev.value === '=');
           if (inChildren || afterJsxKeyword) {
             jsxStack.push({ mode: 'tag', closing: false, braceDepth, parenDepth: 0 });
             tokens.push({ type: 'punct', value: '<', depth: braceDepth });
@@ -452,9 +477,18 @@ function tokenize(source, isTsx) {
       i += 2;
       continue;
     }
-    if (isTsx && jsxStack.length > 0 && jsxStack[jsxStack.length - 1].mode === 'tag' && jsxStack[jsxStack.length - 1].braceDepth === braceDepth) {
+    if (
+      isTsx &&
+      jsxStack.length > 0 &&
+      jsxStack[jsxStack.length - 1].mode === 'tag' &&
+      jsxStack[jsxStack.length - 1].braceDepth === braceDepth
+    ) {
       if (ch === '(') jsxStack[jsxStack.length - 1].parenDepth += 1;
-      else if (ch === ')') jsxStack[jsxStack.length - 1].parenDepth = Math.max(0, jsxStack[jsxStack.length - 1].parenDepth - 1);
+      else if (ch === ')')
+        jsxStack[jsxStack.length - 1].parenDepth = Math.max(
+          0,
+          jsxStack[jsxStack.length - 1].parenDepth - 1,
+        );
     }
     tokens.push({ type: 'punct', value: ch, depth: braceDepth });
     i += 1;
@@ -585,7 +619,23 @@ function initHoldsState(tokens, initIdx, endIdx) {
     const t = tokens[i];
     const v = t.value;
     if (paren === 0 && bracket === 0 && brace === 0 && angle === 0) {
-      if (v === '=>' || v === '?' || v === '||' || v === '&&' || v === '??' || v === '+' || v === '-' || v === '*' || v === '/' || v === '==' || v === '===' || v === '!=' || v === '!==' || v === 'as' || v === 'satisfies') {
+      if (
+        v === '=>' ||
+        v === '?' ||
+        v === '||' ||
+        v === '&&' ||
+        v === '??' ||
+        v === '+' ||
+        v === '-' ||
+        v === '*' ||
+        v === '/' ||
+        v === '==' ||
+        v === '===' ||
+        v === '!=' ||
+        v === '!==' ||
+        v === 'as' ||
+        v === 'satisfies'
+      ) {
         seenTopLevelOp = true;
         break;
       }
@@ -761,7 +811,10 @@ function scanDeclarationNameAndInit(tokens, startIdx) {
     else if (v === '}') c = Math.max(0, c - 1);
     else if (p === 0 && b === 0 && c === 0 && v === '<') {
       const closeAngle = skipAngleBrackets(tokens, i);
-      if (closeAngle !== -1 && (tokens[closeAngle + 1]?.value === '(' || tokens[closeAngle + 1]?.value === '{')) {
+      if (
+        closeAngle !== -1 &&
+        (tokens[closeAngle + 1]?.value === '(' || tokens[closeAngle + 1]?.value === '{')
+      ) {
         prev = tokens[closeAngle];
         i = closeAngle + 1;
         continue;
@@ -1058,7 +1111,6 @@ export function writeServerStateBaseline(baselineFile, baseline) {
 }
 
 export function totalServerState(baseline) {
-  const sum = (kind) =>
-    Object.values(baseline[kind] ?? {}).reduce((total, n) => total + n, 0);
+  const sum = (kind) => Object.values(baseline[kind] ?? {}).reduce((total, n) => total + n, 0);
   return { 'module-state': sum('module-state'), 'effect-guard': sum('effect-guard') };
 }

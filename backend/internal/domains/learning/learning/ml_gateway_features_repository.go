@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"time"
 )
@@ -75,6 +76,29 @@ type rawMLAccountRow struct {
 	subscriptionState string
 }
 
+// mlPopulationCap is a variable so a test can reach it.
+var mlPopulationCap = 5000
+
+// mlEligible keeps the accounts the models may score, in order: real people who
+// had joined before asOf, not guests, test accounts or staff.
+func (r *Repository) mlEligible(
+	ctx context.Context, profileIDs []string, asOf time.Time,
+) ([]string, map[string]MLProfileInfo, error) {
+	profs, err := r.profiles.MLProfileRowsByIDs(ctx, profileIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+	eligible := make([]string, 0, len(profileIDs))
+	for _, id := range profileIDs {
+		p, ok := profs[id]
+		if !ok || !p.CreatedAt.Before(asOf) || p.IsAnonymous || p.IsTest || p.IsAdmin || p.AdminRole != "" {
+			continue
+		}
+		eligible = append(eligible, id)
+	}
+	return eligible, profs, nil
+}
+
 func (r *Repository) loadMLAccountRows(ctx context.Context, profileIDs []string, asOf time.Time) ([]mlAccountFeatures, map[string]string, error) {
 	if len(profileIDs) == 0 {
 		return nil, map[string]string{}, nil
@@ -82,17 +106,9 @@ func (r *Repository) loadMLAccountRows(ctx context.Context, profileIDs []string,
 	if r.profiles == nil || r.feedbackMetrics == nil || r.billing == nil {
 		return nil, nil, errors.New("learning ML ownership ports not configured")
 	}
-	profs, err := r.profiles.MLProfileRowsByIDs(ctx, profileIDs)
+	eligibleIDs, profs, err := r.mlEligible(ctx, profileIDs, asOf)
 	if err != nil {
 		return nil, nil, err
-	}
-	eligibleIDs := make([]string, 0, len(profileIDs))
-	for _, id := range profileIDs {
-		p, ok := profs[id]
-		if !ok || !p.CreatedAt.Before(asOf) || p.IsAnonymous || p.IsTest || p.IsAdmin || p.AdminRole != "" {
-			continue
-		}
-		eligibleIDs = append(eligibleIDs, id)
 	}
 	if len(eligibleIDs) == 0 {
 		return nil, map[string]string{}, nil
@@ -188,7 +204,7 @@ func (r *Repository) MLAccountFeatures(
 	switch cohort {
 	case mlCohortPaying:
 		var err error
-		candIDs, err = r.billing.MLPayingCohortCandidateIDs(ctx, asOf, 5000)
+		candIDs, err = r.billing.MLPayingCohortCandidateIDs(ctx, asOf, mlPopulationCap)
 		if err != nil {
 			return nil, err
 		}
@@ -253,12 +269,22 @@ select profile_id::text, max(last_at) from (
 			}
 			return sorted[i].id < sorted[j].id
 		})
-		if len(sorted) > 5000 {
-			sorted = sorted[:5000]
-		}
-		candIDs = make([]string, len(sorted))
+		ids := make([]string, len(sorted))
 		for i, kv := range sorted {
-			candIDs[i] = kv.id
+			ids[i] = kv.id
+		}
+		// Guests are most of the recent accounts, so they leave before the
+		// population is capped.
+		for page := range slices.Chunk(ids, mlPopulationCap) {
+			eligible, _, err := r.mlEligible(ctx, page, asOf)
+			if err != nil {
+				return nil, err
+			}
+			candIDs = append(candIDs, eligible...)
+			if len(candIDs) >= mlPopulationCap {
+				candIDs = candIDs[:mlPopulationCap]
+				break
+			}
 		}
 	default:
 		return nil, fmt.Errorf("learning ml: unknown account cohort %q", cohort)

@@ -15,6 +15,8 @@
  */
 import { useEffect } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { onAccountDeparture } from '@/lib/session/accountDeparture';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -30,7 +32,7 @@ const GUEST_INVITE_TOKEN = createRuntimeToken<GuestInviteTokenState>(
 function stateOf(runtime: AppRuntime): GuestInviteTokenState {
   return runtime.get(GUEST_INVITE_TOKEN, (rt) => {
     const state: GuestInviteTokenState = { latched: null, latchedRoom: null };
-    rt.onAccountReset(() => {
+    onAccountDeparture(rt, () => {
       state.latched = null;
       state.latchedRoom = null;
     });
@@ -57,7 +59,10 @@ function writeStored(key: string, value: string | null): void {
 
 const roomKey = (room: string) => room.replace(/[^a-z0-9]/gi, '').toUpperCase();
 
-export function latchGuestInviteToken(token: string, runtime?: AppRuntime): void {
+export function latchGuestInviteToken(
+  token: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   // A different invite is a different session: the room the old one was
   // checked against says nothing about it.
   if (token !== getGuestInviteToken(runtime)) bindGuestInviteRoom(null, runtime);
@@ -65,24 +70,27 @@ export function latchGuestInviteToken(token: string, runtime?: AppRuntime): void
   writeStored(STORAGE_KEYS.INTERVIEW_GUEST_INVITE_TOKEN, token);
 }
 
-export function getGuestInviteToken(runtime?: AppRuntime): string | null {
-  const latched = runtime ? stateOf(runtime).latched : null;
+export function getGuestInviteToken(runtime: AppRuntime = currentAppRuntime()): string | null {
+  const latched = stateOf(runtime).latched;
   return latched ?? readStored(STORAGE_KEYS.INTERVIEW_GUEST_INVITE_TOKEN);
 }
 
 /** Record the room the server says the latched invite opens (null forgets it). */
-export function bindGuestInviteRoom(room: string | null, runtime?: AppRuntime): void {
+export function bindGuestInviteRoom(
+  room: string | null,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const normalized = room ? roomKey(room) : null;
   if (runtime) stateOf(runtime).latchedRoom = normalized;
   writeStored(STORAGE_KEYS.INTERVIEW_GUEST_INVITE_ROOM, normalized);
 }
 
-function getGuestInviteRoom(runtime?: AppRuntime): string | null {
-  const latchedRoom = runtime ? stateOf(runtime).latchedRoom : null;
+function getGuestInviteRoom(runtime: AppRuntime = currentAppRuntime()): string | null {
+  const latchedRoom = stateOf(runtime).latchedRoom;
   return latchedRoom ?? readStored(STORAGE_KEYS.INTERVIEW_GUEST_INVITE_ROOM);
 }
 
-export function clearGuestInviteToken(runtime?: AppRuntime): void {
+export function clearGuestInviteToken(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) {
     const state = stateOf(runtime);
     state.latched = null;
@@ -136,7 +144,7 @@ export function inviteTokenForLink(
     | null
     | undefined,
   room: string | null | undefined = share?.room,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): string | null {
   if (share?.guestToken) return share.guestToken;
   if (isCollabRoomLink(share)) return null;

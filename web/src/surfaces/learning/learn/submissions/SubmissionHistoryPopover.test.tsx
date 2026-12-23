@@ -723,10 +723,14 @@ describe('SubmissionHistoryPopover', () => {
       expect(await screen.findByTestId('submission-approach')).toBeTruthy();
       expect(screen.getByTestId('submission-approach').textContent).toContain('Hash map');
       expect(ml.fetchMlTool).toHaveBeenCalledTimes(1);
-      expect(ml.fetchMlTool).toHaveBeenCalledWith('approach', {
-        code: 'func twoSum() []int { seen := map[int]int{}; return nil }',
-        lang: 'go',
-      });
+      expect(ml.fetchMlTool).toHaveBeenCalledWith(
+        'approach',
+        {
+          code: 'func twoSum() []int { seen := map[int]int{}; return nil }',
+          lang: 'go',
+        },
+        expect.anything(),
+      );
 
       // A failed attempt never gets a chip, even when opened.
       await click(screen.getByText('Wrong answer'));

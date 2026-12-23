@@ -6,6 +6,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   defaultInterviewPrepDraft,
@@ -113,7 +114,7 @@ const EMPTY_MAPPING: ResumeMapping = {
 function suggestQuestionsFromJobText(
   text: string,
   role?: string,
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): SuggestedQuestion[] {
   return getConfiguredAnalysisProvider(getConsoleConfig(runtime))
     .extractQuestions({
@@ -148,7 +149,10 @@ export function looksLikeJobText(text: string): boolean {
  * fields that are still at their defaults (never clobbers host edits) and
  * marks each applied field unconfirmed for the Review badge.
  */
-export function applyJobTextToDraft(text: string, runtime?: AppRuntime): JobTextApplication {
+export function applyJobTextToDraft(
+  text: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): JobTextApplication {
   const none: JobTextApplication = {
     applied: [],
     role: null,
@@ -269,19 +273,25 @@ function trayStoreOf(runtime: AppRuntime): SuggestedTrayStore {
   });
 }
 
-export function getSuggestedQuestions(runtime?: AppRuntime): SuggestedQuestion[] {
-  return runtime ? trayStoreOf(runtime).items : [];
+export function getSuggestedQuestions(
+  runtime: AppRuntime = currentAppRuntime(),
+): SuggestedQuestion[] {
+  return trayStoreOf(runtime).items;
 }
 
-export function setSuggestedQuestions(items: SuggestedQuestion[], runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function setSuggestedQuestions(
+  items: SuggestedQuestion[],
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = trayStoreOf(runtime);
   store.items = items;
   store.listeners.forEach((listener) => listener());
 }
 
-export function dismissSuggestedQuestion(id: string, runtime?: AppRuntime): void {
-  if (!runtime) return;
+export function dismissSuggestedQuestion(
+  id: string,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
   const store = trayStoreOf(runtime);
   store.items = store.items.filter((item) => item.id !== id);
   store.listeners.forEach((listener) => listener());

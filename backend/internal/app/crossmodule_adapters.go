@@ -6,7 +6,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -376,7 +375,7 @@ func wireCrossModule(
 	peopleHandler := people.NewHandler(
 		db,
 		peopleAuth,
-		people.WithProfileDirectory(peopleProfileDirectoryAdapter{repo: profile.NewRepository(db, nil)}),
+		people.WithProfileDirectory(NewPeopleDirectory(db)),
 		people.WithSources(
 			peopleLearnSource{flags: flags, learning: learningRepo, credentials: credentials},
 			jobsSource,

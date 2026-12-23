@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isNotebookLessonIdHint, itemKindHint } from '@/content/itemKindHint';
 import { isNotebookSkinLesson } from '@/lib/content/notebookSkin';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { ItemKind } from '@/content/types';
 
 /**
@@ -25,7 +26,7 @@ const VARIANT_LABELS: Record<RouteFallbackVariant, string> = {
 /** Problems and notebook lessons are two-page spreads; other lessons have a rail. */
 export function routeFallbackVariantForItem(
   item: { id: string; kind: ItemKind },
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ) {
   if (item.kind === 'quiz') return 'checkpoint' as const;
   if (item.kind === 'problem') return 'studio' as const;
@@ -38,7 +39,7 @@ export function routeFallbackVariantForItem(
 export function routeFallbackVariantFromLocation(
   pathname: string,
   search = '',
-  runtime?: AppRuntime,
+  runtime: AppRuntime = currentAppRuntime(),
 ): RouteFallbackVariant {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/learn') return 'dashboard';
