@@ -5,6 +5,7 @@ import { subscribeSharedAppLocation } from '@/lib/navigation/useAppLocation';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { readSignedInHint } from '@/store/auth/signedInHint';
 import { useWorkspaceNavigation, type AppRoute } from '@/store/workspace';
+import { COMPANY_PAGE_PREFIXES } from './companyPage';
 import { useLearnMapOnScreen } from './learnMapPresence';
 
 /**
@@ -53,7 +54,7 @@ const ERP_PUBLIC_OR_GUEST_PREFIXES = [
   '/erp/accept-invite',
   '/erp/onboarding',
   '/erp/customer-signup',
-  '/erp/book',
+  ...COMPANY_PAGE_PREFIXES,
 ] as const;
 
 /** Dense ERP canvas / studio builders where the sidebar hides to 0px + header slide-over drawer. */
