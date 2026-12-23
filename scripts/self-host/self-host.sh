@@ -22,6 +22,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 home="${SELF_HOST_DIR:-$HOME/linearbits}"
 env_file="$home/.env"
 backup_marker=.linearbits-backups
+chosen_backup_folder="$home/.backup-folder"
 
 die() { printf 'self-host: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -196,6 +197,13 @@ require_shared_folder() {
     || die "Docker cannot read $root: move the shop folder into your home folder, or share it in Docker's file sharing settings"
 }
 
+# A folder that was set up before and has lost its marker is the empty mount
+# point of a disk that is not plugged in: a copy there would stay on this computer.
+require_backup_disk() {
+  [ -e "$1/$backup_marker" ] || [ "$(cat "$chosen_backup_folder" 2>/dev/null)" != "$1" ] \
+    || die "the backup folder $1 is not the one set up before: plug the disk in. If you emptied or replaced it, delete $chosen_backup_folder and run 'self-host.sh up' again"
+}
+
 # The marker tells the nightly backup that this is the owner's folder, not the
 # empty one Docker makes when the disk is not plugged in.
 prepare_backup_folder() {
@@ -206,12 +214,14 @@ prepare_backup_folder() {
     /*) ;;
     *) die "BACKUP_FOLDER in $env_file must be a full path, starting with /" ;;
   esac
+  require_backup_disk "$folder"
   if [ ! -e "$folder/$backup_marker" ]; then
     [ "$folder" = "$home/backups" ] || [ -d "${folder%/*}/" ] \
       || die "the backup folder $folder cannot be made: ${folder%/*} is not there. Plug the disk in, or change BACKUP_FOLDER in $env_file"
     mkdir -p "$folder" && : >"$folder/$backup_marker" \
       || die "the backup folder $folder cannot be written to"
   fi
+  if [ "$folder" = "$home/backups" ]; then rm -f "$chosen_backup_folder"; else printf '%s' "$folder" >"$chosen_backup_folder"; fi
 }
 
 # A disk plugged in after the service started is only seen after a restart.
@@ -271,6 +281,7 @@ cmd_backup() {
   stamp="$(date +%Y%m%d-%H%M%S)"
   started="$(date +%s)"
   target="$parent/$stamp"
+  require_backup_disk "$parent"
   mkdir -p "$parent"
   [ ! -e "$target" ] || die "$target already exists"
   if command -v df >/dev/null 2>&1; then
