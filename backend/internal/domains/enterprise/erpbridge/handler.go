@@ -77,6 +77,7 @@ type RuntimePort interface {
 // When featureflags.Erp is OFF (fail-closed -> 503 + Retry-After: 60):
 //   - closed: outer ERP routes (/api/v1/*, /api/platform/*, /openapi.json, /docs, /docs/, /workerz, /startupz)
 //   - closed: GET /api/erp/workspaces, POST /api/erp/workspaces,
+//     POST /api/erp/workspaces/restore,
 //     POST /api/erp/invitations/accept,
 //     GET /api/erp/invitations/by-token, POST /api/erp/invitations/accept-token,
 //     GET /api/erp/admin/users/{profileId}/workspaces,
@@ -186,6 +187,13 @@ func (h *Handler) OperationsPort() erp.OperationsPort {
 		return nil
 	}
 	port, _ := h.runtime.(erp.OperationsPort)
+	return port
+}
+
+// recoveryPort is the runtime's restore of deleted workspaces, or nil when the
+// runtime has none.
+func (h *Handler) recoveryPort() erp.WorkspaceRecoveryPort {
+	port, _ := h.runtime.(erp.WorkspaceRecoveryPort)
 	return port
 }
 
@@ -321,6 +329,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	mux.HandleFunc("GET /api/erp/host-context", h.handleHostContext)
 	mux.HandleFunc("GET /api/erp/workspaces", h.handleListWorkspaces)
 	mux.HandleFunc("POST /api/erp/workspaces", h.handleProvisionWorkspace)
+	mux.HandleFunc("POST /api/erp/workspaces/restore", h.handleRestoreWorkspace)
 	mux.HandleFunc("POST /api/erp/invitations/accept", h.handleAcceptInvitation)
 	mux.HandleFunc("GET /api/erp/invitations/by-token", h.handleInvitationByToken)
 	mux.HandleFunc("POST /api/erp/invitations/accept-token", h.handleAcceptInvitationToken)

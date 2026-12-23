@@ -301,6 +301,7 @@ owners:
     - public.cost_center_defaults
     - public.credit_refund_allocations
     - public.custom_field_definitions
+    - public.customer_consents
     - public.delivered_goods_costs
     - public.employee_documents
     - public.employee_loan_entries
@@ -308,6 +309,7 @@ owners:
     - public.employment_contracts
     - public.fund_transfers
     - public.http_idempotency_keys
+    - public.import_rows
     - public.invoice_emails
     - public.job_runs
     - public.opening_balances
@@ -316,6 +318,8 @@ owners:
     - public.payroll_pay_items
     - public.payroll_payments
     - public.pos_ephemeral_kv
+    - public.privacy_requests
+    - public.privacy_settings
     - public.product_components
     - public.product_warehouse_settings
     - public.purchase_requests
@@ -336,3 +340,5 @@ owners:
     - public.tax_rate_history
     - public.vendor_items
     - public.withholding_types
+    - public.workspace_deletions
+    - public.workspace_exports

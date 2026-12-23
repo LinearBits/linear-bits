@@ -29,6 +29,14 @@ share one database but each owns its tables; see
   (see [Billing engine](../../../../../docs/BILLING-ENGINE.md#erp-revenue-postings)); billing stays the source of
   truth and its webhook path is untouched.
 
+## Deleted workspaces
+
+`GET /api/erp/workspaces` also lists the workspaces the member owned and deleted, while they can
+still be restored, and `POST /api/erp/workspaces/restore` brings one back. Both go through the
+runtime's optional `erpcontract.WorkspaceRecoveryPort`. A support agent signed in as the owner sees
+neither. What happens after that date is in the ERP's
+[configuration guide](../../../../../../linear-erp/docs/CONFIGURATION.md#erasing-deleted-workspaces).
+
 ## Hiring
 
 **Hiring.** A Jobs employer organization links to one ERP company (`linear_job.employer_erp_links`,
