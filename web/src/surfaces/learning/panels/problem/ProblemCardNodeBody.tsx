@@ -16,7 +16,6 @@ import { Chip } from '@linearbits/design/ui/Chip';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useBoard } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
-import { getCanonicalInterviewStub } from '@/store/persistence/canonicalInterviewStubs';
 import { copyText } from '@/platform/clipboard';
 import type { PanelNodeBodyProps } from '@/core/panelNodeBodyTypes';
 import { PanelNodeHeader } from '../PanelNodeHeader';
@@ -92,21 +91,14 @@ export function ProblemCardNodeBody({
 
   const { brief } = useProblemBrief(activeItem, EMPTY_INPUTS);
 
-  const starterCodeByLang = useMemo(() => {
-    const stub = getCanonicalInterviewStub(activeItem.pluginId ?? activeItem.id);
-    if (stub) {
-      return {
-        typescript: stub.typescriptContent,
-        python: stub.pythonContent,
-        javascript: stub.typescriptContent,
-      };
-    }
-    return {
+  const starterCodeByLang = useMemo(
+    () => ({
       typescript: fallbackStarterCode(activeItem.title, 'typescript'),
       python: fallbackStarterCode(activeItem.title, 'python'),
       javascript: fallbackStarterCode(activeItem.title, 'javascript'),
-    };
-  }, [activeItem.id, activeItem.pluginId, activeItem.title]);
+    }),
+    [activeItem.title],
+  );
 
   const onSelectProblem = useCallback(
     (newId: string) => {

@@ -200,7 +200,8 @@ describe.skipIf(!pythonAvailable())('perf lab python end-to-end', { retry: 2 }, 
       { nums: [1, 2, 3, 1] },
     );
     expect(out.cleanStdout).toBe('true\n');
-    expect(fitGrowth(out.samples)?.label).toBe('O(n)');
+    const fit = fitGrowth(out.samples);
+    expect(fit?.label, JSON.stringify({ fit, samples: out.samples })).toBe('O(n)');
   }, 30_000);
 
   it('enforces a wall deadline without counting blocked time as computation', () => {
