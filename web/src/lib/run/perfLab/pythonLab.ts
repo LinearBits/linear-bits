@@ -262,7 +262,8 @@ def _lbperf_lab(make, call, args):
                 if n >= max_n or sizes >= ${MAX_SIZES}: return 'cap'
                 nn = _lbperf_next(n, t, pn, pt, prep, limit - elapsed, call_limit, rep)
                 if nn < 0: return 'budget'
-                pn, pt, n = n, t, min(nn, max_n)
+                if pn == 0 or n > ${L.ANCHORED}: pn, pt = n, t
+                n = min(nn, max_n)
         if not scaled:
             state['stop'], state['error'] = 'error', 'No input could be scaled.'
         elif n0 > max_n:

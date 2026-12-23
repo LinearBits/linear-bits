@@ -449,8 +449,7 @@ var __lbPerfLab${A} = {
           if (n >= maxN || sizes >= ${MAX_SIZES}) return 'cap';
           var nn${A} = lab.next(n, t, pn, pt, prep, limit - elapsed, callLimit, rep);
           if (nn < 0) return 'budget';
-          pn = n;
-          pt = t;
+          if (pn === 0 || n > ${L.ANCHORED}) { pn = n; pt = t; }
           n = Math.min(nn, maxN);
         }
       };
