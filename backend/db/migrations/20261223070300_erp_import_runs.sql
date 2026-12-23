@@ -4,10 +4,10 @@
 -- could take it back. This migration lets the server run it.
 --
 -- 1. import_rows: the rows of one import. A row is stored before the import
---    starts, so the run goes on from the first row that is not done. It loses its
---    data once it is done; what is left is the record it made, or the values it
---    replaced, which is what an undo needs. The rows go when the time to undo is
---    over.
+--    starts, so the run goes on from the first row that is not done. Once it is
+--    done, what is left is the record it made or changed, with the values
+--    written and the values they replaced, which is what an undo needs. The rows
+--    go when the time to undo is over.
 -- 2. import_histories gets what the server needs to run and undo an import.
 --    entity is set only on those the server runs: one from an older web page
 --    has none, and cannot be undone.
