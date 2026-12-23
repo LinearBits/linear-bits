@@ -304,6 +304,8 @@ owners:
     - public.opening_balances
     - public.outbound_emails
     - public.pos_ephemeral_kv
+    - public.report_schedule_runs
+    - public.report_schedules
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.stock_movement_batches
