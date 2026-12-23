@@ -301,10 +301,13 @@ owners:
     - public.credit_refund_allocations
     - public.custom_field_definitions
     - public.delivered_goods_costs
+    - public.employee_documents
     - public.employee_loan_entries
     - public.employee_loans
+    - public.employment_contracts
     - public.fund_transfers
     - public.http_idempotency_keys
+    - public.invoice_emails
     - public.job_runs
     - public.opening_balances
     - public.payroll_paid_days
@@ -314,9 +317,13 @@ owners:
     - public.product_components
     - public.product_warehouse_settings
     - public.purchase_requests
+    - public.record_attachments
+    - public.recurring_invoice_runs
+    - public.recurring_invoices
     - public.revenue_schedule_lines
     - public.sales_deliveries
     - public.seed_metadata
+    - public.staff_date_reminders
     - public.stock_assemblies
     - public.stock_assembly_lines
     - public.stock_movement_batches

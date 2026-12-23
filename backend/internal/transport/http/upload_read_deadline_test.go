@@ -64,6 +64,8 @@ func TestAcceptsLargeBody(t *testing.T) {
 		{http.MethodPost, "/api/feedback", true},
 		{http.MethodPatch, "/api/interviews/abc", true},
 		{http.MethodPost, "/api/v1/files/upload", true},
+		{http.MethodPost, "/api/v1/attachments/Expense/e1/files", true},
+		{http.MethodPost, "/api/v1/attachments/Expense/e1", false},
 		{http.MethodPost, "/api/v1/catalog/import", true},
 		{http.MethodPost, "/api/v1/invoices", false},
 		{http.MethodPost, "/v1/files/tenant/a.png", true},
