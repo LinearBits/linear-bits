@@ -293,10 +293,10 @@ returning id::text`,
 		return
 	}
 	h.sendCompGranted(r.Context(), email, targetName, duration, note, until)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "id": id, "status": "active", "applied": true,
-		"granted_until": until.Format(time.RFC3339),
-		"message": fmt.Sprintf("%s already has an account — %s of %s is active now and we emailed them.",
+	httputil.WriteJSON(w, http.StatusOK, compActiveResponse{
+		OK: true, ID: id, Status: "active", Applied: true,
+		GrantedUntil: until.Format(time.RFC3339),
+		Message: fmt.Sprintf("%s already has an account — %s of %s is active now and we emailed them.",
 			email, compDurationLabel(duration), planID),
 	})
 }
@@ -382,9 +382,9 @@ returning id::text`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save the invitation")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "id": id, "status": "pending", "applied": false,
-		"message": fmt.Sprintf("Invitation sent to %s. It is claimable for 30 days.", email),
+	httputil.WriteJSON(w, http.StatusOK, compPendingResponse{
+		OK: true, ID: id, Status: "pending", Applied: false,
+		Message: fmt.Sprintf("Invitation sent to %s. It is claimable for 30 days.", email),
 	})
 }
 
@@ -544,8 +544,8 @@ update public.comp_invitations set token_hash = $2, expires_at = $3 where id = $
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save the invitation")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "id": id, "status": "pending", "expires_at": expires.Format(time.RFC3339),
-		"message": fmt.Sprintf("Invitation resent to %s. The earlier link no longer works; the new one is claimable for 30 days.", email),
+	httputil.WriteJSON(w, http.StatusOK, compResendResponse{
+		OK: true, ID: id, Status: "pending", ExpiresAt: expires.Format(time.RFC3339),
+		Message: fmt.Sprintf("Invitation resent to %s. The earlier link no longer works; the new one is claimable for 30 days.", email),
 	})
 }

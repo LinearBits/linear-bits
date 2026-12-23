@@ -135,17 +135,17 @@ func (h *Handler) handleGetLearnTokens(w http.ResponseWriter, r *http.Request) {
 	// A balance in a shared cache would be handed to the next operator looking
 	// at a different account.
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"profile_id": target.ID,
-		"plan_id":    target.PlanID,
-		"balance":    state.Balance,
-		"allowance":  state.Allowance,
-		"cap":        state.Cap,
-		"unlimited":  state.Unlimited,
-		"period_ref": state.PeriodRef,
-		"period_end": state.PeriodEnd,
-		"ledger":     ledger,
-		"unlocks":    unlocks,
+	httputil.WriteJSON(w, http.StatusOK, learnTokensWalletResponse{
+		ProfileID: target.ID,
+		PlanID:    target.PlanID,
+		Balance:   state.Balance,
+		Allowance: state.Allowance,
+		Cap:       state.Cap,
+		Unlimited: state.Unlimited,
+		PeriodRef: state.PeriodRef,
+		PeriodEnd: state.PeriodEnd,
+		Ledger:    ledger,
+		Unlocks:   unlocks,
 	})
 }
 
@@ -286,15 +286,15 @@ func (h *Handler) handleAdjustLearnTokens(w http.ResponseWriter, r *http.Request
 	if !applied {
 		// A debit that would take the balance negative. Refusing beats writing
 		// a wallet the rest of the system cannot reason about.
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-			"error": "adjustment would take the balance below zero", "balance": balance,
+		httputil.WriteJSON(w, http.StatusConflict, balanceConflictResponse{
+			Error: "adjustment would take the balance below zero", Balance: balance,
 		})
 		return
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "profile_id": target.ID, "delta": body.Delta, "balance": balance,
+	httputil.WriteJSON(w, http.StatusOK, learnTokensAdjustResponse{
+		OK: true, ProfileID: target.ID, Delta: body.Delta, Balance: balance,
 	})
 }
 
@@ -315,7 +315,7 @@ func (h *Handler) handleListTokenPrices(w http.ResponseWriter, r *http.Request) 
 		prices = []entitlementkit.TokenPrice{}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"prices": prices})
+	httputil.WriteJSON(w, http.StatusOK, tokenPricesListResponse{Prices: prices})
 }
 
 type tokenPriceUpdate struct {
@@ -402,5 +402,5 @@ where action_key = $1`,
 	// Without this the change waits out the registry's cache TTL, and an
 	// operator pulling the kill switch would watch it appear to do nothing.
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "action_key": action})
+	httputil.WriteJSON(w, http.StatusOK, tokenPriceUpsertResponse{OK: true, ActionKey: action})
 }

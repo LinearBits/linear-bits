@@ -167,6 +167,13 @@ type rosterReader interface {
 // with waiting guests first (?limit= lowers the bound), in an envelope with
 // each admission state's full count and the waiting-room cap, so the console
 // can say what the page left out and when new guests are being turned away.
+type participantRosterResponse struct {
+	Items      []InterviewParticipant `json:"items"`
+	Counts     RosterCounts           `json:"counts"`
+	Limit      int                    `json:"limit"`
+	PendingCap int                    `json:"pendingCap"`
+}
+
 func (h *Handler) handleListParticipants(w http.ResponseWriter, r *http.Request) {
 	_, session, ok := h.ownerSession(w, r)
 	if !ok {
@@ -181,11 +188,11 @@ func (h *Handler) handleListParticipants(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"items":      list,
-		"counts":     counts,
-		"limit":      limit,
-		"pendingCap": maxPending,
+	httputil.WriteJSON(w, http.StatusOK, participantRosterResponse{
+		Items:      list,
+		Counts:     counts,
+		Limit:      limit,
+		PendingCap: maxPending,
 	})
 }
 

@@ -228,9 +228,9 @@ func (h *Handler) handleAdjustUserCredits(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if !adjusted {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-			"error":   "insufficient balance for that deduction",
-			"balance": balance,
+		httputil.WriteJSON(w, http.StatusConflict, balanceConflictResponse{
+			Error:   "insufficient balance for that deduction",
+			Balance: balance,
 		})
 		return
 	}
@@ -240,5 +240,5 @@ func (h *Handler) handleAdjustUserCredits(w http.ResponseWriter, r *http.Request
 			Summary: fmt.Sprintf("Adjusted credits for %s by %+d (%s) → balance %d", id, body.Delta, reason, balance),
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"balance": balance, "ok": true})
+	httputil.WriteJSON(w, http.StatusOK, creditAdjustResponse{Balance: balance, OK: true})
 }

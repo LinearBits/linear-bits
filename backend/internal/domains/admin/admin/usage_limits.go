@@ -74,13 +74,13 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
-	plans := make([]map[string]any, 0, len(cat.Plans))
+	plans := make([]catalogPlanOption, 0, len(cat.Plans))
 	for _, p := range cat.Plans {
-		plans = append(plans, map[string]any{"id": p.ID, "name": p.Name, "active": p.Active})
+		plans = append(plans, catalogPlanOption{ID: p.ID, Name: p.Name, Active: p.Active})
 	}
-	offers := make([]map[string]any, 0, len(cat.Offers))
+	offers := make([]catalogOfferOption, 0, len(cat.Offers))
 	for _, o := range cat.Offers {
-		offers = append(offers, map[string]any{"id": o.ID, "title": o.Title, "kind": o.Kind, "active": o.Active})
+		offers = append(offers, catalogOfferOption{ID: o.ID, Title: o.Title, Kind: o.Kind, Active: o.Active})
 	}
 	rows := make([]usageLimitRow, 0)
 	for _, def := range cat.Entitlements {
@@ -122,11 +122,11 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 		return rows[i].Key < rows[j].Key
 	})
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"plans":   plans,
-		"offers":  offers,
-		"limits":  rows,
-		"periods": entitlementkit.AllowancePeriods,
+	httputil.WriteJSON(w, http.StatusOK, usageLimitsListResponse{
+		Plans:   plans,
+		Offers:  offers,
+		Limits:  rows,
+		Periods: entitlementkit.AllowancePeriods,
 	})
 }
 
@@ -333,7 +333,7 @@ where key = $1`, key, body.Period, body.Active); err != nil {
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "key": key})
+	httputil.WriteJSON(w, http.StatusOK, okKeyResponse{OK: true, Key: key})
 }
 
 type usageLimitInputError struct{ msg string }

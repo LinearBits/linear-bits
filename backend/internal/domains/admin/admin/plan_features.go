@@ -61,13 +61,13 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
-	plans := make([]map[string]any, 0, len(cat.Plans))
+	plans := make([]catalogPlanOption, 0, len(cat.Plans))
 	for _, p := range cat.Plans {
-		plans = append(plans, map[string]any{"id": p.ID, "name": p.Name, "active": p.Active})
+		plans = append(plans, catalogPlanOption{ID: p.ID, Name: p.Name, Active: p.Active})
 	}
-	offers := make([]map[string]any, 0, len(cat.Offers))
+	offers := make([]catalogOfferOption, 0, len(cat.Offers))
 	for _, o := range cat.Offers {
-		offers = append(offers, map[string]any{"id": o.ID, "title": o.Title, "kind": o.Kind, "active": o.Active})
+		offers = append(offers, catalogOfferOption{ID: o.ID, Title: o.Title, Kind: o.Kind, Active: o.Active})
 	}
 	rows := make([]planFeatureRow, 0)
 	for _, def := range cat.Entitlements {
@@ -103,11 +103,11 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 		return rows[i].Key < rows[j].Key
 	})
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"plans":    plans,
-		"offers":   offers,
-		"features": rows,
-		"modules":  entitlementkit.FeatureModules,
+	httputil.WriteJSON(w, http.StatusOK, planFeaturesListResponse{
+		Plans:    plans,
+		Offers:   offers,
+		Features: rows,
+		Modules:  entitlementkit.FeatureModules,
 	})
 }
 
@@ -280,7 +280,7 @@ update billing.entitlements set active = $2, updated_at = now() where key = $1`,
 	}
 	// commitBillingCatalogMutation already dropped the registry and the content
 	// catalog cache, so the next request on this replica serves the change.
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "key": key})
+	httputil.WriteJSON(w, http.StatusOK, okKeyResponse{OK: true, Key: key})
 }
 
 // writePlanFeatureCell grants (a NULL-amount rule) or withdraws one source's

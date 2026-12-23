@@ -98,7 +98,7 @@ func (h *Handler) handleCancelOffers(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"offers": offers})
+	httputil.WriteJSON(w, http.StatusOK, cancelOffersResponse{Offers: offers})
 }
 
 func subscriptionEligibleForCancelOffer(state *BillingState) bool {
@@ -234,7 +234,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		telemetry.BillingEvent(r.Context(), "cancel_intent_recorded", state.PlanID, "ok", "reason", reason, "offer", offer)
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"recorded": true, "offer_applied": false})
+		httputil.WriteJSON(w, http.StatusOK, cancelIntentResponse{Recorded: true, OfferApplied: false})
 		return
 	}
 	// Claim the one-time discount row atomically at the DB layer before calling
@@ -273,10 +273,10 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 				slog.WarnContext(r.Context(), "billing: cancel intent not recorded", "profile", p.ID, "error", recErr)
 			}
 		}
-		httputil.WriteJSON(w, http.StatusBadGateway, map[string]any{
-			"recorded":      recErr == nil,
-			"offer_applied": false,
-			"error":         "The discount could not be applied just now. Nothing about your plan changed.",
+		httputil.WriteJSON(w, http.StatusBadGateway, cancelIntentResponse{
+			Recorded:     recErr == nil,
+			OfferApplied: false,
+			Error:        "The discount could not be applied just now. Nothing about your plan changed.",
 		})
 		return
 	}
@@ -300,7 +300,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	telemetry.BillingEvent(r.Context(), "save_offer_applied", state.PlanID, "ok", "reason", reason, "recorded", recorded)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"recorded": recorded, "offer_applied": true})
+	httputil.WriteJSON(w, http.StatusOK, cancelIntentResponse{Recorded: recorded, OfferApplied: true})
 }
 
 func (h *Handler) lockSaveOfferProfile(profileID string) func() {

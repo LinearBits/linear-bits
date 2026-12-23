@@ -65,7 +65,7 @@ limit `+fmt.Sprint(promoListCap), q, likeContains(q))
 	start, end := promoListWindow(r)
 	start, end = min(start, total), min(end, total)
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items[start:end], "total": total})
+	httputil.WriteJSON(w, http.StatusOK, promoCodesListResponse{Items: items[start:end], Total: total})
 }
 
 func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) {
@@ -448,7 +448,7 @@ offset $2 limit $3`, id, start, end-start)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, promoRedemptionsListResponse{Items: items, Total: total})
 }
 
 // promoSeriesPoint is one UTC day of redemption events: Checkouts opened with a
@@ -535,9 +535,9 @@ order by days.d`, start.Format("2006-01-02"), now.Format("2006-01-02"), start)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"days":   days,
-		"stats":  newPromoStats(started, trialing, converted, canceled, expired),
-		"series": series,
+	httputil.WriteJSON(w, http.StatusOK, promoOverviewResponse{
+		Days:   days,
+		Stats:  newPromoStats(started, trialing, converted, canceled, expired),
+		Series: series,
 	})
 }

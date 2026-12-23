@@ -80,10 +80,10 @@ func (h *Handler) handleListTemplates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"templates": mail.Templates(),
-		"messages":  mail.Messages(),
-		"delivery":  h.mailDeliveryStatus(),
+	httputil.WriteJSON(w, http.StatusOK, templatesListResponse{
+		Templates: mail.Templates(),
+		Messages:  mail.Messages(),
+		Delivery:  h.mailDeliveryStatus(),
 	})
 }
 
@@ -124,7 +124,7 @@ func (h *Handler) handlePreviewTemplate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "html": body})
+	httputil.WriteJSON(w, http.StatusOK, templatePreviewResponse{ID: id, HTML: body})
 }
 
 // templateTestSender is the one send the registry may make: a pre-rendered
@@ -277,7 +277,7 @@ func (h *Handler) handleTestSendTemplate(w http.ResponseWriter, r *http.Request)
 		Summary: "Sent a test of " + kind + " " + id + " to own address",
 	})
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id": id, "kind": kind, "to": to, "subject": subject,
+	httputil.WriteJSON(w, http.StatusOK, templateTestSendResponse{
+		ID: id, Kind: kind, To: to, Subject: subject,
 	})
 }

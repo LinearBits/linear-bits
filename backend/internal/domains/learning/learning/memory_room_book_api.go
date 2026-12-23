@@ -323,9 +323,9 @@ func (h *Handler) handleGetMemoryRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	referenced := book.referenced[itemID]
 	sceneCacheControl(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"itemId": itemID, "spec": room.Spec, "summary": room.Summary,
-		"referencedLexicon": referenced,
+	httputil.WriteJSON(w, http.StatusOK, memoryRoomBookResponse{
+		ItemID: itemID, Spec: room.Spec, Summary: room.Summary,
+		ReferencedLexicon: referenced,
 	})
 }
 

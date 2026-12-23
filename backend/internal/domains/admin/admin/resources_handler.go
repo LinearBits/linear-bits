@@ -108,7 +108,7 @@ func (h *Handler) handleResourceCatalog(w http.ResponseWriter, r *http.Request) 
 			CanDelete:   canMutate && keyed && d.allowsGenericMutation(),
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"resources": out})
+	httputil.WriteJSON(w, http.StatusOK, resourceCatalogResponse{Resources: out})
 }
 
 func hasEditable(d resourceDef) bool {
@@ -341,7 +341,7 @@ func (h *Handler) handleResourceList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, resourceRowsResponse{Rows: out, Total: total})
 }
 
 // writeResourceReadErr answers a failed resource read. A malformed id or
@@ -456,5 +456,5 @@ func (h *Handler) handleResourceReveal(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; value was not revealed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"value": json.RawMessage(raw)})
+	httputil.WriteJSON(w, http.StatusOK, resourceRevealResponse{Value: json.RawMessage(raw)})
 }

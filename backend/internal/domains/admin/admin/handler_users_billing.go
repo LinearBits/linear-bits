@@ -44,7 +44,7 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, usersListResponse{Rows: rows, Total: total})
 }
 
 func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
@@ -197,10 +197,10 @@ func (h *Handler) handleGetUserBilling(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"plan_id":             p.PlanID,
-			"subscription_status": p.SubscriptionStatus,
-			"current_period_end":  p.CurrentPeriodEnd,
+		httputil.WriteJSON(w, http.StatusOK, userBillingFallbackResponse{
+			PlanID:             p.PlanID,
+			SubscriptionStatus: p.SubscriptionStatus,
+			CurrentPeriodEnd:   p.CurrentPeriodEnd,
 		})
 		return
 	}

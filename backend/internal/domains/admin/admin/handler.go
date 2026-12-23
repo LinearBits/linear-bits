@@ -218,7 +218,7 @@ func (h *Handler) handleListPages(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": pages})
+	httputil.WriteJSON(w, http.StatusOK, pagesListResponse{Rows: pages})
 }
 
 func (h *Handler) handleGetPage(w http.ResponseWriter, r *http.Request) {

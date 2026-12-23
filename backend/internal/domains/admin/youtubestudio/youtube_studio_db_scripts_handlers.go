@@ -526,5 +526,5 @@ func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http
 			Summary: "Deleted studio script " + id,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id})
+	httputil.WriteJSON(w, http.StatusOK, studioDeletedResponse{Deleted: id})
 }

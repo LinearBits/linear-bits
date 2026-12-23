@@ -266,13 +266,13 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		h.notifyInBackground(r.Context(), item, "feedback: notify failed")
 	}
 
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"ok":         true,
-		"id":         item.ID,
-		"reference":  item.Reference,
-		"status":     item.Status,
-		"createdAt":  item.CreatedAt,
-		"isInternal": item.IsInternal,
+	httputil.WriteJSON(w, http.StatusCreated, feedbackCreatedResponse{
+		OK:         true,
+		ID:         item.ID,
+		Reference:  item.Reference,
+		Status:     item.Status,
+		CreatedAt:  item.CreatedAt,
+		IsInternal: item.IsInternal,
 	})
 }
 
@@ -298,5 +298,5 @@ func (h *Handler) handleListMine(w http.ResponseWriter, r *http.Request) {
 	for _, it := range items {
 		rows = append(rows, it.publicView())
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackRowsResponse{Rows: rows})
 }

@@ -365,11 +365,17 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("profile: closure audit write failed", "profile", p.ID, "error", err)
 	}
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":                  true,
-		"subscription_ended":  billingCanceled,
-		"sessions_terminated": true,
+	httputil.WriteJSON(w, http.StatusOK, accountClosureResponse{
+		OK:                 true,
+		SubscriptionEnded:  billingCanceled,
+		SessionsTerminated: true,
 	})
+}
+
+type accountClosureResponse struct {
+	OK                 bool `json:"ok"`
+	SubscriptionEnded  bool `json:"subscription_ended"`
+	SessionsTerminated bool `json:"sessions_terminated"`
 }
 
 // signedInRecently reports whether the request's session was issued by a

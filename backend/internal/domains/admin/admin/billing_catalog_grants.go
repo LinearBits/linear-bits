@@ -150,8 +150,8 @@ func (h *Handler) handleAdminCreateGrant(w http.ResponseWriter, r *http.Request)
 		writeAdminGrantError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "id": mutation.ID, "replayed": mutation.Replayed,
+	httputil.WriteJSON(w, http.StatusOK, adminGrantCreateResponse{
+		OK: true, ID: mutation.ID, Replayed: mutation.Replayed,
 	})
 }
 
@@ -309,7 +309,7 @@ offset $`+strconv.Itoa(len(args)+1)+` limit $`+strconv.Itoa(len(args)+2), listAr
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, adminGrantsListResponse{Rows: out, Total: total})
 }
 
 func (h *Handler) handleAdminRevokeGrant(w http.ResponseWriter, r *http.Request) {
@@ -369,9 +369,9 @@ func (h *Handler) handleAdminRevokeGrant(w http.ResponseWriter, r *http.Request)
 		writeAdminGrantError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "id": mutation.ID, "revoked_at": mutation.RevokedAt,
-		"reversed_meter_amount": mutation.ReversedMeterAmount,
+	httputil.WriteJSON(w, http.StatusOK, adminGrantRevokeResponse{
+		OK: true, ID: mutation.ID, RevokedAt: mutation.RevokedAt,
+		ReversedMeterAmount: mutation.ReversedMeterAmount,
 	})
 }
 

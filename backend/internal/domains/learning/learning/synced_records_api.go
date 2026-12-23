@@ -66,7 +66,7 @@ func (h *Handler) handleGetSyncedRecords(collection string) http.HandlerFunc {
 			records = []SyncedRecordDTO{}
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"records": records})
+		httputil.WriteJSON(w, http.StatusOK, syncedRecordsResponse{Records: records})
 	}
 }
 

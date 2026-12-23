@@ -117,15 +117,15 @@ func (h *Handler) writeExtensionsPayload(w http.ResponseWriter, r *http.Request,
 		storeDegraded = snap.StoreDegraded
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, status, map[string]any{
-		"modules":        modules,
-		"coreModules":    coreModules,
-		"erpMounted":     erpSnap.Mounted,
-		"erpHealthy":     erpSnap.Healthy,
-		"erpModules":     erpSnap.Modules,
-		"flags":          flags,
-		"storeAvailable": storeAvailable,
-		"storeDegraded":  storeDegraded,
+	httputil.WriteJSON(w, status, adminExtensionsResponse{
+		Modules:        modules,
+		CoreModules:    coreModules,
+		ERPMounted:     erpSnap.Mounted,
+		ERPHealthy:     erpSnap.Healthy,
+		ERPModules:     erpSnap.Modules,
+		Flags:          flags,
+		StoreAvailable: storeAvailable,
+		StoreDegraded:  storeDegraded,
 	})
 }
 

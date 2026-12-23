@@ -235,8 +235,11 @@ func (h *Handler) handleCreateCanvas(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id": id, "title": title, "roomCode": roomCode, "updatedAt": updated,
+	httputil.WriteJSON(w, http.StatusOK, canvasCreatedResponse{
+		ID:        id,
+		Title:     title,
+		RoomCode:  roomCode,
+		UpdatedAt: updated,
 	})
 }
 
@@ -262,13 +265,13 @@ func (h *Handler) handleGetCanvas(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":             c.ID,
-		"title":          c.Title,
-		"doc":            c.Doc,
-		"ownerProfileId": c.OwnerProfileID,
-		"roomCode":       c.RoomCode,
-		"updatedAt":      c.UpdatedAt,
+	httputil.WriteJSON(w, http.StatusOK, canvasResponse{
+		ID:             c.ID,
+		Title:          c.Title,
+		Doc:            c.Doc,
+		OwnerProfileID: c.OwnerProfileID,
+		RoomCode:       c.RoomCode,
+		UpdatedAt:      c.UpdatedAt,
 	})
 }
 
@@ -330,8 +333,9 @@ func (h *Handler) handleUpdateCanvas(w http.ResponseWriter, r *http.Request) {
 	updated, ok, err := h.repo.UpdateCanvas(r.Context(), id, p.ID, doc, body.Title, nil, expected)
 	var stale *StaleCanvasError
 	if errors.As(err, &stale) {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-			"error": stale.Error(), "updatedAt": stale.UpdatedAt,
+		httputil.WriteJSON(w, http.StatusConflict, canvasStaleResponse{
+			Error:     stale.Error(),
+			UpdatedAt: stale.UpdatedAt,
 		})
 		return
 	}
@@ -343,7 +347,33 @@ func (h *Handler) handleUpdateCanvas(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "updatedAt": updated})
+	httputil.WriteJSON(w, http.StatusOK, canvasUpdatedResponse{ID: id, UpdatedAt: updated})
+}
+
+type canvasCreatedResponse struct {
+	ID        string    `json:"id"`
+	Title     string    `json:"title"`
+	RoomCode  string    `json:"roomCode"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type canvasResponse struct {
+	ID             string          `json:"id"`
+	Title          string          `json:"title"`
+	Doc            json.RawMessage `json:"doc"`
+	OwnerProfileID *string         `json:"ownerProfileId"`
+	RoomCode       *string         `json:"roomCode"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+}
+
+type canvasStaleResponse struct {
+	Error     string    `json:"error"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type canvasUpdatedResponse struct {
+	ID        string    `json:"id"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // writeDecodeErr answers 413 for a board past the server body cap, so the

@@ -242,7 +242,7 @@ func (h *Handler) handleListAdminPlanTemplates(w http.ResponseWriter, r *http.Re
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list plan templates failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows, "total": len(rows)})
+	httputil.WriteJSON(w, http.StatusOK, planTemplatesListResponse{Rows: rows, Total: len(rows)})
 }
 
 func (h *Handler) handleGetAdminPlanTemplate(w http.ResponseWriter, r *http.Request) {

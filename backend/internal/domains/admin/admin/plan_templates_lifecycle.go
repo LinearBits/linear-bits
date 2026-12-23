@@ -334,5 +334,5 @@ where id = $1`, item.ID, i*10)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "read reordered plan templates failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": result, "total": len(result)})
+	httputil.WriteJSON(w, http.StatusOK, planTemplatesListResponse{Rows: result, Total: len(result)})
 }

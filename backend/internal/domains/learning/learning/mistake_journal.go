@@ -317,9 +317,9 @@ func (h *Handler) handleListMistakeJournal(w http.ResponseWriter, r *http.Reques
 			dueCount++
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"entries":  items,
-		"dueCount": dueCount,
+	httputil.WriteJSON(w, http.StatusOK, mistakeJournalListResponse{
+		Entries:  items,
+		DueCount: dueCount,
 	})
 }
 
@@ -377,7 +377,7 @@ func (h *Handler) handleCreateMistakeJournal(w http.ResponseWriter, r *http.Requ
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create mistake entry")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"entry": entry})
+	httputil.WriteJSON(w, http.StatusCreated, mistakeEntryResponse{Entry: entry})
 }
 
 func (h *Handler) handleUpdateMistakeJournal(w http.ResponseWriter, r *http.Request) {
@@ -435,7 +435,7 @@ func (h *Handler) handleUpdateMistakeJournal(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, http.StatusNotFound, "mistake entry not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"entry": updated})
+	httputil.WriteJSON(w, http.StatusOK, mistakeEntryResponse{Entry: *updated})
 }
 
 func (h *Handler) handleDeleteMistakeJournal(w http.ResponseWriter, r *http.Request) {
@@ -461,5 +461,5 @@ func (h *Handler) handleDeleteMistakeJournal(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": true})
+	httputil.WriteJSON(w, http.StatusOK, deletedResponse{Deleted: true})
 }

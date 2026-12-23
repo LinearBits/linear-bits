@@ -201,9 +201,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	q := strings.TrimSpace(raw)
 	if utf8.RuneCountInString(q) < minQueryLen {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"hits":   []Hit{},
-			"groups": map[string][]Hit{},
+		httputil.WriteJSON(w, http.StatusOK, searchResponse{
+			Hits:   []Hit{},
+			Groups: map[string][]Hit{},
 		})
 		return
 	}
@@ -367,10 +367,15 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"hits":   filtered,
-		"groups": groups,
+	httputil.WriteJSON(w, http.StatusOK, searchResponse{
+		Hits:   filtered,
+		Groups: groups,
 	})
+}
+
+type searchResponse struct {
+	Hits   []Hit            `json:"hits"`
+	Groups map[string][]Hit `json:"groups"`
 }
 
 // capRunes returns s cut to at most max runes, never in the middle of one.

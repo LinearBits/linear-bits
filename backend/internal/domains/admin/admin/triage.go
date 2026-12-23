@@ -177,5 +177,5 @@ returning status, note, updated_by::text, updated_at`,
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage update failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"triage": after})
+	httputil.WriteJSON(w, http.StatusOK, clientErrorTriageResponse{Triage: after})
 }

@@ -249,7 +249,7 @@ func (h *Handler) handleAdminBookingAction(w http.ResponseWriter, r *http.Reques
 	if adminWriteError(w, err) {
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"booking": booking})
+	httputil.WriteJSON(w, http.StatusOK, adminBookingResponse{Booking: booking})
 }
 
 func (h *Handler) adminReschedule(r *http.Request, store adminSchedulingStore, actor *identitykit.Profile, meta audit.RequestMeta, id, rawStart, reason string) (*AdminBooking, error) {

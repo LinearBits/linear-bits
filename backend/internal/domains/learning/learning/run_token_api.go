@@ -74,9 +74,9 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if p.ID != expectedProfileID {
-			httputil.WriteJSON(w, http.StatusPreconditionFailed, map[string]any{
-				"error":  "account changed; try the run again from the current account",
-				"reason": "account_changed",
+			httputil.WriteJSON(w, http.StatusPreconditionFailed, runAccountChangedResponse{
+				Error:  "account changed; try the run again from the current account",
+				Reason: "account_changed",
 			})
 			return
 		}
@@ -104,10 +104,10 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		setTokenCacheHeaders(w)
 		expiresAt, open := h.meteredRunTokenExpiry(r.Context(), viewer, req.Action, nonce, quota, time.Now().UTC())
 		if !open {
-			httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-				"error":  runTokenExpiredMessage,
-				"reason": "run_token_expired",
-				"action": req.Action,
+			httputil.WriteJSON(w, http.StatusConflict, runTokenExpiredResponse{
+				Error:  runTokenExpiredMessage,
+				Reason: "run_token_expired",
+				Action: req.Action,
 			})
 			return
 		}
@@ -175,10 +175,10 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		// 409 like every other "this request no longer matches the state" answer
 		// on the token routes: nothing is wrong with the caller, the attempt it
 		// names is simply over. No charge was made, and none is for a refusal.
-		httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-			"error":  runTokenExpiredMessage,
-			"reason": "run_token_expired",
-			"action": req.Action,
+		httputil.WriteJSON(w, http.StatusConflict, runTokenExpiredResponse{
+			Error:  runTokenExpiredMessage,
+			Reason: "run_token_expired",
+			Action: req.Action,
 		})
 		return
 	}
@@ -187,15 +187,15 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 	h.recordActivityDayLater(r.Context(), p.ID, ActivityRun)
 
 	minted = !result.AlreadyUnlocked
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"token":      mintRunToken(h.runnerSessionSecret, nonce, expiresAt),
-		"expires_at": expiresAt,
-		"action":     req.Action,
-		"cost":       result.Cost,
-		"balance":    result.Balance,
-		"unlimited":  result.Unlimited,
+	httputil.WriteJSON(w, http.StatusOK, runTokenResponse{
+		Token:     mintRunToken(h.runnerSessionSecret, nonce, expiresAt),
+		ExpiresAt: expiresAt,
+		Action:    req.Action,
+		Cost:      result.Cost,
+		Balance:   result.Balance,
+		Unlimited: result.Unlimited,
 		// True when this nonce was already paid for — a retry, not a second run.
-		"replayed": result.AlreadyUnlocked,
+		Replayed: result.AlreadyUnlocked,
 	})
 }
 
@@ -320,10 +320,10 @@ func (h *Handler) codeExecutionViewer(w http.ResponseWriter, r *http.Request, ac
 		return nil, false
 	}
 	if code == http.StatusUnauthorized || p == nil || p.IsAnonymous {
-		httputil.WriteJSON(w, http.StatusUnauthorized, map[string]any{
-			"error":  "sign in required",
-			"reason": "sign_in_required",
-			"action": action,
+		httputil.WriteJSON(w, http.StatusUnauthorized, runSignInRequiredResponse{
+			Error:  "sign in required",
+			Reason: "sign_in_required",
+			Action: action,
 		})
 		return nil, false
 	}
@@ -331,14 +331,14 @@ func (h *Handler) codeExecutionViewer(w http.ResponseWriter, r *http.Request, ac
 }
 
 func (h *Handler) writeProRequired(w http.ResponseWriter, action string) {
-	httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{
-		"error":   "upgrade required",
-		"reason":  "pro_required",
-		"action":  action,
-		"feature": entitlementkit.FlagCodeExecution,
+	httputil.WriteJSON(w, http.StatusPaymentRequired, runProRequiredResponse{
+		Error:   "upgrade required",
+		Reason:  "pro_required",
+		Action:  action,
+		Feature: entitlementkit.FlagCodeExecution,
 		// Starter also holds runs, but only for existing subscribers; it is
 		// not sold, so the upgrade always names Pro.
-		"min_plan": "pro",
+		MinPlan: "pro",
 	})
 }
 
@@ -346,13 +346,13 @@ func (h *Handler) writeProRequired(w http.ResponseWriter, action string) {
 // only read (the Pro library, migration 306). It names the problem so the
 // client's prompt can say "this problem" rather than "running code".
 func (h *Handler) writeProblemProRequired(w http.ResponseWriter, action, problemID string) {
-	httputil.WriteJSON(w, http.StatusPaymentRequired, map[string]any{
-		"error":      "upgrade required",
-		"reason":     "pro_required",
-		"action":     action,
-		"feature":    entitlementkit.FlagPremiumContent,
-		"min_plan":   "pro",
-		"problem_id": problemID,
+	httputil.WriteJSON(w, http.StatusPaymentRequired, runProRequiredResponse{
+		Error:     "upgrade required",
+		Reason:    "pro_required",
+		Action:    action,
+		Feature:   entitlementkit.FlagPremiumContent,
+		MinPlan:   "pro",
+		ProblemID: problemID,
 	})
 }
 
@@ -397,9 +397,9 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p.ID != expectedProfileID {
-			httputil.WriteJSON(w, http.StatusPreconditionFailed, map[string]any{
-				"error":  "account changed; try again from the current account",
-				"reason": "account_changed",
+			httputil.WriteJSON(w, http.StatusPreconditionFailed, runAccountChangedResponse{
+				Error:  "account changed; try again from the current account",
+				Reason: "account_changed",
 			})
 			return
 		}
@@ -410,7 +410,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !active {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"unlimited": true, "debug_allowed": true})
+		httputil.WriteJSON(w, http.StatusOK, runQuotaUnlimitedResponse{Unlimited: true, DebugAllowed: true})
 		return
 	}
 	if p == nil {

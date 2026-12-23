@@ -341,8 +341,8 @@ func (h *Handler) handlePostReviewGrade(w http.ResponseWriter, r *http.Request) 
 			h.publishAttemptsRecorded(owner, []AttemptDTO{*attempt}, nil)
 			h.recordActivityDay(r.Context(), owner, ActivityReview)
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "card": card, "rating": body.Rating,
+		httputil.WriteJSON(w, http.StatusOK, fsrsGradeResponse{
+			OK: true, Card: card, Rating: body.Rating,
 		})
 		return
 	}
@@ -377,7 +377,7 @@ func (h *Handler) handlePostReviewGrade(w http.ResponseWriter, r *http.Request) 
 	}
 	command.First = evidence == nil
 	if replay {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "card": card, "rating": body.Rating})
+		httputil.WriteJSON(w, http.StatusOK, fsrsGradeResponse{OK: true, Card: card, Rating: body.Rating})
 		return
 	}
 	// Insert attempt evidence first so a later UpsertReviews failure still leaves
@@ -407,10 +407,10 @@ func (h *Handler) handlePostReviewGrade(w http.ResponseWriter, r *http.Request) 
 	}
 	h.publishAttemptsRecorded(owner, []AttemptDTO{attempt}, nil)
 	h.recordActivityDay(r.Context(), owner, ActivityReview)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":     true,
-		"card":   firstReview(merged, card),
-		"rating": body.Rating,
+	httputil.WriteJSON(w, http.StatusOK, fsrsGradeResponse{
+		OK:     true,
+		Card:   firstReview(merged, card),
+		Rating: body.Rating,
 	})
 }
 

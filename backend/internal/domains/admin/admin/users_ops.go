@@ -95,7 +95,7 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; impersonation was not started")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
 // handleForceLogout revokes every active session for a user by bumping their
@@ -180,7 +180,7 @@ returning session_epoch - 1, session_epoch`, id).Scan(&beforeEpoch, &afterEpoch)
 		return
 	}
 	h.invalidateAccessCaches(id)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "connected_app_tokens_revoked": appsRevoked})
+	httputil.WriteJSON(w, http.StatusOK, forceLogoutResponse{OK: true, ConnectedAppTokensRevoked: appsRevoked})
 }
 
 // xpOperationRef names the operator's intent so a retried XP adjustment lands
@@ -280,7 +280,7 @@ select xp, is_admin, admin_role from public.profiles where id = $1 for update`, 
 				"this Idempotency-Key was already used for a different XP adjustment")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"xp": priorXP, "replayed": true})
+		httputil.WriteJSON(w, http.StatusOK, xpAdjustResponse{XP: priorXP, Replayed: true})
 		return
 	}
 	if int64(oldXP)+int64(body.Delta) > maxProfileXP {
@@ -312,5 +312,5 @@ returning xp`, uid, body.Delta).Scan(&newXP); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"xp": newXP, "replayed": false})
+	httputil.WriteJSON(w, http.StatusOK, xpAdjustResponse{XP: newXP, Replayed: false})
 }

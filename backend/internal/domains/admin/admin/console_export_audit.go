@@ -164,5 +164,5 @@ func (h *Handler) handleConsoleExportAudit(w http.ResponseWriter, r *http.Reques
 			"audit failed; the export was not recorded", "surface", entry.Surface)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusCreated, okResponse{OK: true})
 }

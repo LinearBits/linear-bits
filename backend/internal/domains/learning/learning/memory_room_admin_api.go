@@ -127,7 +127,7 @@ func (h *Handler) handleListAdminMemoryRoomOverrides(w http.ResponseWriter, r *h
 		out = append(out, adminMemoryRoomOverrideFromRow(row))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"overrides": out})
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryRoomOverridesResponse{Overrides: out})
 }
 
 // publicMemoryRoomOverrideTTL bounds staleness on replicas that did not take
@@ -186,7 +186,7 @@ func (h *Handler) handleGetPublicMemoryRoomOverrides(w http.ResponseWriter, r *h
 	// staff member who changes a room and reloads waits at most for the shared
 	// cache's minute, not a browser cache's.
 	w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=60")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"overrides": out})
+	httputil.WriteJSON(w, http.StatusOK, publicMemoryRoomOverridesResponse{Overrides: out})
 }
 
 func decodeMemoryRoomOverridesWrite(
@@ -245,7 +245,7 @@ func (h *Handler) handlePutAdminMemoryRoomOverrides(w http.ResponseWriter, r *ht
 		out = append(out, adminMemoryRoomOverrideFromRow(row))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"overrides": out})
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryRoomOverridesResponse{Overrides: out})
 }
 
 func (h *Handler) handleDeleteAdminMemoryRoomOverrides(w http.ResponseWriter, r *http.Request) {
@@ -348,7 +348,7 @@ func (h *Handler) handleSetAdminMemoryRoomPublishStatus(w http.ResponseWriter, r
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"override": adminMemoryRoomOverrideFromRow(row),
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryRoomOverrideResponse{
+		Override: adminMemoryRoomOverrideFromRow(row),
 	})
 }

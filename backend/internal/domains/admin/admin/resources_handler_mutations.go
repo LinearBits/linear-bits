@@ -224,7 +224,7 @@ func (h *Handler) handleResourceCreate(w http.ResponseWriter, r *http.Request) {
 	h.invalidateAccessCaches(resourceMutationProfileID(raw))
 	h.invalidateResourceCatalogCache(def)
 	if raw == nil {
-		httputil.WriteJSON(w, http.StatusCreated, map[string]any{"id": newID})
+		httputil.WriteJSON(w, http.StatusCreated, resourceCreatedIDResponse{ID: newID})
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, raw)
@@ -468,7 +468,7 @@ func (h *Handler) handleResourceBulk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.invalidateResourceCatalogCache(def)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": deleted})
+	httputil.WriteJSON(w, http.StatusOK, resourceDeletedResponse{Deleted: deleted})
 }
 
 func (h *Handler) handleResourceBulkCreate(w http.ResponseWriter, r *http.Request, def resourceDef, actor *identitykit.Profile, rows []map[string]json.RawMessage) {
@@ -528,7 +528,7 @@ func (h *Handler) handleResourceBulkCreate(w http.ResponseWriter, r *http.Reques
 		h.invalidateAccessCaches(id)
 	}
 	h.invalidateResourceCatalogCache(def)
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"created": len(rows)})
+	httputil.WriteJSON(w, http.StatusCreated, resourceBulkCreatedResponse{Created: len(rows)})
 }
 
 // rowExec is the delete executor: a transaction in production, a fake in tests.

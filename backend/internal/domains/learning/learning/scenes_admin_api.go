@@ -249,11 +249,11 @@ func (h *Handler) handleListAdminMemoryScenes(w http.ResponseWriter, r *http.Req
 	}
 	problems, activeTotal, deletedTotal := adminMemorySceneProblems(&h.sceneBook, state)
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"problems": problems, "assets": h.sceneBook.assets,
-		"uploads": h.adminMemorySceneUploads(r),
-		"totals": map[string]int{
-			"problems": len(problems), "active": activeTotal, "deleted": deletedTotal,
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryScenesResponse{
+		Problems: problems, Assets: h.sceneBook.assets,
+		Uploads: h.adminMemorySceneUploads(r),
+		Totals: adminMemoryScenesTotals{
+			Problems: len(problems), Active: activeTotal, Deleted: deletedTotal,
 		},
 	})
 }
@@ -402,7 +402,7 @@ func (h *Handler) transitionAdminMemoryScene(
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "changed": changed, "published": publish,
+	httputil.WriteJSON(w, http.StatusOK, adminMemoryScenePublishResponse{
+		OK: true, Changed: changed, Published: publish,
 	})
 }

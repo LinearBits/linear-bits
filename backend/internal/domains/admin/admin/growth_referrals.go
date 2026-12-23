@@ -465,5 +465,5 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, referralClaimsListResponse{Items: items, Total: total})
 }

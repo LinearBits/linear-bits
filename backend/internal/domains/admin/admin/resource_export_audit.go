@@ -143,5 +143,5 @@ func (h *Handler) handleResourceExportAudit(w http.ResponseWriter, r *http.Reque
 			"audit failed; the export was not recorded", "resource", def.Name)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusCreated, okResponse{OK: true})
 }

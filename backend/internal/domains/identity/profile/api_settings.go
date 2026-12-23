@@ -248,7 +248,11 @@ func (h *Handler) handleProfileIntegrations(w http.ResponseWriter, r *http.Reque
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"openai": status,
+	httputil.WriteJSON(w, http.StatusOK, openAIKeyStatusResponse{
+		OpenAI: status,
 	})
+}
+
+type openAIKeyStatusResponse struct {
+	OpenAI OpenAIKeyIntegrationStatus `json:"openai"`
 }

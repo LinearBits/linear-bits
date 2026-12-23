@@ -77,5 +77,5 @@ func (h *Handler) handleSetDefaultMemoryRoom(w http.ResponseWriter, r *http.Requ
 		out = append(out, publicMemoryRoomOverrideFromRow(row))
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"overrides": out})
+	httputil.WriteJSON(w, http.StatusOK, publicMemoryRoomOverridesResponse{Overrides: out})
 }

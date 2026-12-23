@@ -35,11 +35,11 @@ func (h *Handler) handlePostEchoes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	privateNoStore(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"contractVersion": LearningContractVersion,
-		"policyVersion":   "echoes-unavailable",
-		"source":          "ml-unavailable",
-		"hits":            []any{},
-		"clusters":        []any{},
+	httputil.WriteJSON(w, http.StatusOK, echoesUnavailableResponse{
+		ContractVersion: LearningContractVersion,
+		PolicyVersion:   "echoes-unavailable",
+		Source:          "ml-unavailable",
+		Hits:            []any{},
+		Clusters:        []any{},
 	})
 }

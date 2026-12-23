@@ -17,11 +17,11 @@ func (h *Handler) handleStatus(w http.ResponseWriter, r *http.Request) {
 	if mounted {
 		moduleCount = len(h.runtime.Modules())
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"mounted":             mounted,
-		"enabled":             mounted && h.erpFlagOn(r.Context()),
-		"selfServeWorkspaces": mounted && h.selfServeFlagOn(r.Context()),
-		"moduleCount":         moduleCount,
+	httputil.WriteJSON(w, http.StatusOK, erpStatusResponse{
+		Mounted:             mounted,
+		Enabled:             mounted && h.erpFlagOn(r.Context()),
+		SelfServeWorkspaces: mounted && h.selfServeFlagOn(r.Context()),
+		ModuleCount:         moduleCount,
 	})
 }
 
@@ -34,41 +34,36 @@ func (h *Handler) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	mounted := h.Mounted()
 	rtStatus := h.Status(r.Context())
 	tenants := []erp.TenantOverview{}
-	tenantSummary := map[string]int{
-		"total":        0,
-		"system":       0,
-		"personal":     0,
-		"organization": 0,
-	}
+	tenantSummary := erpTenantSummary{}
 	if mounted {
 		list, err := h.runtime.ListAllTenants(r.Context(), 100)
 		if err != nil {
 			slog.Warn("erpbridge: list admin tenants failed", "error", err)
 		} else if list != nil {
 			tenants = list
-			tenantSummary["total"] = len(list)
+			tenantSummary.Total = len(list)
 			for _, t := range list {
 				switch t.TenantType {
 				case "system":
-					tenantSummary["system"]++
+					tenantSummary.System++
 				case "personal":
-					tenantSummary["personal"]++
+					tenantSummary.Personal++
 				default:
-					tenantSummary["organization"]++
+					tenantSummary.Organization++
 				}
 			}
 		}
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"mounted":             mounted,
-		"enabled":             mounted && h.erpFlagOn(r.Context()),
-		"selfServeWorkspaces": mounted && h.selfServeFlagOn(r.Context()),
-		"canManage":           canManagePlatformAdmin(p),
-		"isPlatformOwner":     isPlatformOwner(p),
-		"runtime":             rtStatus,
-		"tenants":             tenants,
-		"tenantSummary":       tenantSummary,
+	httputil.WriteJSON(w, http.StatusOK, erpAdminOverviewResponse{
+		Mounted:             mounted,
+		Enabled:             mounted && h.erpFlagOn(r.Context()),
+		SelfServeWorkspaces: mounted && h.selfServeFlagOn(r.Context()),
+		CanManage:           canManagePlatformAdmin(p),
+		IsPlatformOwner:     isPlatformOwner(p),
+		Runtime:             rtStatus,
+		Tenants:             tenants,
+		TenantSummary:       tenantSummary,
 	})
 }

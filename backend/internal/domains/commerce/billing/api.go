@@ -375,7 +375,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"url": url, "session_id": sessionID})
+		httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{URL: url, SessionID: sessionID})
 		return
 	}
 	planID := firstNonEmpty(body.PlanID, body.ID)
@@ -452,20 +452,20 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 	telemetry.BillingEvent(r.Context(), "checkout_session_created", normalizedPlanID, "ok",
 		"interval", normalizeInterval(body.Interval), "price_book", checkoutPriceBook, "ui_mode", body.UIMode)
 	if clientSecret != "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"client_secret": clientSecret,
-			"session_id":    sessionID,
+		httputil.WriteJSON(w, http.StatusOK, checkoutClientSecretResponse{
+			ClientSecret: clientSecret,
+			SessionID:    sessionID,
 		})
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"url":        url,
-		"session_id": sessionID,
+	httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{
+		URL:       url,
+		SessionID: sessionID,
 	})
 }
 
 func (h *Handler) handleCreditPacks(w http.ResponseWriter, r *http.Request) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"packs": []CreditPack{}})
+	httputil.WriteJSON(w, http.StatusOK, creditPacksResponse{Packs: []CreditPack{}})
 }
 
 func (h *Handler) handleCreditsCheckout(w http.ResponseWriter, r *http.Request) {
@@ -515,7 +515,7 @@ func (h *Handler) handlePortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	telemetry.BillingEvent(r.Context(), "billing_portal_opened", NormalizePlanID(p.PlanID), "ok")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"url": url})
+	httputil.WriteJSON(w, http.StatusOK, billingPortalResponse{URL: url})
 }
 
 func (h *Handler) requireSignedIn(r *http.Request) (*identitykit.Profile, int, string) {

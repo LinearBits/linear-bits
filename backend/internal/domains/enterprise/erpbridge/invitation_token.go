@@ -50,14 +50,14 @@ func (h *Handler) handleInvitationByToken(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"tenantName":   inv.TenantName,
-		"companyName":  inv.CompanyName,
-		"invitedEmail": inv.InvitedEmail,
-		"emailMatches": inv.EmailMatches,
-		"status":       inv.Status,
-		"role":         inv.Role,
-		"expiresAt":    inv.ExpiresAt,
+	httputil.WriteJSON(w, http.StatusOK, invitationByTokenResponse{
+		TenantName:   inv.TenantName,
+		CompanyName:  inv.CompanyName,
+		InvitedEmail: inv.InvitedEmail,
+		EmailMatches: inv.EmailMatches,
+		Status:       inv.Status,
+		Role:         inv.Role,
+		ExpiresAt:    inv.ExpiresAt,
 	})
 }
 

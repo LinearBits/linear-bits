@@ -59,15 +59,15 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("admin: system jobs migration inspect failed", "error", migErr)
 		mig.LatestVersion = database.LatestMigration()
 	}
-	migrations := map[string]any{
-		"available":      migErr == nil,
-		"appliedVersion": mig.AppliedVersion,
-		"latestVersion":  mig.LatestVersion,
-		"appliedCount":   mig.AppliedCount,
-		"totalCount":     mig.TotalCount,
-		"pendingCount":   len(mig.Pending),
-		"driftedCount":   len(mig.Drifted),
-		"upToDate":       migErr == nil && len(mig.Pending) == 0 && len(mig.Drifted) == 0,
+	migrations := systemMigrationsState{
+		Available:      migErr == nil,
+		AppliedVersion: mig.AppliedVersion,
+		LatestVersion:  mig.LatestVersion,
+		AppliedCount:   mig.AppliedCount,
+		TotalCount:     mig.TotalCount,
+		PendingCount:   len(mig.Pending),
+		DriftedCount:   len(mig.Drifted),
+		UpToDate:       migErr == nil && len(mig.Pending) == 0 && len(mig.Drifted) == 0,
 	}
 
 	seeds := []systemSeedRow{}
@@ -85,7 +85,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(seeds, func(i, j int) bool { return seeds[i].Name < seeds[j].Name })
 
-	problemStats := map[string]any{"available": false}
+	problemStats := systemProblemStatsState{Available: false}
 	if t, err := h.firstExistingTable(ctx, "public.problem_stats_refresh"); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "jobs lookup failed")
 		return
@@ -97,10 +97,10 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "problem stats lookup failed")
 			return
 		}
-		problemStats = map[string]any{"available": true, "watermark": watermark, "refreshed_at": refreshed}
+		problemStats = systemProblemStatsState{Available: true, Watermark: watermark, RefreshedAt: refreshed}
 	}
 
-	reports := map[string]any{"available": false, "runs": []systemReportRun{}, "deliveries": map[string]int64{}}
+	reports := systemPlatformReportsState{Available: false, Runs: []systemReportRun{}, Deliveries: map[string]int64{}}
 	if t, err := h.firstExistingTable(ctx, "public.admin_platform_report_runs"); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "jobs lookup failed")
 		return
@@ -110,7 +110,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "report runs lookup failed")
 			return
 		}
-		reports = map[string]any{"available": true, "runs": runs, "deliveries": deliveries}
+		reports = systemPlatformReportsState{Available: true, Runs: runs, Deliveries: deliveries}
 	}
 
 	mailBacklog, err := h.systemOutboxState(ctx, "kernel.notification_email_outbox", true)
@@ -124,14 +124,14 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"generatedAt":     time.Now().UTC(),
-		"migrations":      migrations,
-		"seeds":           seeds,
-		"problemStats":    problemStats,
-		"platformReports": reports,
-		"mailOutbox":      mailBacklog,
-		"calendlyOutbox":  calendlyBacklog,
+	httputil.WriteJSON(w, http.StatusOK, systemJobsResponse{
+		GeneratedAt:     time.Now().UTC(),
+		Migrations:      migrations,
+		Seeds:           seeds,
+		ProblemStats:    problemStats,
+		PlatformReports: reports,
+		MailOutbox:      mailBacklog,
+		CalendlyOutbox:  calendlyBacklog,
 	})
 }
 
@@ -394,7 +394,7 @@ returning key, last_fired_at, last_message, fire_count, updated_at, acknowledged
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alert acknowledge failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"row": row})
+	httputil.WriteJSON(w, http.StatusOK, systemAlertRowResponse{Row: row})
 }
 
 // ---- AI spend --------------------------------------------------------------
@@ -535,8 +535,8 @@ func (h *Handler) handleSystemAISpend(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "ai spend query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows": out, "total": len(out), "available": true, "days": days,
-		"summary": summarizeSystemSpend(out),
+	httputil.WriteJSON(w, http.StatusOK, systemSpendListResponse{
+		Rows: out, Total: len(out), Available: true, Days: days,
+		Summary: summarizeSystemSpend(out),
 	})
 }

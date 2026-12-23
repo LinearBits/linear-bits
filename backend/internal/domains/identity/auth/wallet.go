@@ -114,11 +114,17 @@ func (s *Handler) handleWalletNonce(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"nonce":      nonce,
-		"domain":     domain,
-		"expires_in": int(siweChallengeTTL.Seconds()),
+	httputil.WriteJSON(w, http.StatusOK, walletNonceResponse{
+		Nonce:     nonce,
+		Domain:    domain,
+		ExpiresIn: int(siweChallengeTTL.Seconds()),
 	})
+}
+
+type walletNonceResponse struct {
+	Nonce     string `json:"nonce"`
+	Domain    string `json:"domain"`
+	ExpiresIn int    `json:"expires_in"`
 }
 
 func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {

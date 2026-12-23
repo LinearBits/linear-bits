@@ -70,10 +70,10 @@ func (h *Handler) handleGetAccessPolicy(w http.ResponseWriter, r *http.Request) 
 			modules = append(modules, id)
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"allowed_domains": domains,
-		"modules":         modules,
-		"admins":          rows,
+	httputil.WriteJSON(w, http.StatusOK, accessPolicyResponse{
+		AllowedDomains: domains,
+		Modules:        modules,
+		Admins:         rows,
 	})
 }
 

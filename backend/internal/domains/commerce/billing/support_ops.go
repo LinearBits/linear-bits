@@ -111,9 +111,10 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 		// No Stripe (or no customer yet) is a normal state for comped and
 		// free accounts — answer with the empty history rather than an error
 		// so the support panel renders instead of showing a failure.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"payments": []paymentView{}, "refunds": ledger,
-			"stripe_customer_id": state.StripeCustomerID,
+		httputil.WriteJSON(w, http.StatusOK, adminPaymentsResponse{
+			Payments:         []paymentView{},
+			Refunds:          ledger,
+			StripeCustomerID: state.StripeCustomerID,
 		})
 		return
 	}
@@ -135,9 +136,10 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read payment history")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"payments": payments, "refunds": ledger,
-		"stripe_customer_id": state.StripeCustomerID,
+	httputil.WriteJSON(w, http.StatusOK, adminPaymentsResponse{
+		Payments:         payments,
+		Refunds:          ledger,
+		StripeCustomerID: state.StripeCustomerID,
 	})
 }
 
@@ -282,7 +284,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		After:   mustJSON(rec),
 	})
 
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"refund": rec})
+	httputil.WriteJSON(w, http.StatusOK, adminRefundResponse{Refund: rec})
 }
 
 // handleAdminCancelSubscription cancels (or un-cancels) a subscription on the
@@ -373,10 +375,10 @@ func (h *Handler) handleAdminCancelSubscription(w http.ResponseWriter, r *http.R
 		Summary: fmt.Sprintf("subscription %s (%s)", action, orDash(body.Reason)),
 		After:   mustJSON(map[string]any{"subscription_id": subID, "action": action, "reason": body.Reason}),
 	})
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"action":               action,
-		"cancel_at_period_end": sub.CancelAtPeriodEnd,
-		"status":               string(sub.Status),
+	httputil.WriteJSON(w, http.StatusOK, adminCancelSubscriptionResponse{
+		Action:            action,
+		CancelAtPeriodEnd: sub.CancelAtPeriodEnd,
+		Status:            string(sub.Status),
 	})
 }
 
@@ -427,9 +429,10 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 	if opRef != "" && current.Metadata[trialExtensionRefKey] == opRef {
 		// The first attempt landed and its response was lost. Answer with what
 		// it did; extending again would hand out the days twice.
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"trial_end": time.Unix(current.TrialEnd, 0).UTC(), "status": string(current.Status),
-			"replayed": true,
+		httputil.WriteJSON(w, http.StatusOK, adminExtendTrialResponse{
+			TrialEnd: time.Unix(current.TrialEnd, 0).UTC(),
+			Status:   string(current.Status),
+			Replayed: true,
 		})
 		return
 	}
@@ -489,7 +492,8 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 			body.Days, newEnd.Format(time.DateOnly), orDash(strings.TrimSpace(body.Reason))),
 		After: mustJSON(map[string]any{"subscription_id": subID, "days": body.Days, "trial_end": newEnd}),
 	})
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"trial_end": newEnd, "status": string(sub.Status),
+	httputil.WriteJSON(w, http.StatusOK, adminExtendTrialResponse{
+		TrialEnd: newEnd,
+		Status:   string(sub.Status),
 	})
 }

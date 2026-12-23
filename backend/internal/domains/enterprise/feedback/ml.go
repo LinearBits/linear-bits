@@ -58,7 +58,7 @@ func (h *Handler) registerMLRoutes(mux httproute.Router) {
 }
 
 func writeMLUnavailable(w http.ResponseWriter, reason string) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false, "reason": reason})
+	httputil.WriteJSON(w, http.StatusOK, feedbackMLUnavailableResponse{Available: false, Reason: reason})
 }
 
 // mlReady resolves the suggester and its store, answering {available:false}
@@ -110,7 +110,7 @@ func (h *Handler) handleAdminMLTriage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(ids) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "rows": map[string]TriageSuggestion{}})
+		httputil.WriteJSON(w, http.StatusOK, feedbackMLTriageResponse{Available: true, Rows: map[string]TriageSuggestion{}})
 		return
 	}
 	docs, err := store.MLTexts(r.Context(), ids)
@@ -123,7 +123,7 @@ func (h *Handler) handleAdminMLTriage(w http.ResponseWriter, r *http.Request) {
 		writeMLUnavailable(w, reason)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "rows": rows})
+	httputil.WriteJSON(w, http.StatusOK, feedbackMLTriageResponse{Available: true, Rows: rows})
 }
 
 func (h *Handler) resolveTriageAIClient(ctx context.Context, operatorID string) (*resumeopenai.Client, error) {
@@ -164,7 +164,7 @@ func (h *Handler) handleAdminPossibleDuplicates(w http.ResponseWriter, r *http.R
 		return
 	}
 	if self.DuplicateOf != "" || !openStatuses[self.Status] {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "matches": []DuplicateSuggestion{}})
+		httputil.WriteJSON(w, http.StatusOK, feedbackMLDuplicatesResponse{Available: true, Matches: []DuplicateSuggestion{}})
 		return
 	}
 	matches, reason := ml.suggestDuplicates(r.Context(), *self, candidates)
@@ -172,7 +172,7 @@ func (h *Handler) handleAdminPossibleDuplicates(w http.ResponseWriter, r *http.R
 		writeMLUnavailable(w, reason)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "matches": matches})
+	httputil.WriteJSON(w, http.StatusOK, feedbackMLDuplicatesResponse{Available: true, Matches: matches})
 }
 
 func (h *Handler) suggestTriageWithLLM(ctx context.Context, client *resumeopenai.Client, docs []MLText) (map[string]TriageSuggestion, string) {

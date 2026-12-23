@@ -176,8 +176,8 @@ select %s from e where ` + strings.Join(where, " and ")
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook summary failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows": out, "total": total, "available": true, "provider": provider, "summary": summary,
+	httputil.WriteJSON(w, http.StatusOK, systemWebhooksListResponse{
+		Rows: out, Total: total, Available: true, Provider: provider, Summary: summary,
 	})
 }
 
@@ -284,5 +284,5 @@ returning w.event_id, w.event_type, coalesce(w.status, 'processed'), coalesce(w.
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"row": row})
+	httputil.WriteJSON(w, http.StatusOK, systemWebhookRowResponse{Row: row})
 }

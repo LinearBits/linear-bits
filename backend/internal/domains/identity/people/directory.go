@@ -225,10 +225,10 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 			"Searched the People directory ("+strconv.Itoa(len(rows))+" results)")
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows":       rows,
-		"nextCursor": next,
-		"erpVisible": erpVisible,
+	httputil.WriteJSON(w, http.StatusOK, directoryListResponse{
+		Rows:       rows,
+		NextCursor: next,
+		ERPVisible: erpVisible,
 	})
 }
 
@@ -275,9 +275,21 @@ func (h *Handler) handleDetail(w http.ResponseWriter, r *http.Request) {
 		person.Employers = presence.Jobs.Employers
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"person":     person.DirectoryRow,
-		"presence":   presence,
-		"erpVisible": erpVisible && presence.ERP.Available,
+	httputil.WriteJSON(w, http.StatusOK, directoryDetailResponse{
+		Person:     person.DirectoryRow,
+		Presence:   presence,
+		ERPVisible: erpVisible && presence.ERP.Available,
 	})
+}
+
+type directoryListResponse struct {
+	Rows       []DirectoryRow `json:"rows"`
+	NextCursor string         `json:"nextCursor"`
+	ERPVisible bool           `json:"erpVisible"`
+}
+
+type directoryDetailResponse struct {
+	Person     DirectoryRow `json:"person"`
+	Presence   Presence     `json:"presence"`
+	ERPVisible bool         `json:"erpVisible"`
 }

@@ -315,8 +315,12 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 			}
 			h.RevokeDocument(room)
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"closed": closed})
+		httputil.WriteJSON(w, http.StatusOK, roomClosedResponse{Closed: closed})
 	}
+}
+
+type roomClosedResponse struct {
+	Closed bool `json:"closed"`
 }
 
 // --- relay revocation --------------------------------------------------------

@@ -392,6 +392,10 @@ func (h *Handler) handleUnpublishItem(w http.ResponseWriter, r *http.Request) {
 	h.handleSetItemPublished(w, r, false)
 }
 
+type itemRevisionsResponse struct {
+	Revisions []ContentItemRevision `json:"revisions"`
+}
+
 func (h *Handler) handleItemRevisions(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.viewerProfile(w, r); !ok {
 		return
@@ -409,7 +413,7 @@ func (h *Handler) handleItemRevisions(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revision query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"revisions": revisions})
+	httputil.WriteJSON(w, http.StatusOK, itemRevisionsResponse{Revisions: revisions})
 }
 
 var _ PublishingStore = (*Repository)(nil)

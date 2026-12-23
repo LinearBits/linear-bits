@@ -210,10 +210,10 @@ func (h *Handler) handleYouTubeStudioLibrary(w http.ResponseWriter, r *http.Requ
 		writeStudioReadError(w, "library", err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"scripts":              scripts,
-		"articles":             articlesWithVersionSummaries(articles),
-		"teleprompterSettings": pref.TeleprompterSettings,
-		"syncedAt":             time.Now().UTC(),
+	httputil.WriteJSON(w, http.StatusOK, studioLibraryResponse{
+		Scripts:              scripts,
+		Articles:             articlesWithVersionSummaries(articles),
+		TeleprompterSettings: pref.TeleprompterSettings,
+		SyncedAt:             time.Now().UTC(),
 	})
 }

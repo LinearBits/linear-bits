@@ -89,7 +89,7 @@ func (h *Handler) handleListProblemVerifications(w http.ResponseWriter, r *http.
 	// reusing their own copy; a shared cache can still answer a reload with the
 	// pre-write list until its minute is up.
 	w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=60")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"verifications": rows})
+	httputil.WriteJSON(w, http.StatusOK, problemVerificationsResponse{Verifications: rows})
 }
 
 func problemVerificationItemID(w http.ResponseWriter, r *http.Request) (string, bool) {

@@ -223,7 +223,7 @@ from public.profiles where id = $1`, uid).Scan(&epoch, &hasTable, &targetIsAdmin
 		}
 	}
 	if h.auditStaffView(w, r, actor, id, staffViewSessions) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out})
+		httputil.WriteJSON(w, http.StatusOK, userSessionsListResponse{Rows: out})
 	}
 }
 
@@ -357,5 +357,5 @@ select data, expiry from public.sessions where token = $1 for update`, match.tok
 		return
 	}
 	h.invalidateAccessCaches(id)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "current": match.Current})
+	httputil.WriteJSON(w, http.StatusOK, revokeUserSessionResponse{OK: true, Current: match.Current})
 }

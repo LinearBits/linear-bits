@@ -123,11 +123,11 @@ func (h *Handler) enforceRunCeiling(w http.ResponseWriter, r *http.Request, p *i
 	if verdict.Scope == "global" {
 		message = "The sandbox has reached its daily run ceiling."
 	}
-	httputil.WriteJSON(w, http.StatusTooManyRequests, map[string]any{
-		"error":     message,
-		"reason":    runCeilingReason,
-		"scope":     verdict.Scope,
-		"resets_at": resetsAt,
+	httputil.WriteJSON(w, http.StatusTooManyRequests, runCeilingResponse{
+		Error:    message,
+		Reason:   runCeilingReason,
+		Scope:    verdict.Scope,
+		ResetsAt: resetsAt,
 	})
 	return true, noRunMintRelease
 }

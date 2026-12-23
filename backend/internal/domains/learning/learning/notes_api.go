@@ -73,7 +73,7 @@ func (h *Handler) handleGetNotes(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"notes": list, "tombstones": noteTombstoneDTOs(tombstones)})
+	httputil.WriteJSON(w, http.StatusOK, notesListResponse{Notes: list, Tombstones: noteTombstoneDTOs(tombstones)})
 }
 
 func (h *Handler) handlePutNotes(w http.ResponseWriter, r *http.Request) {
@@ -154,11 +154,11 @@ func (h *Handler) handlePutNotes(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"notes":      merged,
-		"tombstones": superseded,
+	httputil.WriteJSON(w, http.StatusOK, notesWriteResponse{
+		Notes:      merged,
+		Tombstones: superseded,
 		// Never stored: malformed, or the item is locked for this learner.
-		"rejected": rejected,
+		Rejected: rejected,
 	})
 }
 
@@ -347,7 +347,7 @@ func (h *Handler) handleGetDrafts(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"drafts": list, "tombstones": draftTombstoneDTOs(tombstones)})
+	httputil.WriteJSON(w, http.StatusOK, draftsListResponse{Drafts: list, Tombstones: draftTombstoneDTOs(tombstones)})
 }
 
 func (h *Handler) handlePutDrafts(w http.ResponseWriter, r *http.Request) {
@@ -421,7 +421,7 @@ func (h *Handler) handlePutDrafts(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"drafts": merged, "tombstones": superseded, "rejected": rejected})
+	httputil.WriteJSON(w, http.StatusOK, draftsWriteResponse{Drafts: merged, Tombstones: superseded, Rejected: rejected})
 }
 
 // normalizeSyncDraft is normalizeSyncNote for code drafts.

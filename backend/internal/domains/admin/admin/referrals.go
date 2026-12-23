@@ -275,10 +275,10 @@ func (h *Handler) handleReferralClaim(w http.ResponseWriter, r *http.Request) {
 	case !committed:
 		httputil.WriteErr(w, http.StatusNotFound, "account not found")
 	default:
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "plan_id": referralPlanID, "plan_name": "Pro",
-			"duration_label": compDurationLabel(program.RefereeReward),
-			"granted_until":  until.Format(time.RFC3339),
+		httputil.WriteJSON(w, http.StatusOK, compRedeemResponse{
+			OK: true, PlanID: referralPlanID, PlanName: "Pro",
+			DurationLabel: compDurationLabel(program.RefereeReward),
+			GrantedUntil:  until.Format(time.RFC3339),
 		})
 	}
 }

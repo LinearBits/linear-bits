@@ -223,8 +223,8 @@ where id = $1`, uid, actor.ID); err != nil {
 		return
 	}
 	h.invalidateAccessCaches(id)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "subscription_ended": subscriptionEnded,
+	httputil.WriteJSON(w, http.StatusOK, anonymizeUserResponse{
+		OK: true, SubscriptionEnded: subscriptionEnded,
 	})
 }
 
@@ -254,7 +254,7 @@ func (h *Handler) handleUserActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.auditStaffView(w, r, actor, id, staffViewActivity) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out})
+		httputil.WriteJSON(w, http.StatusOK, userActivityListResponse{Rows: out})
 	}
 }
 
@@ -318,7 +318,7 @@ func (h *Handler) handleAddUserNote(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "note could not be saved")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
 }
 
 // handleSendPasswordReset emails the account a password-reset link through the
@@ -391,5 +391,5 @@ from public.profiles where id = $1`, uid).Scan(
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; the reset link was revoked")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
 }

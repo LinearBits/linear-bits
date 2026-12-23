@@ -233,8 +233,8 @@ select %s from o where ` + strings.Join(where, " and ")
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail list failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"rows": out, "total": total, "available": true, "summary": summary,
+	httputil.WriteJSON(w, http.StatusOK, systemMailListResponse{
+		Rows: out, Total: total, Available: true, Summary: summary,
 	})
 }
 

@@ -418,15 +418,20 @@ func threadComments(entityType string, comments []Comment) []Comment {
 	return comments
 }
 
+type orbitLevelsResponse struct {
+	Levels []LevelCount `json:"levels"`
+	Mine   *string      `json:"mine"`
+}
+
 func (h *Handler) writeLevels(w http.ResponseWriter, r *http.Request, store Store, entityType, entityID, mine string) {
 	counts, err := store.Levels(r.Context(), entityType, entityID)
 	if err != nil {
 		h.fail(w, r, err, "orbit read failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"levels": levels(counts),
-		"mine":   optionalReaction(mine),
+	httputil.WriteJSON(w, http.StatusOK, orbitLevelsResponse{
+		Levels: levels(counts),
+		Mine:   optionalReaction(mine),
 	})
 }
 

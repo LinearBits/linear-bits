@@ -195,10 +195,10 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	setBillingRegionalCatalogCache(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"planId":     planID,
-		"metrics":    metrics,
-		"pricing":    buildBillingPlanComparison(monthlyCents, annualCents, currency),
-		"highlights": buildValueHighlights(metrics),
+	httputil.WriteJSON(w, http.StatusOK, billingValueSummaryResponse{
+		PlanID:     planID,
+		Metrics:    metrics,
+		Pricing:    buildBillingPlanComparison(monthlyCents, annualCents, currency),
+		Highlights: buildValueHighlights(metrics),
 	})
 }

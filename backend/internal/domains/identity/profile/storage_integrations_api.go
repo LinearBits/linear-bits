@@ -110,9 +110,9 @@ func (h *Handler) handleStorageOAuthStart(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"authorizationUrl": storageAuthorizationURL(config, state, verifier),
-		"expiresAt":        expiresAt,
+	httputil.WriteJSON(w, http.StatusCreated, storageOAuthStartResponse{
+		AuthorizationURL: storageAuthorizationURL(config, state, verifier),
+		ExpiresAt:        expiresAt,
 	})
 }
 
@@ -458,5 +458,16 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "provider": provider, "testedAt": time.Now().UTC()})
+	httputil.WriteJSON(w, http.StatusOK, storageTestResponse{OK: true, Provider: provider, TestedAt: time.Now().UTC()})
+}
+
+type storageOAuthStartResponse struct {
+	AuthorizationURL string    `json:"authorizationUrl"`
+	ExpiresAt        time.Time `json:"expiresAt"`
+}
+
+type storageTestResponse struct {
+	OK       bool      `json:"ok"`
+	Provider string    `json:"provider"`
+	TestedAt time.Time `json:"testedAt"`
 }

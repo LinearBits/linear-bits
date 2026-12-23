@@ -107,7 +107,7 @@ on conflict (id) do update set
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
+	httputil.WriteJSON(w, http.StatusOK, okIDResponse{OK: true, ID: id})
 }
 
 func (h *Handler) handleAdminUpsertEntitlement(w http.ResponseWriter, r *http.Request) {
@@ -171,7 +171,7 @@ on conflict (key) do update set
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "key": key})
+	httputil.WriteJSON(w, http.StatusOK, okKeyResponse{OK: true, Key: key})
 }
 
 func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Request) {
@@ -223,7 +223,7 @@ returning id`,
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
+	httputil.WriteJSON(w, http.StatusOK, okInt64IDResponse{OK: true, ID: id})
 }
 
 // requireGrantRuleKeepsFreeFloor applies the Usage Limits / Plan Features
@@ -350,7 +350,7 @@ returning id`,
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
+	httputil.WriteJSON(w, http.StatusOK, okInt64IDResponse{OK: true, ID: id})
 }
 
 func (h *Handler) handleAdminDeletePaywall(w http.ResponseWriter, r *http.Request) {
@@ -432,5 +432,5 @@ on conflict (id) do update set
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": body.ID})
+	httputil.WriteJSON(w, http.StatusOK, okIDResponse{OK: true, ID: body.ID})
 }

@@ -25,8 +25,8 @@ func (h *Handler) handleYouTubeStudioListArticles(w http.ResponseWriter, r *http
 		writeStudioReadError(w, "articles", err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"articles": articlesWithVersionSummaries(articles),
+	httputil.WriteJSON(w, http.StatusOK, studioArticlesListResponse{
+		Articles: articlesWithVersionSummaries(articles),
 	})
 }
 
@@ -529,8 +529,8 @@ func (h *Handler) handlePublicStudioArticles(w http.ResponseWriter, r *http.Requ
 		writeStudioReadError(w, "articles", err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"articles":     published,
-		"statusBySlug": statusBySlug,
+	httputil.WriteJSON(w, http.StatusOK, publicStudioArticlesResponse{
+		Articles:     published,
+		StatusBySlug: statusBySlug,
 	})
 }

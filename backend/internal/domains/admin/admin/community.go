@@ -98,7 +98,7 @@ func clipSearchTerm(s string, n int) string {
 }
 
 func writeCommunityUnavailable(w http.ResponseWriter) {
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false, "items": []any{}, "total": 0})
+	httputil.WriteJSON(w, http.StatusOK, communityUnavailableListResponse{Available: false, Items: []any{}, Total: 0})
 }
 
 // communityPageLimit is the highest page parseCommunityPage passes on.
@@ -187,8 +187,8 @@ func (h *Handler) handleCommunityComments(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community comments failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "items": items, "total": total, "page": page, "pageSize": size,
+	httputil.WriteJSON(w, http.StatusOK, communityCommentsListResponse{
+		Available: true, Items: items, Total: total, Page: page, PageSize: size,
 	})
 }
 
@@ -209,7 +209,7 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if table == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
 	item, err := scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
@@ -227,7 +227,7 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community thread failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": true, "item": item, "thread": thread})
+	httputil.WriteJSON(w, http.StatusOK, communityCommentDetailResponse{Available: true, Item: item, Thread: thread})
 }
 
 type communityReasonBody struct {
@@ -385,7 +385,7 @@ select coalesce((
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "item": after})
+	httputil.WriteJSON(w, http.StatusOK, communityCommentMutationResponse{OK: true, Item: after})
 }
 
 // ---- overview --------------------------------------------------------------
@@ -408,7 +408,7 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if comments == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
 	content, err := h.firstExistingTable(ctx, communityContentTable)
@@ -422,8 +422,8 @@ func (h *Handler) handleCommunityOverview(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community overview failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "comments": c, "reactions": re, "topEntities": top,
+	httputil.WriteJSON(w, http.StatusOK, communityOverviewResponse{
+		Available: true, Comments: c, Reactions: re, TopEntities: top,
 	})
 }
 
@@ -468,8 +468,8 @@ func (h *Handler) listCommunityReactionAggregates(w http.ResponseWriter, r *http
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "community reactions failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available": true, "items": items, "total": total, "page": page, "pageSize": size,
+	httputil.WriteJSON(w, http.StatusOK, communityReactionsListResponse{
+		Available: true, Items: items, Total: total, Page: page, PageSize: size,
 	})
 }
 
@@ -536,7 +536,7 @@ func (h *Handler) handleCommunityExport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if table == "" {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"available": false})
+		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
 	items, _, err := h.queryCommunityComments(ctx, table, f, communityExportMax, 0, false)

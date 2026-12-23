@@ -156,11 +156,21 @@ func (h *Handler) handlePostComment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"comment": comment,
-		"levels":  levels(counts),
-		"mine":    optionalReaction(reaction),
+	httputil.WriteJSON(w, http.StatusCreated, createCommentResponse{
+		Comment: comment,
+		Levels:  levels(counts),
+		Mine:    optionalReaction(reaction),
 	})
+}
+
+type createCommentResponse struct {
+	Comment Comment      `json:"comment"`
+	Levels  []LevelCount `json:"levels"`
+	Mine    *string      `json:"mine"`
+}
+
+type commentResponse struct {
+	Comment Comment `json:"comment"`
 }
 
 func writeCommentBudgetSpent(w http.ResponseWriter) {
@@ -207,7 +217,7 @@ func (h *Handler) handleEditComment(w http.ResponseWriter, r *http.Request) {
 	}
 	comment = publicComment(comment)
 	comment.Mine = true
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"comment": comment})
+	httputil.WriteJSON(w, http.StatusOK, commentResponse{Comment: comment})
 }
 
 func (h *Handler) handleDeleteComment(w http.ResponseWriter, r *http.Request) {

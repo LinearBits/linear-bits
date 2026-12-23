@@ -319,7 +319,7 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"comps": out, "total": total, "live": live})
+	httputil.WriteJSON(w, http.StatusOK, compsListResponse{Comps: out, Total: total, Live: live})
 }
 
 func (h *Handler) handleRevokeComp(w http.ResponseWriter, r *http.Request) {
@@ -376,8 +376,8 @@ returning email`, id, actor.ID).Scan(&email); err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
 			return
 		}
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "message": "Invitation withdrawn", "revoked_count": 1,
+		httputil.WriteJSON(w, http.StatusOK, compWithdrawResponse{
+			OK: true, Message: "Invitation withdrawn", RevokedCount: 1,
 		})
 		return
 	}

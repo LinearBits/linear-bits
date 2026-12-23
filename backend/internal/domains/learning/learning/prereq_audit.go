@@ -290,16 +290,16 @@ func (h *Handler) handleGetPrereqAudit(w http.ResponseWriter, r *http.Request) {
 		outcomes = outcomes[:maxPrereqAuditOutcomes]
 	}
 	report := auditPrereqGraph(edges, outcomes)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"contractVersion": LearningContractVersion,
-		"policyVersion":   "prereq-audit-v1",
-		"edges":           report.Edges,
-		"suggestions":     report.Suggestions,
-		"weakCount":       report.WeakCount,
+	httputil.WriteJSON(w, http.StatusOK, prereqAuditResponse{
+		ContractVersion: LearningContractVersion,
+		PolicyVersion:   "prereq-audit-v1",
+		Edges:           report.Edges,
+		Suggestions:     report.Suggestions,
+		WeakCount:       report.WeakCount,
 		// Tells the caller the sample was capped, so a partial audit is not read as
 		// a complete one.
-		"sampleSize":      len(outcomes),
-		"sampleTruncated": truncated,
+		SampleSize:      len(outcomes),
+		SampleTruncated: truncated,
 	})
 }
 

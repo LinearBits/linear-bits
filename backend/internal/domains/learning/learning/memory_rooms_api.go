@@ -147,7 +147,7 @@ func (h *Handler) handleGetMemoryRoomChoices(w http.ResponseWriter, r *http.Requ
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"choices": choices})
+	httputil.WriteJSON(w, http.StatusOK, memoryRoomChoicesOnlyResponse{Choices: choices})
 }
 
 func (h *Handler) handlePutMemoryRoomChoices(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +175,7 @@ func (h *Handler) handlePutMemoryRoomChoices(w http.ResponseWriter, r *http.Requ
 	// An empty push is a no-op, not an error: the client converge-pushes on every
 	// load, and a non-retryable 400 there would leave the store permanently dirty.
 	if len(body.Choices) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"choices": []MemoryRoomChoiceDTO{}})
+		httputil.WriteJSON(w, http.StatusOK, memoryRoomChoicesOnlyResponse{Choices: []MemoryRoomChoiceDTO{}})
 		return
 	}
 	if len(body.Choices) > maxMemoryRoomChoicesPush {
@@ -209,9 +209,9 @@ func (h *Handler) handlePutMemoryRoomChoices(w http.ResponseWriter, r *http.Requ
 		accepted = append(accepted, choice)
 	}
 	if len(accepted) == 0 {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error":    "no valid choices",
-			"rejected": rejected,
+		httputil.WriteJSON(w, http.StatusBadRequest, rejectedErrorResponse{
+			Error:    "no valid choices",
+			Rejected: rejected,
 		})
 		return
 	}
@@ -238,7 +238,7 @@ func (h *Handler) handlePutMemoryRoomChoices(w http.ResponseWriter, r *http.Requ
 		}
 		accepted = unlocked
 		if len(accepted) == 0 {
-			httputil.WriteJSON(w, http.StatusOK, map[string]any{"choices": []MemoryRoomChoiceDTO{}, "rejected": rejected})
+			httputil.WriteJSON(w, http.StatusOK, memoryRoomChoicesWriteResponse{Choices: []MemoryRoomChoiceDTO{}, Rejected: rejected})
 			return
 		}
 	}
@@ -247,7 +247,7 @@ func (h *Handler) handlePutMemoryRoomChoices(w http.ResponseWriter, r *http.Requ
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"choices": choices, "rejected": rejected})
+	httputil.WriteJSON(w, http.StatusOK, memoryRoomChoicesWriteResponse{Choices: choices, Rejected: rejected})
 }
 
 func decodeMemoryRoomChoices(w http.ResponseWriter, r *http.Request, dst any) bool {

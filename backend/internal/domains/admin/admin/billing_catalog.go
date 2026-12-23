@@ -111,14 +111,17 @@ func (h *Handler) handleAdminBillingCatalog(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"services": cat.Services, "entitlements": cat.Entitlements,
-		"plans": cat.Plans, "offers": cat.Offers,
+	httputil.WriteJSON(w, http.StatusOK, billingCatalogResponse{
+		Services:     cat.Services,
+		Entitlements: cat.Entitlements,
+		Plans:        cat.Plans,
+		Offers:       cat.Offers,
 		// Separate from cat.Plans deliberately: entitlement.PlanPrice strips
 		// stripe_price_id (the public catalog is served from shared caches), and
 		// the id is the one field a cutover actually turns on.
-		"plan_prices": prices,
-		"grant_rules": rules, "paywalls": paywalls,
+		PlanPrices: prices,
+		GrantRules: rules,
+		Paywalls:   paywalls,
 	})
 }
 
@@ -381,7 +384,7 @@ where plan_id = $1 and price_book = 'access' and interval in ('week','month','ye
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": planID, "price_book": priceBook, "interval": interval})
+	httputil.WriteJSON(w, http.StatusOK, planPriceMutationResponse{OK: true, ID: planID, PriceBook: priceBook, Interval: interval})
 }
 
 // handleAdminDeletePlanPrice stops selling a cycle. Deleting the row is the
@@ -445,7 +448,7 @@ func (h *Handler) handleAdminDeletePlanPrice(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": planID, "price_book": priceBook, "interval": interval})
+	httputil.WriteJSON(w, http.StatusOK, planPriceMutationResponse{OK: true, ID: planID, PriceBook: priceBook, Interval: interval})
 }
 
 func (h *Handler) handleAdminUpsertPlan(w http.ResponseWriter, r *http.Request) {
@@ -506,5 +509,5 @@ on conflict (id) do update set
 		return
 	}
 	h.engine.InvalidateCatalog()
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
+	httputil.WriteJSON(w, http.StatusOK, okIDResponse{OK: true, ID: id})
 }

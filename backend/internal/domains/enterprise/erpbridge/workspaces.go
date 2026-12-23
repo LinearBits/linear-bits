@@ -202,8 +202,8 @@ func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Reques
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"workspace": res,
+	httputil.WriteJSON(w, http.StatusCreated, provisionWorkspaceResponse{
+		Workspace: res,
 	})
 }
 
@@ -254,8 +254,8 @@ func (h *Handler) handleAcceptInvitation(w http.ResponseWriter, r *http.Request)
 // just joined. ERP links users.pad_profile_id directly during acceptance.
 func writeInvitationAccepted(w http.ResponseWriter, res *erp.AcceptInvitationResult) {
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"tenantId":  res.TenantID,
-		"companyId": res.CompanyID,
+	httputil.WriteJSON(w, http.StatusOK, invitationAcceptedResponse{
+		TenantID:  res.TenantID,
+		CompanyID: res.CompanyID,
 	})
 }

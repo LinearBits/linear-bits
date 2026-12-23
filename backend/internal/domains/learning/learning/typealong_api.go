@@ -77,7 +77,7 @@ func (h *Handler) handleGetTypeAlongProgress(w http.ResponseWriter, r *http.Requ
 			}
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": accessible})
+	httputil.WriteJSON(w, http.StatusOK, typeAlongProgressResponse{Progress: accessible})
 }
 
 func (h *Handler) handlePutTypeAlongProgress(w http.ResponseWriter, r *http.Request) {
@@ -153,5 +153,5 @@ func (h *Handler) handlePutTypeAlongProgress(w http.ResponseWriter, r *http.Requ
 	if typeAlongAdvanced(existingTypeAlong, merged) {
 		h.recordActivityDay(r.Context(), owner, ActivityTypeAlong)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"progress": merged})
+	httputil.WriteJSON(w, http.StatusOK, typeAlongProgressResponse{Progress: merged})
 }

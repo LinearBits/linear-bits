@@ -58,7 +58,7 @@ func (h *Handler) handleGlobalSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(q) < 3 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"results": []searchHit{}})
+		httputil.WriteJSON(w, http.StatusOK, searchResultsResponse{Results: []searchHit{}})
 		return
 	}
 	pattern := likeContains(q)
@@ -122,7 +122,7 @@ func (h *Handler) handleGlobalSearch(w http.ResponseWriter, r *http.Request) {
 			out = append(out, hit)
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+	httputil.WriteJSON(w, http.StatusOK, searchResultsResponse{Results: out})
 }
 
 // globalSearchParallelism bounds how many resource scans one palette query

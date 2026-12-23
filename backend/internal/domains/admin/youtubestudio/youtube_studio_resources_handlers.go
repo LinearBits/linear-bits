@@ -221,7 +221,7 @@ func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *ht
 			Summary: "Added studio resource link " + saved.ID,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"resource": saved, "persisted": persisted})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceResponse{Resource: saved, Persisted: persisted})
 }
 
 func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *http.Request) {
@@ -267,7 +267,7 @@ func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *ht
 			Summary: "Edited studio resource link " + saved.ID,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"resource": saved, "persisted": persisted})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceResponse{Resource: saved, Persisted: persisted})
 }
 
 func deleteResourceMem(id string) bool {
@@ -305,12 +305,12 @@ func (h *Handler) handleYouTubeStudioDeleteResource(w http.ResponseWriter, r *ht
 			Action: auditDelete, Resource: "youtube_studio_resources", RecordID: id,
 			Summary: "Removed studio resource link " + id,
 		})
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id, "persisted": "database"})
+		httputil.WriteJSON(w, http.StatusOK, studioResourceDeletedResponse{Deleted: id, Persisted: "database"})
 		return
 	}
 	if !deleteResourceMem(id) {
 		httputil.WriteErr(w, http.StatusNotFound, "link not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"deleted": id, "persisted": "memory"})
+	httputil.WriteJSON(w, http.StatusOK, studioResourceDeletedResponse{Deleted: id, Persisted: "memory"})
 }

@@ -117,11 +117,17 @@ func (h *Handler) handleListVersions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	canCapture, _ := h.canCaptureVersion(r.Context(), p)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"available":  h.versionCaptureAvailable(r.Context()),
-		"canCapture": canCapture,
-		"versions":   versions,
+	httputil.WriteJSON(w, http.StatusOK, canvasVersionsResponse{
+		Available:  h.versionCaptureAvailable(r.Context()),
+		CanCapture: canCapture,
+		Versions:   versions,
 	})
+}
+
+type canvasVersionsResponse struct {
+	Available  bool             `json:"available"`
+	CanCapture bool             `json:"canCapture"`
+	Versions   []versionSummary `json:"versions"`
 }
 
 func (h *Handler) handleCaptureVersion(w http.ResponseWriter, r *http.Request) {

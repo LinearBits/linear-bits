@@ -179,11 +179,11 @@ func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request
 		Summary: fmt.Sprintf("Uploaded lesson media %s (%d bytes)", format.mime, n),
 	})
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"media": map[string]any{
-			"src":   "/uploads/public/" + fileName,
-			"mime":  format.mime,
-			"bytes": n,
+	httputil.WriteJSON(w, http.StatusCreated, lessonMediaUploadResponse{
+		Media: lessonMediaPayload{
+			Src:   "/uploads/public/" + fileName,
+			Mime:  format.mime,
+			Bytes: n,
 		},
 	})
 }

@@ -102,7 +102,7 @@ func (h *Handler) handleGetMemoryScenePreferences(w http.ResponseWriter, r *http
 		prefs = []MemoryScenePreferenceDTO{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"preferences": prefs})
+	httputil.WriteJSON(w, http.StatusOK, memoryScenePreferencesOnlyResponse{Preferences: prefs})
 }
 
 func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +124,7 @@ func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http
 		return
 	}
 	if len(body.Preferences) == 0 {
-		httputil.WriteJSON(w, http.StatusOK, map[string]any{"preferences": []MemoryScenePreferenceDTO{}})
+		httputil.WriteJSON(w, http.StatusOK, memoryScenePreferencesOnlyResponse{Preferences: []MemoryScenePreferenceDTO{}})
 		return
 	}
 	if len(body.Preferences) > maxMemoryScenePreferencesPush {
@@ -199,9 +199,9 @@ func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http
 		accepted = append(accepted, pref)
 	}
 	if len(accepted) == 0 {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error":    "no valid preferences",
-			"rejected": rejected,
+		httputil.WriteJSON(w, http.StatusBadRequest, rejectedErrorResponse{
+			Error:    "no valid preferences",
+			Rejected: rejected,
 		})
 		return
 	}
@@ -227,9 +227,9 @@ func (h *Handler) handlePutMemoryScenePreferences(w http.ResponseWriter, r *http
 		h.writeErr(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"preferences": saved,
-		"rejected":    rejected,
+	httputil.WriteJSON(w, http.StatusOK, memoryScenePreferencesWriteResponse{
+		Preferences: saved,
+		Rejected:    rejected,
 	})
 }
 

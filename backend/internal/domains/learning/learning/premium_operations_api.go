@@ -142,10 +142,10 @@ func (h *Handler) spendPremiumOperationAllowance(
 		if !known || probe.Unlimited {
 			return probe, false, true
 		}
-		httputil.WriteJSON(w, http.StatusUnauthorized, map[string]any{
-			"error":  "sign in required",
-			"reason": "sign_in_required",
-			"key":    meter,
+		httputil.WriteJSON(w, http.StatusUnauthorized, signInRequiredMeterResponse{
+			Error:  "sign in required",
+			Reason: "sign_in_required",
+			Key:    meter,
 		})
 		return entitlementkit.Allowance{}, false, false
 	}
@@ -384,7 +384,7 @@ func (h *Handler) handleGradeTimedAssessment(w http.ResponseWriter, r *http.Requ
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Add("Vary", "Cookie")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"result": publicAssessments(merged)[0]})
+	httputil.WriteJSON(w, http.StatusOK, assessmentResultResponse{Result: publicAssessments(merged)[0]})
 }
 
 // randomSpendRef keys a spend that has no natural target, so each call counts.

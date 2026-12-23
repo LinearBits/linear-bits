@@ -159,12 +159,17 @@ func writeCreateConflict(w http.ResponseWriter, err error) bool {
 	return true
 }
 
+type contentStaleResponse struct {
+	Error   string `json:"error"`
+	Current any    `json:"current"`
+}
+
 // writeContentStale answers an update refused by its expectedUpdatedAt with
 // 409 and the stored copy, so the editor can offer reload or keep-mine.
 func writeContentStale(w http.ResponseWriter, noun string, current any) {
-	httputil.WriteJSON(w, http.StatusConflict, map[string]any{
-		"error":   "this " + noun + " changed after it was loaded; reload it or keep your version",
-		"current": current,
+	httputil.WriteJSON(w, http.StatusConflict, contentStaleResponse{
+		Error:   "this " + noun + " changed after it was loaded; reload it or keep your version",
+		Current: current,
 	})
 }
 

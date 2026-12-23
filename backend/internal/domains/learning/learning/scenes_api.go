@@ -162,9 +162,9 @@ func (h *Handler) handleGetSceneTopics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sceneCacheControl(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"topics":         topics,
-		"sceneAllowance": allowance,
+	httputil.WriteJSON(w, http.StatusOK, sceneTopicsResponse{
+		Topics:         topics,
+		SceneAllowance: allowance,
 	})
 }
 
@@ -199,12 +199,12 @@ func (h *Handler) handleGetSceneTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sceneCacheControl(w)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":             topic.ID,
-		"title":          topic.Title,
-		"blurb":          topic.Blurb,
-		"entries":        entries,
-		"sceneAllowance": allowance,
+	httputil.WriteJSON(w, http.StatusOK, sceneTopicDetailResponse{
+		ID:             topic.ID,
+		Title:          topic.Title,
+		Blurb:          topic.Blurb,
+		Entries:        entries,
+		SceneAllowance: allowance,
 	})
 }
 

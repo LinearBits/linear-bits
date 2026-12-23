@@ -100,6 +100,15 @@ type profileIntegrationsV2Response struct {
 	OpenAI        OpenAIKeyIntegrationStatus `json:"openai"`
 }
 
+type integrationCatalogResponse struct {
+	SchemaVersion         int                          `json:"schemaVersion"`
+	AIProviders           []aikit.AIProviderDefinition `json:"aiProviders"`
+	CustomPresets         []aikit.CustomEndpointPreset `json:"customPresets"`
+	LocalEndpointsAllowed bool                         `json:"localEndpointsAllowed"`
+	StorageProviders      []StorageProviderDefinition  `json:"storageProviders"`
+	DisabledProviders     []string                     `json:"disabledProviders"`
+}
+
 func (h *Handler) handleIntegrationCatalog(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=60")
 	disabledProviders := []string{}
@@ -108,13 +117,13 @@ func (h *Handler) handleIntegrationCatalog(w http.ResponseWriter, r *http.Reques
 			disabledProviders = settings.DisabledProviders
 		}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"schemaVersion":         2,
-		"aiProviders":           aikit.AIProviderCatalog(),
-		"customPresets":         aikit.CustomEndpointPresets(),
-		"localEndpointsAllowed": resumeopenai.LocalEndpointsAllowed(),
-		"storageProviders":      StorageProviderCatalog(),
-		"disabledProviders":     disabledProviders,
+	httputil.WriteJSON(w, http.StatusOK, integrationCatalogResponse{
+		SchemaVersion:         2,
+		AIProviders:           aikit.AIProviderCatalog(),
+		CustomPresets:         aikit.CustomEndpointPresets(),
+		LocalEndpointsAllowed: resumeopenai.LocalEndpointsAllowed(),
+		StorageProviders:      StorageProviderCatalog(),
+		DisabledProviders:     disabledProviders,
 	})
 }
 

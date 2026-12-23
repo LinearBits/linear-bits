@@ -274,7 +274,7 @@ func (h *Handler) handleGetCoachingShares(w http.ResponseWriter, r *http.Request
 		h.writeCoachingError(w, r, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"shares": shares})
+	httputil.WriteJSON(w, http.StatusOK, coachingSharesResponse{Shares: shares})
 }
 
 func (h *Handler) handleGetEligibleEducators(w http.ResponseWriter, r *http.Request) {
@@ -300,7 +300,7 @@ func (h *Handler) handleGetEligibleEducators(w http.ResponseWriter, r *http.Requ
 			ID: share.EducatorID, DisplayName: share.EducatorName,
 		})
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"educators": educators})
+	httputil.WriteJSON(w, http.StatusOK, coachingEducatorsResponse{Educators: educators})
 }
 
 func (h *Handler) handlePutCoachingShare(w http.ResponseWriter, r *http.Request) {

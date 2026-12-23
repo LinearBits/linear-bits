@@ -309,7 +309,7 @@ offset $%d limit $%d`, whereSQL, len(args)+1, len(args)+2)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, auditListResponse{Rows: out, Total: total})
 }
 
 type auditDetail struct {
@@ -461,5 +461,5 @@ order by 1, 3 desc, 2`, visibility, visibility, visibility)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "facets failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"actions": actions, "resources": resources, "sources": sources})
+	httputil.WriteJSON(w, http.StatusOK, auditFacetsResponse{Actions: actions, Resources: resources, Sources: sources})
 }

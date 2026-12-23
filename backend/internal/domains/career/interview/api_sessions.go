@@ -318,13 +318,13 @@ func (h *Handler) handleGetInterviewByToken(w http.ResponseWriter, r *http.Reque
 	// invite URL already carries both it and this token — withholding it would
 	// protect nothing while breaking guests whose link predates a room
 	// rotation, since the server is their only way to learn the current code.
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":           session.ID,
-		"title":        session.Title,
-		"purpose":      session.Purpose,
-		"status":       session.Status,
-		"canvasLocked": session.CanvasLocked,
-		"roomCode":     session.RoomCode,
+	httputil.WriteJSON(w, http.StatusOK, guestInterviewResponse{
+		ID:           session.ID,
+		Title:        session.Title,
+		Purpose:      session.Purpose,
+		Status:       session.Status,
+		CanvasLocked: session.CanvasLocked,
+		RoomCode:     session.RoomCode,
 	})
 }
 
@@ -394,10 +394,10 @@ func (h *Handler) setInterviewArchived(w http.ResponseWriter, r *http.Request, a
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":         id,
-		"archived":   archivedAt != nil,
-		"archivedAt": archivedAt,
+	httputil.WriteJSON(w, http.StatusOK, interviewArchivedResponse{
+		ID:         id,
+		Archived:   archivedAt != nil,
+		ArchivedAt: archivedAt,
 	})
 }
 
@@ -426,5 +426,5 @@ func (h *Handler) handleDeleteInterview(w http.ResponseWriter, r *http.Request) 
 	if evictor, ok := h.docs.(interface{ EvictDocument(doc string) }); ok {
 		evictor.EvictDocument("interview:" + session.ID)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"id": session.ID, "deleted": true})
+	httputil.WriteJSON(w, http.StatusOK, interviewDeletedResponse{ID: session.ID, Deleted: true})
 }

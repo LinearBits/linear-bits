@@ -52,9 +52,9 @@ where token_hash = $1 and redeemed_at is null and revoked_at is null and expires
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"plan_id": planID, "plan_name": "Pro",
-		"duration": duration, "duration_label": compDurationLabel(duration), "note": note,
+	httputil.WriteJSON(w, http.StatusOK, compPreviewResponse{
+		PlanID: planID, PlanName: "Pro",
+		Duration: duration, DurationLabel: compDurationLabel(duration), Note: note,
 	})
 }
 
@@ -175,10 +175,10 @@ returning id::text, email, plan_id, duration, note`,
 		return
 	}
 	h.sendCompGranted(r.Context(), email, strings.TrimSpace(p.DisplayName), duration, note, until)
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "plan_id": planID, "plan_name": "Pro",
-		"duration_label": compDurationLabel(duration),
-		"granted_until":  until.Format(time.RFC3339),
+	httputil.WriteJSON(w, http.StatusOK, compRedeemResponse{
+		OK: true, PlanID: planID, PlanName: "Pro",
+		DurationLabel: compDurationLabel(duration),
+		GrantedUntil:  until.Format(time.RFC3339),
 	})
 }
 

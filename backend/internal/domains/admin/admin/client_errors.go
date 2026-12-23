@@ -164,7 +164,7 @@ select count(*)::int from g `+triageJoin+` `+statusWhere, search, likeContains(s
 		}
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": groups, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, clientErrorGroupsResponse{Rows: groups, Total: total})
 }
 
 func clientErrorGroupedCTE(window string) string {
@@ -280,5 +280,5 @@ limit $2 offset $3`, fingerprint, end-start, start)
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": reports, "triage": triage})
+	httputil.WriteJSON(w, http.StatusOK, clientErrorReportsResponse{Rows: reports, Triage: triage})
 }

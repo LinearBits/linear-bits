@@ -232,7 +232,7 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), args...)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total, "totals": totals})
+	httputil.WriteJSON(w, http.StatusOK, refundLedgerResponse{Rows: out, Total: total, Totals: totals})
 }
 
 type subscriptionEventRow struct {
@@ -314,7 +314,7 @@ offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), args...)
 		types = []string{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total, "types": types})
+	httputil.WriteJSON(w, http.StatusOK, subscriptionEventsResponse{Rows: out, Total: total, Types: types})
 }
 
 // eventTypesSQL lists the statuses logged in the last year. Bounded by the
@@ -427,7 +427,7 @@ offset $1 limit $2`, start, end-start)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": out, "total": total})
+	httputil.WriteJSON(w, http.StatusOK, pastDueListResponse{Rows: out, Total: total})
 }
 
 type payingPoint struct {
@@ -546,9 +546,9 @@ func (h *Handler) handlePayingSeries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"points":  payingSeries(today, days, current, deltas),
-		"current": current,
-		"days":    days,
+	httputil.WriteJSON(w, http.StatusOK, payingSeriesResponse{
+		Points:  payingSeries(today, days, current, deltas),
+		Current: current,
+		Days:    days,
 	})
 }

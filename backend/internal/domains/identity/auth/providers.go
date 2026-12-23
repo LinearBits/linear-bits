@@ -82,15 +82,61 @@ func (s *Handler) handleProviders(w http.ResponseWriter, r *http.Request) {
 		channels = []string{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"password": map[string]any{"enabled": passwordEnabled, "identifiers": passwordIdentifiers},
-		"google":   map[string]any{"enabled": s.googleEnabled(), "start_url": "/api/auth/google/start"},
-		"github":   map[string]any{"enabled": s.githubEnabled(), "start_url": "/api/auth/github/start"},
-		"phone":    map[string]any{"enabled": phoneEnabled, "channels": channels},
-		"wallet":   map[string]any{"enabled": s.walletEnabled(), "nonce_url": "/api/auth/wallet/nonce"},
-		"signup":   map[string]any{"enabled": passwordEnabled && s.signupsOpen(r)},
-		"native":   map[string]any{"enabled": s.nativeAuthEnabled(), "client_id": nativeClientID, "redirect_uri": configuredNativeRedirectURI(), "exchange_url": "/api/auth/native/exchange"},
+	httputil.WriteJSON(w, http.StatusOK, authProvidersResponse{
+		Password: passwordProviderInfo{Enabled: passwordEnabled, Identifiers: passwordIdentifiers},
+		Google:   oauthProviderInfo{Enabled: s.googleEnabled(), StartURL: "/api/auth/google/start"},
+		Github:   oauthProviderInfo{Enabled: s.githubEnabled(), StartURL: "/api/auth/github/start"},
+		Phone:    phoneProviderInfo{Enabled: phoneEnabled, Channels: channels},
+		Wallet:   walletProviderInfo{Enabled: s.walletEnabled(), NonceURL: "/api/auth/wallet/nonce"},
+		Signup:   toggleProviderInfo{Enabled: passwordEnabled && s.signupsOpen(r)},
+		Native: nativeProviderInfo{
+			Enabled:     s.nativeAuthEnabled(),
+			ClientID:    nativeClientID,
+			RedirectURI: configuredNativeRedirectURI(),
+			ExchangeURL: "/api/auth/native/exchange",
+		},
 	})
+}
+
+type authProvidersResponse struct {
+	Password passwordProviderInfo `json:"password"`
+	Google   oauthProviderInfo    `json:"google"`
+	Github   oauthProviderInfo    `json:"github"`
+	Phone    phoneProviderInfo    `json:"phone"`
+	Wallet   walletProviderInfo   `json:"wallet"`
+	Signup   toggleProviderInfo   `json:"signup"`
+	Native   nativeProviderInfo   `json:"native"`
+}
+
+type passwordProviderInfo struct {
+	Enabled     bool     `json:"enabled"`
+	Identifiers []string `json:"identifiers"`
+}
+
+type oauthProviderInfo struct {
+	Enabled  bool   `json:"enabled"`
+	StartURL string `json:"start_url"`
+}
+
+type phoneProviderInfo struct {
+	Enabled  bool     `json:"enabled"`
+	Channels []string `json:"channels"`
+}
+
+type walletProviderInfo struct {
+	Enabled  bool   `json:"enabled"`
+	NonceURL string `json:"nonce_url"`
+}
+
+type toggleProviderInfo struct {
+	Enabled bool `json:"enabled"`
+}
+
+type nativeProviderInfo struct {
+	Enabled     bool   `json:"enabled"`
+	ClientID    string `json:"client_id"`
+	RedirectURI string `json:"redirect_uri"`
+	ExchangeURL string `json:"exchange_url"`
 }
 
 func (s *Handler) handleGoogleStart(w http.ResponseWriter, r *http.Request) {

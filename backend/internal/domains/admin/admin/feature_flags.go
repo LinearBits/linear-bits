@@ -36,15 +36,15 @@ func (h *Handler) registerFeatureFlagRoutes(mux httproute.Router) {
 func writeFeatureFlagSnapshot(w http.ResponseWriter, status int, snapshot featureflags.Snapshot) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("ETag", snapshot.ETag)
-	httputil.WriteJSON(w, status, map[string]any{
-		"flags":          snapshot.Flags,
-		"etag":           snapshot.ETag,
-		"storeAvailable": snapshot.StoreAvailable,
+	httputil.WriteJSON(w, status, featureFlagsSnapshotResponse{
+		Flags:          snapshot.Flags,
+		ETag:           snapshot.ETag,
+		StoreAvailable: snapshot.StoreAvailable,
 		// storeAvailable is the availability these values were resolved
 		// against; storeDegraded says the newest read of the override store
 		// failed and they are the last known ones. Without the second field the
 		// console showed healthy storage right through an outage.
-		"storeDegraded": snapshot.StoreDegraded,
+		StoreDegraded: snapshot.StoreDegraded,
 	})
 }
 

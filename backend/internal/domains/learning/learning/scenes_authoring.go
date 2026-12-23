@@ -423,8 +423,8 @@ func (h *Handler) handleCreateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"ok": true, "version": created.Version, "published": published,
+	httputil.WriteJSON(w, http.StatusCreated, adminMemorySceneCreateResponse{
+		OK: true, Version: created.Version, Published: published,
 	})
 }
 
@@ -544,5 +544,5 @@ func (h *Handler) handleUpdateAdminMemoryScene(w http.ResponseWriter, r *http.Re
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "version": updated.Version})
+	httputil.WriteJSON(w, http.StatusOK, adminMemorySceneUpdateResponse{OK: true, Version: updated.Version})
 }
