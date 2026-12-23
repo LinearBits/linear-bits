@@ -54,6 +54,9 @@ type Runtime interface {
 	LearningPort
 	RevenuePort
 	WorkspacePresenceForEmail(ctx context.Context, email string) ([]PersonWorkspace, error)
+	// CheckSignIn refuses (with a ClientError) a member whose LinearBits sign-in,
+	// given with WithSignIn, the workspace does not accept.
+	CheckSignIn(ctx context.Context, tenantID, erpUserID string) error
 	AccountsForPeople(ctx context.Context, refs []PersonRef) (map[string][]PersonAccount, error)
 	AdministeredCompanies(ctx context.Context, email string) ([]AdministeredCompany, error)
 	UpsertJobsPosting(ctx context.Context, p JobsPostingMirror) (string, error)

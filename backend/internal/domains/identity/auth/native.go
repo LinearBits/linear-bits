@@ -140,7 +140,7 @@ func redirectNativeResult(w http.ResponseWriter, r *http.Request, redirectURI, s
 	http.Redirect(w, r, redirectURI+"?"+query.Encode(), http.StatusSeeOther)
 }
 
-func (s *Handler) completeNativeOAuth(w http.ResponseWriter, r *http.Request, request *NativeOAuthRequest, p *identitykit.Profile, created bool) error {
+func (s *Handler) completeNativeOAuth(w http.ResponseWriter, r *http.Request, request *NativeOAuthRequest, p *identitykit.Profile, provider string, created bool) error {
 	store, ok := s.profiles.(nativeOAuthStore)
 	redirectURI := configuredNativeRedirectURI()
 	if redirectURI == "" || !ok || request == nil || request.ClientID != nativeClientID || !nativeStatePattern.MatchString(request.State) || len(request.CodeChallenge) != 32 {
@@ -156,7 +156,7 @@ func (s *Handler) completeNativeOAuth(w http.ResponseWriter, r *http.Request, re
 	}
 	if err := store.SaveNativeOAuthCode(r.Context(), hashAuthToken(code), NativeOAuthCode{
 		ProfileID: p.ID, ClientID: nativeClientID, CodeChallenge: request.CodeChallenge,
-		SessionEpoch: epoch, AccountCreated: created, ExpiresAt: time.Now().UTC().Add(nativeExchangeTTL),
+		SessionEpoch: epoch, SignInMethod: provider, AccountCreated: created, ExpiresAt: time.Now().UTC().Add(nativeExchangeTTL),
 	}); err != nil {
 		return err
 	}
@@ -211,7 +211,7 @@ func (s *Handler) handleNativeOAuthExchange(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid or expired sign-in code")
 		return
 	}
-	p, err := s.issueSessionWithProfile(r.Context(), code.ProfileID, &code.SessionEpoch)
+	p, err := s.issueSessionWithProfile(r.Context(), code.ProfileID, code.SignInMethod, &code.SessionEpoch)
 	if err != nil {
 		if errors.Is(err, errAccountSuspended) || errors.Is(err, errSessionRevoked) {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid or expired sign-in code")

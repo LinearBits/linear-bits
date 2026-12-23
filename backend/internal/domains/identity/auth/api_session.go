@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/alexedwards/scs/v2"
@@ -38,6 +39,12 @@ const sessionEpochKey = "session_epoch"
 // issued before this key existed carry none and read as stale, which only asks
 // the person to sign in again.
 const sessionSignedInAtKey = "signed_in_at"
+
+// sessionSignInMethodKey is how this session was signed in: one of
+// erpcontract's SignIn names, or signInGuest. Sessions issued before this key existed carry none.
+const sessionSignInMethodKey = "sign_in_method"
+
+const signInGuest = "guest"
 
 func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -75,7 +82,7 @@ func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create guest profile")
 		return
 	}
-	if err := s.issueSession(r.Context(), sess.ProfileID); err != nil {
+	if err := s.issueSession(r.Context(), sess.ProfileID, signInGuest); err != nil {
 		telemetry.Failure(r.Context(), "auth.guest", err, "stage", "session")
 		s.writeSessionsUnavailable(w)
 		return
@@ -544,12 +551,12 @@ func (sw *sessionResponseWriter) writeCommitError(err error) {
 	httputil.WriteErr(sw.ResponseWriter, http.StatusInternalServerError, "session error")
 }
 
-func (s *Handler) issueSession(ctx context.Context, profileID string) error {
-	_, err := s.issueSessionWithProfile(ctx, profileID, nil)
+func (s *Handler) issueSession(ctx context.Context, profileID, method string) error {
+	_, err := s.issueSessionWithProfile(ctx, profileID, method, nil)
 	return err
 }
 
-func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID string, expectedEpoch *int) (*identitykit.Profile, error) {
+func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID, method string, expectedEpoch *int) (*identitykit.Profile, error) {
 	if s == nil || s.sessions == nil {
 		return nil, fmt.Errorf("sessions unavailable")
 	}
@@ -603,6 +610,9 @@ func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID string,
 	s.sessions.Put(ctx, sessionProfileKey, profileID)
 	s.sessions.Put(ctx, sessionEpochKey, epoch)
 	s.sessions.Put(ctx, sessionSignedInAtKey, time.Now().Unix())
+	if method != "" {
+		s.sessions.Put(ctx, sessionSignInMethodKey, method)
+	}
 	telemetry.Event(ctx, "auth.session.issued", "outcome", "success", "profileId", profileID)
 	return s.withCompanySeat(ctx, p), nil
 }
@@ -624,6 +634,38 @@ func (s *Handler) SessionSignedInAt(ctx context.Context) (at time.Time, ok bool)
 		return time.Time{}, false
 	}
 	return time.Unix(unix, 0), true
+}
+
+// SessionSignInMethod reports how the current session was signed in, or "" when
+// it is unknown: a session issued before the method was kept, or an
+// impersonated one.
+func (s *Handler) SessionSignInMethod(ctx context.Context) string {
+	if s == nil || s.sessions == nil || s.IsImpersonating(ctx) {
+		return ""
+	}
+	return s.sessionString(ctx, sessionSignInMethodKey)
+}
+
+// SignInMethods lists the ways this server lets somebody sign in.
+func (s *Handler) SignInMethods() []string {
+	if s == nil || !s.SessionsEnabled() {
+		return nil
+	}
+	methods := []string{erpcontract.SignInPassword}
+	for _, offered := range []struct {
+		method string
+		on     bool
+	}{
+		{erpcontract.SignInGoogle, s.googleEnabled()},
+		{erpcontract.SignInGitHub, s.githubEnabled()},
+		{erpcontract.SignInPhone, s.phoneEnabled()},
+		{erpcontract.SignInWallet, s.walletEnabled()},
+	} {
+		if offered.on {
+			methods = append(methods, offered.method)
+		}
+	}
+	return methods
 }
 
 func (s *Handler) profileIDFromContext(ctx context.Context) (pid string) {

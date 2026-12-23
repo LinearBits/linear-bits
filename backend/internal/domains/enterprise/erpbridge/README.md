@@ -29,6 +29,10 @@ share one database but each owns its tables; see
   (see [Billing engine](../../../../../docs/BILLING-ENGINE.md#erp-revenue-postings)); billing stays the source of
   truth and its webhook path is untouched.
 
+## Sign-in rules
+
+A workspace can limit how, and how long ago, its people signed in to LinearBits. The session keeps the method, `PadSessionResolver` passes it on with the time, and the ERP checks both on its own requests. A route here that reads or changes a workspace for a member passes `h.withSignIn(ctx)` to the runtime, which then checks the same rules. The MCP connector has no session, so its search leaves out workspaces with a rule.
+
 ## Deleted workspaces
 
 `GET /api/erp/workspaces` also lists the workspaces the member owned and deleted, while they can

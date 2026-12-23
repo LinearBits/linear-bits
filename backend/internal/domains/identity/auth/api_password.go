@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"golang.org/x/crypto/bcrypt"
@@ -143,7 +144,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	s.recordTermsAcceptance(r.Context(), sess.ProfileID)
 	// Do not promote on password signup — email is self-asserted and unverified.
 	s.provisionApplyInbox(r.Context(), &sess.Profile)
-	refreshed, err := s.issueSessionWithProfile(r.Context(), sess.ProfileID, nil)
+	refreshed, err := s.issueSessionWithProfile(r.Context(), sess.ProfileID, erpcontract.SignInPassword, nil)
 	if err != nil {
 		telemetry.Failure(r.Context(), "auth.signup", err, "method", "password", "stage", "session")
 		s.writeSessionsUnavailable(w)
@@ -288,7 +289,7 @@ func (s *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Profile:   *p,
 	}
 	s.provisionApplyInbox(r.Context(), &sess.Profile)
-	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, nil)
+	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, erpcontract.SignInPassword, nil)
 	if err != nil {
 		telemetry.Failure(r.Context(), "auth.login", err, "method", "password", "stage", "session")
 		s.writeSessionsUnavailable(w)

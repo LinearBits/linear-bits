@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -42,6 +43,9 @@ func (s stubSessions) IsImpersonating(_ context.Context) bool {
 }
 
 type stubRuntime struct {
+	checkedSignIn    erp.SignIn
+	checkedUser      string
+	signInErr        error
 	handler          http.Handler
 	workspaces       []erp.WorkspaceSummary
 	tenants          []erp.TenantOverview
@@ -211,6 +215,11 @@ func (s *stubRuntime) WorkspacePresenceForEmail(context.Context, string) ([]erp.
 	return s.presence, nil
 }
 
+func (s *stubRuntime) CheckSignIn(ctx context.Context, _, erpUserID string) error {
+	s.checkedSignIn, s.checkedUser = erp.SignInFrom(ctx), erpUserID
+	return s.signInErr
+}
+
 func (s *stubRuntime) AccountsForPeople(context.Context, []erp.PersonRef) (map[string][]erp.PersonAccount, error) {
 	return nil, nil
 }
@@ -235,7 +244,8 @@ func (s *stubRuntime) JobsApplicationForEvent(context.Context, string, string) (
 	return "", false, nil
 }
 
-func (s *stubRuntime) SearchWorkspaceEntities(context.Context, string, string, string, string, int) ([]erp.ERPSearchHit, error) {
+func (s *stubRuntime) SearchWorkspaceEntities(ctx context.Context, _, _, _, _ string, _ int) ([]erp.ERPSearchHit, error) {
+	s.checkedSignIn = erp.SignInFrom(ctx)
 	return nil, nil
 }
 
@@ -543,24 +553,58 @@ func TestCertificationsRestrictMembersToLinkedEmployees(t *testing.T) {
 type signedInSessions struct {
 	stubSessions
 	signedInAt time.Time
+	method     string
 }
 
 func (s signedInSessions) SessionSignedInAt(context.Context) (time.Time, bool) {
 	return s.signedInAt, !s.signedInAt.IsZero()
 }
 
+func (s signedInSessions) SessionSignInMethod(context.Context) string { return s.method }
+
+// The host's own routes into a workspace tell the runtime how the member signed
+// in, so the workspace's sign-in rules hold there too.
+func TestHostRoutesCarryTheSignInIntoTheWorkspace(t *testing.T) {
+	const tenantID = "22222222-2222-2222-2222-222222222222"
+	at := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
+	want := erp.SignIn{Method: erp.SignInPassword, At: at}
+	rt := &stubRuntime{presence: []erp.PersonWorkspace{{WorkspaceSummary: erp.WorkspaceSummary{TenantID: tenantID, Role: "owner", ERPUserID: "user-1"}}}}
+	h := NewHandler(rt, nil, signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInPassword})
+	h.SetFeatureGate(stubGate{featureflags.Erp: true})
+
+	if _, err := h.SearchWorkspaceEntities(context.Background(), "p", "ada@example.com", tenantID, "acme", 5); err != nil || rt.checkedSignIn != want {
+		t.Fatalf("search carried %+v (%v), want %+v", rt.checkedSignIn, err, want)
+	}
+
+	mux := http.NewServeMux()
+	h.Register(mux)
+	list := func() *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/erp/certifications?tenant_id="+tenantID, nil))
+		return rec
+	}
+	rt.checkedSignIn = erp.SignIn{}
+	if rec := list(); rec.Code != http.StatusOK || rt.checkedSignIn != want || rt.checkedUser != "user-1" {
+		t.Fatalf("certifications: %d, checked %+v for %q", rec.Code, rt.checkedSignIn, rt.checkedUser)
+	}
+	rt.certTenant, rt.signInErr = "", &erp.ClientError{Status: http.StatusForbidden, Message: "sign in with Google"}
+	if rec := list(); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "sign in with Google") || rt.certTenant != "" {
+		t.Fatalf("a refused sign-in was answered %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestPadSessionResolverCarriesTheSignInTime(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
 	at := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
-	resolve := NewPadSessionResolver(signedInSessions{stubSessions: stubSessions{profile: verifiedMember(true)}, signedInAt: at})
-	if id, _, _ := resolve(req.Context(), req); id == nil || !id.SignedInAt.Equal(at) {
-		t.Fatalf("identity = %+v, want SignedInAt %v", id, at)
+	resolve := NewPadSessionResolver(signedInSessions{stubSessions: stubSessions{profile: verifiedMember(true)}, signedInAt: at, method: erp.SignInGoogle})
+	if id, _, _ := resolve(req.Context(), req); id == nil || !id.SignedInAt.Equal(at) || id.SignInMethod != erp.SignInGoogle {
+		t.Fatalf("identity = %+v, want SignedInAt %v by Google", id, at)
 	}
 	legacy := stubSessions{profile: verifiedMember(true)}
 	for _, sessions := range []SessionResolver{legacy, signedInSessions{stubSessions: legacy}} {
 		resolve = NewPadSessionResolver(sessions)
-		if id, _, _ := resolve(req.Context(), req); id == nil || !id.SignedInAt.IsZero() {
-			t.Fatalf("%T must leave an unknown sign-in time unset", sessions)
+		if id, _, _ := resolve(req.Context(), req); id == nil || !id.SignedInAt.IsZero() || id.SignInMethod != "" {
+			t.Fatalf("%T must leave an unknown sign-in unset", sessions)
 		}
 	}
 }

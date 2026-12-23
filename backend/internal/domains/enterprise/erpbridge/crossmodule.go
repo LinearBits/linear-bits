@@ -131,7 +131,7 @@ func (h *Handler) SearchWorkspaceEntities(ctx context.Context, profileID, verifi
 	if strings.TrimSpace(verifiedEmail) == "" || h.sessions != nil && h.sessions.IsImpersonating(ctx) {
 		return []erp.ERPSearchHit{}, nil
 	}
-	return h.runtime.SearchWorkspaceEntities(ctx, profileID, verifiedEmail, tenantID, query, limit)
+	return h.runtime.SearchWorkspaceEntities(h.withSignIn(ctx), profileID, verifiedEmail, tenantID, query, limit)
 }
 
 // SyncEmployeeCertification mirrors a LinearBits Learn credential into ERP HR

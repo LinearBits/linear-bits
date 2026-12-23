@@ -12,6 +12,11 @@ export type AuthDialogRequest = Readonly<{
    * render as the centered sheet.
    */
   anchorRef?: RefObject<HTMLElement | null>;
+  /**
+   * Somebody signed in is asked to sign in once more (a workspace wants another
+   * way, or a fresh sign-in): the panel stays until they do or close it.
+   */
+  signInAgain?: true;
   /** Where the request came from, for telemetry and debugging. */
   source?: string;
   /** Called once when the panel closes, with the session state at that moment. */

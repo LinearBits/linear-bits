@@ -55,6 +55,7 @@ type RuntimePort interface {
 	LearningPort
 	RevenuePort
 	WorkspacePresenceForEmail(ctx context.Context, email string) ([]erp.PersonWorkspace, error)
+	CheckSignIn(ctx context.Context, tenantID, erpUserID string) error
 	AccountsForPeople(ctx context.Context, refs []erp.PersonRef) (map[string][]erp.PersonAccount, error)
 	AdministeredCompanies(ctx context.Context, email string) ([]erp.AdministeredCompany, error)
 	UpsertJobsPosting(ctx context.Context, p erp.JobsPostingMirror) (string, error)
@@ -479,19 +480,43 @@ func NewPadSessionResolver(sessions SessionResolver) erp.PadSessionResolver {
 			return nil, status, msg
 		}
 		identity := padIdentity(p, sessions.IsImpersonating(ctx))
-		if signedIn, ok := sessions.(sessionSignInReader); ok {
-			if at, known := signedIn.SessionSignedInAt(ctx); known {
-				identity.SignedInAt = at
-			}
-		}
+		in := sessionSignIn(ctx, sessions)
+		identity.SignedInAt, identity.SignInMethod = in.At, in.Method
 		return identity, status, msg
 	}
 }
 
-// sessionSignInReader reports when the request's session was issued by a
-// sign-in (auth.Handler implements it).
+// sessionSignInReader reports when and how the request's session was signed in
+// (auth.Handler implements it).
 type sessionSignInReader interface {
 	SessionSignedInAt(ctx context.Context) (time.Time, bool)
+	SessionSignInMethod(ctx context.Context) string
+}
+
+func sessionSignIn(ctx context.Context, sessions SessionResolver) erp.SignIn {
+	reader, ok := sessions.(sessionSignInReader)
+	if !ok {
+		return erp.SignIn{}
+	}
+	at, _ := reader.SessionSignedInAt(ctx)
+	return erp.SignIn{Method: reader.SessionSignInMethod(ctx), At: at}
+}
+
+// withSignIn tells the runtime how the member behind this call signed in, for
+// the reads that open a workspace's records outside an ERP request.
+func (h *Handler) withSignIn(ctx context.Context) context.Context {
+	return erp.WithSignIn(ctx, sessionSignIn(ctx, h.sessions))
+}
+
+// writeRuntimeError answers with the runtime's own refusal, or with fallback
+// for a failure of ours.
+func writeRuntimeError(w http.ResponseWriter, err error, fallback string) {
+	var refused *erp.ClientError
+	if errors.As(err, &refused) && refused.Status >= 400 && refused.Status < 500 {
+		httputil.WriteErr(w, refused.Status, refused.Message)
+		return
+	}
+	httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, fallback)
 }
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, maxBytes int64, dst any, invalidMsg string) bool {

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -85,6 +86,10 @@ func TestFailedPasswordLoginKeepsExistingSession(t *testing.T) {
 	cookies := first.Result().Cookies()
 	if len(cookies) == 0 {
 		t.Fatal("sign-in did not issue a session cookie")
+	}
+	signedIn, err := handler.sessions.Load(context.Background(), cookies[0].Value)
+	if err != nil || handler.SessionSignInMethod(signedIn) != "password" {
+		t.Fatalf("signed in by %q, want password (%v)", handler.SessionSignInMethod(signedIn), err)
 	}
 	failed := login("wrong-password", cookies)
 	if failed.Code != http.StatusUnauthorized {

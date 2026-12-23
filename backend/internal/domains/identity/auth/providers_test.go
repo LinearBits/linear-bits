@@ -315,7 +315,7 @@ func TestIssueSessionRotatesAndClearsPreAuthState(t *testing.T) {
 		t.Fatal(err)
 	}
 	manager.Put(ctx, "untrusted", "value")
-	if err := handler.issueSession(ctx, "profile-1"); err != nil {
+	if err := handler.issueSession(ctx, "profile-1", "password"); err != nil {
 		t.Fatal(err)
 	}
 	firstToken, _, err := manager.Commit(ctx)
@@ -330,7 +330,7 @@ func TestIssueSessionRotatesAndClearsPreAuthState(t *testing.T) {
 		t.Fatal("authenticated session retained pre-auth state or omitted profile")
 	}
 	manager.Put(firstSession, "another", "value")
-	if err := handler.issueSession(firstSession, "profile-2"); err != nil {
+	if err := handler.issueSession(firstSession, "profile-2", "password"); err != nil {
 		t.Fatal(err)
 	}
 	secondToken, _, err := manager.Commit(firstSession)
@@ -361,11 +361,11 @@ func TestIssuedSessionRecordsWhenItSignedIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := handler.SessionSignedInAt(ctx); ok {
-		t.Fatal("a session that never signed in reported a sign-in time")
+	if _, ok := handler.SessionSignedInAt(ctx); ok || handler.SessionSignInMethod(ctx) != "" {
+		t.Fatal("a session that never signed in reported a sign-in")
 	}
 	before := time.Now().Add(-time.Second)
-	if err := handler.issueSession(ctx, "profile-1"); err != nil {
+	if err := handler.issueSession(ctx, "profile-1", "password"); err != nil {
 		t.Fatal(err)
 	}
 	token, _, err := manager.Commit(ctx)
@@ -380,8 +380,11 @@ func TestIssuedSessionRecordsWhenItSignedIn(t *testing.T) {
 	if !ok || at.Before(before) || at.After(time.Now().Add(time.Second)) {
 		t.Fatalf("signed in at %v (ok=%v), want about now", at, ok)
 	}
+	if method := handler.SessionSignInMethod(reloaded); method != "password" {
+		t.Fatalf("signed in by %q, want password", method)
+	}
 	manager.Put(reloaded, impersonatorKey, "admin-1")
-	if _, ok := handler.SessionSignedInAt(reloaded); ok {
+	if _, ok := handler.SessionSignedInAt(reloaded); ok || handler.SessionSignInMethod(reloaded) != "" {
 		t.Fatal("an impersonated session reported the admin's sign-in as the member's")
 	}
 }
@@ -395,7 +398,7 @@ func TestIssueSessionRejectsSuspendedAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := handler.issueSession(ctx, "profile-1"); !errors.Is(err, errAccountSuspended) {
+	if err := handler.issueSession(ctx, "profile-1", "password"); !errors.Is(err, errAccountSuspended) {
 		t.Fatalf("issueSession error = %v, want account suspended", err)
 	}
 	if got := manager.GetString(ctx, sessionProfileKey); got != "" {
@@ -516,6 +519,9 @@ func TestWebOAuthRoundTripIssuesAccountSession(t *testing.T) {
 			}
 			if got := h.sessions.GetString(ctx, sessionProfileKey); got != "native-profile" || store.linkProfileID != "" {
 				t.Fatalf("%s session profile=%q linked=%q", provider, got, store.linkProfileID)
+			}
+			if method := h.SessionSignInMethod(ctx); method != provider {
+				t.Fatalf("session signed in by %q, want %s", method, provider)
 			}
 		})
 	}

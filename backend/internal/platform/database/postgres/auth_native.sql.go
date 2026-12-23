@@ -17,7 +17,7 @@ where code_hash = $1
   and code_challenge = $2
   and client_id = $3
   and expires_at > now()
-returning profile_id, client_id, code_challenge, session_epoch, account_created, expires_at
+returning profile_id, client_id, code_challenge, session_epoch, account_created, expires_at, sign_in_method
 `
 
 type ConsumeNativeOAuthCodeParams struct {
@@ -33,6 +33,7 @@ type ConsumeNativeOAuthCodeRow struct {
 	SessionEpoch   int32              `json:"session_epoch"`
 	AccountCreated bool               `json:"account_created"`
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+	SignInMethod   pgtype.Text        `json:"sign_in_method"`
 }
 
 func (q *Queries) ConsumeNativeOAuthCode(ctx context.Context, arg ConsumeNativeOAuthCodeParams) (ConsumeNativeOAuthCodeRow, error) {
@@ -45,6 +46,7 @@ func (q *Queries) ConsumeNativeOAuthCode(ctx context.Context, arg ConsumeNativeO
 		&i.SessionEpoch,
 		&i.AccountCreated,
 		&i.ExpiresAt,
+		&i.SignInMethod,
 	)
 	return i, err
 }
@@ -60,10 +62,11 @@ func (q *Queries) PruneNativeOAuthCodes(ctx context.Context) error {
 
 const saveNativeOAuthCode = `-- name: SaveNativeOAuthCode :exec
 insert into public.auth_native_exchange_codes (
-  code_hash, profile_id, client_id, code_challenge, session_epoch, account_created, expires_at
+  code_hash, profile_id, client_id, code_challenge, session_epoch, account_created, expires_at, sign_in_method
 ) values (
   $1, $2, $3,
-  $4, $5, $6, $7
+  $4, $5, $6, $7,
+  $8
 )
 `
 
@@ -75,6 +78,7 @@ type SaveNativeOAuthCodeParams struct {
 	SessionEpoch   int32              `json:"session_epoch"`
 	AccountCreated bool               `json:"account_created"`
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+	SignInMethod   pgtype.Text        `json:"sign_in_method"`
 }
 
 func (q *Queries) SaveNativeOAuthCode(ctx context.Context, arg SaveNativeOAuthCodeParams) error {
@@ -86,6 +90,7 @@ func (q *Queries) SaveNativeOAuthCode(ctx context.Context, arg SaveNativeOAuthCo
 		arg.SessionEpoch,
 		arg.AccountCreated,
 		arg.ExpiresAt,
+		arg.SignInMethod,
 	)
 	return err
 }

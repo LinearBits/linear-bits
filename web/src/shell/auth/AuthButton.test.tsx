@@ -156,6 +156,20 @@ describe('AuthDialogHost', () => {
     expect(screen.queryByTestId('auth-popover-open')).toBeNull();
   });
 
+  it('stays open for somebody signed in who is asked to sign in again', async () => {
+    auth.profile = { id: 'profile-1', display_name: 'Sam', avatar_seed: 'sam' };
+    auth.isAnonymous = false;
+    const onClose = vi.fn();
+    render(<AuthDialogHost />);
+    act(() => {
+      openAuthDialog({ tab: 'login', signInAgain: true, onClose });
+    });
+
+    fireEvent.click(await screen.findByTestId('auth-popover-open'));
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({ signedIn: false });
+  });
+
   it('reports the session state at close to the caller that opened it', async () => {
     const onClose = vi.fn();
     render(<AuthDialogHost />);

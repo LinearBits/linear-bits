@@ -11,6 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -215,7 +216,7 @@ func (s *Handler) handleOTPVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	s.sessions.Remove(r.Context(), otpBindingKey)
 	s.provisionApplyInbox(r.Context(), p)
-	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, nil)
+	refreshed, err := s.issueSessionWithProfile(r.Context(), p.ID, erpcontract.SignInPhone, nil)
 	if err != nil {
 		s.writeSessionsUnavailable(w)
 		return

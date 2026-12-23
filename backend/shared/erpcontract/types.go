@@ -63,6 +63,9 @@ type Options struct {
 	APIDocsEnabled     bool
 	SharedDBPool       *pgxpool.Pool
 	PadSessionResolver PadSessionResolver
+	// SignInMethods lists the ways LinearBits lets somebody sign in right now
+	// (the SignIn names), which a workspace can choose between. Nil offers all.
+	SignInMethods      func() []string
 	ExternalMailSender func(ctx context.Context, to, subject, htmlBody string) error
 	// ExternalMailMessageSender sends a full message (sender name, reply-to,
 	// text body, attachments, idempotency key) and returns the provider's id.
@@ -153,6 +156,9 @@ type PadIdentity struct {
 	// zero when unknown. It bounds a platform operator's time inside a
 	// tenant: signing in again starts a new window.
 	SignedInAt time.Time
+	// SignInMethod is how they signed in to LinearBits (one of the SignIn
+	// names); empty when unknown.
+	SignInMethod string
 }
 
 // HasPlatformAccess reports whether this signed-in identity can access ERP

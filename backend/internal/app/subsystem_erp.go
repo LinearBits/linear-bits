@@ -89,9 +89,13 @@ func openERPSubsystem(
 		appEnv = "development"
 	}
 
-	var padResolver erp.PadSessionResolver
+	var (
+		padResolver   erp.PadSessionResolver
+		signInMethods func() []string
+	)
 	if authSvc != nil {
 		padResolver = erpbridge.NewPadSessionResolver(authSvc)
+		signInMethods = authSvc.SignInMethods
 	}
 
 	var (
@@ -138,6 +142,7 @@ func openERPSubsystem(
 		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
 		SharedDBPool:              db.Pool(),
 		PadSessionResolver:        padResolver,
+		SignInMethods:             signInMethods,
 		ExternalMailSender:        externalMail,
 		ExternalMailMessageSender: externalMessage,
 		DomainEventHook:           eventHook,

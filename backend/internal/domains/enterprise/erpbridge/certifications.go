@@ -63,6 +63,12 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 			httputil.WriteErr(w, http.StatusForbidden, "workspace access denied")
 			return
 		}
+		if matched != nil {
+			if err := h.runtime.CheckSignIn(h.withSignIn(ctx), tenantID, matched.ERPUserID); err != nil {
+				writeRuntimeError(w, err, "could not check the workspace's sign-in rules")
+				return
+			}
+		}
 		isAdmin := p.IsPlatformOwner() || p.CanViewERPPlatform()
 		if matched != nil && erp.AdministersWorkspace(matched.Role) {
 			isAdmin = true
