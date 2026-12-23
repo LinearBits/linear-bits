@@ -85,6 +85,19 @@ CREATE TABLE IF NOT EXISTS audit_logs_archive (
     CONSTRAINT company_tenant_scope_fkey FOREIGN KEY (tenant_id, company_id) REFERENCES companies(tenant_id, id)
 );
 
+-- Erasing an account clears both tables by name, also on a server where the ERP
+-- is off and never moves its new tables to their schemas. So the archive starts
+-- where audit_logs is.
+DO $$
+DECLARE
+    home regnamespace := (SELECT relnamespace FROM pg_class WHERE oid = 'audit_logs'::regclass);
+BEGIN
+    IF to_regclass('public.audit_logs_archive') IS NOT NULL AND home <> 'public'::regnamespace THEN
+        EXECUTE format('ALTER TABLE public.audit_logs_archive SET SCHEMA %s', home);
+    END IF;
+END
+$$;
+
 ALTER TABLE audit_logs_archive ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_logs_archive FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation ON audit_logs_archive;
