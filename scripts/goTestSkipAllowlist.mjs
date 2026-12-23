@@ -727,6 +727,7 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
   'TestDatedApplicationCreationIsAtomicAndIdempotent',
+  'TestManualApplicationPreservesHistoricalClosedStageDate',
   'TestApplicationListCost',
   'TestApplicationListViews',
   'TestSentDatesAreInstantsInTheWindow',
