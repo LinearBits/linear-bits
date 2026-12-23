@@ -15,6 +15,7 @@ package admin
 import (
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -212,8 +214,7 @@ func (h *Handler) handleCommunityComment(w http.ResponseWriter, r *http.Request)
 		httputil.WriteJSON(w, http.StatusOK, communityUnavailableResponse{Available: false})
 		return
 	}
-	item, err := scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+	item, err := h.queryCommunityCommentByID(ctx, table, id)
 	if database.IsNoRows(err) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
@@ -293,96 +294,25 @@ func (h *Handler) mutateCommunityComment(w http.ResponseWriter, r *http.Request,
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "community comments unavailable")
 		return
 	}
-	tx, err := h.db.Pool().Begin(ctx)
+	after, err := h.mutateCommunityCommentTx(ctx, actor, audit.RequestMetaFromRequest(r), table, id, reason, restore)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	before, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid for update of c`, id))
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	if restore && before.DeletedAt == nil {
-		httputil.WriteErr(w, http.StatusConflict, "comment is not deleted")
-		return
-	}
-	// Only account erasure clears the author; its comments stay down.
-	if restore && before.ProfileID == nil {
-		httputil.WriteErr(w, http.StatusConflict, "the author's account was erased")
-		return
-	}
-	if restore && before.DeletedBySelf {
-		var moderated bool
-		// Only when the removal in force is the moderation one: an older
-		// delete-then-restore must not let a moderator undo the author's own
-		// later removal.
-		if err := tx.QueryRow(ctx, `
-select coalesce((
-  select action = $2 and created_at >= $4
-  from kernel.audit_logs
-  where resource = 'orbit_comments' and record_id = $1 and action in ($2, $3)
-  order by seq_id desc
-  limit 1
-), false)`, id, auditCommunityCommentDelete, auditCommunityCommentRestore, before.DeletedAt).Scan(&moderated); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-			return
-		}
-		if !moderated {
+		switch {
+		case errors.Is(err, errCommunityCommentNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "not found")
+		case errors.Is(err, errCommunityCommentNotDeleted):
+			httputil.WriteErr(w, http.StatusConflict, "comment is not deleted")
+		case errors.Is(err, errCommunityCommentAuthorErased):
+			httputil.WriteErr(w, http.StatusConflict, "the author's account was erased")
+		case errors.Is(err, errCommunityCommentRemovedBySelf):
 			httputil.WriteErr(w, http.StatusConflict, "author removed this comment")
-			return
+		case errors.Is(err, errCommunityCommentAlreadyDeleted):
+			httputil.WriteErr(w, http.StatusConflict, "comment is already deleted")
+		case errors.Is(err, errCommunityAuditFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
+				"audit write failed; the comment was not changed", "action", verb)
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		}
-	}
-	if !restore && before.DeletedAt != nil {
-		httputil.WriteErr(w, http.StatusConflict, "comment is already deleted")
-		return
-	}
-	set := `deleted_at = now(), deleted_by_profile_id = $2::uuid`
-	if restore {
-		set = `deleted_at = null, deleted_by_profile_id = null`
-	}
-	args := []any{id}
-	if !restore {
-		args = append(args, actor.ID)
-	}
-	if _, err := tx.Exec(ctx, `update `+table+` set `+set+` where id = $1::uuid`, args...); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	after, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
-		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
-		return
-	}
-	if !restore {
-		after.DeletedBySelf = false
-	}
-	beforeJSON, _ := json.Marshal(before)
-	afterJSON, _ := json.Marshal(map[string]any{"comment": after, "reason": reason})
-	action, summary := auditCommunityCommentDelete,
-		"Removed a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
-	if restore {
-		action, summary = auditCommunityCommentRestore,
-			"Restored a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
-	}
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: action, Resource: "orbit_comments", RecordID: id,
-		Summary: clipSystemText(summary, systemMessageRunes), Before: beforeJSON, After: afterJSON,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
-			"audit write failed; the comment was not changed", "action", verb)
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, failed)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, communityCommentMutationResponse{OK: true, Item: after})

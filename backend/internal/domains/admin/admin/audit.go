@@ -17,7 +17,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // Audit action verbs.
@@ -267,44 +266,7 @@ func (h *Handler) handleListAudit(w http.ResponseWriter, r *http.Request) {
 	limit := end - start
 	whereSQL, args := f.whereForActor(actor)
 
-	var total int
-	out := make([]auditRow, 0, limit)
-	err := database.WithBypassRLSTx(r.Context(), h.db, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(),
-			"select count(*) from kernel.audit_logs where "+whereSQL, args...,
-		).Scan(&total); err != nil {
-			return fmt.Errorf("count: %w", err)
-		}
-
-		listArgs := append(append([]any{}, args...), start, limit)
-		q := fmt.Sprintf(`
-select seq_id, source_domain, tenant_id::text, actor_profile_id::text,
-       coalesce(actor_email, user_email), coalesce(actor_role, role_type),
-       coalesce(action, ''), coalesce(resource, entity_type, entity_name, ''),
-       coalesce(record_id, entity_id), summary, ip_address, request_id, created_at
-from kernel.audit_logs
-where %s
-order by seq_id desc
-offset $%d limit $%d`, whereSQL, len(args)+1, len(args)+2)
-
-		rows, err := tx.Query(r.Context(), q, listArgs...)
-		if err != nil {
-			return fmt.Errorf("list: %w", err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var a auditRow
-			if err := rows.Scan(&a.ID, &a.SourceDomain, &a.TenantID, &a.ActorID, &a.ActorEmail, &a.ActorRole, &a.Action,
-				&a.Resource, &a.RecordID, &a.Summary, &a.IP, &a.RequestID, &a.CreatedAt); err != nil {
-				return fmt.Errorf("scan: %w", err)
-			}
-			out = append(out, a)
-		}
-		// Without this, a stream cut short by a reset connection or statement_timeout
-		// is indistinguishable from a clean end, and the audit log renders short with
-		// a 200 — the one table where a silently missing row is the actual problem.
-		return rows.Err()
-	})
+	out, total, err := h.listAuditLogs(r.Context(), whereSQL, args, start, limit)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
 		return
@@ -332,33 +294,14 @@ func (h *Handler) handleGetAudit(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	var a auditDetail
-	var before, after []byte
-	err = database.WithBypassRLSTx(r.Context(), h.db, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `
-select seq_id, source_domain, tenant_id::text, actor_profile_id::text,
-       coalesce(actor_email, user_email), coalesce(actor_role, role_type),
-       coalesce(action, ''), coalesce(resource, entity_type, entity_name, ''),
-       coalesce(record_id, entity_id), summary, ip_address, request_id, created_at,
-       user_agent, before_json, coalesce(after_json, case when changes <> '{}'::jsonb then changes end)
-from kernel.audit_logs
-where seq_id = $1`, id).Scan(&a.ID, &a.SourceDomain, &a.TenantID, &a.ActorID, &a.ActorEmail, &a.ActorRole, &a.Action,
-			&a.Resource, &a.RecordID, &a.Summary, &a.IP, &a.RequestID, &a.CreatedAt,
-			&a.UserAgent, &before, &after)
-	})
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !canReadAuditRow(p, a.Resource, a.SourceDomain)) {
+	a, err := h.loadAuditDetail(r.Context(), id)
+	if database.IsNoRows(err) || (err == nil && !canReadAuditRow(p, a.Resource, a.SourceDomain)) {
 		httputil.WriteErr(w, http.StatusNotFound, "audit entry not found")
 		return
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "load failed")
 		return
-	}
-	if len(before) > 0 {
-		a.Before = before
-	}
-	if len(after) > 0 {
-		a.After = after
 	}
 	httputil.WriteJSON(w, http.StatusOK, a)
 }
@@ -417,46 +360,7 @@ func (h *Handler) handleAuditFacets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	visibility, _ := (auditFilter{}).whereForActor(actor)
-	actions, resources, sources := []auditFacet{}, []auditFacet{}, []auditFacet{}
-	err := database.WithBypassRLSTx(r.Context(), h.db, func(tx pgx.Tx) error {
-		q := fmt.Sprintf(`
-select 'action' as kind, coalesce(action, '') as value, count(*) as n
-from kernel.audit_logs
-where created_at >= now() - interval '365 days' and coalesce(action, '') <> '' and (%s)
-group by 2
-union all
-select 'resource', coalesce(resource, entity_type, entity_name, ''), count(*)
-from kernel.audit_logs
-where created_at >= now() - interval '365 days' and coalesce(resource, entity_type, entity_name, '') <> '' and (%s)
-group by 2
-union all
-select 'source', source_domain, count(*)
-from kernel.audit_logs
-where created_at >= now() - interval '365 days' and (%s)
-group by 2
-order by 1, 3 desc, 2`, visibility, visibility, visibility)
-		rows, err := tx.Query(r.Context(), q)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var kind string
-			var f auditFacet
-			if err := rows.Scan(&kind, &f.Value, &f.Count); err != nil {
-				return err
-			}
-			switch kind {
-			case "action":
-				actions = append(actions, f)
-			case "source":
-				sources = append(sources, f)
-			default:
-				resources = append(resources, f)
-			}
-		}
-		return rows.Err()
-	})
+	actions, resources, sources, err := h.loadAuditFacets(r.Context(), visibility)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "facets failed")
 		return

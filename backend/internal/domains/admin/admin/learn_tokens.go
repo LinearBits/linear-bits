@@ -16,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // Operator tools for the learn-token wallet.
@@ -359,37 +358,7 @@ func (h *Handler) handleUpsertTokenPrice(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// Rows are SEEDED by migration, never created here: target_kind decides
-	// whether a spend writes a grant or merely debits, and inventing one from
-	// an admin form is how a consumable becomes an unlimited unlock.
-	err := h.commitBillingCatalogMutation(r.Context(), actor, r, func(tx pgx.Tx) (auditEntry, error) {
-		before, err := optionalJSONRow(tx.QueryRow(r.Context(),
-			`select to_jsonb(p) from billing.token_prices p where action_key = $1 for update`, action))
-		if err != nil {
-			return auditEntry{}, err
-		}
-		if before == nil {
-			return auditEntry{}, errNoTokenPriceRow
-		}
-		if _, err := tx.Exec(r.Context(), `
-update billing.token_prices set
-  cost = coalesce($2, cost),
-  active = coalesce($3, active),
-  display_name = coalesce($4, display_name),
-  description = coalesce($5, description),
-  updated_at = now()
-where action_key = $1`,
-			action, body.Cost, body.Active, body.DisplayName, body.Description); err != nil {
-			return auditEntry{}, err
-		}
-		after, err := optionalJSONRow(tx.QueryRow(r.Context(),
-			`select to_jsonb(p) from billing.token_prices p where action_key = $1`, action))
-		return auditEntry{
-			Action: "billing.token_price_update", Resource: "billing_token_price",
-			RecordID: action, Summary: "Updated token price " + action,
-			Before: before, After: after,
-		}, err
-	})
+	err := h.updateTokenPrice(r.Context(), actor, r, action, body)
 	if errors.Is(err, errNoTokenPriceRow) {
 		httputil.WriteErr(w, http.StatusNotFound,
 			"no such priced action; token prices are seeded by migration, not created here")

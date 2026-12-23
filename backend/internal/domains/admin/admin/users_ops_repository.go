@@ -2,7 +2,11 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -215,4 +219,161 @@ func passwordResetRefusal(actor *identitykit.Profile, t passwordResetTarget) *ac
 		return &accountRefusal{userOpsStatusConflict, identitykit.ErrAdminResetNoPassword.Error()}
 	}
 	return nil
+}
+
+var (
+	errUserOpsNotFound    = errors.New("not found")
+	errUserOpsOutranked   = errors.New(outrankedMessage)
+	errUserOpsXPKeyReuse  = errors.New("this Idempotency-Key was already used for a different XP adjustment")
+	errUserOpsXPOverflow  = errors.New("XP would exceed the maximum")
+)
+
+type userOpsStepError struct {
+	msg string
+	err error
+}
+
+func (e *userOpsStepError) Error() string { return e.msg + ": " + e.err.Error() }
+func (e *userOpsStepError) Unwrap() error { return e.err }
+
+func (h *Handler) forceLogoutUser(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	recordAudit func(context.Context, audit.Executor, auditEntry) error,
+	id string,
+) (int64, error) {
+	tx, err := h.db.Pool().Begin(ctx)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	// Signing someone out is the quickest way to disrupt them, so the same rank
+	// rule as suspension applies: an operator may act on their own tier and
+	// below. The row is locked so the tier cannot change under the check.
+	var targetIsAdmin bool
+	var targetRole *string
+	err = tx.QueryRow(ctx, `
+select is_admin, admin_role from public.profiles where id = $1 for update`, id).Scan(&targetIsAdmin, &targetRole)
+	if database.IsNoRows(err) {
+		return 0, errUserOpsNotFound
+	}
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	role := ""
+	if targetRole != nil {
+		role = *targetRole
+	}
+	if targetOutranksActor(actor, targetIsAdmin, role) {
+		return 0, errUserOpsOutranked
+	}
+	var beforeEpoch, afterEpoch int
+	err = tx.QueryRow(ctx, `
+update public.profiles
+set session_epoch = session_epoch + 1, session_token = null, updated_at = now()
+where id = $1
+returning session_epoch - 1, session_epoch`, id).Scan(&beforeEpoch, &afterEpoch)
+	if database.IsNoRows(err) {
+		return 0, errUserOpsNotFound
+	}
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	// A connected app's bearer token is not a session and never read the
+	// epoch, so an MCP client authorised from a hijacked session kept acting
+	// for the account for the refresh token's 30 days after "Force logout".
+	appsRevoked, err := h.revokeConnectedAppGrantsOnTx(ctx, tx, id)
+	if err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	before, _ := json.Marshal(map[string]any{"session_epoch": beforeEpoch})
+	after, _ := json.Marshal(map[string]any{
+		"session_epoch": afterEpoch, "connected_app_tokens_revoked": appsRevoked,
+	})
+	if err := recordAudit(ctx, tx, auditEntry{
+		Action: "force_logout", Resource: "profiles", RecordID: id,
+		Summary: "Revoked all sessions and connected apps for " + id, Before: before, After: after,
+	}); err != nil {
+		return 0, &userOpsStepError{msg: "audit write failed; sessions were not revoked", err: err}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, &userOpsStepError{msg: "force logout failed", err: err}
+	}
+	return appsRevoked, nil
+}
+
+func (h *Handler) adjustUserXP(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	recordAudit func(context.Context, audit.Executor, auditEntry) error,
+	id string,
+	uid pgtype.UUID,
+	delta int,
+	opRef string,
+	maxProfileXP int,
+) (xp int, replayed bool, err error) {
+	tx, err := h.db.Pool().Begin(ctx)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	var oldXP, newXP int
+	var targetIsAdmin bool
+	var targetRole *string
+	err = tx.QueryRow(ctx, `
+select xp, is_admin, admin_role from public.profiles where id = $1 for update`, uid,
+	).Scan(&oldXP, &targetIsAdmin, &targetRole)
+	if database.IsNoRows(err) {
+		return 0, false, errUserOpsNotFound
+	}
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	// The same tier rule as suspend and reactivate: an operator acts on their
+	// own tier and below, never above.
+	role := ""
+	if targetRole != nil {
+		role = *targetRole
+	}
+	if targetOutranksActor(actor, targetIsAdmin, role) {
+		return 0, false, errUserOpsOutranked
+	}
+	// The profile row is locked, so two requests carrying one key run in turn
+	// and the second finds the first one's audit row here.
+	priorDelta, priorXP, replay, err := priorXPAdjustment(ctx, tx, id, opRef)
+	if err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	if replay {
+		if priorDelta != delta {
+			return 0, false, errUserOpsXPKeyReuse
+		}
+		return priorXP, true, nil
+	}
+	if int64(oldXP)+int64(delta) > int64(maxProfileXP) {
+		return 0, false, errUserOpsXPOverflow
+	}
+	if err := tx.QueryRow(ctx, `
+update public.profiles
+set xp = greatest(xp + $2, 0), updated_at = now()
+where id = $1
+returning xp`, uid, delta).Scan(&newXP); err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	before, _ := json.Marshal(map[string]any{"xp": oldXP})
+	afterFields := map[string]any{"xp": newXP, "delta": delta}
+	if opRef != "" {
+		afterFields["operation_ref"] = opRef
+	}
+	after, _ := json.Marshal(afterFields)
+	if err := recordAudit(ctx, tx, auditEntry{
+		Action: "xp_adjust", Resource: "profiles", RecordID: id,
+		Summary: fmt.Sprintf("Adjusted XP of %s by %+d → %d", id, delta, newXP), Before: before, After: after,
+	}); err != nil {
+		return 0, false, &userOpsStepError{msg: "audit write failed; XP was not changed", err: err}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, false, &userOpsStepError{msg: "update failed", err: err}
+	}
+	return newXP, false, nil
 }

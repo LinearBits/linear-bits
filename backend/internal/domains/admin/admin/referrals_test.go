@@ -184,7 +184,7 @@ func TestReferralRewardWorkerStandsDownWithoutAPool(t *testing.T) {
 
 func TestRevokedReferralsAndDeletedCommentsAreExcludedFromWindowAndTopEntitiesSQL(t *testing.T) {
 	t.Parallel()
-	referralsSrc, err := os.ReadFile("referrals.go")
+	referralsSrc, err := os.ReadFile("referrals_store.go")
 	if err != nil {
 		t.Fatal(err)
 	}

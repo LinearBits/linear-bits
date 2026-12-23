@@ -11,12 +11,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // CreditsAdjuster is the slice of the Jobs apply-credit ledger the admin
@@ -49,13 +49,6 @@ func (h *Handler) grantMonthlyCredits(ctx context.Context, id string, allotment 
 	}
 	_, err := granter.GrantMonthlyCredits(ctx, id, allotment, "calendar:"+time.Now().UTC().Format("2006-01"))
 	return err
-}
-
-type creditsAtomicAdjuster interface {
-	AdjustCreditsWithAudit(
-		context.Context, string, int, string, string, int,
-		func(context.Context, pgx.Tx, int) error,
-	) (balance int, ok bool, err error)
 }
 
 func creditOperationRef(actor *identitykit.Profile, r *http.Request) (string, error) {
@@ -200,29 +193,9 @@ func (h *Handler) handleAdjustUserCredits(w http.ResponseWriter, r *http.Request
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjust failed")
 		return
 	}
-	var balance int
-	var adjusted bool
-	if atomic, ok := h.credits.(creditsAtomicAdjuster); ok {
-		balance, adjusted, err = atomic.AdjustCreditsWithAudit(
-			r.Context(), id, body.Delta, reason, refID, initialGrant,
-			func(ctx context.Context, tx pgx.Tx, nextBalance int) error {
-				before, _ := json.Marshal(map[string]any{"balance": nextBalance - body.Delta})
-				after, _ := json.Marshal(map[string]any{
-					"balance": nextBalance, "delta": body.Delta, "reason": reason,
-					"operationRef": refID,
-				})
-				return insertAudit(ctx, tx, actor, r, auditEntry{
-					Action: auditCredit, Resource: "user_credits", RecordID: id,
-					Summary: fmt.Sprintf("Adjusted credits for %s by %+d (%s) → balance %d", id, body.Delta, reason, nextBalance),
-					Before:  before, After: after,
-				})
-			},
-		)
-	} else {
-		balance, adjusted, err = h.credits.AdjustCredits(
-			r.Context(), id, body.Delta, reason, refID, initialGrant,
-		)
-	}
+	balance, adjusted, auditedAtomically, err := h.adjustUserCredits(
+		r.Context(), actor, audit.RequestMetaFromRequest(r), id, body.Delta, reason, refID, initialGrant,
+	)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjust failed")
 		return
@@ -234,7 +207,7 @@ func (h *Handler) handleAdjustUserCredits(w http.ResponseWriter, r *http.Request
 		})
 		return
 	}
-	if _, atomic := h.credits.(creditsAtomicAdjuster); !atomic {
+	if !auditedAtomically {
 		h.recordAudit(r.Context(), actor, r, auditEntry{
 			Action: auditCredit, Resource: "user_credits", RecordID: id,
 			Summary: fmt.Sprintf("Adjusted credits for %s by %+d (%s) → balance %d", id, body.Delta, reason, balance),

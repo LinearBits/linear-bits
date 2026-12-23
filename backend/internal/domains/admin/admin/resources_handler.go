@@ -1,18 +1,15 @@
 package admin
 
 import (
-	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // registerResourceRoutes mounts the generic table-admin surface. Reads use each
@@ -302,42 +299,28 @@ func (h *Handler) handleResourceList(w http.ResponseWriter, r *http.Request) {
 
 	args := []any{}
 	where := def.buildWhere(r, &args)
-
-	var total int
-	countQ := fmt.Sprintf("select count(*) from %s where %s", def.Table, where)
-	if err := h.db.Pool().QueryRow(r.Context(), countQ, args...).Scan(&total); err != nil {
-		writeResourceReadErr(w, err, "count failed", "resource", def.Name, "table", def.Table)
-		return
-	}
-
 	sortExpr := def.sortExpr(r)
-	listArgs := append(append([]any{}, args...), start, limit)
-	listQ := fmt.Sprintf(`select to_jsonb(sub) from (
-  select %s from %s where %s order by %s offset $%d limit $%d
-) sub order by %s`,
-		def.projectCols(false), def.Table, where, sortExpr,
-		len(args)+1, len(args)+2, sortExpr)
 
-	rows, err := h.db.Pool().Query(r.Context(), listQ, listArgs...)
+	out, total, err := h.listResourceRows(r.Context(), def, where, sortExpr, args, start, limit)
 	if err != nil {
-		writeResourceReadErr(w, err, "list failed",
-			"resource", def.Name, "table", def.Table, "sort", sortExpr)
-		return
-	}
-	defer rows.Close()
-	out := make([]json.RawMessage, 0, limit)
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed",
-				"resource", def.Name)
+		var listErr *resourceListError
+		if errors.As(err, &listErr) {
+			if listErr.msg == "scan failed" {
+				httputil.LogAndWriteErr(w, listErr.err, http.StatusInternalServerError, listErr.msg,
+					"resource", def.Name)
+				return
+			}
+			if listErr.msg == "list failed" {
+				writeResourceReadErr(w, listErr.err, listErr.msg,
+					"resource", def.Name, "table", def.Table, "sort", sortExpr)
+				return
+			}
+			writeResourceReadErr(w, listErr.err, listErr.msg,
+				"resource", def.Name, "table", def.Table)
 			return
 		}
-		out = append(out, json.RawMessage(raw))
-	}
-	if err := rows.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed",
-			"resource", def.Name)
+		writeResourceReadErr(w, err, "list failed",
+			"resource", def.Name, "table", def.Table, "sort", sortExpr)
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
@@ -368,29 +351,6 @@ func (d resourceDef) pkPredicate(id string, args *[]any) string {
 		cast = "::bigint"
 	}
 	return fmt.Sprintf("%s = $%d%s", quoteIdent(d.PK), len(*args), cast)
-}
-
-func (h *Handler) getOneRaw(ctx context.Context, def resourceDef, id string) (json.RawMessage, error) {
-	return getOneRawWith(ctx, h.db.Pool(), def, id)
-}
-
-type resourceRowQueryer interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
-
-func getOneRawWith(ctx context.Context, qx resourceRowQueryer, def resourceDef, id string) (json.RawMessage, error) {
-	args := []any{}
-	pred := def.pkPredicate(id, &args)
-	q := fmt.Sprintf("select to_jsonb(sub) from (select %s from %s where %s and %s) sub",
-		def.selectCols(), def.Table, pred, def.rowScope())
-	var raw []byte
-	if err := qx.QueryRow(ctx, q, args...).Scan(&raw); err != nil {
-		if database.IsNoRows(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return json.RawMessage(raw), nil
 }
 
 func (h *Handler) handleResourceGet(w http.ResponseWriter, r *http.Request) {
@@ -436,25 +396,19 @@ func (h *Handler) handleResourceReveal(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "field is not revealable")
 		return
 	}
-	args := []any{}
-	pred := def.pkPredicate(r.PathValue("id"), &args)
-	q := fmt.Sprintf("select to_jsonb(%s) from %s where %s and %s",
-		quoteIdent(field.Name), def.Table, pred, def.rowScope())
-	var raw []byte
-	if err := h.db.Pool().QueryRow(r.Context(), q, args...).Scan(&raw); err != nil {
-		if database.IsNoRows(err) {
-			httputil.WriteErr(w, http.StatusNotFound, "not found")
+	raw, err := h.revealResourceField(r.Context(), actor, r, def, r.PathValue("id"), field)
+	if err != nil {
+		var listErr *resourceListError
+		if errors.As(err, &listErr) {
+			httputil.LogAndWriteErr(w, listErr.err, http.StatusInternalServerError, listErr.msg)
 			return
 		}
 		writeResourceReadErr(w, err, "query failed")
 		return
 	}
-	if err := insertAudit(r.Context(), h.db.Pool(), actor, r, auditEntry{
-		Action: "reveal", Resource: def.Name, RecordID: r.PathValue("id"),
-		Summary: "Revealed " + field.Name + " of " + def.Label + " " + r.PathValue("id"),
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; value was not revealed")
+	if raw == nil {
+		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, resourceRevealResponse{Value: json.RawMessage(raw)})
+	httputil.WriteJSON(w, http.StatusOK, resourceRevealResponse{Value: raw})
 }

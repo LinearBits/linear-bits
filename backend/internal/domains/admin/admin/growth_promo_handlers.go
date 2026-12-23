@@ -1,16 +1,15 @@
 package admin
 
 import (
-	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -34,30 +33,12 @@ func (h *Handler) handleListPromoCodes(w http.ResponseWriter, r *http.Request) {
 	// Status is derived (dates and capacity), so it is computed once in Go
 	// rather than restated in SQL; the code ledger is small enough to filter
 	// after the read.
-	rows, err := h.db.Pool().Query(r.Context(), promoCodeSelect+`
-where $1 = '' or c.code ilike $2 escape '\' or c.description ilike $2 escape '\'
-   or coalesce(c.campaign, '') ilike $2 escape '\'
-order by c.created_at desc, c.id desc
-limit `+fmt.Sprint(promoListCap), q, likeContains(q))
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+	items, err := h.listPromoCodes(r.Context(), q, status)
+	if errors.Is(err, errPromoScanFailed) {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
-	defer rows.Close()
-	now := time.Now().UTC()
-	items := make([]promoCodeRow, 0, 32)
-	for rows.Next() {
-		row, err := scanPromoCodeRow(rows, now)
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
-			return
-		}
-		if status != "" && status != "all" && row.Status != status {
-			continue
-		}
-		items = append(items, row)
-	}
-	if err := rows.Err(); err != nil {
+	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
@@ -92,6 +73,7 @@ func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) 
 	if replayed, ok := h.replayPromoCreate(w, r, ref); ok || replayed {
 		return
 	}
+	meta := audit.RequestMetaFromRequest(r)
 	generated := spec.Code == ""
 	var id string
 	var err error
@@ -102,7 +84,7 @@ func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) 
 				return
 			}
 		}
-		id, err = h.insertPromoCode(r.Context(), actor, r, spec, ref)
+		id, err = h.insertPromoCode(r.Context(), actor, meta, spec, ref)
 		if !errors.Is(err, errPromoCodeExists) || !generated {
 			break
 		}
@@ -154,15 +136,13 @@ func (h *Handler) replayPromoCreate(w http.ResponseWriter, r *http.Request, ref 
 	if ref == "" {
 		return false, false
 	}
-	var id string
-	err := h.db.Pool().QueryRow(r.Context(),
-		`select id::text from billing.promo_codes where operation_ref = $1`, ref).Scan(&id)
-	if database.IsNoRows(err) {
-		return false, false
-	}
+	id, found, err := h.findPromoIDByOperationRef(r.Context(), ref)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
 		return false, true
+	}
+	if !found {
+		return false, false
 	}
 	row, err := h.loadPromoCode(r.Context(), h.db.Pool(), id)
 	if err != nil {
@@ -171,41 +151,6 @@ func (h *Handler) replayPromoCreate(w http.ResponseWriter, r *http.Request, ref 
 	}
 	httputil.WriteJSON(w, http.StatusOK, row)
 	return true, true
-}
-
-func (h *Handler) insertPromoCode(ctx context.Context, actor *identitykit.Profile, r *http.Request, spec promoCodeSpec, ref string) (string, error) {
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := requirePromoPlans(ctx, tx, spec.PlanIDs); err != nil {
-		return "", err
-	}
-	var id string
-	if err := tx.QueryRow(ctx, `
-insert into billing.promo_codes
-  (code, description, trial_days, plan_ids, intervals, new_customers_only, max_redemptions,
-   per_customer_limit, starts_at, expires_at, active, campaign, created_by_profile_id, operation_ref)
-values ($1, $2, $3, $4::text[], $5::text[], $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14)
-returning id::text`,
-		spec.Code, spec.Description, spec.TrialDays, spec.PlanIDs, spec.Intervals, spec.NewCustomersOnly,
-		spec.MaxRedemptions, spec.PerCustomerLimit, spec.StartsAt, spec.ExpiresAt, spec.Active,
-		spec.Campaign, actor.ID, nullableRef(ref),
-	).Scan(&id); err != nil {
-		if database.IsUniqueViolation(err) {
-			return "", errPromoCodeExists
-		}
-		return "", err
-	}
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: auditPromoCreate, Resource: promoAuditResource, RecordID: id,
-		Summary: fmt.Sprintf("Created promo code %s (%s)", spec.Code, promoTrialLabel(spec.TrialDays)),
-		After:   promoSpecJSON(spec),
-	}); err != nil {
-		return "", err
-	}
-	return id, tx.Commit(ctx)
 }
 
 // promoPathID reads and validates the {id} wildcard.
@@ -232,69 +177,20 @@ func (h *Handler) handlePatchPromoCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
-		return
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	var before promoCodeSpec
-	err = tx.QueryRow(ctx, `
-select code, description, trial_days, plan_ids, intervals, new_customers_only, max_redemptions,
-       per_customer_limit, starts_at, expires_at, active, campaign
-from billing.promo_codes where id = $1::uuid for update`, id,
-	).Scan(&before.Code, &before.Description, &before.TrialDays, &before.PlanIDs, &before.Intervals,
-		&before.NewCustomersOnly, &before.MaxRedemptions, &before.PerCustomerLimit, &before.StartsAt,
-		&before.ExpiresAt, &before.Active, &before.Campaign)
-	if database.IsNoRows(err) {
-		httputil.WriteErr(w, http.StatusNotFound, errPromoNotFound.Error())
-		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
-		return
-	}
-	after := before
-	after.PlanIDs = slices.Clone(before.PlanIDs)
-	after.Intervals = slices.Clone(before.Intervals)
-	if err := applyPromoCodeInput(&after, raw, false); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := normalizePromoCodeSpec(&after); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := requirePromoPlans(ctx, tx, after.PlanIDs); err != nil {
-		if errors.Is(err, errPromoUnknownPlans) {
-			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
-			return
+	if err := h.patchPromoCodeTx(ctx, actor, audit.RequestMetaFromRequest(r), id, raw); err != nil {
+		switch {
+		case errors.Is(err, errPromoNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, errPromoNotFound.Error())
+		case errors.Is(err, errPromoInputInvalid):
+			msg := strings.TrimPrefix(err.Error(), errPromoInputInvalid.Error()+"\n")
+			httputil.WriteErr(w, http.StatusBadRequest, msg)
+		case errors.Is(err, errPromoLookupFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		case errors.Is(err, errPromoAuditFailed):
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
-		return
-	}
-	if _, err := tx.Exec(ctx, `
-update billing.promo_codes set
-  description = $2, trial_days = $3, plan_ids = $4::text[], intervals = $5::text[],
-  new_customers_only = $6, max_redemptions = $7, per_customer_limit = $8, starts_at = $9,
-  expires_at = $10, active = $11, campaign = $12, updated_at = now()
-where id = $1::uuid`,
-		id, after.Description, after.TrialDays, after.PlanIDs, after.Intervals, after.NewCustomersOnly,
-		after.MaxRedemptions, after.PerCustomerLimit, after.StartsAt, after.ExpiresAt, after.Active,
-		after.Campaign); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
-		return
-	}
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: auditPromoUpdate, Resource: promoAuditResource, RecordID: id,
-		Summary: fmt.Sprintf("Updated promo code %s", before.Code),
-		Before:  promoSpecJSON(before), After: promoSpecJSON(after),
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
 		return
 	}
 	row, err := h.loadPromoCode(ctx, h.db.Pool(), id)
@@ -325,40 +221,13 @@ func (h *Handler) setPromoCodeArchived(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	ctx := r.Context()
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
-		return
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	update := `update billing.promo_codes set archived_at = now(), updated_at = now()
-where id = $1::uuid and archived_at is null returning code`
-	action, verb := auditPromoArchive, "Archived"
-	if !archive {
-		update = `update billing.promo_codes set archived_at = null, updated_at = now()
-where id = $1::uuid and archived_at is not null returning code`
-		action, verb = auditPromoRestore, "Restored"
-	}
-	var code string
-	err = tx.QueryRow(ctx, update, id).Scan(&code)
-	switch {
-	case database.IsNoRows(err):
-		// Already in the asked-for state, or no such code.
-	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
-		return
-	default:
-		if err := insertAudit(ctx, tx, actor, r, auditEntry{
-			Action: action, Resource: promoAuditResource, RecordID: id,
-			Summary: fmt.Sprintf("%s promo code %s", verb, code),
-		}); err != nil {
+	if err := h.setPromoCodeArchivedTx(ctx, actor, audit.RequestMetaFromRequest(r), id, archive); err != nil {
+		if errors.Is(err, errPromoAuditFailed) {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
 			return
 		}
-		if err := tx.Commit(ctx); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
-			return
-		}
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
+		return
 	}
 	row, err := h.loadPromoCode(ctx, h.db.Pool(), id)
 	if errors.Is(err, errPromoNotFound) {
@@ -396,54 +265,17 @@ func (h *Handler) handleListPromoRedemptions(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	ctx := r.Context()
-	var exists bool
-	var total int
-	if err := h.db.Pool().QueryRow(ctx, `
-select exists (select 1 from billing.promo_codes where id = $1::uuid),
-       (select count(*)::int from billing.promo_redemptions where promo_code_id = $1::uuid)`, id,
-	).Scan(&exists, &total); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if !exists {
-		httputil.WriteErr(w, http.StatusNotFound, errPromoNotFound.Error())
-		return
-	}
 	start, end := parsePagination(r)
-	rows, err := h.db.Pool().Query(ctx, `
-select r.id::text, r.profile_id::text, nullif(p.email, ''), r.plan_id, r.interval, r.trial_days,
-       case when r.status = 'started' and r.started_at <= now() - interval '24 hours'
-            then 'expired' else r.status end,
-       r.started_at, r.trial_started_at, r.converted_at, r.canceled_at, r.checkout_session_id
-from billing.promo_redemptions r
-left join public.profiles p on p.id = r.profile_id
-where r.promo_code_id = $1::uuid
-order by r.started_at desc, r.id desc
-offset $2 limit $3`, id, start, end-start)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+	items, total, err := h.listPromoRedemptions(r.Context(), id, start, end)
+	if errors.Is(err, errPromoNotFound) {
+		httputil.WriteErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	defer rows.Close()
-	items := make([]promoRedemptionRow, 0, end-start)
-	for rows.Next() {
-		var (
-			row                                     promoRedemptionRow
-			startedAt                               time.Time
-			trialStartedAt, convertedAt, canceledAt *time.Time
-		)
-		if err := rows.Scan(&row.ID, &row.ProfileID, &row.Email, &row.PlanID, &row.Interval, &row.TrialDays,
-			&row.Status, &startedAt, &trialStartedAt, &convertedAt, &canceledAt, &row.CheckoutSessionID); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
-			return
-		}
-		row.StartedAt = startedAt.UTC().Format(time.RFC3339)
-		row.TrialStartedAt, row.ConvertedAt, row.CanceledAt =
-			rfc3339Ptr(trialStartedAt), rfc3339Ptr(convertedAt), rfc3339Ptr(canceledAt)
-		items = append(items, row)
+	if errors.Is(err, errPromoScanFailed) {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		return
 	}
-	if err := rows.Err(); err != nil {
+	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
@@ -474,70 +306,21 @@ func (h *Handler) handlePromoOverview(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	ctx := r.Context()
 	now := time.Now().UTC()
 	start := referralWindowStart(now, days)
-
-	var started, trialing, converted, canceled, expired int
-	if err := h.db.Pool().QueryRow(ctx, `
-select
-  count(*) filter (where r.status = 'started' and r.started_at > now() - interval '24 hours')::int,
-  count(*) filter (where r.status = 'trialing')::int,
-  count(*) filter (where r.status = 'converted')::int,
-  count(*) filter (where r.status = 'canceled')::int,
-  count(*) filter (where r.status = 'expired'
-    or (r.status = 'started' and r.started_at <= now() - interval '24 hours'))::int
-from billing.promo_redemptions r
-where r.started_at >= $1`, start).Scan(&started, &trialing, &converted, &canceled, &expired); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+	stats, series, err := h.loadPromoOverview(r.Context(), start, now, days)
+	if errors.Is(err, errPromoScanFailed) {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
-
-	rows, err := h.db.Pool().Query(ctx, `
-with days as (
-  select generate_series($1::date, $2::date, interval '1 day')::date as d
-),
-events as (
-  select (started_at at time zone 'UTC')::date as d, 1 as s, 0 as t, 0 as c, 0 as x
-  from billing.promo_redemptions where started_at >= $3
-  union all
-  select (trial_started_at at time zone 'UTC')::date, 0, 1, 0, 0
-  from billing.promo_redemptions where trial_started_at >= $3
-  union all
-  select (converted_at at time zone 'UTC')::date, 0, 0, 1, 0
-  from billing.promo_redemptions where converted_at >= $3
-  union all
-  select (canceled_at at time zone 'UTC')::date, 0, 0, 0, 1
-  from billing.promo_redemptions where canceled_at >= $3
-)
-select to_char(days.d, 'YYYY-MM-DD'),
-       coalesce(sum(e.s), 0)::int, coalesce(sum(e.t), 0)::int,
-       coalesce(sum(e.c), 0)::int, coalesce(sum(e.x), 0)::int
-from days left join events e on e.d = days.d
-group by days.d
-order by days.d`, start.Format("2006-01-02"), now.Format("2006-01-02"), start)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	defer rows.Close()
-	series := make([]promoSeriesPoint, 0, days)
-	for rows.Next() {
-		var p promoSeriesPoint
-		if err := rows.Scan(&p.Date, &p.Started, &p.Trialing, &p.Converted, &p.Canceled); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
-			return
-		}
-		series = append(series, p)
-	}
-	if err := rows.Err(); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, promoOverviewResponse{
 		Days:   days,
-		Stats:  newPromoStats(started, trialing, converted, canceled, expired),
+		Stats:  stats,
 		Series: series,
 	})
 }

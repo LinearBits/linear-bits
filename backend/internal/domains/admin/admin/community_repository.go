@@ -2,9 +2,15 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type communityComment struct {
@@ -253,4 +259,108 @@ func (h *Handler) queryCommunityReactions(ctx context.Context, table, entityType
 		return nil, 0, err
 	}
 	return items, total, nil
+}
+
+var (
+	errCommunityCommentNotFound       = errors.New("community comment not found")
+	errCommunityCommentNotDeleted     = errors.New("comment is not deleted")
+	errCommunityCommentAuthorErased   = errors.New("author account was erased")
+	errCommunityCommentRemovedBySelf  = errors.New("author removed this comment")
+	errCommunityCommentAlreadyDeleted = errors.New("comment is already deleted")
+	errCommunityAuditFailed           = errors.New("community audit failed")
+)
+
+func (h *Handler) queryCommunityCommentByID(ctx context.Context, table, id string) (communityComment, error) {
+	return scanCommunityComment(h.db.Pool().QueryRow(ctx, `select `+communityCommentColumns+
+		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+}
+
+func (h *Handler) mutateCommunityCommentTx(
+	ctx context.Context,
+	actor *identitykit.Profile,
+	meta audit.RequestMeta,
+	table, id, reason string,
+	restore bool,
+) (communityComment, error) {
+	var zero communityComment
+	tx, err := h.db.Pool().Begin(ctx)
+	if err != nil {
+		return zero, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	before, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
+		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid for update of c`, id))
+	if database.IsNoRows(err) {
+		return zero, errCommunityCommentNotFound
+	}
+	if err != nil {
+		return zero, err
+	}
+	if restore && before.DeletedAt == nil {
+		return zero, errCommunityCommentNotDeleted
+	}
+	// Only account erasure clears the author; its comments stay down.
+	if restore && before.ProfileID == nil {
+		return zero, errCommunityCommentAuthorErased
+	}
+	if restore && before.DeletedBySelf {
+		var moderated bool
+		// Only when the removal in force is the moderation one: an older
+		// delete-then-restore must not let a moderator undo the author's own
+		// later removal.
+		if err := tx.QueryRow(ctx, `
+select coalesce((
+  select action = $2 and created_at >= $4
+  from kernel.audit_logs
+  where resource = 'orbit_comments' and record_id = $1 and action in ($2, $3)
+  order by seq_id desc
+  limit 1
+), false)`, id, auditCommunityCommentDelete, auditCommunityCommentRestore, before.DeletedAt).Scan(&moderated); err != nil {
+			return zero, err
+		}
+		if !moderated {
+			return zero, errCommunityCommentRemovedBySelf
+		}
+	}
+	if !restore && before.DeletedAt != nil {
+		return zero, errCommunityCommentAlreadyDeleted
+	}
+	set := `deleted_at = now(), deleted_by_profile_id = $2::uuid`
+	if restore {
+		set = `deleted_at = null, deleted_by_profile_id = null`
+	}
+	args := []any{id}
+	if !restore {
+		args = append(args, actor.ID)
+	}
+	if _, err := tx.Exec(ctx, `update `+table+` set `+set+` where id = $1::uuid`, args...); err != nil {
+		return zero, err
+	}
+	after, err := scanCommunityComment(tx.QueryRow(ctx, `select `+communityCommentColumns+
+		` from `+table+` c left join public.profiles p on p.id = c.profile_id where c.id = $1::uuid`, id))
+	if err != nil {
+		return zero, err
+	}
+	if !restore {
+		after.DeletedBySelf = false
+	}
+	beforeJSON, _ := json.Marshal(before)
+	afterJSON, _ := json.Marshal(map[string]any{"comment": after, "reason": reason})
+	action, summary := auditCommunityCommentDelete,
+		"Removed a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
+	if restore {
+		action, summary = auditCommunityCommentRestore,
+			"Restored a learner comment on "+before.EntityType+" "+before.EntityID+": "+reason
+	}
+	if err := insertAuditWithMeta(ctx, tx, actor, meta, auditEntry{
+		Action: action, Resource: "orbit_comments", RecordID: id,
+		Summary: clipSystemText(summary, systemMessageRunes), Before: beforeJSON, After: afterJSON,
+	}); err != nil {
+		return zero, errors.Join(errCommunityAuditFailed, err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return zero, err
+	}
+	return after, nil
 }

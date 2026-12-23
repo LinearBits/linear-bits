@@ -10,7 +10,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/jackc/pgx/v5"
 )
 
 // handlePreviewComp lets the redeem page say what is on offer before asking
@@ -34,12 +33,8 @@ func (h *Handler) handlePreviewComp(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "token required")
 		return
 	}
-	var planID, duration, note string
-	if err := h.db.Pool().QueryRow(r.Context(), `
-select plan_id, duration, note from public.comp_invitations
-where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()`,
-		hashCompToken(token),
-	).Scan(&planID, &duration, &note); err != nil {
+	planID, duration, note, err := h.loadCompPreviewByToken(r.Context(), hashCompToken(token))
+	if err != nil {
 		if database.IsNoRows(err) {
 			httputil.WriteErr(w, http.StatusNotFound, "This invitation is no longer valid.")
 			return
@@ -86,56 +81,12 @@ func (h *Handler) handleRedeemComp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var id, email, planID, duration, note string
-	var until time.Time
-	committed, err := h.commitUserBillingMutationOnly(r.Context(), p, r, p.ID,
-		"Redeemed a free access invitation",
-		func(tx pgx.Tx) error {
-			var currentEmail string
-			var verified bool
-			if err := tx.QueryRow(r.Context(),
-				`select lower(coalesce(p.email, '')), `+compAddressVerifiedSQL+`
-				 from public.profiles p where p.id = $1::uuid`,
-				p.ID).Scan(&currentEmail, &verified); err != nil {
-				return err
-			}
-			if !verified {
-				return errCompUnverifiedEmail
-			}
-			claimErr := tx.QueryRow(r.Context(), `
-update public.comp_invitations
-set redeemed_at = now(), redeemed_by_profile_id = $2::uuid
-where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()
-  and lower(email) = lower($3)
-returning id::text, email, plan_id, duration, note`,
-				hashCompToken(token), p.ID, currentEmail,
-			).Scan(&id, &email, &planID, &duration, &note)
-			if database.IsNoRows(claimErr) {
-				return errCompNotClaimable
-			}
-			if claimErr != nil {
-				return claimErr
-			}
-			window, grantErr := applyCompOnTx(r.Context(), tx, p.ID, planID, duration)
-			if grantErr != nil {
-				return grantErr
-			}
-			until = window.Until
-			_, grantErr = tx.Exec(r.Context(),
-				`update public.comp_invitations set granted_until = $2, granted_from = $3 where id = $1::uuid`,
-				id, window.Until, window.From)
-			return grantErr
-		})
+	tokenHash := hashCompToken(token)
+	res, committed, err := h.redeemCompTx(r.Context(), p, r, tokenHash)
 	if errors.Is(err, errCompNotClaimable) {
 		// Distinguish "wrong account" from "dead link": the first is fixable by
 		// signing in as someone else, and telling them so beats a flat refusal.
-		var invitedFor string
-		lookupErr := h.db.Pool().QueryRow(r.Context(),
-			`select email from public.comp_invitations
-			 where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()`,
-			hashCompToken(token),
-		).Scan(&invitedFor)
-		if lookupErr == nil {
+		if invitedFor, lookupErr := h.lookupActiveCompEmailByToken(r.Context(), tokenHash); lookupErr == nil {
 			// WriteErr, not WriteClientErr: the latter prefers the *error's* own
 			// text when it reads as curated, which would have shipped the
 			// internal sentinel instead of the message naming the address.
@@ -174,11 +125,11 @@ returning id::text, email, plan_id, duration, note`,
 		httputil.WriteErr(w, http.StatusNotFound, "account not found")
 		return
 	}
-	h.sendCompGranted(r.Context(), email, strings.TrimSpace(p.DisplayName), duration, note, until)
+	h.sendCompGranted(r.Context(), res.Email, strings.TrimSpace(p.DisplayName), res.Duration, res.Note, res.Until)
 	httputil.WriteJSON(w, http.StatusOK, compRedeemResponse{
-		OK: true, PlanID: planID, PlanName: "Pro",
-		DurationLabel: compDurationLabel(duration),
-		GrantedUntil:  until.Format(time.RFC3339),
+		OK: true, PlanID: res.PlanID, PlanName: "Pro",
+		DurationLabel: compDurationLabel(res.Duration),
+		GrantedUntil:  res.Until.Format(time.RFC3339),
 	})
 }
 

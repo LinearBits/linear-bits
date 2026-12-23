@@ -38,27 +38,18 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	}
 	// Resolve the target before making the external billing change. The row is
 	// locked and revalidated below after billing cancellation.
-	var preIsAdmin, preIsAnonymous, targetEmailVerified bool
-	var preAdminRole *string
-	var targetEmail *string
-	if err := h.db.Pool().QueryRow(r.Context(), `
-select is_admin, is_anonymous, admin_role, email, email_verified_at is not null
-from public.profiles where id = $1`, uid).Scan(
-		&preIsAdmin, &preIsAnonymous, &preAdminRole, &targetEmail, &targetEmailVerified,
-	); database.IsNoRows(err) {
+	pre, err := h.lookupAnonymizePrecheck(r.Context(), uid)
+	if errors.Is(err, errUsersAnonymizeNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
-	} else if err != nil {
+	}
+	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
 		return
 	}
-	preResolvedRole := ""
-	if preAdminRole != nil {
-		preResolvedRole = *preAdminRole
-	}
 	if refusal, err := anonymizeRefusal(
 		actor,
-		accountTarget{IsAdmin: preIsAdmin, IsAnonymous: preIsAnonymous, AdminRole: preResolvedRole},
+		accountTarget{IsAdmin: pre.isAdmin, IsAnonymous: pre.isAnonymous, AdminRole: pre.adminRole},
 		func() (int, error) { return countOtherActiveFullAdmins(r.Context(), h.db.Pool(), uid) },
 		func() (int, error) { return countOtherActivePlatformOwners(r.Context(), h.db.Pool(), uid) },
 	); err != nil {
@@ -71,8 +62,7 @@ from public.profiles where id = $1`, uid).Scan(
 	// Erasure reaches the member's rows in every tenant, so the transaction
 	// below runs on the RLS bypass pool. Resolved before anything irreversible
 	// (billing, Jobs, ERP, stored files), so a missing pool erases nothing.
-	bypass, err := h.db.BypassPool(r.Context())
-	if err != nil {
+	if _, err := h.db.BypassPool(r.Context()); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable,
 			"cross-tenant erasure is unavailable, so nothing was erased")
 		return
@@ -102,10 +92,8 @@ from public.profiles where id = $1`, uid).Scan(
 	ctx, cancel := detachedWriteContext(r.Context())
 	defer cancel()
 
-	email := ""
-	if targetEmail != nil {
-		email = *targetEmail
-	}
+	email := pre.email
+	targetEmailVerified := pre.targetEmailVerified
 	if err := h.erasure.EraseJobsAccount(ctx, id, email, targetEmailVerified); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
 			"could not erase their Jobs data, so nothing was anonymized")
@@ -127,99 +115,19 @@ from public.profiles where id = $1`, uid).Scan(
 		h.storedFiles.PurgeStoredFiles(ctx, id)
 	}
 
-	tx, err := bypass.Begin(ctx)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
-		return
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('admin-safety', 0))`); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
-		return
-	}
-	var hadEmail, hadUsername, isAdmin, isAnonymous bool
-	var adminRole *string
-	err = tx.QueryRow(ctx, `
-select email is not null, username is not null, is_admin, is_anonymous, admin_role
-from public.profiles where id = $1 for update`, uid).Scan(
-		&hadEmail, &hadUsername, &isAdmin, &isAnonymous, &adminRole,
-	)
-	if database.IsNoRows(err) {
+	if refusal, err := h.executeUserAnonymize(ctx, actor, r, uid, id); errors.Is(err, errUsersAnonymizeNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
-	}
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
-		return
-	}
-	resolvedRole := ""
-	if adminRole != nil {
-		resolvedRole = *adminRole
-	}
-	if refusal, err := anonymizeRefusal(
-		actor,
-		accountTarget{IsAdmin: isAdmin, IsAnonymous: isAnonymous, AdminRole: resolvedRole},
-		func() (int, error) { return countOtherActiveFullAdmins(ctx, tx, uid) },
-		func() (int, error) { return countOtherActivePlatformOwners(ctx, tx, uid) },
-	); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+	} else if err != nil {
+		var stepErr *usersAnonymizeStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			return
+		}
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
 		return
 	} else if refusal != nil {
 		httputil.WriteErr(w, refusal.Status, refusal.Message)
-		return
-	}
-	before, _ := json.Marshal(map[string]any{
-		"had_email": hadEmail, "had_username": hadUsername,
-		"is_admin": isAdmin, "admin_role": adminRole, "is_anonymous": isAnonymous,
-	})
-	// Matched on the address, so it has to run before the UPDATE below clears it.
-	if err := h.erasure.EraseUnclaimedCompInvitations(ctx, tx, uid); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
-		return
-	}
-	if _, err := tx.Exec(ctx, `
-update public.profiles
-set email = null, username = null, display_name = 'Deleted user', password_hash = null,
-    openai_api_key_enc = null, session_token = null, settings = '{}'::jsonb,
-    is_admin = false, admin_role = null, admin_modules = '{}'::jsonb, is_anonymous = true,
-    email_verified_at = null, stripe_customer_id = null, stripe_subscription_id = null,
-    plan_id = 'free', subscription_status = 'none', current_period_end = null,
-    billing_price_book = 'standard', billing_interval = null,
-    subscription_cancel_at_period_end = false, subscription_cancel_at = null,
-    access_revoked_through = null, company_access_until = null,
-    terms_version = null, terms_accepted_at = null,
-    avatar_seed = md5(random()::text), personal_tenant_id = kernel.system_tenant_id(),
-    account_status = 'suspended', suspended_at = now(),
-    suspension_reason = 'GDPR erasure', suspended_by_profile_id = $2,
-    session_epoch = session_epoch + 1, updated_at = now()
-where id = $1`, uid, actor.ID); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
-		return
-	}
-	// The whole erasure plan, shared with the self-service closure path rather
-	// than restated here: an operator honouring a mailed-in erasure request must
-	// remove exactly what the button removes. These two lists had already
-	// diverged — this one covered nine tables and the button covered
-	// twenty-four — so the same request got a different answer depending on how
-	// it arrived, and neither reached the résumé or the applicant vault.
-	if err := h.erasure.EraseProfileData(ctx, tx, uid); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
-		return
-	}
-	after, _ := json.Marshal(map[string]any{
-		"email": nil, "display_name": "Deleted user", "username": nil,
-		"is_admin": false, "admin_role": nil, "is_anonymous": true, "account_status": "suspended",
-		"credentials_removed": true, "sessions_revoked": true,
-	})
-	if err := insertAudit(ctx, tx, actor, r, auditEntry{
-		Action: "anonymize", Resource: "profiles", RecordID: id,
-		Summary: "Anonymized (GDPR erasure) account " + id, Before: before, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; account was not anonymized")
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
 		return
 	}
 	h.invalidateAccessCaches(id)
@@ -340,24 +248,14 @@ func (h *Handler) handleSendPasswordReset(w http.ResponseWriter, r *http.Request
 		return
 	}
 	id := database.PgUUIDString(uid)
-	var t passwordResetTarget
-	var role *string
-	err = h.db.Pool().QueryRow(r.Context(), `
-select is_admin, admin_role, is_anonymous, account_status,
-       coalesce(btrim(email), '') <> '', coalesce(password_hash, '') <> ''
-from public.profiles where id = $1`, uid).Scan(
-		&t.IsAdmin, &role, &t.IsAnonymous, &t.AccountStatus, &t.HasEmail, &t.HasPassword,
-	)
-	if database.IsNoRows(err) {
+	t, err := h.lookupPasswordResetTarget(r.Context(), uid)
+	if errors.Is(err, errUsersAnonymizeNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
 		return
-	}
-	if role != nil {
-		t.AdminRole = *role
 	}
 	if refusal := passwordResetRefusal(actor, t); refusal != nil {
 		httputil.WriteErr(w, refusal.Status, refusal.Message)

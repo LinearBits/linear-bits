@@ -197,82 +197,21 @@ func (h *Handler) handleInterviewSessionPatch(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	tx, err := h.db.Pool().Begin(r.Context())
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
-
-	// Locked so the reopen decision below and the update see the same row.
-	var priorStatus, priorNotes string
-	err = tx.QueryRow(r.Context(),
-		`select status, coalesce(notes, '') from public.interview_sessions where id = $1::uuid for update`, id,
-	).Scan(&priorStatus, &priorNotes)
-	if database.IsNoRows(err) {
+	after, reopening, err := h.applyInterviewSessionPatch(r.Context(), actor, r, def, id, patch)
+	if errors.Is(err, errInterviewSessionNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
+	if errors.Is(err, errInterviewNotesConflict) {
+		httputil.WriteErr(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if patch.ExpectedNotes != nil && *patch.ExpectedNotes != priorNotes {
-		httputil.WriteErr(w, http.StatusConflict, "the notes changed since you opened this session; reload before saving")
-		return
-	}
-	reopening := patch.Status != nil && *patch.Status == "active" && priorStatus == "ended"
-	if reopening {
-		if patch.reopenToken, err = database.NewSessionToken(); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		var stepErr *interviewOpsStepError
+		if errors.As(err, &stepErr) {
+			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-	}
-	args := []any{}
-	sets, changed := patch.sets(&args)
-	args = append(args, id)
-	q := fmt.Sprintf("update %s set %s where id = $%d::uuid",
-		def.Table, strings.Join(sets, ", "), len(args))
-
-	before, err := getOneRawWith(r.Context(), tx, def, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	tag, err := tx.Exec(r.Context(), q, args...)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-		return
-	}
-	if tag.RowsAffected() == 0 {
-		httputil.WriteErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	// Admission lives on the participant row, so approved guests from the
-	// ended run go back to the waiting room too (ResetInterviewGuestAdmissions).
-	if reopening {
-		if _, err := tx.Exec(r.Context(), `
-update public.interview_participants
-set admission_status = 'pending', last_seen_at = now()
-where session_id = $1::uuid and role <> 'host' and admission_status = 'approved'`, id); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
-			return
-		}
-	}
-	after, err := getOneRawWith(r.Context(), tx, def, id)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	if err := insertAudit(r.Context(), tx, actor, r, auditEntry{
-		Action: auditUpdate, Resource: def.Name, RecordID: id,
-		Summary: "Interview ops changed " + strings.Join(changed, ", ") + " on session " + id,
-		Before:  before, After: after,
-	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 		return
 	}
