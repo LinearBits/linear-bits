@@ -57,9 +57,20 @@ function primaryWorkspaceAction(pillar: LandingPillar): { label: string; href: s
   return { label: 'Open My Learning', href: '/learn' };
 }
 
-function primaryGuestAction(pillar: LandingPillar): { label: string; href: string } {
+function primaryGuestAction(
+  pillar: LandingPillar,
+  cleanPath: string,
+  viewer: LandingViewerState,
+): { label: string; href: string } {
   if (pillar === 'jobs') return { label: 'Browse roles', href: '/jobs/search' };
-  if (pillar === 'erp') return { label: 'Explore modules', href: '/erp/product' };
+  if (pillar === 'erp') {
+    if (cleanPath === '/erp/product') {
+      return !viewer.isPaidOrStaff && viewer.billingEnabled
+        ? { label: 'View pricing', href: '/erp/pricing' }
+        : { label: 'Explore workspaces', href: '/erp/workspaces' };
+    }
+    return { label: 'Explore modules', href: '/erp/product' };
+  }
   return { label: 'Start learning free', href: '/learn/studio?item=two-sum-sorted' };
 }
 
@@ -217,7 +228,7 @@ export function LandingHeader({
   const suiteEntries = suiteEntriesFor(pillar);
   const rootHref = landingHref('/');
   const workspaceAction = primaryWorkspaceAction(pillar);
-  const guestAction = primaryGuestAction(pillar);
+  const guestAction = primaryGuestAction(pillar, cleanPath, viewer);
   const workspaceHref = landingHref(workspaceAction.href);
   const guestHref = landingHref(guestAction.href);
   const isDark = appearance ? appearance.theme === 'dark' : fallbackDark;

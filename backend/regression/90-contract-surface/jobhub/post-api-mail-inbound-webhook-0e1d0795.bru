@@ -1,7 +1,7 @@
 meta {
   name: POST /api/mail/inbound/webhook
   type: http
-  seq: 310
+  seq: 316
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.2.242
+  X-Forwarded-For: 198.18.3.2
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }

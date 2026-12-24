@@ -341,6 +341,8 @@ export interface EntitySurface {
   readonly actions?: readonly EntityAction[] | undefined;
   readonly recordPage?: string | undefined;
   readonly createPage?: string | undefined;
+  /** Optional sidebar & hub subsection heading inside the module. */
+  readonly group?: string | undefined;
   readonly backendModules?: readonly string[] | undefined;
   /** Quick-fill form presets shown on new-record forms. */
   readonly presets?: readonly EntityFormPreset[] | undefined;
@@ -367,6 +369,8 @@ export interface ModulePage {
   readonly access?: ModuleAccess | undefined;
   /** Listed in the module's sidebar group. Defaults to true. */
   readonly nav?: boolean | undefined;
+  /** Optional sidebar & hub subsection heading inside the module. */
+  readonly group?: string | undefined;
   readonly icon?: LucideIcon | undefined;
   /** ERP backend module codes this page needs beyond its module's. Any one enabled is enough. */
   readonly backendModules?: readonly string[] | undefined;
