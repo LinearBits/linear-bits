@@ -81,12 +81,23 @@ export function probeRunnerStatus(
 ): Promise<RunnerAvailability> {
   const state = runnerStatusState(runtime);
   if (state.resolved !== null) return Promise.resolve(state.resolved);
-  state.inFlight ??= readStatus().then((availability) => {
-    state.resolved = availability;
-    state.inFlight = null;
+  if (state.inFlight) return state.inFlight;
+  const pending = readStatus().then((availability) => {
+    if (state.inFlight === pending) {
+      state.resolved = availability;
+      state.inFlight = null;
+    }
     return availability;
   });
-  return state.inFlight;
+  state.inFlight = pending;
+  return pending;
+}
+
+/** The cached deployment answer for a runtime, or null if not yet resolved. */
+export function cachedRunnerStatus(
+  runtime: AppRuntime = currentAppRuntime(),
+): RunnerAvailability | null {
+  return runnerStatusState(runtime).resolved;
 }
 
 /** Test seam: drop the cached answer on a runtime so the next probe refetches. */
@@ -94,6 +105,7 @@ export function resetRunnerStatusProbe(runtime: AppRuntime = currentAppRuntime()
   const state = runnerStatusState(runtime);
   state.inFlight = null;
   state.resolved = null;
+  runtime.queryClient.removeQueries({ queryKey: ['runner-availability'] });
 }
 
 /**

@@ -20,6 +20,12 @@ vi.mock('@/surfaces/learning/sync/useProblemBrief', () => ({
   }),
 }));
 
+const copyText = vi.fn().mockResolvedValue(true);
+
+vi.mock('@/platform/clipboard', () => ({
+  copyText: (text: string) => copyText(text),
+}));
+
 const enterProblemInMode = vi.fn();
 
 vi.mock('@/store/workspace', () => ({
@@ -65,13 +71,33 @@ describe('ProblemCardNodeBody', () => {
     expect(screen.getByText(/Given an array of integers/)).toBeDefined();
   });
 
-  it('switches between Statement, Starter Code, and Test Cases tabs', () => {
+  it('switches between Statement, Starter Code, and Test Cases tabs', async () => {
+    copyText.mockClear();
     render(<ProblemCardNodeBody problemId="two-sum" />);
 
     // Switch to Starter Code tab
     const codeTab = screen.getByRole('button', { name: /Starter Code/i });
     fireEvent.click(codeTab);
-    expect(screen.getByText(/function solve/i)).toBeDefined();
+
+    for (const [lang, signature] of [
+      ['typescript', /function solve\(\.\.\.args: unknown\[\]\)/],
+      ['python', /def solve\(\*args\):/],
+      ['javascript', /function solve\(\.\.\.args\)/],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${lang}$`, 'i') }));
+      const code = screen.getByText(signature).textContent ?? '';
+      expect(code, lang).toContain(
+        'Open "Two Sum" in Studio to load its problem starter signature.',
+      );
+      expect(code, lang).not.toMatch(
+        /twoSum|two_sum|assertEqual|new Map|\bleft\b|\bright\b|\bseen\b/,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^(Copy|Copied)$/i }));
+      await vi.waitFor(() => {
+        expect(copyText).toHaveBeenLastCalledWith(code);
+      });
+      expect(await screen.findByRole('button', { name: /Copied/i })).toBeDefined();
+    }
 
     // Switch to Test Cases tab
     const testTab = screen.getByRole('button', { name: /Test Cases/i });

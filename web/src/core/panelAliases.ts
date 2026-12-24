@@ -30,6 +30,9 @@ export const PANEL_ALIASES: Readonly<Record<string, string>> = {
   // Dead plugin-tab kinds — route saved boards to real panel bodies.
   cases: 'problem',
   simulate: 'viz',
+  // Retired empty studio panels — keep read-tier and interview-mode parity.
+  jigsaw: 'pattern',
+  'design-mermaid': 'diff',
 };
 
 /**

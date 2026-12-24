@@ -213,9 +213,6 @@ const builtinPanels: readonly PanelConfigEntry[] = [
   // so visualize stays a freeform canvas with no built-ins).
   { id: 'problem', title: 'Problem', category: 'Problem', modes: ['learn'], builtin: true },
   { id: 'viz', title: 'Animation', category: 'Problem', modes: ['learn'], builtin: true },
-  // Studio quiz side-slot insight puzzle (seeded by StudioProblemCanvas, not palette).
-  { id: 'jigsaw', title: 'Insight jigsaw', category: 'Problem', modes: ['learn'] },
-  { id: 'design-mermaid', title: 'Solution blueprints', category: 'Problem', modes: ['learn'] },
   { id: 'static-illustration', title: 'Concept canvas', category: 'Problem', modes: ['learn'] },
   // Studio-canvas hero only (seeded explicitly by StudioProblemCanvas) — not a
   // default-seeded builtin, or legacy learn canvases would get two animation

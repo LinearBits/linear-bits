@@ -3,6 +3,7 @@ package authoring
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -185,14 +186,25 @@ func (h *Handler) recoverJournal() {
 		filepath.Clean(journal.VariantsFile) != filepath.Clean(h.variantsPath()) {
 		return
 	}
+	var rollbackErr error
 	if stillWrittenBy(journal.IndexFile, journal.NextIndexHash) {
-		_ = atomicWrite(journal.IndexFile, []byte(journal.OriginalIndex))
+		if err := atomicWrite(journal.IndexFile, []byte(journal.OriginalIndex)); err != nil {
+			rollbackErr = errors.Join(rollbackErr, err)
+		}
 	}
 	if stillWrittenBy(journal.VariantsFile, journal.NextVariantsHash) {
-		_ = atomicWrite(journal.VariantsFile, []byte(journal.OriginalVariants))
+		if err := atomicWrite(journal.VariantsFile, []byte(journal.OriginalVariants)); err != nil {
+			rollbackErr = errors.Join(rollbackErr, err)
+		}
 	}
 	if stillWrittenBy(journal.SourceFile, journal.SourceHash) {
-		_ = os.Remove(journal.SourceFile)
+		if err := os.Remove(journal.SourceFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+			rollbackErr = errors.Join(rollbackErr, err)
+		}
+	}
+	if rollbackErr != nil {
+		slog.Warn("authoring journal rollback incomplete; retaining journal for retry", "journal", journalPath, "error", rollbackErr)
+		return
 	}
 	_ = os.Remove(journalPath)
 }

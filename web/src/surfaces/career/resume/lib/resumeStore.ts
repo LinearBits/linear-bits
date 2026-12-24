@@ -16,7 +16,7 @@ import type {
   InterviewQuestion,
   ResumeMapping,
 } from '@/lib/resume/types';
-import { generateClientExperienceQuestions, SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
+import { generateClientExperienceQuestions } from '@/lib/resume/experienceQuestions';
 import { calculateClientAtsScore } from '@/lib/resume/resumeGrade';
 
 export interface ResumeStudioPersistedState {
@@ -197,7 +197,10 @@ export function seedInterviewPrepFromResume(
   const state =
     typeof stateOrScope === 'string' ? getResumeStudioState(stateOrScope) : stateOrScope;
   const base = defaultInterviewPrepDraft();
-  const resume = state.resume ?? SAMPLE_RESUME;
+  if (!state.resume) {
+    return base;
+  }
+  const resume = state.resume;
   const atsScore = state.atsScore ?? calculateClientAtsScore(resume);
   const questions =
     state.questions.length > 0

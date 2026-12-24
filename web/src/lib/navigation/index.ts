@@ -72,7 +72,7 @@ export {
 export type { MemoryRoomsHashTarget, MemoryRoomsUrlHost, WalkScope } from './memoryRoomsRoute';
 export { parseVimHash, writeVimHash } from './vimRoute';
 export type { VimHashTarget } from './vimRoute';
-export { isEmbedCanvasEnabled, isEmbedMode, isEmbedReadOnly } from './embedMode';
+export { isEmbedMode, isEmbedReadOnly } from './embedMode';
 export {
   GLOBAL_OVERLAY_KEYS,
   OVERLAY_QUERY_KEYS,

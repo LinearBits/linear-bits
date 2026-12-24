@@ -99,11 +99,9 @@ func (h *Handler) dailyPlatformReportActivity(ctx context.Context, start, end ti
 		return out, err
 	}
 	var testIDs, realIDs []string
-	testSet := map[string]struct{}{}
 	for _, p := range profiles {
 		if p.IsTest {
 			testIDs = append(testIDs, p.ID)
-			testSet[p.ID] = struct{}{}
 			continue
 		}
 		if p.IsAnonymous {
@@ -149,7 +147,6 @@ func (h *Handler) dailyPlatformReportActivity(ctx context.Context, start, end ti
 		return out, err
 	}
 	out.ClientErrors, out.AffectedUsers, err = h.h1.ClientErrors.RecentErrorCounts(ctx, start, end, testIDs, realIDs)
-	_ = testSet
 	return out, err
 }
 

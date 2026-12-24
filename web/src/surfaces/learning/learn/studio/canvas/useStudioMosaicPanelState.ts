@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { collapsedIdForStage, problemBriefHostsChrome, showSideSlot } from './studioSideSlot';
+import { problemBriefHostsChrome, showSideSlot } from './studioSideSlot';
 import { STUDIO_WIDGET_ID_SET } from './studioWidgetNodes';
 
 export interface StudioCellDragState {
@@ -33,9 +33,7 @@ export function useStudioMosaicPanelState({
 }: UseStudioMosaicPanelStateOptions) {
   const [layoutUnlocked, setLayoutUnlocked] = useState(false);
   const [maximizedId, setMaximizedId] = useState<string | null>(null);
-  const [collapsedId, setCollapsedId] = useState<string | null>(() =>
-    collapsedIdForStage(activeStage),
-  );
+  const [collapsedId, setCollapsedId] = useState<string | null>(null);
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [layoutGen, setLayoutGen] = useState(0);
 

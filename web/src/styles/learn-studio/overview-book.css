@@ -314,6 +314,19 @@
   --pp-lh-body: 1.38;
 }
 
+/* The brief is the reading column: beside the illustrations it gets full
+   body-size text, while the aside keeps the compact scale above. */
+@container problem-book (min-width: 761px) {
+  .overview-book-spread .problem-panel__column--brief {
+    --pp-fs-lead: calc(1.04rem * var(--book-type-scale, 1) + 1px);
+    --pp-fs-body: calc(1rem * var(--book-type-scale, 1) + 1px);
+    --pp-fs-code: calc(0.94rem * var(--book-type-scale, 1) + 1px);
+    --pp-fs-section: calc(0.84rem * var(--book-type-scale, 1) + 1px);
+    --pp-fs-chip: calc(0.76rem * var(--book-type-scale, 1) + 1px);
+    --pp-lh-body: 1.45;
+  }
+}
+
 .overview-book-spread .problem-panel__columns {
   gap: 0.4rem;
 }

@@ -27,19 +27,12 @@ type ProblemTab = 'statement' | 'code' | 'cases';
 
 const EMPTY_INPUTS = [] as const;
 
-const SAMPLE_STARTER_CODE: Record<string, string> = {
-  typescript: `function solve(input: any): any {
-  // Write your collaborative solution here
-  return input;
-}`,
-  python: `def solve(input):
-    # Write your collaborative solution here
-    return input`,
-  javascript: `function solve(input) {
-  // Write your collaborative solution here
-  return input;
-}`,
-};
+function fallbackStarterCode(title: string, lang: 'typescript' | 'python' | 'javascript'): string {
+  if (lang === 'python') {
+    return `# Open "${title}" in Studio to load its problem starter signature.\ndef solve(*args):\n    pass`;
+  }
+  return `// Open "${title}" in Studio to load its problem starter signature.\nfunction solve(...args${lang === 'typescript' ? ': unknown[]' : ''}) {\n}`;
+}
 
 export interface ProblemCardNodeBodyProps extends Partial<
   Pick<PanelNodeBodyProps, 'id' | 'data' | 'headerProps'>
@@ -98,6 +91,15 @@ export function ProblemCardNodeBody({
 
   const { brief } = useProblemBrief(activeItem, EMPTY_INPUTS);
 
+  const starterCodeByLang = useMemo(
+    () => ({
+      typescript: fallbackStarterCode(activeItem.title, 'typescript'),
+      python: fallbackStarterCode(activeItem.title, 'python'),
+      javascript: fallbackStarterCode(activeItem.title, 'javascript'),
+    }),
+    [activeItem.title],
+  );
+
   const onSelectProblem = useCallback(
     (newId: string) => {
       setSelectedProblemId(newId);
@@ -130,7 +132,7 @@ export function ProblemCardNodeBody({
   );
 
   const onCopyCode = useCallback(() => {
-    const code = SAMPLE_STARTER_CODE[selectedLang] ?? '';
+    const code = starterCodeByLang[selectedLang] ?? '';
     void copyText(code).then((ok) => {
       if (!ok) {
         setCopied(false);
@@ -140,7 +142,7 @@ export function ProblemCardNodeBody({
       if (copiedTimer.current != null) window.clearTimeout(copiedTimer.current);
       copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
     });
-  }, [selectedLang]);
+  }, [selectedLang, starterCodeByLang]);
 
   const onRunInStudio = useCallback(() => {
     if (currentItem) enterProblemInMode(currentItem.id, 'learn');
@@ -374,12 +376,12 @@ export function ProblemCardNodeBody({
             {/* Terminal View with Gutter */}
             <div className="flex-1 overflow-hidden rounded-xl border border-edge bg-[#0c1017] shadow-inner flex">
               <div className="select-none py-3 px-2 text-right font-mono text-xs text-slate-600 bg-black/30 border-r border-white/5 space-y-0 leading-relaxed min-w-[2.2rem]">
-                {(SAMPLE_STARTER_CODE[selectedLang] ?? '').split('\n').map((_, idx) => (
+                {(starterCodeByLang[selectedLang] ?? '').split('\n').map((_, idx) => (
                   <div key={idx}>{idx + 1}</div>
                 ))}
               </div>
               <pre className="flex-1 overflow-x-auto p-3 font-mono text-xs text-slate-200 leading-relaxed">
-                <code>{SAMPLE_STARTER_CODE[selectedLang]}</code>
+                <code>{starterCodeByLang[selectedLang]}</code>
               </pre>
             </div>
           </div>

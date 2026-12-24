@@ -32,11 +32,6 @@ const ProblemPanelBody: ComponentType = () => {
 export const DEFERRED_LEARN_PANEL_BODIES: Record<string, ComponentType> = {
   problem: ProblemPanelBody,
   viz: lazyNamed(() => import('./visualize/VizPanelBody'), 'VizPanelBody'),
-  jigsaw: lazyNamed(() => import('./problem/JigsawPanelBody'), 'JigsawPanelBody'),
-  'design-mermaid': lazyNamed(
-    () => import('./problem/MermaidDesignPanelBody'),
-    'MermaidDesignPanelBody',
-  ),
   'static-illustration': lazyNamed(
     () => import('./problem/ProblemIllustrationPanelBody'),
     'ProblemIllustrationPanelBody',

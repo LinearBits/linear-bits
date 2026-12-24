@@ -19,6 +19,17 @@ var revenueLedgerPaths = []string{
 	"/api/admin/billing/unified-ledger",
 }
 
+func TestHasDatabasePoolReturnsFalseWithoutDB(t *testing.T) {
+	t.Parallel()
+	var nilHandler *Handler
+	if nilHandler.hasDatabasePool() {
+		t.Fatal("nil Handler reported database pool available")
+	}
+	if (&Handler{}).hasDatabasePool() {
+		t.Fatal("Handler without db reported database pool available")
+	}
+}
+
 func TestRevenueLedgersRequirePlatformOwner(t *testing.T) {
 	t.Parallel()
 	viewer := accessMux(identitykit.RoleAdmin, "staff@linearbits.com",

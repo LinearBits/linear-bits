@@ -42,6 +42,26 @@ type learningAIPlatformEligibilityStore interface {
 	IsAIPlatformEligible(context.Context, string) (bool, error)
 }
 
+func learningCredentialUsable(cred aikit.AIProviderCredential) bool {
+	if strings.TrimSpace(cred.APIKey) != "" {
+		return true
+	}
+	return resumeopenai.IsKeyOptionalProvider(cred.Provider)
+}
+
+func learningClientFromCredential(cred aikit.AIProviderCredential, model string) (*resumeopenai.Client, error) {
+	if strings.TrimSpace(model) == "" {
+		model = cred.Model
+	}
+	return resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
+		Provider:   cred.Provider,
+		APIKey:     cred.APIKey,
+		Model:      model,
+		BaseURL:    cred.BaseURL,
+		AllowLocal: resumeopenai.LocalEndpointsAllowed(),
+	})
+}
+
 type configuredLearningAIProvider struct {
 	profiles           LearningAIProfileStore
 	fallback           *resumeopenai.Client
@@ -136,12 +156,8 @@ func (p *configuredLearningAIProvider) resolve(
 			if err != nil {
 				return nil, false, err
 			}
-			if configured && strings.TrimSpace(credential.APIKey) != "" && !isDisabled(credential.Provider) {
-				client, err := resumeopenai.NewClientForProvider(
-					credential.Provider,
-					credential.APIKey,
-					credential.Model,
-				)
+			if configured && learningCredentialUsable(credential) && !isDisabled(credential.Provider) {
+				client, err := learningClientFromCredential(credential, credential.Model)
 				return client, true, err
 			}
 			if listStore, ok := p.profiles.(learningAIProviderListStore); ok {
@@ -189,12 +205,12 @@ func (p *configuredLearningAIProvider) resolve(
 							continue
 						}
 						cred, configured, err := getProvider(route.Provider)
-						if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
+						if err == nil && configured && learningCredentialUsable(cred) {
 							model := strings.TrimSpace(route.Model)
 							if model == "" {
 								model = cred.Model
 							}
-							client, err := resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, model)
+							client, err := learningClientFromCredential(cred, model)
 							return client, true, err
 						}
 					}
@@ -204,8 +220,8 @@ func (p *configuredLearningAIProvider) resolve(
 						continue
 					}
 					cred, configured, err := getProvider(entry.Provider)
-					if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
-						client, err := resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, cred.Model)
+					if err == nil && configured && learningCredentialUsable(cred) {
+						client, err := learningClientFromCredential(cred, cred.Model)
 						return client, true, err
 					}
 				}

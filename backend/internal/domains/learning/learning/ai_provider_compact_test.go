@@ -53,6 +53,57 @@ func TestLearningAIPlatformSelectionSkipsLegacyKey(t *testing.T) {
 	}
 }
 
+type localOllamaStore struct {
+	cred aikit.AIProviderCredential
+}
+
+func (s *localOllamaStore) GetOpenAIKeyForProfile(context.Context, string) (string, bool, error) {
+	return "", false, nil
+}
+
+func (s *localOllamaStore) GetActiveAIProviderForProfile(context.Context, string) (aikit.AIProviderCredential, bool, error) {
+	return s.cred, true, nil
+}
+
+func TestLearningAIAllowsKeylessLocalProviderWithBaseURL(t *testing.T) {
+	prev := resumeopenai.LocalEndpointsAllowed()
+	resumeopenai.ConfigureLocalEndpoints(true)
+	t.Cleanup(func() { resumeopenai.ConfigureLocalEndpoints(prev) })
+
+	var hit bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hit = true
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"local ok"}}]}`))
+	}))
+	defer srv.Close()
+
+	store := &localOllamaStore{
+		cred: aikit.AIProviderCredential{
+			Provider: "ollama",
+			Model:    "llama3.1",
+			BaseURL:  srv.URL + "/v1",
+		},
+	}
+	bound, identity, err := newConfiguredLearningAIProvider(store, nil).Bind(context.Background(), "learner")
+	if err != nil {
+		t.Fatalf("Bind keyless ollama failed: %v", err)
+	}
+	if bound == nil || !identity.BYOK {
+		t.Fatalf("expected BYOK local provider, got bound=%v identity=%+v", bound != nil, identity)
+	}
+	got, err := bound.Generate(context.Background(), LearningAIProviderRequest{
+		OwnerID:      "learner",
+		Mode:         "recall_drill",
+		SystemPolicy: "sys",
+	})
+	if err != nil {
+		t.Fatalf("Generate against local BaseURL failed: %v", err)
+	}
+	if !hit || !strings.Contains(got.Text, "local ok") {
+		t.Fatalf("unexpected local response: hit=%v got=%+v", hit, got)
+	}
+}
+
 func TestLearningAIRecallUsesCompactGroundingAndShortOutputBudget(t *testing.T) {
 	var userPrompt string
 	var maxTokens int

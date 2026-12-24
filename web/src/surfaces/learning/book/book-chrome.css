@@ -52,6 +52,7 @@
 }
 
 .overview-book-shell .overview-book-spread:not([data-book-theme]),
+.overview-book-shell .overview-book-shell__before[data-book-theme='paper'],
 .overview-book-shell .overview-book-spread[data-book-theme='paper'] {
   --book-paper: #f7f0df;
   --book-paper-lit: #fff8e8;
@@ -99,6 +100,7 @@
   color: #1f1a12;
 }
 
+.overview-book-shell .overview-book-shell__before[data-book-theme='white'],
 .overview-book-shell .overview-book-spread[data-book-theme='white'] {
   --book-paper: #ffffff;
   --book-paper-lit: #f7f7f7;
@@ -147,6 +149,7 @@
   color: #1a1a1a;
 }
 
+.overview-book-shell .overview-book-shell__before[data-book-theme='gray'],
 .overview-book-shell .overview-book-spread[data-book-theme='gray'] {
   --book-paper: #d8d8d8;
   --book-paper-lit: #e4e4e4;
@@ -195,6 +198,7 @@
   color: #1f1f1f;
 }
 
+.overview-book-shell .overview-book-shell__before[data-book-theme='night'],
 .overview-book-shell .overview-book-spread[data-book-theme='night'] {
   --book-paper: #1c1c1e;
   --book-paper-lit: #2c2c2e;
@@ -243,6 +247,7 @@
   color: #f2f2f7;
 }
 
+:root.dark .overview-book-shell .overview-book-shell__before[data-book-theme='paper'],
 :root.dark .overview-book-shell .overview-book-spread[data-book-theme='paper'],
 :root.dark .overview-book-shell .overview-book-spread:not([data-book-theme]) {
   --book-paper: #2b241a;

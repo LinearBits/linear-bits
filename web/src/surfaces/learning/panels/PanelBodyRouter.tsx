@@ -31,8 +31,6 @@ export const LEARN_PANEL_BODIES: Record<string, ComponentType> = {
 /** Keys routed through the deferred learn chunk (for registry coverage tests). */
 export const DEFERRED_LEARN_PANEL_KIND_KEYS = [
   'viz',
-  'jigsaw',
-  'design-mermaid',
   'static-illustration',
   'problem',
   'bigo',

@@ -2,8 +2,6 @@ package games
 
 import (
 	"context"
-
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // SearchHit matches enterprise/search's Hit projection without importing search.
@@ -49,6 +47,5 @@ func (r *Repository) SearchGames(ctx context.Context, query string, limit int) (
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	_ = database.IsNoRows
 	return out, nil
 }

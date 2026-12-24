@@ -21,14 +21,6 @@ export function showSideSlot(activeStage: string): boolean {
 }
 
 /**
- * Mosaic panel to collapse when entering a stage, or null to expand everything.
- * Full-page stages have no side column to rail.
- */
-export function collapsedIdForStage(_activeStage: string): string | null {
-  return null;
-}
-
-/**
  * True when the problem Brief node is on-canvas and expanded — it then hosts
  * Fit / Reset / Unlock. Stage spine lives in the book masthead (Understand) or
  * float rail (later stages); catalog pager sits on the studio top bar.
