@@ -91,7 +91,11 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
   const accountAndLegalLinks: readonly FooterItem[] = [
     viewer.isPaidOrStaff
       ? { label: 'Manage billing', href: '/profile#billing', visible: viewer.billingEnabled }
-      : { label: 'Pricing', href: '/pricing', visible: viewer.billingEnabled },
+      : {
+          label: 'Pricing',
+          href: isErp ? '/erp/pricing' : '/pricing',
+          visible: viewer.billingEnabled,
+        },
     { label: 'About', href: '/about' },
     { label: 'Help', href: '/help' },
     { label: 'Terms', href: legalPageHref('terms') },
@@ -178,20 +182,37 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
 
           <div>
             <h2 className="lb-footer__heading">Account &amp; Legal</h2>
-            {renderList(accountAndLegalLinks)}
-            <div className="mt-1.5 flex flex-col items-start gap-1">
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => reopenConsent()}
-                className="lb-footer__link"
-              >
-                Cookie settings
-              </button>
-              <a href="/software-licenses.txt" className="lb-footer__link">
-                Software licenses
-              </a>
-            </div>
+            <ul className="lb-footer__list">
+              {accountAndLegalLinks.map((item) => {
+                const href = landingHref(item.href);
+                return (
+                  <li key={`${item.label}:${item.href}`}>
+                    <a
+                      href={href}
+                      onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
+                      className="lb-footer__link"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+              <li>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => reopenConsent()}
+                  className="lb-footer__link"
+                >
+                  Cookie settings
+                </button>
+              </li>
+              <li>
+                <a href="/software-licenses.txt" className="lb-footer__link">
+                  Software licenses
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
